@@ -17,6 +17,8 @@
             <h4 class="tn-card-title"><i class="fa-solid fa-sliders text-teal-400"></i> Behaviour</h4>
             <div class="grid sm:grid-cols-2 gap-3 items-end">
                 <div><label class="tn-label" for="wheel-seconds">Spin time (seconds)</label><input class="tn-input" id="wheel-seconds" name="spin_seconds" type="number" min="2" max="20" data-change="wheel.save"></div>
+                <div><label class="tn-label" for="wheel-look">Look</label><select class="tn-input" id="wheel-look" name="look" data-change="wheel.save">
+                    <option value="gold">Gold</option><option value="neon">Neon</option><option value="candy">Candy</option><option value="wood">Wood</option><option value="minimal">Minimal</option></select></div>
                 <label class="tn-switch pb-2"><input type="checkbox" name="auto_hide" data-change="wheel.save"><span></span> Hide the wheel when it is not spinning</label>
             </div>
             <label class="tn-switch"><input type="checkbox" name="announce" data-change="wheel.save"><span></span> Announce the result with text-to-speech</label>

@@ -63,6 +63,14 @@ def test_wheel_needs_two_segments_and_keeps_its_rule_links(api):
                                  {"label": "B", "color": "#6366f1", "weight": 1, "rule_id": None, "coins": 0}]
 
 
+def test_the_wheel_has_four_looks_and_keeps_the_one_it_knows(api):
+    assert api.get("/api/wheel")["wheel"]["look"] == "gold"
+    for look in wheel.LOOKS:
+        assert api.post("/api/wheel", {"look": look})["wheel"]["look"] == look
+    assert api.post("/api/wheel", {"look": "glitter"})["wheel"]["look"] == "minimal"      # an unknown look changes nothing
+    assert api.post("/api/wheel", {"spin_seconds": 5})["wheel"]["look"] == "minimal"
+
+
 def test_a_spin_announces_the_same_winner_to_every_page(api, sockets, monkeypatch):
     monkeypatch.setattr(wheel.time, "sleep", lambda _s: None)
     overlay, dashboard = sockets("wheel"), sockets("dashboard")

@@ -85,6 +85,10 @@ Viewers write in their language, you read it in yours: every message in another 
 | ![The subathon timer](docs/screenshots/dashboard-timer.jpg) | ![The Wheel of Fortune](docs/screenshots/dashboard-wheel.jpg) |
 | **Subathon timer.** It grows with gifts, follows, likes and messages, by as much as you set for each, with a boost for a happy hour and a rule to run when it reaches zero. | **Wheel of Fortune.** Your own segments, each with its chance. A segment can pay out coins or run any rule, which turns it into a wheel of actions. The server picks the winner, so every screen shows the same spin. |
 
+![The Wheel of Fortune in its five looks](docs/screenshots/overlay-wheel-looks.jpg)
+
+The wheel comes in five looks: Gold, Neon, Candy, Wood and Minimal.
+
 ## Works with what you already use
 
 ![The integrations tab](docs/screenshots/dashboard-integrations.jpg)

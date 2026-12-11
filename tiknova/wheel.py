@@ -20,7 +20,9 @@ DEFAULTS = {
     "auto_hide": False,
     "spin_seconds": 6,
     "announce": False,
+    "look": "gold",
 }
+LOOKS = ("gold", "neon", "candy", "wood", "minimal")     # how the wheel is drawn; templates/overlays/wheel.html knows each of them
 RESULT_HOLD_SECONDS = 4
 _COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 
@@ -61,6 +63,8 @@ def save(data: dict) -> dict:
         current["announce"] = bool(data["announce"])
     if "spin_seconds" in data:
         current["spin_seconds"] = as_int(data["spin_seconds"], 6, 2, 20)
+    if data.get("look") in LOOKS:
+        current["look"] = data["look"]
     cfg_set("wheel", current)
     emit("wheel_updated", current)
     return current
@@ -109,6 +113,7 @@ def _run_spin(triggered_by: str, username: str = "") -> None:
             "hold_ms": RESULT_HOLD_SECONDS * 1000,
             "triggered_by": triggered_by,
             "auto_hide": current["auto_hide"],
+            "look": current.get("look") if current.get("look") in LOOKS else "gold",
         })
     time.sleep(duration + 0.2)
     with app.app_context():
