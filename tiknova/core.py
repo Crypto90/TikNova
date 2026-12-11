@@ -22,7 +22,7 @@ from sqlalchemy.engine import Engine
 
 from . import paths
 
-VERSION = "2.0.1"
+VERSION = "2.1.0"
 
 # ── Logging ──────────────────────────────────────────────────────────────────
 
@@ -242,6 +242,8 @@ class ChatMessage(db.Model):
     nickname = db.Column(db.String(255), nullable=True)
     avatar_url = db.Column(db.String(512), nullable=True)
     message = db.Column(db.Text, nullable=True)
+    translated = db.Column(db.Text, nullable=True)       # the message in the streamer's language, if it was in another
+    language = db.Column(db.String(12), nullable=True)   # the language the viewer wrote in
     is_command = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=now)
 

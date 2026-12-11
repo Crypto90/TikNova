@@ -10,7 +10,7 @@ _DATA = tempfile.mkdtemp(prefix="tiknova-test-")
 os.environ["TIKNOVA_DATA_DIR"] = _DATA
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from tiknova import actions, chatbot, economy, games, paths, server, tts, updater  # noqa: E402
+from tiknova import actions, chatbot, economy, games, paths, server, translate, tts, updater  # noqa: E402
 from tiknova.core import app, db, reset_config_cache, socketio  # noqa: E402
 from tiknova.state import session  # noqa: E402
 
@@ -34,6 +34,9 @@ def clean():
     chatbot._last_used.clear(); tts._user_last.clear(); tts._log.clear()
     games._likeathon.clear()
     updater._state.clear(); updater._state.update(updater._FRESH)
+    translate._cache.clear(); translate._languages.clear(); translate._stamps.clear(); translate._pause.update(until=0.0, failures=0)
+    while not translate._pending.empty():
+        translate._pending.get_nowait()
     economy._board_dirty = False
     yield
 

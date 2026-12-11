@@ -8,7 +8,7 @@ import time
 
 from flask import request
 
-from . import actions, chatbot, economy, eventfeed, games, gifts, goals, songs, timer, tts
+from . import actions, chatbot, economy, eventfeed, games, gifts, goals, songs, timer, translate, tts
 from .core import ChatMessage, LiveEvent, app, as_int, body, db, emit, fail, iso, logger, ok
 from .state import avatar_for, lastx_all, lastx_set, session
 
@@ -92,6 +92,7 @@ def _handle(event: dict) -> None:
             session.messages += 1
         event.update(id=row.id, is_command=is_command, created_at=iso(row.created_at))
         emit("chat_message", _public(event))
+        translate.on_chat(event)           # the translation follows by itself, as "chat_translated"
         lastx_set("commenter", username, nickname, message[:60])
         timer.on_event("chat", 1)
         games.on_message(event)

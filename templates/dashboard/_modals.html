@@ -24,6 +24,34 @@
     </div>
 </div>
 
+{# Answering a viewer in their language #}
+<div id="reply-modal" class="tn-modal hidden" role="dialog" aria-modal="true">
+    <div class="tn-modal-box max-w-xl">
+        <div class="tn-modal-head"><span><i class="fa-solid fa-reply text-violet-400 mr-2"></i> <span id="reply-title">Answer</span></span>
+            <button type="button" class="tn-icon-btn" data-close="reply-modal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+        <div class="tn-modal-body">
+            <div id="reply-message" class="rounded-lg border border-gray-800 bg-black p-3 text-sm">
+                <div class="text-gray-200 break-words" id="reply-original" dir="auto"></div>
+                <div class="text-brand-300 break-words mt-1" id="reply-translation" dir="auto"></div>
+            </div>
+            <div><label class="tn-label" for="reply-language">Answer in</label><select class="tn-input" id="reply-language"></select></div>
+            <div><label class="tn-label" for="reply-text">Your answer</label>
+                <textarea class="tn-input" id="reply-text" rows="3" maxlength="500"></textarea>
+                <p class="tn-hint mt-1">Enter says it, Shift+Enter starts a new line. The answer is <span id="reply-does"></span>.</p></div>
+            <div id="reply-result" class="hidden rounded-lg border border-brand-500/30 bg-brand-500/10 p-3">
+                <div class="tn-label" id="reply-said-label"></div>
+                <div class="text-white font-semibold break-words" id="reply-said" dir="auto"></div>
+                <p class="text-xs text-amber-300 mt-1" id="reply-note"></p>
+            </div>
+        </div>
+        <div class="tn-modal-foot">
+            <button type="button" class="tn-btn-ghost" data-close="reply-modal">Close</button>
+            <button type="button" class="tn-btn-ghost" data-action="translator.preview"><i class="fa-solid fa-language"></i> Only translate</button>
+            <button type="button" class="tn-btn-primary" data-action="translator.answer"><i class="fa-solid fa-reply"></i> Say it</button>
+        </div>
+    </div>
+</div>
+
 {# A newer version: what is new, and the button that installs it #}
 <div id="update-modal" class="tn-modal hidden" role="dialog" aria-modal="true">
     <div class="tn-modal-box max-w-xl">

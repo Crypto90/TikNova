@@ -6,7 +6,7 @@
   **Alerts, overlays, games, text-to-speech, a chatbot and song requests for your TikTok LIVE.**<br />
   Everything is free, with no paid tier, and everything runs on your own computer.
 
-  [Download](https://github.com/Crypto90/TikNova/releases) · [What it does](#what-it-does) · [Overlays](#34-overlays) · [Run from source](#run-from-source) · [For developers](docs/event-api.md) · [Licence](#licence)
+  [Download](https://github.com/Crypto90/TikNova/releases) · [What it does](#what-it-does) · [Overlays](#35-overlays) · [Run from source](#run-from-source) · [For developers](docs/event-api.md) · [Licence](#licence)
 </div>
 
 <br />
@@ -28,6 +28,12 @@ TikNova connects to your TikTok LIVE with nothing but your username (no TikTok p
 
 **Stream Buddies.** Every active viewer gets a little creature that walks along the bottom of your stream. It talks when they chat, jumps and grows when they gift, and the top gifter wears the crown.
 
+## Talk with viewers in any language
+
+![Chat messages with their translation under the original](docs/screenshots/dashboard-translation.jpg)
+
+Viewers write in their language, you read it in yours: every message in another language gets its translation right under the original, which always stays. The arrow next to a message answers it. You type in your language, and TikNova says it in the viewer's language on stream and shows it as a subtitle.
+
 ## Rules: when this happens, do that
 
 ![The rule list](docs/screenshots/dashboard-rules.jpg)
@@ -40,11 +46,11 @@ TikNova connects to your TikTok LIVE with nothing but your username (no TikTok p
 
 Every rule can also be started by a hotkey, from a Stream Deck button and from a dock inside OBS.
 
-## 34 overlays
+## 35 overlays
 
 | Group | Overlays |
 |---|---|
-| Essentials | Alerts with sounds and speech, chat, activity feed, gift feed, goals, song request player |
+| Essentials | Alerts with sounds and speech, chat (with translations if you like), activity feed, gift feed, goals, subtitles for your answers, song request player |
 | Labels | Leaderboards (top gifters, top likers, richest viewers, highest levels, Likeathon), last follower / gifter / comment / share / subscriber, counters, gift counters, top gift and longest streak, viewer count, now playing (game), social media rotator, "how to interact" tips, running banner |
 | Interactive | Subathon timer, Wheel of Fortune, coin jar, Stream Buddies, points and level-ups |
 | Effects | Gift rain, gift fireworks, gift cannon, like fountain, chat reactions, weather, webcam frame |
@@ -56,6 +62,7 @@ Each overlay has its options, a live preview, a link to copy and test buttons in
 
 ## Also inside
 
+- **Talk with viewers in any language**: a chat message in another language gets its translation right under the original, in the app and in the chat dock for OBS. Answer with one click: you type in your language, TikNova says it in the viewer's language on stream and shows it as a subtitle. Text-to-speech can read the chat in your language too
 - **Text-to-speech** with more than 300 voices in over 70 languages: who may use it, a price in coins, speed and pitch, a different voice per message or per viewer, word filter, and a log that says why a message stayed silent
 - **Viewer coins and levels**: viewers earn your own currency by watching, chatting, liking, following, sharing and gifting, rise through levels, and pass coins on with `!send`
 - **Chatbot** with your own commands, placeholders, cooldowns and prices
@@ -66,7 +73,7 @@ Each overlay has its options, a live preview, a link to copy and test buttons in
 - **Integrations**: OBS Studio, Discord, Minecraft (through the server's remote console, no mod needed), Streamer.bot, keystrokes for any game, Steam and Epic game detection, webhooks
 - **Docks for OBS**: activity, chat and a control panel inside OBS
 - **Profiles**: keep several setups side by side and switch with one click; save a setup into a file as a backup or to share it
-- **Translator** with read-aloud, and a TikTok stream key generator through Streamlabs
+- **Translator** for anything else you want to say, with read-aloud in a voice of that language, and a TikTok stream key generator through Streamlabs
 - **For developers**: a plain [event feed and remote control links](docs/event-api.md)
 
 ## Install
@@ -104,7 +111,7 @@ The first start creates a Python environment and installs the requirements. `pyt
 
 ## Where your data lives
 
-Everything you create stays on your computer, in one folder: `%LOCALAPPDATA%\TikNova` on Windows, `~/Library/Application Support/TikNova` on macOS, `~/.local/share/TikNova` on Linux. The app only talks to the services a feature needs: GitHub to look for updates, TikTok LIVE (through the EulerStream signing service), the text-to-speech voice services, YouTube for song requests, and whatever you connect yourself (OBS, Discord, Minecraft, Streamer.bot, webhooks). The local server only answers the computer it runs on.
+Everything you create stays on your computer, in one folder: `%LOCALAPPDATA%\TikNova` on Windows, `~/Library/Application Support/TikNova` on macOS, `~/.local/share/TikNova` on Linux. The app only talks to the services a feature needs: GitHub to look for updates, TikTok LIVE (through the EulerStream signing service), the text-to-speech voice services, the translation services (only when you use the translator or switch chat translation on), YouTube for song requests, and whatever you connect yourself (OBS, Discord, Minecraft, Streamer.bot, webhooks). The local server only answers the computer it runs on.
 
 ## What comes next
 
@@ -128,6 +135,7 @@ How the code is laid out:
 | `tiknova/tiktok.py` | Connection to TikTok LIVE with reconnect |
 | `tiknova/actions.py` | Rules: matching, conditions, cooldowns, actions |
 | `tiknova/*.py` | One module per feature (timer, wheel, goals, games, economy, tts, chatbot, songs, hotkeys, remote …) |
+| `tiknova/translate.py` | Translator, live chat translation, answers in the viewer's language |
 | `tiknova/updater.py` | Looks for a newer release and installs it |
 | `tiknova/pages.py` | The overlay list; the dashboard's gallery is built from it |
 | `templates/overlays/` | One page per overlay, on a shared runtime (`static/js/overlay.js`, `fx.js`, `art.js`) |

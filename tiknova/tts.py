@@ -34,6 +34,7 @@ DEFAULTS = {
     "coin_cost": 0,             # coins a viewer pays per message
     "skip_mentions": False,     # do not read messages that @mention someone
     "latin_only": False,        # do not read messages in other alphabets
+    "read_translation": False,  # read chat in the streamer's language (set under Translator) instead of the original
     "voice": "en_us_001",
     "volume": 100,
     "max_length": 200,
@@ -232,6 +233,20 @@ def speak(text: str, voice: str | None = None, volume: int | None = None) -> Non
     run_async(_speak_now, text, voice or config["voice"], config["volume"] if volume is None else volume, config["rate"], config["pitch"])
 
 
+def _speak_translated(text: str, name: str, voice: str, volume: int) -> None:
+    """Read a chat message in the streamer's language. Without a translation the original is read."""
+    from . import translate
+    with app.app_context():
+        try:
+            mine = translate.config()["my_language"]
+            translated, language = translate.translate(text, mine)
+            if translated and not translate.same_language(language, mine):
+                text = translated
+        except translate.TranslationError:
+            pass
+        speak(f"{name} says {text}" if name else text, voice, volume)
+
+
 # What happened to each chat message: read, or why not. Shown in the dashboard.
 _log: "collections.deque[dict]" = collections.deque(maxlen=120)
 
@@ -316,11 +331,14 @@ def handle_chat(event: dict) -> bool:
         db.session.commit()
     _user_last[username] = time.time()
     message = message[: as_int(config.get("max_length"), 200, 10, MAX_CHARS)]
-    if config.get("read_name"):
-        message = f"{event.get('nickname') or username} says {message}"
+    name = (event.get("nickname") or username) if config.get("read_name") else ""
     voice = personal.get("voice") or (random.choice(TIKTOK_VOICES[:8])[0] if config.get("random_voice") else config["voice"])
-    speak(message, voice, config["volume"])
-    _note(event, "read", message)
+    if config.get("read_translation"):
+        run_async(_speak_translated, message, name, voice, config["volume"])
+        _note(event, "read in your language", message)
+    else:
+        speak(f"{name} says {message}" if name else message, voice, config["volume"])
+        _note(event, "read", message)
     return True
 
 
@@ -350,7 +368,7 @@ def api_tts_config():
             changes["prefix"] = str(data["prefix"]).strip()[:20]
         if data.get("permissions") in ("everyone", "followers", "subscribers", "moderators", "top_gifters"):
             changes["permissions"] = data["permissions"]
-        for key in ("random_voice", "skip_mentions", "latin_only"):
+        for key in ("random_voice", "skip_mentions", "latin_only", "read_translation"):
             if key in data:
                 changes[key] = bool(data[key])
         if "top_n" in data:

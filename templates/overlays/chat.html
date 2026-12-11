@@ -8,6 +8,9 @@ body { display: flex; flex-direction: column; justify-content: flex-end; padding
 .name { font-size: .8rem; font-weight: 800; margin-bottom: 2px; }
 .text { font-size: .95rem; color: #e2e8f0; overflow-wrap: anywhere; line-height: 1.4; }
 .badge { font-size: .7rem; margin-right: 4px; }
+.translation { margin-top: 3px; padding-top: 3px; border-top: 1px solid rgba(255, 255, 255, .12); font-size: .88rem; color: #8fc0ff; overflow-wrap: anywhere; line-height: 1.35; animation: tn-fade-up .3s ease both; }
+.theme-transparent .translation { border-top: 0; text-shadow: 0 1px 4px rgba(0,0,0,.95), 0 0 8px rgba(0,0,0,.8); font-weight: 700; }
+.theme-compact .translation { display: block; border-top: 0; font-size: .8rem; }
 .theme-bubble .bubble { background: rgba(15,23,42,.86); border: 1px solid rgba(255,255,255,.1); box-shadow: 0 4px 15px rgba(0,0,0,.4); }
 .theme-transparent .msg { align-items: center; }
 .theme-transparent .bubble { padding: 2px 0; }
@@ -22,12 +25,13 @@ body { display: flex; flex-direction: column; justify-content: flex-end; padding
 {% block body %}<div id="list"></div>{% endblock %}
 {% block script %}
 const theme = TN.param("theme", "bubble"), max = TN.num("max", 8, 1, 30), hideAfter = TN.num("hide_after", 0, 0, 600) * 1000;
-const showBot = TN.flag("bot", true), list = document.getElementById("list");
+const showBot = TN.flag("bot", true), showTranslations = TN.flag("translations", false), list = document.getElementById("list");
+const byId = new Map();
 document.body.classList.add("theme-" + theme);
 const COLORS = ["#60a5fa", "#34d399", "#f59e0b", "#f87171", "#a78bfa", "#22d3ee", "#fb923c", "#e879f9"];
 function colorFor(name) { let h = 0; for (const ch of String(name)) h = (h * 31 + ch.codePointAt(0)) >>> 0; return COLORS[h % COLORS.length]; }
 let hideTimer = null;
-function add(name, avatarUrl, message, roles, isBot) {
+function add(name, avatarUrl, message, roles, isBot, id) {
   document.body.style.opacity = 1;
   const row = TN.el("div", "msg" + (isBot ? " bot" : ""));
   const size = theme === "compact" ? 24 : 34;
@@ -41,16 +45,26 @@ function add(name, avatarUrl, message, roles, isBot) {
   bubble.append(label, TN.el("div", "text", message));
   row.appendChild(bubble);
   list.appendChild(row);
+  if (id) { byId.set(id, bubble); if (byId.size > 60) byId.delete(byId.keys().next().value); }
   const rows = list.querySelectorAll(".msg:not(.out)");
   if (rows.length > max) { const old = rows[0]; old.classList.add("out"); setTimeout(function () { old.remove(); }, 400); }
   clearTimeout(hideTimer);
   if (hideAfter > 0) hideTimer = setTimeout(function () { document.body.style.opacity = 0; }, hideAfter);
 }
-TN.on("chat_message", function (m) { add(m.nickname || m.username, m.avatar_url, m.message, m.roles, false); });
+TN.on("chat_message", function (m) { add(m.nickname || m.username, m.avatar_url, m.message, m.roles, false, m.id); });
+// The translation arrives a moment after the message and goes under it; the original stays.
+TN.on("chat_translated", function (t) {
+  const bubble = byId.get(t.id);
+  if (!showTranslations || !bubble || !bubble.isConnected || bubble.querySelector(".translation")) return;
+  const line = TN.el("div", "translation", t.translated);
+  line.dir = "auto";
+  bubble.appendChild(line);
+});
 TN.on("chatbot_message", function (m) { if (showBot && m.show_on_overlay) add("TikNova", "/static/icon.png", m.text, null, true); });
 if (TN.preview) {
   add("Luna", "", "Hi everyone!", {}, false);
   add("Max", "", "This stream is awesome", { moderator: true }, false);
   add("Pixel Pete", "", "!song", { subscriber: true }, false);
+  if (showTranslations) { add("Lucía", "", "Hola a todos, saludos desde México", {}, false, -1); byId.get(-1).appendChild(TN.el("div", "translation", "Hello everyone, greetings from Mexico")); }
 }
 {% endblock %}

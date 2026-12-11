@@ -6,7 +6,7 @@ import sys
 import time
 
 from . import (actions, backup, chatbot, economy, engine, eventfeed, gamedetect, games, gifts, goals, hotkeys,  # noqa: F401
-               integrations, media, misc, pages, remote, songs, stream, tiktok, timer, tts, updater, wheel, widgets)
+               integrations, media, misc, pages, remote, songs, stream, tiktok, timer, translate, tts, updater, wheel, widgets)
 from .core import app, cfg_get, cfg_update, ensure_schema, logger
 
 DEFAULT_PORT = 5000
@@ -31,6 +31,7 @@ def start_background() -> None:
     games.start_background()
     gamedetect.start_background()
     hotkeys.start_background()
+    translate.start_background()
     tiktok.start_background()
     updater.start_background()
 

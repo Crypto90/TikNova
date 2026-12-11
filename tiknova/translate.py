@@ -1,0 +1,349 @@
+"""Translation: the streamer's translator, live translation of the chat, and
+answers in a viewer's language.
+
+A streamer with viewers from many countries needs both directions:
+
+* What viewers write is translated into the streamer's language. The original
+  is never replaced: the translation is stored and shown next to it.
+* What the streamer answers is translated into that viewer's language, spoken
+  on stream and shown as a subtitle.
+
+Translation uses free public services, which only take so much. The chat is
+therefore translated by one worker with a cap per minute; when the chat is
+faster than that, the newest messages win and the rest stay untranslated.
+"""
+import collections
+import queue
+import threading
+import time
+
+import requests
+from flask import request
+
+from . import tts
+from .core import ChatMessage, app, as_int, body, cfg_get, cfg_update, db, emit, fail, logger, notify, ok
+from .state import session
+
+LANGUAGES = {
+    "en": "English", "de": "German", "fr": "French", "es": "Spanish", "pt": "Portuguese", "it": "Italian", "nl": "Dutch", "pl": "Polish",
+    "tr": "Turkish", "ru": "Russian", "uk": "Ukrainian", "ar": "Arabic", "fa": "Persian", "ur": "Urdu", "hi": "Hindi", "bn": "Bengali",
+    "id": "Indonesian", "ms": "Malay", "th": "Thai", "vi": "Vietnamese", "tl": "Filipino", "ja": "Japanese", "ko": "Korean",
+    "zh-CN": "Chinese (simplified)", "zh-TW": "Chinese (traditional)", "sv": "Swedish", "da": "Danish", "no": "Norwegian", "fi": "Finnish",
+    "cs": "Czech", "sk": "Slovak", "el": "Greek", "ro": "Romanian", "hu": "Hungarian", "bg": "Bulgarian", "hr": "Croatian", "sr": "Serbian",
+    "he": "Hebrew", "ca": "Catalan", "af": "Afrikaans", "sw": "Swahili", "ne": "Nepali", "ta": "Tamil", "km": "Khmer", "my": "Burmese",
+}
+# How the services and the voice list name a few languages differently.
+_ALIASES = {"iw": "he", "zh": "zh-CN", "zh-cn": "zh-CN", "zh-tw": "zh-TW", "zh-hans": "zh-CN", "zh-hant": "zh-TW", "nb": "no", "fil": "tl", "jw": "jv"}
+_VOICE_LOCALE = {"zh-CN": "zh-CN", "zh-TW": "zh-TW", "no": "nb", "tl": "fil"}
+_MYMEMORY = {"en": "en-GB", "de": "de-DE", "fr": "fr-FR", "es": "es-ES", "it": "it-IT", "ja": "ja-JP", "ru": "ru-RU", "ko": "ko-KR",
+             "zh-CN": "zh-CN", "zh-TW": "zh-TW", "pt": "pt-PT", "nl": "nl-NL", "pl": "pl-PL", "tr": "tr-TR"}
+
+DEFAULTS = {
+    "my_language": "en",     # the language the streamer reads and writes
+    "chat": False,           # translate what viewers write into my language
+    "min_letters": 3,        # shorter messages are not worth a translation
+    "per_minute": 60,        # most chat messages translated in a minute
+    "reply_speak": True,     # an answer is spoken on stream in the viewer's language
+    "reply_show": True,      # ... and shown in the Subtitles overlay
+    "reply_chat": False,     # ... and posted into the TikTok chat (needs the session from the Chatbot tab)
+    "reply_seconds": 8,      # how long a subtitle stays
+    "voices": {},            # {"es": voice id}: the voice for reading a language aloud
+}
+MAX_TEXT = 1500
+_GOOGLE = "https://translate.googleapis.com/translate_a/single"
+
+
+class TranslationError(RuntimeError):
+    """Something the streamer can be told in plain words."""
+
+
+def config() -> dict:
+    return cfg_get("translation", DEFAULTS)
+
+
+def code_of(language: str) -> str:
+    """One spelling per language: ``ZH-cn`` and ``iw`` become ``zh-CN`` and ``he``."""
+    text = str(language or "").strip()
+    if text in LANGUAGES:
+        return text
+    lowered = text.lower()
+    if lowered in _ALIASES:
+        return _ALIASES[lowered]
+    return next((code for code in LANGUAGES if code.lower() == lowered), lowered)
+
+
+def name_of(language: str) -> str:
+    code = code_of(language)
+    return LANGUAGES.get(code) or (code.upper() if code else "")
+
+
+def same_language(first: str, second: str) -> bool:
+    return bool(first) and code_of(first) == code_of(second)
+
+
+# ── The services ─────────────────────────────────────────────────────────────
+
+_cache: "collections.OrderedDict[tuple, tuple[str, str]]" = collections.OrderedDict()
+_cache_lock = threading.Lock()
+
+
+def _google(text: str, target: str, source: str) -> tuple[str, str]:
+    response = requests.get(_GOOGLE, params={"client": "gtx", "sl": source, "tl": target, "dt": "t", "q": text}, timeout=10,
+                            headers={"User-Agent": "Mozilla/5.0"})
+    response.raise_for_status()
+    data = response.json()
+    translated = "".join(part[0] for part in data[0] if part and part[0])
+    if not translated:
+        raise ValueError("empty answer")
+    return translated, code_of(data[2] if len(data) > 2 and isinstance(data[2], str) else "")
+
+
+def _second_opinion(text: str, target: str, source: str) -> tuple[str, str]:
+    """Two more services, in case the first does not answer. They do not say which language the text was in."""
+    from deep_translator import GoogleTranslator, MyMemoryTranslator
+    known = "" if source == "auto" else source
+    try:
+        return GoogleTranslator(source=source, target=target).translate(text), known
+    except Exception:  # noqa: BLE001 - try the last one
+        translated = MyMemoryTranslator(source=_MYMEMORY.get(known, "en-GB"), target=_MYMEMORY.get(target, target)).translate(text[:500])
+        return translated, known
+
+
+def translate(text: str, target: str, source: str = "auto") -> tuple[str, str]:
+    """Translate ``text`` and return (translation, language the text was in).
+    The language is "" when no service could tell. Raises TranslationError."""
+    text = (text or "").strip()[:MAX_TEXT]
+    target, source = code_of(target) or "en", code_of(source) if source and source != "auto" else "auto"
+    if not text:
+        raise TranslationError("There is nothing to translate.")
+    key = (text, target, source)
+    with _cache_lock:
+        if key in _cache:
+            _cache.move_to_end(key)
+            return _cache[key]
+    try:
+        result = _google(text, target, source)
+    except Exception as first:  # noqa: BLE001 - any failure leads to the other services
+        try:
+            result = _second_opinion(text, target, source)
+        except Exception as second:  # noqa: BLE001
+            logger.warning("Translation failed: %s / %s", first, second)
+            raise TranslationError("No translation service answered. Is this computer online?") from second
+    result = ((result[0] or "").strip(), result[1])
+    with _cache_lock:
+        _cache[key] = result
+        while len(_cache) > 800:
+            _cache.popitem(last=False)
+    return result
+
+
+# ── Chat: what viewers write, in the streamer's language ─────────────────────
+
+_pending: "queue.Queue[dict]" = queue.Queue(maxsize=120)
+_stamps: "collections.deque[float]" = collections.deque()
+_languages: dict[str, str] = {}          # the language each viewer last wrote in, for answering them
+_pause = {"until": 0.0, "failures": 0}
+
+
+def language_of(username: str) -> str:
+    """The language a viewer last wrote in, or "". Needs an app context."""
+    known = _languages.get(username)
+    if known:
+        return known
+    row = (ChatMessage.query.filter(ChatMessage.username == username, ChatMessage.language.isnot(None), ChatMessage.language != "")
+           .order_by(ChatMessage.id.desc()).first()) if username else None
+    return row.language if row else ""
+
+
+def on_chat(event: dict) -> None:
+    """Called for every chat message. Returns at once; the worker does the translating."""
+    settings = config()
+    message = event.get("message") or ""
+    if not settings["chat"] or message.startswith("!") or sum(ch.isalpha() for ch in message) < settings["min_letters"]:
+        return
+    item = {"id": event.get("id"), "username": event.get("username") or "", "nickname": event.get("nickname") or "", "message": message}
+    while True:
+        try:
+            _pending.put_nowait(item)
+            return
+        except queue.Full:                # a chat faster than the services: the oldest waiting message gives way
+            try:
+                _pending.get_nowait()
+            except queue.Empty:
+                pass
+
+
+def _translate_chat(item: dict) -> None:
+    settings = config()
+    now = time.time()
+    if not settings["chat"] or now < _pause["until"]:
+        return
+    while _stamps and now - _stamps[0] > 60:
+        _stamps.popleft()
+    if len(_stamps) >= settings["per_minute"]:
+        return
+    _stamps.append(now)
+    mine = settings["my_language"]
+    try:
+        translated, language = translate(item["message"], mine)
+    except TranslationError:
+        _pause["failures"] += 1
+        if _pause["failures"] >= 3:       # no use asking again for every message
+            _pause.update(until=now + 90, failures=0)
+            notify("The translation service is not answering. Chat translation pauses for a moment.", "error")
+        return
+    _pause["failures"] = 0
+    foreign = bool(translated) and not same_language(language, mine) and translated.casefold() != item["message"].strip().casefold()
+    if language:
+        _languages[item["username"]] = language
+    row = db.session.get(ChatMessage, item["id"]) if item["id"] else None
+    if row:
+        row.language = language or None
+        row.translated = translated if foreign else None
+        db.session.commit()
+    if foreign:
+        emit("chat_translated", {"id": item["id"], "username": item["username"], "nickname": item["nickname"], "message": item["message"],
+                                 "translated": translated, "language": language, "language_name": name_of(language)})
+
+
+def process_pending() -> int:
+    """Translate everything that waits. The worker's loop body; tests call it directly. Needs an app context."""
+    done = 0
+    while True:
+        try:
+            item = _pending.get_nowait()
+        except queue.Empty:
+            return done
+        _translate_chat(item)
+        done += 1
+
+
+def _work() -> None:
+    while True:
+        item = _pending.get()
+        try:
+            with app.app_context():
+                _translate_chat(item)
+        except Exception:  # noqa: BLE001 - one message must not stop the worker
+            logger.exception("A chat message could not be translated")
+            with app.app_context():
+                db.session.rollback()
+
+
+def start_background() -> None:
+    threading.Thread(target=_work, name="tiknova-translate", daemon=True).start()
+
+
+# ── Answers: what the streamer says, in the viewer's language ────────────────
+
+def voice_for(language: str) -> str:
+    """The voice that reads ``language`` aloud: the one chosen for it, else the first that speaks it."""
+    code = code_of(language)
+    chosen = config()["voices"].get(code)
+    prefix = _VOICE_LOCALE.get(code, code).lower()
+    voices = [v for v in tts.all_voices() if v["locale"].lower() == prefix or v["locale"].lower().startswith(prefix + "-")]
+    if chosen and any(v["id"] == chosen for v in voices):
+        return chosen
+    microsoft = [v for v in voices if v["group"] == "Microsoft"]
+    return (microsoft or voices or [{"id": ""}])[0]["id"]
+
+
+def reply(text: str, username: str = "", language: str = "") -> dict:
+    """Say ``text`` to a viewer in their language: translated, spoken, shown as a subtitle. Needs an app context."""
+    settings = config()
+    text = " ".join((text or "").split())[:500]
+    if not text:
+        raise TranslationError("Type your answer first.")
+    language = code_of(language) or language_of(username)
+    if not language:
+        raise TranslationError("TikNova does not know this viewer's language yet. Choose the language yourself.")
+    translated = text if same_language(language, settings["my_language"]) else translate(text, language)[0]
+    nickname = session.profiles.get(username, {}).get("nickname")
+    if not nickname and username:                 # not seen since the app started: the chat log knows the name
+        last = ChatMessage.query.filter_by(username=username).order_by(ChatMessage.id.desc()).first()
+        nickname = last.nickname if last else ""
+    nickname = nickname or username
+    result = {"translated": translated, "original": text, "language": language, "language_name": name_of(language), "to": nickname,
+              "spoken": False, "shown": bool(settings["reply_show"]), "posted": False, "note": ""}
+    if settings["reply_show"]:
+        emit("subtitle", {"text": translated, "original": text, "language": language, "language_name": result["language_name"], "to": nickname,
+                          "seconds": settings["reply_seconds"]})
+    if settings["reply_speak"]:
+        voice = voice_for(language)
+        if voice:
+            tts.speak(translated, voice)
+            result["spoken"] = True
+        else:
+            result["note"] = f"There is no voice for {result['language_name']}, so the answer was not spoken."
+    if settings["reply_chat"]:
+        try:
+            from . import tiktok
+            tiktok.send_chat((f"@{username} " if username else "") + translated)
+            result["posted"] = True
+        except Exception as error:  # noqa: BLE001 - the answer was still spoken and shown
+            result["note"] = (result["note"] + " " if result["note"] else "") + f"Not posted into the TikTok chat: {error}"
+    return result
+
+
+# ── Routes ───────────────────────────────────────────────────────────────────
+
+def _public_config() -> dict:
+    settings = config()
+    return dict(settings, my_language_name=name_of(settings["my_language"]))
+
+
+@app.route("/api/translate/config", methods=["GET", "POST"])
+def api_translate_config():
+    if request.method == "POST":
+        data = body()
+        changes = {}
+        if code_of(data.get("my_language")) in LANGUAGES:
+            changes["my_language"] = code_of(data["my_language"])
+        for key in ("chat", "reply_speak", "reply_show", "reply_chat"):
+            if key in data:
+                changes[key] = bool(data[key])
+        for key, low, high in (("min_letters", 1, 50), ("per_minute", 1, 600), ("reply_seconds", 2, 60)):
+            if key in data:
+                changes[key] = as_int(data[key], DEFAULTS[key], low, high)
+        if isinstance(data.get("voices"), dict):
+            voices = dict(config()["voices"])
+            for language, voice in data["voices"].items():
+                if code_of(language) in LANGUAGES:
+                    voices[code_of(language)] = str(voice or "")[:80]
+            changes["voices"] = {k: v for k, v in voices.items() if v}
+        cfg_update("translation", changes, DEFAULTS)
+        emit("translation_config", _public_config())
+    return ok(config=_public_config(), languages=[{"code": code, "name": name} for code, name in LANGUAGES.items()])
+
+
+@app.route("/api/translate", methods=["POST"])
+def api_translate():
+    data = body()
+    try:
+        translated, language = translate(data.get("text") or "", data.get("target") or "en", data.get("source") or "auto")
+    except TranslationError as error:
+        return fail(str(error), 502 if "service" in str(error) else 400)
+    return ok(translated=translated, language=language, language_name=name_of(language))
+
+
+@app.route("/api/translate/language")
+def api_translate_language():
+    """The language a viewer last wrote in, for the answer dialog. Empty if TikNova has not seen one yet."""
+    language = language_of(str(request.args.get("username") or "")[:80])
+    return ok(language=language, language_name=name_of(language) if language else "")
+
+
+@app.route("/api/translate/reply", methods=["POST"])
+def api_translate_reply():
+    data = body()
+    try:
+        return ok(reply=reply(str(data.get("text") or ""), str(data.get("username") or "")[:80], str(data.get("language") or "")))
+    except TranslationError as error:
+        return fail(str(error))
+
+
+@app.route("/api/translate/subtitle/test", methods=["POST"])
+def api_translate_subtitle_test():
+    emit("subtitle", {"text": "¡Gracias por estar aquí! Me alegra mucho verte.", "original": "Thank you for being here! I am so glad to see you.",
+                      "language": "es", "language_name": "Spanish", "to": "Test Viewer", "seconds": config()["reply_seconds"]})
+    return ok()

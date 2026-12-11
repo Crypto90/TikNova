@@ -37,10 +37,11 @@
   function chatRow(m) {
     const name = m.nickname || m.username;
     const badge = m.bot ? "bot" : m.roles && m.roles.moderator ? "shield" : m.roles && m.roles.subscriber ? "star" : "";
-    return html`<div class="flex items-start gap-3 px-2 py-1.5 rounded-lg hover:bg-gray-800/60 tn-fade">
+    return html`<div class="flex items-start gap-3 px-2 py-1.5 rounded-lg hover:bg-gray-800/60 tn-fade" data-chat-id="${m.bot ? "" : m.id || ""}" data-user="${m.bot ? "" : m.username || ""}" data-name="${name}" data-language="${m.language || ""}">
       ${avatar(m.avatar_url, name, 26)}
-      <span class="text-sm min-w-0 break-words"><b class="${m.bot ? "text-brand-300" : m.is_command ? "text-pink-400" : "text-white"} inline-flex items-center gap-1 align-middle">${badge ? raw(ART.svg(badge, 14)) : ""}${name}</b>
-      <span class="text-gray-300">${m.message}</span></span></div>`;
+      <div class="text-sm min-w-0 flex-1 break-words" data-chat-body><b class="${m.bot ? "text-brand-300" : m.is_command ? "text-pink-400" : "text-white"} inline-flex items-center gap-1 align-middle">${badge ? raw(ART.svg(badge, 14)) : ""}${name}</b>
+      <span class="text-gray-300" data-chat-text>${m.message}</span>${m.translated ? TN.translation.line(m.translated, m.language) : ""}</div>
+      ${m.bot || m.is_command ? "" : TN.translation.arrow()}</div>`;
   }
   function paintState() {
     const status = TN.status;

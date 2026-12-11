@@ -16,7 +16,7 @@ from .core import (VERSION, ActionRule, ChatCommand, EconomyConfig, GoalConfig, 
 _SETTINGS = {
     "tts": (), "tts_users": (), "songs": (), "wheel": (), "game": (), "economy": (), "socials": (), "hotkeys": (),
     "game_battle": ("running", "left", "right", "winner"), "game_coinmatch": ("running", "ends_at", "bids", "winner"), "game_wingoal": (),
-    "game_likeathon": (), "game_poll": ("running", "ends_at", "votes", "winner"), "game_pointsdrop": ("running", "ends_at", "left", "winners"),
+    "translation": (), "game_likeathon": (), "game_poll": ("running", "ends_at", "votes", "winner"), "game_pointsdrop": ("running", "ends_at", "left", "winners"),
     "game_penalty": ("running", "scores", "keeper", "goals", "saves"), "minecraft": ("password",), "streamerbot": (),
     "timer": ("running", "ends_at", "remaining"), "chatbot": ("session_id", "tt_target_idc", "seeded"), "discord": ("webhook_url",),
 }

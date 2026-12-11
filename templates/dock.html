@@ -25,6 +25,15 @@
     .row.gift { box-shadow: inset 2px 0 0 #fbbf24; } .row.follow { box-shadow: inset 2px 0 0 #fb7185; } .row.subscribe { box-shadow: inset 2px 0 0 #a78bfa; } .row.share { box-shadow: inset 2px 0 0 #22d3ee; }
     .row img.gift { width: 26px; height: 26px; object-fit: contain; }
     .empty { padding: 18px 8px; text-align: center; }
+    .row.chat { align-items: flex-start; cursor: pointer; }
+    .row.chat.picked { box-shadow: inset 2px 0 0 #2f84ff; background: #1c2540; }
+    .translation { color: #8fc0ff; margin-top: 2px; }
+    .translation .lang { display: inline-block; margin-right: 6px; padding: 0 5px; border-radius: 4px; background: rgba(47, 132, 255, .18); font-size: 10px; font-weight: 800; text-transform: uppercase; }
+    #answer { display: none; gap: 6px; padding: 8px; background: #1b1e2b; border-top: 1px solid #2a2f42; align-items: center; }
+    #answer.show { display: flex; }
+    #answer span { color: #8791ad; white-space: nowrap; max-width: 40%; overflow: hidden; text-overflow: ellipsis; }
+    #answer input { flex: 1; min-width: 0; font: inherit; color: #e8ecf5; background: #0d142b; border: 1px solid #343a52; border-radius: 8px; padding: 7px 9px; outline: none; }
+    #answer input:focus { border-color: #2f84ff; }
     @keyframes in { from { opacity: 0; transform: translateY(-6px); } }
     section { margin-bottom: 12px; }
     h2 { font-size: 10.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #8791ad; margin: 2px 2px 6px; display: flex; align-items: center; gap: 6px; }
@@ -41,6 +50,7 @@
 <body>
 <header><span id="mark"></span>{{ dock.name }}<span class="dot" id="dot" title="Connection to TikNova"></span></header>
 <main id="main"></main>
+<form id="answer"><span id="answer-to"></span><input id="answer-text" maxlength="500" autocomplete="off" placeholder="Type your answer and press Enter"><button type="submit" class="primary">Say it</button></form>
 <script src="/static/js/socket.io.min.js"></script>
 <script src="/static/js/overlay.js"></script>
 <script src="/static/js/art.js"></script>
@@ -91,16 +101,50 @@ async function startActivity() {
 }
 
 // ── Chat ────────────────────────────────────────────────────────────────────
+const chatRows = new Map();
+let answering = null;
+function addTranslation(entry, translated, language) {
+  if (entry.translation) return;
+  const line = TN.el("div", "translation");
+  line.dir = "auto";
+  line.append(TN.el("span", "lang", (language || "").slice(0, 2)), document.createTextNode(translated));
+  entry.text.appendChild(line);
+  entry.translation = line;
+  entry.language = language;
+}
 function chatRow(message) {
   clearEmpty();
   const stick = main.scrollHeight - main.scrollTop - main.clientHeight < 60;
-  const row = TN.el("div", "row"), text = TN.el("div", "text");
+  const row = TN.el("div", "row chat"), text = TN.el("div", "text");
   text.append(TN.el("b", "", message.nickname || message.username), document.createTextNode("  " + message.message));
   row.append(TN.avatar(message.avatar_url, message.nickname, 24), text);
+  const entry = { row: row, text: text, username: message.username, nickname: message.nickname || message.username, language: message.language || "", translation: null };
+  if (message.translated) addTranslation(entry, message.translated, message.language);
+  // A click on a message picks it for an answer in that viewer's language.
+  row.title = "Click to answer in this viewer's language";
+  row.addEventListener("click", function () { pickForAnswer(entry); });
+  if (message.id) { chatRows.set(message.id, entry); if (chatRows.size > 200) chatRows.delete(chatRows.keys().next().value); }
   main.appendChild(row);
   while (main.children.length > 150) main.firstElementChild.remove();
   if (stick) main.scrollTop = main.scrollHeight;
 }
+function pickForAnswer(entry) {
+  if (answering) answering.row.classList.remove("picked");
+  answering = answering === entry ? null : entry;
+  document.getElementById("answer").classList.toggle("show", Boolean(answering));
+  if (!answering) return;
+  entry.row.classList.add("picked");
+  document.getElementById("answer-to").textContent = "To " + entry.nickname;
+  document.getElementById("answer-text").focus();
+}
+document.getElementById("answer").addEventListener("submit", async function (event) {
+  event.preventDefault();
+  const input = document.getElementById("answer-text"), label = document.getElementById("answer-to");
+  if (!answering || !input.value.trim()) return;
+  const result = await post("/api/translate/reply", { text: input.value, username: answering.username, language: answering.language });
+  if (result.success) { input.value = ""; label.textContent = "Said in " + result.reply.language_name; }
+  else label.textContent = result.error;
+});
 function startChat() {
   TN.sync(async function () {
     const data = await TN.get("/api/chat?limit=60");
@@ -110,6 +154,13 @@ function startChat() {
     main.scrollTop = main.scrollHeight;
   });
   TN.on("chat_message", chatRow);
+  TN.on("chat_translated", function (t) {
+    const entry = chatRows.get(t.id);
+    if (!entry) return;
+    const stick = main.scrollHeight - main.scrollTop - main.clientHeight < 80;
+    addTranslation(entry, t.translated, t.language);
+    if (stick) main.scrollTop = main.scrollHeight;
+  });
 }
 
 // ── Controls ────────────────────────────────────────────────────────────────

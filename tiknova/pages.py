@@ -85,8 +85,9 @@ OVERLAYS = [
             _number("max", "Messages shown", 8, 1, 30),
             _number("hide_after", "Hide after seconds of silence (0 = never)", 0, 0, 600),
             _check("bot", "Show chatbot answers", True),
+            _check("translations", "Show the translation under a message (chat translation under Translator)", False),
         ],
-        "tests": [_sim("Send a message", _CHAT)],
+        "tests": [_sim("Send a message", _CHAT), _sim("A message in Spanish", {"type": "chat", "message": "Hola a todos, saludos desde México"})],
     },
     {
         "id": "events", "name": "Activity Feed", "group": "Essentials", "width": 480, "height": 500,
@@ -308,6 +309,15 @@ OVERLAYS = [
         "description": "Your other channels, one after another. Enter them under Overlays > Social media.",
         "options": [_select("theme", "Look", [["glass", "Glass"], ["neon", "Neon"], ["plain", "Plain text"]])],
         "tests": [],
+    },
+    {
+        "id": "subtitles", "name": "Subtitles", "group": "Essentials", "width": 1920, "height": 320,
+        "description": "Shows what you answer a viewer, translated into their language, for a few seconds. "
+                       "You answer from the chat in the Live tab or from the Translator.",
+        "options": [_select("position", "Where", [["bottom", "At the bottom"], ["top", "At the top"]]), _number("size", "Text size (%)", 100, 50, 250),
+                    _select("theme", "Look", [["glass", "Glass"], ["plain", "Text only"]]),
+                    _check("original", "Also show what you typed", True), _check("names", "Say who the answer is for", True)],
+        "tests": [_post("Show a sample", "/api/translate/subtitle/test")],
     },
     {
         "id": "interactions", "name": "How to Interact", "group": "Labels", "width": 520, "height": 130,

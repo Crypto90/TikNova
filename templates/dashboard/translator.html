@@ -1,22 +1,53 @@
 <div class="tn-head">
     <h3 class="tn-title"><i class="fa-solid fa-language text-violet-400"></i> Translator</h3>
-    <span class="tn-hint">Talk to viewers in their language: type, translate, and let it be read aloud.</span>
+    <span class="tn-hint">Understand viewers who write in other languages, and answer them in theirs.</span>
+</div>
+<div class="grid lg:grid-cols-2 gap-6 mb-6">
+    <div class="tn-card space-y-4" id="translation-chat">
+        <div class="flex items-start justify-between gap-4">
+            <div><h4 class="tn-card-title"><i class="fa-solid fa-comments text-violet-400"></i> Chat in my language</h4>
+                <p class="tn-hint">Every message written in another language gets its translation right under it. The original always stays.</p></div>
+            <label class="tn-switch font-bold shrink-0"><input type="checkbox" name="chat" data-change="translator.config"><span></span> On</label>
+        </div>
+        <div class="grid sm:grid-cols-3 gap-3">
+            <div><label class="tn-label" for="translation-mine">My language</label><select class="tn-input" id="translation-mine" name="my_language" data-change="translator.config"></select></div>
+            <div><label class="tn-label" for="translation-rate">Most per minute</label><input class="tn-input" id="translation-rate" name="per_minute" type="number" min="1" max="600" data-change="translator.config"></div>
+            <div><label class="tn-label" for="translation-letters">Skip below (letters)</label><input class="tn-input" id="translation-letters" name="min_letters" type="number" min="1" max="50" data-change="translator.config"></div>
+        </div>
+        <label class="tn-switch"><input type="checkbox" id="translation-read" data-change="translator.readAloud"><span></span> Read chat aloud in my language (uses Text-to-Speech)</label>
+        <p class="tn-hint">Translations show in the chat of the <b>Live</b> tab, in the <b>Chat Log</b> and in the <b>Chat dock</b> for OBS. The Chat overlay can show them to viewers too. Translation uses free public services, so in a very fast chat the newest messages are translated first and some stay untranslated.</p>
+    </div>
+    <div class="tn-card space-y-4" id="translation-answers">
+        <div><h4 class="tn-card-title"><i class="fa-solid fa-reply text-violet-400"></i> Answer in their language</h4>
+            <p class="tn-hint">Press the answer arrow next to a chat message, type in your language, and TikNova says it in the viewer's language.</p></div>
+        <div class="space-y-2">
+            <label class="tn-switch"><input type="checkbox" name="reply_speak" data-change="translator.config"><span></span> Speak the answer on stream</label>
+            <label class="tn-switch"><input type="checkbox" name="reply_show" data-change="translator.config"><span></span> Show it as a subtitle (add the <b>Subtitles</b> overlay)</label>
+            <label class="tn-switch"><input type="checkbox" name="reply_chat" data-change="translator.config"><span></span> Post it into the TikTok chat (needs the session under Chatbot)</label>
+        </div>
+        <div class="flex flex-wrap items-end gap-3">
+            <div><label class="tn-label" for="translation-seconds">Subtitle stays (seconds)</label><input class="tn-input !w-28" id="translation-seconds" name="reply_seconds" type="number" min="2" max="60" data-change="translator.config"></div>
+            <button type="button" class="tn-btn-ghost" data-action="translator.reply" data-free="1"><i class="fa-solid fa-reply"></i> Say something to everyone…</button>
+        </div>
+    </div>
 </div>
 <div class="grid lg:grid-cols-2 gap-6">
     <div class="tn-card space-y-3">
-        <div><label class="tn-label" for="trans-source">From</label><select class="tn-input" id="trans-source" data-change="translator.remember"></select></div>
-        <textarea class="tn-input" id="trans-text" rows="7" placeholder="Type what you want to say…" maxlength="4000"></textarea>
+        <div><label class="tn-label" for="trans-source">From</label><select class="tn-input" id="trans-source"></select></div>
+        <textarea class="tn-input" id="trans-text" rows="7" placeholder="Type what you want to say…" maxlength="1500"></textarea>
     </div>
     <div class="tn-card space-y-3">
         <div><label class="tn-label" for="trans-target">To</label><select class="tn-input" id="trans-target" data-change="translator.target"></select></div>
-        <textarea class="tn-input" id="trans-result" rows="7" readonly placeholder="The translation appears here…"></textarea>
+        <textarea class="tn-input" id="trans-result" rows="7" readonly placeholder="The translation appears here…" dir="auto"></textarea>
     </div>
 </div>
 <div class="tn-card mt-6 flex flex-wrap items-end gap-3">
-    <div class="flex-1 min-w-[220px]"><label class="tn-label" for="trans-voice">Voice for reading aloud</label><select class="tn-input" id="trans-voice" data-change="translator.voice"></select></div>
+    <div class="flex-1 min-w-[220px]"><label class="tn-label" for="trans-voice">Voice for reading this language aloud</label><select class="tn-input" id="trans-voice" data-change="translator.voice"></select></div>
+    <div class="w-40"><label class="tn-label" for="trans-volume">Volume: <span id="trans-volume-value">100</span>%</label>
+        <input type="range" class="w-full accent-brand-500" id="trans-volume" min="0" max="100" value="100" data-input="translator.volume"></div>
     <button type="button" class="tn-btn-ghost" data-action="translator.clear"><i class="fa-solid fa-eraser"></i> Clear</button>
     <button type="button" class="tn-btn-ghost" data-action="translator.copy"><i class="fa-solid fa-copy"></i> Copy</button>
-    <button type="button" class="tn-btn-ghost" data-action="translator.speak" data-where="here"><i class="fa-solid fa-play"></i> Listen</button>
-    <button type="button" class="tn-btn-ghost" data-action="translator.speak" data-where="stream"><i class="fa-solid fa-tower-broadcast text-red-400"></i> Say on stream</button>
+    <button type="button" class="tn-btn-ghost" id="trans-listen" data-action="translator.listen"><i class="fa-solid fa-play"></i> Listen</button>
+    <button type="button" class="tn-btn-ghost" data-action="translator.onStream"><i class="fa-solid fa-tower-broadcast text-red-400"></i> Say on stream</button>
     <button type="button" class="tn-btn-primary" id="trans-go" data-action="translator.translate"><i class="fa-solid fa-language"></i> Translate</button>
 </div>

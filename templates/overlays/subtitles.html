@@ -1,0 +1,51 @@
+{% extends "overlays/_base.html" %}
+{% block style %}
+body { display: flex; align-items: flex-end; justify-content: center; padding: 28px 40px; }
+body.at-top { align-items: flex-start; }
+#box { --a: #38bdf8; --b: #2f84ff; --c: #a78bfa; max-width: min(1500px, 94vw); padding: 18px 34px 20px; text-align: center;
+  opacity: 0; transform: translateY(26px) scale(.97); transition: opacity .35s, transform .45s cubic-bezier(.2, 1.3, .4, 1); }
+body.at-top #box { transform: translateY(-26px) scale(.97); }
+#box.show { opacity: 1; transform: none; }
+#head { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 6px; padding: 3px 14px; border-radius: 999px; background: rgba(47, 132, 255, .18);
+  font-size: calc(.8rem * var(--scale, 1)); font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #bcd9ff; }
+#text { font-size: calc(2.5rem * var(--scale, 1)); font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; text-wrap: balance; }
+#text.swap { animation: tn-fade-up .35s ease both; }
+#original { margin-top: 8px; font-size: calc(1.15rem * var(--scale, 1)); font-weight: 600; color: #94a3c4; overflow-wrap: anywhere; }
+#bar { height: 3px; margin: 14px auto 0; width: 100%; max-width: 420px; border-radius: 2px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+#bar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--a), var(--c)); transform-origin: left; }
+#box.show #bar i { animation: run var(--seconds, 8s) linear forwards; }
+@keyframes run { to { transform: scaleX(0); } }
+.theme-plain #box { background: none; box-shadow: none; } .theme-plain #box::before { display: none; }
+.theme-plain #text { text-shadow: 0 3px 8px rgba(0, 0, 0, .95), 0 0 3px rgba(0, 0, 0, .9); }
+.theme-plain #original { color: #e2e8f0; text-shadow: 0 2px 6px rgba(0, 0, 0, .95); }
+.theme-plain #head { background: rgba(5, 9, 23, .8); }
+.theme-plain #bar { display: none; }
+{% endblock %}
+{% block body %}<div id="box" class="tn-glass"><div id="head"><span id="mark"></span><span id="to"></span></div><div id="text" dir="auto"></div><div id="original" dir="auto"></div><div id="bar"><i></i></div></div>{% endblock %}
+{% block script %}
+// What the streamer answers, in the viewer's language. The server translates; this page shows it for a few seconds.
+const box = document.getElementById("box"), text = document.getElementById("text"), original = document.getElementById("original");
+const showOriginal = TN.flag("original", true), showHead = TN.flag("names", true);
+document.body.classList.add("theme-" + TN.param("theme", "glass"));
+if (TN.param("position", "bottom") === "top") document.body.classList.add("at-top");
+document.body.style.setProperty("--scale", TN.num("size", 100, 50, 250) / 100);
+document.getElementById("mark").appendChild(TN.art("chat", 18));
+document.getElementById("head").classList.toggle("tn-hidden", !showHead);
+let timer = 0;
+function show(data) {
+  const seconds = Math.max(2, data.seconds || 8);
+  document.getElementById("to").textContent = (data.to ? "To " + data.to + " · " : "") + (data.language_name || "");
+  text.textContent = data.text;
+  FX.replay(text, "swap");
+  original.textContent = showOriginal && data.original && data.original !== data.text ? data.original : "";
+  original.classList.toggle("tn-hidden", !original.textContent);
+  box.style.setProperty("--seconds", seconds + "s");
+  box.classList.remove("show");
+  void box.offsetWidth;                              // restart the countdown line for a new subtitle
+  box.classList.add("show");
+  clearTimeout(timer);
+  timer = setTimeout(function () { box.classList.remove("show"); }, seconds * 1000);
+}
+TN.on("subtitle", show);
+if (TN.preview) setTimeout(function () { show({ text: "¡Gracias por estar aquí! Me alegra mucho verte.", original: "Thank you for being here! I am so glad to see you.", language_name: "Spanish", to: "Lucía", seconds: 600 }); }, 400);
+{% endblock %}

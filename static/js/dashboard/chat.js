@@ -8,14 +8,16 @@
   function row(m) {
     const name = m.nickname || m.username;
     const bot = m.username === "TikNova";
-    return html`<div class="flex gap-3 p-2 rounded-lg ${m.is_command ? "bg-pink-500/10 border border-pink-500/20" : "hover:bg-gray-800/50"}" data-id="${m.id}">
+    return html`<div class="flex gap-3 p-2 rounded-lg ${m.is_command ? "bg-pink-500/10 border border-pink-500/20" : "hover:bg-gray-800/50"}" data-id="${m.id}"
+        data-chat-id="${bot ? "" : m.id}" data-user="${bot ? "" : m.username}" data-name="${name}" data-language="${m.language || ""}">
       ${avatar(m.avatar_url, name, 36)}
       <div class="min-w-0 flex-1"><div class="flex items-baseline gap-2 flex-wrap">
         ${bot ? html`<span class="font-bold text-sm text-brand-300 inline-flex items-center gap-1">${raw(ART.svg("bot", 16))} TikNova</span>`
               : html`<a href="https://www.tiktok.com/@${m.username}" data-action="app.open" data-url="https://www.tiktok.com/@${m.username}" class="font-bold text-sm ${m.is_command ? "text-pink-400" : "text-gray-100"} hover:underline">${name}</a>`}
         <span class="text-[11px] text-gray-500">${fmt.date(m.created_at)}</span>
         ${m.is_command ? html`<span class="tn-badge bg-pink-500/20 text-pink-300">command</span>` : ""}</div>
-        <div class="text-sm text-gray-300 break-words whitespace-pre-wrap">${m.message}</div></div></div>`;
+        <div data-chat-body><div class="text-sm text-gray-300 break-words whitespace-pre-wrap" data-chat-text>${m.message}</div>${m.translated ? TN.translation.line(m.translated, m.language) : ""}</div></div>
+      ${bot || m.is_command ? "" : TN.translation.arrow()}</div>`;
   }
   const filtered = function () { return $("#chat-search").value.trim() !== "" || $("#chat-commands").checked; };
   async function load(reset) {

@@ -1,4 +1,4 @@
-"""Small routes that belong to no bigger feature: chat log, translator, logs."""
+"""Small routes that belong to no bigger feature: chat log, app information, logs."""
 import os
 import threading
 import time
@@ -6,17 +6,11 @@ import webbrowser
 
 from flask import Response, request
 
-from . import paths
+from . import paths, translate
 from .core import VERSION, ChatMessage, app, as_int, body, db, fail, iso, ok
 from .state import avatar_for
 
 STARTED_AT = time.time()
-
-_MYMEMORY_CODES = {
-    "en": "en-GB", "de": "de-DE", "fr": "fr-FR", "es": "es-ES", "it": "it-IT", "ja": "ja-JP", "ru": "ru-RU",
-    "ko": "ko-KR", "zh-cn": "zh-CN", "zh-tw": "zh-TW", "pt": "pt-PT", "nl": "nl-NL", "pl": "pl-PL", "tr": "tr-TR",
-}
-
 
 @app.route("/api/chat")
 def api_chat():
@@ -28,12 +22,14 @@ def api_chat():
         query = query.filter_by(is_command=True)
     if search:
         like = f"%{search}%"
-        query = query.filter(db.or_(ChatMessage.username.ilike(like), ChatMessage.nickname.ilike(like), ChatMessage.message.ilike(like)))
+        query = query.filter(db.or_(ChatMessage.username.ilike(like), ChatMessage.nickname.ilike(like), ChatMessage.message.ilike(like),
+                                    ChatMessage.translated.ilike(like)))
     total = query.count()
     rows = query.order_by(ChatMessage.id.desc()).offset((page - 1) * limit).limit(limit).all()
     return ok(total=total, page=page, limit=limit, messages=[{
         "id": m.id, "username": m.username, "nickname": m.nickname or m.username,
         "avatar_url": avatar_for(m.username, m.avatar_url), "message": m.message,
+        "translated": m.translated or "", "language": m.language or "", "language_name": translate.name_of(m.language) if m.language else "",
         "is_command": bool(m.is_command), "created_at": iso(m.created_at),
     } for m in rows])
 
@@ -43,26 +39,6 @@ def api_chat_clear():
     ChatMessage.query.delete()
     db.session.commit()
     return ok()
-
-
-@app.route("/api/translate", methods=["POST"])
-def api_translate():
-    data = body()
-    text = (data.get("text") or "").strip()
-    source = (data.get("source") or "auto").lower()
-    target = (data.get("target") or "en").lower()
-    if not text:
-        return fail("Type something to translate.")
-    from deep_translator import GoogleTranslator, MyMemoryTranslator
-    try:
-        return ok(translated=GoogleTranslator(source=source, target=target).translate(text[:4500]))
-    except Exception as first:  # noqa: BLE001 - try the second service
-        try:
-            translated = MyMemoryTranslator(source=_MYMEMORY_CODES.get(source, "en-GB"),
-                                            target=_MYMEMORY_CODES.get(target, target)).translate(text[:500])
-            return ok(translated=translated)
-        except Exception as second:  # noqa: BLE001
-            return fail(f"No translation service answered ({first.__class__.__name__}, {second.__class__.__name__}).", 502)
 
 
 @app.route("/api/logs")
