@@ -22,7 +22,7 @@ from sqlalchemy.engine import Engine
 
 from . import paths
 
-VERSION = "2.1.1"
+VERSION = "2.1.2"
 
 # ── Logging ──────────────────────────────────────────────────────────────────
 

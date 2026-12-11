@@ -8,9 +8,10 @@ A streamer with viewers from many countries needs both directions:
 * What the streamer answers is translated into that viewer's language, spoken
   on stream and shown as a subtitle.
 
-Translation uses free public services, which only take so much. The chat is
-therefore translated by one worker with a cap per minute; when the chat is
-faster than that, the newest messages win and the rest stay untranslated.
+Translation uses free public services, which only take so much. Three are
+asked in turn, and each works out the language of a text by itself. The chat
+is translated by one worker with a cap per minute; when the chat is faster
+than that, the newest messages win and the rest stay untranslated.
 """
 import collections
 import queue
@@ -35,8 +36,6 @@ LANGUAGES = {
 # How the services and the voice list name a few languages differently.
 _ALIASES = {"iw": "he", "zh": "zh-CN", "zh-cn": "zh-CN", "zh-tw": "zh-TW", "zh-hans": "zh-CN", "zh-hant": "zh-TW", "nb": "no", "fil": "tl", "jw": "jv"}
 _VOICE_LOCALE = {"zh-CN": "zh-CN", "zh-TW": "zh-TW", "no": "nb", "tl": "fil"}
-_MYMEMORY = {"en": "en-GB", "de": "de-DE", "fr": "fr-FR", "es": "es-ES", "it": "it-IT", "ja": "ja-JP", "ru": "ru-RU", "ko": "ko-KR",
-             "zh-CN": "zh-CN", "zh-TW": "zh-TW", "pt": "pt-PT", "nl": "nl-NL", "pl": "pl-PL", "tr": "tr-TR"}
 
 DEFAULTS = {
     "my_language": "en",     # the language the streamer reads and writes
@@ -51,6 +50,9 @@ DEFAULTS = {
 }
 MAX_TEXT = 1500
 _GOOGLE = "https://translate.googleapis.com/translate_a/single"
+_GOOGLE_SECOND = "https://clients5.google.com/translate_a/t"
+_MYMEMORY = "https://api.mymemory.translated.net/get"
+_BROWSER = {"User-Agent": "Mozilla/5.0"}
 
 
 class TranslationError(RuntimeError):
@@ -69,7 +71,11 @@ def code_of(language: str) -> str:
     lowered = text.lower()
     if lowered in _ALIASES:
         return _ALIASES[lowered]
-    return next((code for code in LANGUAGES if code.lower() == lowered), lowered)
+    for candidate in (lowered, lowered.split("-")[0]):            # "de-DE" is German
+        found = next((code for code in LANGUAGES if code.lower() == candidate), None)
+        if found:
+            return found
+    return lowered
 
 
 def name_of(language: str) -> str:
@@ -88,8 +94,7 @@ _cache_lock = threading.Lock()
 
 
 def _google(text: str, target: str, source: str) -> tuple[str, str]:
-    response = requests.get(_GOOGLE, params={"client": "gtx", "sl": source, "tl": target, "dt": "t", "q": text}, timeout=10,
-                            headers={"User-Agent": "Mozilla/5.0"})
+    response = requests.get(_GOOGLE, params={"client": "gtx", "sl": source, "tl": target, "dt": "t", "q": text}, timeout=10, headers=_BROWSER)
     response.raise_for_status()
     data = response.json()
     translated = "".join(part[0] for part in data[0] if part and part[0])
@@ -98,20 +103,38 @@ def _google(text: str, target: str, source: str) -> tuple[str, str]:
     return translated, code_of(data[2] if len(data) > 2 and isinstance(data[2], str) else "")
 
 
-def _second_opinion(text: str, target: str, source: str) -> tuple[str, str]:
-    """Two more services, in case the first does not answer. They do not say which language the text was in."""
-    from deep_translator import GoogleTranslator, MyMemoryTranslator
-    known = "" if source == "auto" else source
-    try:
-        return GoogleTranslator(source=source, target=target).translate(text), known
-    except Exception:  # noqa: BLE001 - try the last one
-        translated = MyMemoryTranslator(source=_MYMEMORY.get(known, "en-GB"), target=_MYMEMORY.get(target, target)).translate(text[:500])
-        return translated, known
+def _google_second(text: str, target: str, source: str) -> tuple[str, str]:
+    """Another address of the same service, for when the first one refuses."""
+    response = requests.get(_GOOGLE_SECOND, params={"client": "dict-chrome-ex", "sl": source, "tl": target, "q": text}, timeout=10, headers=_BROWSER)
+    response.raise_for_status()
+    data = response.json()
+    first = data[0] if isinstance(data, list) and data else None
+    if isinstance(first, list) and first and isinstance(first[0], str):          # [["Hello", "de"]]
+        return first[0], code_of(first[1] if len(first) > 1 and isinstance(first[1], str) else ("" if source == "auto" else source))
+    if isinstance(first, str):                                                   # ["Hello"] when the language was given
+        return first, "" if source == "auto" else source
+    raise ValueError("unexpected answer")
+
+
+def _mymemory(text: str, target: str, source: str) -> tuple[str, str]:
+    """A different service altogether. It finds out the language itself when none is given."""
+    pair = ("Autodetect" if source == "auto" else source) + "|" + target
+    response = requests.get(_MYMEMORY, params={"q": text[:450], "langpair": pair}, timeout=10)
+    response.raise_for_status()
+    data = response.json()
+    answer = data.get("responseData") or {}
+    translated = str(answer.get("translatedText") or "")
+    if str(data.get("responseStatus")) != "200" or not translated or "MYMEMORY WARNING" in translated.upper():
+        raise ValueError(f"refused ({data.get('responseStatus')})")
+    return translated, code_of(answer.get("detectedLanguage") or ("" if source == "auto" else source))
 
 
 def translate(text: str, target: str, source: str = "auto") -> tuple[str, str]:
     """Translate ``text`` and return (translation, language the text was in).
-    The language is "" when no service could tell. Raises TranslationError."""
+
+    Three services are asked in turn until one answers. Each of them works out
+    the language itself when ``source`` is "auto"; none is ever told a guess.
+    Raises TranslationError when none answers."""
     text = (text or "").strip()[:MAX_TEXT]
     target, source = code_of(target) or "en", code_of(source) if source and source != "auto" else "auto"
     if not text:
@@ -121,15 +144,19 @@ def translate(text: str, target: str, source: str = "auto") -> tuple[str, str]:
         if key in _cache:
             _cache.move_to_end(key)
             return _cache[key]
-    try:
-        result = _google(text, target, source)
-    except Exception as first:  # noqa: BLE001 - any failure leads to the other services
+    problems = []
+    for service in (_google, _google_second, _mymemory):
         try:
-            result = _second_opinion(text, target, source)
-        except Exception as second:  # noqa: BLE001
-            logger.warning("Translation failed: %s / %s", first, second)
-            raise TranslationError("No translation service answered. Is this computer online?") from second
-    result = ((result[0] or "").strip(), result[1])
+            translated, language = service(text, target, source)
+            if translated and translated.strip():
+                break
+            problems.append(f"{service.__name__}: empty")
+        except Exception as error:  # noqa: BLE001 - any failure leads to the next service
+            problems.append(f"{service.__name__}: {error.__class__.__name__}")
+    else:
+        logger.warning("Translation failed: %s", "; ".join(problems))
+        raise TranslationError("No translation service answered. Is this computer online?")
+    result = (translated.strip(), language)
     with _cache_lock:
         _cache[key] = result
         while len(_cache) > 800:

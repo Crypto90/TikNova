@@ -41,9 +41,11 @@ def test_the_translator_says_which_language_it_found_and_has_a_second_service(ap
     def down(text, target, source):
         raise OSError("no answer")
     monkeypatch.setattr(translate, "_google", down)
-    monkeypatch.setattr(translate, "_second_opinion", lambda text, target, source: ("Good morning", ""))
-    assert api.post("/api/translate", {"text": "Guten Morgen", "target": "en"})["translated"] == "Good morning"
-    monkeypatch.setattr(translate, "_second_opinion", down)
+    monkeypatch.setattr(translate, "_google_second", down)
+    monkeypatch.setattr(translate, "_mymemory", lambda text, target, source: ("Good morning", "de"))
+    third = api.post("/api/translate", {"text": "Guten Morgen", "target": "en"})
+    assert (third["translated"], third["language_name"]) == ("Good morning", "German")
+    monkeypatch.setattr(translate, "_mymemory", down)
     assert "No translation service answered" in api.post("/api/translate", {"text": "Bonjour", "target": "en"})["error"]
 
 
@@ -144,3 +146,38 @@ def test_the_app_remembers_which_language_a_viewer_writes_in(api, service):
     assert api.get("/api/translate/language?username=bob")["language"] == "en"        # also for viewers who write in my language
     translate._languages.clear()                                                      # after a restart the chat log still knows
     assert api.get("/api/translate/language?username=lucia")["language"] == "es"
+
+
+class Answer:
+    def __init__(self, data):
+        self._data = data
+
+    def json(self):
+        return self._data
+
+    def raise_for_status(self):
+        pass
+
+
+def test_every_service_finds_out_the_language_itself(monkeypatch):
+    """Version 2.0.1 told its second service that a text of unknown language was English, and got it back unchanged."""
+    asked = []
+
+    def get(url, params=None, **_kwargs):
+        asked.append((url.split("/")[2], dict(params)))
+        if "translate.googleapis.com" in url:
+            return Answer([[["How are you today?", "wie geht es dir heute?", None, None, 10]], None, "de"])
+        if "clients5.google.com" in url:
+            return Answer([["How are you today?", "de"]])
+        return Answer({"responseStatus": 200, "responseData": {"translatedText": "How are you today?", "detectedLanguage": "de-DE"}})
+    monkeypatch.setattr(translate.requests, "get", get)
+    for service in (translate._google, translate._google_second, translate._mymemory):
+        assert service("wie geht es dir heute?", "en", "auto") == ("How are you today?", "de")
+    assert [params.get("sl") or params.get("langpair") for _host, params in asked] == ["auto", "auto", "Autodetect|en"]
+
+    def refused(url, params=None, **_kwargs):
+        return Answer({"responseStatus": 429, "responseData": {"translatedText": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY"}})
+    monkeypatch.setattr(translate.requests, "get", refused)
+    with pytest.raises(ValueError):
+        translate._mymemory("wie geht es dir heute?", "en", "auto")
+    assert translate.code_of("de-DE") == "de" and translate.code_of("pt-BR") == "pt"
