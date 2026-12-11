@@ -206,7 +206,13 @@ function startControls() {
     fixed("Start coin match", function () { return post("/api/games/coinmatch/start"); }), fixed("End coin match", function () { return post("/api/games/coinmatch/stop"); }),
     fixed("Start battle", function () { return post("/api/games/battle/start"); }), fixed("+1 win", function () { return post("/api/games/wingoal/add", { amount: 1 }); }),
     fixed("Titan rally", function () { return post("/api/titan/rally"); }), fixed("Start comet race", function () { return post("/api/comet/start"); }),
-    fixed("Boost my comet", function () { return post("/api/comet/boost"); }), fixed("Fill dig energy", function () { return post("/api/treasure/refill"); }), fixed("Send a storm", function () { return post("/api/skyline/storm"); })]);
+    fixed("Boost my comet", function () { return post("/api/comet/boost"); }), fixed("Fill dig energy", function () { return post("/api/treasure/refill"); }), fixed("Send a storm", function () { return post("/api/skyline/storm"); }),
+    fixed("Start a quiz round", function () { return post("/api/rounds/start"); }), fixed("Send the island wave", function () { return post("/api/island/wave"); }),
+    fixed("Steer left", function () { return post("/api/drift/wheel", { side: "left" }); }), fixed("Steer right", function () { return post("/api/drift/wheel", { side: "right" }); }),
+    fixed("Call the next wave", function () { return post("/api/guard/wave"); }), fixed("Repair the gate", function () { return post("/api/guard/repair"); }),
+    fixed("Star Drop bonus round", function () { return post("/api/stardrop/bonus"); }),
+    fixed("Feeding frenzy", function () { return post("/api/pond/frenzy"); }), fixed("Change the pond's weather", function () { return post("/api/pond/weather"); })]);
+  group("Chat versus you: your column", "gamepad", [1, 2, 3, 4, 5, 6, 7].map(function (column) { return button(String(column), function () { return post("/api/versus/move", { column: column }); }); }));
   const rulesHead = group("Your rules", "bolt", [], "rules"), rulesBox = rulesHead.nextElementSibling;
   async function loadRules() {
     const data = await TN.get("/api/actions");

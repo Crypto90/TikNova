@@ -1,0 +1,932 @@
+# Nova Quiz · general knowledge, written by hand · English
+# One question is five lines: the question, then four answers; the right one has a star in front.
+# An empty line divides two questions. Lines that start with # are notes.
+
+# ── Animals ──
+How many legs does a spider have?
+*8
+6
+10
+12
+
+Which is the largest animal on Earth?
+*Blue whale
+African elephant
+Giraffe
+Great white shark
+
+Which animal is called the king of the jungle?
+*Lion
+Tiger
+Gorilla
+Bear
+
+Which of these birds cannot fly?
+*Penguin
+Eagle
+Swallow
+Parrot
+
+What do bees make?
+*Honey
+Milk
+Silk
+Sugar
+
+Which is the fastest land animal?
+*Cheetah
+Lion
+Horse
+Antelope
+
+How many hearts does an octopus have?
+*3
+1
+2
+8
+
+What is a baby dog called?
+*Puppy
+Kitten
+Calf
+Cub
+
+Which is the tallest animal?
+*Giraffe
+Elephant
+Ostrich
+Camel
+
+Which of these is a mammal?
+*Dolphin
+Shark
+Trout
+Octopus
+
+What do giant pandas mostly eat?
+*Bamboo
+Fish
+Honey
+Insects
+
+How many legs does an insect have?
+*6
+4
+8
+10
+
+Which animal carries its house on its back?
+*Snail
+Frog
+Mouse
+Ant
+
+Which animal has black and white stripes?
+*Zebra
+Leopard
+Giraffe
+Hippo
+
+Which of these animals lays eggs?
+*Crocodile
+Bat
+Whale
+Kangaroo
+
+What is a group of wolves called?
+*Pack
+Herd
+Flock
+Swarm
+
+Which is the largest bird in the world?
+*Ostrich
+Eagle
+Swan
+Albatross
+
+Which animal can change its colour?
+*Chameleon
+Hedgehog
+Otter
+Mole
+
+What kind of animal is a tarantula?
+*Spider
+Snake
+Scorpion
+Lizard
+
+Which animal sleeps hanging upside down?
+*Bat
+Owl
+Squirrel
+Koala
+
+Which animal is the biggest cat?
+*Tiger
+Lion
+Leopard
+Jaguar
+
+What does a caterpillar turn into?
+*Butterfly
+Beetle
+Worm
+Dragonfly
+
+Which sea animal has eight arms?
+*Octopus
+Starfish
+Crab
+Jellyfish
+
+Which animal is known for building dams?
+*Beaver
+Otter
+Badger
+Hedgehog
+
+Which bird is a symbol of peace?
+*Dove
+Raven
+Owl
+Peacock
+
+# ── Body ──
+How many bones does an adult human have?
+*206
+106
+306
+412
+
+Which organ pumps blood through the body?
+*Heart
+Lungs
+Liver
+Kidneys
+
+How many teeth does an adult usually have, wisdom teeth included?
+*32
+28
+36
+24
+
+Which is the largest organ of the human body?
+*Skin
+Liver
+Brain
+Lungs
+
+Which blood cells carry oxygen?
+*Red blood cells
+White blood cells
+Platelets
+Nerve cells
+
+Which vitamin does the body make with the help of sunlight?
+*Vitamin D
+Vitamin C
+Vitamin A
+Vitamin B12
+
+What do the lungs take from the air?
+*Oxygen
+Nitrogen
+Hydrogen
+Helium
+
+Where in the body is the smallest bone?
+*In the ear
+In the nose
+In the finger
+In the toe
+
+How many chambers does the human heart have?
+*4
+2
+3
+6
+
+Which part of the eye gives it its colour?
+*Iris
+Pupil
+Lens
+Retina
+
+# ── Food ──
+Which fruit is wine made from?
+*Grapes
+Apples
+Cherries
+Plums
+
+Which country does pizza come from?
+*Italy
+Greece
+Spain
+France
+
+What is the main ingredient of guacamole?
+*Avocado
+Peas
+Cucumber
+Lime
+
+Which country does sushi come from?
+*Japan
+China
+Thailand
+Korea
+
+What is tofu made from?
+*Soybeans
+Rice
+Milk
+Wheat
+
+Which spice is the most expensive in the world?
+*Saffron
+Vanilla
+Cinnamon
+Pepper
+
+What is the main ingredient of bread?
+*Flour
+Sugar
+Butter
+Eggs
+
+Which nut is marzipan made from?
+*Almond
+Hazelnut
+Walnut
+Peanut
+
+Which vegetable makes you cry when you cut it?
+*Onion
+Carrot
+Potato
+Cucumber
+
+What are raisins?
+*Dried grapes
+Dried plums
+Dried cherries
+Dried berries
+
+Which country is famous for croissants and baguettes?
+*France
+Belgium
+Austria
+Portugal
+
+What is the main ingredient of an omelette?
+*Eggs
+Cheese
+Flour
+Potatoes
+
+# ── History ──
+Who was the first person on the Moon?
+*Neil Armstrong
+Buzz Aldrin
+Yuri Gagarin
+John Glenn
+
+In which year did the Berlin Wall fall?
+*1989
+1979
+1991
+1985
+
+Which ship sank on its first voyage in 1912?
+*Titanic
+Lusitania
+Bismarck
+Santa Maria
+
+Who painted the ceiling of the Sistine Chapel?
+*Michelangelo
+Leonardo da Vinci
+Raphael
+Donatello
+
+Which ancient people built the pyramids of Giza?
+*Egyptians
+Romans
+Greeks
+Persians
+
+In which year did the Second World War end?
+*1945
+1939
+1918
+1950
+
+Who sailed to America in 1492?
+*Christopher Columbus
+Vasco da Gama
+Ferdinand Magellan
+Marco Polo
+
+Who built the Colosseum?
+*The Romans
+The Greeks
+The Ottomans
+The Persians
+
+Who was the first President of the United States?
+*George Washington
+Abraham Lincoln
+Thomas Jefferson
+Benjamin Franklin
+
+In which year did the first human fly into space?
+*1961
+1957
+1969
+1975
+
+Who is said to have invented the telephone?
+*Alexander Graham Bell
+Thomas Edison
+Nikola Tesla
+Guglielmo Marconi
+
+Which queen of Egypt was its last pharaoh?
+*Cleopatra
+Nefertiti
+Hatshepsut
+Helen
+
+What did the Wright brothers build?
+*The first motor aeroplane
+The first car
+The first steam engine
+The first telephone
+
+In which city did the Olympic Games of ancient times take place?
+*Olympia
+Athens
+Sparta
+Rome
+
+Which people sailed the seas in longships about a thousand years ago?
+*Vikings
+Aztecs
+Mongols
+Samurai
+
+# ── Computers and the internet ──
+What does "www" stand for?
+*World Wide Web
+World Web Work
+Wide World Window
+Web World Wide
+
+Which company makes the iPhone?
+*Apple
+Samsung
+Google
+Nokia
+
+Which letter copies with Ctrl on a keyboard?
+*C
+V
+X
+Z
+
+How many bits are in a byte?
+*8
+4
+16
+10
+
+Which company created Windows?
+*Microsoft
+Apple
+IBM
+Intel
+
+What does "CPU" stand for?
+*Central Processing Unit
+Computer Power Unit
+Central Program Utility
+Core Processing User
+
+Which animal is in the logo of the browser Firefox?
+*Fox
+Wolf
+Cat
+Panda
+
+What does "AI" stand for?
+*Artificial intelligence
+Automatic internet
+Advanced interface
+Applied information
+
+Which of these is a programming language?
+*Java
+Sumatra
+Bali
+Borneo
+
+What do you call a harmful program that spreads from computer to computer?
+*Virus
+Cookie
+Pixel
+Browser
+
+Which company makes the PlayStation?
+*Sony
+Nintendo
+Microsoft
+Sega
+
+Who is the plumber hero of Nintendo?
+*Mario
+Sonic
+Link
+Kirby
+
+What is a pixel?
+*A dot of a picture on a screen
+A kind of cable
+A small battery
+A computer virus
+
+Which sign is in every e-mail address?
+*@
+$
+&
+%
+
+# ── Words and languages ──
+How many letters does the English alphabet have?
+*26
+24
+28
+30
+
+Which language has the most native speakers?
+*Mandarin Chinese
+English
+Spanish
+Hindi
+
+What do you call a word that reads the same backwards?
+*Palindrome
+Synonym
+Anagram
+Acronym
+
+Which language is spoken in Brazil?
+*Portuguese
+Spanish
+Italian
+French
+
+"Bonjour" is a greeting in which language?
+*French
+Italian
+Spanish
+Dutch
+
+"Gracias" means thank you in which language?
+*Spanish
+Portuguese
+Italian
+Greek
+
+"Ciao" comes from which language?
+*Italian
+Spanish
+French
+Romanian
+
+"Konnichiwa" is a greeting in which language?
+*Japanese
+Korean
+Chinese
+Thai
+
+# ── Music ──
+How many strings does a normal guitar have?
+*6
+4
+5
+8
+
+Which instrument has black and white keys?
+*Piano
+Violin
+Trumpet
+Drum
+
+How many lines does a music staff have?
+*5
+4
+6
+7
+
+Who wrote the "Moonlight Sonata"?
+*Beethoven
+Mozart
+Bach
+Chopin
+
+Which of these is a brass instrument?
+*Trumpet
+Flute
+Clarinet
+Violin
+
+Who was called the "King of Pop"?
+*Michael Jackson
+Elvis Presley
+Prince
+Freddie Mercury
+
+Which band sang "Bohemian Rhapsody"?
+*Queen
+The Beatles
+ABBA
+The Rolling Stones
+
+How many keys does a full piano have?
+*88
+76
+64
+100
+
+Which city did the Beatles come from?
+*Liverpool
+London
+Manchester
+Dublin
+
+Which singing voice is the highest?
+*Soprano
+Alto
+Tenor
+Bass
+
+# ── Sport ──
+How many players of a football team are on the field?
+*11
+9
+10
+12
+
+How long is a marathon?
+*About 42 km
+About 21 km
+About 50 km
+About 100 km
+
+In which sport do you hit a shuttlecock?
+*Badminton
+Tennis
+Squash
+Golf
+
+How many rings are on the Olympic flag?
+*5
+4
+6
+7
+
+Which sport is played at Wimbledon?
+*Tennis
+Golf
+Cricket
+Rugby
+
+How many points is the bullseye worth in darts?
+*50
+25
+100
+60
+
+In which sport is there a slam dunk?
+*Basketball
+Volleyball
+Handball
+Baseball
+
+How many holes does a full round of golf have?
+*18
+9
+12
+24
+
+Which country has won the men's football World Cup most often?
+*Brazil
+Germany
+Italy
+Argentina
+
+How often are the Summer Olympics held?
+*Every 4 years
+Every 2 years
+Every 3 years
+Every 5 years
+
+What colour is the jersey of the leader of the Tour de France?
+*Yellow
+Green
+Red
+White
+
+In which sport do you play with a puck?
+*Ice hockey
+Curling
+Polo
+Lacrosse
+
+How many players of a basketball team are on the court?
+*5
+6
+7
+4
+
+Which martial art comes from Japan?
+*Judo
+Kung fu
+Taekwondo
+Capoeira
+
+How long does a football match last without extra time?
+*90 minutes
+60 minutes
+80 minutes
+100 minutes
+
+# ── Space and nature ──
+Which star is at the centre of our solar system?
+*The Sun
+Sirius
+The Pole Star
+Alpha Centauri
+
+How long does the Earth take to go once around the Sun?
+*About 365 days
+About 30 days
+About 24 hours
+About 100 days
+
+What is the Moon?
+*A natural satellite of the Earth
+A planet
+A star
+A comet
+
+Which gas do plants take from the air to grow?
+*Carbon dioxide
+Oxygen
+Helium
+Hydrogen
+
+At what temperature does water boil at sea level?
+*100 °C
+90 °C
+50 °C
+120 °C
+
+How many colours does a rainbow have by tradition?
+*7
+5
+6
+9
+
+Which is the hardest natural material?
+*Diamond
+Gold
+Iron
+Quartz
+
+What is the molten rock called that flows out of a volcano?
+*Lava
+Ash
+Granite
+Coal
+
+Which is the largest ocean?
+*Pacific Ocean
+Atlantic Ocean
+Indian Ocean
+Arctic Ocean
+
+Which is the largest hot desert on Earth?
+*Sahara
+Gobi
+Kalahari
+Atacama
+
+About how many minutes does light take from the Sun to the Earth?
+*8
+1
+30
+60
+
+What is the centre of an atom called?
+*Nucleus
+Electron
+Shell
+Molecule
+
+Which force pulls things to the ground?
+*Gravity
+Magnetism
+Friction
+Pressure
+
+Which metal is liquid at room temperature?
+*Mercury
+Lead
+Tin
+Zinc
+
+What does a thermometer measure?
+*Temperature
+Pressure
+Speed
+Weight
+
+# ── Every day ──
+How many days does a leap year have?
+*366
+365
+364
+367
+
+How many sides does a hexagon have?
+*6
+5
+7
+8
+
+How many minutes does a day have?
+*1,440
+1,240
+2,400
+3,600
+
+Which month has the fewest days?
+*February
+April
+June
+November
+
+How many cards are in a deck without jokers?
+*52
+48
+54
+36
+
+Which colour do you get when you mix blue and yellow?
+*Green
+Orange
+Purple
+Brown
+
+How many squares does a chessboard have?
+*64
+48
+81
+100
+
+Which chess piece only moves diagonally?
+*Bishop
+Rook
+Knight
+King
+
+How many zeros does a million have?
+*6
+5
+7
+9
+
+What is the Roman numeral for 10?
+*X
+V
+L
+C
+
+About how many weeks does a year have?
+*52
+48
+50
+56
+
+How many dots does a die have in all?
+*21
+18
+24
+36
+
+In rock, paper, scissors: what beats rock?
+*Paper
+Scissors
+Rock
+Nothing
+
+Which colours does a traffic light have?
+*Red, yellow, green
+Red, blue, green
+Red, white, green
+Orange, blue, green
+
+# ── Stories, films and games ──
+Which fairy-tale girl loses a glass slipper?
+*Cinderella
+Snow White
+Rapunzel
+Sleeping Beauty
+
+Who lives in a pineapple under the sea?
+*SpongeBob
+Nemo
+Ariel
+Patrick
+
+How many dwarfs does Snow White meet?
+*7
+5
+6
+9
+
+Which superhero was bitten by a spider?
+*Spider-Man
+Batman
+Superman
+Iron Man
+
+What is the name of Harry Potter's school?
+*Hogwarts
+Narnia
+Rivendell
+Camelot
+
+Which colour is Pikachu?
+*Yellow
+Red
+Blue
+Green
+
+In Minecraft, which creature explodes when it gets close to you?
+*Creeper
+Enderman
+Zombie
+Skeleton
+
+Which game starts with a jump from the Battle Bus?
+*Fortnite
+Minecraft
+Roblox
+Among Us
+
+In which game do impostors sabotage a crew?
+*Among Us
+Fall Guys
+Rocket League
+Valorant
+
+Which blue hedgehog runs very fast?
+*Sonic
+Tails
+Knuckles
+Shadow
+
+Which toy is made of small plastic bricks?
+*LEGO
+Barbie
+Yo-yo
+Jenga
+
+Who is the snowman in "Frozen"?
+*Olaf
+Sven
+Kristoff
+Hans
+
+Which wizard is the headmaster of Hogwarts for most of the story?
+*Albus Dumbledore
+Severus Snape
+Gandalf
+Merlin
+
+What does Popeye eat to get strong?
+*Spinach
+Carrots
+Broccoli
+Bananas
+
+Which green ogre lives in a swamp?
+*Shrek
+Hulk
+Yoda
+Grinch

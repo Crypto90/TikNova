@@ -430,8 +430,9 @@ def api_treasure_config():
     changes = {**arcade.switches(data), **arcade.numbers(data, current, _LIMITS)}
     with _lock:
         cfg_update("treasure", changes, DEFAULTS)
+        stopped = arcade.only("treasure", changes)
         _announce("config")
-        return ok(state=public(), config=config())
+        return ok(state=public(), config=config(), stopped=stopped)
 
 
 @app.route("/api/treasure/<action>", methods=["POST"])
@@ -443,3 +444,6 @@ def api_treasure_action(action):
         if problem:
             return fail(problem)
         return ok(state=public(), config=config())
+
+
+arcade.register("treasure", "Treasure Grid", DEFAULTS, lambda: _announce("config"))

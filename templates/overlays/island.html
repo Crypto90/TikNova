@@ -1,0 +1,191 @@
+{% extends "overlays/_game.html" %}
+{# Last Island: a knock-out. Before every wave everybody picks an island, and the fullest one goes under. The
+   rules are in tiknova/island.py; who picked what is only told when the wave has come. #}
+{% block game_style %}
+#stage { background: linear-gradient(#0b3a66, #0a5a7a 30%, #06304e 70%, #041428); }
+#sun { position: absolute; left: 50%; top: 2.5rem; width: 30rem; height: 30rem; margin-left: -15rem; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(253, 224, 71, .28), rgba(253, 224, 71, 0) 62%); }
+.swell { position: absolute; left: -10%; width: 120%; height: 1.2rem; pointer-events: none; opacity: .16; background: repeating-radial-gradient(ellipse 3rem 1.2rem at 50% 0, transparent 0 1.6rem, #a5f3fc 1.6rem 1.75rem, transparent 1.75rem 3rem); animation: swell 7s ease-in-out infinite; }
+@keyframes swell { 0%, 100% { transform: translateX(-1.5rem); } 50% { transform: translateX(1.5rem); } }
+#top { position: absolute; left: 1.25rem; right: 1.25rem; top: 1.1rem; display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
+#title { font-size: .86rem; font-weight: 900; letter-spacing: .18em; text-transform: uppercase; }
+#chip { padding: .22rem .8rem; border-radius: 2rem; font-size: .68rem; font-weight: 800; background: rgba(47, 132, 255, .14); box-shadow: inset 0 0 0 1px rgba(90, 162, 255, .7); white-space: nowrap; }
+#column { position: absolute; left: 1.25rem; right: 1.25rem; top: 3.4rem; bottom: 3.4rem; display: flex; flex-direction: column; gap: .7rem; }
+.panel { border-radius: .9rem; background: rgba(6, 22, 44, .9); box-shadow: inset 0 0 0 1px #1f4d78; padding: .7rem .85rem .75rem; }
+.caps { font-size: .52rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #9cc4e4; white-space: nowrap; }
+#banner { text-align: center; }
+#word { font-size: 1.05rem; font-weight: 900; line-height: 1.25; } #word em { font-style: normal; padding: .05rem .6rem; border-radius: 2rem; color: #fff; background: rgba(34, 211, 238, .25); box-shadow: inset 0 0 0 .1rem #22d3ee; }
+#stage[data-phase="wave"] #word { color: #fda4af; } #stage[data-phase="pick"] #word { color: #fde68a; }
+#sub { margin-top: .25rem; font-size: .68rem; color: #c8dff2; min-height: .9rem; }
+#time-bar { height: .45rem; margin-top: .5rem; border-radius: .3rem; background: #0b2a48; overflow: hidden; } #time-fill { display: block; height: 100%; width: 0; border-radius: .3rem; background: #22d3ee; }
+#stage.hurry #time-fill { background: #f43f5e; }
+#sea { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: .5rem; overflow: hidden; }
+#sea[data-islands="3"] .isle:nth-child(3) { grid-column: 1 / span 2; width: 50%; justify-self: center; }
+#sea[data-islands="2"] { grid-template-columns: 1fr; }
+.isle { position: relative; width: 100%; aspect-ratio: 4 / 3; max-height: 100%; min-height: 0; align-self: center; transition: transform 1.6s cubic-bezier(.5, 0, .7, .4), opacity 1.6s; }
+.isle svg { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 100%; }
+.isle { z-index: 1; } .isle.sunk { z-index: 0; transform: translateY(24%) scale(.9); opacity: .2; }
+.isle .letter { position: absolute; left: 9%; top: 14%; width: 2.2rem; height: 2.2rem; display: flex; align-items: center; justify-content: center; border-radius: .6rem; font-size: 1.3rem; font-weight: 900; color: #3b2a12; background: #fde68a; box-shadow: 0 .2rem 0 #b45309, 0 .5rem .8rem rgba(0, 0, 0, .35); }
+.isle .count { position: absolute; left: 9%; top: 36%; min-width: 2rem; padding: .1rem .5rem; border-radius: 2rem; text-align: center; font-size: .9rem; font-weight: 900; color: #fff; background: rgba(5, 9, 23, .8); box-shadow: inset 0 0 0 1px #5aa2ff; display: none; }
+#stage[data-phase="wave"] .isle .count, #stage[data-phase="podium"] .isle .count { display: block; }
+.isle.sunk .count { background: #be123c; box-shadow: none; }
+.crew { position: absolute; left: 14%; right: 14%; bottom: 24%; display: flex; flex-wrap: wrap-reverse; justify-content: center; gap: .18rem; max-height: 52%; overflow: hidden; }
+.mate { position: relative; line-height: 0; animation: tn-pop .35s ease both; }
+.mate > .tn-avatar, .mate > .tn-avatar-fallback { width: 1.55rem !important; height: 1.55rem !important; font-size: .68rem !important; box-shadow: 0 0 0 .1rem #fff8e1; border-radius: 50%; }
+.mate.out > * { filter: grayscale(1) brightness(.6); box-shadow: none !important; }
+.mate.drifter > * { filter: saturate(.3); box-shadow: 0 0 0 .1rem #94a3b8 !important; }
+.mate.belt::after { content: ""; position: absolute; inset: -.2rem; border-radius: 50%; box-shadow: 0 0 0 .16rem #f43f5e, 0 0 0 .26rem #fff; }
+.mate.done::before { content: ""; position: absolute; right: -.15rem; top: -.15rem; width: .6rem; height: .6rem; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 .08rem #05301f; z-index: 1; }
+.more { align-self: center; padding: 0 .3rem; font-size: .6rem; font-weight: 800; color: #3b2a12; }
+#shore { min-height: 3.1rem; }
+#shore .head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: .35rem; }
+#afloat { display: flex; flex-wrap: wrap; gap: .2rem; max-height: 3.6rem; overflow: hidden; }
+#feed { display: grid; gap: .2rem; min-height: 2.9rem; font-size: .66rem; font-weight: 700; }
+#feed div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: tn-pop .3s ease both; } #feed div:first-child { color: #fde68a; }
+#wash { position: absolute; left: -20%; right: -20%; top: 100%; height: 60%; pointer-events: none; opacity: 0; background: linear-gradient(rgba(165, 243, 252, 0), rgba(125, 211, 252, .55) 30%, rgba(14, 116, 144, .85)); }
+#wash.go { animation: wash 2.2s ease-in-out both; }
+@keyframes wash { 0% { opacity: 0; transform: translateY(0); } 35% { opacity: 1; transform: translateY(-120%); } 100% { opacity: 0; transform: translateY(-40%); } }
+#line { top: 1.05rem; left: 9rem; right: 9rem; font-size: .8rem; }
+#card h1 { color: #fde68a; text-shadow: 0 0 1.4rem rgba(251, 191, 36, .6); }
+@media (orientation: landscape) {
+  #top { left: 2.5rem; right: 2.5rem; top: 1.6rem; } #title { font-size: 1.3rem; } #chip { font-size: 1.05rem; padding: .3rem 1.1rem; }
+  #column { left: 2.5rem; right: 2.5rem; top: 5rem; bottom: 3.8rem; display: grid; grid-template-columns: 1fr 34rem; grid-template-rows: auto auto 1fr; column-gap: 2.4rem; row-gap: 1.2rem; }
+  #sea { grid-column: 1; grid-row: 1 / span 3; } #sea[data-islands="2"] { grid-template-columns: 1fr 1fr; }
+  .isle { justify-self: center; width: min(100%, 30rem); }
+  #sea[data-islands="3"] .isle:nth-child(3) { width: min(50%, 30rem); }
+  #banner, #shore, #feed { grid-column: 2; zoom: 1.5; } #banner { grid-row: 1; } #shore { grid-row: 2; } #feed { grid-row: 3; align-content: start; }
+  .mate > .tn-avatar, .mate > .tn-avatar-fallback { width: 2.5rem !important; height: 2.5rem !important; font-size: 1rem !important; }
+  .isle .letter { width: 3.4rem; height: 3.4rem; font-size: 2rem; } .isle .count { font-size: 1.4rem; }
+  #line { top: 1.7rem; left: 30rem; right: 30rem; font-size: 1.2rem; }
+}
+{% endblock %}
+{% block body %}
+<div id="stage">
+  <div id="world">
+    <i id="sun"></i><i class="swell" style="top:22%"></i><i class="swell" style="top:47%;animation-delay:-2.5s"></i><i class="swell" style="top:71%;animation-delay:-5s"></i>
+    <div id="sky"></div>
+    <header id="top"><span id="title">Last Island</span><span id="chip" class="tn-tabular"></span></header>
+    <div id="column">
+      <section class="panel" id="banner"><div id="word"></div><div id="sub" class="tn-tabular"></div><div id="time-bar"><i id="time-fill"></i></div></section>
+      <div id="sea"></div>
+      <section class="panel" id="shore"><div class="head"><span class="caps" id="shore-title"></span><span class="caps tn-tabular" id="shore-count"></span></div><div id="afloat"></div></section>
+      <div id="feed"></div>
+    </div>
+    <i id="wash"></i>
+    <div id="line"></div>
+    <div id="howto"></div>
+  </div>
+  <div id="veil"><div id="card" class="tn-glass"><h1 id="won"></h1><div class="sub" id="won-sub"></div><ol id="winners"></ol><div class="next tn-tabular" id="next"></div></div></div>
+  <div id="paused"></div>
+</div>
+{% endblock %}
+{% block game_script %}
+const LETTERS = "ABCD", isles = [];
+let state = null, ends = 0, span = 0, mood = 0, lastSecond = -1;
+stars(18);
+$("paused").textContent = say("The game is paused");
+// Our own drawing: an island of sand with a palm tree, in the sea.
+const ISLAND = '<svg viewBox="0 0 200 150" preserveAspectRatio="xMidYMax meet"><ellipse cx="100" cy="128" rx="96" ry="17" fill="#7dd3fc" fill-opacity=".28"/><ellipse cx="100" cy="124" rx="84" ry="13" fill="#e0f2fe" fill-opacity=".35"/>'
+  + '<path d="M22 122c8-34 40-52 78-52s70 18 78 52c-22 10-134 10-156 0z" fill="#fcd9a0"/><path d="M22 122c8-34 40-52 78-52 12 0 23 2 33 5-40 2-78 14-96 50z" fill="#fde9c4"/><path d="M22 122c22 10 134 10 156 0-2 8-154 8-156 0z" fill="#d9a55f"/>'
+  + '<path d="M150 80c2-22 0-40-6-56" fill="none" stroke="#8a5a2b" stroke-width="6" stroke-linecap="round"/>'
+  + '<g fill="#22a35a"><path d="M144 24c-16-10-32-6-40 4 14-4 26-2 40-4z"/><path d="M144 24c-6-16-20-22-32-20 12 4 22 10 32 20z"/><path d="M144 24c10-14 26-16 38-10-14 0-26 4-38 10z"/><path d="M144 24c16-4 30 4 34 16-10-8-22-12-34-16z"/><path d="M144 24c-14 2-22 14-22 26 6-12 14-20 22-26z"/></g>'
+  + '<circle cx="146" cy="30" r="4" fill="#8a5a2b"/><circle cx="139" cy="33" r="3.500" fill="#7a4a20"/></svg>';
+for (let index = 0; index < 4; index++) {
+  const isle = TN.el("div", "isle");
+  isle.innerHTML = ISLAND;                                         // our own drawing
+  isle.append(TN.el("span", "letter", LETTERS[index]), TN.el("span", "count tn-tabular", ""), TN.el("div", "crew"));
+  isles.push(isle);
+}
+function mate(player, size) {
+  const node = TN.el("span", "mate" + (player.drifter ? " drifter" : "") + (player.alive === false ? " out" : "") + (player.belts ? " belt" : "") + (state.phase === "pick" && player.picked ? " done" : ""));
+  node.appendChild(TN.avatar(player.avatar_url, player.nickname, size));
+  node.title = player.nickname;
+  return node;
+}
+function feed(text) {
+  $("feed").prepend(TN.el("div", "", text));
+  while ($("feed").children.length > 3) $("feed").lastChild.remove();
+}
+function paint(next) {
+  state = next;
+  const now = performance.now(), size = Math.round(1.55 * rem()), alive = next.players.filter(function (player) { return player.alive; }), most = wide() ? 18 : 14;
+  ends = next.left ? now + next.left * 1000 : 0;
+  span = next.seconds;
+  stage.dataset.phase = next.phase;
+  stage.classList.toggle("paused", !next.enabled);
+  stage.classList.toggle("over", next.phase === "podium");
+  $("chip").textContent = next.wave ? say("Game {0} · wave {1}", [next.game, next.wave]) : say("Game {0}", [next.game]);
+  $("sea").dataset.islands = next.islands;
+  $("sea").replaceChildren.apply($("sea"), isles.slice(0, next.islands));
+  isles.forEach(function (isle, index) {
+    const crew = alive.filter(function (player) { return player.island === index; }), lost = next.players.filter(function (player) { return next.lost.indexOf(player.username) >= 0 && index === next.sunk; });
+    const shown = (index === next.sunk ? lost : crew).slice(0, most), box = isle.querySelector(".crew");
+    isle.classList.toggle("sunk", next.sunk === index && (next.phase === "wave" || next.phase === "podium"));
+    box.replaceChildren.apply(box, shown.map(function (player) { return mate(player, size); }));
+    if ((index === next.sunk ? lost : crew).length > most) box.appendChild(TN.el("span", "more", "+" + ((index === next.sunk ? lost : crew).length - most)));
+    isle.querySelector(".count").textContent = next.counts.length ? String(next.counts[index]) : "";
+  });
+  const swimming = alive.filter(function (player) { return player.island === null; }), gone = next.players.filter(function (player) { return !player.alive; }).reverse();
+  const afloat = next.phase === "lobby" ? next.players : swimming.length ? swimming : gone;
+  $("shore-title").textContent = next.phase === "lobby" ? say("Castaways so far") : next.phase === "idle" ? say("Champions of the island") : swimming.length ? say("In the water, looking for an island") : say("Went under");
+  $("shore-count").textContent = next.phase === "idle" ? "" : next.phase === "lobby" ? say(next.joined === 1 ? "{0} castaway" : "{0} castaways", [next.joined])
+    : say(next.alive === 1 ? "{0} castaway left" : "{0} castaways left", [next.alive]);
+  $("afloat").replaceChildren.apply($("afloat"), (next.phase === "idle" ? next.champions : afloat).slice(0, 26).map(function (player) { return mate(player, size); }));
+  const words = (next.phase === "idle" ? say("Type {0} to start a game", ["\u0001"]) : next.phase === "lobby" ? say("Type {0} to come along", ["\u0001"])
+    : next.phase === "pick" ? say("Wave {0} is coming · pick an island", [next.wave]) : next.phase === "wave" ? say("Island {0} goes under", [LETTERS[next.sunk]]) : "").split("\u0001");
+  $("word").replaceChildren(document.createTextNode(words[0]));
+  if (words.length > 1) $("word").append(TN.el("em", "", next.join_word), document.createTextNode(words[1]));
+  $("sub").textContent = next.phase === "pick" ? say("{0} of {1} have picked · nobody sees what the others pick", [next.picked, next.alive])
+    : next.phase === "wave" ? (next.lost.length ? say(next.lost.length === 1 ? "{0} castaway goes under" : "{0} castaways go under", [next.lost.length]) : say("Everybody on it had a lifebelt"))
+    : next.phase === "idle" && next.reward ? say("The last one standing gets {0} {1}", [TN.format(next.reward), next.currency]) : "";
+  if (next.phase === "podium" && next.last) {
+    const winners = next.last.winners.filter(function (winner) { return winner.place === 1; });
+    $("won").textContent = winners.length === 1 ? say("{0} is the last one standing!", [winners[0].nickname]) : say("The last ones went under together");
+    $("won-sub").textContent = say(next.last.waves === 1 ? "{0} castaways · {1} wave" : "{0} castaways · {1} waves", [next.last.castaways, next.last.waves]);
+    podium($("winners"), next.last.winners, next.currency);
+  }
+  $("howto").textContent = say("Type {0} to play · then A, B, C or D before each wave · the fullest island sinks", [next.join_word]);
+  SFX.setup({ on: next.sound.on && audible, volume: next.sound.volume, ambience: next.sound.ambience });
+  beat();
+}
+function beat() {
+  if (!state) return;
+  const now = performance.now(), left = ends ? Math.max(0, (ends - now) / 1000) : 0, timed = state.phase === "lobby" || state.phase === "pick";
+  $("time-fill").style.width = timed && span ? Math.min(100, left / span * 100).toFixed(1) + "%" : "0";
+  stage.classList.toggle("hurry", state.phase === "pick" && left <= 5);
+  if (state.phase === "lobby") $("sub").textContent = say("The first wave comes in {0}", [clock(left)]);
+  $("next").textContent = state.phase === "podium" ? say("A new game can start in {0}", [Math.ceil(left)]) : "";
+  const level = !state.enabled || state.phase === "idle" ? 0 : state.phase === "pick" ? (left <= 5 ? 3 : 2) : 1;
+  if (level !== mood) { mood = level; SFX.mood(level, 46.2); }
+  const second = Math.ceil(left);
+  if (state.phase === "pick" && second > 0 && second <= 3 && second !== lastSecond) { lastSecond = second; SFX.play("tick", { last: second === 1 }); }
+}
+setInterval(beat, 250);
+
+TN.on("island_picks", function (pick) {
+  if (!state || state.phase !== "pick") return;
+  state.picked = pick.picked;
+  const player = state.players.find(function (one) { return one.username === pick.username; });
+  if (player) player.picked = true;
+  SFX.play("vote");
+  paint(Object.assign(state, { left: Math.max(0, (ends - performance.now()) / 1000) }));
+});
+TN.on("island_updated", function (data) {
+  const event = data.event, next = data.state;
+  paint(next);
+  if (event === "join") { SFX.play("join"); feed(say("{0} comes along", [data.nickname])); }
+  else if (event === "lobby") SFX.play("start");
+  else if (event === "pick") { lastSecond = -1; SFX.play("warning"); line(say("Wave {0}", [next.wave]), "#fde68a"); }
+  else if (event === "wave") {
+    SFX.play("gale");
+    FX.replay($("wash"), "go");
+    setTimeout(function () { SFX.play("crumble"); FX.replay(world, "shake"); }, 700);
+    next.saved.forEach(function (username) { const player = next.players.find(function (one) { return one.username === username; }); if (player) feed(say("A lifebelt saves {0}", [player.nickname])); });
+    next.players.filter(function (player) { return next.lost.indexOf(player.username) >= 0; }).slice(0, 2).forEach(function (player) { feed(say("{0} goes under", [player.nickname])); });
+  } else if (event === "belt") { SFX.play("shield"); feed(data.by === "likes" ? say("{0} earns a lifebelt with likes", [data.nickname]) : say("{0} gets a lifebelt", [data.nickname])); }
+  else if (event === "back") { SFX.play("heal"); feed(data.by === "streamer" ? say("The streamer pulls {0} out of the water", [data.nickname]) : say("{0} is back in the game", [data.nickname])); line(say("{0} is back", [data.nickname]), "#86efac"); }
+  else if (event === "podium") { SFX.play("fanfare"); FX.cannons({ count: 90, colors: ["#fbbf24", "#fde68a", "#ffffff"] }); for (let i = 0; i < 3; i++) setTimeout(function () { FX.firework({ size: 1.1 }); }, 500 + i * 450); }
+  else if (event === "idle" || event === "stopped" || event === "reset") $("feed").replaceChildren();
+});
+TN.sync(async function () { paint((await TN.get("/api/island")).state); });
+window.addEventListener("resize", function () { if (state) paint(state); });
+{% endblock %}

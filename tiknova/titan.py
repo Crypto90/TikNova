@@ -458,8 +458,9 @@ def api_titan_config():
         return fail("The three spell words have to be different.")
     with _lock:
         cfg_update("titan", changes, DEFAULTS)
+        stopped = arcade.only("titan", changes)
         _announce("config")
-        return ok(state=public(), config=config())
+        return ok(state=public(), config=config(), stopped=stopped)
 
 
 @app.route("/api/titan/<action>", methods=["POST"])
@@ -471,3 +472,6 @@ def api_titan_action(action):
         if problem:
             return fail(problem)
         return ok(state=public(), config=config())
+
+
+arcade.register("titan", "Titan Raid", DEFAULTS, lambda: _announce("config"))

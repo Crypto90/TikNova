@@ -420,10 +420,11 @@ def api_skyline_config():
         changes["name"] = " ".join(str(data["name"]).split())[:30]
     with _lock:
         cfg_update("skyline", changes, DEFAULTS)
+        stopped = arcade.only("skyline", changes)
         if "storm_minutes" in changes and changes["storm_minutes"] != current["storm_minutes"]:
             _plan(config(), _load(), clock())             # the weather follows the new setting at once
         _announce("config")
-        return ok(state=public(), config=config())
+        return ok(state=public(), config=config(), stopped=stopped)
 
 
 @app.route("/api/skyline/<action>", methods=["POST"])
@@ -435,3 +436,6 @@ def api_skyline_action(action):
         if problem:
             return fail(problem)
         return ok(state=public(), config=config())
+
+
+arcade.register("skyline", "Skyline", DEFAULTS, lambda: _announce("config"))

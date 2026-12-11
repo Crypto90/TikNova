@@ -1,0 +1,932 @@
+# Nova Quiz · Allgemeinwissen, von Hand geschrieben · Deutsch
+# Eine Frage besteht aus fünf Zeilen: die Frage, dann vier Antworten; vor der richtigen steht ein Stern.
+# Eine leere Zeile trennt zwei Fragen. Zeilen, die mit # beginnen, sind Notizen.
+
+# ── Tiere ──
+Wie viele Beine hat eine Spinne?
+*8
+6
+10
+12
+
+Welches ist das größte Tier der Erde?
+*Blauwal
+Afrikanischer Elefant
+Giraffe
+Weißer Hai
+
+Welches Tier nennt man den König der Tiere?
+*Löwe
+Tiger
+Gorilla
+Bär
+
+Welcher dieser Vögel kann nicht fliegen?
+*Pinguin
+Adler
+Schwalbe
+Papagei
+
+Was stellen Bienen her?
+*Honig
+Milch
+Seide
+Zucker
+
+Welches ist das schnellste Landtier?
+*Gepard
+Löwe
+Pferd
+Antilope
+
+Wie viele Herzen hat ein Oktopus?
+*3
+1
+2
+8
+
+Wie nennt man ein Hundejunges?
+*Welpe
+Kätzchen
+Kalb
+Küken
+
+Welches ist das höchste Tier?
+*Giraffe
+Elefant
+Strauß
+Kamel
+
+Welches dieser Tiere ist ein Säugetier?
+*Delfin
+Hai
+Forelle
+Krake
+
+Was fressen Große Pandas hauptsächlich?
+*Bambus
+Fisch
+Honig
+Insekten
+
+Wie viele Beine hat ein Insekt?
+*6
+4
+8
+10
+
+Welches Tier trägt sein Haus auf dem Rücken?
+*Schnecke
+Frosch
+Maus
+Ameise
+
+Welches Tier hat schwarz-weiße Streifen?
+*Zebra
+Leopard
+Giraffe
+Nilpferd
+
+Welches dieser Tiere legt Eier?
+*Krokodil
+Fledermaus
+Wal
+Känguru
+
+Wie nennt man eine Gruppe von Wölfen?
+*Rudel
+Herde
+Schwarm
+Schule
+
+Welches ist der größte Vogel der Welt?
+*Strauß
+Adler
+Schwan
+Albatros
+
+Welches Tier kann seine Farbe wechseln?
+*Chamäleon
+Igel
+Otter
+Maulwurf
+
+Was für ein Tier ist eine Vogelspinne?
+*Spinne
+Schlange
+Skorpion
+Eidechse
+
+Welches Tier schläft kopfüber hängend?
+*Fledermaus
+Eule
+Eichhörnchen
+Koala
+
+Welches ist die größte Katze?
+*Tiger
+Löwe
+Leopard
+Jaguar
+
+Was wird aus einer Raupe?
+*Schmetterling
+Käfer
+Wurm
+Libelle
+
+Welches Meerestier hat acht Arme?
+*Oktopus
+Seestern
+Krabbe
+Qualle
+
+Welches Tier ist dafür bekannt, Dämme zu bauen?
+*Biber
+Otter
+Dachs
+Igel
+
+Welcher Vogel ist ein Zeichen für Frieden?
+*Taube
+Rabe
+Eule
+Pfau
+
+# ── Körper ──
+Wie viele Knochen hat ein erwachsener Mensch?
+*206
+106
+306
+412
+
+Welches Organ pumpt das Blut durch den Körper?
+*Herz
+Lunge
+Leber
+Nieren
+
+Wie viele Zähne hat ein Erwachsener normalerweise, die Weisheitszähne mitgezählt?
+*32
+28
+36
+24
+
+Welches ist das größte Organ des Menschen?
+*Haut
+Leber
+Gehirn
+Lunge
+
+Welche Blutzellen tragen den Sauerstoff?
+*Rote Blutkörperchen
+Weiße Blutkörperchen
+Blutplättchen
+Nervenzellen
+
+Welches Vitamin bildet der Körper mithilfe von Sonnenlicht?
+*Vitamin D
+Vitamin C
+Vitamin A
+Vitamin B12
+
+Was nimmt die Lunge aus der Luft auf?
+*Sauerstoff
+Stickstoff
+Wasserstoff
+Helium
+
+Wo im Körper sitzt der kleinste Knochen?
+*Im Ohr
+In der Nase
+Im Finger
+Im Zeh
+
+Wie viele Kammern hat das menschliche Herz?
+*4
+2
+3
+6
+
+Welcher Teil des Auges gibt ihm seine Farbe?
+*Iris
+Pupille
+Linse
+Netzhaut
+
+# ── Essen ──
+Aus welcher Frucht wird Wein gemacht?
+*Trauben
+Äpfel
+Kirschen
+Pflaumen
+
+Aus welchem Land kommt die Pizza?
+*Italien
+Griechenland
+Spanien
+Frankreich
+
+Was ist die Hauptzutat von Guacamole?
+*Avocado
+Erbsen
+Gurke
+Limette
+
+Aus welchem Land kommt Sushi?
+*Japan
+China
+Thailand
+Korea
+
+Woraus wird Tofu gemacht?
+*Sojabohnen
+Reis
+Milch
+Weizen
+
+Welches Gewürz ist das teuerste der Welt?
+*Safran
+Vanille
+Zimt
+Pfeffer
+
+Was ist die Hauptzutat von Brot?
+*Mehl
+Zucker
+Butter
+Eier
+
+Aus welcher Nuss wird Marzipan gemacht?
+*Mandel
+Haselnuss
+Walnuss
+Erdnuss
+
+Bei welchem Gemüse muss man beim Schneiden weinen?
+*Zwiebel
+Karotte
+Kartoffel
+Gurke
+
+Was sind Rosinen?
+*Getrocknete Weintrauben
+Getrocknete Pflaumen
+Getrocknete Kirschen
+Getrocknete Beeren
+
+Welches Land ist für Croissants und Baguettes berühmt?
+*Frankreich
+Belgien
+Österreich
+Portugal
+
+Was ist die Hauptzutat eines Omeletts?
+*Eier
+Käse
+Mehl
+Kartoffeln
+
+# ── Geschichte ──
+Wer war der erste Mensch auf dem Mond?
+*Neil Armstrong
+Buzz Aldrin
+Juri Gagarin
+John Glenn
+
+In welchem Jahr fiel die Berliner Mauer?
+*1989
+1979
+1991
+1985
+
+Welches Schiff sank 1912 auf seiner ersten Fahrt?
+*Titanic
+Lusitania
+Bismarck
+Santa Maria
+
+Wer bemalte die Decke der Sixtinischen Kapelle?
+*Michelangelo
+Leonardo da Vinci
+Raffael
+Donatello
+
+Welches alte Volk baute die Pyramiden von Gizeh?
+*Ägypter
+Römer
+Griechen
+Perser
+
+In welchem Jahr endete der Zweite Weltkrieg?
+*1945
+1939
+1918
+1950
+
+Wer segelte 1492 nach Amerika?
+*Christoph Kolumbus
+Vasco da Gama
+Ferdinand Magellan
+Marco Polo
+
+Wer baute das Kolosseum?
+*Die Römer
+Die Griechen
+Die Osmanen
+Die Perser
+
+Wer war der erste Präsident der Vereinigten Staaten?
+*George Washington
+Abraham Lincoln
+Thomas Jefferson
+Benjamin Franklin
+
+In welchem Jahr flog der erste Mensch ins All?
+*1961
+1957
+1969
+1975
+
+Wer gilt als Erfinder des Telefons?
+*Alexander Graham Bell
+Thomas Edison
+Nikola Tesla
+Guglielmo Marconi
+
+Welche Königin war der letzte Pharao Ägyptens?
+*Kleopatra
+Nofretete
+Hatschepsut
+Helena
+
+Was bauten die Brüder Wright?
+*Das erste Motorflugzeug
+Das erste Auto
+Die erste Dampfmaschine
+Das erste Telefon
+
+In welcher Stadt fanden die Olympischen Spiele der Antike statt?
+*Olympia
+Athen
+Sparta
+Rom
+
+Welches Volk fuhr vor rund tausend Jahren mit Langschiffen über die Meere?
+*Wikinger
+Azteken
+Mongolen
+Samurai
+
+# ── Computer und Internet ──
+Wofür steht „www“?
+*World Wide Web
+World Web Work
+Wide World Window
+Web World Wide
+
+Welche Firma baut das iPhone?
+*Apple
+Samsung
+Google
+Nokia
+
+Mit welchem Buchstaben kopiert man zusammen mit Strg?
+*C
+V
+X
+Z
+
+Wie viele Bit hat ein Byte?
+*8
+4
+16
+10
+
+Welche Firma hat Windows entwickelt?
+*Microsoft
+Apple
+IBM
+Intel
+
+Wofür steht „CPU“?
+*Central Processing Unit
+Computer Power Unit
+Central Program Utility
+Core Processing User
+
+Welches Tier ist im Logo des Browsers Firefox?
+*Fuchs
+Wolf
+Katze
+Panda
+
+Wofür steht „KI“?
+*Künstliche Intelligenz
+Kleines Internet
+Kluge Information
+Kabellose Infrastruktur
+
+Welches davon ist eine Programmiersprache?
+*Java
+Sumatra
+Bali
+Borneo
+
+Wie nennt man ein schädliches Programm, das sich von Computer zu Computer verbreitet?
+*Virus
+Cookie
+Pixel
+Browser
+
+Welche Firma baut die PlayStation?
+*Sony
+Nintendo
+Microsoft
+Sega
+
+Wie heißt der Klempner und Held von Nintendo?
+*Mario
+Sonic
+Link
+Kirby
+
+Was ist ein Pixel?
+*Ein Bildpunkt auf einem Bildschirm
+Eine Art Kabel
+Eine kleine Batterie
+Ein Computervirus
+
+Welches Zeichen steht in jeder E-Mail-Adresse?
+*@
+$
+&
+%
+
+# ── Wörter und Sprachen ──
+Wie viele Buchstaben hat das deutsche Alphabet ohne Umlaute und ß?
+*26
+24
+28
+30
+
+Welche Sprache hat die meisten Muttersprachler?
+*Mandarin-Chinesisch
+Englisch
+Spanisch
+Hindi
+
+Wie nennt man ein Wort, das rückwärts gelesen gleich bleibt?
+*Palindrom
+Synonym
+Anagramm
+Akronym
+
+Welche Sprache spricht man in Brasilien?
+*Portugiesisch
+Spanisch
+Italienisch
+Französisch
+
+„Bonjour“ ist ein Gruß in welcher Sprache?
+*Französisch
+Italienisch
+Spanisch
+Niederländisch
+
+„Gracias“ heißt Danke in welcher Sprache?
+*Spanisch
+Portugiesisch
+Italienisch
+Griechisch
+
+Aus welcher Sprache kommt „Ciao“?
+*Italienisch
+Spanisch
+Französisch
+Rumänisch
+
+„Konnichiwa“ ist ein Gruß in welcher Sprache?
+*Japanisch
+Koreanisch
+Chinesisch
+Thailändisch
+
+# ── Musik ──
+Wie viele Saiten hat eine normale Gitarre?
+*6
+4
+5
+8
+
+Welches Instrument hat schwarze und weiße Tasten?
+*Klavier
+Geige
+Trompete
+Trommel
+
+Wie viele Linien hat ein Notensystem?
+*5
+4
+6
+7
+
+Wer schrieb die „Mondscheinsonate“?
+*Beethoven
+Mozart
+Bach
+Chopin
+
+Welches davon ist ein Blechblasinstrument?
+*Trompete
+Querflöte
+Klarinette
+Geige
+
+Wen nannte man den „King of Pop“?
+*Michael Jackson
+Elvis Presley
+Prince
+Freddie Mercury
+
+Welche Band sang „Bohemian Rhapsody“?
+*Queen
+The Beatles
+ABBA
+The Rolling Stones
+
+Wie viele Tasten hat ein normales Klavier?
+*88
+76
+64
+100
+
+Aus welcher Stadt kamen die Beatles?
+*Liverpool
+London
+Manchester
+Dublin
+
+Welche Singstimme ist die höchste?
+*Sopran
+Alt
+Tenor
+Bass
+
+# ── Sport ──
+Wie viele Spieler einer Fußballmannschaft stehen auf dem Feld?
+*11
+9
+10
+12
+
+Wie lang ist ein Marathon?
+*Etwa 42 km
+Etwa 21 km
+Etwa 50 km
+Etwa 100 km
+
+In welcher Sportart schlägt man einen Federball?
+*Badminton
+Tennis
+Squash
+Golf
+
+Wie viele Ringe hat die olympische Flagge?
+*5
+4
+6
+7
+
+Welche Sportart wird in Wimbledon gespielt?
+*Tennis
+Golf
+Cricket
+Rugby
+
+Wie viele Punkte zählt das Bullseye beim Darts?
+*50
+25
+100
+60
+
+In welcher Sportart gibt es den Slam Dunk?
+*Basketball
+Volleyball
+Handball
+Baseball
+
+Wie viele Löcher hat eine volle Runde Golf?
+*18
+9
+12
+24
+
+Welches Land wurde am häufigsten Fußball-Weltmeister der Männer?
+*Brasilien
+Deutschland
+Italien
+Argentinien
+
+Wie oft finden die Olympischen Sommerspiele statt?
+*Alle 4 Jahre
+Alle 2 Jahre
+Alle 3 Jahre
+Alle 5 Jahre
+
+Welche Farbe hat das Trikot des Führenden der Tour de France?
+*Gelb
+Grün
+Rot
+Weiß
+
+In welcher Sportart spielt man mit einem Puck?
+*Eishockey
+Curling
+Polo
+Lacrosse
+
+Wie viele Spieler einer Basketballmannschaft stehen auf dem Feld?
+*5
+6
+7
+4
+
+Welche Kampfkunst kommt aus Japan?
+*Judo
+Kung-Fu
+Taekwondo
+Capoeira
+
+Wie lange dauert ein Fußballspiel ohne Verlängerung?
+*90 Minuten
+60 Minuten
+80 Minuten
+100 Minuten
+
+# ── Weltall und Natur ──
+Welcher Stern steht im Mittelpunkt unseres Sonnensystems?
+*Die Sonne
+Sirius
+Der Polarstern
+Alpha Centauri
+
+Wie lange braucht die Erde für eine Runde um die Sonne?
+*Etwa 365 Tage
+Etwa 30 Tage
+Etwa 24 Stunden
+Etwa 100 Tage
+
+Was ist der Mond?
+*Ein natürlicher Satellit der Erde
+Ein Planet
+Ein Stern
+Ein Komet
+
+Welches Gas nehmen Pflanzen zum Wachsen aus der Luft auf?
+*Kohlendioxid
+Sauerstoff
+Helium
+Wasserstoff
+
+Bei welcher Temperatur kocht Wasser auf Meereshöhe?
+*100 °C
+90 °C
+50 °C
+120 °C
+
+Wie viele Farben hat ein Regenbogen nach alter Zählung?
+*7
+5
+6
+9
+
+Welches ist das härteste natürliche Material?
+*Diamant
+Gold
+Eisen
+Quarz
+
+Wie heißt das geschmolzene Gestein, das aus einem Vulkan fließt?
+*Lava
+Asche
+Granit
+Kohle
+
+Welches ist der größte Ozean?
+*Pazifischer Ozean
+Atlantischer Ozean
+Indischer Ozean
+Arktischer Ozean
+
+Welches ist die größte heiße Wüste der Erde?
+*Sahara
+Gobi
+Kalahari
+Atacama
+
+Wie viele Minuten braucht das Licht ungefähr von der Sonne zur Erde?
+*8
+1
+30
+60
+
+Wie heißt die Mitte eines Atoms?
+*Atomkern
+Elektron
+Schale
+Molekül
+
+Welche Kraft zieht Dinge zum Boden?
+*Schwerkraft
+Magnetismus
+Reibung
+Druck
+
+Welches Metall ist bei Zimmertemperatur flüssig?
+*Quecksilber
+Blei
+Zinn
+Zink
+
+Was misst ein Thermometer?
+*Temperatur
+Druck
+Geschwindigkeit
+Gewicht
+
+# ── Alltag ──
+Wie viele Tage hat ein Schaltjahr?
+*366
+365
+364
+367
+
+Wie viele Seiten hat ein Sechseck?
+*6
+5
+7
+8
+
+Wie viele Minuten hat ein Tag?
+*1.440
+1.240
+2.400
+3.600
+
+Welcher Monat hat die wenigsten Tage?
+*Februar
+April
+Juni
+November
+
+Wie viele Karten hat ein Kartenspiel ohne Joker?
+*52
+48
+54
+36
+
+Welche Farbe entsteht, wenn man Blau und Gelb mischt?
+*Grün
+Orange
+Lila
+Braun
+
+Wie viele Felder hat ein Schachbrett?
+*64
+48
+81
+100
+
+Welche Schachfigur zieht nur diagonal?
+*Läufer
+Turm
+Springer
+König
+
+Wie viele Nullen hat eine Million?
+*6
+5
+7
+9
+
+Welches ist die römische Zahl für 10?
+*X
+V
+L
+C
+
+Wie viele Wochen hat ein Jahr ungefähr?
+*52
+48
+50
+56
+
+Wie viele Augen hat ein Würfel insgesamt?
+*21
+18
+24
+36
+
+Schere, Stein, Papier: Was schlägt den Stein?
+*Papier
+Schere
+Stein
+Nichts
+
+Welche Farben hat eine Ampel?
+*Rot, Gelb, Grün
+Rot, Blau, Grün
+Rot, Weiß, Grün
+Orange, Blau, Grün
+
+# ── Geschichten, Filme und Spiele ──
+Welches Märchenmädchen verliert einen gläsernen Schuh?
+*Aschenputtel
+Schneewittchen
+Rapunzel
+Dornröschen
+
+Wer wohnt in einer Ananas ganz tief im Meer?
+*SpongeBob
+Nemo
+Arielle
+Patrick
+
+Wie vielen Zwergen begegnet Schneewittchen?
+*7
+5
+6
+9
+
+Welcher Superheld wurde von einer Spinne gebissen?
+*Spider-Man
+Batman
+Superman
+Iron Man
+
+Wie heißt die Schule von Harry Potter?
+*Hogwarts
+Narnia
+Bruchtal
+Camelot
+
+Welche Farbe hat Pikachu?
+*Gelb
+Rot
+Blau
+Grün
+
+Welches Wesen in Minecraft explodiert, wenn es dir nahe kommt?
+*Creeper
+Enderman
+Zombie
+Skelett
+
+Welches Spiel beginnt mit dem Sprung aus dem Battle Bus?
+*Fortnite
+Minecraft
+Roblox
+Among Us
+
+In welchem Spiel sabotieren Impostors eine Crew?
+*Among Us
+Fall Guys
+Rocket League
+Valorant
+
+Welcher blaue Igel rennt sehr schnell?
+*Sonic
+Tails
+Knuckles
+Shadow
+
+Welches Spielzeug besteht aus kleinen Kunststoffsteinen?
+*LEGO
+Barbie
+Jo-Jo
+Jenga
+
+Wie heißt der Schneemann in „Die Eiskönigin“?
+*Olaf
+Sven
+Kristoff
+Hans
+
+Welcher Zauberer leitet Hogwarts die meiste Zeit der Geschichte?
+*Albus Dumbledore
+Severus Snape
+Gandalf
+Merlin
+
+Was isst Popeye, um stark zu werden?
+*Spinat
+Karotten
+Brokkoli
+Bananen
+
+Welcher grüne Oger wohnt in einem Sumpf?
+*Shrek
+Hulk
+Yoda
+Grinch

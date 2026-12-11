@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TikNova games - ten more mockups</title>
+<!-- Sketches of ten more full-page games, to choose from: five to play, five to think. Everything is drawn here: no pictures, no libraries.
+     The viewers and numbers are made up; the scenes move so the feel of each game can be judged. -->
+<style>
+  :root { --bg: #050917; --text: #e7edf9; --dim: #94a3c4; --brand: #2f84ff; }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body { margin: 0; min-height: 100vh; color: var(--text); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+         background: radial-gradient(1100px 520px at 50% -140px, rgba(47,132,255,.3), transparent 70%), var(--bg); }
+  header { max-width: 900px; margin: 0 auto; padding: 44px 24px 4px; text-align: center; }
+  header h1 { margin: 0 0 10px; font-size: 30px; letter-spacing: -.02em; }
+  header h1 span { background: linear-gradient(90deg, #22d3ee, #2f84ff 40%, #8b5cf6 70%, #ec4899); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  header p { margin: 0 auto; max-width: 660px; color: var(--dim); }
+  main { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 52px 28px; padding: 40px 24px 72px; max-width: 1900px; margin: 0 auto; }
+  .game { display: flex; flex-direction: column; align-items: center; }
+  .game h2 { margin: 0; font-size: 21px; display: flex; align-items: baseline; gap: 10px; }
+  .game h2 small { font-size: 12px; font-weight: 800; color: var(--brand); letter-spacing: .12em; }
+  .game .pitch { margin: 4px 0 18px; color: var(--dim); text-align: center; max-width: 330px; min-height: 4.7em; }
+  .phone { width: 100%; max-width: 340px; aspect-ratio: 9 / 16; border-radius: 30px; overflow: hidden; background: #000;
+           box-shadow: 0 0 0 1px #43517a, 0 0 0 7px #0d142b, 0 0 0 8px #2a3658, 0 40px 90px -30px rgba(47,132,255,.6); }
+  .phone svg { width: 100%; height: 100%; display: block; font-family: inherit; }
+  .how { list-style: none; margin: 24px 0 0; padding: 0; width: 100%; max-width: 340px; display: grid; gap: 8px; }
+  .how li { display: grid; grid-template-columns: 20px 50px 1fr; gap: 8px; align-items: start; font-size: 13.5px; color: #c3cfe8; }
+  .how svg { width: 16px; height: 16px; margin-top: 3px; }
+  .how span { color: #fff; font-weight: 700; }
+  .how b { color: #fff; }
+  footer { text-align: center; color: #66769c; font-size: 13px; padding: 0 24px 48px; }
+
+  .float { animation: float 5s ease-in-out infinite; }
+  .float.late { animation-duration: 6.4s; animation-delay: -2s; }
+  .pulse { animation: pulse 2.4s ease-in-out infinite; }
+  .tw { animation: twinkle 3s ease-in-out infinite; }
+  .beam { animation: beam 2.2s linear infinite; }
+  .dash { animation: dash 1.1s linear infinite; }
+  .rise { animation: rise 1.4s ease-out forwards; }
+  .shine { animation: shine 2.8s ease-in-out infinite; }
+  .sweep { animation: sweep 3.6s ease-in-out infinite; }
+  .drop { animation: drop 2.8s ease-in-out infinite; }
+  .nudge { animation: nudge 2.6s ease-in-out infinite; }
+  .ring { animation: ring 1.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+  .brick { animation: brick 2.2s ease-in forwards; }
+  @keyframes float { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-7px) } }
+  @keyframes pulse { 0%, 100% { opacity: .5 } 50% { opacity: 1 } }
+  @keyframes twinkle { 0%, 100% { opacity: .15 } 50% { opacity: .95 } }
+  @keyframes beam { 0%, 68%, 100% { opacity: 0 } 74%, 90% { opacity: .9 } }
+  @keyframes dash { to { stroke-dashoffset: -36 } }
+  @keyframes rise { 0% { opacity: 0; transform: translateY(6px) } 15% { opacity: 1 } 100% { opacity: 0; transform: translateY(-46px) } }
+  @keyframes shine { 0% { transform: translateX(-60px) } 100% { transform: translateX(300px) } }
+  @keyframes sweep { 0% { transform: translateX(0); opacity: 0 } 12%, 88% { opacity: .9 } 100% { transform: translateX(274px); opacity: 0 } }
+  @keyframes drop { 0%, 12% { transform: translateY(-30px) } 70%, 100% { transform: translateY(0) } }
+  @keyframes nudge { 0%, 100% { transform: translate(0, 0) } 50% { transform: translate(var(--dx), var(--dy)) } }
+  @keyframes ring { 0% { transform: scale(.6); opacity: 1 } 100% { transform: scale(1.6); opacity: 0 } }
+  .sink { animation: sink 5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  .spin { animation: spin 14s linear infinite; transform-box: fill-box; transform-origin: center; }
+  .streak { animation: streak 1.2s linear infinite; }
+  .march { animation: march var(--t, 10s) linear infinite; }
+  .bolt { animation: bolt .7s linear infinite; }
+  header a { color: #7dd3fc; }
+  @keyframes sink { 0%, 25% { transform: translateY(0) rotate(0); opacity: 1 } 75%, 100% { transform: translateY(22px) rotate(-5deg); opacity: .4 } }
+  @keyframes spin { to { transform: rotate(360deg) } }
+  @keyframes streak { to { transform: translateY(700px) } }
+  @keyframes march { from { transform: translateY(0) } to { transform: translateY(var(--far, 300px)) } }
+  @keyframes bolt { from { transform: translateY(0); opacity: 1 } to { transform: translateY(var(--far, -160px)); opacity: 0 } }
+  @keyframes brick { 0% { opacity: 0; transform: translate(0, 0) } 15% { opacity: 1 } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="haze" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+    <symbol id="i-chat" viewBox="0 0 16 16"><path d="M2 2.5h12v8.5H8.2L5 14v-3H2z" fill="#22d3ee"/></symbol>
+    <symbol id="i-like" viewBox="0 0 16 16"><path d="M8 14.2S2 10.4 2 6a3.3 3.3 0 0 1 6-1.9A3.3 3.3 0 0 1 14 6c0 4.4-6 8.2-6 8.2z" fill="#ec4899"/></symbol>
+    <symbol id="i-gift" viewBox="0 0 16 16"><path d="M2 5.5h12v3H2zM3 9.2h10V14H3z" fill="#fbbf24"/><path d="M7.2 5.5h1.6V14H7.2z" fill="#050917"/><path d="M8 5.5C6.4 1.6 3.4 3.6 5.2 5.5M8 5.5c1.6-3.9 4.6-1.9 2.8 0" fill="none" stroke="#fbbf24" stroke-width="1.4"/></symbol>
+    <symbol id="i-you" viewBox="0 0 16 16"><path d="M2.5 12.5h11l1-7.5-3.7 3L8 3 5.2 8 1.5 5z" fill="#a78bfa"/></symbol>
+  </defs>
+</svg>
+
+<header>
+  <h1><span>TikNova</span> games: ten more</h1>
+  <p>Ten ideas for the next full-page games: five to play and five to think. These are moving sketches with made-up viewers: the screen layout and the mood, not the final artwork. Portrait as on TikTok; each game gets a landscape layout too when it is built. The <a href="index.html">first five</a> are built.</p>
+</header>
+<main id="games"></main>
+<footer>Every game runs on its own for hours, pays out viewer coins and can be tried with the simulator.</footer>
+
+<script>
+"use strict";
+const NS = "http://www.w3.org/2000/svg";
+const COLOURS = ["#22d3ee", "#ec4899", "#8b5cf6", "#3b82f6", "#fbbf24", "#34d399", "#fb7185", "#a78bfa"];
+function rng(seed) { let s = seed >>> 0; return function () { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
+function hash(text) { let h = 7; for (let i = 0; i < text.length; i++) h = (Math.imul(h, 31) + text.charCodeAt(i)) >>> 0; return h; }
+const colourOf = function (name) { return COLOURS[hash(name) % COLOURS.length]; };
+let serial = 0;
+/** A viewer's picture: a coloured disc with their first letter. */
+function face(x, y, r, name, ring) {
+  const id = "face" + (++serial), a = colourOf(name), b = COLOURS[(hash(name) >>> 4) % COLOURS.length];
+  return `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b === a ? "#1b68ee" : b}"/></linearGradient>` +
+    `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#${id})" stroke="${ring || "#fff"}" stroke-opacity=".9" stroke-width="${Math.max(1, r / 9)}"/>` +
+    `<text x="${x}" y="${y + r * 0.36}" text-anchor="middle" font-size="${r * 1.05}" font-weight="800" fill="#fff">${name[0].toUpperCase()}</text>`;
+}
+function stars(random, count, width, height) {
+  let out = "";
+  for (let i = 0; i < count; i++) out += `<circle class="tw" style="animation-delay:-${(random() * 3).toFixed(2)}s" cx="${(random() * width).toFixed(1)}" cy="${(random() * height).toFixed(1)}" r="${(0.4 + random() * 1.1).toFixed(2)}" fill="#fff"/>`;
+  return out;
+}
+function title(text) { return `<text x="20" y="33" font-size="14" font-weight="900" fill="#fff" letter-spacing="2.5">${text}</text>`; }
+function chip(x, y, width, text, colour) {
+  return `<rect x="${x}" y="${y}" width="${width}" height="20" rx="10" fill="${colour}" fill-opacity=".14" stroke="${colour}" stroke-opacity=".75"/>` +
+    `<text x="${x + width / 2}" y="${y + 13.5}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#fff" letter-spacing=".5">${text}</text>`;
+}
+function howto(text) {
+  return `<rect y="604" width="360" height="36" fill="#050917" fill-opacity=".88"/><rect y="604" width="360" height="1" fill="#2a3658"/>` +
+    `<text x="180" y="626" text-anchor="middle" font-size="10" font-weight="600" fill="#c3cfe8">${text}</text>`;
+}
+
+function panel(x, y, w, h, stroke) { return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="#0d142b" fill-opacity=".92" stroke="${stroke || "#2a3658"}"/>`; }
+function caps(x, y, text, colour, anchor) { return `<text x="${x}" y="${y}" font-size="8.5" font-weight="800" fill="${colour || "#94a3c4"}" letter-spacing="1.2"${anchor ? ` text-anchor="${anchor}"` : ""}>${text}</text>`; }
+function row(x, y, name, text, colour) {
+  return face(x + 8, y, 8, name) + `<text x="${x + 22}" y="${y + 3.5}" font-size="10"><tspan font-weight="800" fill="#fff">${name}</tspan><tspan fill="${colour || "#94a3c4"}"> ${text}</tspan></text>`;
+}
+function bar(x, y, w, share, colour, h) { return `<rect x="${x}" y="${y}" width="${w}" height="${h || 7}" rx="${(h || 7) / 2}" fill="#18213f"/><rect x="${x}" y="${y}" width="${(w * share).toFixed(1)}" height="${h || 7}" rx="${(h || 7) / 2}" fill="${colour}"/>`; }
+const CROWD = ["luna", "max", "mia", "yuki", "sunny", "jonas", "amira", "bob", "lucia", "kira", "gg_wp", "nova", "pete", "zoe", "finn", "lea", "noah", "ida", "ben", "ava", "tom"];
+
+// ── 1 · Last Island ──────────────────────────────────────────────────────────
+function island(svg) {
+  const random = rng(21), SPOTS = { A: [100, 236, 9], B: [260, 236, 21], C: [100, 392, 6], D: [260, 392, 11] };
+  let lands = "", waves = "";
+  for (let y = 150; y < 470; y += 34) waves += `<path class="dash" d="M${-20 + (y % 3) * 14} ${y}q15-7 30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0" fill="none" stroke="#7dd3fc" stroke-opacity=".16" stroke-width="1.5" stroke-dasharray="26 10"/>`;
+  Object.keys(SPOTS).forEach(function (key, index) {
+    const x = SPOTS[key][0], y = SPOTS[key][1], count = SPOTS[key][2], sinking = key === "B";
+    let crowd = "";
+    for (let i = 0; i < Math.min(count, 13); i++) { const a = random() * 6.28, r = Math.sqrt(random()); crowd += face(x - 6 + Math.cos(a) * r * 46, y - 8 + Math.sin(a) * r * 15, 7.5, CROWD[(index * 5 + i) % CROWD.length]); }
+    lands += `<g class="${sinking ? "sink" : "float" + (index % 2 ? " late" : "")}">
+      <ellipse cx="${x}" cy="${y + 12}" rx="78" ry="32" fill="#38bdf8" opacity=".14"/>
+      <ellipse cx="${x}" cy="${y}" rx="68" ry="30" fill="url(#i-sand)" stroke="${sinking ? "#fb7185" : "#fde68a"}" stroke-width="1.5"/>
+      <ellipse cx="${x - 8}" cy="${y - 6}" rx="46" ry="17" fill="url(#i-grass)"/>
+      <path d="M${x + 46} ${y - 2}q5-24-3-40" stroke="#92400e" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      <path d="M${x + 43} ${y - 42}q-18-9-27 3q15-5 27-3zM${x + 43} ${y - 42}q16-11 26 0q-15-4-26 0zM${x + 43} ${y - 42}q-6-17-20-15q13 3 20 15zM${x + 43} ${y - 42}q9-16 21-11q-13 1-21 11z" fill="#22c55e" stroke="#14532d" stroke-width=".6"/>
+      ${crowd}
+      <circle cx="${x - 60}" cy="${y - 30}" r="13" fill="#050917" stroke="${sinking ? "#fb7185" : "#67e8f9"}" stroke-width="2"/>
+      <text x="${x - 60}" y="${y - 25}" text-anchor="middle" font-size="14" font-weight="900" fill="#fff">${key}</text>
+      <text x="${x}" y="${y + 47}" text-anchor="middle" font-size="9.5" font-weight="800" fill="${sinking ? "#fda4af" : "#e7edf9"}">${count} viewers</text>
+    </g>`;
+  });
+  svg.innerHTML = `
+  <defs>
+    <linearGradient id="i-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b2545"/><stop offset=".45" stop-color="#0c4a6e"/><stop offset="1" stop-color="#050917"/></linearGradient>
+    <radialGradient id="i-sand" cx="40%" cy="30%"><stop offset="0" stop-color="#fef3c7"/><stop offset="1" stop-color="#d6a756"/></radialGradient>
+    <radialGradient id="i-grass" cx="40%" cy="30%"><stop offset="0" stop-color="#4ade80"/><stop offset="1" stop-color="#15803d"/></radialGradient>
+    <radialGradient id="i-warn"><stop offset="0" stop-color="#f43f5e" stop-opacity=".55"/><stop offset="1" stop-color="#f43f5e" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="360" height="640" fill="url(#i-bg)"/>
+  ${stars(random, 30, 360, 120)}
+  ${waves}
+  <circle cx="260" cy="236" r="96" fill="url(#i-warn)" class="pulse"/>
+  ${lands}
+  <rect x="186" y="166" width="150" height="22" rx="11" fill="#050917" fill-opacity=".94" stroke="#fb7185"/>
+  <text x="261" y="181" text-anchor="middle" font-size="9.5" font-weight="800" fill="#fecdd3">B is the fullest: it sinks</text>
+  ${title("LAST ISLAND")}${chip(236, 19, 104, "WAVE 4 · 0:09", "#2f84ff")}
+  <rect x="20" y="48" width="320" height="58" rx="14" fill="#fbbf24" fill-opacity=".09" stroke="#fbbf24" stroke-opacity=".6"/>
+  <text x="34" y="71" font-size="13.5" font-weight="900" fill="#fde68a">Pick an island: type A, B, C or D</text>
+  <text x="34" y="86" font-size="9.5" fill="#c3cfe8">The fullest island goes under. Be where the others are not.</text>
+  ${bar(34, 93, 292, 0.3, "#fbbf24", 5)}
+  ${panel(14, 468, 332, 124)}
+  ${caps(26, 486, "STILL IN · 47 OF 128")}<text x="334" y="486" text-anchor="end" font-size="9" fill="#fcd34d">the last one wins 300 coins</text>
+  ${["luna", "max", "mia", "yuki", "sunny", "jonas", "amira", "bob", "lucia"].map(function (name, i) { return face(36 + i * 21, 506, 9, name, "#0d142b"); }).join("")}
+  <text x="226" y="509.500" font-size="10" font-weight="800" fill="#fff">+38</text>
+  ${face(34, 538, 8, "kira")}<circle cx="34" cy="538" r="11.500" fill="none" stroke="#fff" stroke-width="2.400" stroke-dasharray="6 4"/><circle cx="34" cy="538" r="11.500" fill="none" stroke="#f43f5e" stroke-width="2.400" stroke-dasharray="6 4" stroke-dashoffset="5"/>
+  <text x="52" y="541.500" font-size="10"><tspan font-weight="800" fill="#fff">kira</tspan><tspan fill="#a5f3fc"> · wave 3 · saved by a lifebelt</tspan></text>
+  <rect x="26" y="558" width="16" height="16" rx="5" fill="#f43f5e" fill-opacity=".2" stroke="#fb7185"/><path d="M30 569q4-6 8 0" stroke="#fb7185" fill="none" stroke-width="1.500"/>
+  <text x="52" y="570" font-size="10" fill="#fda4af">wave 3 · 9 viewers went down with island C</text>
+  ${howto("Type A, B, C or D · tap = a lifebelt · gift = back in the game")}`;
+}
+
+// ── 2 · Nebula Drift ─────────────────────────────────────────────────────────
+function drift(svg) {
+  const random = rng(9);
+  let streaks = "", rocks = "";
+  for (let i = 0; i < 26; i++) streaks += `<rect class="streak" style="animation-delay:-${(random() * 1.3).toFixed(2)}s;animation-duration:${(0.7 + random() * 0.9).toFixed(2)}s" x="${(random() * 360).toFixed(0)}" y="-30" width="1.2" height="${(8 + random() * 20).toFixed(0)}" fill="#fff" opacity="${(0.2 + random() * 0.5).toFixed(2)}"/>`;
+  const rock = function (x, y, s, fill) { return `<polygon transform="translate(${x} ${y}) scale(${s})" points="-10,-4 -3,-11 8,-8 12,2 5,10 -7,9" fill="${fill || "#3b2a63"}" stroke="#a78bfa" stroke-opacity=".7"/>`; };
+  [[72, 196, 1.5], [116, 222, 1.1], [58, 250, 0.9], [130, 170, 0.8]].forEach(function (r) { rocks += `<g class="float${r[2] > 1 ? " late" : ""}">${rock(r[0], r[1], r[2])}</g>`; });
+  svg.innerHTML = `
+  <defs>
+    <linearGradient id="d-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a0b3a"/><stop offset=".55" stop-color="#0b1026"/><stop offset="1" stop-color="#050917"/></linearGradient>
+    <linearGradient id="d-wall" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1e1245"/><stop offset="1" stop-color="#3b2a63"/></linearGradient>
+    <linearGradient id="d-flame" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#67e8f9"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></linearGradient>
+  </defs>
+  <rect width="360" height="640" fill="url(#d-bg)"/>
+  ${stars(random, 40, 360, 470)}${streaks}
+  <polygon points="0,110 34,150 22,230 44,300 18,380 40,470 0,470" fill="url(#d-wall)" stroke="#6d5aa8"/>
+  <polygon points="360,110 326,160 340,240 314,310 342,390 322,470 360,470" fill="url(#d-wall)" stroke="#6d5aa8"/>
+  <path d="M180 430C180 330 95 300 95 140" fill="none" stroke="#22d3ee" stroke-opacity=".16" stroke-width="52" stroke-linecap="round"/>
+  <path d="M180 430C180 330 265 300 265 140" fill="none" stroke="#ec4899" stroke-opacity=".16" stroke-width="52" stroke-linecap="round"/>
+  <path class="dash" d="M180 430C180 330 95 300 95 140" fill="none" stroke="#67e8f9" stroke-width="2" stroke-dasharray="10 26"/>
+  <path class="dash" d="M180 430C180 330 265 300 265 140" fill="none" stroke="#f9a8d4" stroke-width="2" stroke-dasharray="10 26"/>
+  <polygon points="180,150 208,186 196,250 180,300 164,250 152,186" fill="#2a1b52" stroke="#a78bfa"/>
+  ${rocks}
+  <g class="pulse"><polygon points="262,200 266,210 276,214 266,218 262,228 258,218 248,214 258,210" fill="#f43f5e" stroke="#fff" filter="url(#glow)"/><polygon points="246,250 249,258 257,261 249,264 246,272 243,264 235,261 243,258" fill="#f43f5e" stroke="#fff" filter="url(#glow)"/></g>
+  <text x="95" y="122" text-anchor="middle" font-size="9.500" font-weight="800" fill="#a5f3fc">narrow, but clear</text>
+  <text x="265" y="122" text-anchor="middle" font-size="9.500" font-weight="800" fill="#fbcfe8">wide, but mined</text>
+  <g transform="translate(180 418)">
+    <circle r="34" fill="none" stroke="#67e8f9" stroke-width="2" stroke-dasharray="7 5" class="spin" filter="url(#glow)"/>
+    <path class="pulse" d="M-7 16L0 46L7 16z" fill="url(#d-flame)"/>
+    <path d="M0-24L15 12L5 8L0 16L-5 8L-15 12z" fill="#f8fafc" stroke="#22d3ee" stroke-width="2" stroke-linejoin="round" filter="url(#glow)"/>
+    <path d="M0-12L5 2H-5z" fill="#0ea5e9"/>
+  </g>
+  ${title("NEBULA DRIFT")}${chip(246, 19, 94, "12,480 KM", "#2f84ff")}
+  <text x="20" y="50" font-size="9" fill="#c3cfe8">record 31,200 km</text>
+  ${caps(20, 74, "HULL")}<rect x="50" y="66" width="16" height="9" rx="2" fill="#34d399"/><rect x="69" y="66" width="16" height="9" rx="2" fill="#34d399"/><rect x="88" y="66" width="16" height="9" rx="2" fill="#18213f" stroke="#fb7185"/>
+  ${caps(214, 74, "SHIELD · LIKES")}${bar(214, 80, 126, 0.7, "#22d3ee", 6)}
+  <circle cx="180" cy="82" r="22" fill="#050917" fill-opacity=".85" stroke="#2a3658" stroke-width="4"/><circle cx="180" cy="82" r="22" fill="none" stroke="#fbbf24" stroke-width="4" stroke-dasharray="92 138" transform="rotate(-90 180 82)" stroke-linecap="round"/>
+  <text x="180" y="80" text-anchor="middle" font-size="7.500" font-weight="800" fill="#94a3c4">FORK IN</text><text x="180" y="94" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">5</text>
+  ${panel(14, 478, 332, 114)}
+  <text x="180" y="495" text-anchor="middle" font-size="9" font-weight="800" fill="#94a3c4" letter-spacing="1.200">CHAT STEERS · TYPE LEFT OR RIGHT</text>
+  <rect x="24" y="503" width="152" height="54" rx="10" fill="#22d3ee" fill-opacity=".14" stroke="#22d3ee"/><rect x="184" y="503" width="152" height="54" rx="10" fill="#ec4899" fill-opacity=".08" stroke="#ec4899" stroke-opacity=".6"/>
+  <path d="M44 530l12-9v6h14v6H56v6z" fill="#67e8f9"/><text x="82" y="526" font-size="13" font-weight="900" fill="#fff">LEFT</text><text x="82" y="545" font-size="15" font-weight="900" fill="#67e8f9">62%</text>
+  <path d="M316 530l-12-9v6h-14v6h14v6z" fill="#f9a8d4"/><text x="204" y="526" font-size="13" font-weight="900" fill="#fff">RIGHT</text><text x="204" y="545" font-size="15" font-weight="900" fill="#f9a8d4">38%</text>
+  ${["luna", "mia", "sunny"].map(function (name, i) { return face(132 + i * 14, 540, 7.500, name, "#0d142b"); }).join("")}${["max", "yuki"].map(function (name, i) { return face(264 + i * 14, 540, 7.500, name, "#0d142b"); }).join("")}
+  ${row(26, 575, "jonas", "· Rose repairs the hull", "#86efac")}
+  ${howto("Type left or right · tap = the shield · gift = a repair")}`;
+}
+
+// ── 3 · Gate Guard ───────────────────────────────────────────────────────────
+function guard(svg) {
+  const random = rng(33), LANES = [52, 116, 180, 244, 308], TINTS = ["#a78bfa", "#34d399", "#fb7185", "#fbbf24"];
+  const blob = function (x, tint, size, time, delay) {
+    return `<g class="march" style="--t:${time}s;--far:300px;animation-delay:-${delay}s"><g transform="translate(${x} 96) scale(${size})">
+      <path d="M-10 7q-2-16 10-16q12 0 10 16q-5 4-10 4t-10-4z" fill="${tint}" stroke="#050917" stroke-width="1.200"/>
+      <circle cx="-3.800" cy="-1.500" r="2.800" fill="#fff"/><circle cx="3.800" cy="-1.500" r="2.800" fill="#fff"/><circle cx="-3.300" cy="-0.800" r="1.200" fill="#050917"/><circle cx="4.300" cy="-0.800" r="1.200" fill="#050917"/>
+      <path d="M-4 6q4-3 8 0M-7-6l5 2M7-6l-5 2" stroke="#050917" fill="none" stroke-width="1.300" stroke-linecap="round"/></g></g>`;
+  };
+  let lanes = "", foes = "", bolts = "";
+  LANES.forEach(function (x, i) {
+    lanes += `<rect x="${x - 31}" y="84" width="62" height="356" fill="${i % 2 ? "#161b3d" : "#1a2049"}"/>`;
+    for (let k = 0, some = 2 + Math.floor(random() * 3); k < some; k++) foes += blob(x + (random() - 0.5) * 26, TINTS[Math.floor(random() * TINTS.length)], 0.9 + random() * 0.5, (9 + random() * 5).toFixed(1), (random() * 12).toFixed(1));
+    for (let k = 0; k < 3; k++) bolts += `<rect class="bolt" style="animation-delay:-${(random() * 0.7).toFixed(2)}s;--far:${-(150 + random() * 120).toFixed(0)}px" x="${x - 1.5 + (k - 1) * 9}" y="408" width="3" height="11" rx="1.500" fill="#fde047"/>`;
+  });
+  svg.innerHTML = `
+  <defs>
+    <linearGradient id="g-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#312e81"/><stop offset=".3" stop-color="#1e1b4b"/><stop offset="1" stop-color="#050917"/></linearGradient>
+    <linearGradient id="g-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#64748b"/><stop offset="1" stop-color="#1e293b"/></linearGradient>
+    <radialGradient id="g-blast"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#fb923c"/><stop offset="1" stop-color="#fb923c" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="360" height="640" fill="url(#g-bg)"/>
+  ${lanes}${foes}${bolts}
+  <circle class="ring" cx="116" cy="250" r="26" fill="url(#g-blast)"/>
+  <rect x="64" y="204" width="104" height="22" rx="11" fill="#050917" fill-opacity=".94" stroke="#fb923c"/>${face(77, 215, 7.500, "amira")}<text x="89" y="218.500" font-size="9.500" font-weight="800" fill="#fff">amira · a bomb</text>
+  <rect x="14" y="436" width="332" height="50" fill="url(#g-wall)" stroke="#94a3b8"/>
+  ${Array.from({ length: 11 }, function (_, i) { return `<rect x="${14 + i * 31}" y="428" width="20" height="10" fill="#64748b" stroke="#94a3b8"/>`; }).join("")}
+  <path d="M164 486v-10a16 16 0 0 1 32 0v10z" fill="#0b1026" stroke="#fbbf24" stroke-width="1.500"/><path d="M172 486v-16M180 486v-22M188 486v-16" stroke="#fbbf24" stroke-opacity=".6"/>
+  ${LANES.map(function (x, i) { return `<circle cx="${x}" cy="449" r="8.500" fill="#050917" stroke="#67e8f9"/><text x="${x}" y="453" text-anchor="middle" font-size="10.500" font-weight="900" fill="#fff">${i + 1}</text>`; }).join("")}
+  ${face(52, 422, 9.500, "luna")}${face(104, 422, 9.500, "max")}${face(128, 422, 9.500, "mia")}${face(180, 422, 9.500, "yuki")}${face(308, 422, 9.500, "jonas")}
+  <g filter="url(#glow)"><circle cx="244" cy="416" r="17" fill="none" stroke="#fbbf24" stroke-width="2" stroke-dasharray="5 4" class="spin"/>${face(244, 416, 13, "sunny", "#fbbf24")}</g>
+  <rect x="196" y="382" width="96" height="16" rx="8" fill="#050917" fill-opacity=".94" stroke="#fbbf24"/><text x="244" y="393.500" text-anchor="middle" font-size="8.500" font-weight="800" fill="#fde68a">sunny · hero · Lion</text>
+  ${title("GATE GUARD")}${chip(264, 19, 76, "WAVE 7", "#2f84ff")}
+  ${caps(20, 60, "THE GATE")}${bar(78, 53, 168, 0.76, "#34d399", 8)}<text x="340" y="60" text-anchor="end" font-size="9" fill="#c3cfe8">38 creatures left</text>
+  ${panel(14, 496, 332, 96)}
+  ${caps(26, 514, "BEST DEFENDERS")}<text x="334" y="514" text-anchor="end" font-size="9" fill="#fcd34d">wave 8 in 0:24</text>
+  ${[["luna", "· lane 1 · 1,240"], ["sunny", "· lane 4 · 980"], ["max", "· lane 2 · 610"]].map(function (r, i) { return row(26, 534 + i * 21, r[0], r[1]); }).join("")}
+  ${howto("Type 1 to 5 to man a lane · tap = fire · gift = a bomb or a hero")}`;
+}
+
+// ── 4 · Star Drop ────────────────────────────────────────────────────────────
+function stardrop(svg) {
+  const random = rng(4), VALUES = ["5", "10", "25", "0", "2,500", "0", "25", "10", "5"], X = function (i) { return 36 + i * 36; };
+  let pegs = "", chutes = "", cups = "";
+  for (let r = 0; r < 8; r++) for (let i = 0, some = r % 2 ? 8 : 9; i < some; i++) pegs += `<circle${random() > 0.8 ? ' class="pulse"' : ""} cx="${X(i) + (r % 2 ? 18 : 0)}" cy="${118 + r * 38}" r="4.500" fill="#67e8f9" stroke="#cffafe" stroke-width=".8" opacity=".85"/>`;
+  VALUES.forEach(function (value, i) {
+    const jackpot = i === 4, x = X(i);
+    chutes += `<path d="M${x - 13} 62h26l-5 20h-16z" fill="#1e1b4b" stroke="#818cf8"/><text x="${x}" y="57" text-anchor="middle" font-size="10" font-weight="900" fill="#c7d2fe">${i + 1}</text>`;
+    cups += `<path d="M${x - 16} 414v34a8 8 0 0 0 8 8h16a8 8 0 0 0 8-8v-34" fill="${jackpot ? "#fbbf24" : "#1e1b4b"}" fill-opacity="${jackpot ? 0.25 : 0.9}" stroke="${jackpot ? "#fde047" : value === "0" ? "#475569" : "#818cf8"}" stroke-width="${jackpot ? 2 : 1}"${jackpot ? ' filter="url(#glow)" class="pulse"' : ""}/>
+      <text x="${x}" y="441" text-anchor="middle" font-size="${jackpot ? 9 : 10.500}" font-weight="900" fill="${jackpot ? "#fde68a" : value === "0" ? "#66769c" : "#e0e7ff"}">${value}</text>`;
+  });
+  const star = function (size, fill) { let d = ""; for (let i = 0; i < 10; i++) { const a = Math.PI / 5 * i - Math.PI / 2, r = i % 2 ? size * 0.45 : size; d += (i ? "L" : "M") + (Math.cos(a) * r).toFixed(1) + " " + (Math.sin(a) * r).toFixed(1); } return `<path d="${d}z" fill="${fill}" stroke="#fff" stroke-width=".8" filter="url(#glow)"/>`; };
+  const way = function (start, steps) { let x = X(start), y = 74, d = "M" + x + " " + y + "L" + x + " 100"; steps.forEach(function (step, r) { x += step * 18; d += "L" + x + " " + (118 + r * 38 - 9); }); return d + "L" + x + " 440"; };
+  svg.innerHTML = `
+  <defs>
+    <radialGradient id="s-bg" cx="50%" cy="30%" r="80%"><stop offset="0" stop-color="#3730a3"/><stop offset=".5" stop-color="#1e1b4b"/><stop offset="1" stop-color="#050917"/></radialGradient>
+  </defs>
+  <rect width="360" height="640" fill="url(#s-bg)"/>
+  ${stars(random, 40, 360, 600)}
+  ${chutes}${pegs}${cups}
+  <g><animateMotion dur="3.6s" repeatCount="indefinite" calcMode="linear" path="${way(4, [1, 1, -1, 1, 1, -1, 1, 1])}"/>${star(9, "#f8fafc")}
+    <rect x="12" y="-8" width="34" height="15" rx="7.500" fill="#050917" fill-opacity=".9" stroke="#fff" stroke-opacity=".7"/><text x="29" y="3" text-anchor="middle" font-size="9" font-weight="800" fill="#fff">mia</text></g>
+  <g><animateMotion dur="3.6s" begin="-1.7s" repeatCount="indefinite" calcMode="linear" path="${way(1, [1, 1, 1, -1, 1, 1, 1, 1])}"/>${star(12, "#fde047")}
+    <rect x="-66" y="-8" width="52" height="15" rx="7.500" fill="#050917" fill-opacity=".9" stroke="#fde047"/><text x="-40" y="3" text-anchor="middle" font-size="9" font-weight="800" fill="#fde68a">gg_wp ×2</text></g>
+  ${title("STAR DROP")}${chip(228, 19, 112, "JACKPOT 2,500", "#fbbf24")}
+  ${panel(14, 474, 332, 118)}
+  ${caps(26, 492, "DROPS")}
+  ${row(26, 512, "yuki", "· chute 7 · 25 coins", "#fcd34d")}${row(26, 533, "max", "· chute 2 · nothing this time")}${row(26, 554, "luna", "· chute 5 · 10 coins", "#fcd34d")}
+  ${caps(26, 578, "MULTIPLIER ×1.4 · LIKES", "#f9a8d4")}${bar(176, 571, 158, 0.4, "#ec4899")}
+  ${howto("Type 1 to 9 to drop a star · tap = the multiplier · gift = a golden star")}`;
+}
+
+// ── 5 · Moon Pond ────────────────────────────────────────────────────────────
+function pond(svg) {
+  const random = rng(15);
+  const fish = function (x, y, s, a, b) { return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-16 0C-8-11 8-11 15-2L25-10V10L15 2C8 11-8 11-16 0z" fill="${a}" stroke="${b}" stroke-width="1.200" stroke-linejoin="round"/><circle cx="-8.500" cy="-2" r="1.900" fill="#050917"/><path d="M-1-7q4-6 9-4M-2 7q3 5 8 3M-3 0q5 3 10 0" stroke="${b}" fill="none" stroke-width="1"/></g>`; };
+  const SHADES = [["#fb923c", "#fed7aa"], ["#38bdf8", "#bae6fd"], ["#a78bfa", "#ede9fe"], ["#34d399", "#a7f3d0"], ["#f472b6", "#fbcfe8"], ["#facc15", "#fef08a"]];
+  let floats = "", album = "", ripples = "";
+  [[66, 250, "luna"], [150, 296, "max"], [252, 262, "yuki"], [304, 338, "sunny"], [98, 356, "jonas"]].forEach(function (f, i) {
+    const bite = i === 2;
+    floats += `<ellipse class="ring" style="animation-duration:${bite ? 0.9 : 3}s;animation-delay:-${i * 0.5}s" cx="${f[0]}" cy="${f[1] + 5}" rx="15" ry="5" fill="none" stroke="#a5f3fc" stroke-width="1.200"/>
+      <g class="float${i % 2 ? " late" : ""}"><path d="M${f[0]} ${f[1] - 9}v-22" stroke="#e2e8f0" stroke-opacity=".5"/><ellipse cx="${f[0]}" cy="${f[1]}" rx="5" ry="8" fill="#f43f5e" stroke="#fff"/><path d="M${f[0] - 5} ${f[1]}a5 8 0 0 0 10 0z" fill="#fff"/></g>
+      <rect x="${f[0] + 9}" y="${f[1] - 20}" width="${f[2].length * 5.5 + 12 + (bite ? 34 : 0)}" height="14" rx="7" fill="#050917" fill-opacity=".85" stroke="${bite ? "#fde047" : "#67e8f9"}" stroke-opacity=".8"/>
+      <text x="${f[0] + 15}" y="${f[1] - 9.500}" font-size="8.500" font-weight="800" fill="#fff">${f[2]}${bite ? '<tspan fill="#fde047"> · a bite</tspan>' : ""}</text>`;
+  });
+  for (let i = 0; i < 20; i++) {
+    const x = 28 + (i % 10) * 31.4, y = 520 + Math.floor(i / 10) * 27, got = [0, 1, 2, 4, 5, 7, 8, 10, 11, 13, 16, 18].indexOf(i) >= 0, shade = SHADES[i % SHADES.length];
+    album += `<rect x="${x - 12}" y="${y - 11}" width="24" height="22" rx="5" fill="${got ? "#0c4a6e" : "#0b1026"}" stroke="${got ? shade[0] : "#2a3658"}"/>` + (got ? fish(x - 1, y, 0.42, shade[0], shade[1]) : `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="10" font-weight="800" fill="#43517a">?</text>`);
+  }
+  for (let i = 0; i < 7; i++) ripples += `<path class="pulse" style="animation-delay:-${i * 0.4}s" d="M${262 + (i % 2) * 8} ${186 + i * 14}h${46 - i * 4}" stroke="#fef3c7" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/>`;
+  svg.innerHTML = `
+  <defs>
+    <linearGradient id="p-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1026"/><stop offset="1" stop-color="#312e81"/></linearGradient>
+    <linearGradient id="p-water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#155e75"/><stop offset=".5" stop-color="#083344"/><stop offset="1" stop-color="#050917"/></linearGradient>
+    <radialGradient id="p-moon"><stop offset="0" stop-color="#fef3c7" stop-opacity=".5"/><stop offset="1" stop-color="#fef3c7" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="360" height="172" fill="url(#p-sky)"/><rect y="170" width="360" height="470" fill="url(#p-water)"/>
+  ${stars(random, 44, 360, 150)}
+  <circle cx="286" cy="92" r="64" fill="url(#p-moon)"/><circle cx="286" cy="92" r="22" fill="#fef3c7"/><circle cx="279" cy="86" r="4" fill="#fde68a"/><circle cx="293" cy="99" r="3" fill="#fde68a"/>
+  <path d="M0 172q40-26 90-12t80-8t90 6t100-14v32H0z" fill="#0b1026"/>
+  ${ripples}
+  <g stroke="#14532d" stroke-width="2.400" fill="none" stroke-linecap="round"><path d="M14 250v-74M24 262v-58M336 236v-66M348 256v-50"/></g>
+  <g fill="#92400e"><rect x="11.500" y="168" width="5" height="16" rx="2.500"/><rect x="21.500" y="196" width="5" height="14" rx="2.500"/><rect x="333.500" y="162" width="5" height="16" rx="2.500"/><rect x="345.500" y="198" width="5" height="14" rx="2.500"/></g>
+  <g fill="#15803d" stroke="#4ade80" stroke-opacity=".6"><ellipse cx="196" cy="350" rx="20" ry="7"/><ellipse cx="42" cy="312" rx="16" ry="6"/><ellipse cx="300" cy="402" rx="18" ry="6"/></g>
+  ${floats}
+  <rect x="34" y="398" width="292" height="74" rx="14" fill="#1e1b4b" fill-opacity=".94" stroke="#a78bfa" stroke-width="1.500" filter="url(#glow)"/>
+  <rect x="34" y="398" width="292" height="74" rx="14" fill="#1e1b4b" fill-opacity=".9"/>
+  <g class="float">${fish(84, 435, 1.700, "#a78bfa", "#ede9fe")}</g>
+  <text x="134" y="424" font-size="12.500" font-weight="900" fill="#fff">mia caught a Moon Koi</text>
+  <rect x="134" y="432" width="42" height="14" rx="7" fill="#a78bfa"/><text x="155" y="442.500" text-anchor="middle" font-size="8.500" font-weight="900" fill="#1e1b4b">RARE</text>
+  <text x="184" y="442.500" font-size="9.500" fill="#c4b5fd">3.2 kg · her biggest catch</text><text x="134" y="461" font-size="9.500" font-weight="800" fill="#fcd34d">+40 coins · new in her album</text>
+  ${title("MOON POND")}${chip(254, 19, 86, "FULL MOON", "#a78bfa")}
+  <text x="20" y="50" font-size="9" fill="#c3cfe8">214 viewers are fishing</text>
+  ${panel(14, 482, 332, 110)}
+  ${caps(26, 500, "MIA'S ALBUM · 12 OF 30")}${caps(334, 500, "BITES · LIKES", "#a5f3fc", "end")}
+  ${album}
+  ${bar(26, 577, 308, 0.58, "#22d3ee", 6)}
+  ${howto("Type cast to fish · tap = more bites · gift = golden bait")}`;
+}
+
+// ── 6 · Nova Quiz ────────────────────────────────────────────────────────────
+function quiz(svg) {
+  const random = rng(6), ANSWERS = [["A", "5", 12, "#22d3ee"], ["B", "6", 61, "#34d399"], ["C", "7", 9, "#fbbf24"], ["D", "8", 18, "#a78bfa"]];
+  svg.innerHTML = `
+  <defs>
+    <radialGradient id="q-bg" cx="50%" cy="20%" r="90%"><stop offset="0" stop-color="#4338ca"/><stop offset=".5" stop-color="#1e1b4b"/><stop offset="1" stop-color="#050917"/></radialGradient>
+    <linearGradient id="q-light" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c7d2fe" stop-opacity=".22"/><stop offset="1" stop-color="#c7d2fe" stop-opacity="0"/></linearGradient>
+  </defs>
+  <rect width="360" height="640" fill="url(#q-bg)"/>
+  <polygon class="pulse" points="60,0 110,0 230,420 60,420" fill="url(#q-light)"/><polygon class="pulse" style="animation-delay:-1.2s" points="250,0 300,0 300,420 130,420" fill="url(#q-light)"/>
+  ${stars(random, 24, 360, 300)}
+  ${title("NOVA QUIZ")}${chip(228, 19, 112, "QUESTION 6 OF 10", "#2f84ff")}
+  <rect x="20" y="50" width="320" height="92" rx="14" fill="#0d142b" fill-opacity=".94" stroke="#818cf8"/>
+  ${caps(34, 70, "SHAPES AND NUMBERS", "#a5b4fc")}
+  <text x="34" y="96" font-size="16" font-weight="900" fill="#fff">How many sides does</text><text x="34" y="118" font-size="16" font-weight="900" fill="#fff">a hexagon have?</text>
+  <polygon class="float" points="302,84 318,93 318,111 302,120 286,111 286,93" fill="none" stroke="#fde047" stroke-width="2.500" filter="url(#glow)"/>
+  ${bar(20, 152, 270, 0.04, "#f43f5e", 6)}<text x="340" y="159" text-anchor="end" font-size="9.500" font-weight="800" fill="#fda4af">time is up</text>
+  ${ANSWERS.map(function (a, i) {
+    const x = 20 + (i % 2) * 164, y = 172 + Math.floor(i / 2) * 78, right = a[0] === "B";
+    return `<rect x="${x}" y="${y}" width="156" height="68" rx="12" fill="${right ? "#34d399" : "#0d142b"}" fill-opacity="${right ? 0.2 : 0.92}" stroke="${right ? "#34d399" : "#2a3658"}" stroke-width="${right ? 2.5 : 1}"${right ? ' filter="url(#glow)"' : ""}/>
+      ${right ? `<rect x="${x}" y="${y}" width="156" height="68" rx="12" fill="#0d142b" fill-opacity=".55"/>` : ""}
+      <rect x="${x + 10}" y="${y + 10}" width="24" height="24" rx="7" fill="${a[3]}"/><text x="${x + 22}" y="${y + 27}" text-anchor="middle" font-size="14" font-weight="900" fill="#050917">${a[0]}</text>
+      <text x="${x + 46}" y="${y + 29}" font-size="20" font-weight="900" fill="${right ? "#fff" : "#94a3c4"}">${a[1]}</text>
+      ${right ? `<path d="M${x + 124} ${y + 22}l7 7 13-14" fill="none" stroke="#86efac" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>` : ""}
+      ${bar(x + 10, y + 48, 104, a[2] / 61 * 0.96, a[3], 7)}<text x="${x + 146}" y="${y + 55.500}" text-anchor="end" font-size="10" font-weight="800" fill="#e7edf9">${a[2]}%</text>`;
+  }).join("")}
+  <text x="180" y="346" text-anchor="middle" font-size="11" font-weight="800" fill="#86efac">B is right · 78 of 128 viewers knew it</text>
+  ${panel(14, 360, 332, 152)}
+  ${caps(26, 378, "STANDINGS AFTER 6 QUESTIONS")}
+  ${[["luna", 540, "6 in a row"], ["max", 480, "4 in a row"], ["yuki", 450, ""], ["mia", 390, "2 in a row"], ["jonas", 360, ""]].map(function (p, i) {
+    const y = 398 + i * 22;
+    return `<text x="30" y="${y + 3.500}" text-anchor="middle" font-size="10" font-weight="900" fill="${i ? "#94a3c4" : "#fcd34d"}">${i + 1}</text>${face(50, y, 8, p[0])}
+      <text x="64" y="${y + 3.500}" font-size="10.500" font-weight="800" fill="#fff">${p[0]}</text><text x="230" y="${y + 3.500}" text-anchor="end" font-size="9" fill="#fb923c">${p[2]}</text>
+      <text x="334" y="${y + 3.500}" text-anchor="end" font-size="10.500" font-weight="800" fill="#f0abfc">${p[1]}</text>`;
+  }).join("")}
+  ${panel(14, 520, 332, 72, "#22d3ee")}
+  ${caps(26, 538, "50 : 50 JOKER · LIKES FILL IT", "#a5f3fc")}<text x="334" y="538" text-anchor="end" font-size="9.500" font-weight="800" fill="#a5f3fc">64%</text>
+  ${bar(26, 546, 308, 0.64, "#22d3ee", 8)}
+  <text x="26" y="575" font-size="9.500" fill="#c3cfe8">When it is full, two wrong answers vanish for everybody.</text>
+  ${howto("Type A, B, C or D · tap = the joker · gift = double points")}`;
+}
+
+// ── 7 · Brain Sprint ─────────────────────────────────────────────────────────
+function sprint(svg) {
+  const random = rng(12);
+  let grid = "";
+  for (let x = 0; x <= 360; x += 30) grid += `<path d="M${x} 0V640" stroke="#22d3ee" stroke-opacity=".05"/>`;
+  for (let y = 0; y <= 640; y += 30) grid += `<path d="M0 ${y}H360" stroke="#22d3ee" stroke-opacity=".05"/>`;
+  const KINDS = [["sum", `<text x="0" y="5" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">7+8</text>`],
+                 ["row", `<text x="0" y="5" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">2 4 8</text>`],
+                 ["odd", `<circle cx="-13" cy="0" r="5" fill="#f9a8d4"/><circle cx="0" cy="0" r="5" fill="#f9a8d4"/><rect x="8" y="-5" width="10" height="10" rx="1.500" fill="#fde047"/>`],
+                 ["count", `<g fill="#a5f3fc"><circle cx="-12" cy="-5" r="2.500"/><circle cx="-3" cy="4" r="2.500"/><circle cx="5" cy="-6" r="2.500"/><circle cx="12" cy="3" r="2.500"/><circle cx="0" cy="-2" r="2.500"/></g>`],
+                 ["memory", `<g fill="#1e3a5f"><rect x="-13" y="-13" width="8" height="8" rx="1.500"/><rect x="-4" y="-13" width="8" height="8" rx="1.500" fill="#fde047"/><rect x="5" y="-13" width="8" height="8" rx="1.500"/><rect x="-13" y="-4" width="8" height="8" rx="1.500" fill="#fde047"/><rect x="-4" y="-4" width="8" height="8" rx="1.500"/><rect x="5" y="-4" width="8" height="8" rx="1.500"/><rect x="-13" y="5" width="8" height="8" rx="1.500"/><rect x="-4" y="5" width="8" height="8" rx="1.500"/><rect x="5" y="5" width="8" height="8" rx="1.500" fill="#fde047"/></g>`]];
+  svg.innerHTML = `
+  <defs><linearGradient id="b-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c3b4a"/><stop offset=".5" stop-color="#0a1c33"/><stop offset="1" stop-color="#050917"/></linearGradient></defs>
+  <rect width="360" height="640" fill="url(#b-bg)"/>${grid}
+  ${title("BRAIN SPRINT")}${chip(264, 19, 76, "LEVEL 7", "#2f84ff")}
+  <rect x="20" y="50" width="320" height="170" rx="14" fill="#0d142b" fill-opacity=".94" stroke="#22d3ee"/>
+  ${caps(34, 70, "WHAT COMES NEXT?", "#a5f3fc")}<text x="326" y="70" text-anchor="end" font-size="9" fill="#94a3c4">task 4 of 8</text>
+  ${["3", "6", "12", "24", "?"].map(function (n, i) {
+    const x = 34 + i * 60, last = n === "?";
+    return `<rect${last ? ' class="pulse"' : ""} x="${x}" y="86" width="52" height="64" rx="10" fill="${last ? "#fbbf24" : "#132a47"}" fill-opacity="${last ? 0.2 : 1}" stroke="${last ? "#fde047" : "#2c5f8a"}" stroke-width="${last ? 2 : 1}"/>
+      <text x="${x + 26}" y="128" text-anchor="middle" font-size="24" font-weight="900" fill="${last ? "#fde047" : "#fff"}">${n}</text>` + (i < 4 ? `<path d="M${x + 53} 118h6" stroke="#43517a" stroke-width="2"/>` : "");
+  }).join("")}
+  ${caps(34, 176, "TIME")}${bar(74, 169, 252, 0.58, "#22d3ee", 8)}
+  <text x="34" y="204" font-size="10" fill="#c3cfe8">Type the number in chat. Everyone who is right in time scores.</text>
+  ${[["mia", "48", 1], ["luna", "48", 1], ["max", "36", 0], ["jonas", "48", 1], ["yuki", "30", 0], ["sunny", "48", 1]].map(function (a, i) {
+    const x = 26 + (i % 3) * 108, y = 244 + Math.floor(i / 3) * 30;
+    return `<g class="float${i % 2 ? " late" : ""}"><rect x="${x}" y="${y - 11}" width="98" height="22" rx="11" fill="#050917" fill-opacity=".9" stroke="${a[2] ? "#34d399" : "#43517a"}"/>${face(x + 12, y, 7.500, a[0])}
+      <text x="${x + 24}" y="${y + 3.500}" font-size="9.500" font-weight="800" fill="#fff">${a[0]}</text><text x="${x + 88}" y="${y + 3.500}" text-anchor="end" font-size="10.500" font-weight="900" fill="${a[2] ? "#86efac" : "#94a3c4"}">${a[1]}</text></g>`;
+  }).join("")}
+  ${panel(14, 304, 332, 78)}
+  ${caps(26, 322, "TASKS WITHOUT WORDS")}<text x="334" y="322" text-anchor="end" font-size="9" fill="#94a3c4">the same in every language</text>
+  ${KINDS.map(function (kind, i) {
+    const x = 52 + i * 64, now = i === 1;
+    return `<rect x="${x - 26}" y="332" width="52" height="38" rx="9" fill="${now ? "#22d3ee" : "#0b1026"}" fill-opacity="${now ? 0.18 : 1}" stroke="${now ? "#22d3ee" : "#2a3658"}" stroke-width="${now ? 2 : 1}"/><g transform="translate(${x} 351)">${kind[1]}</g>`;
+  }).join("")}
+  ${panel(14, 392, 332, 200)}
+  ${caps(26, 410, "THIS SPRINT")}${caps(334, 410, "POINTS", "#94a3c4", "end")}
+  ${[["luna", "9 in a row", "1,240"], ["mia", "6 in a row", "1,090"], ["jonas", "3 in a row", "860"], ["sunny", "", "720"], ["max", "", "690"], ["yuki", "", "540"], ["amira", "2 in a row", "410"]].map(function (p, i) {
+    const y = 430 + i * 22.5;
+    return `<text x="30" y="${y + 3.500}" text-anchor="middle" font-size="10" font-weight="900" fill="${i ? "#94a3c4" : "#fcd34d"}">${i + 1}</text>${face(50, y, 8, p[0])}
+      <text x="64" y="${y + 3.500}" font-size="10.500" font-weight="800" fill="#fff">${p[0]}</text><text x="240" y="${y + 3.500}" text-anchor="end" font-size="9" fill="#fb923c">${p[1]}</text>
+      <text x="334" y="${y + 3.500}" text-anchor="end" font-size="10.500" font-weight="800" fill="#a5f3fc">${p[2]}</text>`;
+  }).join("")}
+  ${howto("Type the answer · tap = more time · gift = a second try")}`;
+}
+
+// ── 8 · Best Guess ───────────────────────────────────────────────────────────
+function guess(svg) {
+  const random = rng(18), X = function (value) { return 30 + value * 1.5; }, TRUTH = 137, AVERAGE = 121;
+  let field = "", dots = "", piles = {};
+  for (let i = 0; i < 137; i++) field += `<circle cx="${(30 + random() * 104).toFixed(1)}" cy="${(84 + random() * 84).toFixed(1)}" r="${(0.7 + random() * 0.9).toFixed(1)}" fill="#fff" opacity="${(0.5 + random() * 0.5).toFixed(2)}"/>`;
+  for (let i = 0; i < 46; i++) {
+    const value = Math.max(8, Math.min(196, Math.round(121 + (random() + random() + random() - 1.5) * 76))), slot = Math.round(X(value) / 9), height = piles[slot] = (piles[slot] || 0) + 1;
+    dots += `<circle cx="${slot * 9}" cy="${318 - height * 9}" r="3.800" fill="${COLOURS[i % COLOURS.length]}" opacity=".9"/>`;
+  }
+  svg.innerHTML = `
+  <defs><linearGradient id="e-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e1b4b"/><stop offset=".5" stop-color="#0b1026"/><stop offset="1" stop-color="#050917"/></linearGradient></defs>
+  <rect width="360" height="640" fill="url(#e-bg)"/>
+  ${stars(random, 20, 360, 60)}
+  ${title("BEST GUESS")}${chip(264, 19, 76, "ROUND 4", "#2f84ff")}
+  <rect x="20" y="50" width="320" height="132" rx="14" fill="#0d142b" fill-opacity=".94" stroke="#818cf8"/>
+  <rect x="28" y="78" width="110" height="94" rx="8" fill="#050917" stroke="#43517a"/>${field}
+  ${caps(28, 70, "SHOWN FOR THREE SECONDS", "#a5b4fc")}
+  <text x="152" y="98" font-size="14" font-weight="900" fill="#fff">How many stars</text><text x="152" y="116" font-size="14" font-weight="900" fill="#fff">were there?</text>
+  <g class="drop"><text x="152" y="160" font-size="34" font-weight="900" fill="#fde047" filter="url(#glow)">137</text></g><text x="234" y="158" font-size="10" fill="#fde68a">the truth</text>
+  ${caps(20, 204, "EVERY DOT IS A GUESS · 128 VIEWERS")}
+  ${dots}
+  <path d="M30 322H330" stroke="#94a3c4" stroke-width="1.500"/>
+  ${[0, 50, 100, 150, 200].map(function (v) { return `<path d="M${X(v)} 322v6" stroke="#94a3c4"/><text x="${X(v)}" y="340" text-anchor="middle" font-size="9" fill="#94a3c4">${v}</text>`; }).join("")}
+  <g class="drop"><path d="M${X(TRUTH)} 214V322" stroke="#fde047" stroke-width="2.500" filter="url(#glow)"/><rect x="${X(TRUTH) - 16}" y="212" width="32" height="15" rx="7.500" fill="#fde047"/><text x="${X(TRUTH)}" y="223" text-anchor="middle" font-size="9.500" font-weight="900" fill="#050917">137</text></g>
+  <path d="M${X(AVERAGE)} 328l-6 10h12z" fill="#22d3ee"/><text x="${X(AVERAGE) - 10}" y="351" text-anchor="end" font-size="9" font-weight="800" fill="#a5f3fc">chat's average 121</text>
+  <g filter="url(#glow)"><circle cx="${X(135)}" cy="296" r="11" fill="none" stroke="#fde047" stroke-width="2" class="pulse"/></g>${face(X(135), 296, 8, "mia", "#fde047")}
+  ${face(X(60), 300, 7, "max")}${face(X(190), 300, 7, "yuki")}
+  <rect x="20" y="364" width="320" height="64" rx="14" fill="#fbbf24" fill-opacity=".09" stroke="#fbbf24" stroke-opacity=".6"/>
+  ${face(44, 396, 14, "mia", "#fde047")}<text x="68" y="391" font-size="13.500" font-weight="900" fill="#fde68a">mia is closest with 135</text>
+  <text x="68" y="408" font-size="9.500" fill="#c3cfe8">+200 coins · chat's average was 16 off, mia only 2</text>
+  ${panel(14, 438, 332, 154)}
+  ${caps(26, 456, "CLOSEST THIS STREAM")}${caps(334, 456, "ROUNDS WON", "#94a3c4", "end")}
+  ${[["yuki", "off by 3 on average", 3], ["mia", "off by 6 on average", 2], ["luna", "off by 9 on average", 2], ["jonas", "off by 14 on average", 1], ["max", "off by 31 on average", 0]].map(function (p, i) {
+    const y = 478 + i * 23;
+    return `<text x="30" y="${y + 3.500}" text-anchor="middle" font-size="10" font-weight="900" fill="${i ? "#94a3c4" : "#fcd34d"}">${i + 1}</text>${face(50, y, 8, p[0])}
+      <text x="64" y="${y + 3.500}" font-size="10.500" font-weight="800" fill="#fff">${p[0]}</text><text x="120" y="${y + 3.500}" font-size="9" fill="#94a3c4">${p[1]}</text>
+      <text x="334" y="${y + 3.500}" text-anchor="end" font-size="10.500" font-weight="800" fill="#fcd34d">${p[2]}</text>`;
+  }).join("")}
+  ${howto("Type a number · tap = see it once more · gift = a second guess")}`;
+}
+
+// ── 9 · Vault ────────────────────────────────────────────────────────────────
+function vault(svg) {
+  const random = rng(44), GUESSES = [["luna", "3142", 1, 1], ["yuki", "1234", 0, 2], ["max", "3516", 2, 2], ["jonas", "3651", 2, 2], ["mia", "3625", 3, 0]];   // the code is 3615
+  let bolts = "", spokes = "";
+  for (let i = 0; i < 12; i++) { const a = Math.PI / 6 * i; bolts += `<circle cx="${(180 + Math.cos(a) * 70).toFixed(1)}" cy="${(140 + Math.sin(a) * 70).toFixed(1)}" r="4" fill="#94a3b8" stroke="#1e293b"/>`; }
+  for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i; spokes += `<path d="M180 140L${(180 + Math.cos(a) * 44).toFixed(1)} ${(140 + Math.sin(a) * 44).toFixed(1)}" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/><circle cx="${(180 + Math.cos(a) * 44).toFixed(1)}" cy="${(140 + Math.sin(a) * 44).toFixed(1)}" r="6.500" fill="#fbbf24" stroke="#92400e"/>`; }
+  svg.innerHTML = `
+  <defs>
+    <radialGradient id="v-bg" cx="50%" cy="22%" r="85%"><stop offset="0" stop-color="#57534e"/><stop offset=".4" stop-color="#1c1917"/><stop offset="1" stop-color="#050917"/></radialGradient>
+    <radialGradient id="v-door" cx="38%" cy="30%"><stop offset="0" stop-color="#e2e8f0"/><stop offset=".5" stop-color="#64748b"/><stop offset="1" stop-color="#1e293b"/></radialGradient>
+    <radialGradient id="v-dial" cx="38%" cy="30%"><stop offset="0" stop-color="#475569"/><stop offset="1" stop-color="#0f172a"/></radialGradient>
+  </defs>
+  <rect width="360" height="640" fill="url(#v-bg)"/>
+  ${stars(random, 10, 360, 60)}
+  ${title("VAULT")}${chip(214, 19, 126, "800 COINS INSIDE", "#fbbf24")}
+  <circle cx="180" cy="140" r="84" fill="url(#v-door)" stroke="#f1f5f9" stroke-width="2" filter="url(#glow)"/><circle cx="180" cy="140" r="84" fill="url(#v-door)" stroke="#f1f5f9" stroke-width="2"/>
+  ${bolts}<circle cx="180" cy="140" r="56" fill="url(#v-dial)" stroke="#94a3b8" stroke-width="2"/>
+  <g class="spin" style="transform-origin:180px 140px;transform-box:view-box">${spokes}<circle cx="180" cy="140" r="13" fill="#fbbf24" stroke="#92400e" stroke-width="2"/></g>
+  ${["3", "?", "?", "?"].map(function (digit, i) {
+    const x = 92 + i * 46, known = digit !== "?";
+    return `<rect${known ? "" : ' class="pulse"'} x="${x}" y="240" width="38" height="46" rx="8" fill="${known ? "#fbbf24" : "#0d142b"}" fill-opacity="${known ? 0.22 : 0.94}" stroke="${known ? "#fde047" : "#43517a"}" stroke-width="${known ? 2 : 1}"/>
+      <text x="${x + 19}" y="272" text-anchor="middle" font-size="24" font-weight="900" fill="${known ? "#fde047" : "#66769c"}">${digit}</text>`;
+  }).join("")}
+  <text x="282" y="262" font-size="8.500" fill="#fde68a">the first digit:</text><text x="282" y="274" font-size="8.500" fill="#fde68a">sunny · Rose</text>
+  ${caps(20, 308, "ATTEMPTS · 5 OF 10 LEFT")}
+  ${Array.from({ length: 10 }, function (_, i) { return `<rect x="${172 + i * 17}" y="300" width="13" height="9" rx="2" fill="${i < 5 ? "#34d399" : "#18213f"}" stroke="${i < 5 ? "#86efac" : "#43517a"}"/>`; }).join("")}
+  ${panel(14, 320, 332, 208)}
+  ${caps(26, 338, "GUESSES")}${caps(334, 338, "RIGHT PLACE · WRONG PLACE", "#94a3c4", "end")}
+  ${GUESSES.map(function (g, i) {
+    const y = 360 + i * 29, close = g[2] === 3;
+    let marks = "";
+    for (let k = 0; k < 4; k++) marks += `<circle cx="${262 + k * 15}" cy="${y}" r="5" fill="${k < g[2] ? "#34d399" : k < g[2] + g[3] ? "#fbbf24" : "#18213f"}" stroke="${k < g[2] + g[3] ? "#fff" : "#43517a"}" stroke-width=".8"/>`;
+    return `${face(34, y, 8.500, g[0])}<text x="48" y="${y + 3.500}" font-size="10.500" font-weight="800" fill="#fff">${g[0]}</text>
+      ${g[1].split("").map(function (digit, k) { return `<rect x="${112 + k * 26}" y="${y - 11}" width="22" height="22" rx="5" fill="#132a47" stroke="${close ? "#34d399" : "#2c5f8a"}"/><text x="${123 + k * 26}" y="${y + 5}" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">${digit}</text>`; }).join("")}${marks}`;
+  }).join("")}
+  <circle cx="32" cy="512" r="4.500" fill="#34d399" stroke="#fff" stroke-width=".8"/><text x="42" y="515.500" font-size="9" fill="#c3cfe8">right digit, right place</text>
+  <circle cx="186" cy="512" r="4.500" fill="#fbbf24" stroke="#fff" stroke-width=".8"/><text x="196" y="515.500" font-size="9" fill="#c3cfe8">right digit, wrong place</text>
+  ${panel(14, 536, 332, 56, "#ec4899")}
+  ${caps(26, 554, "ONE MORE ATTEMPT · LIKES FILL IT", "#f9a8d4")}<text x="334" y="554" text-anchor="end" font-size="9.500" font-weight="800" fill="#f9a8d4">72%</text>
+  ${bar(26, 562, 308, 0.72, "#ec4899", 8)}<text x="26" y="584" font-size="9" fill="#c3cfe8">Whoever types the code gets the biggest share.</text>
+  ${howto("Type four digits like 3142 · tap = more attempts · gift = one digit")}`;
+}
+
+// ── 10 · Chat versus you ─────────────────────────────────────────────────────
+function versus(svg) {
+  const random = rng(27), COLS = [60, 100, 140, 180, 220, 260, 300], VOTES = [4, 11, 44, 22, 12, 5, 2];
+  const STACKS = [["y"], ["c", "y"], ["c", "c", "y"], ["y", "c", "c", "y"], ["c", "y"], ["y"], []];      // c = chat, y = the streamer; from the bottom up
+  let holes = "", pieces = "", bars = "";
+  COLS.forEach(function (x, col) {
+    for (let r = 0; r < 6; r++) holes += `<circle cx="${x}" cy="${430 - r * 40}" r="15.500" fill="#050917" stroke="#1e3a8a"/>`;
+    STACKS[col].forEach(function (who, r) {
+      pieces += `<circle cx="${x}" cy="${430 - r * 40}" r="14" fill="url(#x-${who})" stroke="${who === "c" ? "#a5f3fc" : "#fbcfe8"}"/><circle cx="${x - 4}" cy="${426 - r * 40}" r="4" fill="#fff" opacity=".35"/>`;
+    });
+    const top = col === 2, tall = VOTES[col] / 44 * 46;
+    bars += `<rect x="${x - 12}" y="${160 - tall}" width="24" height="${tall.toFixed(1)}" rx="4" fill="${top ? "#22d3ee" : "#1e3a5f"}"${top ? ' filter="url(#glow)"' : ""}/>
+      <text x="${x}" y="${153 - tall}" text-anchor="middle" font-size="9" font-weight="800" fill="${top ? "#a5f3fc" : "#94a3c4"}">${VOTES[col]}%</text>
+      <circle cx="${x}" cy="176" r="10" fill="${top ? "#22d3ee" : "#0d142b"}" stroke="${top ? "#fff" : "#43517a"}"/><text x="${x}" y="180" text-anchor="middle" font-size="11" font-weight="900" fill="${top ? "#050917" : "#fff"}">${col + 1}</text>`;
+  });
+  svg.innerHTML = `
+  <defs>
+    <linearGradient id="x-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e1b4b"/><stop offset=".5" stop-color="#0b1026"/><stop offset="1" stop-color="#050917"/></linearGradient>
+    <radialGradient id="x-c" cx="35%" cy="30%"><stop offset="0" stop-color="#a5f3fc"/><stop offset="1" stop-color="#0891b2"/></radialGradient>
+    <radialGradient id="x-y" cx="35%" cy="30%"><stop offset="0" stop-color="#fbcfe8"/><stop offset="1" stop-color="#be185d"/></radialGradient>
+    <linearGradient id="x-board" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#1e3a8a"/></linearGradient>
+  </defs>
+  <rect width="360" height="640" fill="url(#x-bg)"/>
+  ${stars(random, 30, 360, 200)}
+  ${title("CHAT VERSUS YOU")}
+  <rect x="20" y="46" width="320" height="40" rx="14" fill="#0d142b" fill-opacity=".94" stroke="#2a3658"/>
+  ${["luna", "max", "mia"].map(function (name, i) { return face(40 + i * 13, 66, 9, name, "#0d142b"); }).join("")}
+  <text x="88" y="63" font-size="10.500" font-weight="900" fill="#a5f3fc">CHAT</text><text x="88" y="76" font-size="8.500" fill="#94a3c4">214 are voting</text>
+  <text x="180" y="72" text-anchor="middle" font-size="19" font-weight="900" fill="#fff">3 : 2</text>
+  <text x="272" y="63" text-anchor="end" font-size="10.500" font-weight="900" fill="#fbcfe8">YOU</text><text x="272" y="76" text-anchor="end" font-size="8.500" fill="#94a3c4">this stream</text>
+  ${face(300, 66, 12, "nova", "#fbcfe8")}<path d="M290 51l3 6 4-7 3 7 4-7 3 7 3-6v10h-20z" fill="#fde047" stroke="#92400e" stroke-width=".8"/>
+  <text x="20" y="104" font-size="9.500" font-weight="800" fill="#a5f3fc">Chat moves in 0:06</text><text x="340" y="104" text-anchor="end" font-size="9" fill="#94a3c4">the column with the most votes is played</text>
+  ${bars}
+  <rect x="32" y="200" width="296" height="256" rx="18" fill="url(#x-board)" stroke="#93c5fd" stroke-width="1.500"/>
+  ${holes}${pieces}
+  <circle class="pulse" cx="140" cy="310" r="14" fill="none" stroke="#67e8f9" stroke-width="2.500" stroke-dasharray="5 4"/>
+  <g class="drop"><circle cx="140" cy="226" r="14" fill="url(#x-c)" stroke="#a5f3fc" filter="url(#glow)"/></g>
+  ${panel(14, 468, 332, 124)}
+  ${caps(26, 486, "THE LAST VOTES")}${caps(334, 486, "MORE TIME · LIKES", "#f9a8d4", "end")}
+  ${bar(214, 494, 120, 0.45, "#ec4899", 6)}
+  ${[["luna", "votes for column 3"], ["max", "votes for column 4"], ["mia", "votes for column 3"]].map(function (r, i) { return row(26, 510 + i * 22, r[0], r[1]); }).join("")}
+  ${row(26, 576, "gg_wp", "· Galaxy · the vote counts three times", "#fcd34d")}
+  ${howto("Type a column from 1 to 7 · tap = more time · gift = a triple vote")}`;
+}
+
+// ── The page ─────────────────────────────────────────────────────────────────
+const GAMES = [
+  { name: "Last Island", pitch: "Knock-out with one winner: before every wave everyone picks an island, and the fullest one sinks.", build: island, how: [
+    ["chat", "Chat", "Type <b>join</b>, then <b>A</b>, <b>B</b>, <b>C</b> or <b>D</b> before each wave."], ["like", "Likes", "Enough of them earn you one lifebelt per game."],
+    ["gift", "Gifts", "A lifebelt at once; a big gift brings you back in."], ["you", "You", "Send a surprise wave, or save one viewer."]] },
+  { name: "Nebula Drift", pitch: "Chat steers one ship through an asteroid canyon by majority. The distance record stays from stream to stream.", build: drift, how: [
+    ["chat", "Chat", "Type <b>left</b> or <b>right</b> before each fork."], ["like", "Likes", "Charge the shield that takes one crash."],
+    ["gift", "Gifts", "Repair the hull; a big gift jumps past the next stretch."], ["you", "You", "Take the wheel for a moment, or throw in an asteroid field."]] },
+  { name: "Gate Guard", pitch: "Viewers man a wall with five lanes while waves of creatures march on the gate. The waves grow with the chat.", build: guard, how: [
+    ["chat", "Chat", "Type <b>1</b> to <b>5</b> to put your defender on a lane."], ["like", "Likes", "Your defender fires."],
+    ["gift", "Gifts", "A bomb on your lane; a big gift is a hero who holds it."], ["you", "You", "Call the next wave early, or repair the gate."]] },
+  { name: "Star Drop", pitch: "A star falls through a field of bumpers into craters worth coins, with one jackpot. Drops are free; nobody stakes coins.", build: stardrop, how: [
+    ["chat", "Chat", "Type <b>1</b> to <b>9</b> to drop your star from that chute."], ["like", "Likes", "Fill a multiplier for everybody."],
+    ["gift", "Gifts", "A golden star that counts double."], ["you", "You", "Set the prizes, or start a bonus round."]] },
+  { name: "Moon Pond", pitch: "Viewers fish in a pond and collect about thirty creatures, from common to legendary. Each album stays from stream to stream.", build: pond, how: [
+    ["chat", "Chat", "Type <b>cast</b> to fish."], ["like", "Likes", "Make everything bite faster."],
+    ["gift", "Gifts", "Golden bait: a rare catch for sure."], ["you", "You", "Change the weather, or call a feeding frenzy."]] },
+  { name: "Nova Quiz", pitch: "A question with four answers. Ten questions make a round, with a podium and coins. Your own question sets, or starter sets.", build: quiz, how: [
+    ["chat", "Chat", "Type <b>A</b>, <b>B</b>, <b>C</b> or <b>D</b>; the first answer counts."], ["like", "Likes", "Fill a joker that removes two wrong answers."],
+    ["gift", "Gifts", "Double points for the sender on this question."], ["you", "You", "Write your own questions, or ask one live from the dock."]] },
+  { name: "Brain Sprint", pitch: "Quick tasks without words that the game makes itself: sums, rows of numbers, the odd shape, counting, memory. The same in every language.", build: sprint, how: [
+    ["chat", "Chat", "Type the number or the letter."], ["like", "Likes", "Buy more time for everyone."],
+    ["gift", "Gifts", "A second try for the sender."], ["you", "You", "Choose the kinds of task and how hard they start."]] },
+  { name: "Best Guess", pitch: "A question whose answer is a number. Every guess is a dot on a line, then the truth drops in. The closest wins.", build: guess, how: [
+    ["chat", "Chat", "Type a number."], ["like", "Likes", "Show the picture once more."],
+    ["gift", "Gifts", "A second guess."], ["you", "You", "Ask your own question and enter the answer when it is known."]] },
+  { name: "Vault", pitch: "A code of four digits. Each guess shows how many digits are right and in place. Chat cracks it together before the attempts run out.", build: vault, how: [
+    ["chat", "Chat", "Type four digits, like <b>3142</b>."], ["like", "Likes", "Buy extra attempts."],
+    ["gift", "Gifts", "Reveal one position."], ["you", "You", "Set the code yourself, or let the game do it."]] },
+  { name: "Chat versus you", pitch: "Four in a row in our own look: chat plays one side by voting, you play the other. The score stays from stream to stream.", build: versus, how: [
+    ["chat", "Chat", "Type a column; the one with the most votes is played."], ["like", "Likes", "More time to think."],
+    ["gift", "Gifts", "The sender's vote counts three times."], ["you", "You", "Play your move from the dashboard or the dock."]] },
+];
+const page = document.getElementById("games");
+GAMES.forEach(function (game, index) {
+  const section = document.createElement("section");
+  section.className = "game";
+  section.innerHTML = `<h2><small>${String(index + 1).padStart(2, "0")}</small>${game.name}</h2><p class="pitch">${game.pitch}</p>
+    <div class="phone"><svg viewBox="0 0 360 640" role="img" aria-label="Mockup of ${game.name}"></svg></div>
+    <ul class="how">${game.how.map(function (row) { return `<li><svg viewBox="0 0 16 16"><use href="#i-${row[0]}"/></svg><span>${row[1]}</span><div>${row[2]}</div></li>`; }).join("")}</ul>`;
+  page.appendChild(section);
+  game.build(section.querySelector(".phone svg"));
+});
+</script>
+</body>
+</html>

@@ -49,9 +49,36 @@
 </div>
 {% endmacro %}
 
+{# What the panel of a quiz game shows of its round, the same for all of them (tiknova/rounds.py). #}
+{% macro round_state() %}
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="tn-stat"><div class="tn-stat-value" data-round-number>1</div><div class="tn-stat-label">Round</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" data-round-question>–</div><div class="tn-stat-label">Question</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" data-round-players>0</div><div class="tn-stat-label">Players in this round</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" data-round-clock>–</div><div class="tn-stat-label">Time for the answer</div></div>
+            </div>
+            <p class="tn-hint" data-round-note></p>
+            <div class="space-y-1 text-sm" data-round-list></div>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" class="tn-btn-primary tn-btn-sm" data-action="arcade.do" data-do="start"><i class="fa-solid fa-play"></i> Start a round</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="skip">Show the answer now</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="stop">End the round</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="reset">New season</button>
+            </div>
+{% endmacro %}
+{% macro round_rules(id, word_hint) %}
+            <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div><label class="tn-label" for="{{ id }}-questions">Questions in a round</label><input class="tn-input" id="{{ id }}-questions" name="questions" type="number" min="1" max="50" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="{{ id }}-seconds">Seconds for an answer</label><input class="tn-input" id="{{ id }}-seconds" name="answer_seconds" type="number" min="5" max="120" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="{{ id }}-reward">Coins for the winner</label><input class="tn-input" id="{{ id }}-reward" name="reward" type="number" min="0" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="{{ id }}-word">Word that starts a round</label><input class="tn-input" id="{{ id }}-word" name="start_word" maxlength="20" data-change="arcade.config"></div>
+            </div>
+            <p class="tn-hint">A viewer's first answer counts, and points go to being right in time, not to being first: chat arrives with a delay. The second of a round gets half of the winner's coins, the third a quarter. The next round starts by itself as long as somebody plays; when nobody answers two questions in a row, the game waits for the word or for you.</p>
+{% endmacro %}
+
 <div class="tn-head">
     <h3 class="tn-title"><i class="fa-solid fa-dragon text-violet-400"></i> Arcade</h3>
-    <span class="tn-hint">Whole games that your chat plays together. A game is its own scene in OBS and runs by itself for hours.</span>
+    <span class="tn-hint">Whole games that your chat plays together. A game is its own scene in OBS and runs by itself for hours. One game runs at a time: switching one on switches the others off.</span>
 </div>
 <div class="flex flex-wrap gap-2 mb-6" id="arcade-picker">
     <button type="button" class="tn-btn-ghost" data-action="arcade.pick" data-game="titan"><i class="fa-solid fa-dragon text-violet-400"></i> Titan Raid</button>
@@ -59,6 +86,16 @@
     <button type="button" class="tn-btn-ghost" data-action="arcade.pick" data-game="comet"><i class="fa-solid fa-meteor text-amber-400"></i> Comet Run</button>
     <button type="button" class="tn-btn-ghost" data-action="arcade.pick" data-game="treasure"><i class="fa-solid fa-gem text-yellow-300"></i> Treasure Grid</button>
     <button type="button" class="tn-btn-ghost" data-action="arcade.pick" data-game="skyline"><i class="fa-solid fa-city text-sky-300"></i> Skyline</button>
+    <button type="button" class="tn-btn-ghost" data-action="arcade.pick" data-game="sprint"><i class="fa-solid fa-brain text-cyan-300"></i> Brain Sprint</button>
+    <button type="button" class="tn-btn-ghost" data-action="arcade.pick" data-game="quiz"><i class="fa-solid fa-circle-question text-indigo-300"></i> Nova Quiz</button>
+    <button type="button" class="tn-btn-ghost" data-action="arcade.pick" data-game="guess"><i class="fa-solid fa-bullseye text-amber-300"></i> Best Guess</button>
+    <button type="button" class="tn-btn-ghost" data-action="arcade.pick" data-game="vault"><i class="fa-solid fa-vault text-yellow-300"></i> Vault</button>
+    <button type="button" class="tn-btn-ghost" data-action="arcade.pick" data-game="versus"><i class="fa-solid fa-table-cells text-sky-300"></i> Chat versus you</button>
+    <button type="button" class="tn-btn-ghost" data-action="arcade.pick" data-game="island"><i class="fa-solid fa-umbrella-beach text-amber-300"></i> Last Island</button>
+    <button type="button" class="tn-btn-ghost" data-action="arcade.pick" data-game="drift"><i class="fa-solid fa-shuttle-space text-violet-300"></i> Nebula Drift</button>
+    <button type="button" class="tn-btn-ghost" data-action="arcade.pick" data-game="guard"><i class="fa-solid fa-chess-rook text-rose-300"></i> Gate Guard</button>
+    <button type="button" class="tn-btn-ghost" data-action="arcade.pick" data-game="stardrop"><i class="fa-solid fa-star text-yellow-300"></i> Star Drop</button>
+    <button type="button" class="tn-btn-ghost" data-action="arcade.pick" data-game="pond"><i class="fa-solid fa-fish text-sky-300"></i> Moon Pond</button>
 </div>
 
 {% call(part) panel("titan", "Titan Raid", "fa-dragon", "text-violet-400") %}
@@ -307,5 +344,360 @@
                 <div><label class="tn-label" for="skyline-word">Word to hold the tower</label><input class="tn-input" id="skyline-word" name="hold_word" maxlength="20" data-change="arcade.config"></div>
             </div>
             <p class="tn-hint">A storm is announced half a minute before it comes. About a third of the viewers who are building have to type the word to keep every floor; with fewer, the storm takes a part. A gifted floor and everything under it stays, whatever the weather.</p>
+{% endif %}
+{% endcall %}
+
+{% call(part) panel("sprint", "Brain Sprint", "fa-brain", "text-cyan-300") %}
+{% if part == "tests" %}
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="start">Start word</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="answer">An answer</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="like">25 likes</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="rose">5 roses</button>
+{% elif part == "about" %}
+            <p class="tn-hint">Quick tasks without words that the game makes itself, 27 kinds of them: sums, rows of numbers, dice, clocks, the odd shape out, figures that were turned, patterns and lights to remember, shapes that stand for numbers. Viewers type the number or the letter. Every task is made by chance, so none comes twice, and nothing is written in a language, so it works for every chat. The tasks get harder as your chat gets better.</p>
+{% elif part == "state" %}
+{{ round_state() }}
+{% elif part == "rules" %}
+            <h4 class="tn-card-title pt-2"><i class="fa-solid fa-sliders text-brand-300"></i> Rules of the sprint</h4>
+{{ round_rules("sprint") }}
+            <div class="grid sm:grid-cols-2 gap-3">
+                <div><label class="tn-label" for="sprint-level">Level the tasks start at (1 to 10)</label><input class="tn-input" id="sprint-level" name="level" type="number" min="1" max="10" data-change="arcade.config"></div>
+            </div>
+            <span class="tn-label">Families of tasks</span>
+            <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
+                <label class="tn-switch"><input type="checkbox" name="numbers" data-change="arcade.config"><span></span> Numbers</label>
+                <label class="tn-switch"><input type="checkbox" name="shapes" data-change="arcade.config"><span></span> Shapes</label>
+                <label class="tn-switch"><input type="checkbox" name="memory" data-change="arcade.config"><span></span> Memory</label>
+                <label class="tn-switch"><input type="checkbox" name="logic" data-change="arcade.config"><span></span> Logic</label>
+            </div>
+            <p class="tn-hint">The level rises when most answers are right and falls when few are. Likes fill a meter that gives everybody five more seconds; a gift is a second try for its sender.</p>
+{% endif %}
+{% endcall %}
+
+{% call(part) panel("quiz", "Nova Quiz", "fa-circle-question", "text-indigo-300") %}
+{% if part == "tests" %}
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="start">Start word</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="answer">An answer</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="like">25 likes</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="rose">5 roses</button>
+{% elif part == "about" %}
+            <p class="tn-hint">A question with four answers; viewers type A, B, C or D. The questions are made from a library of thousands of facts in your language: countries, capitals, cities, mountains, rivers, chemical elements, planets, films, series, video games, books, paintings, bands, football clubs, the Olympic Games and the World Cups. The wrong answers are drawn fresh every time, so no question looks the same twice, and the game remembers the last 1,500 it asked. You can add your own questions and ask one on the spot.</p>
+{% elif part == "state" %}
+{{ round_state() }}
+{% elif part == "rules" %}
+            <h4 class="tn-card-title pt-2"><i class="fa-solid fa-sliders text-brand-300"></i> Rules of the quiz</h4>
+{{ round_rules("quiz") }}
+            <span class="tn-label">Topics</span>
+            <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
+                <label class="tn-switch"><input type="checkbox" name="world" data-change="arcade.config"><span></span> The world</label>
+                <label class="tn-switch"><input type="checkbox" name="science" data-change="arcade.config"><span></span> Science and numbers</label>
+                <label class="tn-switch"><input type="checkbox" name="screen" data-change="arcade.config"><span></span> Films, series and games</label>
+                <label class="tn-switch"><input type="checkbox" name="arts" data-change="arcade.config"><span></span> Books, art and music</label>
+                <label class="tn-switch"><input type="checkbox" name="sport" data-change="arcade.config"><span></span> Sport</label>
+                <label class="tn-switch"><input type="checkbox" name="general" data-change="arcade.config"><span></span> General knowledge</label>
+                <label class="tn-switch"><input type="checkbox" name="own" data-change="arcade.config"><span></span> Your own questions</label>
+            </div>
+            <p class="tn-hint">The questions come in the language of the app. Likes fill the 50:50 joker, which takes two wrong answers away for everybody; a gift doubles its sender's points for one question. General knowledge is written by hand and there in English and German so far.</p>
+            <h4 class="tn-card-title pt-2"><i class="fa-solid fa-pen text-brand-300"></i> Your own questions</h4>
+            <p class="tn-hint">One question is five lines: the question, then four answers with a star in front of the right one. Leave an empty line between two questions. They are mixed in while the topic "Your own questions" is on; switch the other topics off to ask only yours.</p>
+            <textarea class="tn-input font-mono text-xs" id="quiz-own" rows="8" spellcheck="false" data-notranslate placeholder="Which game do I stream most?&#10;*Minecraft&#10;Fortnite&#10;Roblox&#10;Tetris"></textarea>
+            <div class="flex flex-wrap items-center gap-3">
+                <button type="button" class="tn-btn-primary tn-btn-sm" data-action="arcade.questions"><i class="fa-solid fa-floppy-disk"></i> Save my questions</button>
+                <span class="tn-hint" id="quiz-own-count"></span>
+            </div>
+            <h4 class="tn-card-title pt-2"><i class="fa-solid fa-bolt text-amber-300"></i> Ask a question now</h4>
+            <div class="grid sm:grid-cols-2 gap-3">
+                <div class="sm:col-span-2"><label class="tn-label" for="quiz-live-text">Question</label><input class="tn-input" id="quiz-live-text" maxlength="180"></div>
+                <div><label class="tn-label" for="quiz-live-right">Right answer</label><input class="tn-input" id="quiz-live-right" maxlength="70"></div>
+                <div><label class="tn-label" for="quiz-live-wrong1">Wrong answer</label><input class="tn-input" id="quiz-live-wrong1" maxlength="70"></div>
+                <div><label class="tn-label" for="quiz-live-wrong2">Wrong answer</label><input class="tn-input" id="quiz-live-wrong2" maxlength="70"></div>
+                <div><label class="tn-label" for="quiz-live-wrong3">Wrong answer</label><input class="tn-input" id="quiz-live-wrong3" maxlength="70"></div>
+            </div>
+            <div><button type="button" class="tn-btn-primary tn-btn-sm" data-action="arcade.ask"><i class="fa-solid fa-paper-plane"></i> Ask it now</button></div>
+            <p class="tn-hint">It comes as the next question of the round that is running, or as a round of its own while the game waits. The answers are shown in a chance order.</p>
+{% endif %}
+{% endcall %}
+
+{% call(part) panel("guess", "Best Guess", "fa-bullseye", "text-amber-300") %}
+{% if part == "tests" %}
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="start">Start word</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="answer">A guess</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="like">25 likes</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="rose">5 roses</button>
+{% elif part == "about" %}
+            <p class="tn-hint">A quiz where nobody has to know the answer. Every answer is a number, and whoever comes closest scores most: how high is this mountain, in which year did this game come out, how many million people live in this country, how many dots are these? The questions are made from the same library of facts as Nova Quiz and from pictures the game draws by chance, so there is no end to them. After every question the stream sees where all the guesses fell.</p>
+{% elif part == "state" %}
+{{ round_state() }}
+{% elif part == "rules" %}
+            <h4 class="tn-card-title pt-2"><i class="fa-solid fa-sliders text-brand-300"></i> Rules of the guessing</h4>
+{{ round_rules("guess") }}
+            <span class="tn-label">Kinds of question</span>
+            <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
+                <label class="tn-switch"><input type="checkbox" name="facts" data-change="arcade.config"><span></span> Facts about the world</label>
+                <label class="tn-switch"><input type="checkbox" name="pictures" data-change="arcade.config"><span></span> Pictures to estimate from</label>
+                <label class="tn-switch"><input type="checkbox" name="sums" data-change="arcade.config"><span></span> Sums too big to work out</label>
+            </div>
+            <p class="tn-hint">A guess that hits the number gets 150 points, one that is near 100, and fewer the further it is off; the closest guess of all gets 50 on top. Likes fill a hint that says between which two numbers the answer lies; a gift is a second guess for its sender.</p>
+            <h4 class="tn-card-title pt-2"><i class="fa-solid fa-bolt text-amber-300"></i> Ask your own question</h4>
+            <div class="grid sm:grid-cols-3 gap-3">
+                <div class="sm:col-span-2"><label class="tn-label" for="guess-live-text">Question with a number as its answer</label><input class="tn-input" id="guess-live-text" maxlength="180" placeholder="How many push-ups can I do?"></div>
+                <div><label class="tn-label" for="guess-live-answer">Answer, if you know it now</label><input class="tn-input" id="guess-live-answer" inputmode="decimal" maxlength="14"></div>
+            </div>
+            <div><button type="button" class="tn-btn-primary tn-btn-sm" data-action="arcade.estimate"><i class="fa-solid fa-paper-plane"></i> Ask it now</button></div>
+            <p class="tn-hint">Leave the answer empty for a question whose answer only shows on stream: chat guesses, you do it, and then you type the answer here. The points are given when you do.</p>
+            <div class="flex flex-wrap items-end gap-3">
+                <div><label class="tn-label" for="guess-solve">The answer of the open question</label><input class="tn-input" id="guess-solve" inputmode="decimal" maxlength="14"></div>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.solve"><i class="fa-solid fa-check"></i> That is the answer</button>
+            </div>
+{% endif %}
+{% endcall %}
+
+{% call(part) panel("vault", "Vault", "fa-vault", "text-yellow-300") %}
+{% if part == "tests" %}
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="code">A viewer tries a code</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="like">25 likes</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="rose">5 roses</button>
+{% elif part == "about" %}
+            <p class="tn-hint">Chat cracks a code together. A viewer types a code, and the vault answers how many of its digits are right and in their place, and how many are right but somewhere else. Every answer stays on the screen, so chat works the code out attempt by attempt, like detectives. A vault has a counted number of attempts; when they are used up it stays shut and shows its code. A cracked vault makes the next one harder, a shut one makes it easier, so the game finds the level of your chat by itself.</p>
+{% elif part == "state" %}
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="tn-stat"><div class="tn-stat-value" id="vault-number">1</div><div class="tn-stat-label">Vault</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="vault-level">1</div><div class="tn-stat-label">Level</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="vault-left">8</div><div class="tn-stat-label">Attempts left</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="vault-cracked">0</div><div class="tn-stat-label">Vaults cracked</div></div>
+            </div>
+            <p class="tn-hint" id="vault-shape"></p>
+            <div id="vault-champions" class="space-y-1 text-sm"></div>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" class="tn-btn-primary tn-btn-sm" data-action="arcade.do" data-do="extra"><i class="fa-solid fa-plus"></i> One more attempt</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="new">A new vault</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="show">Show the code</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="reset">New season</button>
+            </div>
+            <div>
+                <label class="tn-label" for="vault-code">Lock a vault with your own code</label>
+                <div class="flex gap-2 max-w-sm"><input class="tn-input" id="vault-code" maxlength="11" placeholder="3142" inputmode="numeric" autocomplete="off" data-notranslate>
+                    <button type="button" class="tn-btn-ghost whitespace-nowrap" data-action="arcade.lock"><i class="fa-solid fa-lock text-yellow-300"></i> Lock it</button></div>
+                <p class="tn-hint mt-2">Three to six digits from 1 to 9. A new vault starts with your code; viewers see that you locked it, not the code. Without this, the game draws the code and you can guess along.</p>
+            </div>
+{% elif part == "rules" %}
+            <h4 class="tn-card-title pt-2"><i class="fa-solid fa-sliders text-brand-300"></i> Rules of the vault</h4>
+            <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div><label class="tn-label" for="vault-reward">Coins for cracking the first level</label><input class="tn-input" id="vault-reward" name="reward" type="number" min="0" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="vault-share">Per cent of it for every helper</label><input class="tn-input" id="vault-share" name="helper_share" type="number" min="0" max="100" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="vault-cooldown">Seconds before a viewer tries again</label><input class="tn-input" id="vault-cooldown" name="cooldown" type="number" min="0" max="600" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="vault-start">Level a new season starts at (1 to 9)</label><input class="tn-input" id="vault-start" name="level" type="number" min="1" max="9" data-change="arcade.config"></div>
+            </div>
+            <p class="tn-hint">Every level is worth a quarter more than the one before. Whoever cracks the vault gets the reward; everybody else who tried a code at that vault gets a share. Likes fill a meter that adds an attempt, up to six a vault. A gift shows one digit of the code, but never more than half of them: no gift opens a vault by itself. The vault takes one code every two seconds, so each answer can be read.</p>
+{% endif %}
+{% endcall %}
+
+{% call(part) panel("versus", "Chat versus you", "fa-table-cells", "text-sky-300") %}
+{% if part == "tests" %}
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="vote">A viewer votes</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="like">25 likes</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="rose">5 roses</button>
+{% elif part == "about" %}
+            <p class="tn-hint">Four in a row, your whole chat against you. While it is chat's turn, every viewer types the number of a column, and when the time is up the column with the most votes gets the disc. The clock only starts with the first vote, so the game never plays against an empty chat. Then it is your turn: drop your disc with the buttons below or from the dock. The score is kept from stream to stream, and when chat wins, everybody who voted gets coins.</p>
+{% elif part == "state" %}
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="tn-stat"><div class="tn-stat-value" id="versus-score">0 : 0</div><div class="tn-stat-label">Chat : you</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="versus-game">1</div><div class="tn-stat-label">Game</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="versus-voters">0</div><div class="tn-stat-label">Viewers in this game</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="versus-clock">–</div><div class="tn-stat-label">Time for the move</div></div>
+            </div>
+            <p class="tn-hint" id="versus-turn"></p>
+            <div>
+                <span class="tn-label">Your move: drop a disc into a column</span>
+                <div class="flex flex-wrap gap-2" id="versus-columns">
+                    {% for column in range(1, 8) %}<button type="button" class="tn-btn-ghost w-11 justify-center text-lg font-bold" data-action="arcade.drop" data-column="{{ column }}" data-notranslate>{{ column }}</button>{% endfor %}
+                </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="new">New game</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="reset">Score back to 0 : 0</button>
+            </div>
+{% elif part == "rules" %}
+            <h4 class="tn-card-title pt-2"><i class="fa-solid fa-sliders text-brand-300"></i> Rules of the match</h4>
+            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div><label class="tn-label" for="versus-opponent">Who plays against chat</label>
+                    <select class="tn-input" id="versus-opponent" name="opponent" data-change="arcade.config"><option value="streamer">I do</option><option value="computer">The computer</option></select></div>
+                <div><label class="tn-label" for="versus-strength">How well the computer plays (1 to 3)</label><input class="tn-input" id="versus-strength" name="strength" type="number" min="1" max="3" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="versus-reward">Coins for every voter when chat wins</label><input class="tn-input" id="versus-reward" name="reward" type="number" min="0" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="versus-vote">Seconds chat votes</label><input class="tn-input" id="versus-vote" name="vote_seconds" type="number" min="5" max="120" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="versus-move">Seconds you have for your move (0 = no limit)</label><input class="tn-input" id="versus-move" name="move_seconds" type="number" min="0" max="600" data-change="arcade.config"></div>
+            </div>
+            <p class="tn-hint">When your time is up, the computer makes your move, so the game never stands still while you talk. A gift makes its sender's vote count three times. Likes fill a meter that gives chat six more seconds to agree, once a turn. Who begins changes with every game.</p>
+{% endif %}
+{% endcall %}
+
+{% call(part) panel("island", "Last Island", "fa-umbrella-beach", "text-amber-300") %}
+{% if part == "tests" %}
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="join">A viewer joins</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="pick">Everybody picks</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="like">25 likes</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="rose">5 roses</button>
+{% elif part == "about" %}
+            <p class="tn-hint">A knock-out with one winner. Viewers join with a word, and then wave after wave comes: before each one, everybody who is still in picks an island by typing its letter, and nobody sees what the others picked. The fullest island goes under with everybody on it, so the art is to be where the others are not. The islands get fewer as the castaways do, and the last one standing wins. Where few viewers play, drifters fill the islands; they pick by chance and win no coins.</p>
+{% elif part == "state" %}
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="tn-stat"><div class="tn-stat-value" id="island-game">1</div><div class="tn-stat-label">Game</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="island-wave">–</div><div class="tn-stat-label">Wave</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="island-alive">0</div><div class="tn-stat-label">Castaways left</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="island-clock">–</div><div class="tn-stat-label">Time left</div></div>
+            </div>
+            <p class="tn-hint" id="island-note"></p>
+            <div id="island-champions" class="space-y-1 text-sm"></div>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" class="tn-btn-primary tn-btn-sm" data-action="arcade.do" data-do="start"><i class="fa-solid fa-play"></i> Open the line-up, or start now</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="wave">Send the wave now</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="rescue">Rescue the last one who went under</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="stop">End the game</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="reset">New season</button>
+            </div>
+{% elif part == "rules" %}
+            <h4 class="tn-card-title pt-2"><i class="fa-solid fa-sliders text-brand-300"></i> Rules of the island</h4>
+            <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div><label class="tn-label" for="island-word">Word to join</label><input class="tn-input" id="island-word" name="join_word" maxlength="20" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="island-lobby">Seconds to join</label><input class="tn-input" id="island-lobby" name="lobby_seconds" type="number" min="5" max="600" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="island-pick">Seconds to pick an island</label><input class="tn-input" id="island-pick" name="pick_seconds" type="number" min="5" max="120" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="island-reward">Coins for the last one standing</label><input class="tn-input" id="island-reward" name="reward" type="number" min="0" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="island-likes">Likes that earn a lifebelt</label><input class="tn-input" id="island-likes" name="belt_likes" type="number" min="1" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="island-back">Coins of a gift that brings a viewer back</label><input class="tn-input" id="island-back" name="comeback_coins" type="number" min="1" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="island-drifters">Fill up with drifters to (0 = none)</label><input class="tn-input" id="island-drifters" name="drifters" type="number" min="0" max="8" data-change="arcade.config"></div>
+            </div>
+            <p class="tn-hint">The line-up starts with the first viewer who types the word. A lifebelt saves its owner once: they swim to another island. A viewer's own likes earn one lifebelt a game, a gift is a lifebelt at once, and a big gift brings a viewer who is out back in, once a game and not when only two are left. The one before the winner gets half of the coins, the one before that a quarter.</p>
+{% endif %}
+{% endcall %}
+
+{% call(part) panel("drift", "Nebula Drift", "fa-shuttle-space", "text-violet-300") %}
+{% if part == "tests" %}
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="vote">A viewer steers</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="like">25 likes</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="rose">5 roses</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="galaxy">Big gift</button>
+{% elif part == "about" %}
+            <p class="tn-hint">Chat steers one ship through a canyon of asteroids. Every few seconds it comes to a fork, and each of the two ways says how dangerous it is and how far it takes the ship: the safe way is short, the long way is dangerous. Viewers type 1 for the left way and 2 for the right one, and the way with more votes is flown. A crash costs one of the hull's three plates; when the last one is gone the flight is over, everybody who steered earns coins for the distance, and the next flight starts. With no votes the ship drifts where chance takes it, so the scene is alive in an empty chat too.</p>
+{% elif part == "state" %}
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="tn-stat"><div class="tn-stat-value" id="drift-far">0</div><div class="tn-stat-label">Light-years</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="drift-record">0</div><div class="tn-stat-label">Record</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="drift-hull">3 / 3</div><div class="tn-stat-label">Hull</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="drift-pilots">0</div><div class="tn-stat-label">Viewers steering</div></div>
+            </div>
+            <p class="tn-hint" id="drift-note"></p>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" class="tn-btn-primary tn-btn-sm" data-action="arcade.steer" data-side="left"><i class="fa-solid fa-arrow-left"></i> Take the wheel: left</button>
+                <button type="button" class="tn-btn-primary tn-btn-sm" data-action="arcade.steer" data-side="right">Take the wheel: right <i class="fa-solid fa-arrow-right"></i></button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="asteroids">Throw in asteroids</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="new">New flight</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="reset">New season</button>
+            </div>
+{% elif part == "rules" %}
+            <h4 class="tn-card-title pt-2"><i class="fa-solid fa-sliders text-brand-300"></i> Rules of the flight</h4>
+            <div class="grid sm:grid-cols-3 gap-3">
+                <div><label class="tn-label" for="drift-vote">Seconds to vote at a fork</label><input class="tn-input" id="drift-vote" name="vote_seconds" type="number" min="5" max="120" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="drift-coins">Coins per light-year</label><input class="tn-input" id="drift-coins" name="coins" type="number" min="0" max="1000" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="drift-jump">Coins of a gift that is a jump</label><input class="tn-input" id="drift-jump" name="jump_coins" type="number" min="1" data-change="arcade.config"></div>
+            </div>
+            <p class="tn-hint">Likes charge a shield that takes one crash. A gift repairs a plate of the hull; a big gift is a jump: the next way is flown without danger, whichever it is. The canyon gets rougher the further the ship is. When you take the wheel, your choice counts for this fork whatever chat votes.</p>
+{% endif %}
+{% endcall %}
+
+{% call(part) panel("guard", "Gate Guard", "fa-chess-rook", "text-rose-300") %}
+{% if part == "tests" %}
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="post">A viewer takes a lane</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="like">25 likes</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="rose">5 roses</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="galaxy">Big gift</button>
+{% elif part == "about" %}
+            <p class="tn-hint">Viewers man a wall with five lanes while waves of creatures march on the gate. A viewer types 1 to 5 and their defender stands on that lane; it shoots by itself every few seconds, and every like of its viewer is a shot more. Whatever reaches the gate damages it. A beaten wave pays the defenders who hit something; when the gate falls the game is over, and the number of waves held is the record to beat. The waves grow with your chat: each is about as strong as what the wall shot in the wave before, and a little stronger every time. The game waits while nobody stands on the wall.</p>
+{% elif part == "state" %}
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="tn-stat"><div class="tn-stat-value" id="guard-wave">–</div><div class="tn-stat-label">Wave</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="guard-gate">100</div><div class="tn-stat-label">Gate</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="guard-defenders">0</div><div class="tn-stat-label">Defenders</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="guard-record">0</div><div class="tn-stat-label">Record of waves held</div></div>
+            </div>
+            <p class="tn-hint" id="guard-note"></p>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" class="tn-btn-primary tn-btn-sm" data-action="arcade.do" data-do="wave"><i class="fa-solid fa-forward"></i> Call the next wave</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="repair">Repair the gate</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="reset">New season</button>
+            </div>
+{% elif part == "rules" %}
+            <h4 class="tn-card-title pt-2"><i class="fa-solid fa-sliders text-brand-300"></i> Rules of the wall</h4>
+            <div class="grid sm:grid-cols-2 gap-3">
+                <div><label class="tn-label" for="guard-reward">Coins for a defender who hit, per wave beaten</label><input class="tn-input" id="guard-reward" name="reward" type="number" min="0" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="guard-hero">Coins of a gift that calls a hero</label><input class="tn-input" id="guard-hero" name="hero_coins" type="number" min="1" data-change="arcade.config"></div>
+            </div>
+            <p class="tn-hint">A gift is a bomb on its sender's lane. A big gift calls a hero who holds that lane for half a minute. A viewer can change lanes as often as they like by typing another number. Every fifth wave brings a chief.</p>
+{% endif %}
+{% endcall %}
+
+{% call(part) panel("stardrop", "Star Drop", "fa-star", "text-yellow-300") %}
+{% if part == "tests" %}
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="star">A viewer drops a star</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="like">25 likes</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="rose">5 roses</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="galaxy">Big gift</button>
+{% elif part == "about" %}
+            <p class="tn-hint">A viewer types a number from 1 to 9 and their star drops from that chute. It bounces left or right off every row of bumpers and lands in one of nine craters worth coins. Where a star lands is mostly decided by where it was dropped, so the game is to look where the good craters are and to pick the chute above them. One crater holds a jackpot that grows with every star; its lid is shut most of the time, so hitting it is rare, and when it is hit it moves. Drops are free: nobody stakes coins, so nobody can lose any.</p>
+{% elif part == "state" %}
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="tn-stat"><div class="tn-stat-value" id="stardrop-jackpot">100</div><div class="tn-stat-label">Jackpot</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="stardrop-drops">0</div><div class="tn-stat-label">Stars dropped</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="stardrop-hits">0</div><div class="tn-stat-label">Jackpots hit</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="stardrop-times">× 1</div><div class="tn-stat-label">Prizes right now</div></div>
+            </div>
+            <div id="stardrop-best" class="space-y-1 text-sm"></div>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" class="tn-btn-primary tn-btn-sm" data-action="arcade.do" data-do="bonus"><i class="fa-solid fa-bolt"></i> Bonus round: prizes × 3</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="shuffle">Move the craters</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="reset">Start over</button>
+            </div>
+{% elif part == "rules" %}
+            <h4 class="tn-card-title pt-2"><i class="fa-solid fa-sliders text-brand-300"></i> Prizes and pace</h4>
+            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div><label class="tn-label" for="stardrop-unit">Coins the smallest crater is worth</label><input class="tn-input" id="stardrop-unit" name="unit" type="number" min="1" max="1000" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="stardrop-pot">Coins the jackpot starts at</label><input class="tn-input" id="stardrop-pot" name="jackpot" type="number" min="0" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="stardrop-grow">Coins every star adds to the jackpot</label><input class="tn-input" id="stardrop-grow" name="grow" type="number" min="0" max="1000" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="stardrop-cooldown">Seconds between two stars of a viewer</label><input class="tn-input" id="stardrop-cooldown" name="cooldown" type="number" min="0" max="600" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="stardrop-shower">Coins of a gift that is a shower</label><input class="tn-input" id="stardrop-shower" name="shower_coins" type="number" min="1" data-change="arcade.config"></div>
+            </div>
+            <p class="tn-hint">The other craters are worth 1, 2, 3, 5, 8 and 12 times the smallest. The waiting time is what keeps the coins in balance: with twelve seconds, a viewer earns about fifteen coins a minute at most. Likes fill a meter that doubles every prize for half a minute. A gift makes its sender's next star a golden one, which counts double and needs no waiting; a big gift is a shower of five golden stars.</p>
+{% endif %}
+{% endcall %}
+
+{% call(part) panel("pond", "Moon Pond", "fa-fish", "text-sky-300") %}
+{% if part == "tests" %}
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="cast">A viewer casts</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="album">Shows their album</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="like">25 likes</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="rose">5 roses</button>
+{% elif part == "about" %}
+            <p class="tn-hint">The calm game for a long evening. A viewer types a word and their line is in the water; a while later something bites: mostly a common creature, now and then a rare one, and once in a long while the Moon Whale. Every catch is worth a few coins and goes into the viewer's album of thirty creatures, which stays from stream to stream. The weather changes every few minutes and each weather brings other creatures up, so an album cannot be filled in one evening. A viewer who types album sees theirs on the stream.</p>
+{% elif part == "state" %}
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="tn-stat"><div class="tn-stat-value" id="pond-fishing">0</div><div class="tn-stat-label">Lines in the water</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="pond-catches">0</div><div class="tn-stat-label">Catches</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="pond-collectors">0</div><div class="tn-stat-label">Albums</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="pond-weather">–</div><div class="tn-stat-label">Weather</div></div>
+            </div>
+            <div id="pond-best" class="space-y-1 text-sm"></div>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" class="tn-btn-primary tn-btn-sm" data-action="arcade.do" data-do="frenzy"><i class="fa-solid fa-bolt"></i> Call a feeding frenzy</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="weather">Change the weather</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="empty">Empty all albums</button>
+            </div>
+{% elif part == "rules" %}
+            <h4 class="tn-card-title pt-2"><i class="fa-solid fa-sliders text-brand-300"></i> Rules of the pond</h4>
+            <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div><label class="tn-label" for="pond-word">Word to cast a line</label><input class="tn-input" id="pond-word" name="cast_word" maxlength="20" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="pond-unit">Coins for a common catch</label><input class="tn-input" id="pond-unit" name="unit" type="number" min="1" max="1000" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="pond-album">Coins for a full album</label><input class="tn-input" id="pond-album" name="album_reward" type="number" min="0" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="pond-epic">Coins of a gift that is star bait</label><input class="tn-input" id="pond-epic" name="epic_coins" type="number" min="1" data-change="arcade.config"></div>
+            </div>
+            <p class="tn-hint">An uncommon catch is worth 3 times a common one, a rare one 10 times, an epic one 40 times and the legendary one 250 times. Of a thousand bites about 600 are common, 270 uncommon, 100 rare, 27 epic and 3 legendary. Likes fill a meter that calls a feeding frenzy: everything bites three times as fast for half a minute. A gift is golden bait: the next catch of its sender is at least a rare one; a big gift is star bait for at least an epic one.</p>
 {% endif %}
 {% endcall %}

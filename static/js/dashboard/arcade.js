@@ -178,7 +178,243 @@
       reset: { title: "Start a new tower and forget the record?", message: "The tower is taken down and the record starts at zero. Coins that viewers earned stay with them.", confirmText: "New tower, no record" },
     },
   };
-  const GAMES = { titan: titan, clash: clash, comet: comet, treasure: treasure, skyline: skyline };
+
+  // ── The quiz games: all of them are rounds of questions (tiknova/rounds.py) ──
+  const asked = {};                                            // per game: when the open question's time is up
+  function roundClock(id) {
+    const box = panel(id);
+    if (box) $("[data-round-clock]", box).textContent = asked[id] ? fmt.duration(Math.max(0, (asked[id] - performance.now()) / 1000)) : "–";
+  }
+  function roundGame(id, more) {
+    return Object.assign({
+      mood(state) { return !state.enabled ? ["off", TN.t("paused")] : state.phase === "idle" ? ["idle", TN.t("waiting")] : state.phase === "podium" ? ["fallen", TN.t("podium")] : ["live", TN.t("round running")]; },
+      paint(state) {
+        const box = panel(id), running = state.phase !== "idle", list = running ? state.players : state.champions;
+        this.state = state;
+        asked[id] = state.phase === "ask" ? performance.now() + state.left * 1000 : 0;
+        $("[data-round-number]", box).textContent = fmt.num(state.round);
+        $("[data-round-question]", box).textContent = running && state.number ? state.number + " / " + state.questions : "–";
+        $("[data-round-players]", box).textContent = fmt.num(state.player_count);
+        roundClock(id);
+        $("[data-round-note]", box).textContent = (running ? TN.t("The standings of this round:") : TN.t("The game waits. A viewer types {0}, or you start a round. Champions so far:", [state.start_word]))
+          + (this.note ? " " + this.note(state) : "");
+        setHTML($("[data-round-list]", box), list.length ? html`${list.slice(0, 5).map(function (player, index) {
+          return html`<div class="flex items-center gap-3 px-2 py-1 rounded-lg ${index ? "" : "bg-amber-500/10"}"><span class="w-5 text-gray-500 font-bold">${index + 1}</span>${avatar(player.avatar_url, player.nickname, 24)}
+            <span class="font-bold text-white truncate flex-1" data-notranslate>${player.nickname}</span>
+            <span class="text-amber-300 font-bold tabular-nums whitespace-nowrap">${running ? TN.count(player.points, "{0} point", "{0} points") : TN.count(player.wins, "{0} round won", "{0} rounds won")}</span></div>`; })}`
+          : html`<p class="tn-hint">Nobody yet.</p>`);
+      },
+      test(kind, who, config) {
+        if (kind === "start") return [Object.assign({ type: "chat", message: config.start_word }, who)];
+        if (kind === "like") return [Object.assign({ type: "like", count: 25 }, who)];
+        if (kind === "rose") return [Object.assign({ type: "gift", gift: "Rose", diamonds: 1, count: 5 }, who)];
+        return [Object.assign({ type: "chat", message: this.guess(this.state || {}) }, who)];
+      },
+      guess() { return String(1 + Math.floor(Math.random() * 20)); },        // what a made-up viewer answers; they do not know better than a real one
+      ask: {
+        reset: { title: "Start a new season?", message: "The count of rounds starts again and the list of champions is emptied. Coins that viewers earned stay with them.", confirmText: "New season" },
+        stop: { title: "End the round now?", message: "The round stops without a podium and the game waits.", confirmText: "End the round", danger: false },
+      },
+    }, more || {});
+  }
+  const sprint = roundGame("sprint", {
+    note(state) { return TN.t("The tasks are at level {0}.", [state.level]); },
+    guess(state) { return state.question && state.question.show.picks ? "ABCD"[Math.floor(Math.random() * 4)] : String(1 + Math.floor(Math.random() * 40)); },
+  });
+  const quiz = roundGame("quiz", {
+    note(state) { return TN.t("The library holds about {0} things to ask about in this language.", [fmt.num(state.size)]); },
+    guess() { return "ABCD"[Math.floor(Math.random() * 4)]; },
+    async opened() {                                             // the streamer's own questions, as they typed them
+      const own = await api("/api/quiz/own");
+      $("#quiz-own").value = own.text;
+      $("#quiz-own-count").textContent = TN.count(own.count, "{0} question is complete.", "{0} questions are complete.")
+        + (own.problems.length ? " " + TN.t("Something is missing in the question that starts in line {0}.", [own.problems[0]]) : "");
+    },
+  });
+  const guess = roundGame("guess", {
+    note(state) { return state.open ? TN.t("A question of yours is open: type its answer below when you have it.") : ""; },
+    guess() { return String(1 + Math.floor(Math.random() * 120)); },
+  });
+  // ── Vault ───────────────────────────────────────────────────────────────
+  const vault = {
+    mood(state) { return !state.enabled ? ["off", TN.t("paused")] : state.phase === "cracked" ? ["fallen", TN.t("cracked")] : state.phase === "shut" ? ["idle", TN.t("stayed shut")] : state.tried ? ["live", TN.t("chat is cracking it")] : ["idle", TN.t("waiting")]; },
+    paint(state) {
+      this.state = state;
+      $("#vault-number").textContent = fmt.num(state.vault);
+      $("#vault-level").textContent = state.level + " / " + state.levels;
+      $("#vault-left").textContent = state.left + " / " + state.attempts;
+      $("#vault-cracked").textContent = fmt.num(state.cracked);
+      $("#vault-shape").textContent = TN.t("This vault: {0} digits, each from 1 to {1}.", [state.digits, state.top]) + " " + (state.repeats ? TN.t("A digit can come twice.") : TN.t("Every digit comes only once."))
+        + " " + (state.set_by ? TN.t("You locked it.") : TN.t("The game drew the code.")) + " " + TN.t("Cracking it is worth {0} {1}.", [fmt.num(state.reward), state.currency]);
+      setHTML("#vault-champions", state.champions.length ? html`${state.champions.map(function (player, index) {
+        return html`<div class="flex items-center gap-3 px-2 py-1 rounded-lg ${index ? "" : "bg-amber-500/10"}"><span class="w-5 text-gray-500 font-bold">${index + 1}</span>${avatar(player.avatar_url, player.nickname, 24)}
+          <span class="font-bold text-white truncate flex-1" data-notranslate>${player.nickname}</span><span class="text-amber-300 font-bold tabular-nums whitespace-nowrap">${TN.count(player.wins, "{0} vault cracked", "{0} vaults cracked")}</span></div>`; })}`
+        : html`<p class="tn-hint">Nobody has cracked a vault yet.</p>`);
+    },
+    test(kind, who) {
+      const state = this.state || { digits: 3, top: 5 };
+      let code = "";
+      for (let place = 0; place < state.digits; place++) code += 1 + Math.floor(Math.random() * state.top);
+      if (kind === "code") return [Object.assign({ type: "chat", message: code }, who)];
+      if (kind === "like") return [Object.assign({ type: "like", count: 25 }, who)];
+      return [Object.assign({ type: "gift", gift: "Rose", diamonds: 1, count: 5 }, who)];
+    },
+    ask: {
+      reset: { title: "Start a new season?", message: "The count of vaults starts again at the level you set, and the list of safe-crackers is emptied. Coins that viewers earned stay with them.", confirmText: "New season" },
+      show: { title: "Show the code?", message: "This vault stays shut and nobody gets the reward. A new one comes a moment later.", confirmText: "Show it", danger: false },
+      new: { title: "Lock a new vault?", message: "This vault is given up without showing its code, and a fresh one of the same level starts.", confirmText: "A new vault", danger: false },
+    },
+  };
+  // ── Chat versus you ─────────────────────────────────────────────────────
+  let versusUntil = 0;
+  function versusClock() { $("#versus-clock").textContent = versusUntil ? fmt.duration(Math.max(0, (versusUntil - performance.now()) / 1000)) : "–"; }
+  const versus = {
+    mood(state) { return !state.enabled ? ["off", TN.t("paused")] : state.phase === "over" ? ["fallen", TN.t("game over")] : state.phase === "you" && state.opponent === "streamer" ? ["live", TN.t("your move")] : ["live", TN.t("playing")]; },
+    paint(state) {
+      this.state = state;
+      versusUntil = state.running && state.phase !== "over" ? performance.now() + state.left * 1000 : 0;
+      $("#versus-score").textContent = state.score.chat + " : " + state.score.you;
+      $("#versus-game").textContent = fmt.num(state.game);
+      $("#versus-voters").textContent = fmt.num(state.players);
+      versusClock();
+      $("#versus-turn").textContent = state.phase === "chat" ? (state.running ? TN.t("Chat is voting.") : TN.t("It is chat's turn. The clock starts with the first vote."))
+        : state.phase === "you" ? (state.opponent === "computer" ? TN.t("The computer is thinking.") : TN.t("It is your turn: choose a column."))
+        : state.winner === 1 ? TN.t("Chat won this game. The next one starts in a moment.") : state.winner === 2 ? TN.t("You won this game. The next one starts in a moment.") : TN.t("A draw. The next game starts in a moment.");
+      $$("#versus-columns button").forEach(function (button) {
+        button.disabled = state.phase !== "you" || state.opponent !== "streamer" || state.free.indexOf(Number(button.dataset.column) - 1) < 0;
+      });
+    },
+    test(kind, who) {
+      const free = (this.state && this.state.free.length ? this.state.free : [3]), column = free[Math.floor(Math.random() * free.length)] + 1;
+      if (kind === "vote") return [Object.assign({ type: "chat", message: String(column) }, who)];
+      if (kind === "like") return [Object.assign({ type: "like", count: 25 }, who)];
+      return [Object.assign({ type: "gift", gift: "Rose", diamonds: 1, count: 5 }, who)];
+    },
+    ask: {
+      reset: { title: "Set the score back?", message: "The score goes back to 0 : 0 and the board is cleared. Coins that viewers earned stay with them.", confirmText: "Back to 0 : 0" },
+      new: { title: "Start a new game?", message: "The board is cleared and the game that is running does not count.", confirmText: "New game", danger: false },
+    },
+  };
+  // ── Last Island ─────────────────────────────────────────────────────────
+  let islandUntil = 0;
+  function islandClock() { $("#island-clock").textContent = islandUntil ? fmt.duration(Math.max(0, (islandUntil - performance.now()) / 1000)) : "–"; }
+  const island = {
+    mood(state) { return !state.enabled ? ["off", TN.t("paused")] : state.phase === "idle" ? ["idle", TN.t("waiting")] : state.phase === "lobby" ? ["live", TN.t("line-up")] : state.phase === "podium" ? ["fallen", TN.t("podium")] : ["live", TN.t("waves are coming")]; },
+    paint(state) {
+      this.state = state;
+      islandUntil = state.left && state.phase !== "idle" ? performance.now() + state.left * 1000 : 0;
+      $("#island-game").textContent = fmt.num(state.game);
+      $("#island-wave").textContent = state.wave ? fmt.num(state.wave) : "–";
+      $("#island-alive").textContent = state.phase === "idle" ? "0" : state.alive + " / " + state.joined;
+      islandClock();
+      $("#island-note").textContent = state.phase === "idle" ? TN.t("The game waits. A viewer types {0}, or you open the line-up.", [state.join_word])
+        : state.phase === "lobby" ? TN.t("Castaways are joining. The first wave is announced when the time is up.")
+        : state.phase === "pick" ? TN.t("{0} of {1} have picked an island.", [state.picked, state.alive]) : state.phase === "wave" ? TN.t("The wave is here.") : TN.t("The game is over. A new one can start in a moment.");
+      setHTML("#island-champions", state.champions.length ? html`${state.champions.map(function (player, index) {
+        return html`<div class="flex items-center gap-3 px-2 py-1 rounded-lg ${index ? "" : "bg-amber-500/10"}"><span class="w-5 text-gray-500 font-bold">${index + 1}</span>${avatar(player.avatar_url, player.nickname, 24)}
+          <span class="font-bold text-white truncate flex-1" data-notranslate>${player.nickname}</span><span class="text-amber-300 font-bold tabular-nums whitespace-nowrap">${TN.count(player.wins, "{0} game won", "{0} games won")}</span></div>`; })}`
+        : html`<p class="tn-hint">Nobody has won a game yet.</p>`);
+    },
+    test(kind, who, config) {
+      const state = this.state || { islands: 4, players: [] };
+      if (kind === "join") return [Object.assign({ type: "chat", message: config.join_word }, who)];
+      if (kind === "like") return [Object.assign({ type: "like", count: 25 }, who)];
+      if (kind === "rose") return [Object.assign({ type: "gift", gift: "Rose", diamonds: 1, count: 5 }, who)];
+      return state.players.filter(function (player) { return player.alive && !player.drifter && !player.picked; }).map(function (player) {      // every made-up viewer who is in picks an island
+        return { type: "chat", username: player.username, nickname: player.nickname, message: "ABCD"[Math.floor(Math.random() * state.islands)] };
+      });
+    },
+    ask: {
+      reset: { title: "Start a new season?", message: "The count of games starts again and the list of champions is emptied. Coins that viewers earned stay with them.", confirmText: "New season" },
+      stop: { title: "End the game now?", message: "The game stops without a winner and waits for the next line-up.", confirmText: "End the game", danger: false },
+    },
+  };
+  // ── Nebula Drift ────────────────────────────────────────────────────────
+  const drift = {
+    mood(state) { return !state.enabled ? ["off", TN.t("paused")] : state.phase === "over" ? ["fallen", TN.t("flight over")] : ["live", TN.t("flying")]; },
+    paint(state) {
+      $("#drift-far").textContent = fmt.num(state.far);
+      $("#drift-record").textContent = fmt.num(state.record);
+      $("#drift-hull").textContent = state.hull + " / " + state.hull_most;
+      $("#drift-pilots").textContent = fmt.num(state.pilots);
+      $("#drift-note").textContent = (state.phase === "vote" ? (state.wheel !== null ? TN.t("You have the wheel for this fork.") : TN.t("Chat is voting at a fork: {0} for the left way, {1} for the right.", [state.votes[0], state.votes[1]]))
+        : state.phase === "fly" ? TN.t("The ship is flying the way it took.") : TN.t("The flight is over. The next one starts in a moment."))
+        + (state.shield ? " " + TN.t("The shield is up.") : "") + (state.jump ? " " + TN.t("A jump is charged.") : "");
+    },
+    test(kind, who) {
+      if (kind === "vote") return [Object.assign({ type: "chat", message: Math.random() < 0.5 ? "1" : "2" }, who)];
+      if (kind === "like") return [Object.assign({ type: "like", count: 25 }, who)];
+      return [Object.assign(kind === "rose" ? { type: "gift", gift: "Rose", diamonds: 1, count: 5 } : { type: "gift", gift: "Galaxy", diamonds: 1000, count: 1 }, who)];
+    },
+    ask: {
+      reset: { title: "Start a new season?", message: "The count of flights starts again and the distance record is set back to zero. Coins that viewers earned stay with them.", confirmText: "New season" },
+      new: { title: "Start a new flight?", message: "The flight that is running ends without coins and does not count for the record.", confirmText: "New flight", danger: false },
+    },
+  };
+  // ── Gate Guard ──────────────────────────────────────────────────────────
+  const guard = {
+    mood(state) { return !state.enabled ? ["off", TN.t("paused")] : state.phase === "idle" ? ["idle", TN.t("waiting")] : state.phase === "over" ? ["fallen", TN.t("gate fallen")] : state.phase === "wave" ? ["live", TN.t("under attack")] : ["live", TN.t("resting")]; },
+    paint(state) {
+      $("#guard-wave").textContent = state.wave ? fmt.num(state.wave) : "–";
+      $("#guard-gate").textContent = state.gate + " / " + state.gate_most;
+      $("#guard-defenders").textContent = fmt.num(state.defenders);
+      $("#guard-record").textContent = fmt.num(state.record);
+      $("#guard-note").textContent = state.phase === "idle" ? TN.t("The wall is empty. The first viewer who types a number from 1 to 5 starts a game.")
+        : state.phase === "wave" ? TN.t("{0} creatures are on the lanes, {1} more are coming.", [state.creatures.length, state.coming])
+        : state.phase === "rest" ? TN.t("The wall rests before the next wave.") : TN.t("The gate has fallen. The wall can be manned again in a moment.");
+    },
+    test(kind, who) {
+      if (kind === "post") return [Object.assign({ type: "chat", message: String(1 + Math.floor(Math.random() * 5)) }, who)];
+      if (kind === "like") return [Object.assign({ type: "like", count: 25 }, who)];
+      return [Object.assign(kind === "rose" ? { type: "gift", gift: "Rose", diamonds: 1, count: 5 } : { type: "gift", gift: "Galaxy", diamonds: 1000, count: 1 }, who)];
+    },
+    ask: { reset: { title: "Start a new season?", message: "The count of games starts again and the record of waves held is set back to zero. Coins that viewers earned stay with them.", confirmText: "New season" } },
+  };
+  // ── Star Drop ───────────────────────────────────────────────────────────
+  const stardrop = {
+    mood(state) { return !state.enabled ? ["off", TN.t("paused")] : state.times > 1 ? ["fallen", TN.t("prizes multiplied")] : ["live", TN.t("open")]; },
+    paint(state) {
+      $("#stardrop-jackpot").textContent = fmt.num(state.jackpot);
+      $("#stardrop-drops").textContent = fmt.num(state.drops);
+      $("#stardrop-hits").textContent = fmt.num(state.hits);
+      $("#stardrop-times").textContent = "× " + state.times;
+      setHTML("#stardrop-best", state.best.length ? html`${state.best.map(function (player, index) {
+        return html`<div class="flex items-center gap-3 px-2 py-1 rounded-lg ${index ? "" : "bg-amber-500/10"}"><span class="w-5 text-gray-500 font-bold">${index + 1}</span>${avatar(player.avatar_url, player.nickname, 24)}
+          <span class="font-bold text-white truncate flex-1" data-notranslate>${player.nickname}</span><span class="text-amber-300 font-bold tabular-nums whitespace-nowrap">${fmt.num(player.coins)} ${state.currency}</span></div>`; })}`
+        : html`<p class="tn-hint">Nobody has dropped a star yet.</p>`);
+    },
+    test(kind, who) {
+      if (kind === "star") return [Object.assign({ type: "chat", message: String(1 + Math.floor(Math.random() * 9)) }, who)];
+      if (kind === "like") return [Object.assign({ type: "like", count: 25 }, who)];
+      return [Object.assign(kind === "rose" ? { type: "gift", gift: "Rose", diamonds: 1, count: 5 } : { type: "gift", gift: "Galaxy", diamonds: 1000, count: 1 }, who)];
+    },
+    ask: { reset: { title: "Start over?", message: "The jackpot goes back to its start and the list of winners is emptied. Coins that viewers earned stay with them.", confirmText: "Start over" } },
+  };
+  // ── Moon Pond ───────────────────────────────────────────────────────────
+  const pond = {
+    mood(state) { return !state.enabled ? ["off", TN.t("paused")] : state.frenzy_left > 0 ? ["fallen", TN.t("feeding frenzy")] : state.fishing ? ["live", TN.t("lines are out")] : ["idle", TN.t("quiet")]; },
+    paint(state) {
+      this.state = state;
+      $("#pond-fishing").textContent = fmt.num(state.fishing);
+      $("#pond-catches").textContent = fmt.num(state.catches);
+      $("#pond-collectors").textContent = fmt.num(state.collectors);
+      $("#pond-weather").textContent = { clear: TN.t("Clear"), rain: TN.t("Rain"), fog: TN.t("Fog"), aurora: TN.t("Northern lights") }[state.weather];
+      setHTML("#pond-best", state.best.length ? html`${state.best.map(function (player, index) {
+        return html`<div class="flex items-center gap-3 px-2 py-1 rounded-lg ${index ? "" : "bg-amber-500/10"}"><span class="w-5 text-gray-500 font-bold">${index + 1}</span>${avatar(player.avatar_url, player.nickname, 24)}
+          <span class="font-bold text-white truncate flex-1" data-notranslate>${player.nickname}</span><span class="text-amber-300 font-bold tabular-nums whitespace-nowrap">${player.species} / ${state.species}</span></div>`; })}`
+        : html`<p class="tn-hint">Nobody has caught anything yet.</p>`);
+    },
+    test(kind, who, config) {
+      if (kind === "cast") return [Object.assign({ type: "chat", message: config.cast_word }, who)];
+      if (kind === "album") return [Object.assign({ type: "chat", message: "album" }, who)];
+      if (kind === "like") return [Object.assign({ type: "like", count: 25 }, who)];
+      return [Object.assign({ type: "gift", gift: "Rose", diamonds: 1, count: 5 }, who)];
+    },
+    ask: { empty: { title: "Empty all albums?", message: "Every viewer's album is emptied and cannot be brought back. Coins that viewers earned stay with them.", confirmText: "Empty all albums" } },
+  };
+  const GAMES = { titan: titan, clash: clash, comet: comet, treasure: treasure, skyline: skyline, sprint: sprint, quiz: quiz, guess: guess, vault: vault, versus: versus, island: island, drift: drift, guard: guard,
+                  stardrop: stardrop, pond: pond };
+  const ROUNDS = ["sprint", "quiz", "guess"];
 
   // ── What every game has ─────────────────────────────────────────────────
   function apply(id, result) {
@@ -216,6 +452,7 @@
     });
     $("[data-game-listen]", panel(id)).checked = listening;
     $("[data-game-url]", panel(id)).value = overlayUrl("/overlay/" + id);
+    if (GAMES[id].opened) GAMES[id].opened();
     apply(id, await api("/api/" + id));
     fill(id);
     preview(id, true);
@@ -232,6 +469,14 @@
       TN.socket.on("comet_updated", live("comet"));
       TN.socket.on("treasure_updated", live("treasure"));
       TN.socket.on("skyline_updated", live("skyline"));
+      ROUNDS.forEach(function (id) { TN.socket.on(id + "_updated", live(id)); });
+      TN.socket.on("vault_updated", live("vault"));
+      TN.socket.on("versus_updated", live("versus"));
+      TN.socket.on("island_updated", live("island"));
+      TN.socket.on("drift_updated", live("drift"));
+      TN.socket.on("guard_updated", live("guard"));
+      TN.socket.on("stardrop_updated", live("stardrop"));
+      TN.socket.on("pond_updated", live("pond"));
       TN.socket.on("skyline_bricks", function (batch) { $("#skyline-bar").style.width = (batch.progress * 100).toFixed(1) + "%"; $("#skyline-builders").textContent = fmt.num(batch.builders); });
     },
     show() {
@@ -240,6 +485,9 @@
         if (clashEnds) $("#clash-left").textContent = fmt.duration(Math.max(0, (clashEnds - performance.now()) / 1000));
         cometClock();
         stormClock();
+        ROUNDS.forEach(roundClock);
+        versusClock();
+        islandClock();
       }, 1000);
       return pick(current);
     },
@@ -253,7 +501,11 @@
     finally { fill(id); }                                        // shows what was stored: a refused word goes back to the old one
   });
   TN.on("arcade.volume", function (input) { $("[data-game-volume]", panel(gameOf(input))).textContent = input.value; });
-  TN.on("arcade.toggle", async function (input) { const id = gameOf(input); apply(id, await post("/api/" + id + "/config", { enabled: input.checked })); });
+  TN.on("arcade.toggle", async function (input) {
+    const id = gameOf(input), result = await post("/api/" + id + "/config", { enabled: input.checked });
+    apply(id, result);
+    if (result.stopped && result.stopped.length) TN.toast(TN.t("{0} was switched off: one game runs at a time.", [result.stopped.join(", ")]), "info");
+  });
   TN.on("arcade.listen", function (input) {                     // the preview is loaded again, this time with or without its sound
     listening = input.checked;
     preview(gameOf(input), true);
@@ -275,6 +527,40 @@
     apply("treasure", await post("/api/treasure/hide", { field: input.value }));
     input.value = "";
     TN.toast("The treasure is buried. A new game has started.", "success");
+  });
+  TN.on("arcade.questions", async function () {
+    apply("quiz", await post("/api/quiz/questions", { text: $("#quiz-own").value }));
+    await quiz.opened();
+    TN.toast("Your questions are saved.", "success");
+  });
+  TN.on("arcade.ask", async function () {                       // one question from the streamer, asked now
+    const fields = ["text", "right", "wrong1", "wrong2", "wrong3"].map(function (name) { return $("#quiz-live-" + name); });
+    apply("quiz", await post("/api/quiz/ask", { text: fields[0].value, answers: fields.slice(1).map(function (field) { return field.value; }) }));
+    fields.forEach(function (field) { field.value = ""; });
+    TN.toast("Your question is on its way.", "success");
+  });
+  TN.on("arcade.estimate", async function () {                  // a question of the streamer's whose answer is a number
+    const text = $("#guess-live-text"), answer = $("#guess-live-answer");
+    apply("guess", await post("/api/guess/ask", { text: text.value, answer: answer.value }));
+    text.value = answer.value = "";
+    TN.toast("Your question is on its way.", "success");
+  });
+  TN.on("arcade.solve", async function () {
+    const answer = $("#guess-solve");
+    apply("guess", await post("/api/guess/solve", { answer: answer.value }));
+    answer.value = "";
+  });
+  TN.on("arcade.lock", async function () {                      // the streamer locks a vault with a code of their own
+    const input = $("#vault-code");
+    apply("vault", await post("/api/vault/hide", { code: input.value }));
+    input.value = "";
+    TN.toast("The vault is locked with your code.", "success");
+  });
+  TN.on("arcade.drop", async function (button) {               // the streamer's move in Chat versus you
+    apply("versus", await post("/api/versus/move", { column: Number(button.dataset.column) }));
+  });
+  TN.on("arcade.steer", async function (button) {              // the streamer takes the wheel of Nebula Drift for one fork
+    apply("drift", await post("/api/drift/wheel", { side: button.dataset.side }));
   });
   TN.on("arcade.copy", function (button) { return TN.copy($("[data-game-url]", panel(gameOf(button))).value); });
 })();

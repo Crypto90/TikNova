@@ -1,0 +1,127 @@
+{% extends "overlays/_round.html" %}
+{# Nova Quiz: a question with four answers. The questions come from tiknova/quiz.py: it sends which sentence is
+   asked (its key), what is asked about (a name, never translated) and the four answers. The sentences are here,
+   so they are in the language of the app like everything else. #}
+{% set key = "quiz" %}{% set title = "Nova Quiz" %}
+{% block round_style %}
+#stage { --tone: #818cf8; --task-h: 14.6rem; background: radial-gradient(120% 70% at 50% 12%, #4338ca, #1e1b4b 48%, #050917); }
+.beam { position: absolute; top: 0; width: 16rem; height: 40rem; pointer-events: none; background: linear-gradient(rgba(199, 210, 254, .2), rgba(199, 210, 254, 0)); animation: glow 4s ease-in-out infinite; }
+.beam.one { left: 4rem; clip-path: polygon(8% 0, 30% 0, 100% 100%, 0 100%); } .beam.two { right: 3rem; clip-path: polygon(70% 0, 92% 0, 100% 100%, 0 100%); animation-delay: -2s; }
+#task-body { flex-direction: column; align-items: stretch; justify-content: space-between; gap: .55rem; }
+#asked { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem; text-align: center; }
+#sentence { font-size: 1.12rem; font-weight: 800; line-height: 1.3; color: #e7edf9; overflow-wrap: anywhere; }
+#sentence.alone { font-size: 1.3rem; color: #fff; } #sentence.alone.long { font-size: 1.08rem; }
+#subject { font-size: 2.15rem; font-weight: 900; line-height: 1.15; color: #fde68a; text-shadow: 0 0 1rem rgba(251, 191, 36, .35); overflow-wrap: anywhere; }
+#subject.long { font-size: 1.55rem; } #subject.longer { font-size: 1.2rem; }
+#answers { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.answer { position: relative; min-width: 0; min-height: 4.2rem; padding: .4rem .6rem .4rem 2.4rem; display: flex; flex-direction: column; justify-content: center; border-radius: .8rem; background: #131a3a; box-shadow: inset 0 0 0 1px #37438a; transition: opacity .35s, background .3s, box-shadow .3s; }
+.answer .key { position: absolute; left: .5rem; top: 50%; width: 1.45rem; height: 1.45rem; margin-top: -.72rem; border-radius: .42rem; display: flex; align-items: center; justify-content: center; font-size: .86rem; font-weight: 900; color: #050917; background: var(--key); }
+.answer .word { font-size: 1.12rem; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+.answer .word.long { font-size: .92rem; } .answer .word.longer { font-size: .78rem; }
+.answer .share { display: none; align-items: center; gap: .4rem; margin-top: .28rem; }
+.answer .share i { flex: 1; height: .3rem; border-radius: .2rem; background: #232c5c; overflow: hidden; } .answer .share i b { display: block; height: 100%; width: 0; border-radius: .2rem; background: var(--key); transition: width .6s ease-out; }
+.answer .share span { min-width: 1.9rem; text-align: right; font-size: .6rem; font-weight: 800; color: #c3cfe8; }
+.answer.cut { opacity: .25; } .answer.cut .word { text-decoration: line-through; }
+.solved .answer .share { display: flex; }
+.solved .answer { opacity: .5; } .solved .answer.cut { opacity: .22; }
+.solved .answer.right { opacity: 1; background: rgba(52, 211, 153, .2); box-shadow: inset 0 0 0 .14rem #34d399, 0 0 1rem rgba(52, 211, 153, .55); }
+#topics h2 { margin-bottom: .5rem; }
+#topic-row { display: flex; gap: .4rem; }
+.topic { flex: 1; min-width: 0; height: 2.4rem; display: flex; align-items: center; justify-content: center; gap: .4rem; border-radius: .6rem; background: #0b1026; box-shadow: inset 0 0 0 1px #2a3658; font-size: .62rem; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; }
+.topic span { display: none; overflow: hidden; text-overflow: ellipsis; }
+.topic.now { flex: 4.5; background: rgba(129, 140, 248, .22); box-shadow: inset 0 0 0 .12rem #818cf8; } .topic.now span { display: block; }
+.topic svg { width: 1.35rem; height: 1.35rem; flex: none; opacity: .55; } .topic.now svg { opacity: 1; }
+{% endblock %}
+{% block backdrop %}<i class="beam one"></i><i class="beam two"></i>{% endblock %}
+{% block middle %}<section id="topics" class="panel"><div id="topic-row"></div></section>{% endblock %}
+{% block round_script %}
+const LETTERS = "ABCD", KEYS = ["#22d3ee", "#34d399", "#fbbf24", "#c4b5fd"], body = $("task-body");
+// The sentences of the questions that are made from facts. What is asked about stands under the sentence, as a name.
+const ASKS = {
+  capital: say("Which city is the capital of this country?"), capital_of: say("Which country has this capital?"), continent: say("On which continent is this country?"),
+  on_continent: say("Which of these countries is on this continent?"), off_continent: say("Which of these countries is NOT on this continent?"),
+  largest: say("Which of these countries has the largest area?"), smallest: say("Which of these countries has the smallest area?"),
+  most_people: say("Which of these countries has the most inhabitants?"), fewest_people: say("Which of these countries has the fewest inhabitants?"),
+  currency: say("Which currency is used in this country?"), language: say("Which of these is an official language of this country?"), city_country: say("In which country is this city?"),
+  a_capital: say("Which of these cities is a capital?"), bigger_city: say("Which of these cities has the most inhabitants?"), highest: say("Which of these mountains is the highest?"),
+  longest: say("Which of these rivers is the longest?"), mountain_country: say("In which country is this mountain?"),
+  olympics_year: say("In which year were the Summer Olympics held in this city?"), team_size: say("How many players of a team are on the field in this sport?"),
+  symbol: say("Which symbol does this chemical element have?"), element: say("Which chemical element has this symbol?"), atomic: say("Which atomic number does this element have?"),
+  planet_biggest: say("Which of these planets is the biggest?"), planet_smallest: say("Which of these planets is the smallest?"), planet_closest: say("Which of these planets is closest to the Sun?"),
+  planet_farthest: say("Which of these planets is farthest from the Sun?"), planet_moons: say("Which of these planets has the most moons?"), prime: say("Which of these numbers is a prime number?"),
+  director: say("Who directed this film?"), film_of: say("Which of these films was directed by this person?"), film_year: say("In which year did this film come out?"),
+  film_oldest: say("Which of these films is the oldest?"), film_newest: say("Which of these films is the newest?"), series_year: say("In which year did this series start?"),
+  series_oldest: say("Which of these series started first?"), game_year: say("In which year did this video game come out?"), game_oldest: say("Which of these video games came out first?"),
+  game_newest: say("Which of these video games is the newest?"), studio: say("Which studio developed this video game?"), game_of: say("Which of these video games was developed by this studio?"),
+  author: say("Who wrote this book?"), book_of: say("Which of these books was written by this author?"), painter: say("Who painted this picture?"),
+  painting_of: say("Which of these pictures was painted by this artist?"), band_country: say("Which country does this band come from?"), band_of: say("Which of these bands comes from this country?"),
+  club_country: say("In which country does this football club play?"), club_of: say("Which of these football clubs plays in this country?"),
+};
+function sentence(show) {                                        // sentences with a number in them
+  const value = show.value;
+  return show.ask === "planet_nth" ? say("Which planet is number {0} from the Sun?", [value]) : show.ask === "minutes_in_hours" ? say("How many minutes are {0} hours?", [value])
+    : show.ask === "seconds_in_minutes" ? say("How many seconds are {0} minutes?", [value]) : show.ask === "hours_in_days" ? say("How many hours are {0} days?", [value])
+    : show.ask === "days_in_weeks" ? say("How many days are {0} weeks?", [value]) : show.ask === "months_in_years" ? say("How many months are {0} years?", [value])
+    : show.ask === "olympics_city" ? say("In which city were the Summer Olympics of {0} held?", [value])
+    : show.ask === "worldcup_winner" ? say("Which country won the men's football World Cup of {0}?", [value]) : show.ask === "worldcup_host" ? say("Which country hosted the men's football World Cup of {0}?", [value])
+    : show.ask === "percent" ? say("How much is {0} % of {1}?", value) : show.ask === "square" ? say("How much is {0} times {0}?", [value]) : ASKS[show.ask] || show.text;
+}
+// Our own drawings: the signs of the topics.
+const TOPICS = {
+  world: [say("The world"), '<svg viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="1.800" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>'],
+  science: [say("Science and numbers"), '<svg viewBox="0 0 24 24" fill="none" stroke="#86efac" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7.500 15h9"/></svg>'],
+  screen: [say("Films, series and games"), '<svg viewBox="0 0 24 24" fill="none" stroke="#f9a8d4" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M10 9.500v5l4.500-2.500z" fill="#f9a8d4"/></svg>'],
+  arts: [say("Books, art and music"), '<svg viewBox="0 0 24 24" fill="none" stroke="#fcd34d" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500" fill="#fcd34d"/><circle cx="16.500" cy="16" r="2.500" fill="#fcd34d"/></svg>'],
+  sport: [say("Sport"), '<svg viewBox="0 0 24 24" fill="none" stroke="#fdba74" stroke-width="1.800" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8l3.800 2.800-1.400 4.400H9.600l-1.400-4.400z" fill="#fdba74"/><path d="M12 3v5M20.500 10l-4.700.800M17 19.500l-2.600-4.300M7 19.500l2.600-4.300M3.500 10l4.700.800"/></svg>'],
+  general: [say("General knowledge"), '<svg viewBox="0 0 24 24" fill="none" stroke="#c4b5fd" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.600.500 1 1.200 1 2.100h5c0-.900.400-1.600 1-2.100A6 6 0 0 0 12 3z"/></svg>'],
+  own: [say("Questions from the streamer"), '<svg viewBox="0 0 24 24" fill="#fde047" stroke="#fde047" stroke-width="1.200" stroke-linejoin="round"><path d="M12 3l2.700 5.600 6.100.800-4.500 4.300 1.100 6.100L12 16.900 6.600 19.800l1.100-6.100L3.200 9.400l6.100-.800z"/></svg>'],
+};
+function sized(node, text, long, longer) { node.textContent = text; node.classList.toggle("long", text.length > long); node.classList.toggle("longer", text.length > longer); return node; }
+function sign(markup) { const box = document.createElement("template"); box.innerHTML = markup; return box.content.firstChild; }      // one of our own drawings
+const GAME = {
+  howto: say("Type A, B, C or D · tap = the joker · a gift = double points"),
+  meter: { word: say("50:50 joker · likes fill it"), note: say("When it is full, two wrong answers vanish for everybody.") },
+  boost: say("double points"),
+  chip: function (next) { return say("Round {0}", [next.round]); },
+  draw: function (asked, next) {
+    const show = asked.show, text = TN.el("div", "", ""), answers = TN.el("div", "", ""), top = TN.el("div", "", "");
+    body.classList.remove("solved");
+    $("task-kind").textContent = TOPICS[show.topic][0];
+    $("topic-row").replaceChildren.apply($("topic-row"), next.topics.map(function (topic) {
+      const chip = TN.el("div", topic === show.topic ? "topic now" : "topic");
+      chip.append(sign(TOPICS[topic][1]), TN.el("span", "", TOPICS[topic][0]));
+      return chip;
+    }));
+    top.id = "asked"; text.id = "sentence"; answers.id = "answers";
+    sized(text, sentence(show), 90, 999);
+    text.classList.toggle("alone", !show.subject);
+    top.appendChild(text);
+    if (show.subject) { const subject = TN.el("div", "", ""); subject.id = "subject"; top.appendChild(sized(subject, String(show.subject), 20, 32)); }
+    show.picks.forEach(function (pick, index) {
+      const answer = TN.el("div", "answer"), share = TN.el("div", "share"), bar = document.createElement("i");
+      answer.dataset.letter = LETTERS[index];
+      answer.style.setProperty("--key", KEYS[index]);
+      bar.appendChild(document.createElement("b"));
+      share.append(bar, TN.el("span", "tn-tabular", ""));
+      answer.append(TN.el("span", "key", LETTERS[index]), sized(TN.el("span", "word"), String(pick), 18, 30), share);
+      answers.appendChild(answer);
+    });
+    body.replaceChildren(top, answers);
+  },
+  update: function (asked) {                                     // the joker took two wrong answers away
+    asked.cut.forEach(function (letter) { const answer = body.querySelector('.answer[data-letter="' + letter + '"]'); if (answer) answer.classList.add("cut"); });
+  },
+  solve: function (asked, found) {
+    body.classList.add("solved");
+    body.querySelectorAll(".answer").forEach(function (answer, index) {
+      const share = found.answered ? Math.round(found.spread[index] / found.answered * 100) : 0;
+      answer.classList.toggle("right", LETTERS[index] === found.answer);
+      answer.querySelector(".share span").textContent = share + "%";
+      requestAnimationFrame(function () { answer.querySelector(".share b").style.width = share + "%"; });
+    });
+    return found.right ? say(found.right === 1 ? "{0} is right · {1} viewer had it" : "{0} is right · {1} viewers had it", [found.answer, found.right])
+      : found.answered ? say("{0} is right · nobody had it", [found.answer]) : say("{0} is right · nobody answered", [found.answer]);
+  },
+  joker: function () { return say("50:50 · two wrong answers are gone"); },
+};
+{% endblock %}

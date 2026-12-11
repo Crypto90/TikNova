@@ -1,0 +1,122 @@
+{% extends "overlays/_round.html" %}
+{# Best Guess: questions whose answer is a number; whoever comes closest scores most. The questions come from
+   tiknova/guess.py: a sentence (its key) with a name, a picture to estimate from, or the streamer's own words.
+   When the time is up, the page shows the answer and where chat's guesses fell on a line. #}
+{% set key = "guess" %}{% set title = "Best Guess" %}
+{% block round_style %}
+#stage { --tone: #f59e0b; --task-h: 14.2rem; background: radial-gradient(120% 70% at 50% 10%, #92400e, #3b1d0a 46%, #080512); }
+#rings { position: absolute; left: 50%; top: 13rem; width: 44rem; height: 44rem; margin: -22rem 0 0 -22rem; border-radius: 50%; pointer-events: none; opacity: .1;
+  background: repeating-radial-gradient(circle, transparent 0 2.6rem, #fbbf24 2.6rem 2.72rem); }
+#task-body { flex-direction: column; align-items: stretch; justify-content: space-between; gap: .5rem; }
+#asked { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .35rem; text-align: center; }
+#sentence { font-size: 1.12rem; font-weight: 800; line-height: 1.3; color: #fdf3df; overflow-wrap: anywhere; }
+#sentence.alone { font-size: 1.32rem; color: #fff; } #sentence.alone.long { font-size: 1.08rem; }
+#subject { font-size: 2.2rem; font-weight: 900; line-height: 1.15; color: #fde68a; text-shadow: 0 0 1rem rgba(251, 191, 36, .35); overflow-wrap: anywhere; }
+#subject.long { font-size: 1.55rem; } #subject.longer { font-size: 1.2rem; }
+.field { position: relative; width: 100%; height: 8.2rem; border-radius: .7rem; background: #120a04; box-shadow: inset 0 0 0 1px #5b3a12; }
+.field i { position: absolute; width: .44rem; height: .44rem; margin: -.22rem 0 0 -.22rem; border-radius: 50%; background: var(--tint); }
+.grid { display: grid; gap: .12rem; padding: .4rem; border-radius: .7rem; background: #120a04; box-shadow: inset 0 0 0 1px #5b3a12; }
+.grid i { aspect-ratio: 1; border-radius: .12rem; background: #2a1a0b; } .grid i.lit { background: var(--tint); }
+.track { width: 100%; height: 2.6rem; border-radius: .7rem; background: #2a1a0b; box-shadow: inset 0 0 0 1px #5b3a12; overflow: hidden; } .track b { display: block; height: 100%; background: var(--tint); }
+svg.pie { width: 7rem; height: 7rem; }
+#below { min-height: 3.6rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; }
+#hint { font-size: .8rem; font-weight: 800; color: #a5f3fc; min-height: 1rem; }
+#prompt { font-size: .7rem; color: #d9c4a0; }
+#answer { display: none; align-items: baseline; gap: .5rem; font-size: 2.4rem; font-weight: 900; color: #86efac; text-shadow: 0 0 1rem rgba(52, 211, 153, .5); animation: tn-pop .45s ease both; }
+#answer small { font-size: .62rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #a7f3d0; }
+#line-of-guesses { display: none; width: 100%; height: 3.1rem; }
+.solved #answer { display: flex; } .solved #line-of-guesses { display: block; } .solved #prompt, .solved #hint { display: none; }
+#closest { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem .9rem; min-height: 1.3rem; font-size: .66rem; font-weight: 800; color: #fde68a; }
+#closest span { display: inline-flex; align-items: center; gap: .3rem; } #closest b { color: #fff; }
+#closest .tn-avatar, #closest .tn-avatar-fallback { width: 1.15rem !important; height: 1.15rem !important; font-size: .5rem !important; }
+{% endblock %}
+{% block backdrop %}<i id="rings"></i>{% endblock %}
+{% block middle %}<div id="closest"></div>{% endblock %}
+{% block round_script %}
+const body = $("task-body");
+const ASKS = {
+  people: say("How many million people live in this country?"), area: say("How big is this country, in thousand square kilometres?"), city_people: say("How many million people live in this city?"),
+  height: say("How high is this mountain, in metres?"), length: say("How long is this river, in kilometres?"), planet_size: say("How many kilometres is this planet across?"),
+  film_year: say("In which year did this film come out?"), game_year: say("In which year did this video game come out?"), series_year: say("In which year did this series start?"),
+  olympics_year: say("In which year were the Summer Olympics held in this city?"), atomic: say("Which atomic number does this element have?"),
+  dots: say("How many dots are there?"), filled: say("How many per cent of it are filled?"), squares: say("How many squares are lit?"), sum: say("How much is this? The closest guess wins."),
+};
+function written(value, plain) { return plain ? String(value) : TN.format(value); }       // a year has no dots in it
+function sized(node, text, long, longer) { node.textContent = text; node.classList.toggle("long", text.length > long); node.classList.toggle("longer", text.length > longer); return node; }
+function picture(view) {                                         // something to estimate from: dots, lit squares, a bar or a cake
+  if (view.t === "dots") {
+    const field = TN.el("div", "field");
+    field.style.setProperty("--tint", view.tint);
+    view.dots.forEach(function (spot) { const dot = document.createElement("i"); dot.style.cssText = "left:" + (2 + spot[0] * 96) + "%;top:" + (4 + spot[1] * 92) + "%"; field.appendChild(dot); });
+    return field;
+  }
+  if (view.t === "cells") {
+    const grid = TN.el("div", "grid");
+    grid.style.setProperty("--tint", view.tint);
+    grid.style.gridTemplateColumns = "repeat(" + view.wide + ", 1fr)";
+    grid.style.width = "min(100%, " + (8.2 * view.wide / view.high).toFixed(1) + "rem)";      // as wide as its height allows
+    for (let cell = 0; cell < view.wide * view.high; cell++) grid.appendChild(TN.el("i", view.lit.indexOf(cell) >= 0 ? "lit" : ""));
+    return grid;
+  }
+  if (view.round) {
+    const box = document.createElement("template"), turn = view.share / 100 * Math.PI * 2 - Math.PI / 2, far = view.share > 50 ? 1 : 0;
+    box.innerHTML = '<svg class="pie" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#2a1a0b" stroke="#5b3a12" stroke-width="2"/><path d="M50 50L50 4A46 46 0 ' + far + " 1 " + (50 + 46 * Math.cos(turn)).toFixed(2) + " "
+      + (50 + 46 * Math.sin(turn)).toFixed(2) + 'Z" fill="' + view.tint + '"/></svg>';                      // our own drawing
+    return box.content.firstChild;
+  }
+  const track = TN.el("div", "track"), fill = document.createElement("b");
+  fill.style.cssText = "width:" + view.share + "%;--tint:" + view.tint;
+  track.appendChild(fill);
+  return track;
+}
+function spread(found) {
+  // Where the guesses fell: a line around the answer, a dot for every guess, the stretch that counts as near in green.
+  const reach = Math.max(found.near * 8, found.middle === null ? 0 : Math.abs(found.middle - found.answer) * 1.5), at = function (value) { return 150 + Math.max(-1, Math.min(1, (value - found.answer) / reach)) * 140; };
+  let marks = "";
+  found.guesses.forEach(function (guess, index) { marks += '<circle cx="' + at(guess).toFixed(1) + '" cy="' + (17 + (index % 3 - 1) * 5) + '" r="3.400" fill="#fde68a" fill-opacity=".75"/>'; });
+  $("line-of-guesses").innerHTML = '<rect x="10" y="15" width="280" height="4" rx="2" fill="#5b3a12"/><rect x="' + at(found.answer - found.near).toFixed(1) + '" y="12" width="' + (at(found.answer + found.near) - at(found.answer - found.near)).toFixed(1)
+    + '" height="10" rx="3" fill="#34d399" fill-opacity=".45"/>' + marks + '<path d="M150 4v26" stroke="#86efac" stroke-width="2.500" stroke-linecap="round"/>'
+    + (found.middle === null ? "" : '<path d="M' + at(found.middle).toFixed(1) + ' 30l-5 9h10z" fill="#fbbf24"/>');      // our own drawing, made of numbers only
+}
+const GAME = {
+  howto: say("Type a number in chat · tap = a hint · a gift = a second guess"),
+  meter: { word: say("A hint · likes fill it"), note: say("When it is full, the game says between which numbers the answer lies.") },
+  boost: say("a second guess"),
+  chip: function (next) { return say("Round {0}", [next.round]); },
+  draw: function (asked) {
+    const show = asked.show, top = TN.el("div", ""), text = TN.el("div", ""), below = TN.el("div", ""), answer = TN.el("div", ""), svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    body.classList.remove("solved");
+    $("closest").replaceChildren();
+    $("task-kind").textContent = say("The closest guess wins");
+    top.id = "asked"; text.id = "sentence"; below.id = "below"; answer.id = "answer";
+    sized(text, ASKS[show.ask] || show.text, 90, 999);
+    text.classList.toggle("alone", !show.subject && !show.view);
+    top.appendChild(text);
+    if (show.subject) { const subject = TN.el("div", ""); subject.id = "subject"; top.appendChild(sized(subject, String(show.subject), 20, 32)); }
+    if (show.view) top.appendChild(picture(show.view));
+    svg.id = "line-of-guesses";
+    svg.setAttribute("viewBox", "0 0 300 42");
+    below.append(TN.el("div", "", ""), TN.el("div", "", say("Type your guess as a number")), answer, svg);
+    below.children[0].id = "hint"; below.children[1].id = "prompt";
+    body.replaceChildren(top, below);
+  },
+  update: function (asked, next) {
+    if (asked.cut.length) $("hint").textContent = say("The answer is between {0} and {1}", [written(asked.cut[0], asked.show.plain), written(asked.cut[1], asked.show.plain)]);
+    if (next.phase === "hold") { $("prompt").textContent = say("Time is up. The streamer has the answer."); $("verdict").textContent = ""; }
+  },
+  solve: function (asked, found) {
+    const plain = asked.show.plain, answer = $("answer");
+    answer.replaceChildren(TN.el("small", "", say("the answer")), document.createTextNode(written(found.answer, plain)));
+    spread(found);
+    body.classList.add("solved");
+    $("closest").replaceChildren.apply($("closest"), found.best.slice(0, 3).map(function (person) {
+      const chip = document.createElement("span");
+      chip.append(TN.avatar(person.avatar_url, person.nickname, Math.round(1.15 * rem())), document.createTextNode(person.nickname), TN.el("b", "", written(person.value, plain)));
+      return chip;
+    }));
+    return !found.answered ? say("Nobody guessed") : found.right ? say(found.right === 1 ? "{0} viewer was near · the middle of all guesses: {1}" : "{0} viewers were near · the middle of all guesses: {1}", [found.right, written(found.middle, plain)])
+      : say("Nobody was near · the middle of all guesses: {0}", [written(found.middle, plain)]);
+  },
+  joker: function (data) { const plain = state.question && state.question.show.plain; return say("A hint: between {0} and {1}", [written(data.cut[0], plain), written(data.cut[1], plain)]); },
+};
+{% endblock %}

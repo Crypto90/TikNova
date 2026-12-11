@@ -44,6 +44,37 @@
       if (text !== undefined && text !== null) node.textContent = text;
       return node;
     },
+    /** Keep a line of one row inside its box in every language: whenever its words change (or the page's
+     *  size does), the letters get a little smaller until the line fits; a line that would have to shrink
+     *  below `least` of its size (0.8) is set in two rows instead, which the box must have the height for. */
+    fitLine(node, least) {
+      if (!node) return;
+      const words = document.createRange();
+      const fit = function () {
+        node.style.fontSize = node.style.whiteSpace = node.style.lineHeight = node.style.textAlign = "";
+        const style = getComputedStyle(node);
+        const room = node.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        const full = parseFloat(style.fontSize);
+        let size = full;
+        if (room <= 0) return;
+        words.selectNodeContents(node);
+        while (words.getBoundingClientRect().width > room && size > full * (least || 0.8)) {
+          size -= 0.5;
+          node.style.fontSize = size + "px";
+        }
+        if (words.getBoundingClientRect().width <= room) return;
+        size = full * 0.86;                                         // two rows
+        node.style.cssText += ";white-space:normal;text-align:center;line-height:1.2;font-size:" + size + "px";
+        while (node.scrollHeight > node.clientHeight + 1 && size > full * 0.5) {
+          size -= 0.5;
+          node.style.fontSize = size + "px";
+        }
+      };
+      new MutationObserver(fit).observe(node, { childList: true, characterData: true, subtree: true });
+      window.addEventListener("resize", function () { requestAnimationFrame(fit); });
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+      fit();
+    },
     /** Round avatar; falls back to the first letter when there is no picture. */
     avatar(url, name, size) {
       const px = (size || 40) + "px";

@@ -520,8 +520,9 @@ def api_comet_config():
         changes["host"] = " ".join(str(data["host"]).replace("@", "").split())[:24]
     with _lock:
         cfg_update("comet", changes, DEFAULTS)
+        stopped = arcade.only("comet", changes)
         _announce("config")
-        return ok(state=public(), config=config())
+        return ok(state=public(), config=config(), stopped=stopped)
 
 
 @app.route("/api/comet/<action>", methods=["POST"])
@@ -533,3 +534,6 @@ def api_comet_action(action):
         if problem:
             return fail(problem)
         return ok(state=public(), config=config())
+
+
+arcade.register("comet", "Comet Run", DEFAULTS, lambda: _announce("config"))

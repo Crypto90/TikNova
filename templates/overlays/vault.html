@@ -1,0 +1,191 @@
+{% extends "overlays/_game.html" %}
+{# Vault: chat cracks a code together. A viewer types a code, and the vault answers how many digits are right and
+   in their place, and how many are right but somewhere else. The rules are in tiknova/vault.py. #}
+{% block game_style %}
+#stage { --tone: #fbbf24; background: radial-gradient(110% 60% at 50% 22%, #334155, #131b2c 46%, #05070f); }
+#bars { position: absolute; inset: 0; pointer-events: none; opacity: .07; background: repeating-linear-gradient(90deg, #94a3b8 0 .12rem, transparent .12rem 3.4rem); }
+#top { position: absolute; left: 1.25rem; right: 1.25rem; top: 1.1rem; display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
+#title { font-size: .86rem; font-weight: 900; letter-spacing: .18em; text-transform: uppercase; }
+#chip { padding: .22rem .8rem; border-radius: 2rem; font-size: .68rem; font-weight: 800; background: rgba(251, 191, 36, .12); box-shadow: inset 0 0 0 1px rgba(251, 191, 36, .6); white-space: nowrap; }
+#column { position: absolute; left: 1.25rem; right: 1.25rem; top: 3.4rem; bottom: 3.4rem; display: flex; flex-direction: column; gap: .7rem; }
+#front { display: flex; flex-direction: column; align-items: center; gap: .55rem; }
+#door { position: relative; width: 14.5rem; height: 14.5rem; line-height: 0; filter: drop-shadow(0 .8rem 1.4rem rgba(0, 0, 0, .6)); }
+#door svg { width: 100%; height: 100%; }
+#wheel { transform-origin: 100px 100px; transition: transform .9s cubic-bezier(.3, 1.4, .5, 1); }
+#glow { opacity: 0; transition: opacity .6s; }
+#stage[data-phase="cracked"] #glow { opacity: 1; }
+#stage[data-phase="cracked"] #leaf { transform: perspective(40rem) rotateY(-72deg); }
+#leaf { transform-origin: 8% 50%; transition: transform 1.1s cubic-bezier(.4, 0, .2, 1); transform-box: fill-box; }
+#slots { display: flex; gap: .5rem; }
+.slot { width: 3.1rem; height: 3.7rem; display: flex; align-items: center; justify-content: center; border-radius: .7rem; font-size: 2.1rem; font-weight: 900; color: #64748b; background: #0b1220; box-shadow: inset 0 0 0 .12rem #334155, inset 0 .5rem .8rem rgba(0, 0, 0, .5); }
+.slot.known { color: #fde68a; box-shadow: inset 0 0 0 .12rem #fbbf24, 0 0 1rem rgba(251, 191, 36, .5); animation: tn-pop .45s ease both; }
+#stage[data-phase="cracked"] .slot { color: #86efac; box-shadow: inset 0 0 0 .12rem #34d399, 0 0 1rem rgba(52, 211, 153, .5); }
+#stage[data-phase="shut"] .slot { color: #fda4af; box-shadow: inset 0 0 0 .12rem #f43f5e; }
+#shape { font-size: .7rem; font-weight: 700; color: #cbd5e1; text-align: center; }
+#lamps { display: flex; flex-wrap: wrap; justify-content: center; gap: .32rem; max-width: 24rem; }
+#lamps i { width: .8rem; height: .8rem; border-radius: 50%; background: #34d399; box-shadow: 0 0 .5rem rgba(52, 211, 153, .8); transition: background .4s, box-shadow .4s; }
+#lamps i.used { background: #1e293b; box-shadow: inset 0 0 0 1px #334155; }
+#lamps i.last { background: #f43f5e; box-shadow: 0 0 .6rem rgba(244, 63, 94, .9); animation: glow .8s ease-in-out infinite; }
+#lamp-word { font-size: .62rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #94a3b8; }
+.panel { border-radius: .9rem; background: rgba(11, 18, 32, .94); box-shadow: inset 0 0 0 1px #2b3852; padding: .7rem .85rem .75rem; }
+.caps { font-size: .52rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #94a3b8; white-space: nowrap; }
+#tries { flex: 1; min-height: 0; overflow: hidden; }
+#tries .head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .45rem; }
+#legend { display: flex; gap: .9rem; font-size: .56rem; color: #cbd5e1; } #legend span { display: flex; align-items: center; gap: .3rem; white-space: nowrap; }
+.peg { width: .72rem; height: .72rem; border-radius: 50%; flex: none; }
+.peg.exact { background: #34d399; box-shadow: 0 0 .4rem rgba(52, 211, 153, .8); } .peg.near { background: none; box-shadow: inset 0 0 0 .16rem #fbbf24; } .peg.none { background: #1e293b; }
+#list { list-style: none; display: grid; gap: .32rem; }
+#list li { display: flex; align-items: center; gap: .5rem; height: 2.05rem; padding: 0 .5rem; border-radius: .6rem; background: rgba(255, 255, 255, .04); font-size: .7rem; font-weight: 700; }
+#list li.new { animation: tn-pop .4s ease both; background: rgba(251, 191, 36, .12); }
+#list li > .tn-avatar, #list li > .tn-avatar-fallback { width: 1.35rem !important; height: 1.35rem !important; font-size: .6rem !important; }
+#list .who { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#list .code { display: flex; gap: .2rem; } #list .code b { width: 1.25rem; height: 1.45rem; display: flex; align-items: center; justify-content: center; border-radius: .3rem; font-size: .86rem; font-weight: 900; background: #0b1220; box-shadow: inset 0 0 0 1px #334155; }
+#list .pegs { display: flex; gap: .2rem; min-width: 5.2rem; justify-content: flex-end; }
+#empty { font-size: .7rem; line-height: 1.5; color: #94a3b8; }
+#empty b { color: #fde68a; letter-spacing: .2em; }
+#meter { box-shadow: inset 0 0 0 1px rgba(34, 211, 238, .6); }
+#meter .head { display: flex; align-items: baseline; justify-content: space-between; }
+#meter-word { color: #a5f3fc; } #meter-share { font-size: .62rem; font-weight: 800; color: #a5f3fc; }
+#meter-bar { height: .55rem; margin-top: .4rem; border-radius: .3rem; background: #18213f; overflow: hidden; }
+#meter-fill { display: block; height: 100%; width: 0; border-radius: .3rem; background: #22d3ee; transition: width .35s ease-out; }
+#meter-note { margin-top: .4rem; font-size: .58rem; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#meter.used { animation: tn-pop .45s ease; }
+#line { top: 1.05rem; left: 8rem; right: 9rem; font-size: .8rem; }
+#card h1 { color: #fde68a; text-shadow: 0 0 1.4rem rgba(251, 191, 36, .6); } #stage[data-phase="shut"] #card h1 { color: #fda4af; text-shadow: none; }
+#card .digits { display: flex; justify-content: center; gap: .4rem; margin: .8rem 0 .2rem; }
+#card .digits b { width: 2.4rem; height: 2.9rem; display: flex; align-items: center; justify-content: center; border-radius: .6rem; font-size: 1.7rem; font-weight: 900; color: #fde68a; background: #0b1220; box-shadow: inset 0 0 0 .1rem #fbbf24; }
+@media (orientation: landscape) {
+  #top { left: 2.5rem; right: 2.5rem; top: 1.6rem; } #title { font-size: 1.3rem; } #chip { font-size: 1.05rem; padding: .3rem 1.1rem; }
+  #column { left: 2.5rem; right: 2.5rem; top: 5.4rem; bottom: 4rem; flex-direction: row; gap: 2.4rem; }
+  #front { zoom: 1.7; width: 26rem; flex: none; justify-content: center; }
+  #side { zoom: 1.5; }
+  #line { top: 1.7rem; left: 30rem; right: 30rem; font-size: 1.2rem; }
+}
+#side { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: .7rem; }
+{% endblock %}
+{% block body %}
+<div id="stage">
+  <div id="world">
+    <div id="sky"></div><i id="bars"></i>
+    <header id="top"><span id="title">Vault</span><span id="chip" class="tn-tabular"></span></header>
+    <div id="column">
+      <div id="front">
+        <div id="door" class="tn-art"></div>
+        <div id="slots"></div>
+        <div id="shape"></div>
+        <div id="lamps"></div>
+        <div id="lamp-word"></div>
+      </div>
+      <div id="side">
+        <section id="tries" class="panel"><div class="head"><span class="caps" id="tries-title"></span><span id="legend"></span></div><ol id="list"></ol><p id="empty"></p></section>
+        <section id="meter" class="panel"><div class="head"><span id="meter-word" class="caps"></span><span id="meter-share" class="tn-tabular"></span></div>
+          <div id="meter-bar"><i id="meter-fill"></i></div><p id="meter-note"></p></section>
+      </div>
+    </div>
+    <div id="line"></div>
+    <div id="howto"></div>
+  </div>
+  <div id="veil"><div id="card" class="tn-glass"><h1 id="won"></h1><div class="sub" id="won-sub"></div><div class="digits" id="won-code"></div><ol id="winners"></ol><div class="next tn-tabular" id="next"></div></div></div>
+  <div id="paused"></div>
+</div>
+{% endblock %}
+{% block game_script %}
+let state = null, later = 0, mood = 0, turned = 0, shown = "";
+stars(36);
+// Our own drawing: the vault's door with its wheel. The leaf swings open when the code is cracked, and gold shines out.
+$("door").innerHTML = '<svg viewBox="0 0 200 200"><defs><radialGradient id="steel" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#e2e8f0"/><stop offset=".45" stop-color="#94a3b8"/><stop offset="1" stop-color="#334155"/></radialGradient>'
+  + '<radialGradient id="gold" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff7d6"/><stop offset=".5" stop-color="#fbbf24"/><stop offset="1" stop-color="#b45309" stop-opacity="0"/></radialGradient></defs>'
+  + '<circle cx="100" cy="100" r="97" fill="#0f172a" stroke="#475569" stroke-width="4"/><circle id="glow" cx="100" cy="100" r="84" fill="url(#gold)"/>'
+  + '<g id="leaf"><circle cx="100" cy="100" r="86" fill="url(#steel)" stroke="#1e293b" stroke-width="3"/><circle cx="100" cy="100" r="70" fill="none" stroke="#1e293b" stroke-opacity=".5" stroke-width="2"/>'
+  + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(function (bolt) { const angle = bolt * Math.PI / 6; return '<circle cx="' + (100 + Math.cos(angle) * 78).toFixed(1) + '" cy="' + (100 + Math.sin(angle) * 78).toFixed(1) + '" r="4.200" fill="#475569" stroke="#1e293b" stroke-width="1.200"/>'; }).join("")
+  + '<g id="wheel"><circle cx="100" cy="100" r="34" fill="none" stroke="#1e293b" stroke-width="9"/><circle cx="100" cy="100" r="34" fill="none" stroke="#fbbf24" stroke-width="4"/>'
+  + [0, 1, 2].map(function (spoke) { return '<path d="M100 62v76" stroke="#fbbf24" stroke-width="5" stroke-linecap="round" transform="rotate(' + spoke * 60 + ' 100 100)"/>'; }).join("")
+  + '<circle cx="100" cy="100" r="11" fill="#fde68a" stroke="#92400e" stroke-width="2.500"/></g></g></svg>';
+$("paused").textContent = say("The game is paused");
+$("howto").textContent = say("Type a code in chat · tap = one more attempt · a gift shows a digit");
+$("tries-title").textContent = say("What the vault answered");
+$("meter-word").textContent = say("One more attempt · likes fill it");
+(function () {                                                   // what the two kinds of dot mean
+  const exact = document.createElement("span"), near = document.createElement("span");
+  exact.append(TN.el("i", "peg exact"), document.createTextNode(say("right digit, right place")));
+  near.append(TN.el("i", "peg near"), document.createTextNode(say("right digit, wrong place")));
+  $("legend").append(exact, near);
+})();
+
+function digits(code) { const row = document.createDocumentFragment(); code.forEach(function (digit) { row.appendChild(TN.el("b", "", String(digit))); }); return row; }
+function tried(one, fresh) {
+  const row = document.createElement("li"), code = TN.el("span", "code tn-tabular"), pegs = TN.el("span", "pegs");
+  code.appendChild(digits(one.guess));
+  for (let i = 0; i < one.guess.length; i++) pegs.appendChild(TN.el("i", i < one.exact ? "peg exact" : i < one.exact + one.near ? "peg near" : "peg none"));
+  row.append(TN.avatar(one.avatar_url, one.nickname, Math.round(1.35 * rem())), TN.el("span", "who", one.nickname), code, pegs);
+  if (fresh) row.className = "new";
+  return row;
+}
+function result(last) {
+  const cracker = last.cracker;
+  $("won").textContent = cracker ? say("{0} cracked vault {1}!", [cracker.nickname, last.vault]) : say("Vault {0} stays shut", [last.vault]);
+  $("won-sub").textContent = cracker ? (last.paid ? say(last.paid === 1 ? "{0} helper gets {1} {2}" : "{0} helpers get {1} {2} each", [last.paid, TN.format(last.share), state.currency]) : say(last.tried === 1 ? "With the very first code" : "After {0} codes", [last.tried]))
+    : say("The code was");
+  $("won-code").replaceChildren(digits(last.code));
+  podium($("winners"), cracker ? [cracker] : [], state.currency);
+}
+function paint(next) {
+  state = next;
+  const now = performance.now(), over = next.phase !== "open", key = next.vault + ":" + next.tried + ":" + next.phase;
+  later = next.pause_left ? now + next.pause_left * 1000 : 0;
+  stage.dataset.phase = next.phase;
+  stage.classList.toggle("paused", !next.enabled);
+  stage.classList.toggle("over", over && !!next.last && next.last.vault === next.vault);
+  $("chip").textContent = say("Vault {0} · level {1}", [next.vault, next.level]);
+  $("slots").replaceChildren.apply($("slots"), Array.from({ length: next.digits }, function (_none, place) {
+    const digit = next.code ? next.code[place] : next.shown[place];
+    return TN.el("div", digit === undefined ? "slot" : "slot known", digit === undefined ? "?" : String(digit));
+  }));
+  $("shape").textContent = (next.digits === 1 ? "" : say("{0} digits, each from 1 to {1}", [next.digits, next.top])) + " · " + (next.repeats ? say("a digit can come twice") : say("every digit only once"))
+    + (next.set_by ? " · " + say("locked by the streamer") : "");
+  $("lamps").replaceChildren.apply($("lamps"), Array.from({ length: next.attempts }, function (_none, lamp) {
+    return TN.el("i", lamp >= next.left ? "used" : next.left === 1 ? "last" : "");
+  }));
+  $("lamp-word").textContent = say(next.left === 1 ? "{0} attempt left" : "{0} attempts left", [next.left]);
+  if (key !== shown) {
+    shown = key;
+    $("list").replaceChildren.apply($("list"), next.tries.slice().reverse().slice(0, 8).map(function (one, index) { return tried(one, index === 0); }));
+  }
+  const hint = say("Type a code of {0} digits, for example {1}", [next.digits, "\u0001"]).split("\u0001");
+  $("empty").replaceChildren();
+  if (!next.tries.length) $("empty").append(document.createTextNode(hint[0]), TN.el("b", "", Array.from({ length: next.digits }, function (_none, place) { return place % next.top + 1; }).join("")), document.createTextNode(hint[1] || ""));
+  $("meter-fill").style.width = (next.meter * 100).toFixed(1) + "%";
+  $("meter-share").textContent = Math.round(next.meter * 100) + "%";
+  $("meter-note").textContent = next.can_add ? say("When it is full, the vault takes one more code.") : say("This vault has all the extra attempts it can get.");
+  if (over && next.last) result(next.last);
+  SFX.setup({ on: next.sound.on && audible, volume: next.sound.volume, ambience: next.sound.ambience });
+  beat();
+}
+function beat() {
+  if (!state) return;
+  const wait = later ? Math.max(0, Math.ceil((later - performance.now()) / 1000)) : 0;
+  $("next").textContent = state.phase !== "open" && wait ? say("The next vault comes in {0}", [wait]) : "";
+  const level = !state.enabled ? 0 : state.phase !== "open" ? 1 : state.left <= 2 ? 3 : 2;
+  if (level !== mood) { mood = level; SFX.mood(level, 55); }
+}
+setInterval(beat, 250);
+function turn() { turned += 150 + Math.random() * 120; $("wheel").style.transform = "rotate(" + turned.toFixed(0) + "deg)"; }
+
+TN.on("vault_updated", function (data) {
+  const event = data.event;
+  paint(data.state);
+  if (event === "try") { turn(); SFX.play("dial"); setTimeout(function () { SFX.play("pegs", { exact: data.exact, near: data.near }); }, 380); }
+  else if (event === "cracked") {
+    turn(); SFX.play("dial");
+    setTimeout(function () { SFX.play("unlock"); FX.replay(world, "shake"); }, 350);
+    setTimeout(function () { SFX.play("fanfare"); FX.cannons({ count: 90, colors: ["#fbbf24", "#fde68a", "#ffffff"] }); for (let i = 0; i < 3; i++) setTimeout(function () { FX.firework({ size: 1.1 }); }, 400 + i * 450); }, 1300);
+  } else if (event === "shut") { turn(); SFX.play("locked"); FX.replay(world, "shake"); }
+  else if (event === "extra") { SFX.play("refill"); FX.replay($("meter"), "used"); line(say("One more attempt"), "#a5f3fc"); }
+  else if (event === "gift") {
+    SFX.play(data.what === "digit" ? "reveal" : "coin");
+    line(data.what === "digit" ? say("{0} shows a digit of the code", [data.nickname]) : data.what === "attempt" ? say("{0} adds an attempt", [data.nickname]) : say("Thank you, {0}", [data.nickname]), "#fcd34d");
+  } else if (event === "vault") { SFX.play("start"); line(say("Vault {0} is locked", [data.state.vault]), "#fde68a"); }
+});
+TN.sync(async function () { paint((await TN.get("/api/vault")).state); });
+window.addEventListener("resize", function () { if (state) { shown = ""; paint(state); } });
+{% endblock %}

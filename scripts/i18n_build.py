@@ -33,7 +33,7 @@ os.environ.setdefault("TIKNOVA_DATA_DIR", tempfile.mkdtemp(prefix="tiknova-i18n-
 import requests  # noqa: E402
 from flask import render_template  # noqa: E402
 
-from tiknova import i18n, pages, server, skyline, translate  # noqa: E402,F401
+from tiknova import i18n, pages, pond, server, skyline, translate  # noqa: E402,F401
 from tiknova.core import VERSION, app  # noqa: E402
 
 OUT = os.path.join(ROOT, "static", "i18n")
@@ -46,7 +46,7 @@ KEEP = {"Twitch", "Telegram", "Instagram", "Facebook", "Snapchat", "Kick", "Micr
         "Rose", "Lion", "Corgi", "Galaxy", "Whale", "Rocket", "Dragon", "Crown", "Swan", "Doughnut", "Perfume", "Confetti", "Money Gun", "Sports Car",
         "Heart Me", "Finger Heart", "Hand Hearts", "Ice Cream Cone", "Paper Crane", "Train", "TikTok Universe", "Bling", "Escape", "Enter", "WhatsApp", "X",
         "Subathon", "Gift Battle", "Coin Match", "Stream Buddies", "Webhook", "Segoe UI", "Showcase", "Points Drop",
-        "Arcade", "Titan Raid", "Star Clash", "Comet Run", "Treasure Grid", "Skyline",                 # the games keep their names in every language
+        "Arcade", "Titan Raid", "Star Clash", "Comet Run", "Treasure Grid", "Skyline", "Brain Sprint", "Nova Quiz", "Best Guess", "Vault", "Chat versus you", "Last Island", "Nebula Drift", "Gate Guard", "Star Drop", "Moon Pond",                 # the games keep their names in every language
         "Luna", "Max", "Mia", "Yuki", "Sunny", "Jonas", "Amira", "Pixel Pete"}       # the made-up viewers of the test buttons
 # Not texts of the app: notes for developers in the browser console and pieces of code.
 NOISE = re.compile(r"console\.\w+\((?:[^()]|\([^()]*\))*\)|\"use strict\"|'use strict'")
@@ -271,6 +271,7 @@ def from_server() -> list[str]:
     with open(os.path.join(ROOT, "static", "js", "bosses.js"), encoding="utf-8") as handle:
         found += re.findall(r'\bname: "([^"]+)"', handle.read())                    # the Titans of the Titan Raid
     found += list(skyline.THEMES) + [name for _least, name in skyline.GIFT_FLOORS]      # the floors of Skyline
+    found += [creature[1] for creature in pond.CREATURES]                               # the creatures of Moon Pond
     for path in glob.glob(os.path.join(ROOT, "tiknova", "*.py")):
         with open(path, encoding="utf-8") as handle:
             found += said_by_server(handle.read())
@@ -311,7 +312,7 @@ def said_by_server(source: str) -> list[str]:
     return found
 
 
-GAME_PAGES = ("_game", "titan", "clash", "comet", "treasure", "skyline")      # the pages of the full-page games; a new game is added here
+GAME_PAGES = ("_game", "titan", "clash", "comet", "treasure", "skyline", "_round", "sprint", "quiz", "guess", "vault", "versus", "island", "drift", "guard", "stardrop", "pond")      # the pages of the full-page games; a new game is added here
 
 
 def scripts() -> list[str]:

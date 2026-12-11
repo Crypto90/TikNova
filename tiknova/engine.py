@@ -8,11 +8,11 @@ import time
 
 from flask import request
 
-from . import actions, chatbot, clash, comet, economy, eventfeed, games, gifts, goals, skyline, songs, timer, titan, translate, treasure, tts
+from . import actions, chatbot, clash, comet, drift, economy, eventfeed, games, gifts, goals, guard, guess, island, pond, quiz, skyline, songs, sprint, stardrop, timer, titan, translate, treasure, tts, vault, versus
 from .core import ChatMessage, LiveEvent, app, as_int, body, db, emit, fail, iso, logger, ok
 from .state import avatar_for, lastx_all, lastx_set, session
 
-ARCADE = (titan, clash, comet, treasure, skyline)             # the full-page games: each gets every like, gift, follow and chat message
+ARCADE = (titan, clash, comet, treasure, skyline, sprint, quiz, guess, vault, versus, island, drift, guard, stardrop, pond)            # the full-page games: each gets every like, gift, follow and chat message
 
 EVENT_TYPES = ("chat", "gift", "follow", "like", "share", "join", "subscribe", "emote", "viewer_count")
 _STORED = ("gift", "follow", "share", "subscribe")  # kept in the event log

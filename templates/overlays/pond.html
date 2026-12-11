@@ -1,0 +1,239 @@
+{% extends "overlays/_game.html" %}
+{# Moon Pond: viewers fish in a pond at night and collect thirty creatures in an album that stays. What bites is
+   decided by tiknova/pond.py; this page shows the pond, the floats and the catches, and draws the creatures. #}
+{% block game_style %}
+#stage { background: linear-gradient(#0b1437, #152a5c 34%, #0c3552 36%, #06203a 70%, #030b18); }
+#stage[data-weather="rain"] { background: linear-gradient(#141a2e, #26324d 34%, #14324a 36%, #0a2236 70%, #030b18); }
+#stage[data-weather="fog"] { background: linear-gradient(#1c2333, #3a4458 34%, #2a4252 36%, #152a38 70%, #060d14); }
+#stage[data-weather="aurora"] { background: linear-gradient(#071a2e, #0c3a4a 34%, #0a3a4a 36%, #062a3a 70%, #03101a); }
+#moon { position: absolute; right: 4rem; top: 4.4rem; width: 5.4rem; height: 5.4rem; border-radius: 50%; pointer-events: none; background: radial-gradient(circle at 38% 36%, #fffde7, #fde68a 60%, #cbb85a); box-shadow: 0 0 3.4rem rgba(253, 230, 138, .6); transition: opacity 2s; }
+#glade { position: absolute; right: 2.2rem; top: 21.4rem; width: 9rem; height: 22rem; pointer-events: none; opacity: .5; background: radial-gradient(ellipse 50% 100% at 50% 0, rgba(253, 230, 138, .55), rgba(253, 230, 138, 0) 72%); transition: opacity 2s; }
+#stage[data-weather="rain"] #moon, #stage[data-weather="fog"] #moon { opacity: .25; } #stage[data-weather="rain"] #glade, #stage[data-weather="fog"] #glade { opacity: .12; }
+#sky-fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+#stage[data-weather="rain"] #sky-fx { background-image: repeating-linear-gradient(104deg, transparent 0 1.6rem, rgba(186, 230, 253, .22) 1.6rem 1.68rem); background-size: 6rem 6rem; animation: rain .5s linear infinite; }
+@keyframes rain { to { background-position: -1.5rem 6rem; } }
+#stage[data-weather="fog"] #sky-fx { background: linear-gradient(transparent 20%, rgba(203, 213, 225, .22) 40%, rgba(203, 213, 225, .3) 60%, transparent 85%); animation: glow 6s ease-in-out infinite; }
+#stage[data-weather="aurora"] #sky-fx { background: radial-gradient(70% 16% at 30% 12%, rgba(52, 211, 153, .5), transparent), radial-gradient(60% 14% at 70% 20%, rgba(168, 85, 247, .45), transparent), radial-gradient(50% 12% at 48% 7%, rgba(34, 211, 238, .4), transparent); animation: glow 4s ease-in-out infinite; }
+#top { position: absolute; left: 1.25rem; right: 1.25rem; top: 1.1rem; display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
+#title { font-size: .86rem; font-weight: 900; letter-spacing: .18em; text-transform: uppercase; }
+#chip { padding: .22rem .8rem; border-radius: 2rem; font-size: .68rem; font-weight: 800; background: rgba(47, 132, 255, .14); box-shadow: inset 0 0 0 1px rgba(90, 162, 255, .7); white-space: nowrap; }
+#stage.frenzy #chip { background: rgba(251, 191, 36, .2); box-shadow: inset 0 0 0 1px #fbbf24; color: #fde68a; animation: glow 1s ease-in-out infinite; }
+#column { position: absolute; left: 1.25rem; right: 1.25rem; top: 3.4rem; bottom: 3.4rem; display: flex; flex-direction: column; gap: .6rem; }
+.panel { border-radius: .9rem; background: rgba(6, 18, 40, .9); box-shadow: inset 0 0 0 1px #1f3f78; padding: .65rem .85rem .7rem; }
+.caps { font-size: .52rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #9cb4e4; white-space: nowrap; }
+#water { position: relative; flex: 1; min-height: 0; }
+#surface { position: absolute; left: 0; right: 0; top: 34%; bottom: 0; }
+.float { position: absolute; width: 1.5rem; margin: -1.6rem 0 0 -.75rem; display: flex; flex-direction: column; align-items: center; animation: bob 2.6s ease-in-out infinite; }
+.float > .tn-avatar, .float > .tn-avatar-fallback { width: 1.5rem !important; height: 1.5rem !important; font-size: .64rem !important; border-radius: 50%; box-shadow: 0 0 0 .1rem #fff; }
+.float.gold > * { box-shadow: 0 0 0 .14rem #fbbf24, 0 0 .7rem #fbbf24 !important; }
+.float i { width: .1rem; height: .9rem; background: rgba(255, 255, 255, .7); } .float b { width: .6rem; height: .6rem; border-radius: 50%; background: linear-gradient(#f43f5e 50%, #fff 50%); }
+.float::after { content: ""; width: 1.6rem; height: .34rem; margin-top: -.1rem; border-radius: 50%; box-shadow: 0 0 0 .08rem rgba(186, 230, 253, .5); }
+@keyframes bob { 50% { transform: translateY(.22rem); } }
+.catch { position: absolute; display: flex; flex-direction: column; align-items: center; pointer-events: none; animation: leap 3.2s ease-out both; z-index: 2; }
+.catch.bare .tag { display: none; } .catch svg { width: 5rem; height: 3.8rem; } .catch.big svg { width: 9rem; height: 6.8rem; }
+.catch .tag { margin-top: .1rem; padding: .16rem .6rem; border-radius: 2rem; font-size: .62rem; font-weight: 800; white-space: nowrap; background: rgba(3, 11, 24, .9); box-shadow: inset 0 0 0 1px var(--rare); }
+.catch .tag b { color: var(--rare); } .catch .tag em { font-style: normal; margin-left: .3rem; padding: 0 .3rem; border-radius: .3rem; color: #050917; background: #fde047; font-size: .5rem; }
+@keyframes leap { 0% { opacity: 0; transform: translate(-50%, 1rem) scale(.4); } 14% { opacity: 1; transform: translate(-50%, -3.4rem) scale(1.1); } 24% { transform: translate(-50%, -2.6rem) scale(1); } 82% { opacity: 1; transform: translate(-50%, -2.8rem); } 100% { opacity: 0; transform: translate(-50%, -3.6rem); } }
+.ring { position: absolute; width: 2.4rem; height: .7rem; margin: -.35rem 0 0 -1.2rem; border-radius: 50%; box-shadow: 0 0 0 .1rem rgba(186, 230, 253, .7); animation: ring 1s ease-out both; pointer-events: none; }
+@keyframes ring { from { transform: scale(.3); opacity: 1; } to { transform: scale(2.6); opacity: 0; } }
+#lists { display: grid; grid-template-columns: 1.25fr 1fr; gap: .6rem; }
+#feed, #best { display: grid; gap: .18rem; margin-top: .3rem; min-height: 2.9rem; align-content: start; font-size: .62rem; font-weight: 700; }
+#feed div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #feed b { color: var(--rare); }
+#best div { display: flex; align-items: center; gap: .4rem; } #best .who { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } #best span:last-child { color: #fde68a; font-weight: 800; }
+#best div > .tn-avatar, #best div > .tn-avatar-fallback { width: 1.1rem !important; height: 1.1rem !important; font-size: .48rem !important; }
+#meter { box-shadow: inset 0 0 0 1px rgba(34, 211, 238, .6); }
+#meter .row { display: flex; align-items: baseline; justify-content: space-between; }
+#meter-word { color: #a5f3fc; } #meter-share { font-size: .62rem; font-weight: 800; color: #a5f3fc; }
+#meter-bar { height: .55rem; margin-top: .4rem; border-radius: .3rem; background: #18213f; overflow: hidden; }
+#meter-fill { display: block; height: 100%; width: 0; border-radius: .3rem; background: #22d3ee; transition: width .35s ease-out; }
+#album { position: absolute; left: 1.6rem; right: 1.6rem; top: 9rem; padding: .9rem 1rem 1rem; border-radius: 1.2rem; background: rgba(3, 11, 24, .96); box-shadow: inset 0 0 0 .12rem #fbbf24, 0 1rem 3rem rgba(0, 0, 0, .6); display: none; z-index: 5; }
+#album.open { display: block; animation: tn-pop .4s ease both; }
+#album h2 { display: flex; align-items: center; gap: .5rem; font-size: .9rem; font-weight: 900; color: #fde68a; } #album h2 > .tn-avatar, #album h2 > .tn-avatar-fallback { width: 1.6rem !important; height: 1.6rem !important; font-size: .7rem !important; }
+#album h2 span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } #album h2 em { font-style: normal; color: #fff; }
+#album-grid { margin-top: .6rem; display: grid; grid-template-columns: repeat(6, 1fr); gap: .3rem; }
+.slot { position: relative; aspect-ratio: 4 / 3; border-radius: .5rem; background: #0a1a34; box-shadow: inset 0 0 0 1px var(--rare); display: flex; align-items: center; justify-content: center; }
+.slot svg { width: 86%; height: 86%; } .slot.none svg { filter: brightness(0) invert(.16) !important; } .slot.none { box-shadow: inset 0 0 0 1px #1f3f78; }
+.slot b { position: absolute; right: .2rem; bottom: .1rem; font-size: .5rem; font-weight: 800; color: #c7d2fe; }
+#line { top: 1.05rem; left: 8rem; right: 9rem; font-size: .8rem; }
+@media (orientation: landscape) {
+  #top { left: 2.5rem; right: 2.5rem; top: 1.6rem; } #title { font-size: 1.3rem; } #chip { font-size: 1.05rem; padding: .3rem 1.1rem; }
+  #column { left: 2.5rem; right: 2.5rem; top: 5rem; bottom: 3.8rem; display: grid; grid-template-columns: 1fr 30rem; grid-template-rows: 1fr auto; column-gap: 2.4rem; row-gap: 1.2rem; }
+  #water { grid-column: 1; grid-row: 1 / span 2; } #lists { grid-column: 2; grid-row: 1; grid-template-columns: 1fr; zoom: 1.45; align-content: start; } #meter { grid-column: 2; grid-row: 2; zoom: 1.45; }
+  .float { zoom: 1.5; } .catch { zoom: 1.4; }
+  #album { left: 20%; right: 34%; top: 7rem; zoom: 1.3; }
+  #glade { top: 20rem; right: 36rem; } #moon { right: 38rem; }
+  #line { top: 1.7rem; left: 30rem; right: 30rem; font-size: 1.2rem; }
+}
+{% endblock %}
+{% block body %}
+<div id="stage">
+  <div id="world">
+    <div id="sky"></div><i id="moon"></i><i id="glade"></i><div id="sky-fx"></div>
+    <header id="top"><span id="title">Moon Pond</span><span id="chip" class="tn-tabular"></span></header>
+    <div id="column">
+      <div id="water"><div id="surface"></div></div>
+      <div id="lists">
+        <section class="panel"><span class="caps" id="feed-title"></span><div id="feed"></div></section>
+        <section class="panel"><span class="caps" id="best-title"></span><div id="best"></div></section>
+      </div>
+      <section id="meter" class="panel"><div class="row"><span id="meter-word" class="caps"></span><span id="meter-share" class="tn-tabular"></span></div><div id="meter-bar"><i id="meter-fill"></i></div></section>
+    </div>
+    <section id="album"><h2 id="album-head"></h2><div id="album-grid"></div></section>
+    <div id="line"></div>
+    <div id="howto"></div>
+  </div>
+  <div id="paused"></div>
+</div>
+{% endblock %}
+{% block game_script %}
+const surface = $("surface"), floats = new Map(), known = {};
+const RARE = { common: "#cbd5e1", uncommon: "#4ade80", rare: "#38bdf8", epic: "#c084fc", legendary: "#fbbf24" };
+const RARITY = { common: say("common"), uncommon: say("uncommon"), rare: say("rare"), epic: say("epic"), legendary: say("legendary") };
+const WEATHER = { clear: say("A clear night"), rain: say("Rain"), fog: say("Fog"), aurora: say("Northern lights") };
+let state = null, mood = 0, closing = 0;
+stars(46);
+$("paused").textContent = say("The game is paused");
+$("feed-title").textContent = say("Fresh from the pond");
+$("best-title").textContent = say("Biggest albums");
+$("meter-word").textContent = say("Feeding frenzy · likes fill it");
+
+// ── Our own drawings: every creature is one of thirteen shapes in its own colours ──
+function creature(spec) {
+  const b = spec.body, f = spec.fin, eye = function (x, y) { return '<circle cx="' + x + '" cy="' + y + '" r="2.600" fill="#fff"/><circle cx="' + (x + 0.7) + '" cy="' + y + '" r="1.300" fill="#0f172a"/>'; };
+  const marks = spec.pattern === "stripes" ? '<path d="M26 15v18M33 13v22M40 15v18" stroke="' + f + '" stroke-width="2.400" stroke-linecap="round" stroke-opacity=".8"/>'
+    : spec.pattern === "dots" ? '<g fill="' + f + '"><circle cx="26" cy="20" r="2.200"/><circle cx="34" cy="28" r="2.600"/><circle cx="40" cy="19" r="1.800"/><circle cx="29" cy="30" r="1.600"/></g>'
+    : spec.pattern === "scales" ? '<path d="M24 22c3 4 6 4 9 0M30 28c3 4 6 4 9 0M33 18c3 4 6 4 9 0" fill="none" stroke="' + f + '" stroke-width="1.800" stroke-linecap="round"/>'
+    : spec.pattern === "whiskers" ? '<path d="M50 26c5 0 8 2 10 5M50 28c4 2 6 5 7 9" fill="none" stroke="' + f + '" stroke-width="1.600" stroke-linecap="round"/>' : "";
+  const shapes = {
+    fish: '<path d="M14 24L2 13v22z" fill="' + f + '"/><path d="M27 13c4-8 13-8 15 0z" fill="' + f + '"/><path d="M30 34c2 6 9 6 10 0z" fill="' + f + '"/><ellipse cx="33" cy="24" rx="21" ry="12" fill="' + b + '"/>' + marks + eye(46, 21),
+    eel: '<path d="M4 30c8-14 14 10 24 0s14-12 26-4" fill="none" stroke="' + b + '" stroke-width="10" stroke-linecap="round"/><path d="M8 24c7-8 12 8 20 2s12-10 22-6" fill="none" stroke="' + f + '" stroke-width="2.400" stroke-linecap="round" stroke-dasharray="' + (spec.pattern === "stripes" ? "3 5" : spec.pattern === "dots" ? "1 6" : "60") + '"/>' + eye(53, 24),
+    round: '<path d="M22 26c-8-2-12 4-18-2 2 8 10 10 18 6z" fill="' + f + '"/><circle cx="36" cy="24" r="14" fill="' + b + '"/><path d="M30 30c4 3 8 3 12 0" fill="none" stroke="#0f172a" stroke-width="1.800" stroke-linecap="round"/>' + eye(40, 20),
+    snail: '<path d="M8 38h44c4 0 6-4 4-8l-6-8" fill="none" stroke="' + b + '" stroke-width="7" stroke-linecap="round"/><circle cx="26" cy="24" r="14" fill="' + f + '"/><path d="M26 24a5 5 0 1 0 5 5a9 9 0 1 0-9-9" fill="none" stroke="' + b + '" stroke-width="2.400" stroke-linecap="round"/><path d="M50 22l2-9M55 24l5-7" stroke="' + b + '" stroke-width="2" stroke-linecap="round"/>',
+    strider: '<path d="M32 24L8 8M32 24L6 26M32 24L10 42M32 24L56 8M32 24L58 26M32 24L54 42" stroke="' + f + '" stroke-width="1.800" stroke-linecap="round"/><ellipse cx="32" cy="24" rx="11" ry="5" fill="' + b + '"/>' + eye(40, 23),
+    newt: '<path d="M6 28c8-8 14 6 22-2" fill="none" stroke="' + b + '" stroke-width="5" stroke-linecap="round"/><path d="M24 18l-5-8M24 30l-5 9M42 18l5-8M42 30l5 9" stroke="' + b + '" stroke-width="3.400" stroke-linecap="round"/><ellipse cx="36" cy="24" rx="17" ry="8" fill="' + b + '"/>' + marks + eye(48, 22),
+    shrimp: '<path d="M14 34c-6-18 22-26 36-12" fill="none" stroke="' + b + '" stroke-width="10" stroke-linecap="round" stroke-opacity=".85"/><path d="M18 20l-2 10M26 15l-1 11M34 14l1 10M42 16l3 9" stroke="' + f + '" stroke-width="1.600"/><path d="M50 20l10-8M50 23l11 0" stroke="' + b + '" stroke-width="1.600" stroke-linecap="round"/><path d="M12 36l-8 6M14 38l-4 8" stroke="' + b + '" stroke-width="2.400" stroke-linecap="round"/>' + eye(48, 21),
+    crab: '<path d="M14 26L4 16M50 26l10-10M16 34L6 40M48 34l10 6M20 38l-6 8M44 38l6 8" stroke="' + b + '" stroke-width="3.400" stroke-linecap="round"/><circle cx="4" cy="14" r="5" fill="' + b + '"/><circle cx="60" cy="14" r="5" fill="' + b + '"/><ellipse cx="32" cy="30" rx="19" ry="12" fill="' + b + '"/>'
+      + (spec.pattern === "crown" ? '<path d="M22 20l-2-11 6 5 6-8 6 8 6-5-2 11z" fill="' + f + '" stroke="#92400e" stroke-width="1.200" stroke-linejoin="round"/>' : "") + eye(26, 26) + eye(38, 26),
+    turtle: '<path d="M14 34l-8 8M46 34l8 8M16 24l-9-6M44 22l8-7" stroke="' + f + '" stroke-width="5" stroke-linecap="round"/><circle cx="55" cy="26" r="6" fill="' + f + '"/><path d="M10 32c0-22 40-22 40 0z" fill="' + b + '"/><path d="M10 32h40" stroke="' + f + '" stroke-width="3"/>'
+      + '<g fill="' + f + '"><path d="M22 19l1.500 3 3 .400-2.200 2 .600 3-2.900-1.500-2.900 1.500.600-3-2.200-2 3-.400z"/><path d="M36 22l1.200 2.400 2.600.400-1.900 1.800.500 2.600-2.400-1.300-2.400 1.300.500-2.600-1.900-1.800 2.600-.400z"/></g>' + eye(57, 25),
+    frog: '<path d="M14 38l-8 6h12M50 38l8 6H46" fill="none" stroke="' + b + '" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="32" cy="30" rx="20" ry="13" fill="' + b + '"/><circle cx="22" cy="16" r="7" fill="' + b + '"/><circle cx="42" cy="16" r="7" fill="' + b + '"/>'
+      + '<g fill="' + f + '"><circle cx="24" cy="32" r="2.400"/><circle cx="38" cy="34" r="2"/><circle cx="32" cy="27" r="1.600"/></g><path d="M24 36c5 3 11 3 16 0" fill="none" stroke="#0f172a" stroke-width="1.800" stroke-linecap="round"/>' + eye(22, 15) + eye(42, 15),
+    axolotl: '<path d="M4 30c8-6 12 4 20 0" fill="none" stroke="' + b + '" stroke-width="7" stroke-linecap="round"/><path d="M40 12l-6-8M44 10l-1-9M48 12l4-8M40 36l-6 8M44 38l-1 9M48 36l4 8" stroke="' + f + '" stroke-width="3" stroke-linecap="round"/><ellipse cx="30" cy="26" rx="14" ry="8" fill="' + b + '"/><circle cx="46" cy="24" r="11" fill="' + b + '"/>'
+      + '<path d="M42 28c3 2 6 2 9 0" fill="none" stroke="#0f172a" stroke-width="1.600" stroke-linecap="round"/>' + eye(42, 21) + eye(51, 21),
+    ray: '<path d="M20 24C10 30 6 38 2 44" fill="none" stroke="' + b + '" stroke-width="2.600" stroke-linecap="round"/><path d="M18 24L38 6l22 18-22 18z" fill="' + b + '"/><path d="M18 24L38 6l6 18-6 18z" fill="' + f + '" fill-opacity=".35"/>' + marks.replace(/cx="(\d+)"/g, function (_all, x) { return 'cx="' + (Number(x) + 8) + '"'; }) + eye(48, 20) + eye(48, 28),
+    whale: '<path d="M10 22C2 16 2 8 6 4c2 6 6 8 10 8 0-4 4-8 8-8-2 6 0 12-6 18z" fill="' + f + '"/><path d="M8 26c8-16 40-18 52 0 0 10-10 16-26 16S8 38 8 26z" fill="' + b + '"/><path d="M20 36c10 4 24 4 36-4" fill="none" stroke="' + f + '" stroke-width="2" stroke-linecap="round"/>'
+      + '<path d="M40 12a7 7 0 1 0 6 10a5.500 5.500 0 1 1-6-10z" fill="#fde68a"/><path d="M36 8c-2-4 0-6 2-7M38 8c2-4 5-4 7-3" fill="none" stroke="#bae6fd" stroke-width="1.600" stroke-linecap="round"/>' + eye(52, 27),
+  };
+  return '<svg viewBox="0 0 64 48"' + (spec.pattern === "glow" ? ' style="filter:drop-shadow(0 0 .35rem ' + f + ')"' : "") + ">" + shapes[spec.shape] + "</svg>";
+}
+function spot(username) {                                          // where a viewer's float is: the same place every time
+  let seed = 7;
+  for (let i = 0; i < username.length; i++) seed = (seed * 31 + username.charCodeAt(i)) % 9973;
+  return { x: 6 + seed % 88, y: 14 + Math.floor(seed / 88) % 74 };
+}
+function bobber(line) {
+  let node = floats.get(line.username);
+  if (!node) {
+    const at = spot(line.username);
+    node = TN.el("div", "float");
+    node.append(TN.avatar(line.avatar_url, line.nickname, Math.round(1.5 * rem())), document.createElement("i"), document.createElement("b"));
+    node.style.left = at.x + "%"; node.style.top = at.y + "%"; node.style.animationDelay = "-" + (at.x % 26) / 10 + "s";
+    surface.appendChild(node);
+    floats.set(line.username, node);
+  }
+  node.classList.toggle("gold", !!line.bait);
+}
+const shown = new Set();                                           // the catches on show right now
+function apart(node) {                                             // two catches at the same moment: the newer one moves up or down until it covers no other; false = there is no room left
+  const high = node.offsetHeight, broad = node.offsetWidth, first = node.offsetTop, room = surface.clientHeight - high;
+  const here = Math.max(broad / 2 + 6, Math.min(surface.clientWidth - broad / 2 - 6, node.offsetLeft));   // a long name stays inside the pond
+  node.style.left = here + "px";
+  const covers = function (top) {
+    for (const other of shown) {
+      if (Math.abs(other.offsetLeft - here) < (other.offsetWidth + broad) / 2 && top < other.offsetTop + other.offsetHeight && other.offsetTop < top + high) return true;
+    }
+    return false;
+  };
+  for (let step = 0; step <= 12; step++) {                         // first where it is, then a little further away each time, below and above in turn
+    const top = first + Math.ceil(step / 2) * (step % 2 ? 1 : -1) * high * 0.55;
+    if (top < 0 || top > room) continue;
+    if (!covers(top)) { node.style.top = top + "px"; return true; }
+  }
+  return false;
+}
+function landed(caught) {
+  const at = spot(caught.username), spec = known[caught.key], node = TN.el("div", "catch" + (caught.rarity === "legendary" || caught.rarity === "epic" ? " big" : "")), tag = TN.el("div", "tag"), ring = TN.el("i", "ring");
+  const old = floats.get(caught.username);
+  if (old) { old.remove(); floats.delete(caught.username); }
+  node.style.setProperty("--rare", RARE[caught.rarity]);
+  node.style.left = Math.max(16, Math.min(84, at.x)) + "%"; node.style.top = at.y + "%";
+  node.innerHTML = creature(spec);                                 // our own drawing
+  tag.append(document.createTextNode(caught.nickname + " · "), TN.el("b", "", say(caught.name)), document.createTextNode(" · +" + TN.format(caught.coins)));
+  if (caught.new) tag.appendChild(TN.el("em", "", say("new")));
+  node.appendChild(tag);
+  ring.style.left = at.x + "%"; ring.style.top = at.y + "%";
+  surface.append(ring, node);
+  if (apart(node)) shown.add(node);                                // a full pond in a frenzy: an everyday catch leaps without its tag (the list names it), a rare one keeps it
+  else if (caught.rarity === "common" || caught.rarity === "uncommon") node.classList.add("bare");
+  else node.style.zIndex = 3;
+  setTimeout(function () { shown.delete(node); node.remove(); ring.remove(); }, 3200);
+  const row = document.createElement("div");
+  row.style.setProperty("--rare", RARE[caught.rarity]);
+  row.append(document.createTextNode(caught.nickname + " · "), TN.el("b", "", say(caught.name)));
+  $("feed").prepend(row);
+  while ($("feed").children.length > 4) $("feed").lastChild.remove();
+  if (caught.rarity === "legendary") { SFX.play("grand"); FX.cannons({ count: 110, colors: ["#fbbf24", "#e9d5ff", "#ffffff"] }); line(say("{0} caught {1}!", [caught.nickname, say(caught.name)]), "#fde68a"); }
+  else if (caught.rarity === "epic") { SFX.play("treasure"); line(say("{0} caught {1}!", [caught.nickname, say(caught.name)]), "#e9d5ff"); }
+  else SFX.play(caught.rarity === "rare" ? "reveal" : "coin");
+  if (caught.full) setTimeout(function () { SFX.play("fanfare"); line(say("{0} has all {1} creatures: a master of the pond!", [caught.nickname, state.species]), "#fde68a"); }, 1200);
+}
+function album(data) {
+  const got = data.got, count = Object.keys(got).length, head = $("album-head"), words = say("{0} of {1}", [count, state.species]);
+  head.replaceChildren(TN.avatar(data.avatar_url, data.nickname, Math.round(1.6 * rem())), TN.el("span", "", data.nickname), TN.el("em", "tn-tabular", words));
+  $("album-grid").replaceChildren.apply($("album-grid"), state.creatures.map(function (spec) {
+    const slot = TN.el("div", got[spec.key] ? "slot" : "slot none");
+    slot.style.setProperty("--rare", RARE[spec.rarity]);
+    slot.innerHTML = creature(spec);                               // our own drawing
+    if (got[spec.key] > 1) slot.appendChild(TN.el("b", "tn-tabular", "×" + got[spec.key]));
+    return slot;
+  }));
+  $("album").classList.add("open");
+  SFX.play("ask");
+  clearTimeout(closing);
+  closing = setTimeout(function () { $("album").classList.remove("open"); }, 9000);
+}
+function paint(next) {
+  state = next;
+  next.creatures.forEach(function (spec) { known[spec.key] = spec; });
+  stage.dataset.weather = next.weather;
+  stage.classList.toggle("paused", !next.enabled);
+  stage.classList.toggle("frenzy", next.frenzy_left > 0);
+  $("chip").textContent = next.frenzy_left > 0 ? say("Feeding frenzy!") : WEATHER[next.weather];
+  const here = new Set(next.lines.map(function (line) { return line.username; }));
+  floats.forEach(function (node, username) { if (!here.has(username)) { node.remove(); floats.delete(username); } });
+  next.lines.forEach(bobber);
+  $("best").replaceChildren.apply($("best"), next.best.slice(0, 4).map(function (one) {
+    const row = document.createElement("div");
+    row.append(TN.avatar(one.avatar_url, one.nickname, Math.round(1.1 * rem())), TN.el("span", "who", one.nickname), TN.el("span", "tn-tabular", one.species + " / " + next.species));
+    return row;
+  }));
+  $("meter-fill").style.width = (next.frenzy_left > 0 ? 100 : next.meter * 100).toFixed(1) + "%";
+  $("meter-share").textContent = next.frenzy_left > 0 ? say("biting") : Math.round(next.meter * 100) + "%";
+  $("howto").textContent = say("Type {0} to fish · type album to see yours · tap = frenzy · a gift is golden bait", [next.cast_word]);
+  SFX.setup({ on: next.sound.on && audible, volume: next.sound.volume, ambience: next.sound.ambience });
+  const level = !next.enabled ? 0 : next.frenzy_left > 0 ? 3 : next.fishing ? 2 : 1;
+  if (level !== mood) { mood = level; SFX.mood(level, 36.7); }
+}
+
+TN.on("pond_casts", function (cast) { if (!state) return; bobber(cast); SFX.play("dig", { warmth: 0 }); });
+TN.on("pond_catches", function (batch) { if (!state) return; batch.catches.forEach(function (caught, index) { setTimeout(function () { landed(caught); }, index * 320); }); });
+TN.on("pond_album", function (data) { if (state) album(data); });
+TN.on("pond_updated", function (data) {
+  const event = data.event;
+  paint(data.state);
+  if (event === "weather") { SFX.play("sweep"); line(WEATHER[data.state.weather], "#bae6fd"); }
+  else if (event === "frenzy") { SFX.play("refill"); line(say("Feeding frenzy: everything bites faster"), "#fde68a"); }
+  else if (event === "gift") { SFX.play("coin"); line(data.bait === "epic" ? say("{0} casts with star bait", [data.nickname]) : say("{0} casts with golden bait", [data.nickname]), "#fcd34d"); }
+});
+TN.sync(async function () { paint((await TN.get("/api/pond")).state); });
+{% endblock %}

@@ -435,8 +435,9 @@ def api_clash_config():
         return fail("The four fleets need four different words.")
     with _lock:
         cfg_update("clash", changes, DEFAULTS)
+        stopped = arcade.only("clash", changes)
         _announce("config")
-        return ok(state=public(), config=config())
+        return ok(state=public(), config=config(), stopped=stopped)
 
 
 @app.route("/api/clash/<action>", methods=["POST"])
@@ -448,3 +449,6 @@ def api_clash_action(action):
         if problem:
             return fail(problem)
         return ok(state=public(), config=config())
+
+
+arcade.register("clash", "Star Clash", DEFAULTS, lambda: _announce("config"))

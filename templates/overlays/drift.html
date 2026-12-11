@@ -1,0 +1,201 @@
+{% extends "overlays/_game.html" %}
+{# Nebula Drift: chat steers one ship through a canyon of asteroids by majority. At every fork there are two
+   ways, each with its danger and its distance. The rules are in tiknova/drift.py. #}
+{% block game_style %}
+#stage { background: radial-gradient(120% 70% at 50% 100%, #4c1d95, #1e1b4b 42%, #050917); }
+#dust { position: absolute; inset: 0; pointer-events: none; opacity: .5; background: radial-gradient(40% 28% at 22% 30%, rgba(236, 72, 153, .22), transparent), radial-gradient(46% 30% at 80% 58%, rgba(34, 211, 238, .18), transparent); }
+#top { position: absolute; left: 1.25rem; right: 1.25rem; top: 1.1rem; display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
+#title { font-size: .86rem; font-weight: 900; letter-spacing: .18em; text-transform: uppercase; }
+#chip { padding: .22rem .8rem; border-radius: 2rem; font-size: .68rem; font-weight: 800; background: rgba(47, 132, 255, .14); box-shadow: inset 0 0 0 1px rgba(90, 162, 255, .7); white-space: nowrap; }
+#column { position: absolute; left: 1.25rem; right: 1.25rem; top: 3.4rem; bottom: 3.4rem; display: flex; flex-direction: column; gap: .7rem; }
+.panel { border-radius: .9rem; background: rgba(13, 14, 43, .92); box-shadow: inset 0 0 0 1px #3b3680; padding: .7rem .85rem .75rem; }
+.caps { font-size: .52rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #a5a8d8; white-space: nowrap; }
+#hud { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+#far { font-size: 2.3rem; font-weight: 900; line-height: 1; color: #fde68a; text-shadow: 0 0 1rem rgba(251, 191, 36, .4); } #far small { display: block; margin-top: .3rem; font-size: .56rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #a5a8d8; }
+#record { text-align: right; font-size: .7rem; font-weight: 800; color: #c7d2fe; } #record b { display: block; font-size: 1.2rem; color: #fff; }
+#hull { display: flex; gap: .3rem; } #hull svg { width: 1.7rem; height: 1.7rem; } #hull .gone { opacity: .22; filter: grayscale(1); }
+#turn { text-align: center; }
+#word { font-size: 1rem; font-weight: 900; color: #c7d2fe; }
+#turn-bar { height: .45rem; margin-top: .45rem; border-radius: .3rem; background: #1b1a4a; overflow: hidden; } #turn-fill { display: block; height: 100%; width: 0; border-radius: .3rem; background: #818cf8; }
+#stage.hurry #turn-fill { background: #f43f5e; }
+#fork { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
+.way { position: relative; padding: .8rem .7rem .7rem; border-radius: 1.1rem; text-align: center; background: rgba(13, 14, 43, .94); box-shadow: inset 0 0 0 1px #3b3680; transition: transform .4s, box-shadow .3s, opacity .4s; }
+.way .key { position: absolute; left: .6rem; top: .6rem; width: 2.2rem; height: 2.2rem; display: flex; align-items: center; justify-content: center; border-radius: .7rem; font-size: 1.4rem; font-weight: 900; color: #050917; background: #e5ecff; }
+.way.lead { box-shadow: inset 0 0 0 .14rem #818cf8, 0 0 1.2rem rgba(129, 140, 248, .5); } .way.lead .key { background: #a5b4fc; }
+.way svg { width: 6rem; height: 6rem; margin-top: .2rem; }
+.way h3 { margin-top: .2rem; font-size: 1rem; font-weight: 900; }
+.way .note { min-height: .9rem; font-size: .6rem; color: #a5a8d8; }
+.way .gain { margin-top: .35rem; font-size: .82rem; font-weight: 900; color: #fde68a; }
+.way .risk { margin-top: .45rem; display: flex; align-items: center; gap: .4rem; font-size: .6rem; font-weight: 800; color: #fda4af; }
+.way .risk i { flex: 1; height: .42rem; border-radius: .3rem; background: #2a1830; overflow: hidden; } .way .risk i b { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #fb923c, #f43f5e); transition: width .5s; }
+.way .votes { margin-top: .4rem; display: flex; align-items: center; gap: .4rem; font-size: .6rem; font-weight: 800; color: #a5b4fc; }
+.way .votes i { flex: 1; height: .34rem; border-radius: .3rem; background: #1b1a4a; overflow: hidden; } .way .votes i b { display: block; height: 100%; width: 0; background: #818cf8; transition: width .3s; }
+#stage[data-phase="fly"] .way:not(.took), #stage[data-phase="over"] .way:not(.took) { opacity: .3; transform: scale(.96); }
+.way.took { box-shadow: inset 0 0 0 .14rem #34d399, 0 0 1.2rem rgba(52, 211, 153, .5); } .way.took.crash { box-shadow: inset 0 0 0 .14rem #f43f5e, 0 0 1.4rem rgba(244, 63, 94, .6); }
+#space { position: relative; flex: 1; min-height: 6rem; }
+#space ~ * { position: relative; }                              /* the rocks drift behind the panel below them, not over it */
+#ship { position: absolute; left: 50%; bottom: 8%; width: 6.4rem; height: 6.4rem; margin-left: -3.2rem; line-height: 0; transition: transform 1.2s cubic-bezier(.3, 0, .3, 1); filter: drop-shadow(0 0 1rem rgba(129, 140, 248, .6)); }
+#ship svg { width: 100%; height: 100%; }
+#bubble { opacity: 0; transition: opacity .5s; } #stage.shielded #bubble { opacity: 1; }
+#flame { transform-origin: 50px 86px; animation: flame .25s ease-in-out infinite alternate; }
+@keyframes flame { from { transform: scaleY(.8); } to { transform: scaleY(1.15); } }
+.rock { position: absolute; top: -12%; width: 2.2rem; height: 2.2rem; line-height: 0; opacity: .8; animation: rock linear infinite; } .rock svg { width: 100%; height: 100%; }
+@keyframes rock { from { transform: translateY(0) rotate(0); } to { transform: translateY(46rem) rotate(260deg); } }
+#meter { box-shadow: inset 0 0 0 1px rgba(34, 211, 238, .6); }
+#meter .row { display: flex; align-items: baseline; justify-content: space-between; }
+#meter-word { color: #a5f3fc; } #meter-share { font-size: .62rem; font-weight: 800; color: #a5f3fc; }
+#meter-bar { height: .55rem; margin-top: .4rem; border-radius: .3rem; background: #18213f; overflow: hidden; }
+#meter-fill { display: block; height: 100%; width: 0; border-radius: .3rem; background: #22d3ee; transition: width .35s ease-out; }
+#meter-note { margin-top: .4rem; font-size: .58rem; color: #c3cfe8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#line { top: 1.05rem; left: 9rem; right: 9rem; font-size: .8rem; }
+#card h1 { color: #fde68a; text-shadow: 0 0 1.4rem rgba(251, 191, 36, .6); }
+#card .big { margin: .5rem 0 .2rem; font-size: 3rem; font-weight: 900; color: #fff; }
+@media (orientation: landscape) {
+  #top { left: 2.5rem; right: 2.5rem; top: 1.6rem; } #title { font-size: 1.3rem; } #chip { font-size: 1.05rem; padding: .3rem 1.1rem; }
+  #column { left: 2.5rem; right: 2.5rem; top: 5rem; bottom: 3.8rem; display: grid; grid-template-columns: 1fr 30rem; grid-template-rows: auto auto 1fr auto; column-gap: 2.4rem; row-gap: 1.2rem; }
+  #fork { grid-column: 1; grid-row: 1 / span 2; zoom: 1.6; } #space { grid-column: 1; grid-row: 3 / span 2; }
+  #hud, #turn, #meter { grid-column: 2; zoom: 1.45; } #hud { grid-row: 1; } #turn { grid-row: 2; } #meter { grid-row: 4; }
+  #ship { width: 9rem; height: 9rem; margin-left: -4.5rem; }
+  #line { top: 1.7rem; left: 30rem; right: 30rem; font-size: 1.2rem; }
+}
+{% endblock %}
+{% block body %}
+<div id="stage">
+  <div id="world">
+    <div id="sky"></div><i id="dust"></i>
+    <header id="top"><span id="title">Nebula Drift</span><span id="chip" class="tn-tabular"></span></header>
+    <div id="column">
+      <section class="panel" id="hud"><div id="far" class="tn-tabular"><span id="far-number">0</span><small id="far-word"></small></div><div id="hull" class="tn-art"></div><div id="record"><span id="record-word"></span><b id="record-number" class="tn-tabular">0</b></div></section>
+      <section class="panel" id="turn"><div id="word"></div><div id="turn-bar"><i id="turn-fill"></i></div></section>
+      <div id="fork"></div>
+      <div id="space"><div id="ship" class="tn-art"></div></div>
+      <section id="meter" class="panel"><div class="row"><span id="meter-word" class="caps"></span><span id="meter-share" class="tn-tabular"></span></div>
+        <div id="meter-bar"><i id="meter-fill"></i></div><p id="meter-note"></p></section>
+    </div>
+    <div id="line"></div>
+    <div id="howto"></div>
+  </div>
+  <div id="veil"><div id="card" class="tn-glass"><h1 id="won"></h1><div class="big tn-tabular" id="won-far"></div><div class="sub" id="won-sub"></div><div class="next tn-tabular" id="next"></div></div></div>
+  <div id="paused"></div>
+</div>
+{% endblock %}
+{% block game_script %}
+let state = null, ends = 0, span = 0, mood = 0, lastSecond = -1, drawn = "";
+stars(60);
+$("paused").textContent = say("The game is paused");
+$("howto").textContent = say("Type 1 for the left way, 2 for the right · tap = shield · a gift repairs the ship");
+$("far-word").textContent = say("light-years");
+$("record-word").textContent = say("Record");
+$("meter-word").textContent = say("Shield · likes charge it");
+// What the ways are called, and what else they do.
+const WAYS = {
+  open: [say("Open space"), ""], field: [say("Asteroid field"), ""], belt: [say("Dense belt"), ""], nebula: [say("Nebula"), say("nobody can look inside")],
+  wormhole: [say("Wormhole"), ""], comet: [say("Comet tail"), say("charges the shield")], dock: [say("Repair dock"), say("repairs one plate")], storm: [say("Ion storm"), ""],
+};
+// Our own drawings: one sign for every kind of way, a plate of the hull, the ship, a rock.
+const ROCK = '<path d="M30 8l22 4 14 18-6 24-24 10-22-12-6-22z" fill="#64748b" stroke="#cbd5e1" stroke-width="2.500" stroke-linejoin="round"/><path d="M30 24l8 4-2 8-8-2zM44 40l6 2-3 6z" fill="#334155"/>';
+const SIGNS = {
+  open: '<circle cx="36" cy="36" r="2.500" fill="#fff"/><circle cx="16" cy="20" r="1.800" fill="#c7d2fe"/><circle cx="56" cy="16" r="2" fill="#fde68a"/><circle cx="54" cy="54" r="1.800" fill="#c7d2fe"/><circle cx="18" cy="54" r="2.200" fill="#a5f3fc"/><path d="M36 22v28M22 36h28" stroke="#fff" stroke-opacity=".5" stroke-width="1.500" stroke-linecap="round"/>',
+  field: '<g transform="translate(4 8) scale(.42)">' + ROCK + '</g><g transform="translate(34 30) scale(.5)">' + ROCK + '</g><g transform="translate(40 2) scale(.3)">' + ROCK + "</g>",
+  belt: '<g transform="translate(0 2) scale(.44)">' + ROCK + '</g><g transform="translate(30 0) scale(.5)">' + ROCK + '</g><g transform="translate(8 32) scale(.5)">' + ROCK + '</g><g transform="translate(40 34) scale(.44)">' + ROCK + "</g>",
+  nebula: '<ellipse cx="36" cy="38" rx="28" ry="20" fill="#a855f7" fill-opacity=".55"/><ellipse cx="28" cy="30" rx="18" ry="13" fill="#ec4899" fill-opacity=".55"/><ellipse cx="44" cy="42" rx="16" ry="11" fill="#22d3ee" fill-opacity=".45"/><path d="M30 30c0-8 12-8 12-1 0 5-6 5-6 11M36 47v1" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>',
+  wormhole: '<circle cx="36" cy="36" r="27" fill="none" stroke="#22d3ee" stroke-width="3" stroke-dasharray="10 6"/><circle cx="36" cy="36" r="19" fill="none" stroke="#818cf8" stroke-width="3" stroke-dasharray="7 5"/><circle cx="36" cy="36" r="11" fill="#050917" stroke="#e879f9" stroke-width="3"/>',
+  comet: '<path d="M62 10L30 34" stroke="#a5f3fc" stroke-width="9" stroke-linecap="round" stroke-opacity=".35"/><path d="M58 14L30 34" stroke="#e0f2fe" stroke-width="4" stroke-linecap="round" stroke-opacity=".8"/><circle cx="24" cy="40" r="11" fill="#e0f2fe"/><circle cx="24" cy="40" r="6" fill="#7dd3fc"/>',
+  dock: '<rect x="12" y="26" width="48" height="26" rx="6" fill="#334155" stroke="#94a3b8" stroke-width="2.500"/><path d="M36 30v18M27 39h18" stroke="#34d399" stroke-width="6" stroke-linecap="round"/><path d="M20 26V16h32v10" fill="none" stroke="#94a3b8" stroke-width="2.500"/>',
+  storm: '<ellipse cx="36" cy="24" rx="24" ry="13" fill="#6366f1" fill-opacity=".7"/><ellipse cx="26" cy="28" rx="14" ry="9" fill="#818cf8" fill-opacity=".7"/><path d="M40 30l-10 14h8l-6 16 16-20h-9l6-10z" fill="#fde047" stroke="#b45309" stroke-width="1.500" stroke-linejoin="round"/>',
+};
+const PLATE = '<svg viewBox="0 0 24 24"><path d="M12 2l8 3v7c0 5-3.500 8.500-8 10-4.500-1.500-8-5-8-10V5z" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.600" stroke-linejoin="round"/><path d="M12 6v12M8 10h8" stroke="#0c4a6e" stroke-width="1.800" stroke-linecap="round"/></svg>';
+$("ship").innerHTML = '<svg viewBox="0 0 100 100"><circle id="bubble" cx="50" cy="48" r="46" fill="#22d3ee" fill-opacity=".16" stroke="#67e8f9" stroke-width="2.500" stroke-dasharray="9 6"/>'
+  + '<path id="flame" d="M42 78c0 12 4 18 8 22 4-4 8-10 8-22z" fill="#fb923c"/><path d="M50 8c14 16 20 38 16 62H34C30 46 36 24 50 8z" fill="#e2e8f0" stroke="#475569" stroke-width="2.500" stroke-linejoin="round"/>'
+  + '<path d="M34 54L16 74l18-4zM66 54l18 20-18-4z" fill="#818cf8" stroke="#312e81" stroke-width="2.500" stroke-linejoin="round"/><circle cx="50" cy="38" r="9" fill="#22d3ee" stroke="#0e7490" stroke-width="2.500"/><path d="M38 70h24" stroke="#475569" stroke-width="3" stroke-linecap="round"/></svg>';
+for (let index = 0; index < 7; index++) {                          // rocks that drift past: the canyon
+  const rock = TN.el("span", "rock tn-art"), size = 1.2 + Math.random() * 2.2;
+  rock.innerHTML = '<svg viewBox="0 0 72 72">' + ROCK + "</svg>";
+  rock.style.cssText = "left:" + (index < 4 ? Math.random() * 24 : 76 + Math.random() * 20).toFixed(1) + "%;width:" + size.toFixed(2) + "rem;height:" + size.toFixed(2) + "rem;animation-duration:" + (9 + Math.random() * 9).toFixed(1) + "s;animation-delay:-" + (Math.random() * 12).toFixed(1) + "s";
+  $("space").appendChild(rock);
+}
+
+function fork(next) {
+  const all = next.votes[0] + next.votes[1];
+  $("fork").replaceChildren.apply($("fork"), next.ways.map(function (way, side) {
+    const card = TN.el("div", "way" + (next.phase === "vote" && all && next.votes[side] > next.votes[1 - side] ? " lead" : "") + (next.took === side ? " took" + (next.crashed ? " crash" : "") : ""));
+    const art = document.createElement("template"), risk = TN.el("div", "risk"), bar = document.createElement("i"), votes = TN.el("div", "votes"), count = document.createElement("i");
+    art.innerHTML = '<svg viewBox="0 0 72 72">' + SIGNS[way.key] + "</svg>";                      // our own drawing
+    bar.appendChild(document.createElement("b"));
+    bar.firstChild.style.width = way.risk === null ? "0" : Math.round(way.risk * 100) + "%";
+    risk.append(document.createTextNode(say("danger")), bar, TN.el("span", "tn-tabular", way.risk === null ? "?" : Math.round(way.risk * 100) + "%"));
+    count.appendChild(document.createElement("b"));
+    count.firstChild.style.width = all ? Math.round(next.votes[side] / all * 100) + "%" : "0";
+    votes.append(count, TN.el("span", "tn-tabular", String(next.votes[side])));
+    card.append(TN.el("span", "key", String(side + 1)), art.content.firstChild, TN.el("h3", "", WAYS[way.key][0]), TN.el("div", "note", WAYS[way.key][1]),
+                TN.el("div", "gain tn-tabular", way.far ? say(way.far === 1 ? "+{0} light-year" : "+{0} light-years", [way.far]) : say("no distance")), risk, votes);
+    return card;
+  }));
+}
+function paint(next) {
+  state = next;
+  const now = performance.now();
+  ends = next.left ? now + next.left * 1000 : 0;
+  span = next.seconds;
+  stage.dataset.phase = next.phase;
+  stage.classList.toggle("paused", !next.enabled);
+  stage.classList.toggle("over", next.phase === "over");
+  stage.classList.toggle("shielded", next.shield);
+  $("chip").textContent = say("Flight {0}", [next.flight]);
+  $("far-number").textContent = TN.format(next.far);
+  $("record-number").textContent = TN.format(next.record);
+  $("hull").innerHTML = Array.from({ length: next.hull_most }, function (_none, plate) { return plate < next.hull ? PLATE : PLATE.replace("<svg", '<svg class="gone"'); }).join("");      // our own drawing
+  fork(next);
+  $("word").textContent = next.phase === "vote" ? (next.wheel !== null ? say("The streamer has the wheel") : next.jump ? say("A jump is charged · the next way is safe") : say("A fork ahead · type 1 or 2"))
+    : next.phase === "fly" ? (next.crashed ? (next.hull ? say("A crash!") : say("The hull breaks")) : say("Through!")) : say("The flight is over");
+  $("ship").style.transform = next.phase === "fly" ? "translateX(" + (next.took ? 5.5 : -5.5) + "rem) rotate(" + (next.took ? 14 : -14) + "deg)" : "none";
+  $("meter-fill").style.width = (next.shield ? 100 : next.meter * 100).toFixed(1) + "%";
+  $("meter-share").textContent = next.shield ? say("ready") : Math.round(next.meter * 100) + "%";
+  $("meter-note").textContent = next.shield ? say("The shield is up. It takes the next crash.") : say("When it is full, the shield takes one crash.");
+  if (next.phase === "over" && next.last) {
+    $("won").textContent = next.last.record ? say("A new record!") : say("The flight is over");
+    $("won-far").textContent = TN.format(next.last.far);
+    $("won-sub").textContent = say(next.last.far === 1 ? "light-year" : "light-years") + (next.last.paid ? " · " + say(next.last.paid === 1 ? "{0} pilot gets {1} {2}" : "{0} pilots get {1} {2} each", [TN.format(next.last.paid), TN.format(next.last.coins), next.currency]) : "");
+  }
+  SFX.setup({ on: next.sound.on && audible, volume: next.sound.volume, ambience: next.sound.ambience });
+  beat();
+}
+function beat() {
+  if (!state) return;
+  const now = performance.now(), left = ends ? Math.max(0, (ends - now) / 1000) : 0, voting = state.phase === "vote";
+  $("turn-fill").style.width = voting && span ? Math.min(100, left / span * 100).toFixed(1) + "%" : "0";
+  stage.classList.toggle("hurry", voting && left <= 4);
+  $("next").textContent = state.phase === "over" ? say("The next flight starts in {0}", [Math.ceil(left)]) : "";
+  const level = !state.enabled ? 0 : state.phase === "over" ? 1 : voting && left <= 4 ? 3 : 2;
+  if (level !== mood) { mood = level; SFX.mood(level, 43.7); }
+  const second = Math.ceil(left);
+  if (voting && second > 0 && second <= 3 && second !== lastSecond) { lastSecond = second; SFX.play("tick", { last: second === 1 }); }
+}
+setInterval(beat, 250);
+
+TN.on("drift_votes", function (batch) {
+  if (!state || state.phase !== "vote") return;
+  Object.assign(state, { votes: batch.votes, voted: batch.voted });
+  fork(state);
+  SFX.play("vote");
+});
+TN.on("drift_updated", function (data) {
+  const event = data.event;
+  paint(data.state);
+  if (event === "fork") { lastSecond = -1; SFX.play("ask"); }
+  else if (event === "flown") {
+    SFX.play("launch");
+    setTimeout(function () {
+      if (data.shielded) { SFX.play("deflect"); line(say("The shield takes the crash"), "#a5f3fc"); }
+      else if (data.crashed) { SFX.play("blast", { size: 0.6 }); FX.replay(world, "shake"); const box = $("ship").getBoundingClientRect(); FX.sparks({ x: box.left + box.width / 2, y: box.top + box.height / 2, count: 40, power: 420, colors: ["#fb923c", "#fde047", "#ffffff"] }); }
+      else SFX.play("boost");
+    }, 900);
+  } else if (event === "shield") { SFX.play("shield"); line(say("The shield is up"), "#a5f3fc"); }
+  else if (event === "gift") { SFX.play(data.what === "jump" ? "charge" : "heal"); line(data.what === "jump" ? say("{0} charges a jump", [data.nickname]) : data.what === "repair" ? say("{0} repairs a plate", [data.nickname]) : say("Thank you, {0}", [data.nickname]), "#fcd34d"); }
+  else if (event === "wheel") { SFX.play("rally"); line(say("The streamer takes the wheel"), "#fde68a"); }
+  else if (event === "asteroids") { SFX.play("warning"); line(say("Asteroids ahead"), "#fda4af"); }
+  else if (event === "over") { SFX.play(data.state.last.record ? "fanfare" : "fallen"); if (data.state.last.record) FX.cannons({ count: 90, colors: ["#fbbf24", "#fde68a", "#ffffff"] }); }
+});
+TN.sync(async function () { paint((await TN.get("/api/drift")).state); });
+window.addEventListener("resize", function () { if (state) paint(state); });
+{% endblock %}

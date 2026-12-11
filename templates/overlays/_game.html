@@ -79,5 +79,6 @@ function clock(seconds) {
   const whole = Math.max(0, Math.ceil(seconds));
   return Math.floor(whole / 60) + ":" + String(whole % 60).padStart(2, "0");
 }
+TN.fitLine(document.getElementById("howto"));                      // the line at the bottom is longer in some languages
 {% block game_script %}{% endblock %}
 {% endblock %}

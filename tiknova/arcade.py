@@ -11,10 +11,34 @@ answer the same three addresses, so the tab can run any of them the same way:
 And all of them carry the same switches: ``enabled`` (a game does nothing until
 the streamer starts it) and the sound (on unless switched off, with its own
 volume and a quiet background).
+
+One game runs at a time. The games share the chat: a like, a gift and a typed
+word would reach all of them, and the same word means different things in
+different games. So switching a game on switches the others off.
 """
-from .core import as_int
+from .core import as_int, cfg_get, cfg_update
 
 SWITCHES = {"enabled": False, "sound": True, "volume": 70, "ambience": True}
+_GAMES: dict = {}                   # key -> (name, defaults, announce): every full-page game there is
+
+
+def register(key: str, name: str, defaults: dict, announce) -> None:
+    """A game makes itself known, so the others can be switched off when it is switched on."""
+    _GAMES[key] = (name, defaults, announce)
+
+
+def only(key: str, changes: dict) -> list[str]:
+    """Called when a game's settings were stored: if it was just switched on, every other game is switched off.
+    Returns the names of the games that were running. Needs an app context."""
+    if not changes.get("enabled"):
+        return []
+    stopped = []
+    for other, (name, defaults, announce) in _GAMES.items():
+        if other != key and cfg_get(other, defaults)["enabled"]:
+            cfg_update(other, {"enabled": False}, defaults)
+            announce()                                # its page and its panel show that it is paused
+            stopped.append(name)
+    return stopped
 
 
 def sound(settings: dict) -> dict:

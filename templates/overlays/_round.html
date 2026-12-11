@@ -1,0 +1,234 @@
+{% extends "overlays/_game.html" %}
+{# What the pages of the quiz games share (Brain Sprint, Nova Quiz, Best Guess): a question in a card with its
+   clock, what chat answered, the standings, the meter that likes fill, the wait between rounds and the podium.
+   The rules of a round are in tiknova/rounds.py. A game's page sets `key` (its name in the addresses and events)
+   and `title`, fills the blocks `round_style`, `backdrop` and `middle`, and gives the script a GAME with:
+     chip(state)             the words of the chip at the top right
+     draw(question, state)   draw a new question into #task-body (and whatever it keeps in #middle)
+     update(question, state) the same question again: something about it may have changed (a joker)
+     solve(question, result) show the answer; returns the sentence under the question
+     joker(data)             the meter was full: say what it did
+     meter                   { word, note } of the meter panel
+     boost                   what a gift is called in the feed
+   In a landscape scene the question stands left and the standings right, both drawn bigger. #}
+{% block game_style %}
+#stage { --tone: #818cf8; }
+#top { position: absolute; left: 1.25rem; right: 1.25rem; top: 1.1rem; display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
+#title { font-size: .86rem; font-weight: 900; letter-spacing: .18em; text-transform: uppercase; white-space: nowrap; }
+#chip { padding: .22rem .8rem; border-radius: 2rem; font-size: .68rem; font-weight: 800; background: rgba(47, 132, 255, .14); box-shadow: inset 0 0 0 1px rgba(90, 162, 255, .7); white-space: nowrap; }
+#column { position: absolute; left: 1.25rem; right: 1.25rem; top: 3.5rem; bottom: 3.5rem; display: flex; flex-direction: column; gap: .7rem; }
+#left { display: flex; flex-direction: column; gap: .7rem; }
+#right { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: .7rem; }
+.panel { border-radius: .9rem; background: rgba(13, 20, 43, .94); box-shadow: inset 0 0 0 1px #2a3658; padding: .7rem .85rem .75rem; }
+.panel h2, .caps { font-size: .52rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #94a3c4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#task { box-shadow: inset 0 0 0 1px var(--tone); }
+#task .head { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; }
+#task-kind { color: color-mix(in srgb, var(--tone) 55%, #fff); }
+#task-count { font-size: .56rem; color: #94a3c4; white-space: nowrap; }
+#task-body { position: relative; min-height: var(--task-h, 6rem); margin-top: .5rem; display: flex; align-items: center; justify-content: center; }
+#time { display: flex; align-items: center; gap: .6rem; margin-top: .6rem; }
+#time-bar { flex: 1; height: .5rem; border-radius: .3rem; background: #18213f; overflow: hidden; }
+#time-fill { display: block; height: 100%; width: 100%; border-radius: .3rem; background: var(--tone); }
+#time-left { min-width: 2.6rem; text-align: right; font-size: .64rem; font-weight: 800; color: #c3cfe8; white-space: nowrap; }
+#stage.hurry #time-fill { background: #f43f5e; } #stage.hurry #time-left { color: #fda4af; }
+#stage[data-phase="show"] #time-fill { width: 0 !important; }
+#answered { display: flex; align-items: center; gap: .5rem; min-height: 1.5rem; font-size: .62rem; color: #c3cfe8; }
+#answered .faces { display: flex; }
+#answered .faces > * { width: 1.3rem !important; height: 1.3rem !important; font-size: .6rem !important; margin-right: -.3rem; box-shadow: 0 0 0 .08rem #050917; border-radius: 50%; animation: tn-pop .3s ease both; }
+#verdict { min-height: 1.1rem; text-align: center; font-size: .74rem; font-weight: 800; color: #86efac; }
+#verdict.none { color: #94a3c4; }
+#board { flex: 1; min-height: 0; overflow: hidden; }
+#board .head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: .45rem; }
+#standings { list-style: none; display: grid; gap: .22rem; }
+#standings li { display: flex; align-items: center; gap: .45rem; height: 1.42rem; font-size: .68rem; font-weight: 700; }
+#standings .place { width: .9rem; text-align: center; font-weight: 900; color: #94a3c4; }
+#standings li:first-child .place { color: #fcd34d; }
+#standings li > .tn-avatar, #standings li > .tn-avatar-fallback { width: 1.25rem !important; height: 1.25rem !important; font-size: .56rem !important; }
+#standings .who { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#standings .row { font-size: .56rem; font-weight: 600; color: #fb923c; white-space: nowrap; }
+#standings .points { min-width: 2.6rem; text-align: right; font-weight: 800; color: color-mix(in srgb, var(--tone) 50%, #fff); }
+#standings li.bump .points { animation: tn-pop .4s ease; }
+#board-empty { font-size: .64rem; line-height: 1.45; color: #94a3c4; }
+#meter { box-shadow: inset 0 0 0 1px rgba(34, 211, 238, .6); }
+#meter .head { display: flex; align-items: baseline; justify-content: space-between; }
+#meter-word { color: #a5f3fc; } #meter-share { font-size: .62rem; font-weight: 800; color: #a5f3fc; }
+#meter-bar { height: .55rem; margin-top: .4rem; border-radius: .3rem; background: #18213f; overflow: hidden; }
+#meter-fill { display: block; height: 100%; width: 0; border-radius: .3rem; background: #22d3ee; transition: width .35s ease-out; }
+#meter-note { margin-top: .4rem; font-size: .58rem; color: #c3cfe8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#meter.used { animation: tn-pop .45s ease; }
+#wait { display: none; text-align: center; padding: 3.2rem 1rem 2.6rem; }
+#wait b { display: block; font-size: 1.25rem; line-height: 1.3; font-weight: 900; text-shadow: 0 .15rem .7rem #000; animation: glow 1.8s ease-in-out infinite; }
+#wait b em { font-style: normal; padding: .05rem .7rem; border-radius: 2rem; color: #fff; background: color-mix(in srgb, var(--tone) 30%, transparent); box-shadow: inset 0 0 0 .1rem var(--tone); }
+#wait span { display: block; margin-top: .7rem; font-size: .7rem; color: #c3cfe8; }
+#stage.idle #wait { display: block; } #stage.idle #task, #stage.idle #middle, #stage.idle #verdict, #stage.idle #answered { display: none; }
+#line { top: 1.05rem; left: 9rem; right: 9rem; font-size: .8rem; }
+#marks { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.pop { position: absolute; display: flex; align-items: center; gap: .3rem; font-size: .68rem; font-weight: 900; white-space: nowrap; text-shadow: 0 .1rem .3rem rgba(0, 0, 0, .8); }
+.pop > .tn-avatar, .pop > .tn-avatar-fallback { width: 1.2rem !important; height: 1.2rem !important; font-size: .55rem !important; }
+#card h1 { color: #fde68a; text-shadow: 0 0 1.4rem rgba(251, 191, 36, .6); }
+{% block round_style %}{% endblock %}
+@media (orientation: landscape) {
+  #top { left: 2.5rem; right: 2.5rem; top: 1.6rem; } #title { font-size: 1.3rem; } #chip { font-size: 1.05rem; padding: .3rem 1.1rem; }
+  #column { left: 2.5rem; right: 2.5rem; top: 5.4rem; bottom: 4rem; flex-direction: row; gap: 2.2rem; }
+  #left { zoom: 1.5; width: 41rem; flex: none; justify-content: center; }
+  #right { zoom: 1.45; }
+  #line { top: 1.7rem; left: 30rem; right: 30rem; font-size: 1.2rem; }
+}
+{% endblock %}
+{% block body %}
+<div id="stage">
+  <div id="world">
+    <div id="sky"></div>{% block backdrop %}{% endblock %}
+    <header id="top"><span id="title">{{ title }}</span><span id="chip" class="tn-tabular"></span></header>
+    <div id="column">
+      <div id="left">
+        <section id="task" class="panel">
+          <div class="head"><span id="task-kind" class="caps"></span><span id="task-count" class="tn-tabular"></span></div>
+          <div id="task-body"></div>
+          <div id="time"><div id="time-bar"><i id="time-fill"></i></div><span id="time-left" class="tn-tabular"></span></div>
+        </section>
+        <div id="middle">{% block middle %}{% endblock %}</div>
+        <div id="answered"><span class="faces" id="faces"></span><span id="answered-count"></span></div>
+        <div id="verdict"></div>
+        <div id="wait"><b id="wait-word"></b><span id="wait-sub"></span></div>
+      </div>
+      <div id="right">
+        <section id="board" class="panel"><div class="head"><h2 id="board-title"></h2><span class="caps" id="board-side"></span></div><ol id="standings"></ol><p id="board-empty"></p></section>
+        <section id="meter" class="panel"><div class="head"><span id="meter-word" class="caps"></span><span id="meter-share" class="tn-tabular"></span></div>
+          <div id="meter-bar"><i id="meter-fill"></i></div><p id="meter-note"></p></section>
+      </div>
+    </div>
+    <div id="line"></div>
+    <div id="howto"></div>
+    <div id="marks"></div>
+  </div>
+  <div id="veil"><div id="card" class="tn-glass"><h1 id="won"></h1><div class="sub" id="won-sub"></div><ol id="winners"></ol><div class="next tn-tabular" id="next"></div></div></div>
+  <div id="paused"></div>
+</div>
+{% endblock %}
+{% block game_script %}
+const KEY = "{{ key }}", marks = $("marks");
+let state = null, ends = 0, span = 0, later = 0, drawn = "", solved = "", lastSecond = -1, mood = 0;
+stars(46);
+$("paused").textContent = say("The game is paused");
+
+// ── What every quiz game writes on the screen ───────────────────────────────
+function standings(next) {
+  const running = next.phase !== "idle", list = running ? next.players : next.champions, size = Math.round(1.25 * rem());
+  $("board-title").textContent = running ? say("This round") : say("Champions");
+  $("board-side").textContent = running ? say("Points") : say("Rounds won");
+  $("board-empty").textContent = list.length ? "" : running ? say("Nobody has answered yet.") : say("Whoever wins a round is listed here.");
+  $("standings").replaceChildren.apply($("standings"), list.slice(0, 8).map(function (player, index) {
+    const row = document.createElement("li");
+    row.dataset.user = player.username;
+    row.append(TN.el("span", "place", String(index + 1)), TN.avatar(player.avatar_url, player.nickname, size), TN.el("span", "who", player.nickname),
+               TN.el("span", "row", running && player.streak > 1 ? say("{0} in a row", [player.streak]) : ""), TN.el("span", "points tn-tabular", TN.format(running ? player.points : player.wins)));
+    return row;
+  }));
+}
+function meter(share) {
+  $("meter-fill").style.width = (share * 100).toFixed(1) + "%";
+  $("meter-share").textContent = Math.round(share * 100) + "%";
+}
+function answered(count, fresh) {
+  $("answered-count").textContent = count ? say(count === 1 ? "{0} answer" : "{0} answers", [TN.format(count)]) : "";
+  (fresh || []).forEach(function (person) { $("faces").appendChild(TN.avatar(person.avatar_url, person.nickname, Math.round(1.3 * rem()))); });
+  while ($("faces").children.length > 9) $("faces").firstChild.remove();
+}
+function pop(at, text, colour, person) {
+  const node = TN.el("div", "pop");
+  if (person) node.appendChild(TN.avatar(person.avatar_url, person.nickname, Math.round(1.2 * rem())));
+  node.appendChild(document.createTextNode(text));
+  node.style.color = colour;
+  node.style.left = at.x + "px";
+  node.style.top = at.y + "px";
+  marks.appendChild(node);
+  node.animate([{ transform: "translate(-50%, -40%) scale(.7)", opacity: 0 }, { transform: "translate(-50%, -130%) scale(1.1)", opacity: 1, offset: 0.2 }, { transform: "translate(-50%, -260%) scale(1)", opacity: 0 }], { duration: 1700, easing: "ease-out" }).onfinish = function () { node.remove(); };
+}
+function result(last) {
+  const first = last.winners[0];
+  $("won").textContent = first ? say("{0} wins round {1}!", [first.nickname, last.round]) : say("Round {0} is over", [last.round]);
+  $("won-sub").textContent = say(last.players === 1 ? "{0} player" : "{0} players", [TN.format(last.players)]) + " · " + say(last.questions === 1 ? "{0} question" : "{0} questions", [last.questions]);
+  podium($("winners"), last.winners, state.currency);
+}
+function paint(next) {
+  state = next;
+  const now = performance.now(), question = next.question, key = question ? next.round + ":" + question.n : "";
+  ends = next.phase === "ask" ? now + next.left * 1000 : 0;
+  span = question ? question.seconds : 0;
+  later = next.next_in ? now + next.next_in * 1000 : 0;
+  stage.dataset.phase = next.phase;
+  stage.classList.toggle("paused", !next.enabled);
+  stage.classList.toggle("idle", next.phase === "idle" || next.phase === "ready" || next.phase === "podium");
+  stage.classList.toggle("over", next.phase === "podium");
+  $("chip").textContent = GAME.chip(next);
+  if (question) {
+    $("task-count").textContent = say("{0} of {1}", [question.n, next.questions]);
+    if (key !== drawn) { drawn = key; solved = ""; $("verdict").textContent = ""; $("faces").replaceChildren(); GAME.draw(question, next); }
+    GAME.update(question, next);
+    if (question.result && solved !== key) { solved = key; const verdict = GAME.solve(question, question.result); $("verdict").textContent = verdict; $("verdict").classList.toggle("none", !question.result.right); }
+  }
+  answered(next.phase === "ask" || next.phase === "show" ? next.answered : 0);
+  standings(next);
+  meter(next.meter);
+  $("meter-word").textContent = GAME.meter.word;
+  $("meter-note").textContent = GAME.meter.note;
+  const words = (next.phase === "ready" ? say("Round {0} begins", [next.round]) : next.phase === "podium" ? "" : say("Type {0} to start a round", ["\u0001"])).split("\u0001");
+  $("wait-word").replaceChildren(document.createTextNode(words[0]));
+  if (words.length > 1) $("wait-word").append(TN.el("em", "", next.start_word), document.createTextNode(words[1]));
+  $("wait-sub").textContent = next.phase === "idle" && next.reward ? say("The winner of a round gets {0} {1}", [TN.format(next.reward), next.currency]) : "";
+  if (next.phase === "podium" && next.last) result(next.last);
+  SFX.setup({ on: next.sound.on && audible, volume: next.sound.volume, ambience: next.sound.ambience });
+  beat();
+}
+function beat() {                                                // the clock of the question, four times a second
+  if (!state) return;
+  const now = performance.now(), left = ends ? Math.max(0, (ends - now) / 1000) : 0, wait = later ? Math.max(0, Math.ceil((later - now) / 1000)) : 0, asking = state.phase === "ask" && state.enabled;
+  $("time-fill").style.width = asking && span ? Math.min(100, left / span * 100).toFixed(1) + "%" : "0%";
+  $("time-left").textContent = asking ? clock(left) : state.phase === "show" ? say("time is up") : "";
+  stage.classList.toggle("hurry", asking && left <= 5);
+  $("next").textContent = state.phase === "podium" && wait ? say("The next round starts in {0}", [wait]) : "";
+  const level = !state.enabled || state.phase === "idle" ? 0 : asking ? (left <= 5 ? 3 : 2) : 1;
+  if (level !== mood) { mood = level; SFX.mood(level, 61.7); }
+  const second = Math.ceil(left);
+  if (asking && second > 0 && second <= 3 && second !== lastSecond) { lastSecond = second; SFX.play("tick", { last: second === 1 }); }
+}
+setInterval(beat, 250);
+{% block round_script %}{% endblock %}
+$("howto").textContent = GAME.howto;
+
+// ── What happens in a round ─────────────────────────────────────────────────
+TN.on(KEY + "_answers", function (batch) {
+  if (!state) return;
+  state.answered = batch.answered;
+  answered(batch.answered, batch.new);
+  meter(batch.meter);
+  if (batch.new.length) SFX.play("vote");
+});
+TN.on(KEY + "_updated", function (data) {
+  const event = data.event, before = state ? state.meter : 0;
+  paint(data.state);
+  if (event === "round") { SFX.play("start"); line(say("Round {0}", [data.state.round]), "#fde68a"); }
+  else if (event === "ask") { lastSecond = -1; SFX.play("ask"); }
+  else if (event === "show") {
+    const found = data.state.question.result;
+    SFX.play(found.right ? "reveal" : "empty");
+    found.best.slice(0, 3).forEach(function (person, index) {
+      const row = $("standings").querySelector('[data-user="' + CSS.escape(person.username) + '"]');
+      if (!row) return;
+      const box = row.getBoundingClientRect();
+      FX.replay(row, "bump");
+      setTimeout(function () { pop({ x: box.right - 2 * rem(), y: box.top + box.height / 2 }, "+" + TN.format(person.points), "#86efac"); }, index * 130);
+    });
+  } else if (event === "podium") { SFX.play("fanfare"); FX.cannons({ count: 90, colors: ["#fbbf24", "#fde68a", "#ffffff"] }); for (let i = 0; i < 3; i++) setTimeout(function () { FX.firework({ size: 1.1 }); }, 500 + i * 450); }
+  else if (event === "joker") { SFX.play("refill"); FX.replay($("meter"), "used"); line(GAME.joker(data), "#a5f3fc"); }
+  else if (event === "gift") {
+    const box = $("meter").getBoundingClientRect();
+    SFX.play("coin");
+    pop({ x: box.left + box.width / 2, y: box.top }, " " + GAME.boost + (data.gift ? " · " + (data.count > 1 ? data.count + "× " : "") + data.gift : ""), "#fcd34d", data);
+  }
+  if (event !== "joker" && before < 1 && data.state.meter >= 1) FX.replay($("meter"), "used");
+});
+TN.sync(async function () { paint((await TN.get("/api/" + KEY)).state); });
+window.addEventListener("resize", function () { if (state) { drawn = ""; paint(state); } });
+{% endblock %}

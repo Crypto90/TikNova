@@ -518,11 +518,54 @@
       [392, 523.3, 659.3, 784].forEach(function (freq, i) { tone(g, t + 0.1 + i * 0.06, { type: "triangle", freq: freq, peak: 0.12, attack: 0.02, decay: 1, pan: (i - 1.5) * 0.3, wet: 0.6, filter: { freq: 800, to: 3200, sweep: 0.5 } }); });
       bell(g, t + 0.3, { freq: 1568, peak: 0.09, decay: 1.4, wet: 0.7 });
     },
+    /** A question appears: three soft notes that ask. */
+    ask(g, t) {
+      [523.3, 659.3, 587.3].forEach(function (freq, i) { tone(g, t + i * 0.09, { type: "triangle", freq: freq, peak: 0.11, attack: 0.008, decay: 0.26, pan: (i - 1) * 0.3, wet: 0.5, filter: { freq: 2600, to: 900, sweep: 0.25 } }); });
+      hiss(g, t, { freq: 2400, to: 5200, q: 2, dur: 0.3, attack: 0.12, peak: 0.05, wet: 0.5 });
+    },
+    /** The answer is shown: a short roll, then the chord that settles it. */
+    reveal(g, t) {
+      for (let i = 0; i < 5; i++) hiss(g, t + i * 0.045, { freq: 1500 + i * 180, q: 2.2, dur: 0.04, peak: 0.1 + i * 0.02, wet: 0.2 });
+      [523.3, 659.3, 784, 1046.5].forEach(function (freq, i) { tone(g, t + 0.26 + i * 0.02, { type: "triangle", freq: freq, peak: 0.12, attack: 0.006, decay: 0.7, pan: (i - 1.5) * 0.3, wet: 0.55, filter: { freq: 3400, to: 1000, sweep: 0.6 } }); });
+      bell(g, t + 0.27, { freq: 1568, peak: 0.08, decay: 0.9, wet: 0.6 });
+    },
     /** The last seconds of a round: a soft tick, higher on the very last ones. */
     tick(g, t, o) {
       const freq = o.last ? 1318.5 : 880;
       tone(g, t, { freq: freq, peak: 0.12, decay: 0.09, wet: 0.2 });
       tone(g, t, { type: "triangle", freq: freq / 2, peak: 0.06, decay: 0.07, wet: 0.2 });
+    },
+    /** A disc drops into the board: a clack, lower the deeper it falls. */
+    disc(g, t, o) {
+      const pitch = 1 + (o.row || 0) * 0.07;
+      tone(g, t, { type: "triangle", freq: 330 * pitch, to: 220 * pitch, glide: 0.06, peak: 0.2, decay: 0.12, wet: 0.2 });
+      hiss(g, t, { freq: 2200, to: 900, q: 1.2, dur: 0.05, peak: 0.16, wet: 0.15 });
+      tone(g, t + 0.09, { type: "triangle", freq: 300 * pitch, to: 230 * pitch, glide: 0.04, peak: 0.08, decay: 0.07, wet: 0.2 });      // it bounces once
+    },
+    /** A code is tried on the vault: the dial ratchets round. */
+    dial(g, t) {
+      for (let i = 0; i < 6; i++) {
+        hiss(g, t + i * 0.05, { freq: 2600 - i * 120, q: 3, dur: 0.03, peak: 0.13, wet: 0.15 });
+        tone(g, t + i * 0.05, { type: "triangle", freq: 420 + i * 22, peak: 0.07, decay: 0.045, wet: 0.15 });
+      }
+    },
+    /** The vault's answer: a bright note for every digit in its place, a dull one for every digit that is somewhere else. */
+    pegs(g, t, o) {
+      const exact = o.exact || 0, near = o.near || 0;
+      for (let i = 0; i < exact; i++) bell(g, t + i * 0.1, { freq: 1046.5 * Math.pow(1.122, i), peak: 0.1, decay: 0.5, wet: 0.5 });
+      for (let i = 0; i < near; i++) tone(g, t + (exact + i) * 0.1, { type: "triangle", freq: 392, peak: 0.1, decay: 0.16, wet: 0.3 });
+      if (!exact && !near) tone(g, t, { type: "triangle", freq: 220, to: 165, glide: 0.2, peak: 0.12, decay: 0.3, wet: 0.3 });
+    },
+    /** The vault opens: the bolts draw back one by one, the door swings, and gold rings out. */
+    unlock(g, t) {
+      for (let i = 0; i < 4; i++) boom(g, t + i * 0.13, { from: 300, to: 150, dur: 0.12, peak: 0.24, wet: 0.2 });
+      hiss(g, t + 0.6, { freq: 500, to: 2400, q: 0.8, dur: 0.7, attack: 0.3, peak: 0.15, wet: 0.5 });
+      [523.3, 659.3, 784, 1046.5, 1318.5].forEach(function (freq, i) { bell(g, t + 0.95 + i * 0.07, { freq: freq, peak: 0.12, decay: 1.6, pan: (i - 2) * 0.3, wet: 0.7 }); });
+    },
+    /** The vault stays shut: the bolts fall back in and an alarm bleats twice. */
+    locked(g, t) {
+      boom(g, t, { from: 220, to: 90, dur: 0.35, peak: 0.32, wet: 0.3 });
+      for (let i = 0; i < 2; i++) tone(g, t + 0.25 + i * 0.28, { type: "sawtooth", freq: 466, to: 370, glide: 0.2, peak: 0.1, attack: 0.01, decay: 0.22, wet: 0.3, filter: { freq: 2200, to: 900, sweep: 0.2 } });
     },
   };
 

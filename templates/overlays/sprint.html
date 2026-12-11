@@ -1,0 +1,274 @@
+{% extends "overlays/_round.html" %}
+{# Brain Sprint: quick tasks without words that the game makes itself. The tasks come from tiknova/sprint.py; a
+   task is made of pieces (numbers, shapes, dots, a clock …), and this page draws them: something to look at
+   (the view), four things to choose from (the picks), or both. #}
+{% set key = "sprint" %}{% set title = "Brain Sprint" %}
+{% block round_style %}
+#stage { --tone: #22d3ee; --task-h: 11rem; background: linear-gradient(#0c3b4a, #0a1c33 50%, #050917); }
+#lines { position: absolute; inset: 0; pointer-events: none; opacity: .05; background-image: linear-gradient(#22d3ee 1px, transparent 1px), linear-gradient(90deg, #22d3ee 1px, transparent 1px); background-size: 2.8rem 2.8rem; }
+#task-body { flex-direction: column; gap: .6rem; }
+.view { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; gap: .9rem; }
+.ask { color: #fde047; animation: glow 1.2s ease-in-out infinite; }
+.solved .ask { color: #86efac; animation: none; }
+.big { font-size: 2.6rem; font-weight: 900; letter-spacing: .02em; white-space: nowrap; }
+.big.long { font-size: 1.9rem; } .big.longer { font-size: 1.5rem; }
+.big b { display: inline-block; min-width: 2rem; text-align: center; }
+.eq { font-size: 1.9rem; font-weight: 900; white-space: nowrap; }
+.tiles { display: flex; align-items: center; justify-content: center; gap: .55rem; width: 100%; }
+.tile { flex: 1; max-width: 5rem; height: 5.2rem; display: flex; align-items: center; justify-content: center; border-radius: .8rem; background: #132a47; box-shadow: inset 0 0 0 1px #2c5f8a; font-size: 1.9rem; font-weight: 900; }
+.tile.small { font-size: 1.45rem; }
+.tile.ask { background: rgba(251, 191, 36, .18); box-shadow: inset 0 0 0 .12rem #fde047; }
+.solved .tile.ask { background: rgba(52, 211, 153, .2); box-shadow: inset 0 0 0 .14rem #34d399; }
+.dice { display: flex; align-items: center; gap: .45rem; } .dice svg { width: 3.3rem; height: 3.3rem; } .dice.many svg { width: 2.7rem; height: 2.7rem; }
+svg.clock { width: 5.6rem; height: 5.6rem; flex: none; }
+svg.polygon { width: 9.4rem; height: 9.4rem; flex: none; }
+svg.shape { width: 3.6rem; height: 3.6rem; flex: none; }
+svg.pie { width: 3.7rem; height: 3.7rem; }
+.frac { display: inline-flex; flex-direction: column; align-items: center; font-size: 1.45rem; font-weight: 900; line-height: 1.1; }
+.frac i { width: 2.2rem; height: .16rem; margin: .16rem 0; border-radius: .1rem; background: #e5ecff; }
+.field { position: relative; width: 100%; height: 10.2rem; border-radius: .7rem; background: #071226; box-shadow: inset 0 0 0 1px #1f3a5f; }
+.field > i { position: absolute; width: .78rem; height: .78rem; margin: -.39rem 0 0 -.39rem; border-radius: 50%; }
+.field > svg { position: absolute; width: 1.7rem; height: 1.7rem; }
+.sample { position: absolute; right: .5rem; bottom: .45rem; display: flex; align-items: center; gap: .4rem; padding: .2rem .7rem; border-radius: 2rem; background: rgba(5, 9, 23, .92); box-shadow: inset 0 0 0 1px #2c5f8a; font-size: 1rem; font-weight: 900; }
+.sample i { width: .9rem; height: .9rem; border-radius: 50%; } .sample svg { width: 1.5rem; height: 1.5rem; }
+.cells { display: grid; gap: .2rem; width: 7.2rem; height: 7.2rem; flex: none; }
+.cells i { border-radius: .26rem; background: #132a47; box-shadow: inset 0 0 0 1px #2c5f8a; }
+.cells i.lit { background: #fde047; box-shadow: 0 0 .5rem rgba(253, 224, 71, .7); }
+.view.tight .cells { width: 5.3rem; height: 5.3rem; }
+.strip { display: flex; align-items: center; justify-content: center; gap: .3rem; }
+.strip svg.shape { width: 2.9rem; height: 2.9rem; } .strip.many svg.shape { width: 2.35rem; height: 2.35rem; }
+.strip .hole { width: 2.5rem; height: 2.5rem; margin: 0 .2rem; display: flex; align-items: center; justify-content: center; border-radius: .6rem; font-size: 1.4rem; font-weight: 900; background: rgba(251, 191, 36, .18); box-shadow: inset 0 0 0 .12rem #fde047; }
+.strip.many .hole { width: 2.1rem; height: 2.1rem; font-size: 1.2rem; }
+.lights { display: flex; gap: 1.1rem; }
+.lamp { width: 3.5rem; height: 3.5rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: .8rem; font-weight: 900; color: #050917;
+  background: color-mix(in srgb, var(--tint) 16%, #0b1026); box-shadow: inset 0 0 0 .14rem color-mix(in srgb, var(--tint) 55%, #0b1026); transition: background .12s, box-shadow .12s; }
+.lamp.on { background: var(--tint); box-shadow: inset 0 0 0 .14rem #fff, 0 0 1.4rem var(--tint); }
+.view.tight .lamp { width: 2.5rem; height: 2.5rem; }
+.sums { display: grid; gap: .3rem; }
+.sums > div { display: flex; align-items: center; justify-content: center; gap: .45rem; font-size: 1.6rem; font-weight: 900; line-height: 1; white-space: nowrap; }
+.sums svg.shape { width: 2.2rem; height: 2.2rem; } .sums .lamp { width: 2.2rem; height: 2.2rem; }
+.sums b { min-width: 1.2rem; text-align: center; }
+.sums.close > div { gap: .22rem; font-size: 1.3rem; } .sums.close svg.shape { width: 1.75rem; height: 1.75rem; }
+.view.tight .sums > div { font-size: 1.2rem; } .view.tight .sums svg.shape { width: 1.7rem; height: 1.7rem; }
+.table { display: grid; grid-template-columns: repeat(3, 4.6rem); gap: .4rem; }
+.table .tile { max-width: none; height: 2.9rem; font-size: 1.5rem; border-radius: .6rem; }
+.picks { display: grid; grid-template-columns: repeat(4, 1fr); gap: .55rem; width: 100%; }
+.picks.two { grid-template-columns: repeat(2, 1fr); }
+.pick { position: relative; min-width: 0; height: 4.6rem; display: flex; align-items: center; justify-content: center; border-radius: .8rem; background: #132a47; box-shadow: inset 0 0 0 1px #2c5f8a; transition: opacity .3s, box-shadow .3s, background .3s; }
+.picks.two .pick { height: 5.2rem; }
+.pick .key { position: absolute; left: .35rem; top: .35rem; z-index: 1; width: 1.3rem; height: 1.3rem; border-radius: .38rem; display: flex; align-items: center; justify-content: center; font-size: .78rem; line-height: 1; font-weight: 900; color: #050917; background: var(--tone); }
+.pick .big { font-size: 1.3rem; padding-left: .9rem; } .picks.two .pick .big { font-size: 1.7rem; } .picks.two .pick .big.long { font-size: 1.15rem; } .picks.two .pick .big.longer { font-size: 1rem; }
+.pick .cells { width: 3.5rem; height: 3.5rem; gap: .1rem; } .picks.two .pick .cells { width: 4.2rem; height: 4.2rem; } .pick .cells i { border-radius: .12rem; }
+.pick .lamp { width: 2.7rem; height: 2.7rem; }
+.pick .field { height: 100%; background: none; box-shadow: none; } .pick .field > i { width: .5rem; height: .5rem; margin: -.25rem 0 0 -.25rem; }
+.solved .pick { opacity: .4; } .solved .pick.right { opacity: 1; background: rgba(52, 211, 153, .2); box-shadow: inset 0 0 0 .14rem #34d399, 0 0 1rem rgba(52, 211, 153, .6); }
+#kinds h2 { margin-bottom: .5rem; }
+#kind-row { display: flex; gap: .5rem; }
+.kind { flex: 1; min-width: 0; height: 2.5rem; display: flex; align-items: center; justify-content: center; gap: .4rem; border-radius: .6rem; background: #0b1026; box-shadow: inset 0 0 0 1px #2a3658; font-size: .64rem; font-weight: 800; color: #94a3c4; white-space: nowrap; }
+.kind.now { color: #fff; background: rgba(34, 211, 238, .18); box-shadow: inset 0 0 0 .12rem #22d3ee; }
+.kind svg { width: 1.5rem; height: 1.5rem; flex: none; }
+{% endblock %}
+{% block backdrop %}<i id="lines"></i>{% endblock %}
+{% block middle %}<section id="kinds" class="panel"><h2 id="kinds-title"></h2><div id="kind-row"></div></section>{% endblock %}
+{% block round_script %}
+const LETTERS = "ABCD", body = $("task-body");
+const ASKS = {
+  result: say("What is the result?"), gap: say("Which number is missing?"), next: say("What comes next?"), biggest: say("Which is the biggest?"), smallest: say("Which is the smallest?"),
+  pips: say("How many dots do the dice show together?"), time: say("What time is it?"), middle: say("Which number is exactly in the middle?"), roman: say("Which number is this?"),
+  different: say("Which one is different?"), dots: say("How many dots of this colour?"), corners: say("How many corners does it have?"), shapes: say("How many of this shape?"),
+  most: say("Where are the most dots?"), fewest: say("Where are the fewest dots?"), turned: say("Which one is the same figure, only turned?"), mirror: say("Which one is its mirror image?"),
+  nextshape: say("Which one comes next?"), pattern: say("Which pattern was it?"), digits: say("Which number was it?"), newcomer: say("Which one was not there?"), gone: say("Which one is gone?"),
+  often: say("How often did this light flash?"), line: say("Which number makes the last line true?"), stranger: say("Which number does not belong?"),
+};
+const WATCH = { pattern: say("Remember this pattern"), number: say("Remember this number"), shapes: say("Remember these shapes"), lights: say("Watch the lights") };
+// Our own drawings: the signs of the four families of task.
+const FAMILIES = {
+  numbers: [say("Numbers"), '<svg viewBox="0 0 24 24" fill="none" stroke="#a5f3fc" stroke-width="2.400" stroke-linecap="round"><path d="M4 8h7M7.500 4.500v7M14 17h7M5 15l5 5M10 15l-5 5M15 6.500h6M15 9.500h6"/></svg>'],
+  shapes: [say("Shapes"), '<svg viewBox="0 0 24 24"><circle cx="7" cy="8" r="4.500" fill="#f9a8d4"/><rect x="13" y="3.500" width="8.500" height="8.500" rx="1.500" fill="#fde047"/><path d="M12 13.500l6 8h-12z" fill="#86efac"/></svg>'],
+  memory: [say("Memory"), '<svg viewBox="0 0 24 24" fill="#1e3a5f"><rect x="3" y="3" width="5.500" height="5.500" rx="1"/><rect x="9.300" y="3" width="5.500" height="5.500" rx="1" fill="#fde047"/><rect x="15.600" y="3" width="5.500" height="5.500" rx="1"/><rect x="3" y="9.300" width="5.500" height="5.500" rx="1" fill="#fde047"/><rect x="9.300" y="9.300" width="5.500" height="5.500" rx="1"/><rect x="15.600" y="9.300" width="5.500" height="5.500" rx="1"/><rect x="3" y="15.600" width="5.500" height="5.500" rx="1"/><rect x="9.300" y="15.600" width="5.500" height="5.500" rx="1"/><rect x="15.600" y="15.600" width="5.500" height="5.500" rx="1" fill="#fde047"/></svg>'],
+  logic: [say("Logic"), '<svg viewBox="0 0 24 24" fill="none" stroke="#c4b5fd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M7 20h10M4 8h16"/><path d="M4 8l-2.500 6a2.800 2.800 0 0 0 5 0zM20 8l-2.500 6a2.800 2.800 0 0 0 5 0z" fill="#c4b5fd" fill-opacity=".35"/></svg>'],
+};
+const PIPS = { 1: [[20, 20]], 2: [[11, 11], [29, 29]], 3: [[11, 11], [20, 20], [29, 29]], 4: [[11, 11], [29, 11], [11, 29], [29, 29]], 5: [[11, 11], [29, 11], [20, 20], [11, 29], [29, 29]], 6: [[11, 10], [29, 10], [11, 20], [29, 20], [11, 30], [29, 30]] };
+let timers = [];
+$("kinds-title").textContent = say("Tasks without words · the same in every language");
+
+// ── The pieces a task is made of ────────────────────────────────────────────
+function ring(count, start, far, near) {
+  let points = "";
+  for (let i = 0; i < count; i++) { const angle = Math.PI * 2 * i / count + start, reach = near && i % 2 ? near : far; points += (50 + Math.cos(angle) * reach).toFixed(1) + "," + (50 + Math.sin(angle) * reach).toFixed(1) + " "; }
+  return '<polygon points="' + points + '"/>';
+}
+function outline(shape, r) {
+  return shape === "circle" ? '<circle cx="50" cy="50" r="' + r + '"/>' : shape === "square" ? '<rect x="' + (50 - r * 0.84) + '" y="' + (50 - r * 0.84) + '" width="' + r * 1.68 + '" height="' + r * 1.68 + '" rx="4"/>'
+    : shape === "triangle" ? ring(3, -Math.PI / 2, r * 1.08) : shape === "diamond" ? '<polygon points="50,' + (50 - r * 1.05) + " " + (50 + r * 0.68) + ",50 50," + (50 + r * 1.05) + " " + (50 - r * 0.68) + ',50"/>'
+    : shape === "hexagon" ? ring(6, 0, r) : ring(10, -Math.PI / 2, r * 1.1, r * 0.48);
+}
+function shapeSvg(spec) {
+  return '<svg class="shape" viewBox="0 0 100 100"><g fill="' + spec.tint + '" fill-opacity="' + (spec.shade || 1) + '" stroke="#fff" stroke-opacity=".65" stroke-width="2.500" stroke-linejoin="round" transform="rotate(' + (spec.turn || 0) + ' 50 50)">'
+    + outline(spec.shape, 36 * (spec.size || 1)) + "</g></svg>";
+}
+function art(markup) { const box = document.createElement("template"); box.innerHTML = markup; return box.content.firstChild; }      // one of our own drawings
+function blank() { return TN.el("b", "ask", "?"); }
+function written(text) {                                         // numbers and signs; a question mark is where the answer goes
+  const big = TN.el("div", text.length > 20 ? "big longer" : text.length > 13 ? "big long" : "big");
+  text.split("?").forEach(function (part, index) { if (index) big.appendChild(blank()); big.appendChild(document.createTextNode(part)); });
+  return big;
+}
+function field(spec, small) {                                    // dots or shapes strewn over a picture
+  const box = TN.el("div", "field"), edge = small ? 9 : 5;
+  if (spec.t === "dots") spec.dots.forEach(function (spot) { const dot = document.createElement("i"); dot.style.cssText = "left:" + (edge + spot[0] * (100 - 2 * edge)) + "%;top:" + (8 + spot[1] * 84) + "%;background:" + spec.tints[spot[2]]; box.appendChild(dot); });
+  else spec.items.forEach(function (item) {
+    const mark = art(shapeSvg({ shape: item[2], tint: item[3], size: item[4] }));
+    mark.style.cssText = "left:calc(" + (4 + item[0] * 92) + "% - .85rem);top:calc(" + (6 + item[1] * 88) + "% - .85rem)";
+    box.appendChild(mark);
+  });
+  if (spec.sample !== undefined) {
+    const sample = TN.el("div", "sample");
+    if (spec.t === "dots") { const dot = document.createElement("i"); dot.style.background = spec.tints[spec.sample]; sample.appendChild(dot); }
+    else sample.appendChild(art(shapeSvg({ shape: spec.sample, tint: "#e5ecff" })));
+    sample.append(document.createTextNode("= "), blank());
+    box.appendChild(sample);
+  }
+  return box;
+}
+function lamp(tint, on) { const light = TN.el("div", on ? "lamp on" : "lamp"); light.style.setProperty("--tint", tint); return light; }
+function lights(spec, late, still) {                             // four lamps that light up one after another; afterwards each shows when it was lit
+  const row = TN.el("div", "lights"), lamps = spec.tints.map(function (tint) { return row.appendChild(lamp(tint)); });
+  if (still) spec.order.forEach(function (light, index) { lamps[light].classList.add("on"); lamps[light].textContent += (lamps[light].textContent ? " · " : "") + (index + 1); });
+  else spec.order.forEach(function (light, index) {
+    const at = (0.3 + index * spec.step - late) * 1000;
+    if (at < 0) return;
+    timers.push(setTimeout(function () { lamps[light].classList.add("on"); SFX.play("tap"); }, at), setTimeout(function () { lamps[light].classList.remove("on"); }, at + spec.step * 640));
+  });
+  return row;
+}
+function piece(spec, small) {
+  if (spec.t === "text") return written(spec.text);
+  if (spec.t === "shape") return art(shapeSvg(spec));
+  if (spec.t === "swatch") return lamp(spec.tint, true);
+  if (spec.t === "dots" || spec.t === "shapes") return field(spec, small);
+  if (spec.t === "row") {
+    const row = TN.el("div", "tiles");
+    spec.items.forEach(function (item) { row.appendChild(item === "?" ? TN.el("div", "tile ask", "?") : TN.el("div", String(item).length > 3 ? "tile small" : "tile", String(item))); });
+    return row;
+  }
+  if (spec.t === "table") {
+    const table = TN.el("div", "table");
+    spec.rows.forEach(function (row) { row.forEach(function (item) { table.appendChild(item === "?" ? TN.el("div", "tile ask", "?") : TN.el("div", "tile", String(item))); }); });
+    return table;
+  }
+  if (spec.t === "dice") {
+    const dice = TN.el("div", spec.faces.length > 5 ? "dice many" : "dice"), sum = TN.el("span", "eq", "= ");
+    spec.faces.forEach(function (face) {
+      dice.appendChild(art('<svg viewBox="0 0 40 40"><rect x="2" y="2" width="36" height="36" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.500"/>'
+        + PIPS[face].map(function (pip) { return '<circle cx="' + pip[0] + '" cy="' + pip[1] + '" r="3.600" fill="#0f172a"/>'; }).join("") + "</svg>"));
+    });
+    sum.appendChild(blank());
+    dice.appendChild(sum);
+    return dice;
+  }
+  if (spec.t === "clock") {
+    const hours = (spec.h % 12 + spec.m / 60) * 30, minutes = spec.m * 6;
+    let marks = "";
+    for (let i = 0; i < 12; i++) marks += '<path d="M50 ' + (i % 3 ? 9 : 7) + "v" + (i % 3 ? 5 : 9) + '" stroke="' + (i % 3 ? "#7dd3fc" : "#fff") + '" stroke-width="' + (i % 3 ? 2 : 3.500) + '" transform="rotate(' + i * 30 + ' 50 50)"/>';
+    return art('<svg class="clock" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#0b1b34" stroke="#22d3ee" stroke-width="3"/>' + marks
+      + '<path d="M50 50V27" stroke="#fff" stroke-width="5.500" stroke-linecap="round" transform="rotate(' + hours + ' 50 50)"/><path d="M50 50V13" stroke="#fde047" stroke-width="3.500" stroke-linecap="round" transform="rotate(' + minutes + ' 50 50)"/>'
+      + '<circle cx="50" cy="50" r="4" fill="#fff"/></svg>');
+  }
+  if (spec.t === "fraction") { const frac = TN.el("span", "frac"); frac.append(TN.el("span", "", String(spec.top)), document.createElement("i"), TN.el("span", "", String(spec.bottom))); return frac; }
+  if (spec.t === "pie") {
+    let slices = "";
+    for (let i = 0; i < spec.bottom; i++) {
+      const from = Math.PI * 2 * i / spec.bottom - Math.PI / 2, to = Math.PI * 2 * (i + 1) / spec.bottom - Math.PI / 2;
+      slices += '<path d="M50 50L' + (50 + 44 * Math.cos(from)).toFixed(1) + " " + (50 + 44 * Math.sin(from)).toFixed(1) + "A44 44 0 " + (spec.bottom === 1 ? 1 : 0) + " 1 " + (50 + 44 * Math.cos(to)).toFixed(1) + " " + (50 + 44 * Math.sin(to)).toFixed(1)
+        + 'Z" fill="' + (i < spec.top ? "#fde047" : "#1e3a5f") + '" stroke="#0b1026" stroke-width="3" stroke-linejoin="round"/>';
+    }
+    return art('<svg class="pie" viewBox="0 0 100 100">' + slices + '<circle cx="50" cy="50" r="45" fill="none" stroke="#e5ecff" stroke-opacity=".6" stroke-width="2"/></svg>');
+  }
+  if (spec.t === "polygon") {
+    const box = TN.el("div", "view"), sum = TN.el("span", "eq", "= ");
+    box.appendChild(art('<svg class="polygon" viewBox="0 0 100 100"><polygon points="' + spec.points.map(function (point) { return point[0] + "," + point[1]; }).join(" ") + '" fill="' + spec.tint + '" fill-opacity=".85" stroke="#fff" stroke-width="1.800" stroke-linejoin="round"/></svg>'));
+    sum.appendChild(blank());
+    box.appendChild(sum);
+    return box;
+  }
+  if (spec.t === "cells") {
+    const grid = TN.el("div", "cells");
+    grid.style.gridTemplateColumns = "repeat(" + spec.n + ", 1fr)";
+    for (let cell = 0; cell < spec.n * spec.n; cell++) grid.appendChild(TN.el("i", spec.lit.indexOf(cell) >= 0 ? "lit" : ""));
+    return grid;
+  }
+  if (spec.t === "strip") {
+    const strip = TN.el("div", spec.items.length > 7 ? "strip many" : "strip");
+    spec.items.forEach(function (item) { strip.appendChild(item === "?" ? TN.el("span", "hole ask", "?") : art(shapeSvg(item))); });
+    return strip;
+  }
+  const sums = TN.el("div", "sums");                             // lines of shapes, numbers and signs
+  spec.rows.forEach(function (row) {
+    const line = document.createElement("div");
+    if (row.length > 7) sums.classList.add("close");
+    row.forEach(function (item) { line.appendChild(item === "?" ? blank() : typeof item === "string" ? TN.el("span", "", item) : piece(item)); });
+    sums.appendChild(line);
+  });
+  return sums;
+}
+function picks(parts, two) {                                     // four things to choose from, lettered A to D
+  const box = TN.el("div", two ? "picks two" : "picks");
+  parts.forEach(function (part, index) {
+    const pick = TN.el("div", "pick");
+    pick.dataset.letter = LETTERS[index];
+    pick.append(TN.el("span", "key", LETTERS[index]), piece(part, true));
+    box.appendChild(pick);
+  });
+  return box;
+}
+function roomy(part) { return part.t === "dots" || (part.t === "text" && part.text.length > 5); }       // what needs the room of two columns
+
+// ── A task on the screen ────────────────────────────────────────────────────
+function lay(show, look, done) {
+  // What stands in the card: while something is to be remembered only that; afterwards what took its place and the picks.
+  timers.forEach(clearTimeout);
+  timers = [];
+  const parts = [], shown = look ? show.view : show.look ? (show.then || (done && show.view.t === "lights" ? show.view : null)) : show.view;
+  $("task-kind").textContent = look ? WATCH[show.watch] : show.ask === "order" ? say("Which light was number {0}?", [show.nth]) : ASKS[show.ask];
+  if (shown) {
+    const view = TN.el("div", !look && show.picks ? "view tight" : "view");
+    view.appendChild(shown.t === "lights" ? lights(shown, look ? look.late : 0, !look) : piece(shown));
+    parts.push(view);
+  }
+  if (show.picks && !look) parts.push(picks(show.picks, !shown || show.picks.some(roomy)));
+  body.replaceChildren.apply(body, parts);
+}
+function present(show, late) {
+  if (show.look && late < show.look) {
+    lay(show, { late: late });
+    timers.push(setTimeout(function () { lay(show); SFX.play("ask"); }, (show.look - late) * 1000));
+  } else lay(show);
+}
+const GAME = {
+  howto: say("Type the answer in chat · tap = more time · a gift = a second try"),
+  meter: { word: say("More time · likes fill it"), note: say("When it is full, everybody gets five more seconds.") },
+  boost: say("a second try"),
+  chip: function (next) { return say("Level {0}", [next.level]); },
+  draw: function (asked, next) {
+    body.classList.remove("solved");
+    $("kind-row").replaceChildren.apply($("kind-row"), next.families.map(function (family) {
+      const sign = TN.el("div", family === asked.show.family ? "kind now" : "kind");
+      sign.append(art(FAMILIES[family][1]), TN.el("span", "", FAMILIES[family][0]));
+      return sign;
+    }));
+    present(asked.show, asked.seconds - next.left);
+  },
+  update: function () { /* nothing about a task changes while it is open */ },
+  solve: function (asked, found) {
+    lay(asked.show, null, true);
+    body.classList.add("solved");
+    const letter = body.querySelector('.pick[data-letter="' + found.answer + '"]');
+    if (letter) letter.classList.add("right");
+    else body.querySelectorAll(".ask").forEach(function (blank) { blank.textContent = found.answer; });
+    return found.right ? say(found.right === 1 ? "{0} is right · {1} viewer had it" : "{0} is right · {1} viewers had it", [found.answer, found.right])
+      : found.answered ? say("{0} is right · nobody had it", [found.answer]) : say("{0} is right · nobody answered", [found.answer]);
+  },
+  joker: function (data) { return say("{0} more seconds for everybody", [data.seconds]); },
+};
+{% endblock %}

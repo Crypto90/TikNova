@@ -1,0 +1,215 @@
+{% extends "overlays/_game.html" %}
+{# Chat versus you: four in a row, the whole chat against the streamer. Chat votes for a column by typing its
+   number; the streamer moves from the dashboard, or the computer plays. The rules are in tiknova/versus.py. #}
+{% block game_style %}
+#stage { --chat: #22d3ee; --you: #fbbf24; background: radial-gradient(120% 70% at 50% 0, #1e3a8a, #111a3d 46%, #050917); }
+#top { position: absolute; left: 1.25rem; right: 1.25rem; top: 1.1rem; display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
+#title { font-size: .86rem; font-weight: 900; letter-spacing: .18em; text-transform: uppercase; white-space: nowrap; }
+#chip { padding: .22rem .8rem; border-radius: 2rem; font-size: .68rem; font-weight: 800; background: rgba(47, 132, 255, .14); box-shadow: inset 0 0 0 1px rgba(90, 162, 255, .7); white-space: nowrap; }
+#column { position: absolute; left: 1.25rem; right: 1.25rem; top: 3.4rem; bottom: 3.4rem; display: flex; flex-direction: column; gap: .7rem; }
+.panel { border-radius: .9rem; background: rgba(13, 20, 43, .94); box-shadow: inset 0 0 0 1px #2a3658; padding: .7rem .85rem .75rem; }
+.caps { font-size: .52rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #94a3c4; white-space: nowrap; }
+#score { display: flex; align-items: center; justify-content: center; gap: .9rem; }
+#score .side { flex: 1; display: flex; align-items: center; gap: .5rem; font-size: .8rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; min-width: 0; }
+#score .side span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#score .side.you { flex-direction: row-reverse; }
+#score .disc { width: 1.5rem; height: 1.5rem; flex: none; }
+#score .side.turn { text-shadow: 0 0 .8rem currentColor; } #score .side.chat { color: #a5f3fc; } #score .side.you { color: #fde68a; }
+#points { font-size: 1.7rem; font-weight: 900; white-space: nowrap; } #points small { font-size: .56rem; font-weight: 700; color: #94a3c4; display: block; text-align: center; letter-spacing: .08em; text-transform: uppercase; }
+#turn { text-align: center; }
+#turn-word { font-size: 1rem; font-weight: 900; } #stage[data-phase="chat"] #turn-word { color: #a5f3fc; } #stage[data-phase="you"] #turn-word { color: #fde68a; }
+#turn-bar { height: .45rem; margin-top: .45rem; border-radius: .3rem; background: #18213f; overflow: hidden; } #turn-fill { display: block; height: 100%; width: 0; border-radius: .3rem; background: var(--chat); }
+#stage[data-phase="you"] #turn-fill { background: var(--you); }
+#field { position: relative; }
+#heads { display: grid; grid-template-columns: repeat(7, 1fr); gap: .4rem; padding: 0 .7rem; margin-bottom: .35rem; }
+.head { position: relative; display: flex; flex-direction: column; align-items: center; gap: .2rem; }
+.head b { width: 2.1rem; height: 2.1rem; display: flex; align-items: center; justify-content: center; border-radius: .6rem; font-size: 1.2rem; font-weight: 900; color: #050917; background: #e5ecff; transition: background .3s, transform .3s; }
+.head.full b { background: #334155; color: #64748b; }
+.head.lead b { background: var(--chat); transform: scale(1.12); box-shadow: 0 0 .9rem rgba(34, 211, 238, .8); }
+.head i { width: 100%; height: .34rem; border-radius: .2rem; background: #18213f; overflow: hidden; } .head i em { display: block; height: 100%; width: 0; background: var(--chat); transition: width .3s; }
+.head span { height: .8rem; font-size: .6rem; font-weight: 800; color: #a5f3fc; }
+#stage:not([data-phase="chat"]) .head i, #stage:not([data-phase="chat"]) .head span { visibility: hidden; }
+#board { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); gap: .4rem; padding: .7rem; border-radius: 1.2rem; background: linear-gradient(#2743a8, #1b2f7d); box-shadow: inset 0 0 0 .14rem #4f6fe0, inset 0 -.5rem 1rem rgba(0, 0, 0, .35), 0 .8rem 1.6rem rgba(0, 0, 0, .5); overflow: hidden; }
+.hole { position: relative; aspect-ratio: 1; border-radius: 50%; background: #070c1f; box-shadow: inset 0 .25rem .5rem rgba(0, 0, 0, .8), 0 0 0 .1rem #16235e; }
+.hole svg { position: absolute; inset: 4%; width: 92%; height: 92%; }
+.hole.new svg { animation: fall .5s cubic-bezier(.3, 0, .5, 1) both; }
+.hole.win svg { animation: glow .7s ease-in-out infinite; filter: drop-shadow(0 0 .5rem #fff); }
+#stage.over .hole:not(.win) svg { opacity: .4; }
+@keyframes fall { 0% { transform: translateY(var(--from)); } 72% { transform: translateY(0); } 84% { transform: translateY(-9%); } 100% { transform: none; } }
+#marks { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.vote { position: absolute; margin: -.65rem 0 0 -.65rem; animation: hop .9s ease-out both; }
+.vote > * { width: 1.3rem !important; height: 1.3rem !important; font-size: .58rem !important; box-shadow: 0 0 0 .1rem #050917; border-radius: 50%; }
+@keyframes hop { 0% { opacity: 0; transform: translateY(1.6rem) scale(.6); } 30% { opacity: 1; transform: translateY(-.5rem) scale(1.1); } 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(.3rem) scale(.7); } }
+#meter { box-shadow: inset 0 0 0 1px rgba(34, 211, 238, .6); }
+#meter .row { display: flex; align-items: baseline; justify-content: space-between; }
+#meter-word { color: #a5f3fc; } #meter-share { font-size: .62rem; font-weight: 800; color: #a5f3fc; }
+#meter-bar { height: .55rem; margin-top: .4rem; border-radius: .3rem; background: #18213f; overflow: hidden; }
+#meter-fill { display: block; height: 100%; width: 0; border-radius: .3rem; background: #22d3ee; transition: width .35s ease-out; }
+#meter-note { margin-top: .4rem; font-size: .58rem; color: #c3cfe8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#meter.used { animation: tn-pop .45s ease; }
+#spacer { flex: 1; }
+#line { top: 1.05rem; left: 11rem; right: 8rem; font-size: .8rem; }
+#card h1 { color: #a5f3fc; text-shadow: 0 0 1.4rem rgba(34, 211, 238, .6); } #stage[data-winner="2"] #card h1 { color: #fde68a; text-shadow: 0 0 1.4rem rgba(251, 191, 36, .6); } #stage[data-winner="0"] #card h1 { color: #e5ecff; text-shadow: none; }
+#card .big { margin: .2rem 0 .1rem; font-size: 2rem; font-weight: 900; }
+/* The result stands under the board, so the four in a row stays in sight. */
+#veil { align-items: flex-end; padding-bottom: 7.7rem; background: none; }
+#card { padding: .9rem 1.4rem .8rem; } #card h1 { font-size: 1.6rem; }
+#stage.over #side, #stage.over #heads, #stage.over #meter { opacity: .45; }
+@media (orientation: landscape) {
+  #top { left: 2.5rem; right: 2.5rem; top: 1.6rem; } #title { font-size: 1.3rem; } #chip { font-size: 1.05rem; padding: .3rem 1.1rem; }
+  #column { left: 2.5rem; right: 2.5rem; top: 5rem; bottom: 3.6rem; display: grid; grid-template-columns: 50rem 1fr; grid-template-rows: 1fr auto 1fr; column-gap: 3rem; row-gap: 1.2rem; }
+  #field { grid-column: 1; grid-row: 1 / span 3; align-self: center; } .head b { width: 3.2rem; height: 3.2rem; font-size: 1.8rem; } .head span { font-size: .9rem; height: 1.1rem; }
+  #side { grid-column: 2; grid-row: 1; align-self: end; zoom: 1.55; }
+  #meter { grid-column: 2; grid-row: 2; zoom: 1.55; }
+  #spacer { display: none; }
+  #veil { align-items: flex-end; justify-content: flex-end; padding: 0 5rem 6rem 0; } #card { zoom: 1.3; width: 26rem; }
+  #line { top: 1.7rem; left: 32rem; right: 26rem; font-size: 1.2rem; }
+}
+#side { display: flex; flex-direction: column; gap: .7rem; }
+{% endblock %}
+{% block body %}
+<div id="stage">
+  <div id="world">
+    <div id="sky"></div>
+    <header id="top"><span id="title">Chat versus you</span><span id="chip" class="tn-tabular"></span></header>
+    <div id="column">
+      <div id="side">
+        <section class="panel" id="score">
+          <div class="side chat" id="side-chat"><span class="disc tn-art" id="disc-chat"></span><span id="name-chat"></span></div>
+          <div id="points" class="tn-tabular"><span id="points-word"></span><small id="draws"></small></div>
+          <div class="side you" id="side-you"><span class="disc tn-art" id="disc-you"></span><span id="name-you"></span></div>
+        </section>
+        <section class="panel" id="turn"><div id="turn-word"></div><div id="turn-bar"><i id="turn-fill"></i></div></section>
+      </div>
+      <div id="field"><div id="heads"></div><div id="board"></div></div>
+      <div id="spacer"></div>
+      <section id="meter" class="panel"><div class="row"><span id="meter-word" class="caps"></span><span id="meter-share" class="tn-tabular"></span></div>
+        <div id="meter-bar"><i id="meter-fill"></i></div><p id="meter-note"></p></section>
+    </div>
+    <div id="line"></div>
+    <div id="howto"></div>
+    <div id="marks"></div>
+  </div>
+  <div id="veil"><div id="card" class="tn-glass"><h1 id="won"></h1><div class="big tn-tabular" id="won-score"></div><div class="sub" id="won-sub"></div><div class="next tn-tabular" id="next"></div></div></div>
+  <div id="paused"></div>
+</div>
+{% endblock %}
+{% block game_script %}
+const COLS = 7, ROWS = 6, marks = $("marks"), heads = [], holes = [];
+let state = null, ends = 0, span = 0, later = 0, mood = 0, drawn = "", lastSecond = -1;
+stars(40);
+// Our own drawing: a disc of one side, with a ring pressed into it.
+function disc(side) {
+  const tone = side === 1 ? ["#a5f3fc", "#22d3ee", "#0e7490"] : ["#fef3c7", "#fbbf24", "#b45309"];
+  return '<svg viewBox="0 0 100 100"><defs><radialGradient id="disc' + side + '" cx="36%" cy="30%" r="75%"><stop offset="0" stop-color="' + tone[0] + '"/><stop offset=".55" stop-color="' + tone[1] + '"/><stop offset="1" stop-color="' + tone[2] + '"/></radialGradient></defs>'
+    + '<circle cx="50" cy="50" r="48" fill="url(#disc' + side + ')"/><circle cx="50" cy="50" r="33" fill="none" stroke="' + tone[2] + '" stroke-opacity=".55" stroke-width="5"/>'
+    + (side === 1 ? '<path d="M34 42h32v18H50l-9 8v-8h-7z" fill="' + tone[2] + '" fill-opacity=".7"/>' : '<path d="M50 30l6 13 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2z" fill="' + tone[2] + '" fill-opacity=".7"/>') + "</svg>";
+}
+$("disc-chat").innerHTML = disc(1);
+$("disc-you").innerHTML = disc(2);
+$("name-chat").textContent = say("Chat");
+$("paused").textContent = say("The game is paused");
+$("howto").textContent = say("Type a column from 1 to 7 · tap = more time · a gift = your vote counts three times");
+$("meter-word").textContent = say("More time · likes fill it");
+$("meter-note").textContent = say("When it is full, chat gets six more seconds to agree.");
+for (let col = 0; col < COLS; col++) {
+  const head = TN.el("div", "head"), bar = document.createElement("i");
+  bar.appendChild(document.createElement("em"));
+  head.append(TN.el("b", "", String(col + 1)), bar, TN.el("span", "tn-tabular", ""));
+  heads.push(head);
+  $("heads").appendChild(head);
+}
+for (let row = ROWS - 1; row >= 0; row--) for (let col = 0; col < COLS; col++) { const hole = TN.el("div", "hole"); holes[col * ROWS + row] = hole; $("board").appendChild(hole); }
+
+function votes(counts, free) {
+  const most = Math.max.apply(null, counts), all = counts.reduce(function (sum, count) { return sum + count; }, 0);
+  heads.forEach(function (head, col) {
+    head.classList.toggle("full", free.indexOf(col) < 0);
+    head.classList.toggle("lead", most > 0 && counts[col] === most && state.phase === "chat");
+    head.querySelector("em").style.width = all ? (counts[col] / all * 100).toFixed(0) + "%" : "0";
+    head.querySelector("span").textContent = counts[col] ? String(counts[col]) : "";
+  });
+}
+function paint(next) {
+  state = next;
+  const now = performance.now(), key = next.game + ":" + next.moves, computer = next.opponent === "computer";
+  ends = next.running ? now + next.left * 1000 : 0;
+  span = next.seconds;
+  later = next.pause_left ? now + next.pause_left * 1000 : 0;
+  stage.dataset.phase = next.phase;
+  stage.dataset.winner = next.winner;
+  stage.classList.toggle("paused", !next.enabled);
+  stage.classList.toggle("over", next.phase === "over");
+  $("chip").textContent = say("Game {0}", [next.game]);
+  $("name-you").textContent = computer ? say("Computer") : say("Streamer");
+  $("points-word").textContent = next.score.chat + " : " + next.score.you;
+  $("draws").textContent = next.score.draw ? say(next.score.draw === 1 ? "{0} draw" : "{0} draws", [next.score.draw]) : "";
+  $("side-chat").classList.toggle("turn", next.phase === "chat");
+  $("side-you").classList.toggle("turn", next.phase === "you");
+  $("turn-word").textContent = next.phase === "chat" ? (next.running ? say("Chat votes · type 1 to 7") : say("Chat's turn · the first vote starts the clock"))
+    : next.phase === "you" ? (computer ? say("The computer thinks") : say("The streamer's turn")) : next.winner === 1 ? say("Four in a row for chat") : next.winner === 2 ? (computer ? say("Four in a row for the computer") : say("Four in a row for the streamer")) : say("The board is full");
+  if (key !== drawn) {
+    holes.forEach(function (hole, field) {
+      const side = next.board[field], fresh = drawn && next.last && field === next.last.col * ROWS + next.last.row;
+      if ((hole.dataset.side || "0") !== String(side)) { hole.dataset.side = side; hole.innerHTML = side ? disc(side) : ""; }      // our own drawing
+      hole.classList.toggle("new", !!fresh);
+      if (fresh) hole.style.setProperty("--from", "-" + ((ROWS - next.last.row) * 115) + "%");
+    });
+    drawn = key;
+  }
+  holes.forEach(function (hole, field) { hole.classList.toggle("win", next.line.indexOf(field) >= 0); });
+  votes(next.votes, next.free);
+  $("meter-fill").style.width = (next.meter * 100).toFixed(1) + "%";
+  $("meter-share").textContent = Math.round(next.meter * 100) + "%";
+  if (next.phase === "over" && next.result) {
+    const result = next.result;
+    $("won").textContent = result.winner === 1 ? say("Chat wins!") : result.winner === 2 ? (computer ? say("The computer wins") : say("The streamer wins")) : say("A draw");
+    $("won-score").textContent = next.score.chat + " : " + next.score.you;
+    $("won-sub").textContent = result.paid ? say(result.paid === 1 ? "{0} viewer who voted gets {1} {2}" : "{0} viewers who voted get {1} {2} each", [TN.format(result.paid), TN.format(result.coins), next.currency])
+      : say(result.moves === 1 ? "After {0} move" : "After {0} moves", [result.moves]);
+  }
+  SFX.setup({ on: next.sound.on && audible, volume: next.sound.volume, ambience: next.sound.ambience });
+  beat();
+}
+function beat() {
+  if (!state) return;
+  const now = performance.now(), left = ends ? Math.max(0, (ends - now) / 1000) : 0, wait = later ? Math.max(0, Math.ceil((later - now) / 1000)) : 0, voting = state.phase === "chat" && state.running;
+  $("turn-fill").style.width = ends && span && state.phase !== "over" && !(state.phase === "you" && state.opponent === "computer") ? Math.min(100, left / span * 100).toFixed(1) + "%" : "0";
+  $("next").textContent = state.phase === "over" && wait ? say("The next game starts in {0}", [wait]) : "";
+  const level = !state.enabled ? 0 : state.phase === "over" ? 1 : voting && left <= 5 ? 3 : 2;
+  if (level !== mood) { mood = level; SFX.mood(level, 58.3); }
+  const second = Math.ceil(left);
+  if (voting && second > 0 && second <= 3 && second !== lastSecond) { lastSecond = second; SFX.play("tick", { last: second === 1 }); }
+}
+setInterval(beat, 250);
+
+TN.on("versus_votes", function (batch) {
+  if (!state || state.phase !== "chat") return;
+  if (!state.running) lastSecond = -1;
+  Object.assign(state, { running: true, left: batch.left, votes: batch.votes, voted: batch.voted });
+  const box = heads[batch.col].getBoundingClientRect(), bubble = TN.el("div", "vote");
+  bubble.appendChild(TN.avatar(batch.avatar_url, batch.nickname, Math.round(1.3 * rem())));
+  bubble.style.left = (box.left + box.width / 2) + "px";
+  bubble.style.top = (box.top - 0.4 * rem()) + "px";
+  marks.appendChild(bubble);
+  setTimeout(function () { bubble.remove(); }, 900);
+  SFX.play("vote");
+  paint(state);
+});
+TN.on("versus_updated", function (data) {
+  const event = data.event;
+  paint(data.state);
+  if (event === "move") { SFX.play("disc", { row: ROWS - data.state.last.row }); lastSecond = -1; }
+  else if (event === "won" || event === "draw") {
+    SFX.play("disc", { row: 1 });
+    setTimeout(function () {
+      if (data.state.winner === 1) { SFX.play("fanfare"); FX.cannons({ count: 90, colors: ["#22d3ee", "#a5f3fc", "#ffffff"] }); for (let i = 0; i < 3; i++) setTimeout(function () { FX.firework({ size: 1.1 }); }, 400 + i * 450); }
+      else SFX.play(data.state.winner ? "reveal" : "empty");
+    }, 500);
+  } else if (event === "more") { SFX.play("refill"); FX.replay($("meter"), "used"); line(say("{0} more seconds for chat", [data.seconds]), "#a5f3fc"); }
+  else if (event === "gift") { SFX.play("coin"); line(say("{0}'s vote counts three times", [data.nickname]), "#fcd34d"); }
+  else if (event === "game") { SFX.play("start"); line(data.state.first === 1 ? say("Game {0} · chat begins", [data.state.game]) : say("Game {0} · chat goes second", [data.state.game]), "#fde68a"); }
+});
+TN.sync(async function () { paint((await TN.get("/api/versus")).state); });
+window.addEventListener("resize", function () { if (state) paint(state); });
+{% endblock %}

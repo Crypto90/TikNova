@@ -1,0 +1,172 @@
+{% extends "overlays/_game.html" %}
+{# Star Drop: a star falls through a field of bumpers into craters worth coins, with one jackpot. Where a star
+   lands is decided by tiknova/stardrop.py the moment it is dropped; this page plays the fall. #}
+{% block game_style %}
+#stage { background: radial-gradient(120% 60% at 50% 0, #312e81, #17153d 44%, #050917); }
+#top { position: absolute; left: 1.25rem; right: 1.25rem; top: 1.1rem; display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
+#title { font-size: .86rem; font-weight: 900; letter-spacing: .18em; text-transform: uppercase; }
+#chip { padding: .22rem .8rem; border-radius: 2rem; font-size: .68rem; font-weight: 800; background: rgba(47, 132, 255, .14); box-shadow: inset 0 0 0 1px rgba(90, 162, 255, .7); white-space: nowrap; }
+#stage.times #chip { background: rgba(251, 191, 36, .2); box-shadow: inset 0 0 0 1px #fbbf24; color: #fde68a; animation: glow 1s ease-in-out infinite; }
+#column { position: absolute; left: 1.25rem; right: 1.25rem; top: 3.4rem; bottom: 3.4rem; display: flex; flex-direction: column; gap: .6rem; }
+.panel { border-radius: .9rem; background: rgba(13, 14, 43, .92); box-shadow: inset 0 0 0 1px #3b3680; padding: .65rem .85rem .7rem; }
+.caps { font-size: .52rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #a5a8d8; white-space: nowrap; }
+#pot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; box-shadow: inset 0 0 0 1px rgba(251, 191, 36, .6); }
+#pot-number { font-size: 2.2rem; font-weight: 900; line-height: 1; color: #fde68a; text-shadow: 0 0 1rem rgba(251, 191, 36, .5); }
+#pot-word { margin-top: .25rem; } #pot-last { text-align: right; font-size: .62rem; color: #c7d2fe; max-width: 14rem; }
+#board { position: relative; flex: 1; min-height: 0; border-radius: 1.1rem; background: linear-gradient(rgba(49, 46, 129, .5), rgba(13, 14, 43, .8)); box-shadow: inset 0 0 0 .12rem #4f46e5; overflow: hidden; }
+.chute { position: absolute; top: .45rem; width: 1.9rem; height: 1.9rem; margin-left: -.95rem; display: flex; align-items: center; justify-content: center; border-radius: .55rem; font-size: 1.05rem; font-weight: 900; color: #050917; background: #e5ecff; }
+.peg { position: absolute; width: .7rem; height: .7rem; margin: -.35rem 0 0 -.35rem; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #a5b4fc 55%, #4338ca); box-shadow: 0 0 .5rem rgba(165, 180, 252, .5); }
+.peg.ping { animation: ping .35s ease; } @keyframes ping { 50% { transform: scale(1.7); background: #fde047; } }
+.crater { position: absolute; bottom: 0; height: 3.3rem; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: .35rem; border-radius: .7rem .7rem 0 0; font-size: .86rem; font-weight: 900; color: #c7d2fe; background: linear-gradient(rgba(99, 102, 241, .1), rgba(99, 102, 241, .35)); box-shadow: inset 0 0 0 1px #4f46e5; transition: background .3s; }
+.crater.pot { color: #fde68a; background: linear-gradient(rgba(251, 191, 36, .15), rgba(251, 191, 36, .5)); box-shadow: inset 0 0 0 .12rem #fbbf24, 0 0 1rem rgba(251, 191, 36, .5); }
+.crater.pot svg { width: 1.5rem; height: 1.5rem; margin-bottom: .1rem; }
+.crater.hit { animation: tn-pop .4s ease; background: rgba(52, 211, 153, .45); }
+.crater .lid { position: absolute; left: 12%; right: 12%; top: -.16rem; height: .3rem; border-radius: .2rem; background: #fbbf24; animation: lid 2.4s ease-in-out infinite; } @keyframes lid { 0%, 78%, 100% { transform: scaleX(1); } 86%, 94% { transform: scaleX(.12); } }
+.star { position: absolute; left: 0; top: 0; width: 1.9rem; height: 1.9rem; margin: -.95rem 0 0 -.95rem; line-height: 0; pointer-events: none; }
+.star svg { width: 100%; height: 100%; filter: drop-shadow(0 0 .4rem rgba(253, 224, 71, .9)); }
+.star > .tn-avatar, .star > .tn-avatar-fallback { position: absolute; left: 50%; top: 50%; width: .95rem !important; height: .95rem !important; margin: -.42rem 0 0 -.47rem; font-size: .4rem !important; border-radius: 50%; }
+.win { position: absolute; font-size: .8rem; font-weight: 900; white-space: nowrap; color: #86efac; text-shadow: 0 .1rem .3rem rgba(0, 0, 0, .8); pointer-events: none; }
+#feed { display: grid; gap: .15rem; min-height: 2.6rem; font-size: .64rem; font-weight: 700; color: #c7d2fe; } #feed div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #feed div.pot { color: #fde68a; }
+#meter { box-shadow: inset 0 0 0 1px rgba(34, 211, 238, .6); }
+#meter .row { display: flex; align-items: baseline; justify-content: space-between; }
+#meter-word { color: #a5f3fc; } #meter-share { font-size: .62rem; font-weight: 800; color: #a5f3fc; }
+#meter-bar { height: .55rem; margin-top: .4rem; border-radius: .3rem; background: #18213f; overflow: hidden; }
+#meter-fill { display: block; height: 100%; width: 0; border-radius: .3rem; background: #22d3ee; transition: width .35s ease-out; }
+#line { top: 1.05rem; left: 8rem; right: 9rem; font-size: .8rem; }
+@media (orientation: landscape) {
+  #top { left: 2.5rem; right: 2.5rem; top: 1.6rem; } #title { font-size: 1.3rem; } #chip { font-size: 1.05rem; padding: .3rem 1.1rem; }
+  #column { left: 2.5rem; right: 2.5rem; top: 5rem; bottom: 3.8rem; display: grid; grid-template-columns: 1fr 30rem; grid-template-rows: auto 1fr auto; column-gap: 2.4rem; row-gap: 1.2rem; }
+  #board { grid-column: 1; grid-row: 1 / span 3; }
+  #pot, #feed-box, #meter { grid-column: 2; zoom: 1.45; } #pot { grid-row: 1; } #feed-box { grid-row: 2; align-self: start; } #meter { grid-row: 3; }
+  .chute { width: 2.8rem; height: 2.8rem; margin-left: -1.4rem; font-size: 1.6rem; } .peg { width: 1rem; height: 1rem; margin: -.5rem 0 0 -.5rem; } .crater { height: 4.6rem; font-size: 1.3rem; }
+  .star { width: 2.8rem; height: 2.8rem; margin: -1.4rem 0 0 -1.4rem; }
+  #line { top: 1.7rem; left: 30rem; right: 30rem; font-size: 1.2rem; }
+}
+{% endblock %}
+{% block body %}
+<div id="stage">
+  <div id="world">
+    <div id="sky"></div>
+    <header id="top"><span id="title">Star Drop</span><span id="chip" class="tn-tabular"></span></header>
+    <div id="column">
+      <section class="panel" id="pot"><div><div id="pot-number" class="tn-tabular">0</div><div class="caps" id="pot-word"></div></div><div id="pot-last"></div></section>
+      <div id="board"></div>
+      <section class="panel" id="feed-box"><span class="caps" id="feed-title"></span><div id="feed"></div></section>
+      <section id="meter" class="panel"><div class="row"><span id="meter-word" class="caps"></span><span id="meter-share" class="tn-tabular"></span></div><div id="meter-bar"><i id="meter-fill"></i></div></section>
+    </div>
+    <div id="line"></div>
+    <div id="howto"></div>
+  </div>
+  <div id="paused"></div>
+</div>
+{% endblock %}
+{% block game_script %}
+const board = $("board"), pegs = [], craters = [], TOP = 13, BOTTOM = 84;        // where the bumpers begin and end, in per cent of the board
+let state = null, mood = 0, falling = 0;
+stars(50);
+$("paused").textContent = say("The game is paused");
+$("howto").textContent = say("Type 1 to 9 to drop a star · tap = double prizes · a gift = a golden star");
+$("pot-word").textContent = say("in the jackpot");
+$("feed-title").textContent = say("Where the last stars landed");
+$("meter-word").textContent = say("Double prizes · likes fill it");
+// Our own drawings: a star, and the sign of the jackpot.
+const STAR = function (gold) { return '<svg viewBox="0 0 40 40"><path d="M20 2l5.300 11 12 1.600-8.800 8.400 2.200 12L20 29.200 9.300 35l2.200-12L2.700 14.600l12-1.600z" fill="' + (gold ? "#fbbf24" : "#e0e7ff") + '" stroke="' + (gold ? "#92400e" : "#6366f1") + '" stroke-width="2" stroke-linejoin="round"/></svg>'; };
+const CROWN = '<svg viewBox="0 0 24 24"><path d="M3 18l-1.500-10 5.500 4 5-7 5 7 5.500-4L21 18z" fill="#fbbf24" stroke="#92400e" stroke-width="1.500" stroke-linejoin="round"/><path d="M3 20.500h18" stroke="#92400e" stroke-width="2" stroke-linecap="round"/></svg>';
+const across = function (half) { return 5.5 + half / 16 * 89; };  // a place on the board from left to right, in per cent; craters and chutes are two apart
+const down = function (row, rows) { return TOP + (row + 0.5) / rows * (BOTTOM - TOP); };
+
+function build(next) {
+  board.replaceChildren();
+  pegs.length = craters.length = 0;
+  for (let chute = 0; chute < next.chutes; chute++) { const sign = TN.el("span", "chute", String(chute + 1)); sign.style.left = across(chute * 2) + "%"; board.appendChild(sign); }
+  for (let row = 0; row < next.rows; row++) {
+    pegs.push({});
+    for (let half = row % 2; half <= 16; half += 2) { const peg = TN.el("i", "peg"); peg.style.left = across(half) + "%"; peg.style.top = down(row, next.rows) + "%"; board.appendChild(peg); pegs[row][half] = peg; }
+  }
+  for (let crater = 0; crater < next.chutes; crater++) {
+    const cup = TN.el("div", "crater");
+    cup.style.left = (across(crater * 2) - 4.9) + "%"; cup.style.width = "9.8%";
+    board.appendChild(cup);
+    craters.push(cup);
+  }
+}
+function prizes(next) {
+  craters.forEach(function (cup, index) {
+    const prize = next.craters[index];
+    cup.classList.toggle("pot", prize === null);
+    if (prize === null) { cup.innerHTML = CROWN; cup.appendChild(TN.el("i", "lid")); }                 // our own drawing
+    else cup.textContent = TN.format(prize * next.times);
+  });
+}
+function feed(star) {
+  $("feed").prepend(TN.el("div", star.jackpot ? "pot" : "", star.jackpot ? say("{0} hits the jackpot: {1} {2}", [star.nickname, TN.format(star.coins), state.currency]) : say("{0} · {1} {2}", [star.nickname, TN.format(star.coins), state.currency])));
+  while ($("feed").children.length > 3) $("feed").lastChild.remove();
+}
+function drop(star, wait) {
+  if (falling > 16) { setTimeout(function () { landed(star, null); }, wait); return; }      // a crowd of stars: the newest ones land without the show
+  const node = TN.el("div", "star"), box = board.getBoundingClientRect(), rows = state.rows;
+  const at = function (half, top) { return "translate(" + (across(half) / 100 * box.width).toFixed(1) + "px," + (top / 100 * box.height).toFixed(1) + "px)"; };
+  const frames = [{ transform: at(star.chute * 2, 4), offset: 0 }];
+  let before = star.chute * 2;
+  star.way.forEach(function (half, row) {
+    frames.push({ transform: at(before, down(row, rows) - 2.4), offset: (row + 0.7) / (rows + 1.6), easing: "ease-out" });       // onto the bumper
+    before = half;
+  });
+  frames.push({ transform: at(before, BOTTOM + 3), offset: (rows + 0.9) / (rows + 1.6) }, { transform: at(star.crater * 2, 93), offset: 1 });
+  node.innerHTML = STAR(star.gold);                                // our own drawing
+  node.appendChild(TN.avatar(star.avatar_url, star.nickname, Math.round(0.95 * rem())));
+  board.appendChild(node);
+  falling++;
+  setTimeout(function () {
+    star.way.forEach(function (_half, row) { setTimeout(function () { const peg = pegs[row][row ? star.way[row - 1] : star.chute * 2]; if (peg) FX.replay(peg, "ping"); if (row % 2 === 0) SFX.play("tap"); }, (row + 0.7) / (rows + 1.6) * 2400); });
+    node.animate(frames, { duration: 2400, fill: "forwards" }).onfinish = function () { falling--; node.remove(); landed(star, box); };
+  }, wait);
+}
+function landed(star, box) {
+  const cup = craters[star.crater];
+  feed(star);
+  if (!cup || !box) return;
+  FX.replay(cup, "hit");
+  const win = TN.el("div", "win", "+" + TN.format(star.coins)), spot = cup.getBoundingClientRect();
+  win.style.left = (spot.left - box.left + spot.width / 2) + "px"; win.style.top = (spot.top - box.top) + "px";
+  if (star.jackpot) win.style.color = "#fde68a";
+  board.appendChild(win);
+  win.animate([{ transform: "translate(-50%, 0) scale(.7)", opacity: 0 }, { transform: "translate(-50%, -120%) scale(1.1)", opacity: 1, offset: 0.25 }, { transform: "translate(-50%, -260%)", opacity: 0 }], { duration: 1500, easing: "ease-out" }).onfinish = function () { win.remove(); };
+  if (star.jackpot) { SFX.play("fanfare"); FX.cannons({ count: 90, colors: ["#fbbf24", "#fde68a", "#ffffff"] }); line(say("{0} hits the jackpot!", [star.nickname]), "#fde68a"); }
+  else SFX.play(star.coins >= 20 ? "treasure" : "coin");
+}
+function paint(next) {
+  const fresh = !state;
+  state = next;
+  if (fresh || !craters.length) build(next);
+  stage.classList.toggle("paused", !next.enabled);
+  stage.classList.toggle("times", next.times > 1);
+  $("chip").textContent = next.times > 1 ? say("Every prize × {0}", [next.times]) : say("{0} stars so far", [TN.format(next.drops)]);
+  $("pot-number").textContent = TN.format(next.jackpot);
+  $("pot-last").textContent = next.last_hit ? say("Last jackpot: {0} with {1} {2}", [next.last_hit.nickname, TN.format(next.last_hit.coins), next.currency]) : say("Nobody has hit the jackpot yet");
+  prizes(next);
+  $("meter-fill").style.width = (next.double_left ? 100 : next.meter * 100).toFixed(1) + "%";
+  $("meter-share").textContent = next.double_left ? say("doubled") : Math.round(next.meter * 100) + "%";
+  SFX.setup({ on: next.sound.on && audible, volume: next.sound.volume, ambience: next.sound.ambience });
+  const level = !next.enabled ? 0 : next.times > 1 ? 3 : 2;
+  if (level !== mood) { mood = level; SFX.mood(level, 65.4); }
+}
+
+TN.on("stardrop_stars", function (batch) {
+  if (!state) return;
+  batch.stars.forEach(function (star, index) { SFX.play("launch"); drop(star, index * 260); });
+  state.jackpot = batch.jackpot;
+  $("pot-number").textContent = TN.format(batch.jackpot);
+  if (batch.craters) setTimeout(function () { state.craters = batch.craters; prizes(state); line(say("The jackpot has moved"), "#c7d2fe"); }, 2800);
+});
+TN.on("stardrop_updated", function (data) {
+  const event = data.event;
+  paint(data.state);
+  if (event === "double") { SFX.play("refill"); line(say("Every prize is doubled for {0} seconds", [data.seconds]), "#a5f3fc"); }
+  else if (event === "bonus") { SFX.play("rally"); line(say("Bonus round: every prize × 3"), "#fde68a"); }
+  else if (event === "shuffle") { SFX.play("sweep"); line(say("The craters change places"), "#c7d2fe"); }
+  else if (event === "gift") { SFX.play("coin"); line(data.what === "shower" ? say("{0} sends a shower of stars", [data.nickname]) : say("{0} gets a golden star", [data.nickname]), "#fcd34d"); }
+});
+TN.sync(async function () { paint((await TN.get("/api/stardrop")).state); });
+window.addEventListener("resize", function () { if (state) { build(state); paint(state); } });
+{% endblock %}

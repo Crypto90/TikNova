@@ -329,6 +329,83 @@ OVERLAYS = [
                   _sim("Hold the tower", {"type": "chat", "message": "hold"}), _post("Send a storm", "/api/skyline/storm")],
     },
     {
+        "id": "sprint", "name": "Brain Sprint", "group": "Full-page games", "width": 540, "height": 960,
+        "description": "A quiz game for your stream that needs no words: sums, rows of numbers, the odd shape, counting, memory. The game makes the tasks itself and they get harder as chat gets better. "
+                       "It fills a portrait or a landscape scene. Set it up in the Arcade tab.",
+        "options": [],
+        "tests": [_sim("Start a round", {"type": "chat", "message": "sprint"}), _sim("25 likes", _LIKE), _sim("5 roses", _GIFT),
+                  _post("Show the answer", "/api/sprint/skip"), _post("End the round", "/api/sprint/stop")],
+    },
+    {
+        "id": "quiz", "name": "Nova Quiz", "group": "Full-page games", "width": 540, "height": 960,
+        "description": "A quiz for your chat: a question with four answers, ten questions a round, a podium and coins. The questions are made from a library of thousands of facts, "
+                       "so none comes twice, and you can add your own. It fills a portrait or a landscape scene. Set it up in the Arcade tab.",
+        "options": [],
+        "tests": [_sim("Start a round", {"type": "chat", "message": "quiz"}), _sim("An answer", {"type": "chat", "message": "B"}), _sim("25 likes", _LIKE), _sim("5 roses", _GIFT),
+                  _post("Show the answer", "/api/quiz/skip"), _post("End the round", "/api/quiz/stop")],
+    },
+    {
+        "id": "guess", "name": "Best Guess", "group": "Full-page games", "width": 540, "height": 960,
+        "description": "A quiz where nobody has to know the answer: every answer is a number, and whoever comes closest scores most. How high is this mountain, in which year did this game come out, "
+                       "how many dots are these? You can ask your own question and give the answer afterwards. It fills a portrait or a landscape scene. Set it up in the Arcade tab.",
+        "options": [],
+        "tests": [_sim("Start a round", {"type": "chat", "message": "guess"}), _sim("A guess", {"type": "chat", "message": "42"}), _sim("25 likes", _LIKE), _sim("5 roses", _GIFT),
+                  _post("Show the answer", "/api/guess/skip"), _post("End the round", "/api/guess/stop")],
+    },
+    {
+        "id": "vault", "name": "Vault", "group": "Full-page games", "width": 540, "height": 960,
+        "description": "Chat cracks a code together. A viewer types a code, and the vault answers how many digits are right and in their place and how many are right but somewhere else; "
+                       "everybody sees every answer, so chat works the code out attempt by attempt. The vaults get harder as chat gets better. It fills a portrait or a landscape scene. Set it up in the Arcade tab.",
+        "options": [],
+        "tests": [_sim("A code", {"type": "chat", "message": "123"}), _sim("25 likes", _LIKE), _sim("5 roses", _GIFT), _post("One more attempt", "/api/vault/extra"), _post("Show the code", "/api/vault/show")],
+    },
+    {
+        "id": "versus", "name": "Chat versus you", "group": "Full-page games", "width": 540, "height": 960,
+        "description": "Four in a row, your whole chat against you. Chat votes for a column by typing its number, you drop your disc from the dashboard or the dock, "
+                       "and the score is kept from stream to stream. If you would rather watch, the computer plays for you. It fills a portrait or a landscape scene. Set it up in the Arcade tab.",
+        "options": [],
+        "tests": [_sim("A vote for column 4", {"type": "chat", "message": "4"}), _sim("25 likes", _LIKE), _sim("5 roses", _GIFT), _post("My move: column 3", "/api/versus/move", {"column": 3}),
+                  _post("New game", "/api/versus/new")],
+    },
+    {
+        "id": "island", "name": "Last Island", "group": "Full-page games", "width": 540, "height": 960,
+        "description": "A knock-out with one winner. Viewers join, and before every wave everybody picks an island without seeing what the others pick: the fullest island goes under. "
+                       "The last one standing wins. Lifebelts from likes and gifts save a castaway once. It fills a portrait or a landscape scene. Set it up in the Arcade tab.",
+        "options": [],
+        "tests": [_sim("A viewer joins", {"type": "chat", "message": "join"}), _sim("Picks island A", {"type": "chat", "message": "A"}), _sim("25 likes", _LIKE), _sim("5 roses", _GIFT),
+                  _post("Start now", "/api/island/start"), _post("Send the wave", "/api/island/wave")],
+    },
+    {
+        "id": "drift", "name": "Nebula Drift", "group": "Full-page games", "width": 540, "height": 960,
+        "description": "Chat steers one ship through a canyon of asteroids by majority. At every fork there is a safe short way and a dangerous long one, and viewers vote with 1 or 2. "
+                       "A flight ends when the hull is gone; the distance record stays from stream to stream. It fills a portrait or a landscape scene. Set it up in the Arcade tab.",
+        "options": [],
+        "tests": [_sim("A vote for the left way", {"type": "chat", "message": "1"}), _sim("A vote for the right way", {"type": "chat", "message": "2"}), _sim("25 likes", _LIKE), _sim("5 roses", _GIFT),
+                  _post("Asteroids ahead", "/api/drift/asteroids")],
+    },
+    {
+        "id": "guard", "name": "Gate Guard", "group": "Full-page games", "width": 540, "height": 960,
+        "description": "Viewers man a wall with five lanes while waves of creatures march on the gate. A viewer types 1 to 5 to stand on a lane; their defender shoots by itself, and every like is a shot more. "
+                       "The waves grow with your chat, and the number of waves held is the record to beat. It fills a portrait or a landscape scene. Set it up in the Arcade tab.",
+        "options": [],
+        "tests": [_sim("A defender on lane 3", {"type": "chat", "message": "3"}), _sim("25 likes", _LIKE), _sim("5 roses", _GIFT), _post("Call the next wave", "/api/guard/wave"), _post("Repair the gate", "/api/guard/repair")],
+    },
+    {
+        "id": "stardrop", "name": "Star Drop", "group": "Full-page games", "width": 540, "height": 960,
+        "description": "A star falls through a field of bumpers into craters worth coins, with one jackpot that grows. A viewer types 1 to 9 to drop a star from that chute. "
+                       "Drops are free: nobody stakes coins, so nobody can lose any. It fills a portrait or a landscape scene. Set it up in the Arcade tab.",
+        "options": [],
+        "tests": [_sim("A star from chute 5", {"type": "chat", "message": "5"}), _sim("25 likes", _LIKE), _sim("5 roses", _GIFT), _post("Bonus round", "/api/stardrop/bonus"), _post("Move the craters", "/api/stardrop/shuffle")],
+    },
+    {
+        "id": "pond", "name": "Moon Pond", "group": "Full-page games", "width": 540, "height": 960,
+        "description": "Viewers fish in a pond at night and collect thirty creatures, from common to legendary, in an album that stays from stream to stream. The weather decides what comes to the surface. "
+                       "A calm game that runs all evening. It fills a portrait or a landscape scene. Set it up in the Arcade tab.",
+        "options": [],
+        "tests": [_sim("A viewer casts", {"type": "chat", "message": "cast"}), _sim("Shows their album", {"type": "chat", "message": "album"}), _sim("25 likes", _LIKE), _sim("5 roses", _GIFT),
+                  _post("Feeding frenzy", "/api/pond/frenzy"), _post("Other weather", "/api/pond/weather")],
+    },
+    {
         "id": "buddies", "name": "Stream Buddies", "group": "Interactive", "width": 1920, "height": 360,
         "description": "Every active viewer gets a little creature that walks along the bottom of your stream. "
                        "It talks when they chat, jumps and grows when they gift and wears a crown when they lead.",

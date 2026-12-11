@@ -293,3 +293,14 @@ def test_every_titan_has_what_the_page_needs():
         body = source[source.index(f"const {drawing} = `"):]
         body = body[:body.index("`;")]
         assert "core-glow" in body and "<defs>" in body, name
+
+
+def test_one_game_runs_at_a_time(api):
+    """The games share the chat: switching one on switches the others off."""
+    assert api.get("/api/titan")["state"]["enabled"] is True
+    answer = api.post("/api/clash/config", {"enabled": True})
+    assert answer["state"]["enabled"] is True and answer["stopped"] == ["Titan Raid"]
+    assert api.get("/api/titan")["state"]["enabled"] is False
+    assert api.post("/api/clash/config", {"volume": 40})["stopped"] == []             # only switching on does it
+    assert api.post("/api/titan/config", {"enabled": True})["stopped"] == ["Star Clash"]
+    assert api.get("/api/clash")["state"]["enabled"] is False and api.get("/api/clash")["config"]["volume"] == 40
