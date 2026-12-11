@@ -1,4 +1,7 @@
 """Small routes that belong to no bigger feature: chat log, translator, logs."""
+import os
+import threading
+import time
 import webbrowser
 
 from flask import Response, request
@@ -6,6 +9,8 @@ from flask import Response, request
 from . import paths
 from .core import VERSION, ChatMessage, app, as_int, body, db, fail, iso, ok
 from .state import avatar_for
+
+STARTED_AT = time.time()
 
 _MYMEMORY_CODES = {
     "en": "en-GB", "de": "de-DE", "fr": "fr-FR", "es": "es-ES", "it": "it-IT", "ja": "ja-JP", "ru": "ru-RU",
@@ -79,6 +84,17 @@ def api_open_url():
     return ok()
 
 
+def _quit_now() -> None:
+    os._exit(0)
+
+
+@app.route("/api/app/quit", methods=["POST"])
+def api_app_quit():
+    """Close TikNova. Needed where it runs without a window of its own."""
+    threading.Timer(0.4, _quit_now).start()        # after this answer has gone out
+    return ok()
+
+
 @app.route("/license")
 def page_license():
     """The notice and the full licence text, as shipped with this copy of the app."""
@@ -94,4 +110,4 @@ def page_license():
 
 @app.route("/api/app")
 def api_app():
-    return ok(version=VERSION, data_dir=paths.DATA_DIR)
+    return ok(version=VERSION, data_dir=paths.DATA_DIR, started_at=STARTED_AT)

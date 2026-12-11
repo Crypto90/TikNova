@@ -4,7 +4,7 @@ import os
 import socket
 
 from . import (actions, backup, chatbot, economy, engine, eventfeed, gamedetect, games, gifts, goals, hotkeys,  # noqa: F401
-               integrations, media, misc, pages, remote, songs, stream, tiktok, timer, tts, wheel, widgets)
+               integrations, media, misc, pages, remote, songs, stream, tiktok, timer, tts, updater, wheel, widgets)
 from .core import app, cfg_get, cfg_update, ensure_schema, logger, socketio
 
 DEFAULT_PORT = 5000
@@ -30,6 +30,7 @@ def start_background() -> None:
     gamedetect.start_background()
     hotkeys.start_background()
     tiktok.start_background()
+    updater.start_background()
 
 
 def _is_free(port: int) -> bool:

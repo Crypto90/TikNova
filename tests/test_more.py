@@ -377,3 +377,12 @@ def test_the_app_shows_its_licence(client):
     text = page.get_data(as_text=True)
     assert page.status_code == 200 and page.mimetype == "text/plain"
     assert "GNU AFFERO GENERAL PUBLIC LICENSE" in text and "The name and the icon" in text and "https://github.com/Crypto90/TikNova" in text
+
+
+def test_the_app_can_be_closed_from_the_dashboard(api, monkeypatch):
+    from tiknova import misc
+    closed = []
+    monkeypatch.setattr(misc, "_quit_now", lambda: closed.append(True))
+    monkeypatch.setattr(misc.threading, "Timer", lambda _seconds, action: type("Now", (), {"start": staticmethod(action)})())
+    assert api.post("/api/app/quit")["success"] is True and closed == [True]
+    assert isinstance(api.get("/api/app")["started_at"], float)

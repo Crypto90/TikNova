@@ -24,6 +24,29 @@
     </div>
 </div>
 
+{# A newer version: what is new, and the button that installs it #}
+<div id="update-modal" class="tn-modal hidden" role="dialog" aria-modal="true">
+    <div class="tn-modal-box max-w-xl">
+        <div class="tn-modal-head"><span><i class="fa-solid fa-circle-arrow-up text-brand-400 mr-2"></i> <span id="update-title">Update</span></span>
+            <button type="button" class="tn-icon-btn" data-close="update-modal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+        <div class="tn-modal-body">
+            <p class="text-sm text-gray-300" id="update-summary"></p>
+            <div><div class="tn-label">What is new</div>
+                <pre id="update-notes" class="text-sm text-gray-200 whitespace-pre-wrap break-words font-sans bg-black border border-gray-800 rounded-lg p-3 max-h-64 overflow-y-auto tn-scroll"></pre></div>
+            <div id="update-progress" class="hidden space-y-2">
+                <div class="flex justify-between text-sm"><span id="update-stage" class="font-bold text-white"></span><span id="update-percent" class="tabular-nums text-gray-400"></span></div>
+                <div class="h-2 rounded-full bg-gray-800 overflow-hidden"><div id="update-bar" class="h-full bg-brand-500 transition-all duration-300" style="width: 0%"></div></div>
+            </div>
+            <p class="text-sm text-amber-300 hidden" id="update-problem"></p>
+        </div>
+        <div class="tn-modal-foot">
+            <button type="button" class="tn-btn-ghost" data-close="update-modal">Later</button>
+            <button type="button" class="tn-btn-ghost" data-action="update.page"><i class="fa-solid fa-arrow-up-right-from-square"></i> Download page</button>
+            <button type="button" class="tn-btn-primary" data-action="update.install" id="update-install"><i class="fa-solid fa-download"></i> Update and restart</button>
+        </div>
+    </div>
+</div>
+
 {# Welcome guide, shown on first start #}
 <div id="welcome-modal" class="tn-modal hidden" role="dialog" aria-modal="true">
     <div class="tn-modal-box max-w-2xl">

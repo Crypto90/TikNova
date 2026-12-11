@@ -1,0 +1,160 @@
+"""Checks a freshly built TikNova and rehearses an update with it.
+
+The release workflow runs this on Windows, macOS and Linux after packing:
+
+    python scripts/rehearse_update.py --version 2.0.0 --archive TikNova-Linux.tar.gz
+
+The build in dist/ is started and asked for its version and its pages. Then it
+is told that a newer release exists: the archive that was just packed, served
+from this machine as version 99.0.0. The app has to download it, check its
+checksum, replace itself, start again and remove the copy it moved aside.
+A build that cannot do that is not released. Uses only the standard library.
+"""
+import argparse
+import functools
+import http.server
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import urllib.error
+import urllib.request
+
+APP_PORT, FEED_PORT = 5123, 5124
+APP = f"http://127.0.0.1:{APP_PORT}"
+PAGES = ("/", "/overlay/alerts", "/dock/controls", "/license", "/static/css/output.css", "/static/vendor/fontawesome/css/all.min.css")
+
+
+def installed() -> tuple[str, str]:
+    """(what an update replaces, the program to start) inside dist/."""
+    if sys.platform == "win32":
+        program = os.path.abspath(os.path.join("dist", "TikNova.exe"))
+        return program, program
+    if sys.platform == "darwin":
+        bundle = os.path.abspath(os.path.join("dist", "TikNova.app"))
+        return bundle, os.path.join(bundle, "Contents", "MacOS", "TikNova")
+    folder = os.path.abspath(os.path.join("dist", "TikNova"))
+    return folder, os.path.join(folder, "TikNova")
+
+
+def call(path: str, method: str = "GET") -> dict:
+    request = urllib.request.Request(APP + path, method=method, data=b"{}" if method == "POST" else None, headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(request, timeout=10) as response:
+            return json.loads(response.read())
+    except urllib.error.HTTPError as error:        # the app answers problems with a status and a JSON body
+        return json.loads(error.read())
+
+
+def wait_for(what: str, test, seconds: float):
+    """Call ``test`` until it returns something true. The app may be away for a moment, so errors count as "not yet"."""
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        try:
+            result = test()
+            if result:
+                return result
+        except (OSError, ValueError):
+            pass
+        time.sleep(1)
+    raise SystemExit(f"FAILED: {what} did not happen within {int(seconds)} seconds")
+
+
+def check_pages() -> None:
+    for page in PAGES:
+        with urllib.request.urlopen(APP + page, timeout=10) as response:
+            if response.status != 200 or not response.read(1):
+                raise SystemExit(f"FAILED: {page} is missing from the build")
+    print("ok   pages and files are inside the build")
+
+
+def stop_app(program: str) -> None:
+    if sys.platform == "win32":
+        subprocess.run(["taskkill", "/F", "/T", "/IM", os.path.basename(program)], capture_output=True)
+    else:
+        subprocess.run(["pkill", "-f", program], capture_output=True)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--version", required=True, help="the version the build must report, e.g. 2.0.0")
+    parser.add_argument("--archive", required=True, help="the packed download; its .sha256 file lies next to it")
+    args = parser.parse_args()
+    target, program = installed()
+    name = os.path.basename(args.archive)
+    work = tempfile.mkdtemp(prefix="tiknova-rehearsal-")
+    data_dir, feed = os.path.join(work, "data"), os.path.join(work, "feed")
+    os.makedirs(feed)
+
+    # A release that exists only on this machine: the same build, called version 99.0.0.
+    for file in (args.archive, args.archive + ".sha256"):
+        shutil.copy(file, feed)
+    origin = f"http://127.0.0.1:{FEED_PORT}"
+    with open(os.path.join(feed, "release.json"), "w", encoding="utf-8") as handle:
+        json.dump({"tag_name": "v99.0.0", "body": "Rehearsal of an update.", "html_url": "https://github.com/Crypto90/TikNova/releases",
+                   "assets": [{"name": name, "browser_download_url": f"{origin}/{name}", "size": os.path.getsize(args.archive)},
+                              {"name": name + ".sha256", "browser_download_url": f"{origin}/{name}.sha256", "size": 100}]}, handle)
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=feed)
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", FEED_PORT), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+
+    environment = dict(os.environ, TIKNOVA_UPDATE_FEED=f"{origin}/release.json")
+    subprocess.Popen([program, "--no-window", "--port", str(APP_PORT), "--data-dir", data_dir], env=environment,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        about = wait_for("the built app answering", lambda: call("/api/app"), 120)
+        if about["version"] != args.version:
+            raise SystemExit(f"FAILED: the build says it is version {about['version']}, but the tag is {args.version}. "
+                             "Set VERSION in tiknova/core.py to the version of the tag.")
+        print(f"ok   the build starts and reports version {about['version']}")
+        check_pages()
+
+        update = call("/api/update/check", "POST")["update"]
+        if not (update["available"] and update["has_download"] and update["can_install"]):
+            raise SystemExit(f"FAILED: the app would not update itself: {update.get('reason') or update.get('error') or update}")
+        print("ok   the app sees the newer release and can install it")
+        started = call("/api/update/install", "POST")
+        if not started.get("success"):
+            raise SystemExit(f"FAILED: the update did not start: {started.get('error')}")
+
+        def restarted():
+            try:
+                now = call("/api/app")
+            except OSError:
+                return False                       # between the two copies
+            if now["started_at"] != about["started_at"]:
+                return now
+            state = call("/api/update")["update"]
+            if state["stage"] == "failed":
+                raise SystemExit(f"FAILED: the update stopped: {state['error']}")
+            return False
+        wait_for("the app coming back after the update", restarted, 300)
+        print("ok   the app replaced itself and came back")
+
+        last = call("/api/update")["update"]["last_update"] or {}
+        if last.get("to") != "99.0.0":
+            raise SystemExit(f"FAILED: the new copy does not know it was updated: {last}")
+        wait_for("the removal of the previous copy", lambda: not (call("/api/update")["update"]["last_update"] or {}).get("previous"), 120)
+        if os.path.exists(target + ".previous"):
+            raise SystemExit("FAILED: the previous copy is still next to the app")
+        print("ok   the previous copy is gone")
+        check_pages()
+        print("The build is fine and can update itself.")
+    except SystemExit:
+        log = os.path.join(data_dir, "tiknova.log")
+        if os.path.exists(log):
+            with open(log, encoding="utf-8", errors="replace") as handle:
+                print("--- the end of the app's log ---")
+                print("".join(handle.readlines()[-60:]))
+        raise
+    finally:
+        stop_app(program)
+        server.shutdown()
+
+
+if __name__ == "__main__":
+    main()

@@ -55,6 +55,9 @@
             </div>
         </div>
 
+        <button type="button" id="update-pill" data-action="update.open"
+                class="hidden mx-3 mt-3 px-3 py-2 rounded-lg text-xs font-bold text-left text-brand-100 bg-brand-500/15 border border-brand-500/40 hover:bg-brand-500/25 transition-colors items-center gap-2">
+            <i class="fa-solid fa-circle-arrow-up text-brand-300"></i><span id="update-pill-text" class="truncate">Update available</span></button>
         <nav class="flex-1 overflow-y-auto tn-scroll px-3 pb-3" aria-label="Sections">
             {% for group, items in nav %}
             <div class="tn-nav-group">{{ group }}</div>

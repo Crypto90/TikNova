@@ -39,6 +39,11 @@
     TN.toast(body.tiktok_username ? "Saved. Connecting to @" + body.tiktok_username + "…" : "Saved. No TikTok user is set.", "success");
   });
   TN.on("settings.tutorial", function () { TN.modal.open("welcome-modal"); });
+  TN.on("settings.quit", async function () {
+    if (!(await TN.confirm({ title: "Quit TikNova?", message: "Alerts, overlays and everything else stop until you start TikNova again.", confirmText: "Quit" }))) return;
+    await post("/api/app/quit");
+    TN.toast("TikNova has stopped. You can close this page.", "info", 60000);
+  });
   TN.on("settings.license", function () { return post("/api/open_url", { url: window.location.origin + "/license" }); });
   TN.on("settings.saveProfile", async function () {
     const name = await TN.prompt({ title: "Save as a profile", label: "Name of the profile", value: "", confirmText: "Save" });
@@ -86,6 +91,73 @@
     TN.toast("Connecting to @" + username + "…", "success");
     TN.show("overlays");
   });
+  // ── Updates ─────────────────────────────────────────────────────────────
+  // The server looks for a newer release and installs it; this only shows where it stands.
+  const STAGES = { downloading: "Downloading", checking: "Checking the download", installing: "Installing", restarting: "Restarting TikNova" };
+  let update = null, startedAt = null, waiting = false;
+  function paintUpdate(next) {
+    update = next;
+    const busy = STAGES[next.stage];
+    const pill = $("#update-pill");
+    pill.classList.toggle("hidden", !next.available);
+    pill.classList.toggle("flex", next.available);
+    $("#update-pill-text").textContent = busy ? busy + "…" : "Version " + next.latest + " is available";
+    $("#update-status").textContent = next.available ? "Version " + next.latest + " is available"
+      : next.error ? next.error : next.checked_at ? "You have the newest version" : "Not checked yet";
+    $("#update-open").classList.toggle("hidden", !next.available);
+    $("#update-auto").checked = next.auto_check;
+    $("#update-title").textContent = "TikNova " + next.latest + " is available";
+    $("#update-summary").textContent = "You have version " + next.current + ". " + (next.can_install && next.has_download
+      ? "TikNova downloads the update, checks it and restarts. Your settings stay as they are, and overlays in OBS reconnect by themselves after a few seconds."
+      : (next.reason || "This release has no download for your system.") + " You can get the new version from the download page.");
+    $("#update-notes").textContent = next.notes || "No notes were published for this version.";
+    $("#update-progress").classList.toggle("hidden", !busy);
+    $("#update-stage").textContent = busy || "";
+    $("#update-percent").textContent = next.stage === "downloading" ? next.percent + "%" : "";
+    $("#update-bar").style.width = (next.stage === "downloading" ? next.percent : busy ? 100 : 0) + "%";
+    const failed = next.stage === "failed" && next.error;
+    $("#update-problem").textContent = failed ? next.error : "";
+    $("#update-problem").classList.toggle("hidden", !failed);
+    const button = $("#update-install");
+    button.classList.toggle("hidden", !(next.can_install && next.has_download));
+    button.disabled = Boolean(busy);
+    if (next.stage === "restarting") waitForRestart();
+  }
+  // The new version answers on the same address; reload once it does.
+  function waitForRestart() {
+    if (waiting) return;
+    waiting = true;
+    const timer = setInterval(async function () {
+      try {
+        const data = await (await fetch("/api/app", { cache: "no-store" })).json();
+        if (startedAt !== null && data.started_at !== startedAt) { clearInterval(timer); window.location.reload(); }
+      } catch (error) { /* the app is between its two versions */ }
+    }, 1500);
+  }
+  async function loadUpdate() {
+    const [about, data] = await Promise.all([api("/api/app", { quiet: true }), api("/api/update", { quiet: true })]);
+    startedAt = about.started_at;
+    paintUpdate(data.update);
+    if (data.update.just_updated) TN.toast("TikNova was updated to version " + data.update.current + ".", "success", 6000);
+  }
+  TN.socket.on("update_status", paintUpdate);
+  loadUpdate().catch(function () {});
+  TN.on("update.open", function () { if (update && update.available) TN.modal.open("update-modal"); });
+  TN.on("update.page", function () { return post("/api/open_url", { url: update.page }); });
+  TN.on("update.config", function (input) { return post("/api/update/config", { auto_check: input.checked }); });
+  TN.on("update.check", async function () {
+    const next = (await post("/api/update/check")).update;
+    paintUpdate(next);
+    if (next.error) TN.toast(next.error, "error");
+    else if (next.available) TN.modal.open("update-modal");
+    else TN.toast("You have the newest version (" + next.current + ").", "success");
+  });
+  TN.on("update.install", async function () {
+    if (TN.status.state === "connected" && !(await TN.confirm({ title: "Update while you are live?", danger: false, confirmText: "Update now",
+      message: "TikNova restarts. Alerts and overlays pause for a few seconds and then carry on." }))) return;
+    paintUpdate((await post("/api/update/install")).update);
+  });
+
   // First start: no username yet, so greet the streamer.
   document.addEventListener("tn:status", function once(event) {
     document.removeEventListener("tn:status", once);

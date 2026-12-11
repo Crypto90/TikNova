@@ -76,8 +76,12 @@ Download the build for your system from the [releases page](https://github.com/C
 | System | File |
 |---|---|
 | Windows 10 and 11 | `TikNova-Windows.zip`, unpack and start `TikNova.exe` |
-| macOS | `TikNova-macOS.zip`, unpack and open `TikNova.app` |
-| Linux | `TikNova-Linux.tar.gz`, unpack and start `TikNova` |
+| macOS (Apple silicon) | `TikNova-macOS.zip`, unpack and move `TikNova` into Applications |
+| Linux | `TikNova-Linux.tar.gz`, unpack and start `TikNova` inside the folder |
+
+The downloads are not signed, so Windows and macOS ask once whether you trust the app; the [release notes](https://github.com/Crypto90/TikNova/releases) say where to click.
+
+**Updates.** TikNova looks for a newer version when it starts and every six hours. When there is one, it shows what is new and installs it with one click: it downloads the release, compares it with the published checksum, replaces itself and restarts. Your settings stay as they are, and overlays in OBS reconnect by themselves. You can switch the check off under Settings.
 
 ## Run from source
 
@@ -100,7 +104,7 @@ The first start creates a Python environment and installs the requirements. `pyt
 
 ## Where your data lives
 
-Everything you create stays on your computer, in one folder: `%LOCALAPPDATA%\TikNova` on Windows, `~/Library/Application Support/TikNova` on macOS, `~/.local/share/TikNova` on Linux. The app only talks to the services a feature needs: TikTok LIVE (through the EulerStream signing service), the text-to-speech voice services, YouTube for song requests, and whatever you connect yourself (OBS, Discord, Minecraft, Streamer.bot, webhooks). The local server only answers the computer it runs on.
+Everything you create stays on your computer, in one folder: `%LOCALAPPDATA%\TikNova` on Windows, `~/Library/Application Support/TikNova` on macOS, `~/.local/share/TikNova` on Linux. The app only talks to the services a feature needs: GitHub to look for updates, TikTok LIVE (through the EulerStream signing service), the text-to-speech voice services, YouTube for song requests, and whatever you connect yourself (OBS, Discord, Minecraft, Streamer.bot, webhooks). The local server only answers the computer it runs on.
 
 ## What comes next
 
@@ -124,6 +128,7 @@ How the code is laid out:
 | `tiknova/tiktok.py` | Connection to TikTok LIVE with reconnect |
 | `tiknova/actions.py` | Rules: matching, conditions, cooldowns, actions |
 | `tiknova/*.py` | One module per feature (timer, wheel, goals, games, economy, tts, chatbot, songs, hotkeys, remote …) |
+| `tiknova/updater.py` | Looks for a newer release and installs it |
 | `tiknova/pages.py` | The overlay list; the dashboard's gallery is built from it |
 | `templates/overlays/` | One page per overlay, on a shared runtime (`static/js/overlay.js`, `fx.js`, `art.js`) |
 | `templates/dashboard/`, `static/js/dashboard/` | One partial and one script per dashboard tab |
@@ -138,7 +143,7 @@ To add an overlay, add it to `OVERLAYS` in `tiknova/pages.py` and create `templa
 build.bat         # Windows
 ```
 
-Pushing a tag like `v2.0.0` to GitHub builds the app for Windows, macOS and Linux and attaches the downloads to a release (`.github/workflows/build.yml`).
+To release a version: set `VERSION` in `tiknova/core.py`, write the notes into `docs/releases/v<version>.md` (they appear on the release page and in the app's update dialog), and push a tag like `v2.0.1`. GitHub then builds the app for Windows, macOS and Linux. Each build is started, checked and made to update itself once (`scripts/rehearse_update.py`); only if all three pass are the downloads and their checksums published (`.github/workflows/build.yml`). Installed copies find the new release by themselves.
 
 ## Licence
 

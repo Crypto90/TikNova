@@ -1,5 +1,7 @@
 # Tests on every push. A tag like v2.0.0 also builds the app for Windows,
-# macOS and Linux and attaches the three downloads to a release.
+# macOS and Linux. Each build is started, checked and made to update itself
+# once (scripts/rehearse_update.py). Only if all three pass are the downloads,
+# with their checksums, published as a release.
 name: Build
 
 on:
@@ -59,7 +61,7 @@ jobs:
             --collect-submodules tiknova \
             --hidden-import "pynput.keyboard.${{ matrix.backend }}" --hidden-import "pynput.mouse.${{ matrix.backend }}" \
             app.py
-      - name: Pack the download
+      - name: Pack the download and write its checksum
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
         run: |
@@ -67,11 +69,45 @@ jobs:
           if [ "$RUNNER_OS" = "Windows" ]; then 7z a "../${{ matrix.name }}.zip" TikNova.exe
           elif [ "$RUNNER_OS" = "macOS" ]; then ditto -c -k --keepParent TikNova.app "../${{ matrix.name }}.zip"
           else tar -czf "../${{ matrix.name }}.tar.gz" TikNova; fi
-      - name: Attach to the release
+          cd ..
+          if [ "$RUNNER_OS" = "Linux" ]; then ARCHIVE="${{ matrix.name }}.tar.gz"; else ARCHIVE="${{ matrix.name }}.zip"; fi
+          # The app checks this before it installs an update.
+          python -c "import hashlib, sys; name = sys.argv[1]; open(name + '.sha256', 'w', newline='\n').write(hashlib.sha256(open(name, 'rb').read()).hexdigest() + '  ' + name + '\n')" "$ARCHIVE"
+          echo "ARCHIVE=$ARCHIVE" >> "$GITHUB_ENV"
+      - name: Start the build, check it and rehearse an update
         if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: python scripts/rehearse_update.py --version "${GITHUB_REF_NAME#v}" --archive "$ARCHIVE"
+      - name: Keep the download for the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: |
+            ${{ env.ARCHIVE }}
+            ${{ env.ARCHIVE }}.sha256
+          if-no-files-found: error
+
+  # Only when all three builds passed their checks is anything published.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: downloads
+          merge-multiple: true
+      - name: Release notes
+        id: notes
+        shell: bash
+        run: |
+          # What is written in docs/releases/<tag>.md is shown on the release page and in the app's update dialog.
+          if [ -f "docs/releases/$GITHUB_REF_NAME.md" ]; then echo "file=docs/releases/$GITHUB_REF_NAME.md" >> "$GITHUB_OUTPUT"; fi
+      - name: Publish the release
         uses: softprops/action-gh-release@v2
         with:
-          files: |
-            ${{ matrix.name }}.zip
-            ${{ matrix.name }}.tar.gz
-          fail_on_unmatched_files: false
+          files: downloads/*
+          body_path: ${{ steps.notes.outputs.file }}
+          fail_on_unmatched_files: true

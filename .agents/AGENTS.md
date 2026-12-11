@@ -19,3 +19,4 @@ TikNova (by gamernova.net) is a TikTok LIVE companion app: a local Flask + Socke
 - After changing classes in templates or dashboard scripts, run `npm run build:css`.
 - The event simulator (`POST /api/simulate`, or the Live tab) sends made-up events through the real pipeline; use it instead of a live stream.
 - A new feature is one module in `tiknova/`, registered in `tiknova/server.py`.
+- Releasing: set `VERSION` in `tiknova/core.py`, add `docs/releases/v<version>.md`, push the tag `v<version>`. The workflow refuses a tag whose version differs from `VERSION`, and publishes nothing unless every build can start and update itself. The names of the downloads (`TikNova-Windows.zip`, `TikNova-macOS.zip`, `TikNova-Linux.tar.gz`, each with `.sha256`) are what installed copies look for (`tiknova/updater.py`); do not rename them.
