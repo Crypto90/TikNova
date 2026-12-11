@@ -3,7 +3,7 @@
 (function () {
   const { $, $$, html, raw, setHTML, api, post, overlayUrl } = TN;
   let rules = [];
-  const COLORS = ["#f59e0b", "#10b981", "#3b82f6", "#ef4444", "#8b5cf6", "#06b6d4", "#ec4899", "#84cc16"];
+  const COLORS = ["#f5b301", "#0ea5a4", "#2563eb", "#e11d48", "#7c3aed", "#0891b2", "#db2777", "#65a30d"];
 
   function segmentRow(segment) {
     return html`<div class="grid grid-cols-[1fr_52px_64px_84px_1fr_32px] gap-2 items-center" data-segment>

@@ -1,80 +1,144 @@
 {% extends "overlays/_base.html" %}
 {% block style %}
 body { display: flex; align-items: center; justify-content: center; }
-#stage { position: relative; width: min(92vw, 92vh); height: min(92vw, 92vh); transition: opacity .5s, transform .5s; }
+/* The wheel itself fills the stage; the golden ring, the lights and the pointer stand out a little beyond it. */
+#stage { position: relative; width: min(80vw, 80vh); height: min(80vw, 80vh); transition: opacity .5s, transform .5s; }
 #stage.away { opacity: 0; transform: scale(.85); }
-#wheel { width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 0 0 8px rgba(255,255,255,.9), 0 12px 40px rgba(0,0,0,.6); will-change: transform; }
-#pointer { position: absolute; top: -3%; left: 50%; transform: translateX(-50%); width: 0; height: 0; z-index: 3;
-  border-left: 3.2vmin solid transparent; border-right: 3.2vmin solid transparent; border-top: 6vmin solid #fff; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
-#rim { position: absolute; inset: -2.2%; border-radius: 50%; pointer-events: none; z-index: 1; }
-.bulb { position: absolute; width: 2.4%; height: 2.4%; margin: -1.2%; border-radius: 50%; background: #fff7d6; box-shadow: 0 0 10px 3px rgba(253, 230, 138, .9); animation: bulb 1s steps(1) infinite; }
-.bulb:nth-child(odd) { animation-delay: .5s; }
-#stage.spinning .bulb { animation-duration: .24s; }
-@keyframes bulb { 0% { opacity: 1; } 50% { opacity: .25; } }
-#stage.spinning #pointer { animation: tick .14s linear infinite; transform-origin: 50% 0; }
-@keyframes tick { 0%, 100% { transform: translateX(-50%) rotate(0); } 50% { transform: translateX(-50%) rotate(-9deg); } }
-#hub { position: absolute; inset: 42%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #cbd5e1); box-shadow: 0 4px 14px rgba(0,0,0,.5); z-index: 2; }
-#result { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(.6); opacity: 0; z-index: 4; text-align: center; pointer-events: none;
-  padding: 3vmin 6vmin; border-radius: 3vmin; background: rgba(15,23,42,.94); border: 3px solid var(--c, #22d3ee); box-shadow: 0 0 40px var(--c, #22d3ee); transition: all .45s cubic-bezier(.34,1.56,.64,1); max-width: 86%; }
+#aura { position: absolute; inset: -11%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(129, 140, 248, .6) 50%, rgba(34, 211, 238, .3) 60%, rgba(34, 211, 238, 0) 70%); animation: aura 3.4s ease-in-out infinite; }
+@keyframes aura { 50% { opacity: .5; transform: scale(.97); } }
+#stage.spinning #aura { animation-duration: .7s; }
+#ring { position: absolute; inset: -5.5%; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(from 20deg, #7a4a0a, #f7d774, #fff3c4, #c88a1c, #7a4a0a, #f0c24f, #fff0b8, #b97a14, #7a4a0a, #f7d774, #fff3c4, #c88a1c, #7a4a0a);
+  box-shadow: 0 1.6vmin 4.5vmin rgba(0, 0, 0, .65), inset 0 0 0 .3vmin rgba(255, 244, 200, .6), inset 0 0 1.6vmin rgba(60, 30, 0, .8); }
+#ring::after { content: ""; position: absolute; inset: 4.4%; border-radius: 50%; box-shadow: inset 0 0 0 .5vmin #241503, 0 0 0 .22vmin rgba(255, 240, 190, .55); }
+.bulb { position: absolute; width: 2.5%; height: 2.5%; margin: -1.25%; border-radius: 50%; z-index: 1;
+  background: radial-gradient(circle at 35% 30%, #fff, #ffe9a8 45%, #f5b93a); box-shadow: 0 0 1.3vmin .3vmin rgba(253, 224, 120, .95); animation: bulb 1.6s ease-in-out infinite; }
+.bulb:nth-child(odd) { animation-delay: .8s; }
+@keyframes bulb { 0%, 100% { opacity: 1; } 50% { opacity: .3; box-shadow: none; } }
+#stage.spinning .bulb { animation: chase .6s linear infinite; animation-delay: calc(var(--i) * -25ms); }    /* a light runs round the ring */
+@keyframes chase { 0%, 30% { opacity: 1; } 31%, 100% { opacity: .22; box-shadow: none; } }
+#stage.won .bulb { animation: bulb .34s steps(1) infinite; }
+#wheel { position: relative; display: block; width: 100%; height: 100%; border-radius: 50%; will-change: transform; }
+#gloss { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; z-index: 2; box-shadow: inset 0 0 2.4vmin rgba(0, 0, 0, .55);
+  background: radial-gradient(circle at 30% 22%, rgba(255, 255, 255, .3), rgba(255, 255, 255, 0) 42%), radial-gradient(circle at 72% 84%, rgba(0, 0, 0, .26), rgba(0, 0, 0, 0) 50%); }
+#hub { position: absolute; inset: 39.5%; border-radius: 50%; z-index: 3; box-shadow: 0 .8vmin 2.4vmin rgba(0, 0, 0, .6);
+  background: conic-gradient(from 200deg, #7a4a0a, #f7d774, #fff3c4, #c88a1c, #7a4a0a, #f0c24f, #7a4a0a); }
+#hub::before { content: ""; position: absolute; inset: 11%; border-radius: 50%; box-shadow: inset 0 0 1.2vmin rgba(0, 0, 0, .6), 0 0 0 .2vmin rgba(20, 10, 0, .7);
+  background: radial-gradient(circle at 34% 28%, #c7d2fe, #6366f1 38%, #312e81 72%, #1e1b4b); }
+#hub svg { position: absolute; left: 25%; top: 25%; width: 50%; height: 50%; filter: drop-shadow(0 0 .8vmin rgba(253, 230, 138, .9)); }
+#stage.spinning #hub svg { animation: turn 1.1s linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+#pointer { position: absolute; left: 50%; top: -9.5%; width: 11%; height: 13%; margin-left: -5.5%; z-index: 4; transform-origin: 50% 24%; filter: drop-shadow(0 .6vmin .8vmin rgba(0, 0, 0, .6)); }
+#pointer svg { display: block; width: 100%; height: 100%; }
+#stage.spinning #pointer { animation: tick .13s linear infinite; }       /* the pegs flick it */
+@keyframes tick { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-11deg); } }
+#result { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(.6); opacity: 0; z-index: 5; text-align: center; pointer-events: none;
+  padding: 3vmin 6vmin; border-radius: 3.2vmin; width: max-content; max-width: 86%; background: linear-gradient(160deg, rgba(30, 27, 75, .97), rgba(8, 12, 30, .97)); border: .45vmin solid var(--c, #fde68a);
+  box-shadow: 0 0 5vmin var(--c, #fde68a), 0 1.5vmin 4vmin rgba(0, 0, 0, .6), inset 0 0 0 .2vmin rgba(255, 255, 255, .12); transition: all .45s cubic-bezier(.34, 1.56, .64, 1); }
 #result.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-#result .small { font-size: 2.4vmin; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: .15em; }
-#result .big { font-size: 7vmin; font-weight: 900; color: #fff; line-height: 1.1; overflow-wrap: anywhere; }
+#result .small { font-size: 2.4vmin; font-weight: 800; color: #c7d2fe; text-transform: uppercase; letter-spacing: .16em; }
+#result .big { font-size: 7vmin; font-weight: 900; color: #fff; line-height: 1.1; overflow-wrap: break-word; text-shadow: 0 .3vmin 1vmin rgba(0, 0, 0, .6); }
 {% endblock %}
 {% block body %}
-<div id="stage"><div id="pointer"></div><canvas id="wheel" width="900" height="900"></canvas><div id="rim"></div><div id="hub"></div>
+<div id="stage"><div id="aura"></div><div id="ring"></div><canvas id="wheel" width="1200" height="1200"></canvas><div id="gloss"></div>
+  <div id="hub"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#fde68a" d="M32 3c2 19 10 27 29 29-19 2-27 10-29 29-2-19-10-27-29-29C22 30 30 22 32 3z"/><circle cx="32" cy="32" r="5" fill="#fff"/></svg></div>
+  <div id="pointer"><svg viewBox="0 0 64 76" aria-hidden="true"><defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".45" stop-color="#f7d774"/><stop offset="1" stop-color="#a86a10"/></linearGradient>
+    <radialGradient id="gem" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fecdd3"/><stop offset=".4" stop-color="#f43f5e"/><stop offset="1" stop-color="#881337"/></radialGradient></defs>
+    <path d="M32 74L12.500 34A22 22 0 1 1 51.500 34z" fill="url(#gold)" stroke="#6b3f08" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="32" cy="24" r="11" fill="url(#gem)" stroke="#6b3f08" stroke-width="1.500"/><ellipse cx="28" cy="19.500" rx="4" ry="2.500" fill="#fff" opacity=".7"/></svg></div>
   <div id="result"><div class="small" id="result-who"></div><div class="big" id="result-label"></div></div></div>
 {% endblock %}
 {% block script %}
 const stage = document.getElementById("stage"), canvas = document.getElementById("wheel"), ctx = canvas.getContext("2d");
 const result = document.getElementById("result");
 let segments = [], autoHide = false, rotation = 0, spinning = false;
-// A ring of blinking bulbs around the wheel.
+// The lights on the golden ring.
 (function () {
-  const rim = document.getElementById("rim");
+  const ring = document.getElementById("ring");
   for (let i = 0; i < 24; i++) {
     const bulb = TN.el("span", "bulb"), angle = i / 24 * Math.PI * 2;
-    bulb.style.left = 50 + Math.cos(angle) * 50 + "%"; bulb.style.top = 50 + Math.sin(angle) * 50 + "%";
-    rim.appendChild(bulb);
+    bulb.style.left = 50 + Math.cos(angle) * 47.5 + "%"; bulb.style.top = 50 + Math.sin(angle) * 47.5 + "%";
+    bulb.style.setProperty("--i", i);
+    ring.appendChild(bulb);
   }
 })();
 
+function bright(hex) {                                              // how light a colour is, 0 to 1: decides whether its text is dark or white
+  const n = parseInt(String(hex).slice(1), 16);
+  return (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255;
+}
 // Slices are as wide as their chance of winning. Angles run clockwise from 12 o'clock.
-function draw() {
-  const size = canvas.width, c = size / 2, r = c - 4;
+// With `winner` (a slice's index) the other slices step back into the dark: the wheel shows what it stopped on.
+function draw(winner) {
+  const size = canvas.width, c = size / 2, r = c - 2, font = "Inter, 'Segoe UI', system-ui, sans-serif";
   ctx.clearRect(0, 0, size, size);
   const total = segments.reduce(function (sum, s) { return sum + (s.weight || 1); }, 0) || 1;
-  let start = -Math.PI / 2;
-  segments.forEach(function (s) {
-    const span = (s.weight || 1) / total * Math.PI * 2;
-    ctx.beginPath(); ctx.moveTo(c, c); ctx.arc(c, c, r, start, start + span); ctx.closePath();
-    ctx.fillStyle = s.color || "#6366f1"; ctx.fill();
-    ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 3; ctx.stroke();
+  let at = -Math.PI / 2;
+  const parts = segments.map(function (s) {
+    const part = { segment: s, start: at, span: (s.weight || 1) / total * Math.PI * 2 };
+    at += part.span;
+    return part;
+  });
+  parts.forEach(function (part, index) {
+    const wedge = function (to) { ctx.beginPath(); ctx.moveTo(c, c); ctx.arc(c, c, r, part.start, to); ctx.closePath(); };
+    wedge(part.start + part.span);
+    ctx.fillStyle = part.segment.color || "#6366f1"; ctx.fill();
+    const depth = ctx.createRadialGradient(c, c, r * 0.16, c, c, r);  // darker towards the hub, a band of light near the rim
+    depth.addColorStop(0, "rgba(0,0,0,.44)"); depth.addColorStop(0.5, "rgba(0,0,0,.08)"); depth.addColorStop(0.86, "rgba(255,255,255,.17)"); depth.addColorStop(1, "rgba(0,0,0,.22)");
+    ctx.fillStyle = depth; ctx.fill();
+    if (index % 2) { ctx.fillStyle = "rgba(0,0,0,.1)"; ctx.fill(); }
+    if (winner !== undefined && winner !== index) { ctx.fillStyle = "rgba(4,6,18,.66)"; ctx.fill(); }
+    wedge(part.start + Math.min(part.span * 0.5, 0.09));              // a facet of light along the slice's first edge
+    ctx.fillStyle = "rgba(255,255,255,.07)"; ctx.fill();
+  });
+  ctx.beginPath(); ctx.arc(c, c, r * 0.9625, 0, Math.PI * 2);         // the band the pegs stand on
+  ctx.lineWidth = r * 0.075; ctx.strokeStyle = "rgba(6,8,24,.45)"; ctx.stroke();
+  ctx.beginPath(); ctx.arc(c, c, r * 0.925, 0, Math.PI * 2);
+  ctx.lineWidth = size * 0.004; ctx.strokeStyle = "rgba(253,230,138,.8)"; ctx.stroke();
+  parts.forEach(function (part) {                                    // a golden divider between two slices, and a peg where it ends
+    const x = Math.cos(part.start), y = Math.sin(part.start);
+    const line = ctx.createLinearGradient(c + x * r * 0.2, c + y * r * 0.2, c + x * r, c + y * r);
+    line.addColorStop(0, "#b97a14"); line.addColorStop(0.5, "#fff3c4"); line.addColorStop(1, "#f7d774");
+    ctx.beginPath(); ctx.moveTo(c + x * r * 0.2, c + y * r * 0.2); ctx.lineTo(c + x * r * 0.925, c + y * r * 0.925);
+    ctx.strokeStyle = line; ctx.lineWidth = size * 0.006; ctx.shadowColor = "rgba(0,0,0,.55)"; ctx.shadowBlur = size * 0.008; ctx.stroke();
+    const px = c + x * r * 0.9625, py = c + y * r * 0.9625, peg = ctx.createRadialGradient(px - size * 0.004, py - size * 0.004, 0, px, py, size * 0.014);
+    peg.addColorStop(0, "#fffbe6"); peg.addColorStop(0.5, "#f7d774"); peg.addColorStop(1, "#8a5a0c");
+    ctx.beginPath(); ctx.arc(px, py, size * 0.013, 0, Math.PI * 2); ctx.fillStyle = peg; ctx.fill();
+    ctx.shadowBlur = 0;
+  });
+  ctx.beginPath(); ctx.arc(c, c, r * 0.2, 0, Math.PI * 2);            // the seat of the hub
+  ctx.fillStyle = "#0b1026"; ctx.fill(); ctx.lineWidth = size * 0.006; ctx.strokeStyle = "#f7d774"; ctx.stroke();
+  parts.forEach(function (part, index) {
+    const label = part.segment.label, light = bright(part.segment.color || "#6366f1") > 0.68;
     ctx.save();
-    ctx.translate(c, c); ctx.rotate(start + span / 2);
-    ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillStyle = "#fff";
-    ctx.shadowColor = "rgba(0,0,0,.6)"; ctx.shadowBlur = 6;
-    let font = Math.max(18, Math.min(44, span * r * 0.42));
-    ctx.font = "800 " + font + "px Inter, 'Segoe UI', system-ui, sans-serif";
-    while (ctx.measureText(s.label).width > r * 0.56 && font > 14) { font -= 2; ctx.font = "800 " + font + "px Inter, 'Segoe UI', system-ui, sans-serif"; }
-    ctx.fillText(s.label, r - 28, 0);
+    ctx.translate(c, c); ctx.rotate(part.start + part.span / 2);
+    ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    let height = Math.max(size * 0.022, Math.min(size * 0.056, part.span * r * 0.4));
+    ctx.font = "900 " + height + "px " + font;
+    while (ctx.measureText(label).width > r * 0.6 && height > size * 0.018) { height -= 2; ctx.font = "900 " + height + "px " + font; }
+    if (winner !== undefined && winner !== index) ctx.globalAlpha = 0.4;
+    ctx.lineWidth = height * 0.2; ctx.strokeStyle = light ? "rgba(255,255,255,.55)" : "rgba(5,8,24,.6)"; ctx.strokeText(label, r * 0.885, 0);
+    ctx.fillStyle = light ? "#0b1026" : "#fff"; ctx.fillText(label, r * 0.885, 0);
     ctx.restore();
-    start += span;
   });
 }
 function configure(config) {
   segments = config.segments || [];
   autoHide = !!config.auto_hide && !TN.preview;
   if (!spinning) stage.classList.toggle("away", autoHide);
-  draw();
+  if (!spinning) draw();
 }
 TN.sync(async function () { configure((await TN.get("/api/wheel")).wheel); });
 TN.on("wheel_updated", configure);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (!spinning) draw(); });   // the labels in the app's own letters
 TN.on("wheel_spin", function (spin) {
   spinning = true;
   segments = spin.segments || segments;
   draw();
   result.classList.remove("show");
-  stage.classList.remove("away");
+  stage.classList.remove("away", "won");
   stage.classList.add("spinning");
   // Turn so that the winning angle ends under the pointer at the top.
   const current = ((rotation % 360) + 360) % 360;
@@ -83,17 +147,21 @@ TN.on("wheel_spin", function (spin) {
   canvas.style.transition = "transform " + spin.duration_ms + "ms cubic-bezier(.12, .7, .1, 1)";
   requestAnimationFrame(function () { canvas.style.transform = "rotate(" + rotation + "deg)"; });
   setTimeout(function () {
-    result.style.setProperty("--c", spin.color || "#22d3ee");
+    result.style.setProperty("--c", spin.color || "#fde68a");
     document.getElementById("result-who").textContent = spin.triggered_by ? spin.triggered_by + " won" : "The wheel says";
     document.getElementById("result-label").textContent = spin.label;
-    result.classList.add("show");
     stage.classList.remove("spinning");
+    stage.classList.add("won");
+    if (Number.isInteger(spin.index)) draw(spin.index);
+    result.classList.add("show");
     const c = FX.centre(stage);
     FX.confetti({ x: c.x, y: c.y, count: 140, power: 1000 });
     FX.sparks({ x: c.x, y: c.y, count: 60, power: 700 });
     setTimeout(function () {
       result.classList.remove("show");
+      stage.classList.remove("won");
       spinning = false;
+      draw();
       if (autoHide) stage.classList.add("away");
     }, spin.hold_ms || 4000);
   }, spin.duration_ms + 150);

@@ -10,12 +10,12 @@ from .core import LiveEvent, app, as_int, body, cfg_get, cfg_set, db, emit, fail
 
 DEFAULTS = {
     "segments": [
-        {"label": "100 Coins", "color": "#f59e0b", "weight": 1},
-        {"label": "Free Song", "color": "#10b981", "weight": 1},
-        {"label": "Shoutout", "color": "#3b82f6", "weight": 1},
-        {"label": "Try Again", "color": "#ef4444", "weight": 1},
-        {"label": "VIP Role", "color": "#8b5cf6", "weight": 1},
-        {"label": "Spin Again", "color": "#06b6d4", "weight": 1},
+        {"label": "100 Coins", "color": "#f5b301", "weight": 1},      # deep colours: they carry the golden trim of the wheel
+        {"label": "Free Song", "color": "#0ea5a4", "weight": 1},
+        {"label": "Shoutout", "color": "#2563eb", "weight": 1},
+        {"label": "Try Again", "color": "#e11d48", "weight": 1},
+        {"label": "VIP Role", "color": "#7c3aed", "weight": 1},
+        {"label": "Spin Again", "color": "#0891b2", "weight": 1},
     ],
     "auto_hide": False,
     "spin_seconds": 6,
