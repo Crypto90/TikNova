@@ -1,0 +1,17 @@
+{# The answer bar under a chat list (Live tab, Chat Log). The arrow of a message sets it to that viewer and
+   their language; Enter translates the answer, speaks it on stream and shows it as a subtitle. #}
+<form class="{{ bar_class | default('mt-3 pt-3 border-t border-gray-800') }}" data-answer-bar data-submit="translator.barSay">
+    <div class="flex items-center gap-2 mb-2 min-w-0">
+        <span class="tn-badge bg-brand-500/15 text-brand-300 max-w-[40%] truncate !normal-case" data-bar="target">To everyone</span>
+        <button type="button" class="tn-icon-btn hidden !w-6 !h-6" data-bar="clear" data-action="translator.barClear" title="Speak to everyone again"><i class="fa-solid fa-xmark"></i></button>
+        <span class="text-xs text-gray-500">in</span>
+        <select class="tn-input !w-auto !py-1 !text-xs" data-bar="language" aria-label="Language of the answer"></select>
+        <span class="tn-hint !text-xs ml-auto truncate" data-bar="does"></span>
+    </div>
+    <div class="flex gap-2">
+        <input class="tn-input" data-bar="text" maxlength="500" autocomplete="off" aria-label="Your answer">
+        <button type="button" class="tn-btn-ghost shrink-0" data-action="translator.barPreview" title="Only translate, do not say it"><i class="fa-solid fa-language"></i></button>
+        <button type="submit" class="tn-btn-primary shrink-0"><i class="fa-solid fa-reply"></i> Say it</button>
+    </div>
+    <p class="hidden mt-2 text-sm break-words" data-bar="said"><span class="text-gray-500" data-bar="said-label"></span><span class="text-brand-300 font-semibold" data-bar="said-text" data-notranslate dir="auto"></span> <span class="text-amber-300 text-xs" data-bar="note"></span></p>
+</form>

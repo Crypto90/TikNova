@@ -35,10 +35,10 @@
   function badge(id, ok, text) { const node = $(id); node.textContent = text; node.className = "tn-badge " + (ok ? "bg-emerald-500/20 text-emerald-300" : "bg-gray-800 text-gray-400"); }
   function paintGame(data) {
     TN.form.fill("#game-form", data.config);
-    badge("#game-state", !!data.current.name, data.current.name ? "Playing: " + data.current.name : "No game running");
+    badge("#game-state", !!data.current.name, data.current.name ? TN.t("Playing: {0}", [data.current.name]) : "No game running");
   }
   TN.tab("integrations", {
-    init() { TN.socket.on("game_changed", function (current) { badge("#game-state", !!current.name, current.name ? "Playing: " + current.name : "No game running"); }); },
+    init() { TN.socket.on("game_changed", function (current) { badge("#game-state", !!current.name, current.name ? TN.t("Playing: {0}", [current.name]) : "No game running"); }); },
     async show() {
       const [obsConfig, discord, game, keys, minecraft, streamerbot, hotkeys, remote, actions] = await Promise.all([api("/api/integrations/obs"), api("/api/integrations/discord"),
         api("/api/integrations/game"), api("/api/integrations/keys"), api("/api/integrations/minecraft"), api("/api/integrations/streamerbot"),
@@ -54,13 +54,13 @@
       paintGame(game);
       badge("#keys-state", keys.available, keys.available ? "Available" : "Not available");
       $("#keys-reason").textContent = keys.available ? "" : keys.reason;
-      api("/api/obs/status", { quiet: true }).then(function (data) { badge("#obs-state", data.status.connected, data.status.connected ? "Connected · OBS " + data.status.version : "Not connected"); });
+      api("/api/obs/status", { quiet: true }).then(function (data) { badge("#obs-state", data.status.connected, data.status.connected ? TN.t("Connected · OBS {0}", [data.status.version]) : "Not connected"); });
     },
   });
   TN.on("integrations.saveObs", async function () {
     const data = await api("/api/integrations/obs", { method: "POST", body: TN.form.read("#obs-form"), allowFail: true, quiet: true });
-    badge("#obs-state", data.success, data.success ? "Connected · OBS " + data.status.version : "Not connected");
-    if (data.success) TN.toast("Connected to OBS.", "success"); else TN.toast("Saved, but: " + data.error, "error");
+    badge("#obs-state", data.success, data.success ? TN.t("Connected · OBS {0}", [data.status.version]) : "Not connected");
+    if (data.success) TN.toast("Connected to OBS.", "success"); else TN.toast(TN.t("Saved, but: {0}", [TN.t(data.error)]), "error");
   });
   TN.on("integrations.saveDiscord", function () { return post("/api/integrations/discord", TN.form.read("#discord-form")); });
   TN.on("integrations.testDiscord", async function () { await post("/api/integrations/discord", TN.form.read("#discord-form")); await post("/api/integrations/discord/test"); TN.toast("Test message sent to Discord.", "success"); });
@@ -68,7 +68,7 @@
     await post("/api/integrations/minecraft", TN.form.read("#minecraft-form"));
     const result = await api("/api/integrations/minecraft/test", { method: "POST", body: {}, allowFail: true, quiet: true });
     badge("#minecraft-state", result.success, result.success ? "Connected" : "Not connected");
-    if (result.success) TN.toast("Connected to the Minecraft server.", "success"); else TN.toast("Saved, but: " + result.error, "error");
+    if (result.success) TN.toast("Connected to the Minecraft server.", "success"); else TN.toast(TN.t("Saved, but: {0}", [TN.t(result.error)]), "error");
   });
   TN.on("integrations.saveStreamerbot", function () { return post("/api/integrations/streamerbot", TN.form.read("#streamerbot-form")); });
   TN.on("integrations.saveHotkeys", saveHotkeys);
@@ -87,6 +87,6 @@
   TN.on("integrations.saveGame", async function () { paintGame(await post("/api/integrations/game", TN.form.read("#game-form"))); });
   TN.on("integrations.checkKeys", async function () {
     const data = await post("/api/integrations/keys/check", { keys: $("#keys-check").value });
-    TN.toast("Understood: " + data.steps + " step" + (data.steps === 1 ? "" : "s") + ".", "success");
+    TN.toast(TN.count(data.steps, "Understood: {0} step.", "Understood: {0} steps."), "success");
   });
 })();

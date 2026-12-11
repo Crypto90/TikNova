@@ -27,13 +27,13 @@
     const [config, settings] = await Promise.all([api("/api/songs/config"), api("/api/settings")]);
     $("#songs-enabled").checked = config.config.enabled;
     TN.form.fill("#songs-config", Object.assign({}, config.config, { max_minutes: Math.round(config.config.max_duration / 60) }));
-    $("#songs-example").textContent = config.config.command + " song name";
+    $("#songs-example").textContent = TN.t("{0} song name", [config.config.command]);
     $("#songs-theme").value = settings.theme;
     $("#songs-url").value = overlayUrl("/widget");
     $("#songs-preview").src = overlayUrl("/widget", { preview: 1, theme: settings.theme });
   }
   TN.tab("songs", {
-    init() { TN.socket.on("queue_update", paintQueue); TN.socket.on("song_request_result", function (r) { if (!r.success) TN.toast("Request by @" + r.requester + ": " + r.message, "info"); }); },
+    init() { TN.socket.on("queue_update", paintQueue); TN.socket.on("song_request_result", function (r) { if (!r.success) TN.toast(TN.t("Request by @{0}: {1}", [r.requester, TN.t(r.message)]), "info"); }); },
     async show() { await Promise.all([loadConfig(), api("/api/queue").then(paintQueue)]); },
     hide() { $("#songs-preview").removeAttribute("src"); },
   });
@@ -42,7 +42,7 @@
     const result = await post("/api/songs/config", { enabled: $("#songs-enabled").checked, command: f.command, max_per_user: f.max_per_user || 0, who: f.who, cost: f.cost || 0,
       max_duration: (f.max_minutes || 0) * 60, queue_limit: f.queue_limit || 0 });
     $("#songs-command").value = result.config.command;
-    $("#songs-example").textContent = result.config.command + " song name";
+    $("#songs-example").textContent = TN.t("{0} song name", [result.config.command]);
   });
   TN.on("songs.control", function (button) { return post("/api/action", { action: button.dataset.do }); });
   TN.on("songs.remove", function (button) { return post("/api/action", { action: "remove", id: Number(button.closest("[data-id]").dataset.id) }); });

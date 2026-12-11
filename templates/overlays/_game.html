@@ -1,0 +1,83 @@
+{% extends "overlays/_base.html" %}
+{# What the page of every full-page game shares (Titan Raid was built before this and carries its own copy).
+   A game page is not a transparent overlay: it fills the scene. Everything is sized in rem, and one rem follows
+   the screen (16px on a 540 x 960 portrait source), so the same page fills a phone stream and a landscape scene.
+   The server decides the game; the page only shows it, and says everything through say(…) so it follows the
+   app's language. Sound comes from static/js/sfx.js and is on unless the streamer switched it off. #}
+{% block style %}
+html { font-size: min(2.963vw, 1.667vh); }
+html, body, html.tn-preview body { background: #050917; }
+#stage { position: fixed; inset: 0; overflow: hidden; }
+#world { position: absolute; inset: 0; isolation: isolate; }      /* whatever a game stacks inside its world stays under the veil and its card */
+#world.shake { animation: shake .5s ease-out; }
+@keyframes shake { 15% { transform: translate(-.5rem, .3rem); } 30% { transform: translate(.45rem, -.3rem); } 50% { transform: translate(-.3rem, -.2rem); } 70% { transform: translate(.2rem, .15rem); } }
+#sky { position: absolute; inset: 0; pointer-events: none; }
+#sky i { position: absolute; border-radius: 50%; background: #fff; animation: twinkle 3s ease-in-out infinite; }
+@keyframes twinkle { 0%, 100% { opacity: .15; } 50% { opacity: .95; } }
+@keyframes glow { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
+#howto { position: absolute; left: 0; right: 0; bottom: 0; height: 2.7rem; display: flex; align-items: center; justify-content: center; padding: 0 1rem; font-size: .68rem; font-weight: 600; color: #c3cfe8;
+  background: rgba(5, 9, 23, .88); box-shadow: 0 -1px 0 #2a3658; white-space: nowrap; }
+#line { position: absolute; left: 0; right: 0; text-align: center; font-size: .95rem; font-weight: 900; letter-spacing: .02em; opacity: 0; pointer-events: none; text-shadow: 0 .15rem .5rem rgba(0, 0, 0, .7); }
+#line.show { animation: line 2.6s ease both; }
+@keyframes line { 0% { opacity: 0; transform: translateY(.8rem) scale(.9); } 12%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-.5rem); } }
+#veil { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 45%, rgba(5, 9, 23, .3), rgba(5, 9, 23, .85)); }
+#stage.over #veil { display: flex; }
+#card { width: 27rem; padding: 1.5rem 1.6rem 1.3rem; text-align: center; animation: tn-pop .5s ease both; }
+#card h1 { font-size: 1.9rem; line-height: 1.15; font-weight: 900; letter-spacing: .03em; text-transform: uppercase; }
+#card .sub { margin-top: .3rem; font-size: .78rem; color: #c3cfe8; }
+#card ol { list-style: none; margin: 1rem 0; display: grid; gap: .45rem; }
+#card li { display: flex; align-items: center; gap: .6rem; padding: .4rem .8rem .4rem .5rem; border-radius: .9rem; background: rgba(255, 255, 255, .06); font-weight: 800; font-size: .86rem; animation: tn-fade-up .45s ease both; }
+#card li:first-child { background: linear-gradient(90deg, rgba(251, 191, 36, .3), rgba(251, 191, 36, .05)); box-shadow: inset 0 0 0 1px rgba(251, 191, 36, .5); }
+#card li > .tn-avatar, #card li > .tn-avatar-fallback { width: 2rem !important; height: 2rem !important; font-size: .9rem !important; }
+#card .who { flex: 1; min-width: 0; text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#card .coins { color: #fcd34d; white-space: nowrap; }
+#card .next { font-size: .74rem; color: #94a3c4; }
+#paused { position: absolute; left: 50%; top: 47%; transform: translate(-50%, -50%); display: none; padding: .7rem 1.5rem; border-radius: 2rem; font-size: 1rem; font-weight: 900; background: rgba(5, 9, 23, .9); box-shadow: inset 0 0 0 1px #43517a; white-space: nowrap; }
+#stage.paused #paused { display: block; }
+{% block game_style %}{% endblock %}
+{% endblock %}
+{% block libs %}<script src="/i18n.js"></script>
+<script src="/static/js/sfx.js"></script>{% block game_libs %}{% endblock %}{% endblock %}
+{% block script %}
+// The game's own words in the language chosen in Settings. Names and what viewers type are never looked up.
+const WORDS = window.TN_I18N || {};
+function say(text, values) {
+  return (WORDS[text] || text || "").replace(/\{(\d+)\}/g, function (all, index) { return values && values[index] !== undefined ? values[index] : all; });
+}
+const $ = function (id) { return document.getElementById(id); };
+const stage = $("stage"), world = $("world");
+const rem = function () { return parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; };
+const wide = function () { return window.innerWidth > window.innerHeight; };
+// In the dashboard's preview a game stays silent unless the streamer asks to hear it there: it may be running in OBS at the same time.
+const audible = !TN.preview || TN.flag("listen", false);
+function stars(count) {
+  for (let i = 0; i < count; i++) {
+    const star = document.createElement("i"), size = 0.08 + Math.random() * 0.14;
+    star.style.cssText = "left:" + (Math.random() * 100).toFixed(1) + "%;top:" + (Math.random() * 100).toFixed(1) + "%;width:" + size.toFixed(2) + "rem;height:" + size.toFixed(2) + "rem;animation-delay:-" + (Math.random() * 3).toFixed(2) + "s";
+    $("sky").appendChild(star);
+  }
+}
+function line(text, colour) {
+  const node = $("line");
+  node.textContent = text;
+  node.style.color = colour || "#fff";
+  FX.replay(node, "show");
+}
+/** The three best of a round with their medals and coins, into the card's list. */
+function podium(list, winners, currency) {
+  const size = Math.round(2 * rem());
+  list.replaceChildren.apply(list, winners.slice(0, 3).map(function (winner, index) {
+    const row = document.createElement("li"), medal = TN.el("span", "tn-art");
+    medal.innerHTML = window.ART.medal(index + 1, size);                // our own drawing, never a viewer's text
+    row.style.animationDelay = (0.25 + index * 0.18) + "s";
+    row.append(medal, TN.avatar(winner.avatar_url, winner.nickname, size), TN.el("span", "who", winner.nickname),
+               TN.el("span", "coins tn-tabular", winner.coins ? "+" + TN.format(winner.coins) + " " + currency : ""));
+    return row;
+  }));
+}
+function clock(seconds) {
+  const whole = Math.max(0, Math.ceil(seconds));
+  return Math.floor(whole / 60) + ":" + String(whole % 60).padStart(2, "0");
+}
+{% block game_script %}{% endblock %}
+{% endblock %}

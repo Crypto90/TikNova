@@ -54,13 +54,19 @@
 <script src="/static/js/socket.io.min.js"></script>
 <script src="/static/js/overlay.js"></script>
 <script src="/static/js/art.js"></script>
+<script src="/i18n.js"></script>
 <script>
 "use strict";
+// The dock's own words in the language chosen in Settings; names and chat messages are never looked up.
+const WORDS = window.TN_I18N || {};
+function say(text, values) {
+  return (WORDS[text] || text || "").replace(/\{(\d+)\}/g, function (all, index) { return values && values[index] !== undefined ? values[index] : all; });
+}
 const kind = {{ dock.id|tojson }}, main = document.getElementById("main"), dot = document.getElementById("dot");
 document.getElementById("mark").appendChild(TN.art({ activity: "bolt", chat: "chat", controls: "gamepad" }[kind], 16));
 TN.socket.on("connect", function () { dot.classList.add("on"); });
 TN.socket.on("disconnect", function () { dot.classList.remove("on"); });
-function empty(text) { const node = TN.el("div", "empty", text); node.id = "empty"; main.appendChild(node); }
+function empty(text) { const node = TN.el("div", "empty", say(text)); node.id = "empty"; main.appendChild(node); }
 function clearEmpty() { const node = document.getElementById("empty"); if (node) node.remove(); }
 async function post(url, payload) {
   const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload || {}) });
@@ -75,12 +81,12 @@ function activityRow(type, name, avatar, gift, atTop) {
   const row = TN.el("div", "row " + type), text = TN.el("div", "text");
   text.appendChild(TN.el("b", "", name));
   if (type === "gift") {
-    text.appendChild(document.createTextNode(" sent " + (gift.count > 1 ? gift.count + "x " : "") + gift.name));
+    text.appendChild(document.createTextNode(" " + say("sent {0}", [(gift.count > 1 ? gift.count + "× " : "") + gift.name])));
     row.append(TN.avatar(avatar, name, 26), text);
     if (gift.image) { const picture = document.createElement("img"); picture.className = "gift"; picture.alt = ""; picture.src = gift.image; row.appendChild(picture); }
     row.appendChild(TN.el("span", "coins", TN.short(gift.coins)));
   } else {
-    text.appendChild(document.createTextNode(" " + ACTS[type][1]));
+    text.appendChild(document.createTextNode(" " + say(ACTS[type][1])));
     row.append(TN.avatar(avatar, name, 26), text, TN.art(ACTS[type][0], 18));
   }
   if (atTop) main.prepend(row); else main.appendChild(row);
@@ -91,12 +97,12 @@ async function startActivity() {
     const data = await TN.get("/api/events?limit=40");
     main.replaceChildren();
     (data.events || []).forEach(function (e) {
-      activityRow(e.type, e.username, e.avatar_url, { name: e.data.gift || "a gift", count: e.data.repeat_count || 1, coins: (e.data.diamonds || 0) * (e.data.repeat_count || 1), image: e.data.gift_image || "" }, false);
+      activityRow(e.type, e.username, e.avatar_url, { name: e.data.gift || say("a gift"), count: e.data.repeat_count || 1, coins: (e.data.diamonds || 0) * (e.data.repeat_count || 1), image: e.data.gift_image || "" }, false);
     });
     if (!main.children.length) empty("Follows, gifts, shares and subscribers will show up here.");
   });
   TN.on("live_event", function (e) {
-    activityRow(e.type, e.nickname || e.username, e.avatar_url, { name: e.gift || "a gift", count: e.count || 1, coins: e.diamonds_total || 0, image: e.gift_image || "" }, true);
+    activityRow(e.type, e.nickname || e.username, e.avatar_url, { name: e.gift || say("a gift"), count: e.count || 1, coins: e.diamonds_total || 0, image: e.gift_image || "" }, true);
   });
 }
 
@@ -121,7 +127,7 @@ function chatRow(message) {
   const entry = { row: row, text: text, username: message.username, nickname: message.nickname || message.username, language: message.language || "", translation: null };
   if (message.translated) addTranslation(entry, message.translated, message.language);
   // A click on a message picks it for an answer in that viewer's language.
-  row.title = "Click to answer in this viewer's language";
+  row.title = say("Click to answer in this viewer's language");
   row.addEventListener("click", function () { pickForAnswer(entry); });
   if (message.id) { chatRows.set(message.id, entry); if (chatRows.size > 200) chatRows.delete(chatRows.keys().next().value); }
   main.appendChild(row);
@@ -134,7 +140,7 @@ function pickForAnswer(entry) {
   document.getElementById("answer").classList.toggle("show", Boolean(answering));
   if (!answering) return;
   entry.row.classList.add("picked");
-  document.getElementById("answer-to").textContent = "To " + entry.nickname;
+  document.getElementById("answer-to").textContent = say("To {0}", [entry.nickname]);
   document.getElementById("answer-text").focus();
 }
 document.getElementById("answer").addEventListener("submit", async function (event) {
@@ -142,8 +148,8 @@ document.getElementById("answer").addEventListener("submit", async function (eve
   const input = document.getElementById("answer-text"), label = document.getElementById("answer-to");
   if (!answering || !input.value.trim()) return;
   const result = await post("/api/translate/reply", { text: input.value, username: answering.username, language: answering.language });
-  if (result.success) { input.value = ""; label.textContent = "Said in " + result.reply.language_name; }
-  else label.textContent = result.error;
+  if (result.success) { input.value = ""; label.textContent = say("Said in {0}", [say(result.reply.language_name)]); }
+  else label.textContent = say(result.error);
 });
 function startChat() {
   TN.sync(async function () {
@@ -164,6 +170,7 @@ function startChat() {
 }
 
 // ── Controls ────────────────────────────────────────────────────────────────
+function fixed(label, run, className) { return button(say(label), run, className); }      // a button of the app; rules keep their own names
 function button(label, run, className) {
   const node = TN.el("button", className || "", label);
   node.type = "button";
@@ -178,7 +185,7 @@ function button(label, run, className) {
 }
 function group(title, art, buttons, extraClass) {
   const section = document.createElement("section"), head = document.createElement("h2"), box = TN.el("div", "buttons" + (extraClass ? " " + extraClass : ""));
-  head.append(TN.art(art, 14), document.createTextNode(title));
+  head.append(TN.art(art, 14), document.createTextNode(say(title)));
   buttons.forEach(function (node) { box.appendChild(node); });
   section.append(head, box);
   main.appendChild(section);
@@ -187,30 +194,32 @@ function group(title, art, buttons, extraClass) {
 function startControls() {
   let timer = { running: false, remaining: 0, ends_at: 0 }, offset = 0;
   const clock = TN.el("span", "value", "00:00:00");
-  const toggle = button("Start", function () { return post("/api/timer/" + (timer.running ? "pause" : "start")); }, "primary");
+  const toggle = fixed("Start", function () { return post("/api/timer/" + (timer.running ? "pause" : "start")); }, "primary");
   group("Timer", "clock", [toggle,
-    button("+1 min", function () { return post("/api/timer/add", { seconds: 60 }); }), button("+5 min", function () { return post("/api/timer/add", { seconds: 300 }); }),
-    button("−1 min", function () { return post("/api/timer/add", { seconds: -60 }); }), button("Reset", function () { return post("/api/timer/reset"); })]).appendChild(clock);
-  group("Wheel and songs", "wheel", [button("Spin the wheel", function () { return post("/api/wheel/spin"); }, "primary"),
-    button("Skip song", function () { return post("/api/action", { action: "skip" }); }), button("Pause / play", function () { return post("/api/action", { action: "toggle_playback" }); })]);
-  group("Games", "gamepad", [button("Points drop", function () { return post("/api/games/pointsdrop/start"); }, "primary"),
-    button("Start poll", function () { return post("/api/games/poll/start"); }), button("End poll", function () { return post("/api/games/poll/stop"); }),
-    button("Start penalty", function () { return post("/api/games/penalty/start"); }), button("Stop penalty", function () { return post("/api/games/penalty/stop"); }),
-    button("Start coin match", function () { return post("/api/games/coinmatch/start"); }), button("End coin match", function () { return post("/api/games/coinmatch/stop"); }),
-    button("Start battle", function () { return post("/api/games/battle/start"); }), button("+1 win", function () { return post("/api/games/wingoal/add", { amount: 1 }); })]);
+    fixed("+1 min", function () { return post("/api/timer/add", { seconds: 60 }); }), fixed("+5 min", function () { return post("/api/timer/add", { seconds: 300 }); }),
+    fixed("−1 min", function () { return post("/api/timer/add", { seconds: -60 }); }), fixed("Reset", function () { return post("/api/timer/reset"); })]).appendChild(clock);
+  group("Wheel and songs", "wheel", [fixed("Spin the wheel", function () { return post("/api/wheel/spin"); }, "primary"),
+    fixed("Skip song", function () { return post("/api/action", { action: "skip" }); }), fixed("Pause / play", function () { return post("/api/action", { action: "toggle_playback" }); })]);
+  group("Games", "gamepad", [fixed("Points drop", function () { return post("/api/games/pointsdrop/start"); }, "primary"),
+    fixed("Start poll", function () { return post("/api/games/poll/start"); }), fixed("End poll", function () { return post("/api/games/poll/stop"); }),
+    fixed("Start penalty", function () { return post("/api/games/penalty/start"); }), fixed("Stop penalty", function () { return post("/api/games/penalty/stop"); }),
+    fixed("Start coin match", function () { return post("/api/games/coinmatch/start"); }), fixed("End coin match", function () { return post("/api/games/coinmatch/stop"); }),
+    fixed("Start battle", function () { return post("/api/games/battle/start"); }), fixed("+1 win", function () { return post("/api/games/wingoal/add", { amount: 1 }); }),
+    fixed("Titan rally", function () { return post("/api/titan/rally"); }), fixed("Start comet race", function () { return post("/api/comet/start"); }),
+    fixed("Boost my comet", function () { return post("/api/comet/boost"); }), fixed("Fill dig energy", function () { return post("/api/treasure/refill"); }), fixed("Send a storm", function () { return post("/api/skyline/storm"); })]);
   const rulesHead = group("Your rules", "bolt", [], "rules"), rulesBox = rulesHead.nextElementSibling;
   async function loadRules() {
     const data = await TN.get("/api/actions");
     rulesBox.replaceChildren.apply(rulesBox, (data.rules || []).map(function (rule) {
       return button(rule.name, function () { return post("/api/actions/" + rule.id + "/test"); });
     }));
-    if (!rulesBox.children.length) rulesBox.appendChild(TN.el("div", "empty", "Rules from Actions & Events appear here as buttons."));
+    if (!rulesBox.children.length) rulesBox.appendChild(TN.el("div", "empty", say("Rules from Actions & Events appear here as buttons.")));
   }
   function draw() {
     const left = timer.running ? Math.max(0, timer.ends_at - (Date.now() / 1000 + offset)) : Math.max(0, timer.remaining), s = Math.ceil(left);
     const pad = function (n) { return String(n).padStart(2, "0"); };
     clock.textContent = pad(Math.floor(s / 3600)) + ":" + pad(Math.floor(s % 3600 / 60)) + ":" + pad(s % 60);
-    toggle.textContent = timer.running ? "Pause" : "Start";
+    toggle.textContent = say(timer.running ? "Pause" : "Start");
   }
   function apply(next) { timer = next; offset = next.server_time - Date.now() / 1000; draw(); }
   setInterval(draw, 250);

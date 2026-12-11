@@ -4,13 +4,13 @@
   const { $, $$, html, raw, setHTML, api, post, fmt, avatar } = TN;
   const FEED_LIMIT = 80;
   const KINDS = {
-    follow: ["fa-heart", "text-cyan-400", function () { return "followed"; }],
-    gift: ["fa-gift", "text-amber-400", function (e) { return "sent " + (e.count > 1 ? e.count + "× " : "") + e.gift + (e.diamonds_total ? " · " + fmt.num(e.diamonds_total) + " coins" : ""); }],
-    share: ["fa-share", "text-violet-400", function () { return "shared the stream"; }],
-    subscribe: ["fa-star", "text-yellow-300", function () { return "subscribed"; }],
-    like: ["fa-thumbs-up", "text-rose-400", function (e) { return "sent " + fmt.num(e.count) + " likes"; }],
-    join: ["fa-right-to-bracket", "text-emerald-400", function () { return "joined"; }],
-    wheel: ["fa-dharmachakra", "text-teal-400", function (e) { return "wheel landed on " + e.label; }],
+    follow: ["fa-heart", "text-cyan-400", function () { return TN.t("followed"); }],
+    gift: ["fa-gift", "text-amber-400", function (e) { return TN.t(e.diamonds_total ? "sent {0} · {1} coins" : "sent {0}", [(e.count > 1 ? e.count + "× " : "") + e.gift, fmt.num(e.diamonds_total)]); }],
+    share: ["fa-share", "text-violet-400", function () { return TN.t("shared the stream"); }],
+    subscribe: ["fa-star", "text-yellow-300", function () { return TN.t("subscribed"); }],
+    like: ["fa-thumbs-up", "text-rose-400", function (e) { return TN.t("sent {0} likes", [fmt.num(e.count)]); }],
+    join: ["fa-right-to-bracket", "text-emerald-400", function () { return TN.t("joined"); }],
+    wheel: ["fa-dharmachakra", "text-teal-400", function (e) { return TN.t("wheel landed on {0}", [e.label]); }],
   };
 
   function paintStats(stats) {

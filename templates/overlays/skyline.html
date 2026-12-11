@@ -1,0 +1,386 @@
+{% extends "overlays/_game.html" %}
+{# Skyline: chat builds a tower together. The rules are in tiknova/skyline.py. #}
+{% block game_style %}
+#stage { --fh: 2.06rem; background: linear-gradient(#070c1c, #141046 70%, #1a1250); }
+#moon { position: absolute; left: 4rem; top: 10rem; width: 4rem; height: 4rem; border-radius: 50%; background: radial-gradient(circle at 38% 36%, #fffbeb, #fef3c7 60%, #fde68a); box-shadow: 0 0 4.5rem 2.2rem rgba(254, 243, 199, .28); }
+#moon::before, #moon::after { content: ""; position: absolute; border-radius: 50%; background: #fde68a; opacity: .8; }
+#moon::before { left: 26%; top: 28%; width: 20%; height: 20%; } #moon::after { left: 58%; top: 56%; width: 15%; height: 15%; }
+.cloud { position: absolute; width: 11rem; height: 2.6rem; border-radius: 2rem; background: rgba(148, 163, 196, .16); filter: blur(.5rem); opacity: 0; transition: opacity 2s; animation: drift 70s linear infinite; }
+#stage.high .cloud { opacity: 1; }
+@keyframes drift { from { transform: translateX(-14rem); } to { transform: translateX(120rem); } }
+#scene { position: absolute; inset: 0; transition: transform 1.1s cubic-bezier(.2, .7, .3, 1); }
+#dusk { position: absolute; left: 0; right: 0; top: 24rem; height: 22.9rem; background: linear-gradient(rgba(91, 33, 182, 0), rgba(91, 33, 182, .85) 72%, #be185d); }
+#city { position: absolute; left: 0; right: 0; top: 34.9rem; height: 12rem; }
+#city div { position: absolute; bottom: 0; background: #0b1133; }
+#city i { position: absolute; width: .24rem; height: .33rem; background: #fcd34d; }
+#earth { position: absolute; left: 0; right: 0; top: 46.9rem; height: 80rem; background: #050917; box-shadow: 0 -.1rem 0 rgba(244, 114, 182, .7); }
+#record { position: absolute; left: 0; right: 0; height: 0; border-top: .14rem dashed #fbbf24; display: none; }
+#record b { position: absolute; right: 1.25rem; bottom: .3rem; font-size: .6rem; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; color: #fde68a; white-space: nowrap; }
+#tower { position: absolute; left: 50%; top: 46.9rem; width: 0; height: 0; transform-origin: 50% 100%; }
+#stage.storming #tower { animation: lean 1.1s ease-in-out 3; }
+@keyframes lean { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(1.6deg); } 70% { transform: rotate(-.9deg); } }
+.floor { position: absolute; height: calc(var(--fh) - .14rem); border-radius: .28rem; background: #14204d; box-shadow: inset 0 0 0 1px #31458f; display: flex; align-items: center; justify-content: center; gap: .56rem; padding: 0 .5rem; overflow: hidden; white-space: nowrap; }
+.floor i { width: .66rem; height: .94rem; border-radius: .14rem; background: #0a1130; flex-shrink: 0; }
+.floor i.lit { background: #fcd34d; opacity: .9; } .floor i.blue { background: #67e8f9; opacity: .9; } .floor i.dim { background: #fff; opacity: .45; } .floor.gift i.lit, .floor.voted i.lit { background: #fff; opacity: .85; }
+.floor.gift, .floor.voted { border-radius: .38rem; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .7), 0 0 .9rem color-mix(in srgb, var(--a) 70%, transparent); background: linear-gradient(90deg, var(--a), var(--b)); }
+.floor.gift[data-tier="0"] { --a: #38bdf8; --b: #1d4ed8; } .floor.gift[data-tier="1"] { --a: #34d399; --b: #047857; } .floor.gift[data-tier="2"] { --a: #22d3ee; --b: #6d28d9; } .floor.gift[data-tier="3"] { --a: #fde047; --b: #d97706; }
+.floor.voted { --a: #ec4899; --b: #7c3aed; }
+.floor b { font-size: .62rem; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; color: #fff; text-shadow: 0 .06rem .2rem rgba(0, 0, 0, .5); }
+.floor.fresh { animation: settle .55s cubic-bezier(.3, 1.5, .5, 1) both; }
+@keyframes settle { 0% { transform: translateY(-1.6rem) scaleX(.86); opacity: 0; filter: brightness(3); } 60% { opacity: 1; } 100% { transform: none; filter: none; } }
+#next { position: absolute; width: 11.6rem; margin-left: -5.8rem; height: calc(var(--fh) - .14rem); border-radius: .28rem; background: rgba(47, 132, 255, .12); box-shadow: inset 0 0 0 1px rgba(90, 162, 255, .5); outline: .1rem dashed #5aa2ff; outline-offset: -.1rem; overflow: hidden; transition: bottom .5s ease-out; animation: glow 1.8s ease-in-out infinite; }
+#next-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, rgba(47, 132, 255, .75), rgba(103, 232, 249, .8)); transition: width .35s ease-out; }
+#crane { position: absolute; width: 13rem; margin-left: -6.5rem; line-height: 0; transition: bottom .5s ease-out; pointer-events: none; }
+#crane svg, #storm .art svg { display: block; width: 100%; }
+#crane .load { transform-box: fill-box; }
+#crane.busy .load { animation: lower .9s ease-in infinite; }
+@keyframes lower { 0% { transform: translateY(-2.2rem); opacity: 0; } 20% { opacity: 1; } 85% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(0); opacity: 0; } }
+#axis { position: absolute; left: -13.1rem; bottom: 0; width: 0; border-left: 1px solid #66769c; transition: height .5s ease-out; }
+.mark { position: absolute; left: -13.5rem; width: .8rem; border-top: 1px solid #66769c; }
+.mark span { position: absolute; right: 1.1rem; top: -.45rem; font-size: .54rem; color: #94a3c4; }
+#tag { position: absolute; left: -15.5rem; width: 4.9rem; padding: .22rem 0; border-radius: 2rem; text-align: center; font-size: .66rem; font-weight: 900; background: #2f84ff; box-shadow: 0 0 .8rem rgba(47, 132, 255, .7); transition: bottom .5s ease-out; }
+#tag::after { content: ""; position: absolute; left: 1.85rem; top: 100%; width: 1.2rem; margin-top: .68rem; border-top: .14rem solid #fff; }
+.name { position: absolute; display: flex; align-items: center; gap: .4rem; max-width: 7.6rem; padding: .16rem .6rem .16rem .2rem; border-radius: 2rem; background: rgba(5, 9, 23, .9); box-shadow: inset 0 0 0 1px var(--a, #5aa2ff); animation: tn-fade-up .4s ease both; }
+.name.left { right: 8.4rem; } .name.right { left: 8.4rem; }
+.name::after { content: ""; position: absolute; top: 50%; width: 1.3rem; border-top: 1px dashed var(--a, #5aa2ff); }
+.name.left::after { left: 100%; } .name.right::after { right: 100%; }
+.name > .tn-avatar, .name > .tn-avatar-fallback { width: 1.5rem !important; height: 1.5rem !important; font-size: .68rem !important; flex-shrink: 0; }
+.name div { min-width: 0; line-height: 1.15; }
+.name b { display: block; font-size: .56rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.name span { display: block; font-size: .5rem; color: var(--a, #93c5fd); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#marks { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.brick { position: absolute; left: 0; top: 0; width: 1.3rem; height: .62rem; border-radius: .14rem; background: #fbbf24; box-shadow: inset 0 0 0 1px #fde68a, 0 0 .5rem rgba(251, 191, 36, .7); }
+.gust { position: absolute; left: 0; height: .1rem; border-radius: .1rem; background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(226, 232, 240, .8)); }
+.pop { position: absolute; display: flex; align-items: center; gap: .3rem; font-size: .66rem; font-weight: 900; white-space: nowrap; text-shadow: 0 .1rem .3rem rgba(0, 0, 0, .8); }
+.pop > .tn-avatar, .pop > .tn-avatar-fallback { width: 1.1rem !important; height: 1.1rem !important; font-size: .5rem !important; }
+#flash { position: absolute; inset: 0; background: #e0f2fe; opacity: 0; pointer-events: none; }
+#stage.storming #flash { animation: bolt 3.2s linear; }
+@keyframes bolt { 0%, 7%, 11%, 38%, 44%, 100% { opacity: 0; } 4% { opacity: .5; } 9% { opacity: .28; } 41% { opacity: .4; } }
+
+/* ── What is written on the screen ── */
+#top { position: absolute; left: 1.25rem; top: 1.1rem; width: 17rem; }
+#title { font-size: .86rem; font-weight: 900; letter-spacing: .18em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#title small { margin-left: .5rem; font-size: .6rem; letter-spacing: .06em; text-transform: none; color: #c4b5fd; }
+#sub { margin-top: .3rem; font-size: .62rem; color: #c3cfe8; }
+.panel { position: absolute; border-radius: .9rem; background: rgba(13, 20, 43, .96); box-shadow: inset 0 0 0 1px #2a3658; }
+.panel h2 { font-size: .52rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #94a3c4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#storm { right: 1.25rem; top: 1.1rem; width: 13.4rem; display: flex; gap: .6rem; padding: .55rem .7rem .6rem; box-shadow: inset 0 0 0 1px rgba(103, 232, 249, .55); }
+#storm .art { width: 2.5rem; flex-shrink: 0; line-height: 0; }
+#storm .words { flex: 1; min-width: 0; }
+#storm-title { font-size: .6rem; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#storm-how { margin-top: .16rem; font-size: .54rem; color: #a5f3fc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#storm-how b { padding: .04rem .36rem; border-radius: 1rem; color: #fff; background: rgba(34, 211, 238, .2); box-shadow: inset 0 0 0 1px #22d3ee; }
+#storm-bar { height: .32rem; margin-top: .34rem; border-radius: .2rem; background: #18213f; overflow: hidden; }
+#storm-fill { height: 100%; width: 0; border-radius: .2rem; background: #22d3ee; transition: width .3s; }
+#stage.warned #storm { box-shadow: inset 0 0 0 .1rem #fb7185, 0 0 1.2rem rgba(244, 63, 94, .5); animation: glow .7s ease-in-out infinite; }
+#stage.warned #storm-title { color: #fecdd3; }
+#vote { left: 1.25rem; right: 1.25rem; top: 48.1rem; padding: .6rem .75rem .65rem; }
+#vote .head { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; margin-bottom: .42rem; }
+#vote-when { font-size: .54rem; font-weight: 700; color: #c4b5fd; white-space: nowrap; }
+#choices { display: grid; gap: .3rem; }
+.choice { display: flex; align-items: center; gap: .5rem; font-size: .66rem; font-weight: 700; }
+.choice .key { width: 1.5rem; padding: .08rem 0; border-radius: .36rem; text-align: center; font-size: .64rem; font-weight: 900; color: #050917; background: var(--tint); flex-shrink: 0; }
+.choice .what { width: 8.2rem; flex-shrink: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.choice .bar { flex: 1; height: .62rem; border-radius: .32rem; background: #18213f; overflow: hidden; }
+.choice .bar i { display: block; height: 100%; width: 0; border-radius: .32rem; background: var(--tint); transition: width .35s ease-out; }
+.choice .share { width: 2.3rem; text-align: right; font-weight: 800; color: #e7edf9; flex-shrink: 0; }
+#builders { display: none; }
+#line { top: 7.6rem; }
+@media (orientation: landscape) {
+  #moon { left: 31rem; top: 5.5rem; width: 5rem; height: 5rem; }
+  #top { left: 2.5rem; top: 2rem; width: 26rem; } #title { font-size: 1.3rem; } #title small { font-size: .9rem; } #sub { font-size: .95rem; margin-top: .5rem; }
+  .panel { border-radius: 1.2rem; } .panel h2 { font-size: .8rem; }
+  #storm { right: 2.5rem; top: 2rem; width: 26rem; padding: 1rem 1.2rem; gap: 1rem; } #storm .art { width: 4.4rem; } #storm-title { font-size: 1.05rem; } #storm-how { font-size: .9rem; margin-top: .3rem; } #storm-bar { height: .55rem; margin-top: .6rem; }
+  #vote { left: auto; right: 2.5rem; top: auto; bottom: 4.6rem; width: 26rem; padding: 1rem 1.2rem 1.1rem; } #vote .head { margin-bottom: .8rem; } #vote-when { font-size: .85rem; } #choices { gap: .6rem; }
+  .choice { font-size: 1rem; gap: .7rem; } .choice .key { width: 2.1rem; font-size: 1rem; } .choice .what { width: 9.5rem; } .choice .bar { height: .9rem; } .choice .share { width: 3.2rem; }
+  #builders { display: block; left: 2.5rem; top: 9rem; width: 22rem; padding: 1rem 1.2rem 1.1rem; }
+  #builders h2 { margin-bottom: .7rem; } #builder-list { list-style: none; display: grid; gap: .55rem; }
+  #builder-list li { display: flex; align-items: center; gap: .7rem; font-size: 1.05rem; font-weight: 700; } #builder-list .who { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } #builder-list .laid { color: #fcd34d; font-weight: 800; }
+  #builder-list li > .tn-avatar, #builder-list li > .tn-avatar-fallback { width: 1.9rem !important; height: 1.9rem !important; font-size: .85rem !important; }
+  #line { top: auto; bottom: 4.2rem; left: 2.5rem; right: auto; width: 26rem; font-size: 1.15rem; text-align: left; }
+}
+{% endblock %}
+{% block body %}
+<div id="stage">
+  <div id="world">
+    <div id="sky"></div>
+    <i id="moon"></i>
+    <i class="cloud" style="top:14rem"></i><i class="cloud" style="top:27rem;width:15rem;animation-duration:95s;animation-delay:-40s"></i><i class="cloud" style="top:38rem;width:9rem;animation-duration:58s;animation-delay:-20s"></i>
+    <div id="scene">
+      <div id="dusk"></div><div id="city"></div><div id="earth"></div>
+      <div id="record"><b></b></div>
+      <div id="tower"><div id="axis"></div><div id="floors"></div><div id="next"><i id="next-fill"></i></div><div id="crane" class="tn-art"></div><div id="tag" class="tn-tabular"></div></div>
+    </div>
+    <header id="top"><div id="title"></div><div id="sub"></div></header>
+    <section id="storm" class="panel"><span class="art tn-art" id="storm-art"></span><div class="words"><div id="storm-title"></div><div id="storm-how"></div><div id="storm-bar"><div id="storm-fill"></div></div></div></section>
+    <section id="builders" class="panel"><h2 id="builders-title"></h2><ol id="builder-list"></ol></section>
+    <section id="vote" class="panel"><div class="head"><h2 id="vote-title"></h2><span id="vote-when"></span></div><div id="choices"></div></section>
+    <div id="line"></div>
+    <div id="howto"></div>
+    <div id="marks"></div>
+    <i id="flash"></i>
+  </div>
+  <div id="paused"></div>
+</div>
+{% endblock %}
+{% block game_script %}
+const FH = 2.06, FIT = 13, TINTS = ["#34d399", "#ec4899", "#a78bfa"], GIFT = ["#38bdf8", "#34d399", "#22d3ee", "#fde047"], marks = $("marks"), tower = $("tower"), rows = $("floors");
+// Our own drawings: the crane on top of the tower and the storm cloud.
+const CRANE = '<svg viewBox="0 0 130 80"><g stroke="#94a3c4" stroke-width="2" fill="none" stroke-linecap="round"><path d="M110 80V6M28 8h100M110 8l-18 14M110 8l16 14M104 80l12-12-12-12 12-12-12-12 12-12"/><path d="M48 8v44" stroke-width="1.200"/></g><rect x="118" y="4" width="10" height="9" rx="1.500" fill="#475569" stroke="#94a3c4"/><rect class="load" x="38" y="52" width="20" height="9" rx="2" fill="#fbbf24" stroke="#fde68a"/></svg>';
+const CLOUD = '<svg viewBox="0 0 44 40"><g fill="#cbd5e1"><circle cx="13" cy="15" r="8"/><circle cx="23" cy="11" r="10"/><circle cx="33" cy="16" r="7.500"/><rect x="7" y="15" width="32" height="9" rx="4.500"/></g><path d="M23 25l-6 9h5l-3 6 10-10h-5l4-5z" fill="#fde047" stroke="#b45309" stroke-width=".600" stroke-linejoin="round"/></svg>';
+let state = null, shown = new Map(), stormAt = 0, mood = 0, blowing = 0, below = true, lastTick = -1;
+stars(70);
+$("crane").innerHTML = CRANE;                                   // our own drawings
+$("storm-art").innerHTML = CLOUD;
+$("paused").textContent = say("The game is paused");
+$("howto").textContent = say("Tap = a brick · a gift = a floor with your name · type 1, 2 or 3 to vote");
+$("builders-title").textContent = say("Top builders");
+$("vote-title").textContent = say("Next special floor · chat votes");
+const luck = function (n, k) { const x = Math.sin(n * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };      // the same floor looks the same on every screen
+const metres = function (floors) { return TN.format(floors * (state ? state.metres : 10)); };
+
+(function city() {                                               // houses at the foot of the tower, across a scene of any width
+  const box = $("city");
+  for (let x = -1; x < 108;) {
+    const wide = 1.7 + luck(x, 1) * 1.5, tall = 2.4 + luck(x, 2) * 9, house = document.createElement("div");
+    house.style.cssText = "left:" + x.toFixed(2) + "rem;width:" + wide.toFixed(2) + "rem;height:" + tall.toFixed(2) + "rem";
+    for (let k = 0; k < 5; k++) {
+      const pane = document.createElement("i");
+      pane.style.cssText = "left:" + (0.3 + luck(x, 10 + k) * (wide - 0.8)).toFixed(2) + "rem;top:" + (0.5 + luck(x, 20 + k) * (tall - 1.2)).toFixed(2) + "rem;opacity:" + (0.25 + luck(x, 30 + k) * 0.5).toFixed(2);
+      house.appendChild(pane);
+    }
+    box.appendChild(house);
+    x += wide + 0.4 + luck(x, 3) * 1.1;
+  }
+})();
+
+// ── The tower ───────────────────────────────────────────────────────────────
+function make(n, floor) {
+  const kind = floor ? floor.kind : "plain", node = TN.el("div", "floor"), wide = kind === "plain" ? 12.4 + (luck(n, 0) - 0.5) * 0.7 : 14.25;
+  node.classList.add(kind);
+  node.style.cssText = "width:" + wide.toFixed(2) + "rem;margin-left:" + (-wide / 2).toFixed(2) + "rem;bottom:" + ((n - 1) * FH).toFixed(2) + "rem";
+  if (kind === "gift") node.dataset.tier = floor.tier;
+  if (kind === "voted") { node.appendChild(TN.el("b", "", say(floor.name))); return node; }
+  for (let k = 0, panes = Math.floor((wide - 1.1) / 1.22); k < panes; k++) {
+    const pane = document.createElement("i"), roll = luck(n, k + 1);
+    pane.className = kind === "plain" ? (roll > 0.55 ? "lit" : roll > 0.4 ? "blue" : "") : k % 2 ? "lit" : "dim";
+    node.appendChild(pane);
+  }
+  return node;
+}
+function names(known, low) {                                     // who gave which floor: never two names on top of each other
+  rows.querySelectorAll(".name").forEach(function (node) { node.remove(); });
+  const last = { left: 1e9, right: 1e9 };
+  for (let n = state.height; n >= low; n--) {
+    const floor = known.get(n);
+    if (!floor || floor.kind !== "gift") continue;
+    const side = last[n % 2 ? "left" : "right"] - n >= 2 ? (n % 2 ? "left" : "right") : last[n % 2 ? "right" : "left"] - n >= 2 ? (n % 2 ? "right" : "left") : "";
+    if (!side) continue;
+    last[side] = n;
+    const node = TN.el("div", "name"), words = document.createElement("div");
+    node.classList.add(side);
+    node.style.setProperty("--a", GIFT[floor.tier] || GIFT[0]);
+    node.style.bottom = ((n - 1) * FH - 0.12).toFixed(2) + "rem";
+    words.append(TN.el("b", "", floor.by), TN.el("span", "", say(floor.name)));
+    node.append(TN.avatar(floor.avatar_url, floor.by, Math.round(1.5 * rem())), words);
+    rows.appendChild(node);
+  }
+}
+function raise(fresh) {                                          // the tower as it stands now; fresh: the number of a floor that was just built
+  const known = new Map(state.floors.map(function (floor) { return [floor.n, floor]; })), height = state.height, low = Math.max(1, height - FIT - 2);
+  shown.forEach(function (node, n) {
+    if (n >= low && n <= height) return;
+    shown.delete(n);
+    if (n > height && blowing) {                                 // the storm takes it
+      const turn = (luck(n, 7) - 0.3) * 80, far = window.innerWidth * (0.7 + luck(n, 8) * 0.5);
+      node.animate([{ transform: "none", opacity: 1 }, { transform: "translate(" + far + "px, " + (-luck(n, 9) * 8 * rem()) + "px) rotate(" + turn + "deg)", opacity: 0 }], { duration: 1100 + luck(n, 5) * 500, delay: (height + 6 - n) * 90, easing: "cubic-bezier(.4, 0, .9, .6)", fill: "forwards" }).onfinish = function () { node.remove(); };
+    } else node.remove();
+  });
+  for (let n = low; n <= height; n++) {
+    if (shown.has(n)) continue;
+    const node = make(n, known.get(n));
+    if (n === fresh) node.classList.add("fresh");
+    rows.appendChild(node);
+    shown.set(n, node);
+  }
+  names(known, low);
+  $("next").style.bottom = $("crane").style.bottom = (height * FH).toFixed(2) + "rem";
+  $("crane").style.bottom = ((height + 1) * FH).toFixed(2) + "rem";
+  $("tag").style.bottom = (height * FH + 0.75).toFixed(2) + "rem";
+  $("tag").textContent = say("{0} m", [metres(height)]);
+  $("axis").style.height = (height * FH).toFixed(2) + "rem";
+  tower.querySelectorAll(".mark").forEach(function (node) { node.remove(); });
+  for (let n = Math.ceil(Math.max(0, low - 1) / 5) * 5; n < height; n += 5) {
+    const mark = TN.el("div", "mark");
+    mark.style.bottom = (n * FH).toFixed(2) + "rem";
+    mark.appendChild(TN.el("span", "tn-tabular", metres(n)));
+    tower.appendChild(mark);
+  }
+  const lift = Math.max(0, height - (FIT - 1)) * FH;             // the view rises with the tower
+  $("scene").style.transform = "translateY(" + lift.toFixed(2) + "rem)";
+  stage.classList.toggle("high", height > FIT + 4);
+  $("record").style.display = state.record ? "block" : "none";
+  $("record").style.top = (46.9 - state.record * FH).toFixed(2) + "rem";
+  $("record").firstChild.textContent = say("Record · {0} m", [metres(state.record)]);
+}
+function spot(floors) {                                          // where a height of the tower is on the screen
+  const box = tower.getBoundingClientRect();
+  return { x: box.left, y: box.top - (floors * FH) * rem() };
+}
+
+// ── What is written on the screen ───────────────────────────────────────────
+function vote(ballot, counts) {
+  const total = counts.reduce(function (sum, count) { return sum + count; }, 0), most = Math.max.apply(null, counts.concat([1]));
+  if ($("choices").childElementCount !== 3) {
+    $("choices").replaceChildren.apply($("choices"), TINTS.map(function (tint, index) {
+      const row = TN.el("div", "choice"), bar = TN.el("span", "bar");
+      row.style.setProperty("--tint", tint);
+      bar.appendChild(document.createElement("i"));
+      row.append(TN.el("span", "key", String(index + 1)), TN.el("span", "what"), bar, TN.el("span", "share tn-tabular"));
+      return row;
+    }));
+  }
+  ballot.options.forEach(function (option, index) {
+    const row = $("choices").children[index];
+    row.children[1].textContent = say(option);
+    row.children[2].firstChild.style.width = (counts[index] / most * 94) + "%";
+    row.children[3].textContent = (total ? Math.round(counts[index] / total * 100) : 0) + "%";
+  });
+  $("vote-when").textContent = ballot.in === 0 ? say("it is the next floor") : say(ballot.in === 1 ? "in {0} floor" : "in {0} floors", [ballot.in]);
+}
+function weather() {                                             // the storm panel, four times a second
+  if (!state) return;
+  const storm = state.storm, left = stormAt ? Math.max(0, (stormAt - performance.now()) / 1000) : null, warn = left !== null && left <= 30 && !blowing;
+  $("storm-title").textContent = blowing ? say("The storm is here!") : left === null ? say("No storm in sight") : say("Storm in {0}", [clock(left)]);
+  const words = say("Type {0} to hold the tower", ["\u0001"]).split("\u0001");
+  $("storm-how").replaceChildren(document.createTextNode(words[0]), TN.el("b", "", storm.word), document.createTextNode(words[1] || ""));
+  $("storm-fill").style.width = Math.min(100, storm.braced / Math.max(1, storm.need) * 100) + "%";
+  stage.classList.toggle("warned", warn);
+  const level = !state.enabled ? 0 : blowing ? 3 : warn ? 2 : 1;
+  if (level !== mood) { mood = level; SFX.mood(level, 55); }
+  const second = Math.ceil(left || 0);
+  if (warn && second > 0 && second <= 10 && second !== lastTick) { lastTick = second; SFX.play("tick", { last: second <= 3 }); }
+}
+setInterval(weather, 250);
+function people(next) {
+  $("sub").textContent = say(next.builders === 1 ? "built by {0} viewer" : "built by {0} viewers", [TN.format(next.builders)]);
+  $("builder-list").replaceChildren.apply($("builder-list"), next.top_builders.map(function (builder) {
+    const row = document.createElement("li");
+    row.append(TN.avatar(builder.avatar_url, builder.nickname, Math.round(1.9 * rem())), TN.el("span", "who", builder.nickname), TN.el("span", "laid tn-tabular", TN.short(builder.bricks)));
+    return row;
+  }));
+}
+function paint(next, fresh) {
+  if (!state) below = next.height < next.record;
+  state = next;
+  stormAt = next.storm.in === null ? 0 : performance.now() + next.storm.in * 1000;
+  $("title").replaceChildren(document.createTextNode("Skyline"), TN.el("small", "", next.name));
+  people(next);
+  raise(fresh);
+  $("next-fill").style.width = (next.progress * 100) + "%";
+  vote(next.vote, next.vote.counts);
+  stage.classList.toggle("paused", !next.enabled);
+  SFX.setup({ on: next.sound.on && audible, volume: next.sound.volume, ambience: next.sound.ambience });
+  weather();
+}
+
+// ── What happens on the site ────────────────────────────────────────────────
+function pop(at, text, colour, person) {
+  const node = TN.el("div", "pop");
+  if (person) node.appendChild(TN.avatar(person.avatar_url, person.nickname, Math.round(1.1 * rem())));
+  node.appendChild(document.createTextNode(text));
+  node.style.color = colour;
+  node.style.left = at.x + "px";
+  node.style.top = at.y + "px";
+  marks.appendChild(node);
+  node.animate([{ transform: "translate(-50%, -40%) scale(.7)", opacity: 0 }, { transform: "translate(-50%, -130%) scale(1.1)", opacity: 1, offset: 0.2 }, { transform: "translate(-50%, -260%) scale(1)", opacity: 0 }], { duration: 1600, easing: "ease-out" }).onfinish = function () { node.remove(); };
+}
+function bricks(list) {                                          // bricks fly up to the floor that is being built
+  const to = spot(state.height + 0.5);
+  let flown = 0;
+  list.forEach(function (maker, index) {
+    for (let i = 0, some = Math.min(3, Math.ceil(maker.count / 6)); i < some && flown < 9; i++, flown++) {
+      const node = TN.el("i", "brick"), fromX = to.x + (Math.random() - 0.5) * 16 * rem(), fromY = to.y + (9 + Math.random() * 5) * rem(), aimX = to.x + (Math.random() - 0.5) * 9 * rem();
+      marks.appendChild(node);
+      node.animate([{ transform: "translate(" + fromX + "px, " + fromY + "px) rotate(" + (Math.random() * 90 - 45) + "deg)", opacity: 0 }, { opacity: 1, offset: 0.15 }, { transform: "translate(" + aimX + "px, " + to.y + "px) rotate(0deg)", opacity: 1, offset: 0.9 }, { transform: "translate(" + aimX + "px, " + to.y + "px)", opacity: 0 }],
+                   { duration: 620 + Math.random() * 260, delay: flown * 55, easing: "cubic-bezier(.2, .7, .4, 1)" }).onfinish = function () { node.remove(); };
+    }
+    if (index < 2) setTimeout(function () { pop({ x: to.x + (index ? 7 : -7) * rem(), y: to.y + 0.6 * rem() }, "+" + TN.short(maker.count), "#fde68a", maker); }, index * 160);
+  });
+  if (flown) { SFX.play("brick"); $("crane").classList.add("busy"); clearTimeout(bricks.rest); bricks.rest = setTimeout(function () { $("crane").classList.remove("busy"); }, 1300); }
+}
+function built(event) {
+  const floor = event.floor;
+  state.height = floor.n;
+  state.floors = state.floors.filter(function (old) { return old.n < floor.n; }).concat([floor]).slice(-24);
+  if (floor.record) state.record = floor.n;
+  state.vote.options = event.vote.options;
+  state.vote.in = event.vote.in;
+  raise(floor.n);
+  const at = spot(floor.n - 0.5);
+  if (floor.kind === "gift") {
+    const tint = GIFT[floor.tier] || GIFT[0];
+    SFX.play("grand", { size: floor.tier / 3 });
+    FX.sparks({ x: at.x, y: at.y, count: 30 + floor.tier * 22, power: 320 + floor.tier * 110, colors: [tint, "#ffffff", "#fde68a"] });
+    if (floor.tier === 3) FX.replay(world, "shake");
+    line(say("{0} adds a floor: {1}", [floor.by, say(floor.name)]) + (event.gift ? " · " + (event.count > 1 ? event.count + "× " : "") + event.gift : ""), tint);
+  } else if (floor.kind === "voted") {
+    SFX.play("voted");
+    FX.sparks({ x: at.x, y: at.y, count: 36, power: 360, colors: ["#ec4899", "#a78bfa", "#ffffff"] });
+    line(say("Chat voted: {0}", [say(floor.name)]), "#f0abfc");
+  } else {
+    SFX.play("floor");
+    FX.sparks({ x: at.x, y: at.y, count: 10, power: 180, colors: ["#5aa2ff", "#ffffff"] });
+  }
+  event.paid.forEach(function (maker, index) { if (maker.coins) setTimeout(function () { pop({ x: at.x + (index - 1) * 6.2 * rem(), y: at.y - 1.4 * rem() }, "+" + TN.format(maker.coins) + " " + state.currency, "#fcd34d", maker); }, 250 + index * 140); });
+  if (floor.record && (below || floor.n % 10 === 0)) {                        // a record is called out when it is broken, then every hundred metres
+    below = false;
+    setTimeout(function () { SFX.play("fanfare"); line(say("New record: {0} m", [metres(floor.n)]), "#fcd34d"); FX.cannons({ count: 70, colors: ["#fbbf24", "#fde68a", "#ffffff"] }); }, floor.kind === "plain" ? 150 : 2700);
+  }
+}
+function gale(last) {                                            // the storm crosses the scene
+  blowing = performance.now();
+  stage.classList.add("storming");
+  SFX.play("gale");
+  for (let i = 0; i < 30; i++) {
+    const gust = TN.el("i", "gust"), y = Math.random() * window.innerHeight * 0.8, wide = (4 + Math.random() * 9) * rem();
+    gust.style.width = wide + "px";
+    marks.appendChild(gust);
+    gust.animate([{ transform: "translate(" + (-wide) + "px, " + y + "px)" }, { transform: "translate(" + (window.innerWidth + wide) + "px, " + (y - 2 * rem()) + "px)" }], { duration: 420 + Math.random() * 500, delay: Math.random() * 2600, easing: "linear" }).onfinish = function () { gust.remove(); };
+  }
+  setTimeout(function () {
+    SFX.play(last.held ? "held" : "crumble");
+    line(last.held ? say("The tower held!") : say(last.lost === 1 ? "The storm took {0} floor" : "The storm took {0} floors", [last.lost]), last.held ? "#86efac" : "#fda4af");
+    if (last.held) FX.cannons({ count: 50, colors: ["#67e8f9", "#ffffff", "#86efac"] }); else FX.replay(world, "shake");
+  }, 900);
+  setTimeout(function () { blowing = 0; stage.classList.remove("storming"); weather(); }, 3300);
+}
+TN.on("skyline_bricks", function (batch) {
+  if (!state) return;
+  bricks(batch.bricks);
+  batch.events.forEach(function (event) {
+    if (event.kind === "floor") built(event);
+    else if (event.kind === "vote") SFX.play("vote");
+    else if (event.kind === "hold") { const box = $("storm").getBoundingClientRect(); SFX.play("brace"); pop({ x: box.left + box.width / 2, y: box.bottom + 3.4 * rem() }, " " + say("{0} holds on", [event.nickname]), "#a5f3fc", event); }
+  });
+  state.progress = batch.progress;
+  state.builders = batch.builders;
+  state.vote.counts = batch.counts;
+  state.storm.braced = batch.braced;
+  state.storm.need = batch.need;
+  $("next-fill").style.width = (batch.progress * 100) + "%";
+  $("sub").textContent = say(batch.builders === 1 ? "built by {0} viewer" : "built by {0} viewers", [TN.format(batch.builders)]);
+  vote(state.vote, batch.counts);
+  weather();
+});
+TN.on("skyline_updated", function (data) {
+  const event = data.event;
+  if (event === "storm") gale(data.state.last_storm);
+  paint(data.state);
+  if (event === "warning") { lastTick = -1; SFX.play("warning"); line(say("A storm is coming: type {0}!", [data.state.storm.word]), "#fda4af"); }
+  else if (event === "calm") line(say("The storm turned away"), "#a5f3fc");
+  else if (event === "new" || event === "reset") { below = data.state.record > 0; SFX.play("start"); line(say("A new tower begins"), "#93c5fd"); }
+});
+TN.sync(async function () { paint((await TN.get("/api/skyline")).state); });
+window.addEventListener("resize", function () { if (state) { shown.forEach(function (node) { node.remove(); }); shown.clear(); paint(state); } });
+{% endblock %}

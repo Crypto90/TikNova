@@ -9,29 +9,30 @@
     keystroke: ["fa-keyboard", "Press keys"], obs_scene: ["fa-clapperboard", "Switch OBS scene"], obs_source: ["fa-eye", "Show / hide OBS source"],
     discord: ["fa-paper-plane", "Send to Discord"], webhook: ["fa-link", "Call a webhook"], wheel_spin: ["fa-dharmachakra", "Spin the wheel"], timer_add: ["fa-hourglass-half", "Change the timer"],
     chat: ["fa-robot", "Chatbot says"], coins: ["fa-coins", "Give coins"], goal: ["fa-trophy", "Change a goal"], group: ["fa-layer-group", "Run rules"],
-    minecraft: ["fa-cube", "Minecraft"], streamerbot: ["fa-plug", "Streamer.bot"] };
+    minecraft: ["fa-cube", "Minecraft"], streamerbot: ["fa-plug", "Streamer.bot"], titan: ["fa-dragon", "Titan Raid"] };
+  const TRICKS = { rally: "Call the rally (double hits)", heal: "Heal everyone who is knocked out", shield: "Raise the shield", strike: "Let the Titan strike" };
   const WHO = { everyone: "", followers: "followers only", subscribers: "subscribers only", moderators: "moderators only" };
   let rules = [];
 
   function when(rule) {
-    const t = rule.trigger;
-    let text = TRIGGERS[rule.trigger_type][1];
-    if (rule.trigger_type === "gift") text = (t.gift_name || "Any gift") + (t.min_coins ? " ≥ " + fmt.num(t.min_coins) + " coins" : "");
-    if (rule.trigger_type === "chat") text = (t.match === "exact" ? "Message is " : t.match === "command" ? "Command " : "Message contains ") + '"' + t.keyword + '"';
-    if (rule.trigger_type === "like") text = t.min_likes > 1 ? "Every " + fmt.num(t.min_likes) + " likes of a viewer" : "Any like";
-    if (rule.trigger_type === "interval") return "Every " + t.minutes + " min" + (t.only_live ? " while live" : "");
-    const extra = [t.who === "top_gifters" ? "top " + (t.top_n || 3) + " gifters" : WHO[t.who], t.user ? "@" + t.user : "", t.min_level ? "level " + t.min_level + "+" : "",
-      t.cost ? "costs " + fmt.num(t.cost) : ""].filter(Boolean).join(", ");
+    const on = rule.trigger, say = TN.t;
+    let text = say(TRIGGERS[rule.trigger_type][1]);
+    if (rule.trigger_type === "gift") text = (on.gift_name || say("Any gift")) + (on.min_coins ? " " + say("≥ {0} coins", [fmt.num(on.min_coins)]) : "");
+    if (rule.trigger_type === "chat") text = say(on.match === "exact" ? 'Message is "{0}"' : on.match === "command" ? 'Command "{0}"' : 'Message contains "{0}"', [on.keyword]);
+    if (rule.trigger_type === "like") text = on.min_likes > 1 ? say("Every {0} likes of a viewer", [fmt.num(on.min_likes)]) : say("Any like");
+    if (rule.trigger_type === "interval") return say(on.only_live ? "Every {0} min while live" : "Every {0} min", [on.minutes]);
+    const extra = [on.who === "top_gifters" ? say("top {0} gifters", [on.top_n || 3]) : say(WHO[on.who]), on.user ? "@" + on.user : "", on.min_level ? say("level {0}+", [on.min_level]) : "",
+      on.cost ? say("costs {0}", [fmt.num(on.cost)]) : ""].filter(Boolean).join(", ");
     return text + (extra ? " (" + extra + ")" : "");
   }
   function then(rule) {
-    const a = rule.action;
+    const a = rule.action, say = TN.t;
     const detail = { sound: a.sound_file, overlay: a.text || a.media_file, tts: a.text, keystroke: a.keys, obs_scene: a.scene,
-      obs_source: a.source ? a.source + " · " + ({ toggle: "toggle", show: "show", hide: "hide", show_for: "show " + a.seconds + "s" })[a.mode] : "",
+      obs_source: a.source ? a.source + " · " + ({ toggle: say("toggle"), show: say("show"), hide: say("hide"), show_for: say("show {0}s", [a.seconds]) })[a.mode] : "",
       discord: a.message, webhook: a.url, timer_add: (a.seconds > 0 ? "+" : "") + a.seconds + " s",
       chat: a.text, coins: (a.amount > 0 ? "+" : "") + a.amount, goal: ({ add: "+", subtract: "−", set: "= " })[a.mode] + a.amount,
-      group: (a.rule_ids || []).length + " rules" + (a.mode === "random" ? ", one at random" : ""), minecraft: a.command, streamerbot: a.action }[rule.action_type];
-    return ACTIONS[rule.action_type][1] + (detail ? ": " + detail : "");
+      group: say(a.mode === "random" ? "{0} rules, one at random" : "{0} rules", [(a.rule_ids || []).length]), minecraft: a.command, streamerbot: a.action, titan: say(TRICKS[a.do]) }[rule.action_type];
+    return say(ACTIONS[rule.action_type][1]) + (detail ? ": " + detail : "");
   }
   function lastRun(rule) {
     if (!rule.last) return html`<span class="text-gray-600">never</span>`;
@@ -88,6 +89,7 @@
       chat_text: r.action_type === "chat" ? a.text || "" : "", coin_amount: r.action_type === "coins" ? a.amount : 10,
       goal_mode: r.action_type === "goal" ? a.mode : "add", goal_amount: r.action_type === "goal" ? a.amount : 1,
       group_mode: r.action_type === "group" ? a.mode : "all", mc_command: a.command || "", sb_action: r.action_type === "streamerbot" ? a.action || "" : "",
+      titan_do: r.action_type === "titan" ? a.do : "rally",
     });
     // Other rules this one can run, and the goals it can move.
     const picked = r.action_type === "group" ? a.rule_ids || [] : [];
@@ -129,7 +131,7 @@
       minecraft: { command: f.mc_command }, streamerbot: { action: f.sb_action },
       keystroke: { keys: f.keys, hold_ms: f.hold_ms }, obs_scene: { scene: f.scene },
       obs_source: { source: f.source, mode: f.mode, seconds: f.seconds }, discord: { message: f.message }, webhook: { url: f.url, method: f.method },
-      wheel_spin: {}, timer_add: { seconds: f.timer_seconds },
+      wheel_spin: {}, timer_add: { seconds: f.timer_seconds }, titan: { do: f.titan_do },
     }[f.action_type];
     return { name: f.name.trim() || when({ trigger_type: f.trigger_type, trigger: Object.assign({ who: "everyone", min_likes: 1, minutes: 10, only_live: true }, trigger) }),
       trigger_type: f.trigger_type, trigger: trigger, action_type: f.action_type, action: action,
@@ -206,13 +208,13 @@
   TN.on("actions.test", async function (el) { const result = await post("/api/actions/" + ruleOf(el).id + "/test"); TN.toast(result.message, "success"); });
   TN.on("actions.duplicate", async function (el) {
     const r = ruleOf(el);
-    await post("/api/actions", { name: r.name + " (copy)", trigger_type: r.trigger_type, trigger: r.trigger, action_type: r.action_type, action: r.action,
+    await post("/api/actions", { name: TN.t("{0} (copy)", [r.name]), trigger_type: r.trigger_type, trigger: r.trigger, action_type: r.action_type, action: r.action,
       cooldown_seconds: r.cooldown_seconds, user_cooldown_seconds: r.user_cooldown_seconds, enabled: false });
     await load();
   });
   TN.on("actions.remove", async function (el) {
     const r = ruleOf(el);
-    if (!(await TN.confirm({ title: "Delete this rule?", message: '"' + r.name + '" will be removed.' }))) return;
+    if (!(await TN.confirm({ title: "Delete this rule?", message: TN.t('"{0}" will be removed.', [r.name]) }))) return;
     await del("/api/actions/" + r.id);
     await load();
   });

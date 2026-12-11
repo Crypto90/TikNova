@@ -28,6 +28,40 @@ TikNova connects to your TikTok LIVE with nothing but your username (no TikTok p
 
 **Stream Buddies.** Every active viewer gets a little creature that walks along the bottom of your stream. It talks when they chat, jumps and grows when they gift, and the top gifter wears the crown.
 
+## Titan Raid: a whole game for your stream
+
+![Titan Raid: chat fights a giant together](docs/screenshots/game-titan-raid.jpg)
+
+The first of TikNova's full-page games. Everyone in chat fights one giant together: a like is a hit, a gift is a big attack, and three words typed in chat are spells. The Titan hits back and knocks viewers out until they type again, unless somebody raises the shield in time. When it falls, the helpers share a reward in your coins and a stronger Titan appears, as strong as your chat needs it to be, whether three viewers play or three thousand. It fills a portrait or a landscape scene, runs by itself for hours, and you lead the raid with a rally that doubles every hit. Set it up in the **Arcade** tab.
+
+![The ten Titans](docs/screenshots/game-titans.jpg)
+
+Ten Titans take turns, from a crystal colossus to a storm bird, a three-headed hydra and a tyrant of bone, each with its own body, colours, air and voice; after the tenth they come back stronger and in other colours. The game has sound, made by TikNova itself and mixed so it carries on a phone: taps that fall on one scale, a blow that lands deeper the bigger the gift, a horn for your rally, a roar when a Titan turns enraged, and a quiet background that tightens as the fight goes on. Sound is on unless you switch it off, with its own volume. Rules in Actions & Events can act in the raid too: a gift can call the rally, a moderator's command can raise the shield.
+
+## Star Clash: four fleets, one galaxy
+
+![Star Clash: four fleets fight over a galaxy map](docs/screenshots/game-star-clash.jpg)
+
+The second full-page game. A viewer joins a fleet by typing its colour. From then on their likes give the fleet power, a gift launches ships, and typing another fleet's colour is a vote to attack it. Power takes fields, free ones first, an enemy's field for twice the price. When the time is up, the fleet with the most fields wins the round, its best pilots share a reward, and the map starts fresh while a table counts the rounds each fleet has won. What a field costs follows your chat, so the map moves at the same pace with three viewers or three thousand; a small fleet gets more out of every like, and no single gift takes the whole map. You can send an asteroid storm across it at any time.
+
+## Comet Run: a race every few minutes
+
+![Comet Run: comets with the viewers' names race along a track](docs/screenshots/game-comet-run.jpg)
+
+The third full-page game. A viewer types `join` and a comet with their name and picture lines up. When the line-up time is over, the lights count down and the race starts on a track that is new every time: from bottom to top in a portrait scene, from left to right in a landscape one. Likes are a comet's boost, a small gift is a shield, and a big gift lays a trap in front of the leader, who tumbles for a moment unless a shield takes it. The first three earn coins, the winner goes on the list of champions, and the next race lines up by itself with everybody who did something in the last one. A comet has one top speed however many likes arrive, a trapped comet is safe for a while and the ones at the back are pulled along, so a race stays a race with three viewers or three thousand. Where few viewers play, computer comets fill the grid without winning coins, and you can race along with a comet of your own and boost it from the dashboard or the dock.
+
+## Treasure Grid: a hundred fields, one treasure
+
+![Treasure Grid: chat digs up a field of a hundred tiles](docs/screenshots/game-treasure-grid.jpg)
+
+The fourth full-page game. One treasure is buried under a field of a hundred tiles, and chat digs for it: a viewer types a field like `C7`, and an empty field tells how close the treasure is: cold, warm or hot. Some fields hold a few coins, some a trap that costs the digger coins and half a minute. Digging takes energy that everybody shares; it comes back slowly by itself and likes refill it, at a pace that follows your chat. A small gift lights up a whole row without digging it, a big one drops a bomb that digs nine fields at once, both where the sender typed last. Whoever digs up the treasure gets it, everybody sees how the field was, and a new treasure is buried: by the game, so you can guess along, or by you on a field of your choice.
+
+## Skyline: a tower that chat builds together
+
+![Skyline: chat builds a tower floor by floor](docs/screenshots/game-skyline.jpg)
+
+The fifth full-page game, and the calm one. Every like is a brick, and enough bricks are a floor; how many it takes follows your chat, so a floor takes about the time you set. A gift is a floor of the sender's own, at once and with their name next to it: a Lounge, a Garden, a Sky pool or, for the biggest gifts, a golden Penthouse. Every few floors chat votes what the next special floor becomes by typing 1, 2 or 3. Now and then a storm is announced, and whoever types `hold` braces the tower: the more of the viewers who are building hold it, the fewer floors the storm takes, and a gifted floor with everything under it stays whatever the weather. Whoever laid the bricks of a floor shares a few coins. The tower and its height record stay from stream to stream, the view rises with it, and you can name it, send a storm yourself or call one off.
+
 ## Talk with viewers in any language
 
 ![Chat messages with their translation under the original](docs/screenshots/dashboard-translation.jpg)
@@ -72,6 +106,7 @@ Each overlay has its options, a live preview, a link to copy and test buttons in
 - **Sound library** with a soundboard, alert pictures, GIFs and clips
 - **Integrations**: OBS Studio, Discord, Minecraft (through the server's remote console, no mod needed), Streamer.bot, keystrokes for any game, Steam and Epic game detection, webhooks
 - **Docks for OBS**: activity, chat and a control panel inside OBS
+- **Your language**: the app and the docks for OBS come in 26 languages (Settings > Language; it follows your computer's language until you choose). English is the original, the others are machine translated, with corrections by hand for German. Overlays show their texts as you set them
 - **Profiles**: keep several setups side by side and switch with one click; save a setup into a file as a backup or to share it
 - **Translator** for anything else you want to say, with read-aloud in a voice of that language, and a TikTok stream key generator through Streamlabs
 - **For developers**: a plain [event feed and remote control links](docs/event-api.md)
@@ -84,6 +119,7 @@ Download the build for your system from the [releases page](https://github.com/C
 |---|---|
 | Windows 10 and 11 | `TikNova-Windows.zip`, unpack and start `TikNova.exe` |
 | macOS (Apple silicon) | `TikNova-macOS.zip`, unpack and move `TikNova` into Applications |
+| macOS (Intel) | `TikNova-macOS-Intel.zip`, unpack and move `TikNova` into Applications |
 | Linux | `TikNova-Linux.tar.gz`, unpack and start `TikNova` inside the folder |
 
 The downloads are not signed, so Windows and macOS ask once whether you trust the app; the [release notes](https://github.com/Crypto90/TikNova/releases) say where to click.
@@ -115,7 +151,7 @@ Everything you create stays on your computer, in one folder: `%LOCALAPPDATA%\Tik
 
 ## What comes next
 
-After the first release the focus moves to full-page games that chat plays together with the streamer through messages, likes and gifts, built to run for hours. Five of them come first, one at a time, and the library grows from there.
+More full-page games that chat plays together with the streamer through messages, likes and gifts, built to run for hours. Titan Raid, Star Clash, Comet Run, Treasure Grid and Skyline are here, and the library grows from there.
 
 ## Develop
 
@@ -135,12 +171,23 @@ How the code is laid out:
 | `tiknova/tiktok.py` | Connection to TikTok LIVE with reconnect |
 | `tiknova/actions.py` | Rules: matching, conditions, cooldowns, actions |
 | `tiknova/*.py` | One module per feature (timer, wheel, goals, games, economy, tts, chatbot, songs, hotkeys, remote …) |
+| `tiknova/titan.py`, `templates/overlays/titan.html` | Titan Raid, the first full-page game: the rules on the server, the page that shows them |
+| `tiknova/clash.py`, `templates/overlays/clash.html` | Star Clash, the second one |
+| `tiknova/comet.py`, `templates/overlays/comet.html` | Comet Run, the third one |
+| `tiknova/treasure.py`, `templates/overlays/treasure.html` | Treasure Grid, the fourth one |
+| `tiknova/skyline.py`, `templates/overlays/skyline.html` | Skyline, the fifth one |
+| `tiknova/arcade.py`, `templates/overlays/_game.html` | What every full-page game shares: its switches and sound settings, and the base of its page |
+| `static/js/sfx.js`, `static/js/bosses.js` | The games' sound (every sound is synthesised, no audio files) and the Titans' drawings |
 | `tiknova/translate.py` | Translator, live chat translation, answers in the viewer's language |
 | `tiknova/updater.py` | Looks for a newer release and installs it |
+| `tiknova/i18n.py`, `static/i18n/` | The app in other languages: one file per language, keyed by the English text |
+| `scripts/i18n_build.py` | Collects every text of the app and fills the language files (corrections: `scripts/i18n_glossary.json`) |
 | `tiknova/pages.py` | The overlay list; the dashboard's gallery is built from it |
 | `templates/overlays/` | One page per overlay, on a shared runtime (`static/js/overlay.js`, `fx.js`, `art.js`) |
 | `templates/dashboard/`, `static/js/dashboard/` | One partial and one script per dashboard tab |
 | `tests/` | Behaviour tests and guards (no dead buttons, no unsent events, no emoji) |
+
+The app is written in English, and nothing has to be marked for translation: the page is translated after rendering, and what scripts add is translated in the browser. After adding or changing a text, run `./venv/bin/python scripts/i18n_build.py`; a test fails until the language files know every text. A sentence with a value inside is one text with a gap, `TN.t("Said in {0}", [language])`, never glued together from pieces. What viewers or the streamer typed is never translated by this (`data-notranslate` marks such a place where a script writes it as plain text).
 
 To add an overlay, add it to `OVERLAYS` in `tiknova/pages.py` and create `templates/overlays/<id>.html`. To add artwork, draw it in `static/js/art.js`. The app's colours are set in `tailwind.config.js` (`brand` is the accent).
 

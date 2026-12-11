@@ -68,7 +68,7 @@
       try { await api("/api/sounds/upload", { method: "POST", body: data }); added += 1; } catch (error) { /* the reason was shown */ }
     }
     input.value = "";
-    if (added) TN.toast(added + " sound" + (added === 1 ? "" : "s") + " added.", "success");
+    if (added) TN.toast(TN.count(added, "{0} sound added.", "{0} sounds added."), "success");
     await load();
   });
   TN.on("sounds.toggle", function (element) {
@@ -86,7 +86,7 @@
   });
   TN.on("sounds.remove", async function (element) {
     const name = fileOf(element);
-    if (!(await TN.confirm({ title: "Delete this sound?", message: name + " will be removed. Rules that use it will stop playing it." }))) return;
+    if (!(await TN.confirm({ title: "Delete this sound?", message: TN.t("{0} will be removed. Rules that use it will stop playing it.", [name]) }))) return;
     await post("/api/sounds/delete", { filename: name });
     await load();
   });

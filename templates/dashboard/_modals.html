@@ -31,8 +31,8 @@
             <button type="button" class="tn-icon-btn" data-close="reply-modal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
         <div class="tn-modal-body">
             <div id="reply-message" class="rounded-lg border border-gray-800 bg-black p-3 text-sm">
-                <div class="text-gray-200 break-words" id="reply-original" dir="auto"></div>
-                <div class="text-brand-300 break-words mt-1" id="reply-translation" dir="auto"></div>
+                <div class="text-gray-200 break-words" id="reply-original" data-notranslate dir="auto"></div>
+                <div class="text-brand-300 break-words mt-1" id="reply-translation" data-notranslate dir="auto"></div>
             </div>
             <div><label class="tn-label" for="reply-language">Answer in</label><select class="tn-input" id="reply-language"></select></div>
             <div><label class="tn-label" for="reply-text">Your answer</label>
@@ -40,7 +40,7 @@
                 <p class="tn-hint mt-1">Enter says it, Shift+Enter starts a new line. The answer is <span id="reply-does"></span>.</p></div>
             <div id="reply-result" class="hidden rounded-lg border border-brand-500/30 bg-brand-500/10 p-3">
                 <div class="tn-label" id="reply-said-label"></div>
-                <div class="text-white font-semibold break-words" id="reply-said" dir="auto"></div>
+                <div class="text-white font-semibold break-words" id="reply-said" data-notranslate dir="auto"></div>
                 <p class="text-xs text-amber-300 mt-1" id="reply-note"></p>
             </div>
         </div>
@@ -161,6 +161,7 @@
                         <option value="chat">Let the chatbot say something</option><option value="coins">Give or take coins</option>
                         <option value="goal">Change a goal</option><option value="group">Run several other rules</option>
                         <option value="wheel_spin">Spin the Wheel of Fortune</option><option value="timer_add">Add or remove timer time</option>
+                        <option value="titan">Do something in the Titan Raid</option>
                         <option value="keystroke">Press keys (control a game)</option><option value="obs_scene">Switch the OBS scene</option>
                         <option value="obs_source">Show or hide an OBS source</option><option value="discord">Send a Discord message</option>
                         <option value="webhook">Call a webhook (smart home, IFTTT, own tools)</option>
@@ -233,6 +234,10 @@
                     <div><label class="tn-label" for="rule-method">Method</label><select class="tn-input" id="rule-method" name="method"><option value="POST">POST (JSON)</option><option value="GET">GET</option></select></div>
                     <p class="tn-hint sm:col-span-4">The call carries what happened: type, username, nickname, gift, count, coins and message.</p>
                 </div>
+                <div data-for-action="titan"><label class="tn-label" for="rule-titan-do">In the raid</label>
+                    <select class="tn-input" id="rule-titan-do" name="titan_do"><option value="rally">Call the rally (double hits)</option><option value="heal">Heal everyone who is knocked out</option>
+                        <option value="shield">Raise the shield</option><option value="strike">Let the Titan strike</option></select>
+                    <p class="tn-hint mt-2">The raid has to be switched on in the Arcade tab. A gift can call the rally, a moderator's command can raise the shield.</p></div>
                 <div data-for-action="timer_add"><label class="tn-label" for="rule-timer-seconds">Seconds to add (negative removes time)</label><input class="tn-input" id="rule-timer-seconds" name="timer_seconds" type="number" value="60"></div>
                 <p class="tn-hint" data-for-action="overlay tts discord chat minecraft">You can use <code class="text-brand-300">{user}</code>, <code class="text-brand-300">{gift}</code>, <code class="text-brand-300">{count}</code>, <code class="text-brand-300">{coins}</code> and <code class="text-brand-300">{message}</code> in the text.</p>
             </fieldset>
@@ -260,7 +265,7 @@
                 <div id="themes-list" class="lg:col-span-2 grid grid-cols-2 gap-2 content-start max-h-[60vh] overflow-y-auto tn-scroll pr-1"></div>
                 <div class="lg:col-span-3 space-y-2">
                     <div class="rounded-xl overflow-hidden border border-gray-800 bg-black" style="aspect-ratio: 16 / 10"><iframe id="themes-preview" title="Animation preview" class="w-full h-full border-0"></iframe></div>
-                    <p class="text-sm"><b class="text-white" id="themes-name"></b> <span class="text-gray-400" id="themes-gifts"></span></p>
+                    <p class="text-sm"><b class="text-white" id="themes-name"></b> <span class="text-gray-400" id="themes-gifts" data-notranslate></span></p>
                 </div>
             </div>
         </div>

@@ -1,0 +1,292 @@
+{% extends "overlays/_game.html" %}
+{# Treasure Grid: chat digs up a field of a hundred tiles for one buried treasure. The rules are in tiknova/treasure.py. #}
+{% block game_style %}
+#stage { --cold: #38bdf8; --warm: #fde047; --hot: #fb923c; background: linear-gradient(#0c2a4a, #071226 50%, #050917); }
+.shaft { position: absolute; top: 0; width: 14rem; height: 46rem; background: linear-gradient(rgba(125, 211, 252, .2), rgba(125, 211, 252, 0)); clip-path: polygon(20% 0, 60% 0, 100% 100%, 30% 100%); pointer-events: none; }
+#top { position: absolute; left: 1.25rem; right: 1.25rem; top: 1.1rem; display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
+#title { font-size: .86rem; font-weight: 900; letter-spacing: .18em; text-transform: uppercase; }
+#chip { padding: .22rem .8rem; border-radius: 2rem; font-size: .68rem; font-weight: 800; background: rgba(47, 132, 255, .14); box-shadow: inset 0 0 0 1px rgba(90, 162, 255, .7); white-space: nowrap; }
+#banner { position: absolute; left: 1.25rem; right: 1.25rem; top: 3.5rem; display: flex; align-items: center; gap: .9rem; padding: .7rem 1rem; border-radius: 1.1rem; background: rgba(251, 191, 36, .09); box-shadow: inset 0 0 0 1px rgba(251, 191, 36, .6); }
+#chest { width: 3.6rem; flex-shrink: 0; line-height: 0; filter: drop-shadow(0 0 .6rem rgba(251, 191, 36, .7)); animation: glow 2.2s ease-in-out infinite; }
+#buried { font-size: 1.12rem; line-height: 1.2; font-weight: 900; color: #fde68a; }
+#about { margin-top: .2rem; font-size: .64rem; color: #c3cfe8; }
+#legend { position: absolute; left: 1.25rem; right: 1.25rem; top: 9.75rem; display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .95rem; font-size: .6rem; color: #c3cfe8; }
+#legend span { display: flex; align-items: center; gap: .32rem; white-space: nowrap; }
+#legend i { width: .62rem; height: .62rem; border-radius: 50%; background: var(--tone); box-shadow: 0 0 .4rem var(--tone); }
+#legend em { width: .95rem; height: .95rem; line-height: 0; }
+#board { position: absolute; left: 1.25rem; right: 1.25rem; top: 11.8rem; isolation: isolate; display: grid; grid-template-columns: 1.4rem repeat(10, 1fr); gap: .25rem; }
+#board b { display: flex; align-items: center; justify-content: center; font-size: .66rem; font-weight: 800; color: #7dd3fc; }
+.tile { position: relative; aspect-ratio: 1; border-radius: .42rem; background: linear-gradient(#27557f, #153354); box-shadow: inset 0 0 0 1px #2c5f8a, inset 0 .16rem 0 rgba(255, 255, 255, .15); transition: background .3s, box-shadow .3s; }
+.tile i { position: absolute; left: 50%; top: 50%; width: 32%; height: 32%; margin: -16% 0 0 -16%; border-radius: 50%; background: var(--tone); box-shadow: 0 0 .55rem var(--tone); opacity: 0; transform: scale(.3); transition: opacity .3s, transform .3s; }
+.tile em { position: absolute; inset: 14%; line-height: 0; opacity: 0; transform: scale(.4); transition: opacity .3s, transform .35s cubic-bezier(.3, 1.6, .5, 1); }
+.tile.open { background: #060b1b; box-shadow: inset 0 0 0 1px #16223f; }
+.tile[data-kind="cold"] { --tone: var(--cold); } .tile[data-kind="warm"] { --tone: var(--warm); } .tile[data-kind="hot"] { --tone: var(--hot); }
+.tile.open[data-kind="cold"] i, .tile.open[data-kind="warm"] i, .tile.open[data-kind="hot"] i { opacity: 1; transform: none; }
+.tile.open[data-kind="hot"] i { animation: glow 1s ease-in-out infinite; }
+.tile.open em, .tile.told em { opacity: 1; transform: none; }
+.tile.told:not(.open) em { opacity: .55; }                         /* after the game: what still lay hidden */
+.tile.lit:not(.open) { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 70%, #2c5f8a), inset 0 .16rem 0 rgba(255, 255, 255, .15); }
+.tile.lit:not(.open) i { opacity: .9; transform: scale(.62); animation: glow 1.6s ease-in-out infinite; }
+.tile[data-kind="treasure"] { background: radial-gradient(circle, rgba(251, 191, 36, .55), #1a1204); box-shadow: inset 0 0 0 .12rem #fbbf24, 0 0 1.4rem rgba(251, 191, 36, .9); z-index: 2; }
+.tile.ping::after { content: ""; position: absolute; inset: -.14rem; border-radius: .55rem; box-shadow: 0 0 0 .14rem #fff; animation: ping .7s ease-out both; }
+@keyframes ping { 0% { opacity: 1; transform: scale(.8); } 100% { opacity: 0; transform: scale(1.7); } }
+#marks { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.bubble { position: absolute; display: flex; align-items: center; gap: .35rem; padding: .16rem .6rem .16rem .2rem; border-radius: 2rem; font-size: .66rem; font-weight: 800; white-space: nowrap; background: rgba(5, 9, 23, .94); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .8); animation: bubble 2s ease both; }
+.bubble > .tn-avatar, .bubble > .tn-avatar-fallback { width: 1.15rem !important; height: 1.15rem !important; font-size: .5rem !important; }
+@keyframes bubble { 0% { opacity: 0; transform: translateY(.5rem) scale(.8); } 10%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-.4rem); } }
+.sweep { position: absolute; border-radius: .45rem; background: linear-gradient(90deg, rgba(196, 181, 253, 0), rgba(233, 213, 255, .85) 70%, #fff); box-shadow: 0 0 1.2rem rgba(196, 181, 253, .8); }
+.bomb { position: absolute; left: 0; top: 0; width: 2.6rem; height: 2.6rem; margin: -1.3rem 0 0 -1.3rem; line-height: 0; }
+.pop { position: absolute; font-size: .85rem; font-weight: 900; white-space: nowrap; text-shadow: 0 .1rem .3rem rgba(0, 0, 0, .8); }
+#energy { position: absolute; left: 1.25rem; right: 1.25rem; top: 44.1rem; }
+#energy .row { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; font-size: .55rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #94a3c4; }
+#energy-share { font-size: .64rem; letter-spacing: 0; color: #fda4af; }
+#energy-bar { height: .62rem; margin-top: .35rem; border-radius: .4rem; background: #18213f; overflow: hidden; }
+#energy-fill { height: 100%; border-radius: .4rem; background: linear-gradient(90deg, #ec4899, #fb7185); transition: width .5s ease-out; }
+#energy.low #energy-bar { box-shadow: 0 0 0 1px #f43f5e; } #energy.low #energy-word { color: #fda4af; }
+#energy.shake { animation: nudge .4s ease-out; }
+@keyframes nudge { 20% { transform: translateX(-.4rem); } 45% { transform: translateX(.35rem); } 70% { transform: translateX(-.2rem); } }
+#feed { position: absolute; left: 1.25rem; right: 1.25rem; top: 47.4rem; display: grid; gap: .32rem; }
+#feed div { display: flex; align-items: center; gap: .45rem; font-size: .68rem; color: #94a3c4; white-space: nowrap; overflow: hidden; animation: tn-fade-up .3s ease both; }
+#feed b { color: #fff; } #feed strong { font-weight: 700; }
+#feed div > .tn-avatar, #feed div > .tn-avatar-fallback { width: 1.25rem !important; height: 1.25rem !important; font-size: .55rem !important; }
+#line { top: 53.6rem; }
+#card h1 { color: #fde68a; text-shadow: 0 0 1.4rem rgba(251, 191, 36, .6); }
+#card .chest { width: 6rem; margin: 0 auto .6rem; line-height: 0; filter: drop-shadow(0 0 1rem rgba(251, 191, 36, .8)); }
+@media (orientation: landscape) {
+  #top { left: 2.5rem; right: auto; width: 23rem; top: 2rem; flex-direction: column; align-items: flex-start; gap: .6rem; } #title { font-size: 1.3rem; } #chip { font-size: 1.05rem; padding: .3rem 1.1rem; }
+  #banner { left: 2.5rem; right: auto; width: 23rem; top: 8.2rem; flex-direction: column; align-items: flex-start; padding: 1.2rem 1.4rem; } #chest { width: 6rem; } #buried { font-size: 1.7rem; } #about { font-size: .95rem; margin-top: .5rem; }
+  #legend { left: 2.5rem; right: auto; width: 23rem; top: 26.5rem; flex-direction: column; align-items: flex-start; gap: .7rem; font-size: 1rem; } #legend i { width: 1rem; height: 1rem; } #legend em { width: 1.5rem; height: 1.5rem; } #legend span { gap: .6rem; }
+  #board { left: 28rem; right: auto; width: 50.5rem; top: 3.6rem; grid-template-columns: 2rem repeat(10, 1fr); gap: .36rem; } #board b { font-size: 1.05rem; } .tile { border-radius: .65rem; }
+  #energy { left: 2.5rem; right: auto; width: 23rem; top: 43.5rem; } #energy .row { font-size: .8rem; } #energy-share { font-size: 1rem; } #energy-bar { height: 1rem; margin-top: .55rem; }
+  #feed { left: auto; right: 2.5rem; top: 3.8rem; width: 23rem; gap: .6rem; } #feed div { font-size: .95rem; white-space: normal; align-items: flex-start; }
+  #feed div > .tn-avatar, #feed div > .tn-avatar-fallback { width: 1.7rem !important; height: 1.7rem !important; font-size: .75rem !important; flex-shrink: 0; }
+  #line { top: auto; bottom: 4rem; left: auto; right: 2.5rem; width: 23rem; font-size: 1.15rem; }
+  .bubble { font-size: .95rem; } .bubble > .tn-avatar, .bubble > .tn-avatar-fallback { width: 1.6rem !important; height: 1.6rem !important; } .bomb { width: 4rem; height: 4rem; margin: -2rem 0 0 -2rem; } .pop { font-size: 1.2rem; }
+}
+{% endblock %}
+{% block body %}
+<div id="stage">
+  <div id="world">
+    <i class="shaft" style="left:2rem"></i><i class="shaft" style="left:18rem;width:12rem;height:40rem"></i>
+    <div id="sky"></div>
+    <header id="top"><span id="title">Treasure Grid</span><span id="chip" class="tn-tabular"></span></header>
+    <section id="banner"><span id="chest" class="tn-art"></span><div><div id="buried"></div><div id="about"></div></div></section>
+    <div id="legend"></div>
+    <div id="board"></div>
+    <section id="energy"><div class="row"><span id="energy-word"></span><span id="energy-share" class="tn-tabular"></span></div><div id="energy-bar"><div id="energy-fill"></div></div></section>
+    <div id="feed"></div>
+    <div id="line"></div>
+    <div id="howto"></div>
+    <div id="marks"></div>
+  </div>
+  <div id="veil"><div id="card" class="tn-glass"><div class="chest tn-art" id="won-chest"></div><h1 id="won"></h1><div class="sub" id="won-sub"></div><ol id="winners"></ol><div class="next tn-tabular" id="next"></div></div></div>
+  <div id="paused"></div>
+</div>
+{% endblock %}
+{% block game_script %}
+const LETTERS = "ABCDEFGHIJ", TONES = { cold: "#38bdf8", warm: "#fde047", hot: "#fb923c" }, board = $("board"), marks = $("marks");
+// Our own drawings: the chest, a small find, a trap and the bomb.
+const CHEST = '<svg viewBox="0 0 48 44"><path d="M4 20Q24-6 44 20z" fill="#b45309" stroke="#fbbf24" stroke-width="1.800"/><rect x="4" y="20" width="40" height="21" rx="3.500" fill="#92400e" stroke="#fbbf24" stroke-width="1.800"/><rect x="20.500" y="5" width="7" height="36" fill="#fbbf24"/><path d="M4 26h40" stroke="#fbbf24" stroke-width="1.500"/><circle cx="24" cy="28" r="5" fill="#fde68a" stroke="#92400e" stroke-width="1.500"/><path d="M24 26.500v3.500" stroke="#92400e" stroke-width="1.800" stroke-linecap="round"/><path d="M9 16Q24 0 39 16" stroke="#fff" stroke-opacity=".3" stroke-width="1.500" fill="none"/></svg>';
+const OPEN = '<svg viewBox="0 0 48 44"><path d="M6 20L2 6Q24-8 46 6l-4 14z" fill="#78350f" stroke="#fbbf24" stroke-width="1.800" stroke-linejoin="round"/><ellipse cx="24" cy="20" rx="17" ry="6" fill="#fde047"/><circle cx="15" cy="17" r="4.500" fill="#fbbf24" stroke="#fef3c7"/><circle cx="25" cy="14.500" r="5" fill="#fcd34d" stroke="#fef3c7"/><circle cx="34" cy="17.500" r="4.200" fill="#fbbf24" stroke="#fef3c7"/><path d="M11 6l1.500 4 4 1.500-4 1.500-1.500 4-1.500-4-4-1.500 4-1.500zM37 1l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" fill="#fff"/><rect x="4" y="20" width="40" height="21" rx="3.500" fill="#92400e" stroke="#fbbf24" stroke-width="1.800"/><rect x="20.500" y="20" width="7" height="21" fill="#fbbf24"/><circle cx="24" cy="29" r="5" fill="#fde68a" stroke="#92400e" stroke-width="1.500"/></svg>';
+const COIN = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500" fill="#fbbf24" stroke="#fde68a" stroke-width="1.600"/><circle cx="12" cy="12" r="5.500" fill="none" stroke="#b45309" stroke-width="1.600"/><path d="M8 6.500a8 8 0 0 1 6-1" stroke="#fff" stroke-opacity=".7" stroke-width="1.400" fill="none" stroke-linecap="round"/></svg>';
+const TRAP = '<svg viewBox="0 0 24 24"><path d="M12 1l2.600 7.400L22 11l-7.400 2.600L12 23l-2.600-9.400L2 11l7.400-2.600z" fill="#f43f5e" stroke="#fecdd3" stroke-width="1.200" stroke-linejoin="round"/><circle cx="12" cy="11.500" r="2.200" fill="#fff"/></svg>';
+const BOMB = '<svg viewBox="0 0 32 32"><path d="M19 9l4-5" stroke="#a16207" stroke-width="2.400" stroke-linecap="round"/><path d="M24 1l1 2.400 2.400 1-2.400 1-1 2.400-1-2.400-2.400-1 2.400-1z" fill="#fde047"/><circle cx="14" cy="18" r="11" fill="#1e293b" stroke="#94a3b8" stroke-width="1.600"/><path d="M8 13a8 8 0 0 1 6-3" stroke="#fff" stroke-opacity=".6" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="15.500" y="6" width="6" height="4.500" rx="1" fill="#475569" transform="rotate(38 18.500 8)"/></svg>';
+let state = null, tiles = [], pause = 0, mood = 0, veil = 0;
+stars(34);
+$("chest").innerHTML = CHEST;                                   // our own drawing
+$("paused").textContent = say("The game is paused");
+$("howto").textContent = say("Type a field like C7 to dig · tap = energy · a gift lights a row · a big gift is a bomb");
+$("energy-word").textContent = say("Dig energy · likes refill it");
+
+// ── The field ───────────────────────────────────────────────────────────────
+(function build() {
+  board.appendChild(document.createElement("b"));
+  LETTERS.split("").forEach(function (letter) { board.appendChild(TN.el("b", "", letter)); });
+  for (let field = 0; field < 100; field++) {
+    if (field % 10 === 0) board.appendChild(TN.el("b", "", String(field / 10 + 1)));
+    const tile = TN.el("div", "tile");
+    tile.append(document.createElement("i"), document.createElement("em"));
+    board.appendChild(tile);
+    tiles.push(tile);
+  }
+})();
+function draw(field, kind, how) {                                // how: "open" = dug up, "lit" = its warmth is known, "told" = shown after the game
+  const tile = tiles[field], art = { coins: COIN, trap: TRAP, treasure: OPEN }[kind];
+  tile.dataset.kind = kind;
+  tile.classList.add(how);
+  if (how === "open") tile.classList.remove("lit");
+  if (art && !tile.lastChild.firstChild) tile.lastChild.innerHTML = art;       // our own drawing
+}
+function fill(next) {
+  tiles.forEach(function (tile, field) {
+    const kind = next.cells[field], hint = next.hints[field];
+    tile.className = "tile";
+    tile.lastChild.replaceChildren();
+    delete tile.dataset.kind;
+    if (kind) draw(field, kind, "open"); else if (hint) draw(field, hint, "lit");
+  });
+  if (next.shown) {                                              // the game is over: what still lay hidden
+    next.shown.coins.forEach(function (field) { if (!next.cells[field]) draw(field, "coins", "told"); });
+    next.shown.traps.forEach(function (field) { if (!next.cells[field]) draw(field, "trap", "told"); });
+    if (next.cells[next.shown.treasure] !== "treasure") draw(next.shown.treasure, "treasure", "told");
+  }
+}
+function spot(field) {                                           // the middle of a field on the screen
+  const box = tiles[field].getBoundingClientRect();
+  return { x: box.left + box.width / 2, y: box.top + box.height / 2, size: box.width };
+}
+function level() {                                               // how close the chat has come: the background tightens with it
+  if (!state || !state.enabled || state.phase !== "dig") return 0;
+  const seen = state.cells.concat(Object.values(state.hints));
+  return seen.indexOf("hot") >= 0 ? 3 : seen.indexOf("warm") >= 0 ? 2 : state.left < 100 ? 1 : 0;
+}
+
+// ── What is written on the screen ───────────────────────────────────────────
+function legend(next) {
+  const entry = function (mark, text) { const item = document.createElement("span"); item.append(mark, document.createTextNode(text)); return item; };
+  const dot = function (tone) { const mark = document.createElement("i"); mark.style.setProperty("--tone", tone); return mark; };
+  const art = function (svg) { const mark = TN.el("em", "tn-art"); mark.innerHTML = svg; return mark; };     // our own drawing
+  $("legend").replaceChildren(entry(dot(TONES.cold), say("cold")), entry(dot(TONES.warm), say("warm")), entry(dot(TONES.hot), say("hot")),
+    entry(art(COIN), say("a find: {0} {1}", [TN.format(next.find_coins), next.currency])), entry(art(TRAP), say("a trap: {0} {1} gone", [TN.format(next.trap_coins), next.currency])));
+}
+function energy(share, can) {
+  $("energy-fill").style.width = (share * 100).toFixed(1) + "%";
+  $("energy-share").textContent = Math.round(share * 100) + "%";
+  $("energy").classList.toggle("low", !can);
+  $("energy-word").textContent = can ? say("Dig energy · likes refill it") : say("No energy · tap the screen!");
+}
+function feed(person, pieces) {                                  // pieces: plain text, or [text, colour] for the word that matters
+  const row = document.createElement("div");
+  row.append(TN.avatar(person.avatar_url, person.nickname, Math.round((wide() ? 1.7 : 1.25) * rem())), TN.el("b", "", person.nickname));      // made in the size it is shown in, so its letter sits in the middle
+  const text = document.createElement("span");
+  pieces.forEach(function (piece) {
+    if (typeof piece === "string") { text.appendChild(document.createTextNode(piece)); return; }
+    const strong = TN.el("strong", "", piece[0]);
+    strong.style.color = piece[1];
+    text.appendChild(strong);
+  });
+  row.appendChild(text);
+  $("feed").prepend(row);
+  while ($("feed").children.length > (wide() ? 9 : 3)) $("feed").lastChild.remove();
+}
+function present(gift) { return gift.gift ? " · " + (gift.count > 1 ? gift.count + "× " : "") + gift.gift : ""; }
+function bubble(field, person) {
+  const at = spot(field), node = TN.el("div", "bubble");
+  node.append(TN.avatar(person.avatar_url, person.nickname, Math.round((wide() ? 1.6 : 1.15) * rem())), document.createTextNode(person.nickname + ": " + person.name));
+  marks.appendChild(node);
+  const width = node.offsetWidth, left = Math.max(4, Math.min(window.innerWidth - width - 4, at.x + at.size * 0.3));
+  node.style.left = left + "px";
+  node.style.top = (at.y - at.size * 1.25) + "px";
+  setTimeout(function () { node.remove(); }, 2000);
+}
+function pop(at, text, colour) {
+  const node = TN.el("div", "pop", text);
+  node.style.color = colour;
+  node.style.left = at.x + "px";
+  node.style.top = at.y + "px";
+  marks.appendChild(node);
+  node.animate([{ transform: "translate(-50%, -60%) scale(.6)", opacity: 0 }, { transform: "translate(-50%, -150%) scale(1.15)", opacity: 1, offset: 0.25 }, { transform: "translate(-50%, -290%) scale(1)", opacity: 0 }], { duration: 1500, easing: "ease-out" }).onfinish = function () { node.remove(); };
+}
+function result(last) {
+  $("won-chest").innerHTML = last.finder ? OPEN : CHEST;         // our own drawing
+  $("won").textContent = last.finder ? say("{0} found the treasure!", [last.finder.nickname]) : say("The treasure was on {0}", [last.field]);
+  $("won-sub").textContent = last.finder ? say("On {0}, after {1} fields", [last.field, last.dug]) : say("Nobody dug it up this time");
+  podium($("winners"), last.finder ? [last.finder] : [], state.currency);
+}
+function paint(next) {
+  const first = !state;
+  state = next;
+  fill(next);
+  legend(next);
+  energy(next.energy, next.can_dig || next.phase !== "dig");
+  pause = next.pause_left ? performance.now() + next.pause_left * 1000 : 0;
+  $("chip").textContent = say("Game {0}", [next.game]);
+  $("buried").textContent = next.reward ? say("{0} {1} are buried", [TN.format(next.reward), next.currency]) : say("A treasure is buried");
+  $("about").textContent = (next.hidden_by === "streamer" ? say("hidden by the streamer") : say("hidden by the game")) + " · " + say("{0} of 100 fields left", [next.left]);
+  stage.classList.toggle("paused", !next.enabled);
+  if (next.phase === "found" && next.last) { result(next.last); if (first || !veil) stage.classList.add("over"); }
+  else { clearTimeout(veil); veil = 0; stage.classList.remove("over"); }
+  SFX.setup({ on: next.sound.on && audible, volume: next.sound.volume, ambience: next.sound.ambience });
+  beat();
+}
+function beat() {
+  if (!state) return;
+  const wait = pause ? Math.max(0, Math.ceil((pause - performance.now()) / 1000)) : 0, now = level();
+  $("next").textContent = wait ? say("A new treasure is buried in {0}", [wait]) : "";
+  if (now !== mood) { mood = now; SFX.mood(now, 49); }
+}
+setInterval(beat, 250);
+
+// ── What happens on the field ───────────────────────────────────────────────
+function open(found, quiet) {                                    // one field is dug up; quiet: part of a bomb
+  const field = found.field, at = spot(field);
+  state.cells[field] = found.kind;
+  delete state.hints[field];
+  draw(field, found.kind, "open");
+  FX.replay(tiles[field], "ping");
+  if (found.kind === "coins") { pop(at, "+" + TN.format(found.coins), "#fcd34d"); FX.sparks({ x: at.x, y: at.y, count: 14, power: 220, colors: ["#fbbf24", "#fef3c7"] }); }
+  else if (found.kind === "trap") { if (found.coins) pop(at, "−" + TN.format(found.coins), "#fda4af"); FX.sparks({ x: at.x, y: at.y, count: 22, power: 320, colors: ["#f43f5e", "#fecdd3"] }); }
+  else if (found.kind === "hot") FX.sparks({ x: at.x, y: at.y, count: 10, power: 180, colors: ["#fb923c", "#fde68a"] });
+  if (quiet) return;
+  bubble(field, found);
+  if (found.kind === "coins") { SFX.play("coin"); feed(found, [" " + say("dug {0}", [found.name]) + " · ", [say("a find: {0} {1}", [TN.format(found.coins), state.currency]), "#fcd34d"]]); }
+  else if (found.kind === "trap") { SFX.play("snap"); FX.replay(world, "shake"); feed(found, [" " + say("dug {0}", [found.name]) + " · ", [found.coins ? say("a trap: {0} {1} gone", [TN.format(found.coins), state.currency]) : say("a trap"), "#fb7185"]]); }
+  else if (found.kind !== "treasure") { SFX.play("dig", { warmth: ["cold", "warm", "hot"].indexOf(found.kind) }); feed(found, [" " + say("dug {0}", [found.name]) + " · ", [say(found.kind), TONES[found.kind]]]); }
+}
+function light(event) {
+  const first = tiles[event.row * 10].getBoundingClientRect(), last = tiles[event.row * 10 + 9].getBoundingClientRect(), bar = TN.el("div", "sweep");
+  bar.style.cssText = "left:" + first.left + "px;top:" + first.top + "px;width:" + (first.width * 1.4) + "px;height:" + first.height + "px";
+  marks.appendChild(bar);
+  bar.animate([{ transform: "translateX(-" + first.width + "px)", opacity: 0 }, { opacity: 1, offset: 0.12 }, { transform: "translateX(" + (last.right - first.left - first.width * 0.6) + "px)", opacity: 1, offset: 0.9 }, { transform: "translateX(" + (last.right - first.left) + "px)", opacity: 0 }],
+              { duration: 950, easing: "ease-in-out" }).onfinish = function () { bar.remove(); };
+  Object.keys(event.lit).forEach(function (field) {
+    state.hints[field] = event.lit[field];
+    setTimeout(function () { if (!state.cells[field]) draw(Number(field), event.lit[field], "lit"); }, 80 + (Number(field) % 10) * 85);
+  });
+  SFX.play("sweep");
+  feed(event, [" " + say("lights up row {0}", [event.row + 1]) + present(event)]);
+}
+function bomb(event) {
+  const at = spot(event.field), node = TN.el("div", "bomb");
+  node.innerHTML = BOMB;                                         // our own drawing
+  marks.appendChild(node);
+  SFX.play("whistle");
+  feed(event, [" " + say("drops a bomb on {0}", [event.name]) + present(event)]);
+  node.animate([{ transform: "translate(" + at.x + "px, -60px) rotate(-40deg) scale(1.5)" }, { transform: "translate(" + at.x + "px, " + at.y + "px) rotate(25deg) scale(1)" }], { duration: 520, easing: "cubic-bezier(.5, 0, .9, .5)" }).onfinish = function () {
+    node.remove();
+    SFX.play("blast", { size: 0.7 });
+    FX.replay(world, "shake");
+    FX.sparks({ x: at.x, y: at.y, count: 70, power: 560, colors: ["#fb923c", "#fde047", "#ffffff"] });
+    event.opened.forEach(function (found, index) { setTimeout(function () { open(found, true); }, index * 45); });
+  };
+}
+TN.on("treasure_digs", function (batch) {
+  if (!state) return;
+  batch.events.forEach(function (event) {
+    if (event.kind === "empty") { FX.replay($("energy"), "shake"); SFX.play("empty"); }
+    else if (event.kind === "energy") { SFX.play("refill"); feed(event, [" " + say("brings new energy")]); }
+    else if (event.kind === "light") light(event);
+    else if (event.kind === "bomb") bomb(event);
+    else open(event);
+  });
+  state.left = batch.left;
+  $("about").textContent = (state.hidden_by === "streamer" ? say("hidden by the streamer") : say("hidden by the game")) + " · " + say("{0} of 100 fields left", [batch.left]);
+  energy(batch.energy, batch.energy >= 0.2 - 1e-6);
+});
+TN.on("treasure_updated", function (data) {
+  const event = data.event, celebrate = event === "found" || event === "shown";
+  if (celebrate) { clearTimeout(veil); veil = setTimeout(function () { stage.classList.add("over"); }, event === "found" ? 1900 : 900); }      // first the field, then the card
+  paint(data.state);
+  if (event === "found") {
+    const at = spot(data.state.shown.treasure);
+    SFX.play("treasure");
+    FX.replay(world, "shake");
+    FX.sparks({ x: at.x, y: at.y, count: 90, power: 620, colors: ["#fbbf24", "#fde68a", "#ffffff"] });
+    setTimeout(function () { FX.cannons({ count: 90, colors: ["#fbbf24", "#fde68a", "#ffffff"] }); for (let i = 0; i < 3; i++) setTimeout(function () { FX.firework({ size: 1.1 }); }, 300 + i * 450); }, 1500);
+    line(say("{0} found the treasure!", [data.state.last.finder.nickname]), "#fcd34d");
+  } else if (event === "buried") { $("feed").replaceChildren(); SFX.play("start"); line(say("A new treasure is buried"), "#fde68a"); }
+  else if (event === "refill") SFX.play("refill");
+  else if (event === "reset") $("feed").replaceChildren();
+});
+TN.sync(async function () { paint((await TN.get("/api/treasure")).state); });
+{% endblock %}

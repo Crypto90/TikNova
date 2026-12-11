@@ -56,7 +56,7 @@
     if ($("iframe", box)) return;
     const current = settings(cardNode);
     const frame = document.createElement("iframe");
-    frame.title = current.overlay.name + " preview";
+    frame.title = TN.t("{0} preview", [current.overlay.name]);
     frame.className = "w-full h-full border-0";
     frame.src = overlayUrl(current.overlay.path, Object.assign({ preview: 1 }, current.params));
     box.appendChild(frame);
@@ -70,7 +70,7 @@
       $("[data-live]", cardNode).classList.toggle("hidden", !live);
       if (live) $("[data-live]", cardNode).className = "tn-badge bg-emerald-500/20 text-emerald-300";
     });
-    $("#overlays-live").textContent = total ? total + " overlay" + (total === 1 ? "" : "s") + " open in OBS" : "No overlay is open in OBS yet";
+    $("#overlays-live").textContent = total ? TN.count(total, "{0} overlay open in OBS", "{0} overlays open in OBS") : "No overlay is open in OBS yet";
   }
 
   // ── Social media list ──────────────────────────────────────────────────
@@ -93,7 +93,7 @@
     $("#socials-seconds").value = socials.socials.seconds;
     setHTML("#docks-list", html`${docks.docks.map(function (dock) {
       return html`<div><div class="flex items-baseline gap-2 mb-1"><span class="font-bold text-white text-sm">${dock.name}</span><span class="tn-hint !text-xs">${dock.description}</span></div>
-        <div class="tn-url"><input readonly value="${overlayUrl(dock.path)}" aria-label="Link of the ${dock.name} dock">
+        <div class="tn-url"><input readonly value="${overlayUrl(dock.path)}" aria-label="${TN.t("Link of the {0} dock", [dock.name])}">
           <button type="button" class="tn-btn-primary" data-action="overlays.copyDock"><i class="fa-solid fa-copy"></i></button></div></div>`; })}`);
   }
 

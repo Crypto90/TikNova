@@ -27,7 +27,7 @@
       try { await api("/api/media/upload", { method: "POST", body: data }); added += 1; } catch (error) { /* the reason was shown */ }
     }
     input.value = "";
-    if (added) TN.toast(added + " file" + (added === 1 ? "" : "s") + " added.", "success");
+    if (added) TN.toast(TN.count(added, "{0} file added.", "{0} files added."), "success");
     await load();
   });
   TN.on("media.rename", async function (element) {
@@ -39,7 +39,7 @@
   });
   TN.on("media.remove", async function (element) {
     const name = fileOf(element);
-    if (!(await TN.confirm({ title: "Delete this file?", message: name + " will be removed. Alerts that use it will show without a picture." }))) return;
+    if (!(await TN.confirm({ title: "Delete this file?", message: TN.t("{0} will be removed. Alerts that use it will show without a picture.", [name]) }))) return;
     await post("/api/media/delete", { filename: name });
     await load();
   });

@@ -240,3 +240,11 @@ def test_the_port_is_awaited_after_an_update_and_a_busy_port_is_an_error():
     listener = server.listen(port, wait_seconds=15)
     assert listener.getsockname()[1] == port
     listener.close()
+
+
+def test_each_kind_of_computer_gets_its_own_download(monkeypatch):
+    for system, processor, name in (("win32", "AMD64", "TikNova-Windows.zip"), ("darwin", "arm64", "TikNova-macOS.zip"),
+                                    ("darwin", "x86_64", "TikNova-macOS-Intel.zip"), ("linux", "x86_64", "TikNova-Linux.tar.gz")):
+        monkeypatch.setattr(updater.sys, "platform", system)
+        monkeypatch.setattr(updater.platform, "machine", lambda processor=processor: processor)
+        assert updater.ASSET_NAMES[updater._platform()] == name

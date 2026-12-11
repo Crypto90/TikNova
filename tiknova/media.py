@@ -37,7 +37,7 @@ def _upload(directory: str, extensions: tuple):
         return fail("Choose a file first.")
     filename = secure_filename(file.filename)
     if not filename.lower().endswith(extensions):
-        return fail("This file type is not supported. Allowed: " + ", ".join(e.lstrip(".") for e in extensions))
+        return fail(f"This file type is not supported. Allowed: {', '.join(e.lstrip('.') for e in extensions)}")
     filename = _free_name(directory, filename)
     file.save(os.path.join(directory, filename))
     return ok(filename=filename)

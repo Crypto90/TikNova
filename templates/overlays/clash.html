@@ -1,0 +1,298 @@
+{% extends "overlays/_game.html" %}
+{# Star Clash: four fleets fight over a galaxy map. The rules are in tiknova/clash.py. #}
+{% block game_style %}
+#stage { --c0: #22d3ee; --c1: #ec4899; --c2: #8b5cf6; --c3: #3b82f6; background: linear-gradient(#0a1033, #050917 55%, #12082b); }
+.haze { position: absolute; width: 22rem; height: 22rem; border-radius: 50%; filter: blur(4rem); opacity: .22; pointer-events: none; }
+#top { position: absolute; left: 1.25rem; right: 1.25rem; top: 1.1rem; }
+#top .row { display: flex; align-items: baseline; justify-content: space-between; gap: .8rem; }
+#title { font-size: .86rem; font-weight: 900; letter-spacing: .18em; text-transform: uppercase; }
+#title small { margin-left: .5rem; font-size: .6rem; letter-spacing: .12em; color: #94a3c4; }
+#timer { font-size: 1.05rem; font-weight: 900; }
+#stage.late #timer { color: #fda4af; animation: glow .6s ease-in-out infinite; }
+#share { display: flex; height: .55rem; margin-top: .45rem; border-radius: .3rem; overflow: hidden; background: #18213f; }
+#share i { height: 100%; transition: width .5s ease; }
+#fleets { display: grid; grid-template-columns: repeat(4, 1fr); gap: .45rem; margin-top: .55rem; }
+.fleet { position: relative; padding: .35rem .5rem .4rem; border-radius: .6rem; background: rgba(13, 20, 43, .85); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint) 70%, transparent); overflow: hidden; }
+.fleet b { display: flex; align-items: center; gap: .3rem; font-size: .68rem; font-weight: 900; text-transform: capitalize; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fleet b::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: var(--tint); box-shadow: 0 0 .5rem var(--tint); flex-shrink: 0; }
+.fleet .held { font-size: 1.1rem; font-weight: 900; line-height: 1.15; color: var(--tint); }
+.fleet .crew, .fleet .aim { font-size: .5rem; color: #94a3c4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fleet .aim { color: #fcd34d; min-height: .7rem; }
+.fleet .ready { position: absolute; left: 0; bottom: 0; height: .14rem; background: var(--tint); transition: width .3s; }
+.fleet.bump .held { animation: tn-pop .35s ease; }
+#map-box { position: absolute; left: 1.25rem; right: 1.25rem; top: 11.2rem; }
+#map { display: block; width: 100%; overflow: visible; }
+#map polygon.cell { fill: #0f1838; fill-opacity: .85; stroke: #22305f; stroke-width: .5; transition: fill .35s, fill-opacity .35s, stroke .35s; }
+#map polygon.cell[data-owner="0"] { fill: var(--c0); stroke: var(--c0); } #map polygon.cell[data-owner="1"] { fill: var(--c1); stroke: var(--c1); }
+#map polygon.cell[data-owner="2"] { fill: var(--c2); stroke: var(--c2); } #map polygon.cell[data-owner="3"] { fill: var(--c3); stroke: var(--c3); }
+#map polygon.cell[data-owner]:not([data-owner="-1"]) { fill-opacity: .36; }
+#map polygon.cell.front { fill-opacity: .82; animation: glow 2.4s ease-in-out infinite; }
+#map .home { fill: #fff; filter: drop-shadow(0 0 2px #fff); }
+#map .ring { fill: none; stroke-width: 1.4; animation: glow 1.6s ease-in-out infinite; }
+#wait { position: absolute; left: 0; right: 0; top: 23rem; text-align: center; font-size: 1.05rem; font-weight: 900; color: #fff; text-shadow: 0 .15rem .6rem #000; animation: glow 1.8s ease-in-out infinite; pointer-events: none; }
+#marks { position: absolute; inset: 0; pointer-events: none; }
+.ship { position: absolute; left: 0; top: 0; line-height: 0; will-change: transform; }
+.rock { position: absolute; left: 0; top: 0; width: .5rem; height: .5rem; border-radius: 40% 60% 55% 45%; background: #cbd5e1; box-shadow: 0 0 .7rem #fda4af, -.9rem -.5rem .8rem rgba(253, 164, 175, .5); }
+.pop { position: absolute; font-size: .7rem; font-weight: 900; white-space: nowrap; text-shadow: 0 .1rem .25rem rgba(0, 0, 0, .7); }
+#line { top: 38.3rem; }
+#pilots { position: absolute; left: 1.25rem; right: 1.25rem; top: 40.3rem; display: flex; justify-content: center; gap: .9rem; min-height: 4.3rem; }
+.pilot { width: 3.6rem; display: flex; flex-direction: column; align-items: center; gap: .2rem; }
+.pilot .pic { border-radius: 50%; line-height: 0; box-shadow: 0 0 0 .14rem var(--tint), 0 0 .7rem var(--tint); }
+.pilot .pic > * { width: 2.4rem !important; height: 2.4rem !important; font-size: 1.05rem !important; }
+.pilot .who { max-width: 3.9rem; font-size: .52rem; font-weight: 700; color: #c3cfe8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pilot .power { font-size: .5rem; font-weight: 800; color: var(--tint); }
+#feed { position: absolute; left: 1.25rem; right: 1.25rem; top: 45.6rem; display: grid; gap: .3rem; }
+#feed div { display: flex; align-items: center; gap: .45rem; font-size: .66rem; color: #94a3c4; white-space: nowrap; overflow: hidden; animation: tn-fade-up .3s ease both; }
+#feed b { color: #fff; }
+#feed div > .tn-avatar, #feed div > .tn-avatar-fallback { width: 1.2rem !important; height: 1.2rem !important; font-size: .55rem !important; }
+#join { position: absolute; left: 1.25rem; right: 1.25rem; bottom: 3.5rem; display: flex; align-items: center; justify-content: center; gap: .45rem; flex-wrap: wrap; }
+#join small { font-size: .55rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #94a3c4; }
+.word { padding: .2rem .75rem; border-radius: 2rem; font-size: .72rem; font-weight: 800; box-shadow: inset 0 0 0 1px var(--tint); background: color-mix(in srgb, var(--tint) 18%, transparent); }
+#card h1 { color: var(--tint, #fff); text-shadow: 0 0 1.4rem color-mix(in srgb, var(--tint, #fff) 60%, transparent); }
+#table { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; margin-bottom: .9rem; }
+#table div { padding: .35rem .2rem; border-radius: .6rem; background: rgba(255, 255, 255, .05); font-size: .6rem; color: #94a3c4; box-shadow: inset 0 -.14rem 0 var(--tint); }
+#table b { display: block; font-size: 1rem; color: var(--tint); }
+@media (orientation: landscape) {
+  #top { left: 2.5rem; right: auto; width: 26rem; top: 2rem; }
+  #fleets { grid-template-columns: repeat(2, 1fr); gap: .7rem; margin-top: 1rem; }
+  .fleet { padding: .7rem .9rem .8rem; } .fleet b { font-size: 1rem; } .fleet .held { font-size: 2rem; } .fleet .crew, .fleet .aim { font-size: .72rem; } .fleet .aim { min-height: 1rem; }
+  #title { font-size: 1.2rem; } #timer { font-size: 1.6rem; }
+  #map-box { left: 50%; right: auto; top: 2.6rem; width: 55rem; margin-left: -25rem; }
+  #wait { top: 24rem; left: 2.5rem; font-size: 1.5rem; }
+  #line { top: auto; bottom: 7rem; font-size: 1.2rem; }
+  #pilots { left: auto; right: 2rem; top: 2.4rem; width: 20rem; flex-wrap: wrap; gap: 1rem .6rem; }
+  #feed { left: auto; right: 2rem; top: 22rem; width: 20rem; } #feed div { font-size: .82rem; }
+  #join { left: 2.5rem; right: auto; width: 26rem; bottom: 4.6rem; justify-content: flex-start; } .word { font-size: .95rem; } #join small { font-size: .7rem; width: 100%; }
+}
+{% endblock %}
+{% block body %}
+<div id="stage">
+  <div id="world">
+    <div id="sky"></div>
+    <i class="haze" style="left:-6rem;top:8rem;background:#22d3ee"></i><i class="haze" style="right:-6rem;top:9rem;background:#ec4899"></i>
+    <i class="haze" style="left:-5rem;top:26rem;background:#8b5cf6"></i><i class="haze" style="right:-6rem;top:27rem;background:#3b82f6"></i>
+    <header id="top">
+      <div class="row"><span id="title"></span><span id="timer" class="tn-tabular"></span></div>
+      <div id="share"></div>
+      <div id="fleets"></div>
+    </header>
+    <div id="map-box"><svg id="map" aria-hidden="true"></svg></div>
+    <div id="wait"></div>
+    <div id="line"></div>
+    <div id="pilots"></div>
+    <div id="feed"></div>
+    <div id="join"></div>
+    <div id="howto"></div>
+    <div id="marks"></div>
+  </div>
+  <div id="veil"><div id="card" class="tn-glass"><h1 id="won"></h1><div class="sub" id="won-sub"></div><ol id="winners"></ol><div id="table"></div><div class="next tn-tabular" id="next"></div></div></div>
+  <div id="paused"></div>
+</div>
+{% endblock %}
+{% block game_script %}
+const NS = "http://www.w3.org/2000/svg", R = 10, W = Math.sqrt(3) * R, COLOURS = ["#22d3ee", "#ec4899", "#8b5cf6", "#3b82f6"];
+const map = $("map"), marks = $("marks");
+let state = null, size = 11, cells = [], nodes = [], near = [], ends = 0, pause = 0, lastTick = -1, mood = 0;
+stars(70);
+$("paused").textContent = say("The game is paused");
+$("howto").textContent = say("Tap = power for your fleet · a gift = ships · type another colour to attack it");
+$("wait").textContent = say("Type a colour to join a fleet");
+const fleetName = function (index) { const word = state.fleets[index].word; return word.charAt(0).toUpperCase() + word.slice(1); };
+
+// ── The map ─────────────────────────────────────────────────────────────────
+function centre(cell) { const col = cell % size, row = Math.floor(cell / size); return { x: W / 2 + col * W + (row % 2 ? W / 2 : 0), y: R + row * 1.5 * R }; }
+function outline(at, radius) {
+  let points = "";
+  for (let corner = 0; corner < 6; corner++) { const angle = Math.PI / 180 * (60 * corner - 30); points += (at.x + radius * Math.cos(angle)).toFixed(2) + "," + (at.y + radius * Math.sin(angle)).toFixed(2) + " "; }
+  return points;
+}
+function around(cell) {
+  const col = cell % size, row = Math.floor(cell / size), shift = row % 2 ? [0, 1] : [-1, 0], spots = [[col - 1, row], [col + 1, row]];
+  [-1, 1].forEach(function (dy) { shift.forEach(function (dx) { spots.push([col + dx, row + dy]); }); });
+  return spots.filter(function (s) { return s[0] >= 0 && s[0] < size && s[1] >= 0 && s[1] < size; }).map(function (s) { return s[1] * size + s[0]; });
+}
+function build(next) {
+  size = next.size;
+  map.setAttribute("viewBox", "0 0 " + ((size + 0.5) * W).toFixed(1) + " " + ((size * 1.5 + 0.5) * R).toFixed(1));
+  map.replaceChildren();
+  nodes = []; near = [];
+  for (let cell = 0; cell < size * size; cell++) {
+    const node = document.createElementNS(NS, "polygon");
+    node.setAttribute("class", "cell");
+    node.setAttribute("points", outline(centre(cell), R - 0.75));
+    map.appendChild(node);
+    nodes.push(node); near.push(around(cell));
+  }
+  next.homes.forEach(function (cell, fleet) {
+    const at = centre(cell), star = document.createElementNS(NS, "polygon"), ring = document.createElementNS(NS, "polygon");
+    let points = "";
+    for (let i = 0; i < 8; i++) { const angle = Math.PI / 4 * i, radius = i % 2 ? 2 : 5.6; points += (at.x + radius * Math.sin(angle)).toFixed(2) + "," + (at.y - radius * Math.cos(angle)).toFixed(2) + " "; }
+    star.setAttribute("class", "home"); star.setAttribute("points", points);
+    ring.setAttribute("class", "ring"); ring.setAttribute("points", outline(at, R - 0.4)); ring.setAttribute("stroke", COLOURS[fleet]);
+    map.append(ring, star);
+  });
+}
+function edges() {                                              // a field next to another fleet is the front: it glows
+  cells.forEach(function (owner, cell) {
+    nodes[cell].classList.toggle("front", owner >= 0 && near[cell].some(function (other) { return cells[other] >= 0 && cells[other] !== owner; }));
+  });
+}
+function colour(list) {
+  cells = list.slice();
+  cells.forEach(function (owner, cell) { nodes[cell].dataset.owner = owner; });
+  edges();
+}
+function spot(cell) {                                           // where a field is on the screen
+  const at = centre(cell), box = map.getBoundingClientRect(), view = map.viewBox.baseVal;
+  return { x: box.left + at.x / view.width * box.width, y: box.top + at.y / view.height * box.height };
+}
+
+// ── What is written on the screen ───────────────────────────────────────────
+function fleets(list) {
+  const total = list.reduce(function (sum, fleet) { return sum + fleet.cells; }, 0) || 1;
+  if ($("fleets").childElementCount !== list.length) {
+    $("fleets").replaceChildren.apply($("fleets"), list.map(function (fleet) {
+      const node = TN.el("div", "fleet");
+      node.style.setProperty("--tint", fleet.colour);
+      node.append(TN.el("b"), TN.el("div", "held tn-tabular"), TN.el("div", "crew"), TN.el("div", "aim"), TN.el("i", "ready"));
+      return node;
+    }));
+    $("share").replaceChildren.apply($("share"), list.map(function (fleet) { const part = document.createElement("i"); part.style.background = fleet.colour; return part; }));
+    $("join").replaceChildren.apply($("join"), [TN.el("small", "", say("Type to join"))].concat(list.map(function (fleet) { const word = TN.el("span", "word", fleet.word); word.style.setProperty("--tint", fleet.colour); return word; })));
+  }
+  list.forEach(function (fleet, index) {
+    const node = $("fleets").children[index];
+    if (node.children[1].textContent !== String(fleet.cells)) FX.replay(node, "bump");
+    node.children[0].textContent = fleet.word;
+    node.children[1].textContent = fleet.cells;
+    node.children[2].textContent = say(fleet.members === 1 ? "{0} pilot" : "{0} pilots", [TN.format(fleet.members)]) + (fleet.wins ? " · " + say(fleet.wins === 1 ? "{0} round won" : "{0} rounds won", [fleet.wins]) : "");
+    node.children[3].textContent = fleet.target === null || fleet.target === undefined ? "" : say("attacks {0}", [fleetName(fleet.target)]);
+    node.children[4].style.width = (fleet.ready * 100) + "%";
+    $("share").children[index].style.width = (fleet.cells / total * 100) + "%";
+  });
+}
+function pilots(list) {
+  $("pilots").replaceChildren.apply($("pilots"), list.slice(0, wide() ? 8 : 6).map(function (pilot) {
+    const node = TN.el("div", "pilot"), pic = TN.el("div", "pic");
+    node.style.setProperty("--tint", COLOURS[pilot.team]);
+    pic.appendChild(TN.avatar(pilot.avatar_url, pilot.nickname, Math.round(2.4 * rem())));
+    node.append(pic, TN.el("span", "who", pilot.nickname), TN.el("span", "power tn-tabular", TN.short(pilot.power)));
+    return node;
+  }));
+}
+function feed(person, text) {
+  const row = document.createElement("div");
+  if (person) row.append(TN.avatar(person.avatar_url, person.nickname, Math.round(1.2 * rem())), TN.el("b", "", person.nickname));
+  row.appendChild(document.createTextNode(text));
+  $("feed").prepend(row);
+  while ($("feed").children.length > (wide() ? 8 : 3)) $("feed").lastChild.remove();
+}
+function result(last) {
+  const card = $("card");
+  card.style.setProperty("--tint", COLOURS[last.winner]);
+  card.style.setProperty("--a", COLOURS[last.winner]);
+  $("won").textContent = say("{0} wins round {1}!", [fleetName(last.winner), last.round]);
+  $("won-sub").textContent = say(last.crew === 1 ? "{0} pilot" : "{0} pilots", [TN.format(last.crew)]) + " · " + say("{0} fields", [last.counts[last.winner]]);
+  podium($("winners"), last.winners, state.currency);
+  $("table").replaceChildren.apply($("table"), state.fleets.map(function (fleet, index) {
+    const node = document.createElement("div");
+    node.style.setProperty("--tint", fleet.colour);
+    node.append(TN.el("b", "tn-tabular", fleet.wins), document.createTextNode(fleetName(index)));
+    return node;
+  }));
+}
+function paint(next) {
+  const fresh = !state || state.size !== next.size || !nodes.length, now = performance.now();
+  state = next;
+  if (fresh) build(next);
+  colour(next.cells);
+  fleets(next.fleets);
+  pilots(next.pilots);
+  ends = next.left === null ? 0 : now + next.left * 1000;
+  pause = next.pause_left ? now + next.pause_left * 1000 : 0;
+  $("title").replaceChildren(document.createTextNode("Star Clash"), TN.el("small", "", say("Round {0}", [next.round])));
+  $("wait").style.display = next.left === null && !next.pause_left && next.enabled ? "block" : "none";
+  stage.classList.toggle("paused", !next.enabled);
+  stage.classList.toggle("over", Boolean(next.pause_left));
+  if (next.pause_left && next.last) result(next.last);
+  SFX.setup({ on: next.sound.on && audible, volume: next.sound.volume, ambience: next.sound.ambience });
+  beat();
+}
+function beat() {                                               // the clock of the round, four times a second
+  if (!state) return;
+  const now = performance.now(), left = ends ? Math.max(0, (ends - now) / 1000) : null, wait = pause ? Math.max(0, Math.ceil((pause - now) / 1000)) : 0;
+  $("timer").textContent = clock(left === null ? state.seconds : left);
+  $("next").textContent = wait ? say("The next round starts in {0}", [wait]) : "";
+  const running = state.enabled && left !== null && !pause;
+  stage.classList.toggle("late", running && left <= 60);
+  const level = !running ? 0 : left <= 30 ? 3 : left <= 120 ? 2 : 1;
+  if (level !== mood) { mood = level; SFX.mood(level, 65.4); }
+  const second = Math.ceil(left || 0);
+  if (running && second <= 10 && second > 0 && second !== lastTick) { lastTick = second; SFX.play("tick", { last: second <= 3 }); }
+}
+setInterval(beat, 250);
+
+// ── What happens on the map ─────────────────────────────────────────────────
+function ship(push) {
+  const mine = [], from = spot(state.homes[push.team]), big = push.coins >= 500, length = Math.round((big ? 3.4 : 1.7) * rem()), scale = Math.min(1, Math.log10(push.coins + 1) / 4.5);
+  cells.forEach(function (owner, cell) { if (owner === push.team && nodes[cell].classList.contains("front")) mine.push(cell); });
+  const to = spot(mine.length ? mine[Math.floor(Math.random() * mine.length)] : state.homes[push.team]), node = TN.el("div", "ship"), tint = COLOURS[push.team];
+  node.innerHTML = big                                            // our own drawings: a mothership, or a fighter
+    ? '<svg width="' + length + '" height="' + length * 0.5 + '" viewBox="0 0 68 34"><ellipse cx="34" cy="22" rx="32" ry="9" fill="#e2e8f0" stroke="#fff"/><path d="M18 18a16 14 0 0 1 32 0z" fill="' + tint + '" stroke="#fff"/><circle cx="16" cy="23" r="2.200" fill="' + tint + '"/><circle cx="34" cy="26" r="2.200" fill="' + tint + '"/><circle cx="52" cy="23" r="2.200" fill="' + tint + '"/></svg>'
+    : '<svg width="' + length + '" height="' + length + '" viewBox="0 0 24 24"><path d="M12 2l7 18-7-4-7 4z" fill="#fff" stroke="' + tint + '" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="21" r="2.500" fill="' + tint + '"/></svg>';
+  node.style.filter = "drop-shadow(0 0 .5rem " + tint + ")";
+  marks.appendChild(node);
+  const half = length / 2, turn = big ? 0 : Math.atan2(to.y - from.y, to.x - from.x) * 180 / Math.PI + 90;
+  SFX.play("launch", { size: scale });
+  node.animate([{ transform: "translate(" + (from.x - half) + "px, " + (from.y - half) + "px) rotate(" + turn + "deg) scale(.4)" }, { transform: "translate(" + (to.x - half) + "px, " + (to.y - half) + "px) rotate(" + turn + "deg) scale(1)" }],
+               { duration: big ? 1100 : 650, easing: "cubic-bezier(.4, 0, .6, 1)" }).onfinish = function () {
+    node.remove();
+    SFX.play("blast", { size: scale });
+    FX.sparks({ x: to.x, y: to.y, count: big ? 80 : 30, power: big ? 620 : 360, colors: [tint, "#ffffff", "#fde68a"] });
+    if (big) FX.replay(world, "shake");
+  };
+}
+function pulse(cell, tint) {
+  nodes[cell].animate([{ fill: "#ffffff", fillOpacity: 1 }, { fill: tint, fillOpacity: 0.82 }], { duration: 480, easing: "ease-out" });
+}
+TN.on("clash_moves", function (batch) {
+  if (!state || !nodes.length) return;
+  let sounded = 0;
+  batch.captures.forEach(function (move, index) {
+    cells[move.cell] = move.team;
+    nodes[move.cell].dataset.owner = move.team;
+    setTimeout(function () { pulse(move.cell, COLOURS[move.team]); }, Math.min(index, 12) * 40);
+    if (sounded < 4) { sounded++; setTimeout(function () { SFX.play("capture", { team: move.team, high: move.was >= 0 }); }, index * 70); }
+  });
+  if (batch.captures.length) edges();
+  batch.pushes.forEach(function (push) {
+    if (push.kind === "gift") {
+      ship(push);
+      feed(push, " " + say("sent ships for {0}", [fleetName(push.team)]) + " · " + (push.count > 1 ? push.count + "× " : "") + push.gift);
+    } else if (push.kind !== "like") feed(push, " " + say("joined the fight for {0}", [fleetName(push.team)]));
+  });
+  state.fleets.forEach(function (fleet, index) { fleet.cells = batch.counts[index]; fleet.ready = batch.ready[index]; });
+  fleets(state.fleets);
+});
+function rocks(hit) {
+  for (let i = 0; i < 9; i++) {
+    const rock = TN.el("i", "rock"), y = Math.random() * window.innerHeight * 0.7, far = window.innerWidth + 80;
+    marks.appendChild(rock);
+    rock.animate([{ transform: "translate(-40px, " + y + "px)" }, { transform: "translate(" + far + "px, " + (y + window.innerHeight * 0.25) + "px)" }], { duration: 900 + Math.random() * 700, delay: i * 130, easing: "linear" }).onfinish = function () { rock.remove(); };
+  }
+  hit.forEach(function (cell, index) { setTimeout(function () { nodes[cell].animate([{ fill: "#fecdd3", fillOpacity: 1 }, { fill: "#0f1838", fillOpacity: 0.85 }], { duration: 700 }); }, 400 + index * 60); });
+}
+TN.on("clash_updated", function (data) {
+  const event = data.event;
+  if (event === "storm") rocks(data.cells);
+  paint(data.state);
+  if (event === "join") { SFX.play("join", { team: data.team }); feed(null, say("{0} joins {1}", [data.by, fleetName(data.team)])); const at = spot(state.homes[data.team]); FX.sparks({ x: at.x, y: at.y, count: 14, power: 220, colors: [COLOURS[data.team], "#ffffff"] }); }
+  else if (event === "vote") { feed(null, say("{0} calls {1} to attack {2}", [data.by, fleetName(data.team), fleetName(data.target)])); }
+  else if (event === "storm") { SFX.play("storm"); FX.replay(world, "shake"); line(say("An asteroid storm crosses the map"), "#fda4af"); }
+  else if (event === "finished") { SFX.play("fanfare"); FX.cannons({ count: 90, colors: [COLOURS[data.state.last.winner], "#ffffff", "#fde68a"] }); for (let i = 0; i < 4; i++) setTimeout(function () { FX.firework({ size: 1.1 }); }, 500 + i * 450); }
+  else if (event === "round") { SFX.play("start"); lastTick = -1; $("feed").replaceChildren(); line(say("Round {0} begins", [data.state.round]), "#fde68a"); }
+  else if (event === "reset") { $("feed").replaceChildren(); }
+});
+TN.sync(async function () { paint((await TN.get("/api/clash")).state); });
+window.addEventListener("resize", function () { if (state) pilots(state.pilots); });
+{% endblock %}

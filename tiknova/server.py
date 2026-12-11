@@ -5,8 +5,8 @@ import socket
 import sys
 import time
 
-from . import (actions, backup, chatbot, economy, engine, eventfeed, gamedetect, games, gifts, goals, hotkeys,  # noqa: F401
-               integrations, media, misc, pages, remote, songs, stream, tiktok, timer, translate, tts, updater, wheel, widgets)
+from . import (actions, backup, chatbot, clash, comet, economy, engine, eventfeed, gamedetect, games, gifts, goals, hotkeys, i18n,  # noqa: F401
+               integrations, media, misc, pages, remote, skyline, songs, stream, tiktok, timer, titan, translate, treasure, tts, updater, wheel, widgets)
 from .core import app, cfg_get, cfg_update, ensure_schema, logger
 
 DEFAULT_PORT = 5000
@@ -29,6 +29,11 @@ def start_background() -> None:
     wheel.start_background()
     engine.start_background()
     games.start_background()
+    titan.start_background()
+    clash.start_background()
+    comet.start_background()
+    treasure.start_background()
+    skyline.start_background()
     gamedetect.start_background()
     hotkeys.start_background()
     translate.start_background()

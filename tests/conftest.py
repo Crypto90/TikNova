@@ -8,9 +8,10 @@ import pytest
 
 _DATA = tempfile.mkdtemp(prefix="tiknova-test-")
 os.environ["TIKNOVA_DATA_DIR"] = _DATA
+os.environ["TIKNOVA_LANGUAGE"] = "en"          # the tests read the app in English, whatever language this computer speaks
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from tiknova import actions, chatbot, economy, games, paths, server, translate, tts, updater  # noqa: E402
+from tiknova import actions, chatbot, clash, comet, economy, games, paths, server, skyline, titan, translate, treasure, tts, updater  # noqa: E402
 from tiknova.core import app, db, reset_config_cache, socketio  # noqa: E402
 from tiknova.state import session  # noqa: E402
 
@@ -33,6 +34,11 @@ def clean():
     actions._last_fired.clear(); actions._user_last.clear(); actions._results.clear(); actions._interval_last.clear()
     chatbot._last_used.clear(); tts._user_last.clear(); tts._log.clear()
     games._likeathon.clear()
+    titan.forget()
+    clash.forget()
+    comet.forget()
+    treasure.forget()
+    skyline.forget()
     updater._state.clear(); updater._state.update(updater._FRESH)
     translate._cache.clear(); translate._languages.clear(); translate._stamps.clear(); translate._pause.update(until=0.0, failures=0)
     while not translate._pending.empty():

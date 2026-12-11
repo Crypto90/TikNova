@@ -12,7 +12,14 @@
         <button type="button" class="tn-icon-btn hover:!text-red-400" data-action="settings.dropProfile" title="Delete this profile"><i class="fa-solid fa-trash"></i></button></div>`; })}`
       : html`<p class="tn-hint">No profiles yet.</p>`);
   }
+  async function loadLanguages() {
+    const data = await api("/api/i18n", { quiet: true });
+    // Each language is listed by its own name, so it can be found whatever the app is set to right now.
+    setHTML("#settings-language", html`<option value="">${TN.t("Like this computer")}</option>${data.languages.map(function (l) { return html`<option value="${l.code}">${l.name}</option>`; })}`);
+    $("#settings-language").value = data.chosen;
+  }
   async function load() {
+    loadLanguages().catch(function () {});
     paintProfiles((await api("/api/profiles")).profiles);
     const data = await api("/api/settings");
     $("#settings-username").value = data.tiktok_username;
@@ -36,9 +43,13 @@
     $("#settings-signkey").value = "";
     await load();
     await TN.loadStatus();
-    TN.toast(saved ? "Saved. Connecting to @" + saved + "…" : "Saved. No TikTok user is set.", "success");
+    TN.toast(saved ? TN.t("Saved. Connecting to @{0}…", [saved]) : "Saved. No TikTok user is set.", "success");
   });
   TN.on("settings.tutorial", function () { TN.modal.open("welcome-modal"); });
+  TN.on("settings.language", async function (select) {
+    await post("/api/i18n", { language: select.value });
+    window.location.reload();                                // the whole page comes back in the new language
+  });
   TN.on("settings.quit", async function () {
     if (!(await TN.confirm({ title: "Quit TikNova?", message: "Alerts, overlays and everything else stop until you start TikNova again.", confirmText: "Quit" }))) return;
     await post("/api/app/quit");
@@ -53,19 +64,19 @@
   });
   TN.on("settings.overwriteProfile", async function (button) {
     const name = button.closest("[data-profile]").dataset.profile;
-    if (!(await TN.confirm({ title: "Update “" + name + "”?", message: "The profile is replaced by your current setup.", confirmText: "Update", danger: false }))) return;
+    if (!(await TN.confirm({ title: TN.t("Update “{0}”?", [name]), message: "The profile is replaced by your current setup.", confirmText: "Update", danger: false }))) return;
     paintProfiles((await post("/api/profiles", { name: name })).profiles);
     TN.toast("Profile updated.", "success");
   });
   TN.on("settings.loadProfile", async function (button) {
     const name = button.closest("[data-profile]").dataset.profile;
-    if (!(await TN.confirm({ title: "Switch to “" + name + "”?", message: "Your current rules, chat commands and goals are replaced by the ones of this profile. Save the current setup as a profile first if you want to keep it.", confirmText: "Switch", danger: false }))) return;
+    if (!(await TN.confirm({ title: TN.t("Switch to “{0}”?", [name]), message: "Your current rules, chat commands and goals are replaced by the ones of this profile. Save the current setup as a profile first if you want to keep it.", confirmText: "Switch", danger: false }))) return;
     const result = (await post("/api/profiles/load", { name: name })).imported;
-    TN.toast("Now using “" + name + "”: " + result.rules + " rules, " + result.commands + " commands, " + result.goals + " goals.", "success");
+    TN.toast(TN.t("Now using “{0}”: {1} rules, {2} commands, {3} goals.", [name, result.rules, result.commands, result.goals]), "success");
   });
   TN.on("settings.dropProfile", async function (button) {
     const name = button.closest("[data-profile]").dataset.profile;
-    if (!(await TN.confirm({ title: "Delete the profile “" + name + "”?", message: "Your current setup is not touched." }))) return;
+    if (!(await TN.confirm({ title: TN.t("Delete the profile “{0}”?", [name]), message: "Your current setup is not touched." }))) return;
     await post("/api/profiles/delete", { name: name });
     paintProfiles((await api("/api/profiles")).profiles);
   });
@@ -80,7 +91,7 @@
     const data = new FormData();
     data.append("file", file); data.append("mode", replace ? "replace" : "add");
     const result = (await TN.api("/api/backup/import", { method: "POST", body: data })).imported;
-    TN.toast("Loaded: " + result.rules + " rules, " + result.commands + " commands, " + result.goals + " goals.", "success");
+    TN.toast(TN.t("Loaded: {0} rules, {1} commands, {2} goals.", [result.rules, result.commands, result.goals]), "success");
   });
   TN.on("welcome.save", async function () {
     const typed = $("#welcome-username").value.trim();
@@ -88,7 +99,7 @@
     const username = (await post("/api/settings", { tiktok_username: typed, reconnect: true })).tiktok_username;
     TN.modal.close("welcome-modal");
     await TN.loadStatus();
-    TN.toast("Connecting to @" + username + "…", "success");
+    TN.toast(TN.t("Connecting to @{0}…", [username]), "success");
     TN.show("overlays");
   });
   // ── Updates ─────────────────────────────────────────────────────────────
@@ -101,15 +112,15 @@
     const pill = $("#update-pill");
     pill.classList.toggle("hidden", !next.available);
     pill.classList.toggle("flex", next.available);
-    $("#update-pill-text").textContent = busy ? busy + "…" : "Version " + next.latest + " is available";
-    $("#update-status").textContent = next.available ? "Version " + next.latest + " is available"
+    $("#update-pill-text").textContent = busy ? TN.t(busy) + "…" : TN.t("Version {0} is available", [next.latest]);
+    $("#update-status").textContent = next.available ? TN.t("Version {0} is available", [next.latest])
       : next.error ? next.error : next.checked_at ? "You have the newest version" : "Not checked yet";
     $("#update-open").classList.toggle("hidden", !next.available);
     $("#update-auto").checked = next.auto_check;
-    $("#update-title").textContent = "TikNova " + next.latest + " is available";
-    $("#update-summary").textContent = "You have version " + next.current + ". " + (next.can_install && next.has_download
-      ? "TikNova downloads the update, checks it and restarts. Your settings stay as they are, and overlays in OBS reconnect by themselves after a few seconds."
-      : (next.reason || "This release has no download for your system.") + " You can get the new version from the download page.");
+    $("#update-title").textContent = TN.t("TikNova {0} is available", [next.latest]);
+    $("#update-summary").textContent = TN.t("You have version {0}.", [next.current]) + " " + (next.can_install && next.has_download
+      ? TN.t("TikNova downloads the update, checks it and restarts. Your settings stay as they are, and overlays in OBS reconnect by themselves after a few seconds.")
+      : TN.t(next.reason || "This release has no download for your system.") + " " + TN.t("You can get the new version from the download page."));
     $("#update-notes").textContent = next.notes || "No notes were published for this version.";
     $("#update-progress").classList.toggle("hidden", !busy);
     $("#update-stage").textContent = busy || "";
@@ -138,7 +149,7 @@
     const [about, data] = await Promise.all([api("/api/app", { quiet: true }), api("/api/update", { quiet: true })]);
     startedAt = about.started_at;
     paintUpdate(data.update);
-    if (data.update.just_updated) TN.toast("TikNova was updated to version " + data.update.current + ".", "success", 6000);
+    if (data.update.just_updated) TN.toast(TN.t("TikNova was updated to version {0}.", [data.update.current]), "success", 6000);
   }
   TN.socket.on("update_status", paintUpdate);
   loadUpdate().catch(function () {});
@@ -150,7 +161,7 @@
     paintUpdate(next);
     if (next.error) TN.toast(next.error, "error");
     else if (next.available) TN.modal.open("update-modal");
-    else TN.toast("You have the newest version (" + next.current + ").", "success");
+    else TN.toast(TN.t("You have the newest version ({0}).", [next.current]), "success");
   });
   TN.on("update.install", async function () {
     if (TN.status.state === "connected" && !(await TN.confirm({ title: "Update while you are live?", danger: false, confirmText: "Update now",

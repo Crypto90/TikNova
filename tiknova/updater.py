@@ -15,6 +15,7 @@ folder cannot be written, the dashboard offers the download page instead.
 """
 import hashlib
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -34,7 +35,8 @@ REPO = "Crypto90/TikNova"
 FEED = f"https://api.github.com/repos/{REPO}/releases/latest"
 RELEASES_PAGE = f"https://github.com/{REPO}/releases"
 DOWNLOAD_PREFIX = f"https://github.com/{REPO}/releases/download/"
-ASSET_NAMES = {"win32": "TikNova-Windows.zip", "darwin": "TikNova-macOS.zip", "linux": "TikNova-Linux.tar.gz"}
+ASSET_NAMES = {"win32": "TikNova-Windows.zip", "darwin": "TikNova-macOS.zip", "darwin-intel": "TikNova-macOS-Intel.zip",
+               "linux": "TikNova-Linux.tar.gz"}
 CHECK_EVERY = 6 * 3600           # seconds between automatic checks
 MAX_BYTES = 800 * 1024 * 1024    # no download for this app is anywhere near this size
 DEFAULTS = {"auto_check": True}
@@ -51,7 +53,12 @@ class UpdateError(RuntimeError):
 
 
 def _platform() -> str:
-    return "win32" if sys.platform == "win32" else "darwin" if sys.platform == "darwin" else "linux"
+    """Which download belongs to this computer. A Mac with an Intel processor has its own."""
+    if sys.platform == "win32":
+        return "win32"
+    if sys.platform == "darwin":
+        return "darwin-intel" if platform.machine().lower() in ("x86_64", "amd64", "i386") else "darwin"
+    return "linux"
 
 
 def _feed_url() -> str:

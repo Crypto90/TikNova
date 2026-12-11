@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TikNova games - mockups</title>
+<!-- Sketches of the five full-page games, to choose from. Everything is drawn here: no pictures, no libraries.
+     The viewers and numbers are made up; the scenes move so the feel of each game can be judged. -->
+<style>
+  :root { --bg: #050917; --text: #e7edf9; --dim: #94a3c4; --brand: #2f84ff; }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body { margin: 0; min-height: 100vh; color: var(--text); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+         background: radial-gradient(1100px 520px at 50% -140px, rgba(47,132,255,.3), transparent 70%), var(--bg); }
+  header { max-width: 900px; margin: 0 auto; padding: 44px 24px 4px; text-align: center; }
+  header h1 { margin: 0 0 10px; font-size: 30px; letter-spacing: -.02em; }
+  header h1 span { background: linear-gradient(90deg, #22d3ee, #2f84ff 40%, #8b5cf6 70%, #ec4899); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  header p { margin: 0 auto; max-width: 660px; color: var(--dim); }
+  main { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 52px 28px; padding: 40px 24px 72px; max-width: 1900px; margin: 0 auto; }
+  .game { display: flex; flex-direction: column; align-items: center; }
+  .game h2 { margin: 0; font-size: 21px; display: flex; align-items: baseline; gap: 10px; }
+  .game h2 small { font-size: 12px; font-weight: 800; color: var(--brand); letter-spacing: .12em; }
+  .game .pitch { margin: 4px 0 18px; color: var(--dim); text-align: center; max-width: 330px; min-height: 4.7em; }
+  .phone { width: 100%; max-width: 340px; aspect-ratio: 9 / 16; border-radius: 30px; overflow: hidden; background: #000;
+           box-shadow: 0 0 0 1px #43517a, 0 0 0 7px #0d142b, 0 0 0 8px #2a3658, 0 40px 90px -30px rgba(47,132,255,.6); }
+  .phone svg { width: 100%; height: 100%; display: block; font-family: inherit; }
+  .how { list-style: none; margin: 24px 0 0; padding: 0; width: 100%; max-width: 340px; display: grid; gap: 8px; }
+  .how li { display: grid; grid-template-columns: 20px 50px 1fr; gap: 8px; align-items: start; font-size: 13.5px; color: #c3cfe8; }
+  .how svg { width: 16px; height: 16px; margin-top: 3px; }
+  .how span { color: #fff; font-weight: 700; }
+  .how b { color: #fff; }
+  footer { text-align: center; color: #66769c; font-size: 13px; padding: 0 24px 48px; }
+
+  .float { animation: float 5s ease-in-out infinite; }
+  .float.late { animation-duration: 6.4s; animation-delay: -2s; }
+  .pulse { animation: pulse 2.4s ease-in-out infinite; }
+  .tw { animation: twinkle 3s ease-in-out infinite; }
+  .beam { animation: beam 2.2s linear infinite; }
+  .dash { animation: dash 1.1s linear infinite; }
+  .rise { animation: rise 1.4s ease-out forwards; }
+  .shine { animation: shine 2.8s ease-in-out infinite; }
+  .sweep { animation: sweep 3.6s ease-in-out infinite; }
+  .drop { animation: drop 2.8s ease-in-out infinite; }
+  .nudge { animation: nudge 2.6s ease-in-out infinite; }
+  .ring { animation: ring 1.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+  .brick { animation: brick 2.2s ease-in forwards; }
+  @keyframes float { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-7px) } }
+  @keyframes pulse { 0%, 100% { opacity: .5 } 50% { opacity: 1 } }
+  @keyframes twinkle { 0%, 100% { opacity: .15 } 50% { opacity: .95 } }
+  @keyframes beam { 0%, 68%, 100% { opacity: 0 } 74%, 90% { opacity: .9 } }
+  @keyframes dash { to { stroke-dashoffset: -36 } }
+  @keyframes rise { 0% { opacity: 0; transform: translateY(6px) } 15% { opacity: 1 } 100% { opacity: 0; transform: translateY(-46px) } }
+  @keyframes shine { 0% { transform: translateX(-60px) } 100% { transform: translateX(300px) } }
+  @keyframes sweep { 0% { transform: translateX(0); opacity: 0 } 12%, 88% { opacity: .9 } 100% { transform: translateX(274px); opacity: 0 } }
+  @keyframes drop { 0%, 12% { transform: translateY(-30px) } 70%, 100% { transform: translateY(0) } }
+  @keyframes nudge { 0%, 100% { transform: translate(0, 0) } 50% { transform: translate(var(--dx), var(--dy)) } }
+  @keyframes ring { 0% { transform: scale(.6); opacity: 1 } 100% { transform: scale(1.6); opacity: 0 } }
+  @keyframes brick { 0% { opacity: 0; transform: translate(0, 0) } 15% { opacity: 1 } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="haze" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+    <symbol id="i-chat" viewBox="0 0 16 16"><path d="M2 2.5h12v8.5H8.2L5 14v-3H2z" fill="#22d3ee"/></symbol>
+    <symbol id="i-like" viewBox="0 0 16 16"><path d="M8 14.2S2 10.4 2 6a3.3 3.3 0 0 1 6-1.9A3.3 3.3 0 0 1 14 6c0 4.4-6 8.2-6 8.2z" fill="#ec4899"/></symbol>
+    <symbol id="i-gift" viewBox="0 0 16 16"><path d="M2 5.5h12v3H2zM3 9.2h10V14H3z" fill="#fbbf24"/><path d="M7.2 5.5h1.6V14H7.2z" fill="#050917"/><path d="M8 5.5C6.4 1.6 3.4 3.6 5.2 5.5M8 5.5c1.6-3.9 4.6-1.9 2.8 0" fill="none" stroke="#fbbf24" stroke-width="1.4"/></symbol>
+    <symbol id="i-you" viewBox="0 0 16 16"><path d="M2.5 12.5h11l1-7.5-3.7 3L8 3 5.2 8 1.5 5z" fill="#a78bfa"/></symbol>
+  </defs>
+</svg>
+
+<header>
+  <h1><span>TikNova</span> games</h1>
+  <p>Five ideas for full-page games that chat plays through messages, likes and gifts. These are moving sketches with made-up viewers: the screen layout and the mood, not the final artwork. Portrait as on TikTok; each game gets a landscape layout too when it is built.</p>
+</header>
+<main id="games"></main>
+<footer>Every game runs on its own for hours, pays out viewer coins and can be tried with the simulator.</footer>
+
+<script>
+"use strict";
+const NS = "http://www.w3.org/2000/svg";
+const COLOURS = ["#22d3ee", "#ec4899", "#8b5cf6", "#3b82f6", "#fbbf24", "#34d399", "#fb7185", "#a78bfa"];
+function rng(seed) { let s = seed >>> 0; return function () { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
+function hash(text) { let h = 7; for (let i = 0; i < text.length; i++) h = (Math.imul(h, 31) + text.charCodeAt(i)) >>> 0; return h; }
+const colourOf = function (name) { return COLOURS[hash(name) % COLOURS.length]; };
+let serial = 0;
+/** A viewer's picture: a coloured disc with their first letter. */
+function face(x, y, r, name, ring) {
+  const id = "face" + (++serial), a = colourOf(name), b = COLOURS[(hash(name) >>> 4) % COLOURS.length];
+  return `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b === a ? "#1b68ee" : b}"/></linearGradient>` +
+    `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#${id})" stroke="${ring || "#fff"}" stroke-opacity=".9" stroke-width="${Math.max(1, r / 9)}"/>` +
+    `<text x="${x}" y="${y + r * 0.36}" text-anchor="middle" font-size="${r * 1.05}" font-weight="800" fill="#fff">${name[0].toUpperCase()}</text>`;
+}
+function stars(random, count, width, height) {
+  let out = "";
+  for (let i = 0; i < count; i++) out += `<circle class="tw" style="animation-delay:-${(random() * 3).toFixed(2)}s" cx="${(random() * width).toFixed(1)}" cy="${(random() * height).toFixed(1)}" r="${(0.4 + random() * 1.1).toFixed(2)}" fill="#fff"/>`;
+  return out;
+}
+function title(text) { return `<text x="20" y="33" font-size="14" font-weight="900" fill="#fff" letter-spacing="2.5">${text}</text>`; }
+function chip(x, y, width, text, colour) {
+  return `<rect x="${x}" y="${y}" width="${width}" height="20" rx="10" fill="${colour}" fill-opacity=".14" stroke="${colour}" stroke-opacity=".75"/>` +
+    `<text x="${x + width / 2}" y="${y + 13.5}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#fff" letter-spacing=".5">${text}</text>`;
+}
+function howto(text) {
+  return `<rect y="604" width="360" height="36" fill="#050917" fill-opacity=".88"/><rect y="604" width="360" height="1" fill="#2a3658"/>` +
+    `<text x="180" y="626" text-anchor="middle" font-size="10" font-weight="600" fill="#c3cfe8">${text}</text>`;
+}
+
+// ── 1 · Titan Raid ───────────────────────────────────────────────────────────
+function titan(svg) {
+  const random = rng(7), viewers = ["luna", "max", "mia", "yuki", "sunny", "jonas"];
+  svg.innerHTML = `
+  <defs>
+    <radialGradient id="t-bg" cx="50%" cy="40%" r="78%"><stop offset="0" stop-color="#4c1d95"/><stop offset=".45" stop-color="#1e1045"/><stop offset="1" stop-color="#050917"/></radialGradient>
+    <radialGradient id="t-aura"><stop offset="0" stop-color="#ec4899" stop-opacity=".5"/><stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/></radialGradient>
+    <linearGradient id="t-body" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d8b4fe"/><stop offset=".45" stop-color="#7c3aed"/><stop offset="1" stop-color="#312e81"/></linearGradient>
+    <linearGradient id="t-rock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6d28d9"/><stop offset="1" stop-color="#1e1b4b"/></linearGradient>
+    <radialGradient id="t-core"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#67e8f9"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></radialGradient>
+    <linearGradient id="t-hp" x1="0" x2="1"><stop offset="0" stop-color="#f43f5e"/><stop offset="1" stop-color="#ec4899"/></linearGradient>
+    <linearGradient id="t-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050917" stop-opacity="0"/><stop offset="1" stop-color="#050917"/></linearGradient>
+    <clipPath id="t-clip"><rect x="20" y="42" width="230" height="14" rx="7"/></clipPath>
+  </defs>
+  <rect width="360" height="640" fill="url(#t-bg)"/>
+  ${stars(random, 70, 360, 470)}
+  <circle cx="180" cy="290" r="200" fill="url(#t-aura)" class="pulse"/>
+  <g transform="translate(0 34)">
+    <g class="float late">
+      <polygon points="18,300 62,282 86,322 60,362 20,346" fill="url(#t-rock)" stroke="#a78bfa"/>
+      <polygon points="342,300 298,282 274,322 300,362 340,346" fill="url(#t-rock)" stroke="#a78bfa"/>
+    </g>
+    <g class="float">
+      <g filter="url(#glow)">
+        <g fill="url(#t-body)" stroke="#f0abfc">
+          <polygon points="180,58 198,124 162,124"/><polygon points="138,84 168,130 140,136"/><polygon points="222,84 220,136 192,130"/>
+          <polygon points="106,120 146,144 120,160"/><polygon points="254,120 240,160 214,144"/>
+        </g>
+        <polygon points="180,118 234,150 226,216 180,248 134,216 126,150" fill="url(#t-body)" stroke="#f0abfc" stroke-width="1.5"/>
+      </g>
+      <path d="M180 118V248M126 150l54 28 54-28M134 216l46-38 46 38" stroke="#fff" stroke-opacity=".25" fill="none"/>
+      <g fill="#a5f3fc" filter="url(#glow)" class="pulse"><polygon points="146,168 173,180 149,188"/><polygon points="214,168 187,180 211,188"/></g>
+      <path d="M158 215l7-6 7 6 8-6 8 6 7-6 7 6" fill="none" stroke="#f0abfc" stroke-width="2" stroke-linejoin="round"/>
+      <polygon points="98,268 262,268 304,326 278,420 82,420 56,326" fill="url(#t-rock)" stroke="#a78bfa" stroke-width="1.5"/>
+      <path d="M98 268l82 64 82-64M56 326l124 6 124-6M82 420l98-88 98 88" stroke="#fff" stroke-opacity=".13" fill="none"/>
+      <circle cx="180" cy="334" r="48" fill="url(#t-core)" class="pulse"/>
+      <circle cx="180" cy="334" r="12" fill="#ecfeff" filter="url(#glow)"/>
+    </g>
+  </g>
+  <rect y="440" width="360" height="200" fill="url(#t-fade)"/>
+
+  <text x="20" y="33" font-size="11" font-weight="900" fill="#f0abfc" letter-spacing="2">TITAN · LEVEL 7</text>
+  <text x="340" y="33" text-anchor="end" font-size="11" font-weight="800" fill="#fff">72%</text>
+  <rect x="20" y="42" width="320" height="14" rx="7" fill="#18213f" stroke="#43517a"/>
+  <g clip-path="url(#t-clip)"><rect x="20" y="42" width="230" height="14" fill="url(#t-hp)"/><rect class="shine" x="0" y="42" width="34" height="14" fill="#fff" opacity=".35"/></g>
+  <text x="20" y="70" font-size="9" fill="#94a3c4">1,296,000 of 1,800,000 left · falls in about 2 h 40 min</text>
+
+  <text x="20" y="94" font-size="8.5" font-weight="800" fill="#94a3c4" letter-spacing="1.2">TOP HELPERS</text>
+  ${[["luna", "48,200"], ["max", "31,950"], ["mia", "12,400"]].map(function (row, i) {
+    return face(27, 107 + i * 17, 6.5, row[0]) + `<text x="39" y="${110.5 + i * 17}" font-size="9.5" font-weight="700" fill="#e7edf9">${row[0]}</text><text x="112" y="${110.5 + i * 17}" text-anchor="end" font-size="9.5" fill="#f0abfc">${row[1]}</text>`;
+  }).join("")}
+  <g class="pulse"><rect x="212" y="82" width="128" height="34" rx="10" fill="#fbbf24" fill-opacity=".14" stroke="#fbbf24"/>
+    <text x="276" y="96" text-anchor="middle" font-size="9" font-weight="900" fill="#fde68a" letter-spacing=".8">RALLY · DOUBLE HITS</text>
+    <text x="276" y="108.5" text-anchor="middle" font-size="8.5" fill="#fcd34d">called by the streamer · 0:14</text></g>
+
+  <g stroke="#a5f3fc" stroke-width="2" stroke-linecap="round">
+    ${viewers.map(function (name, i) { return i === 4 ? "" : `<line class="beam" style="animation-delay:-${(i * 0.41).toFixed(2)}s" x1="${45 + i * 54}" y1="503" x2="${145 + i * 14}" y2="${372 + (i % 2) * 14}"/>`; }).join("")}
+  </g>
+  <circle cx="176" cy="368" r="0" fill="none" stroke="#fda4af" stroke-width="3">
+    <animate attributeName="r" values="0;0;74;74" keyTimes="0;.34;.6;1" dur="5s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0;1;0;0" keyTimes="0;.34;.6;1" dur="5s" repeatCount="indefinite"/></circle>
+  <g opacity="0">
+    <animateMotion dur="5s" repeatCount="indefinite" path="M-20 600 Q 50 430 176 368" keyPoints="0;1;1" keyTimes="0;.34;1" calcMode="linear"/>
+    <animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;.05;.33;.36;1" dur="5s" repeatCount="indefinite"/>
+    <polygon points="0,0 -52,40 -34,48" fill="#fb7185" opacity=".55"/><polygon points="0,0 -34,22 -24,30" fill="#fecdd3" opacity=".8"/>
+    <circle r="10" fill="#fb7185" stroke="#fff" stroke-width="1.5" filter="url(#glow)"/><path d="M-4 1a4 4 0 1 1 5 3.6M0-1a2 2 0 1 0 1.6 2.6" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/>
+  </g>
+  <text x="176" y="330" text-anchor="middle" font-size="20" font-weight="900" fill="#fcd34d" opacity="0">−5,000
+    <animate attributeName="opacity" values="0;0;1;0;0" keyTimes="0;.34;.4;.62;1" dur="5s" repeatCount="indefinite"/>
+    <animate attributeName="y" values="330;330;292;292" keyTimes="0;.34;.62;1" dur="5s" repeatCount="indefinite"/></text>
+  <g id="t-hits"></g>
+  ${chip(20, 462, 112, "luna · 5× Rose", "#fb7185")}
+
+  ${viewers.map(function (name, i) {
+    const x = 45 + i * 54, out = i === 4;
+    return `<g opacity="${out ? 0.38 : 1}">${face(x, 520, 15, name, out ? "#f87171" : "#fff")}</g><text x="${x}" y="547" text-anchor="middle" font-size="8.5" font-weight="700" fill="${out ? "#fca5a5" : "#c3cfe8"}">${out ? "out · type!" : name}</text>`;
+  }).join("")}
+  <text x="20" y="582" font-size="8.5" font-weight="800" fill="#94a3c4" letter-spacing="1.2">TYPE IN CHAT</text>
+  ${[["fire", "#fb923c", 0.7], ["heal", "#34d399", 0.3], ["shield", "#22d3ee", 1]].map(function (spell, i) {
+    const x = 104 + i * 80;
+    return `<rect x="${x}" y="567" width="72" height="22" rx="11" fill="${spell[1]}" fill-opacity=".14" stroke="${spell[1]}" stroke-opacity=".8"/>
+      <circle cx="${x + 13}" cy="578" r="6" fill="none" stroke="${spell[1]}" stroke-opacity=".3" stroke-width="2.5"/>
+      <circle cx="${x + 13}" cy="578" r="6" fill="none" stroke="${spell[1]}" stroke-width="2.5" stroke-dasharray="${(37.7 * spell[2]).toFixed(1)} 40" transform="rotate(-90 ${x + 13} 578)"/>
+      <text x="${x + 42}" y="582" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fff">${spell[0]}</text>`;
+  }).join("")}
+  ${howto("Tap = a hit · type fire, heal or shield · a gift = a big attack")}`;
+
+  const layer = svg.querySelector("#t-hits"), chance = rng(99);
+  setInterval(function () {
+    const kind = chance(), big = kind > 0.9, spell = !big && kind > 0.74, node = document.createElementNS(NS, "text");
+    node.textContent = big ? "−" + (1 + Math.floor(chance() * 3)) + ",000" : spell ? ["fire −250", "heal +120", "fire −250"][Math.floor(chance() * 3)] : "−" + (1 + Math.floor(chance() * 2));
+    node.setAttribute("x", (110 + chance() * 140).toFixed(0)); node.setAttribute("y", (210 + chance() * 210).toFixed(0));
+    node.setAttribute("text-anchor", "middle"); node.setAttribute("font-size", big ? 16 : spell ? 11 : 10); node.setAttribute("font-weight", 800);
+    node.setAttribute("fill", big ? "#fcd34d" : spell ? "#67e8f9" : "#fff"); node.setAttribute("class", "rise");
+    layer.appendChild(node);
+    setTimeout(function () { node.remove(); }, 1500);
+  }, 240);
+}
+
+// ── 2 · Star Clash ───────────────────────────────────────────────────────────
+function clash(svg) {
+  const random = rng(21), R = 16.5, W = Math.sqrt(3) * R, H = 1.5 * R, COLS = 11, ROWS = 15, X0 = (360 - (COLS + 0.5) * W) / 2 + W / 2, Y0 = 132;
+  const TEAMS = [{ name: "Cyan", colour: "#22d3ee", at: [1, 1], pull: 0.3 }, { name: "Pink", colour: "#ec4899", at: [9, 2], pull: -0.4 },
+                 { name: "Violet", colour: "#8b5cf6", at: [2, 12], pull: 1.2 }, { name: "Blue", colour: "#3b82f6", at: [9, 13], pull: 0.1 }];
+  const centre = function (c, r) { return [X0 + c * W + (r % 2 ? W / 2 : 0), Y0 + r * H]; };
+  const hex = function (x, y, radius) {
+    return Array.from({ length: 6 }, function (_, k) { const a = Math.PI / 180 * (60 * k - 30); return (x + radius * Math.cos(a)).toFixed(1) + "," + (y + radius * Math.sin(a)).toFixed(1); }).join(" ");
+  };
+  const cells = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const at = centre(c, r);
+    let owner = -1, best = 5.2 + (random() - 0.5) * 1.5;
+    TEAMS.forEach(function (team, index) {
+      const home = centre(team.at[0], team.at[1]), far = Math.hypot(at[0] - home[0], at[1] - home[1]) / W - team.pull;
+      if (far < best) { best = far; owner = index; }
+    });
+    cells.push({ c: c, r: r, x: at[0], y: at[1], owner: owner });
+  }
+  const near = function (a, b) { return Math.hypot(a.x - b.x, a.y - b.y) < W * 1.1; };
+  cells.forEach(function (cell) { cell.front = cell.owner >= 0 && cells.some(function (o) { return o.owner >= 0 && o.owner !== cell.owner && near(o, cell); }); });
+  const owned = cells.filter(function (cell) { return cell.owner >= 0; }).length;
+  const share = TEAMS.map(function (_team, index) { return cells.filter(function (cell) { return cell.owner === index; }).length / owned; });
+  const target = cells.find(function (cell) { return cell.c === 5 && cell.r === 7; }), from = centre(3, 9);
+  let bar = "", edge = 20;
+  share.forEach(function (part, index) { bar += `<rect x="${edge.toFixed(1)}" y="46" width="${(part * 320).toFixed(1)}" height="10" fill="${TEAMS[index].colour}"/>`; edge += part * 320; });
+  const ships = TEAMS.map(function (team, index) {
+    const fronts = cells.filter(function (cell) { return cell.owner === index && cell.front; });
+    return [0.2, 0.5, 0.8].map(function (pick, k) {
+      const cell = fronts[Math.floor(pick * fronts.length)];
+      if (!cell) return "";
+      const foe = cells.filter(function (o) { return o.owner >= 0 && o.owner !== index && near(o, cell); })[0], length = Math.hypot(foe.x - cell.x, foe.y - cell.y);
+      return `<polygon class="nudge" style="--dx:${((foe.x - cell.x) / length * 9).toFixed(1)}px;--dy:${((foe.y - cell.y) / length * 9).toFixed(1)}px;animation-delay:-${(k * 0.8 + index * 0.3).toFixed(1)}s"
+        points="${cell.x},${cell.y - 6} ${cell.x + 5},${cell.y + 5} ${cell.x},${cell.y + 2} ${cell.x - 5},${cell.y + 5}" fill="#fff" stroke="${team.colour}" stroke-width="1.2"/>`;
+    }).join("");
+  }).join("");
+  const mother = centre(3, 11);
+  svg.innerHTML = `
+  <defs>
+    <linearGradient id="s-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1033"/><stop offset=".55" stop-color="#050917"/><stop offset="1" stop-color="#12082b"/></linearGradient>
+    <linearGradient id="s-ray" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c4b5fd" stop-opacity=".7"/><stop offset="1" stop-color="#c4b5fd" stop-opacity="0"/></linearGradient>
+    <clipPath id="s-clip"><rect x="20" y="46" width="320" height="10" rx="5"/></clipPath>
+  </defs>
+  <rect width="360" height="640" fill="url(#s-bg)"/>
+  <circle cx="60" cy="210" r="90" fill="#22d3ee" opacity=".16" filter="url(#haze)"/><circle cx="300" cy="230" r="90" fill="#ec4899" opacity=".15" filter="url(#haze)"/>
+  <circle cx="90" cy="440" r="110" fill="#8b5cf6" opacity=".2" filter="url(#haze)"/><circle cx="300" cy="460" r="90" fill="#3b82f6" opacity=".17" filter="url(#haze)"/>
+  ${stars(random, 60, 360, 640)}
+  ${cells.map(function (cell) {
+    if (cell.owner < 0) return `<polygon points="${hex(cell.x, cell.y, R - 1.4)}" fill="#0f1838" fill-opacity=".8" stroke="#22305f"/>`;
+    const colour = TEAMS[cell.owner].colour;
+    return `<polygon ${cell.front ? `class="pulse" style="animation-delay:-${(random() * 2.4).toFixed(1)}s"` : ""} points="${hex(cell.x, cell.y, R - 1.4)}" fill="${colour}" fill-opacity="${cell.front ? 0.85 : 0.34}" stroke="${colour}" stroke-opacity=".9"/>`;
+  }).join("")}
+  ${TEAMS.map(function (team) { const home = centre(team.at[0], team.at[1]);
+    return `<g filter="url(#glow)"><polygon points="${home[0]},${home[1] - 9} ${home[0] + 3},${home[1] - 3} ${home[0] + 9},${home[1]} ${home[0] + 3},${home[1] + 3} ${home[0]},${home[1] + 9} ${home[0] - 3},${home[1] + 3} ${home[0] - 9},${home[1]} ${home[0] - 3},${home[1] - 3}" fill="#fff"/></g>`; }).join("")}
+  ${ships}
+  <g class="float late"><polygon points="${mother[0] - 9},${mother[1]} ${mother[0] + 9},${mother[1]} ${mother[0] + 20},${mother[1] + 44} ${mother[0] - 20},${mother[1] + 44}" fill="url(#s-ray)"/>
+    <ellipse cx="${mother[0]}" cy="${mother[1]}" rx="24" ry="8" fill="#ddd6fe" stroke="#fff" filter="url(#glow)"/><path d="M${mother[0] - 11} ${mother[1] - 4}a11 10 0 0 1 22 0z" fill="#8b5cf6" stroke="#fff"/>
+    <circle cx="${mother[0] - 13}" cy="${mother[1] + 1}" r="1.6" fill="#7c3aed"/><circle cx="${mother[0]}" cy="${mother[1] + 3}" r="1.6" fill="#7c3aed"/><circle cx="${mother[0] + 13}" cy="${mother[1] + 1}" r="1.6" fill="#7c3aed"/></g>
+  <path class="dash" d="M${from[0]} ${from[1]} Q ${from[0] + 10} ${target.y + 4} ${target.x - 8} ${target.y + 6}" fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-dasharray="7 5" stroke-linecap="round"/>
+  <polygon points="${hex(target.x, target.y, R - 1)}" fill="#fbbf24" fill-opacity=".2" stroke="#fbbf24" stroke-width="2"/>
+  <polygon class="ring" points="${hex(target.x, target.y, R + 2)}" fill="none" stroke="#fbbf24" stroke-width="2"/>
+  ${chip(target.x + 16, target.y - 28, 128, "chat votes: attack F8", "#fbbf24")}
+
+  ${title("STAR CLASH")}${chip(232, 19, 108, "ROUND 3 · 06:42", "#2f84ff")}
+  <g clip-path="url(#s-clip)">${bar}</g>
+  ${TEAMS.map(function (team, index) { const x = 20 + index * 82;
+    return `<circle cx="${x + 4}" cy="71" r="4" fill="${team.colour}"/><text x="${x + 12}" y="74.5" font-size="9.5" font-weight="700" fill="#e7edf9">${team.name} ${Math.round(share[index] * 100)}%</text>`; }).join("")}
+  <text x="20" y="96" font-size="9" fill="#94a3c4">Season 4 · Violet leads with 12 rounds won</text>
+
+  <rect x="14" y="506" width="332" height="88" rx="14" fill="#0d142b" fill-opacity=".9" stroke="#2a3658"/>
+  ${[["max", "launched a mothership for Violet"], ["sunny", "joined Cyan · 214 pilots now"], ["luna", "pushed Pink's border · 320 likes"]].map(function (row, i) {
+    return face(34, 526 + i * 25, 9, row[0]) + `<text x="50" y="${529.5 + i * 25}" font-size="10"><tspan font-weight="800" fill="#fff">${row[0]}</tspan><tspan fill="#94a3c4"> ${row[1]}</tspan></text>`;
+  }).join("")}
+  ${howto("Type cyan, pink, violet or blue · tap = push · gift = ships")}`;
+}
+
+// ── 3 · Comet Run ────────────────────────────────────────────────────────────
+function comet(svg) {
+  const random = rng(5), TRACK = "M180 596 C 180 560, 60 560, 60 500 C 60 440, 300 450, 300 390 C 300 330, 60 340, 60 280 C 60 220, 180 220, 180 160 L 180 108";
+  const RACERS = [["luna", 13.2, 9.3, "#22d3ee", -11], ["max", 13.9, 9.1, "#fbbf24", 1], ["mia", 14.6, 8.7, "#ec4899", 11], ["yuki", 15.4, 8.3, "#34d399", -6],
+                  ["sunny", 16.1, 7.5, "#a78bfa", 7], ["jonas", 17, 7, "#fb7185", 0]];
+  svg.innerHTML = `
+  <defs>
+    <linearGradient id="c-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1440"/><stop offset=".5" stop-color="#050917"/><stop offset="1" stop-color="#190a30"/></linearGradient>
+    <pattern id="c-check" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#fff"/><rect width="4" height="4" fill="#050917"/><rect x="4" y="4" width="4" height="4" fill="#050917"/></pattern>
+  </defs>
+  <rect width="360" height="640" fill="url(#c-bg)"/>
+  ${stars(random, 80, 360, 640)}
+  <path d="${TRACK}" fill="none" stroke="#2f84ff" stroke-opacity=".5" stroke-width="64" stroke-linecap="round" filter="url(#haze)"/>
+  <path d="${TRACK}" fill="none" stroke="#5aa2ff" stroke-width="50" stroke-linecap="round"/>
+  <path d="${TRACK}" fill="none" stroke="#0c1536" stroke-width="46" stroke-linecap="round"/>
+  <path class="dash" d="${TRACK}" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2" stroke-dasharray="10 26"/>
+  <rect x="155" y="104" width="50" height="10" fill="url(#c-check)" stroke="#fff"/>
+  <text x="180" y="97" text-anchor="middle" font-size="9" font-weight="900" fill="#fff" letter-spacing="2">FINISH</text>
+  <g fill="none" stroke="#22d3ee" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="pulse"><path d="M50 520l10-9 10 9M50 508l10-9 10 9M50 496l10-9 10 9"/></g>
+  <g class="pulse"><polygon points="300,376 304,386 314,390 304,394 300,404 296,394 286,390 296,386" fill="#f43f5e" stroke="#fff" filter="url(#glow)"/></g>
+  <path d="M132 392 L 282 390" stroke="#fb7185" stroke-dasharray="3 4" fill="none"/>
+  <rect x="14" y="376" width="118" height="34" rx="10" fill="#0d142b" fill-opacity=".9" stroke="#fb7185" stroke-opacity=".7"/>
+  ${face(30, 393, 8, "gg_wp")}<text x="44" y="390" font-size="9.5" font-weight="800" fill="#fff">gg_wp · Galaxy</text><text x="44" y="402" font-size="8.5" fill="#fda4af">a trap for the leader</text>
+
+  ${RACERS.map(function (racer, i) {
+    const move = `dur="${racer[1]}s" begin="-${racer[2]}s" repeatCount="indefinite" path="${TRACK}"`;
+    return `<linearGradient id="c-tail${i}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="-50" y2="0"><stop offset="0" stop-color="${racer[3]}" stop-opacity=".95"/><stop offset="1" stop-color="${racer[3]}" stop-opacity="0"/></linearGradient>
+    <g><animateMotion ${move} rotate="auto"/><g transform="translate(0 ${racer[4]})"><polygon points="2,-6.5 -50,0 2,6.5" fill="url(#c-tail${i})"/>
+      ${i === 1 ? `<circle r="13" fill="none" stroke="#67e8f9" stroke-width="1.5" stroke-dasharray="4 3"/>` : ""}<circle r="7.5" fill="#fff" stroke="${racer[3]}" stroke-width="3.5" filter="url(#glow)"/></g></g>
+    <g><animateMotion ${move}/><g transform="translate(14 -15)"><rect x="-4" y="-9.5" width="${racer[0].length * 5.5 + 9}" height="13" rx="6.5" fill="#050917" fill-opacity=".82" stroke="${racer[3]}" stroke-opacity=".8"/>
+      <text x="0.5" y="0.5" font-size="8.5" font-weight="800" fill="#fff">${racer[0]}</text></g></g>`;
+  }).join("")}
+
+  ${title("COMET RUN")}${chip(236, 19, 104, "RACE 128 · 01:12", "#2f84ff")}
+  <rect x="14" y="50" width="110" height="112" rx="12" fill="#0d142b" fill-opacity=".9" stroke="#2a3658"/>
+  <text x="24" y="66" font-size="8.5" font-weight="800" fill="#94a3c4" letter-spacing="1.2">POSITIONS</text>
+  <g id="c-rank"></g>
+  <rect x="226" y="150" width="120" height="76" rx="12" fill="#0d142b" fill-opacity=".9" stroke="#2a3658"/>
+  <text x="236" y="167" font-size="8.5" font-weight="800" fill="#94a3c4" letter-spacing="1.2">NEXT RACE IN 0:48</text>
+  ${["amira", "bob", "nova_fan", "pixel_pete", "lucia"].map(function (name, i) { return face(246 + i * 15, 185, 9, name, "#0d142b"); }).join("")}
+  <text x="324" y="188.5" font-size="9.5" font-weight="800" fill="#fff">+9</text>
+  <text x="236" y="213" font-size="9" fill="#fcd34d">Winner gets 500 coins</text>
+  <rect x="226" y="246" width="120" height="34" rx="10" fill="#22d3ee" fill-opacity=".1" stroke="#22d3ee" stroke-opacity=".6"/>
+  <circle cx="242" cy="263" r="7" fill="none" stroke="#67e8f9" stroke-width="1.5" stroke-dasharray="4 3"/><text x="255" y="260" font-size="9.5" font-weight="800" fill="#fff">max · shield</text><text x="255" y="272" font-size="8.5" fill="#a5f3fc">from 10× Rose</text>
+  ${howto("Type join · tap = boost your comet · gift = shield or trap")}`;
+
+  const list = svg.querySelector("#c-rank");
+  function rank() {                                          // who is closest to the finish right now
+    const now = svg.getCurrentTime();
+    const order = RACERS.map(function (racer) { return { racer: racer, done: ((now + racer[2]) % racer[1]) / racer[1] }; }).sort(function (a, b) { return b.done - a.done; }).slice(0, 5);
+    list.innerHTML = order.map(function (entry, i) {
+      const y = 82.5 + i * 16.5, behind = (order[0].done - entry.done) * entry.racer[1];
+      return `<text x="24" y="${y}" font-size="10" font-weight="900" fill="${i ? "#94a3c4" : "#fcd34d"}">${i + 1}</text><circle cx="40" cy="${y - 3.5}" r="4" fill="${entry.racer[3]}"/>
+        <text x="49" y="${y}" font-size="10" font-weight="700" fill="#e7edf9">${entry.racer[0]}</text><text x="116" y="${y}" text-anchor="end" font-size="8.5" fill="#66769c">${i ? "+" + behind.toFixed(1) : "lead"}</text>`;
+    }).join("");
+  }
+  rank();
+  setInterval(rank, 400);
+}
+
+// ── 4 · Treasure Grid ────────────────────────────────────────────────────────
+function treasure(svg) {
+  const random = rng(11), X0 = 40, Y0 = 174, STEP = 30, SIZE = 28, secret = [6, 5];
+  const warmth = function (c, r) { const far = Math.hypot(c - secret[0], r - secret[1]); return far < 2.3 ? "#fb923c" : far < 4.5 ? "#fde047" : "#38bdf8"; };
+  let tiles = "";
+  for (let r = 0; r < 10; r++) for (let c = 0; c < 10; c++) {
+    const x = X0 + c * STEP, y = Y0 + r * STEP, luck = random(), close = Math.hypot(c - secret[0], r - secret[1]) < 1.5;
+    if (luck < 0.6 || close || (c === 2 && r === 6)) {
+      tiles += `<rect x="${x}" y="${y}" width="${SIZE}" height="${SIZE}" rx="5" fill="url(#g-tile)" stroke="#2c5f8a"/><rect x="${x + 3}" y="${y + 2.5}" width="${SIZE - 6}" height="2" rx="1" fill="#fff" opacity=".16"/>`;
+    } else {
+      tiles += `<rect x="${x}" y="${y}" width="${SIZE}" height="${SIZE}" rx="5" fill="#060b1b" stroke="#16223f"/>`;
+      if (luck > 0.95) tiles += `<path d="M${x + 14} ${y + 6}l2.4 6 6 2-6 2-2.4 6-2.4-6-6-2 6-2z" fill="#f43f5e"/>`;
+      else if (luck > 0.88) tiles += `<circle cx="${x + 14}" cy="${y + 14}" r="6" fill="#fbbf24" stroke="#fde68a"/><circle cx="${x + 14}" cy="${y + 14}" r="2.5" fill="none" stroke="#b45309"/>`;
+      else tiles += `<circle cx="${x + 14}" cy="${y + 14}" r="4.5" fill="${warmth(c, r)}" filter="url(#glow)"/>`;
+    }
+  }
+  const dig = [X0 + 2 * STEP, Y0 + 6 * STEP], row = Y0 + 3 * STEP;
+  svg.innerHTML = `
+  <defs>
+    <linearGradient id="g-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c2a4a"/><stop offset=".5" stop-color="#071226"/><stop offset="1" stop-color="#050917"/></linearGradient>
+    <linearGradient id="g-tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#27557f"/><stop offset="1" stop-color="#153354"/></linearGradient>
+    <linearGradient id="g-light" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7dd3fc" stop-opacity=".22"/><stop offset="1" stop-color="#7dd3fc" stop-opacity="0"/></linearGradient>
+    <linearGradient id="g-energy" x1="0" x2="1"><stop offset="0" stop-color="#ec4899"/><stop offset="1" stop-color="#fb7185"/></linearGradient>
+    <linearGradient id="g-sweep" x1="0" x2="1"><stop offset="0" stop-color="#c4b5fd" stop-opacity="0"/><stop offset=".7" stop-color="#e9d5ff" stop-opacity=".85"/><stop offset="1" stop-color="#fff"/></linearGradient>
+  </defs>
+  <rect width="360" height="640" fill="url(#g-bg)"/>
+  <polygon points="40,0 110,0 190,480 70,480" fill="url(#g-light)"/><polygon points="210,0 260,0 360,430 270,430" fill="url(#g-light)"/>
+  ${stars(random, 34, 360, 640)}
+  ${title("TREASURE GRID")}${chip(264, 19, 76, "GAME 57", "#2f84ff")}
+  <rect x="20" y="48" width="320" height="62" rx="14" fill="#fbbf24" fill-opacity=".09" stroke="#fbbf24" stroke-opacity=".6"/>
+  <g transform="translate(34 58)"><g filter="url(#glow)" class="pulse"><rect y="15" width="42" height="24" rx="4" fill="#92400e" stroke="#fbbf24" stroke-width="1.5"/><path d="M0 15Q21-7 42 15z" fill="#b45309" stroke="#fbbf24" stroke-width="1.5"/>
+    <rect x="18" y="1" width="6" height="38" fill="#fbbf24"/><circle cx="21" cy="24" r="4.5" fill="#fde68a" stroke="#92400e"/></g></g>
+  <text x="92" y="76" font-size="14" font-weight="900" fill="#fde68a">25,000 coins are buried</text>
+  <text x="92" y="93" font-size="9.5" fill="#c3cfe8">hidden by the streamer · 61 of 100 fields left</text>
+  <g font-size="9" fill="#c3cfe8"><circle cx="26" cy="131" r="4" fill="#38bdf8"/><text x="34" y="134">cold</text><circle cx="66" cy="131" r="4" fill="#fde047"/><text x="74" y="134">warm</text>
+    <circle cx="112" cy="131" r="4" fill="#fb923c"/><text x="120" y="134">hot</text><circle cx="150" cy="131" r="4.5" fill="#fbbf24" stroke="#fde68a"/><text x="159" y="134">50 coins</text>
+    <path d="M216 124l1.8 4.6 4.6 1.6-4.6 1.6-1.8 4.6-1.8-4.6-4.6-1.6 4.6-1.6z" fill="#f43f5e"/><text x="225" y="134">trap, lose 100</text></g>
+  <g font-size="9.5" font-weight="800" fill="#7dd3fc" text-anchor="middle">
+    ${"ABCDEFGHIJ".split("").map(function (letter, i) { return `<text x="${X0 + i * STEP + 14}" y="166">${letter}</text>`; }).join("")}
+    ${Array.from({ length: 10 }, function (_, i) { return `<text x="27" y="${Y0 + i * STEP + 18}">${i + 1}</text>`; }).join("")}
+  </g>
+  ${tiles}
+  <rect class="sweep" x="${X0 - 6}" y="${row - 1}" width="40" height="${SIZE + 2}" rx="5" fill="url(#g-sweep)"/>
+  <rect x="186" y="${row - 25}" width="154" height="22" rx="11" fill="#050917" fill-opacity=".94" stroke="#a78bfa"/>
+  ${face(199, row - 14, 7.5, "luna")}<text x="211" y="${row - 10.5}" font-size="9.5" font-weight="800" fill="#fff">luna · Galaxy lights row 4</text>
+  <rect x="${dig[0] - 2}" y="${dig[1] - 2}" width="${SIZE + 4}" height="${SIZE + 4}" rx="7" fill="none" stroke="#fff" stroke-width="2"/>
+  <rect class="ring" x="${dig[0] - 2}" y="${dig[1] - 2}" width="${SIZE + 4}" height="${SIZE + 4}" rx="7" fill="none" stroke="#fff" stroke-width="2"/>
+  <path d="M${dig[0] + 34} ${dig[1] + 2}l10-10" stroke="#fff" stroke-width="1.5"/>
+  <rect x="${dig[0] + 40}" y="${dig[1] - 30}" width="74" height="24" rx="12" fill="#050917" fill-opacity=".92" stroke="#fff" stroke-opacity=".8"/>
+  ${face(dig[0] + 53, dig[1] - 18, 8, "mia")}<text x="${dig[0] + 66}" y="${dig[1] - 14.5}" font-size="10" font-weight="800" fill="#fff">mia: C7</text>
+
+  <text x="20" y="493" font-size="8.5" font-weight="800" fill="#94a3c4" letter-spacing="1.2">DIG ENERGY · LIKES REFILL IT</text><text x="340" y="493" text-anchor="end" font-size="9" font-weight="800" fill="#fda4af">64%</text>
+  <rect x="20" y="499" width="320" height="9" rx="4.5" fill="#18213f"/><rect x="20" y="499" width="205" height="9" rx="4.5" fill="url(#g-energy)"/>
+  ${[["yuki", "dug B2", "cold", "#38bdf8"], ["max", "dug H9", "warm", "#fde047"], ["gg_wp", "dug E5", "a trap, 100 coins gone", "#fb7185"]].map(function (row2, i) {
+    return face(30, 529 + i * 23, 8, row2[0]) + `<text x="45" y="${532.5 + i * 23}" font-size="10"><tspan font-weight="800" fill="#fff">${row2[0]}</tspan><tspan fill="#94a3c4"> ${row2[1]} · </tspan><tspan font-weight="700" fill="${row2[3]}">${row2[2]}</tspan></text>`;
+  }).join("")}
+  ${howto("Type a field like C7 to dig · tap = energy · gift = reveal")}`;
+}
+
+// ── 5 · Skyline ──────────────────────────────────────────────────────────────
+function skyline(svg) {
+  const random = rng(31), GROUND = 500, FLOOR = 22, FLOORS = 13, top = GROUND - FLOORS * FLOOR;
+  const SPECIAL = { 3: ["luna", "Garden", "#34d399", "#047857"], 7: ["max", "Arcade", "#ec4899", "#7c3aed"], 11: ["yuki", "Sky pool", "#22d3ee", "#1d4ed8"] };
+  let city = "", tower = "";
+  for (let x = -6; x < 360; x += 22 + random() * 14) {
+    const tall = 26 + random() * 96, wide = 18 + random() * 16;
+    city += `<rect x="${x.toFixed(0)}" y="${(GROUND - tall).toFixed(0)}" width="${wide.toFixed(0)}" height="${tall.toFixed(0)}" fill="#0b1133"/>`;
+    for (let k = 0; k < 5; k++) city += `<rect x="${(x + 3 + random() * (wide - 7)).toFixed(0)}" y="${(GROUND - tall + 5 + random() * (tall - 12)).toFixed(0)}" width="2.5" height="3.5" fill="#fcd34d" opacity="${(0.25 + random() * 0.5).toFixed(2)}"/>`;
+  }
+  for (let i = 0; i < FLOORS; i++) {
+    const y = GROUND - (i + 1) * FLOOR, special = SPECIAL[i], wide = (special ? 152 : 132 - i * 1.6) + (random() - 0.5) * 6, x = 180 - wide / 2;
+    if (special) {
+      const left = i === 7;
+      tower += `<linearGradient id="k-f${i}" x1="0" x2="1"><stop offset="0" stop-color="${special[2]}"/><stop offset="1" stop-color="${special[3]}"/></linearGradient>
+        <rect x="${x.toFixed(1)}" y="${y}" width="${wide.toFixed(1)}" height="${FLOOR - 1.5}" rx="4" fill="url(#k-f${i})" stroke="#fff" stroke-opacity=".7" filter="url(#glow)"/>`;
+      for (let k = 0; k < 7; k++) tower += `<rect x="${(x + 10 + k * (wide - 26) / 6).toFixed(1)}" y="${y + 5}" width="6" height="10" rx="2" fill="#fff" opacity="${k % 2 ? 0.85 : 0.45}"/>`;
+      const tag = left ? 12 : 262, edge = left ? x : x + wide;
+      tower += `<path d="M${edge.toFixed(1)} ${y + 10}H${left ? 98 : 262}" stroke="${special[2]}" stroke-dasharray="3 3"/>
+        <rect x="${tag}" y="${y - 2}" width="86" height="24" rx="12" fill="#050917" fill-opacity=".9" stroke="${special[2]}"/>${face(tag + 13, y + 10, 8, special[0])}
+        <text x="${tag + 25}" y="${y + 9}" font-size="9" font-weight="800" fill="#fff">${special[0]}</text><text x="${tag + 25}" y="${y + 18.5}" font-size="8" fill="${special[2]}">${special[1]}</text>`;
+    } else {
+      tower += `<rect x="${x.toFixed(1)}" y="${y}" width="${wide.toFixed(1)}" height="${FLOOR - 1.5}" rx="3" fill="#14204d" stroke="#31458f"/>`;
+      const count = Math.floor((wide - 12) / 13);
+      for (let k = 0; k < count; k++) { const lit = random(); tower += `<rect x="${(x + 8 + k * 13).toFixed(1)}" y="${y + 5.5}" width="7" height="10" rx="1.5" fill="${lit > 0.55 ? "#fcd34d" : lit > 0.4 ? "#67e8f9" : "#0a1130"}" opacity="${lit > 0.4 ? 0.9 : 1}"/>`; }
+    }
+  }
+  svg.innerHTML = `
+  <defs>
+    <linearGradient id="k-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070c1c"/><stop offset=".45" stop-color="#1a1250"/><stop offset=".72" stop-color="#5b21b6"/><stop offset=".8" stop-color="#be185d"/><stop offset="1" stop-color="#050917"/></linearGradient>
+    <radialGradient id="k-moon"><stop offset="0" stop-color="#fef3c7" stop-opacity=".55"/><stop offset="1" stop-color="#fef3c7" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="360" height="640" fill="url(#k-bg)"/>
+  ${stars(random, 70, 360, 360)}
+  <circle cx="64" cy="128" r="70" fill="url(#k-moon)"/><circle cx="64" cy="128" r="21" fill="#fef3c7"/><circle cx="57" cy="122" r="4" fill="#fde68a"/><circle cx="71" cy="135" r="3" fill="#fde68a"/>
+  ${city}
+  <rect y="${GROUND}" width="360" height="140" fill="#050917"/><rect y="${GROUND}" width="360" height="1.5" fill="#f472b6" opacity=".7"/>
+  <path d="M0 170H360" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <text x="340" y="164" text-anchor="end" font-size="9" font-weight="900" fill="#fde68a" letter-spacing="1">RECORD · 150 m</text>
+  ${tower}
+  <rect x="118" y="${top - FLOOR}" width="124" height="${FLOOR - 1.5}" rx="3" fill="#2f84ff" fill-opacity=".12" stroke="#5aa2ff" stroke-dasharray="4 3" class="pulse"/>
+  <g stroke="#94a3c4" stroke-width="2" fill="none"><path d="M228 ${top}V132M150 132H252M228 132l-16 14M228 132l16 14"/><path d="M168 132V${top - FLOOR - 16}" stroke-width="1"/></g>
+  <rect class="drop" x="156" y="${top - FLOOR - 16}" width="24" height="11" rx="2" fill="#fbbf24" stroke="#fde68a"/>
+  <g id="k-bricks"></g>
+  <path d="M40 ${top}V${GROUND}" stroke="#66769c"/>
+  ${[0, 5, 10].map(function (floor) { const y = GROUND - floor * FLOOR; return `<path d="M36 ${y}h8" stroke="#66769c"/><text x="32" y="${y + 3}" text-anchor="end" font-size="8" fill="#94a3c4">${floor * 10}</text>`; }).join("")}
+  <path d="M34 ${top}h12" stroke="#fff" stroke-width="2"/><rect x="12" y="${top - 26}" width="58" height="19" rx="9.5" fill="#2f84ff"/><text x="41" y="${top - 13}" text-anchor="middle" font-size="10" font-weight="900" fill="#fff">130 m</text>
+
+  ${title("SKYLINE")}
+  <text x="20" y="50" font-size="9" fill="#c3cfe8">built by 1,284 viewers today</text>
+  <rect x="198" y="18" width="142" height="52" rx="12" fill="#0d142b" fill-opacity=".9" stroke="#67e8f9" stroke-opacity=".6"/>
+  <g fill="#cbd5e1"><circle cx="216" cy="36" r="6"/><circle cx="224" cy="33" r="7.5"/><circle cx="232" cy="37" r="5.5"/><rect x="212" y="36" width="24" height="6.5" rx="3"/></g>
+  <path d="M224 43l-4 7h4l-2 7 7-9h-4l3-5z" fill="#fde047"/>
+  <text x="246" y="36" font-size="9.5" font-weight="900" fill="#fff">STORM IN 02:10</text><text x="246" y="48" font-size="8.5" fill="#a5f3fc">type hold to brace</text>
+  <rect x="246" y="55" width="82" height="5" rx="2.5" fill="#18213f"/><rect x="246" y="55" width="49" height="5" rx="2.5" fill="#22d3ee"/>
+
+  <rect x="14" y="514" width="332" height="82" rx="14" fill="#0d142b" fill-opacity=".92" stroke="#2a3658"/>
+  <text x="26" y="531" font-size="8.5" font-weight="800" fill="#94a3c4" letter-spacing="1.2">NEXT FLOOR · CHAT VOTES</text>
+  ${[["1", "Greenhouse", 46, "#34d399"], ["2", "Cinema", 31, "#ec4899"], ["3", "Observatory", 23, "#a78bfa"]].map(function (vote, i) {
+    const y = 541 + i * 17.5;
+    return `<rect x="26" y="${y}" width="16" height="13" rx="4" fill="${vote[3]}"/><text x="34" y="${y + 10}" text-anchor="middle" font-size="9.5" font-weight="900" fill="#050917">${vote[0]}</text>
+      <text x="50" y="${y + 10}" font-size="10" font-weight="700" fill="#fff">${vote[1]}</text><rect x="130" y="${y + 3}" width="170" height="7" rx="3.5" fill="#18213f"/>
+      <rect x="130" y="${y + 3}" width="${(170 * vote[2] / 46 * 0.94).toFixed(0)}" height="7" rx="3.5" fill="${vote[3]}"/><text x="334" y="${y + 10}" text-anchor="end" font-size="9.5" font-weight="800" fill="#e7edf9">${vote[2]}%</text>`;
+  }).join("")}
+  ${howto("Tap = a brick · gift = a floor of your own · type 1, 2 or 3")}`;
+
+  const layer = svg.querySelector("#k-bricks"), chance = rng(77);
+  setInterval(function () {
+    const node = document.createElementNS(NS, "rect"), x = 70 + chance() * 220;
+    node.setAttribute("x", x.toFixed(0)); node.setAttribute("y", GROUND - 14); node.setAttribute("width", 9); node.setAttribute("height", 5); node.setAttribute("rx", 1);
+    node.setAttribute("fill", chance() > 0.5 ? "#f472b6" : "#fbbf24"); node.setAttribute("class", "brick");
+    node.style.setProperty("--dx", (180 - x).toFixed(0) + "px"); node.style.setProperty("--dy", (top - FLOOR - GROUND + 20) + "px");
+    layer.appendChild(node);
+    setTimeout(function () { node.remove(); }, 2300);
+  }, 210);
+}
+
+// ── The page ─────────────────────────────────────────────────────────────────
+const GAMES = [
+  { name: "Titan Raid", pitch: "Everyone together against one giant that takes hours to bring down. When it falls, a stronger one appears.", build: titan, how: [
+    ["chat", "Chat", "Type <b>fire</b>, <b>heal</b> or <b>shield</b>: spells with a cooldown."], ["like", "Likes", "Every tap is a small hit."],
+    ["gift", "Gifts", "A big attack with its own animation, as strong as the gift's coins."], ["you", "You", "Lead the raid: your rally doubles every hit for a moment."]] },
+  { name: "Star Clash", pitch: "Four fleets fight over a galaxy map. A round lasts ten minutes, a season table keeps score.", build: clash, how: [
+    ["chat", "Chat", "Type a colour to join a fleet, then vote where it attacks."], ["like", "Likes", "Push your fleet's border forward."],
+    ["gift", "Gifts", "Launch ships: a small gift a fighter, a big one a mothership."], ["you", "You", "Pick a side, or throw in an asteroid storm."]] },
+  { name: "Comet Run", pitch: "Two-minute races on a track that is new every round. The winner earns coins.", build: comet, how: [
+    ["chat", "Chat", "Type <b>join</b> and a comet with your name lines up."], ["like", "Likes", "Your boost."],
+    ["gift", "Gifts", "A shield for you, or a trap for the leader."], ["you", "You", "Race along, or call the next race early."]] },
+  { name: "Treasure Grid", pitch: "Chat digs up a field of 100 tiles for a buried treasure. Every empty field tells how close it is.", build: treasure, how: [
+    ["chat", "Chat", "Type a field like <b>C7</b> to dig there."], ["like", "Likes", "Refill the digging energy for everyone."],
+    ["gift", "Gifts", "Light up a whole row, or drop a bomb."], ["you", "You", "Hide the treasure yourself, or let the game hide it."]] },
+  { name: "Skyline", pitch: "The calm one: chat builds a tower together, and its height record stays from stream to stream.", build: skyline, how: [
+    ["chat", "Chat", "Vote for the next floor, and type <b>hold</b> when the storm comes."], ["like", "Likes", "Every tap is a brick."],
+    ["gift", "Gifts", "A floor of your own, with your name on it."], ["you", "You", "Name the tower and choose which storms may come."]] },
+];
+const page = document.getElementById("games");
+GAMES.forEach(function (game, index) {
+  const section = document.createElement("section");
+  section.className = "game";
+  section.innerHTML = `<h2><small>0${index + 1}</small>${game.name}</h2><p class="pitch">${game.pitch}</p>
+    <div class="phone"><svg viewBox="0 0 360 640" role="img" aria-label="Mockup of ${game.name}"></svg></div>
+    <ul class="how">${game.how.map(function (row) { return `<li><svg viewBox="0 0 16 16"><use href="#i-${row[0]}"/></svg><span>${row[1]}</span><div>${row[2]}</div></li>`; }).join("")}</ul>`;
+  page.appendChild(section);
+  game.build(section.querySelector(".phone svg"));
+});
+</script>
+</body>
+</html>

@@ -31,6 +31,12 @@ jobs:
             backend: _darwin
             icon: static/icon.png
             mode: --onedir
+          - os: macos-15-intel          # Macs with an Intel processor; GitHub offers these machines until 2027
+            name: TikNova-macOS-Intel
+            data_sep: ":"
+            backend: _darwin
+            icon: static/icon.png
+            mode: --onedir
           - os: ubuntu-latest
             name: TikNova-Linux
             data_sep: ":"

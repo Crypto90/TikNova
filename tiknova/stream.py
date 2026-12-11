@@ -92,7 +92,7 @@ def api_stream_generate():
     result = stream_mgr.generate(token, str(data.get("title") or "Live from TikNova")[:200],
                                  str(data.get("category") or ""), "1" if data.get("mature_content") else "0")
     if not result.get("success"):
-        return fail("TikTok did not start the stream: " + str(result.get("error", "unknown error"))[:300], 200)
+        return fail(f"TikTok did not start the stream: {str(result.get('error', 'unknown error'))[:300]}", 200)
     return ok(url=result["url"], key=result["key"])
 
 

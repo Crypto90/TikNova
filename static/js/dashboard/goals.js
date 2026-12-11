@@ -56,7 +56,7 @@
   TN.on("goals.reset", async function (el) { await post("/api/goals/" + goalOf(el).id + "/reset"); });
   TN.on("goals.remove", async function (el) {
     const g = goalOf(el);
-    if (!(await TN.confirm({ title: "Delete this goal?", message: '"' + g.name + '" and its progress will be removed.' }))) return;
+    if (!(await TN.confirm({ title: "Delete this goal?", message: TN.t('"{0}" and its progress will be removed.', [g.name]) }))) return;
     await del("/api/goals/" + g.id);
     await load();
   });

@@ -22,6 +22,98 @@ const TN = (function () {
   // TN.raw() pass through unescaped, so viewer text can never become markup.
   function Raw(value) { this.value = value; }
   Raw.prototype.toString = function () { return this.value; };
+
+  // ── Other languages ─────────────────────────────────────────────────────
+  // The app is written in English. In another language the page arrives translated from the server
+  // (tiknova/i18n.py), and what the scripts add is translated here with the same catalogue. Only the app's
+  // own words are looked up: every value a template fills in (a name, a chat message, a number) carries two
+  // invisible marks, so it is never mistaken for a text of the app. English needs none of this.
+  const LANG = window.TN_LANG || "en", WORDS = window.TN_I18N || {}, translating = LANG !== "en";
+  const V0 = "\u2063", V1 = "\u2064", VALUE = new RegExp(V0 + "([\\s\\S]*?)" + V1, "g"), MARKS = new RegExp("[" + V0 + V1 + "]", "g");
+  const LABELS = ".tn-badge, button, option, th, label, legend, summary, h1, h2, h3, h4, .tn-label, .tn-hint, .tn-stat-label";
+  const READ = ["title", "placeholder", "aria-label"];
+  // Sentences a script glues together ("Said in " + language + ":") are in the catalogue as patterns
+  // ("Said in {0}:"). The longest fixed part is tried first, so the most specific pattern wins.
+  let patterns = null;
+  function compilePatterns() {
+    patterns = Object.keys(WORDS).filter(function (key) {                 // only sentences with enough fixed words to be told apart
+      return /\{\d+\}/.test(key) && key.indexOf("<") === -1 && key.indexOf("}{") === -1 && key.replace(/\{\d+\}/g, "").replace(/[^\p{L}]/gu, "").length >= 6;
+    }).map(function (key) {
+      const source = key.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\\?\{(\d+)\\?\}/g, "([\\s\\S]+?)");
+      return { test: new RegExp("^" + source + "$"), order: (key.match(/\{(\d+)\}/g) || []).map(function (hole) { return Number(hole.slice(1, -1)); }),
+               to: WORDS[key], weight: key.replace(/\{\d+\}/g, "").length };
+    }).sort(function (a, b) { return b.weight - a.weight; });
+  }
+  function byPattern(text) {
+    if (!patterns) compilePatterns();
+    for (let i = 0; i < patterns.length; i++) {
+      const found = patterns[i].test.exec(text);
+      if (!found) continue;
+      const values = {};
+      patterns[i].order.forEach(function (hole, index) { values[hole] = found[index + 1]; });
+      return patterns[i].to.replace(/\{(\d+)\}/g, function (_all, hole) { return values[hole] === undefined ? "" : values[hole]; });
+    }
+    return null;
+  }
+  /** One whole text, in the chosen language if the catalogue knows it or one of its patterns fits. */
+  function known(text) {
+    const key = String(text).replace(/\s+/g, " ").trim();
+    return key ? WORDS[key] || (translating ? byPattern(key) : null) : null;
+  }
+  /** A text of the app in the chosen language. Values fill its numbered gaps: t("Version {0} is available", ["2.1"]) */
+  function t(text, values) {
+    if (!text) return text;
+    if (!values) return known(text) || text;
+    return (WORDS[text] || text).replace(/\{(\w+)\}/g, function (all, name) { return values[name] === undefined || values[name] === null ? all : values[name]; });
+  }
+  /** One or many: count(2, "{0} sound added.", "{0} sounds added.") */
+  function count(number, one, many) { return t(number === 1 ? one : many, [Number(number).toLocaleString()]); }
+  function insideTag(before, piece) {
+    const open = piece.lastIndexOf("<"), close = piece.lastIndexOf(">");
+    return open === -1 && close === -1 ? before : open > close;
+  }
+  function localizeText(node) {
+    const raw = node.nodeValue, parent = node.parentElement;
+    if (!raw || !parent) return;
+    const marked = raw.indexOf(V0) !== -1;
+    if (parent.closest("[data-notranslate], script, style, textarea, pre, code")) { if (marked) node.nodeValue = raw.replace(MARKS, ""); return; }
+    const lead = raw.match(/^\s*/)[0], trail = raw.match(/\s*$/)[0];
+    if (!marked) {
+      const found = known(raw);
+      if (found) node.nodeValue = lead + found + trail;
+      return;
+    }
+    const values = [];
+    const key = raw.replace(VALUE, function (_all, value) { values.push(value); return "{" + (values.length - 1) + "}"; }).replace(/\s+/g, " ").trim();
+    let found = null;
+    if (/\p{L}/u.test(key.replace(/\{\d+\}/g, ""))) found = WORDS[key];                       // words of the app around the values
+    else if (values.length === 1 && key === "{0}" && parent.closest(LABELS)) found = WORDS[values[0].trim()] ? "{0}" : null;
+    if (found === "{0}") node.nodeValue = lead + WORDS[values[0].trim()] + trail;            // a label chosen by a script, e.g. "running"
+    else if (found) node.nodeValue = lead + found.replace(/\{(\d+)\}/g, function (_all, index) { return values[Number(index)]; }) + trail;
+    else node.nodeValue = raw.replace(MARKS, "");
+  }
+  function localizeTree(root) {
+    if (root.nodeType === 3) { localizeText(root); return; }
+    if (root.nodeType !== 1) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), texts = [];
+    while (walker.nextNode()) texts.push(walker.currentNode);
+    texts.forEach(localizeText);
+    [root].concat(Array.from(root.querySelectorAll("[title], [placeholder], [aria-label]"))).forEach(function (element) {
+      READ.forEach(function (name) {
+        const value = element.getAttribute && element.getAttribute(name), found = value && known(value);
+        if (found && found !== value) element.setAttribute(name, found);
+      });
+    });
+  }
+  if (translating) {
+    new MutationObserver(function (changes) {
+      changes.forEach(function (change) {
+        if (change.type === "childList") { change.addedNodes.forEach(localizeTree); return; }
+        const value = change.target.getAttribute(change.attributeName), found = value && known(value);   // a script set a hint or a title
+        if (found && found !== value) change.target.setAttribute(change.attributeName, found);
+      });
+    }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: READ });
+  }
   function esc(value) {
     return String(value === null || value === undefined ? "" : value).replace(/[&<>"']/g, function (ch) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
@@ -33,9 +125,19 @@ const TN = (function () {
     if (value === null || value === undefined || value === false) return "";
     return esc(value);
   }
+  function marked(value) {
+    if (value instanceof Raw) return value.value;
+    if (Array.isArray(value)) return value.map(marked).join("");
+    if (value === null || value === undefined || value === false) return "";
+    const text = esc(value);
+    return text === "" ? "" : V0 + text + V1;
+  }
   function html(strings) {
-    let out = strings[0];
-    for (let i = 1; i < arguments.length; i++) out += part(arguments[i]) + strings[i];
+    let out = strings[0], inTag = translating && insideTag(false, strings[0]);
+    for (let i = 1; i < arguments.length; i++) {
+      out += (translating && !inTag ? marked(arguments[i]) : part(arguments[i])) + strings[i];   // values inside a tag are attributes: no marks there
+      if (translating) inTag = insideTag(inTag, strings[i]);
+    }
     return new Raw(out);
   }
   function raw(value) { return new Raw(String(value)); }
@@ -83,6 +185,7 @@ const TN = (function () {
     error: ["fa-triangle-exclamation", "border-red-500/50 text-red-200"],
   };
   function toast(message, level, ms) {
+    message = t(message);
     const style = TOAST[level] || TOAST.info;
     const node = document.createElement("div");
     node.className = "tn-toast pointer-events-auto max-w-sm bg-gray-900 border rounded-xl shadow-2xl px-4 py-3 text-sm font-semibold flex items-start gap-3 " + style[1];
@@ -268,9 +371,9 @@ const TN = (function () {
   const status = { state: "idle", error: "", username: "" };
   function paintStatus() {
     const looks = {
-      connected: ["bg-emerald-500 animate-pulse", "text-emerald-400", "Live: @" + status.username],
+      connected: ["bg-emerald-500 animate-pulse", "text-emerald-400", t("Live: @{0}", [status.username])],
       connecting: ["bg-amber-400 animate-pulse", "text-amber-300", "Connecting…"],
-      offline: ["bg-gray-500", "text-gray-400", status.username ? "@" + status.username + " is offline" : "Offline"],
+      offline: ["bg-gray-500", "text-gray-400", status.username ? t("@{0} is offline", [status.username]) : "Offline"],
       error: ["bg-red-500", "text-red-400", "Connection problem"],
       idle: ["bg-gray-500", "text-gray-400", status.username ? "Not connected" : "No TikTok user set"],
     }[status.state] || ["bg-gray-500", "text-gray-400", status.state];
@@ -353,7 +456,7 @@ const TN = (function () {
     $: $, $$: $$, esc: esc, html: html, raw: raw, setHTML: setHTML, api: api, post: post, put: put, del: del,
     toast: toast, confirm: confirm, prompt: prompt, copy: copy, modal: modal, form: form, fmt: fmt, overlayUrl: overlayUrl,
     debounce: debounce, avatar: avatar, tab: tab, show: show, on: on, start: start, socket: socket, play: play,
-    fillRules: fillRules, showList: showList,
+    fillRules: fillRules, showList: showList, t: t, count: count, lang: LANG,
     status: status, loadStatus: loadStatus, handlers: handlers, tabs: tabs,
   };
 })();

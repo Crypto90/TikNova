@@ -10,4 +10,5 @@
     <div class="text-center py-2 border-b border-gray-800 hidden" id="chat-more-bar"><button type="button" class="tn-btn-ghost tn-btn-sm" data-action="chat.more">Load older messages</button></div>
     <div id="chat-list" class="flex-1 overflow-y-auto tn-scroll p-3 space-y-1"></div>
     <div id="chat-empty" class="tn-empty hidden"><i class="fa-solid fa-comment-slash text-4xl opacity-20 mb-3 block"></i><p class="font-bold text-gray-400">No messages found</p></div>
+    {% with bar_class = "p-3 border-t border-gray-800" %}{% include "dashboard/_answer_bar.html" %}{% endwith %}
 </div>

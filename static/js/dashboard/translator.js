@@ -17,7 +17,7 @@
   // ── The translation under a chat message ───────────────────────────────
   /** Markup for the line that goes under the original message. */
   function line(translated, language) {
-    return html`<div class="mt-0.5 text-sm text-brand-300 break-words" data-translation dir="auto"><span class="tn-badge mr-1.5 bg-brand-500/15 text-brand-300 align-middle" title="Written in ${nameOf(language)}">${(language || "").slice(0, 2)}</span>${translated}</div>`;
+    return html`<div class="mt-0.5 text-sm text-brand-300 break-words" data-translation dir="auto"><span class="tn-badge mr-1.5 bg-brand-500/15 text-brand-300 align-middle" title="${TN.t("Written in {0}", [TN.t(nameOf(language))])}">${(language || "").slice(0, 2)}</span>${translated}</div>`;
   }
   /** The answer arrow next to a message. The row carries who wrote it and in which language. */
   function arrow() {
@@ -48,13 +48,13 @@
     return data;
   }
   const ready = loadConfig().catch(function () {});
-  TN.socket.on("translation_config", function (next) { config = next; paintBar(); if (!$("#section-translator").classList.contains("hidden")) paintConfig(next); });
+  TN.socket.on("translation_config", function (next) { config = next; paintBars(); if (!$("#section-translator").classList.contains("hidden")) paintConfig(next); });
   TN.on("translator.config", async function () {
     paintConfig((await post("/api/translate/config", Object.assign(TN.form.read("#translation-chat"), TN.form.read("#translation-answers")))).config);
   });
   TN.on("translator.readAloud", async function (input) {
     await post("/api/tts/config", { read_translation: input.checked });
-    if (input.checked) TN.toast("Chat is read in " + config.my_language_name + " when Text-to-Speech is switched on.", "info", 5000);
+    if (input.checked) TN.toast(TN.t("Chat is read in {0} when Text-to-Speech is switched on.", [TN.t(config.my_language_name)]), "info", 5000);
   });
 
   // ── The translator itself ────────────────────────────────────────────────
@@ -140,76 +140,84 @@
       .filter(Boolean).join(", ") || "only translated";
   }
 
-  // ── The answer bar under the Live chat ───────────────────────────────────
+  // ── The answer bar under a chat list (Live tab, Chat Log) ────────────────
   // Reading, answering, translating and speaking in one place: the chat stays visible while you type.
   const PICKED = ["bg-brand-500/10", "ring-1", "ring-brand-500/50"];
-  let barTo = { username: "", nickname: "", row: null };
-  function paintBar() {
+  const bars = new Map();                                   // each bar remembers the viewer it answers
+  const part = function (bar, name) { return $('[data-bar="' + name + '"]', bar); };
+  const stateOf = function (bar) { if (!bars.has(bar)) bars.set(bar, { username: "", nickname: "", row: null }); return bars.get(bar); };
+  function paintBar(bar) {
     if (!config) return;
-    $("#answer-target").textContent = barTo.username ? "To " + barTo.nickname : "To everyone";
-    $("#answer-clear").classList.toggle("hidden", !barTo.username);
-    $("#answer-text").placeholder = "Type in " + config.my_language_name + " and press Enter…";
-    $("#answer-does").textContent = whatHappens();
+    const to = stateOf(bar);
+    part(bar, "target").textContent = to.username ? TN.t("To {0}", [to.nickname]) : "To everyone";
+    part(bar, "clear").classList.toggle("hidden", !to.username);
+    part(bar, "text").placeholder = TN.t("Type in {0} and press Enter…", [TN.t(config.my_language_name)]);
+    part(bar, "does").textContent = whatHappens();
   }
-  function letGo() {
-    if (barTo.row) barTo.row.classList.remove.apply(barTo.row.classList, PICKED);
-    barTo = { username: "", nickname: "", row: null };
-    paintBar();
+  function paintBars() { $$("[data-answer-bar]").forEach(paintBar); }
+  function letGo(bar) {
+    const to = stateOf(bar);
+    if (to.row) PICKED.forEach(function (name) { to.row.classList.toggle(name, false); });
+    bars.set(bar, { username: "", nickname: "", row: null });
+    paintBar(bar);
   }
-  /** The arrow of a message in the Live chat: the bar now answers this viewer, in their language. */
-  async function pick(row) {
+  /** The arrow of a message: the bar under that chat now answers this viewer, in their language. */
+  async function pick(row, bar) {
     await ready;
-    const again = barTo.row === row;
-    letGo();
+    const again = stateOf(bar).row === row;
+    letGo(bar);
     if (again) return;                                      // pressing the arrow a second time lets go
-    barTo = { username: row.dataset.user || "", nickname: row.dataset.name || row.dataset.user || "", row: row };
-    row.classList.add.apply(row.classList, PICKED);
+    const to = { username: row.dataset.user || "", nickname: row.dataset.name || row.dataset.user || "", row: row };
+    bars.set(bar, to);
+    PICKED.forEach(function (name) { row.classList.toggle(name, true); });
     let language = row.dataset.language || "";
-    if (!language && barTo.username) language = (await api("/api/translate/language?username=" + encodeURIComponent(barTo.username), { quiet: true })).language;
-    if (language && languages.some(function (l) { return l.code === language; })) $("#answer-language").value = language;
-    paintBar();
-    $("#answer-text").focus();
+    if (!language && to.username) language = (await api("/api/translate/language?username=" + encodeURIComponent(to.username), { quiet: true })).language;
+    if (language && languages.some(function (l) { return l.code === language; })) part(bar, "language").value = language;
+    paintBar(bar);
+    part(bar, "text").focus();
   }
-  async function barSay(preview) {
-    const text = $("#answer-text").value.trim(), language = $("#answer-language").value;
+  async function barSay(element, preview) {
+    const bar = element.closest("[data-answer-bar]"), input = part(bar, "text");
+    const text = input.value.trim(), language = part(bar, "language").value;
     if (!text) { TN.toast("Type your answer first.", "error"); return; }
-    if (!language) { TN.toast("Choose the language to answer in.", "error"); $("#answer-language").focus(); return; }
+    if (!language) { TN.toast("Choose the language to answer in.", "error"); part(bar, "language").focus(); return; }
     store.set("tiknova_answer_language", language);
     let said, note = "";
     if (preview) said = (await post("/api/translate", { text: text, target: language })).translated;
     else {
-      const result = (await post("/api/translate/reply", { text: text, username: barTo.username, language: language })).reply;
+      const result = (await post("/api/translate/reply", { text: text, username: stateOf(bar).username, language: language })).reply;
       said = result.translated; note = result.note;
-      $("#answer-text").value = "";
+      input.value = "";
     }
-    $("#answer-said-label").textContent = (preview ? "In " + nameOf(language) + " that is: " : "Said in " + nameOf(language) + ": ");
-    $("#answer-said-text").textContent = said;
-    $("#answer-note").textContent = note;
-    $("#answer-said").classList.remove("hidden");
-    $("#answer-text").focus();
+    part(bar, "said-label").textContent = TN.t(preview ? "In {0} that is:" : "Said in {0}:", [TN.t(nameOf(language))]) + " ";
+    part(bar, "said-text").textContent = said;
+    part(bar, "note").textContent = note;
+    part(bar, "said").classList.toggle("hidden", false);
+    input.focus();
   }
-  TN.on("translator.barSay", function () { return barSay(false); });
-  TN.on("translator.barPreview", function () { return barSay(true); });
-  TN.on("translator.barClear", letGo);
+  TN.on("translator.barSay", function (element) { return barSay(element, false); });
+  TN.on("translator.barPreview", function (element) { return barSay(element, true); });
+  TN.on("translator.barClear", function (element) { letGo(element.closest("[data-answer-bar]")); });
   ready.then(function () {
     if (!config) return;
     const last = store.get("tiknova_answer_language", "");
-    setHTML("#answer-language", html`<option value="">Language…</option>${options(last)}`);
-    paintBar();
+    $$("[data-answer-bar]").forEach(function (bar) { setHTML(part(bar, "language"), html`<option value="">Language…</option>${options(last)}`); });
+    paintBars();
   });
 
-  // ── Answering a viewer in a dialog (Chat Log, and "say something to everyone") ──
+  // ── Answering in a dialog ("say something to everyone" on the Translator tab) ──
   let answerTo = { username: "", nickname: "" };
   TN.on("translator.reply", async function (button) {
     await ready;
     const row = button.closest("[data-chat-id]");
-    if (row && row.closest("#live-chat") && !button.dataset.free) return pick(row);   // in the Live tab the bar under the chat answers
+    const bar = row && !button.dataset.free ? $("[data-answer-bar]", row.closest("[data-section]")) : null;
+    if (bar) return pick(row, bar);                         // where a bar sits under the chat, it answers; no dialog
     answerTo = row && !button.dataset.free ? { username: row.dataset.user || "", nickname: row.dataset.name || row.dataset.user || "" } : { username: "", nickname: "" };
     const original = row && !button.dataset.free ? ($("[data-chat-text]", row) || {}).textContent || "" : "";
     const translation = row && !button.dataset.free && $("[data-translation]", row) ? $("[data-translation]", row).lastChild.textContent : "";
     let language = (row && !button.dataset.free && row.dataset.language) || "";
     if (!language && answerTo.username) language = (await api("/api/translate/language?username=" + encodeURIComponent(answerTo.username), { quiet: true })).language;
-    $("#reply-title").textContent = answerTo.nickname ? "Answer " + answerTo.nickname : "Say something to your viewers";
+    $("#reply-title").textContent = answerTo.nickname ? TN.t("Answer {0}", [answerTo.nickname]) : "Say something to your viewers";
     $("#reply-message").classList.toggle("hidden", !original);
     $("#reply-original").textContent = original;
     $("#reply-translation").textContent = translation;
@@ -217,7 +225,7 @@
     setHTML("#reply-language", html`<option value="">Choose a language…</option>${options(language)}`);
     $("#reply-language").value = language && languages.some(function (l) { return l.code === language; }) ? language : "";
     $("#reply-text").value = "";
-    $("#reply-text").placeholder = "Type your answer in " + config.my_language_name + "…";
+    $("#reply-text").placeholder = TN.t("Type your answer in {0}…", [TN.t(config.my_language_name)]);
     $("#reply-result").classList.add("hidden");
     $("#reply-does").textContent = whatHappens();
     TN.modal.open("reply-modal");
@@ -234,7 +242,7 @@
       const result = (await post("/api/translate/reply", { text: text, username: answerTo.username, language: language })).reply;
       said = result.translated; note = result.note;
     }
-    $("#reply-said-label").textContent = preview ? "In " + nameOf(language) + " that is" : "Said in " + nameOf(language);
+    $("#reply-said-label").textContent = TN.t(preview ? "In {0} that is" : "Said in {0}", [TN.t(nameOf(language))]);
     $("#reply-said").textContent = said;
     $("#reply-note").textContent = note;
     box.classList.remove("hidden");

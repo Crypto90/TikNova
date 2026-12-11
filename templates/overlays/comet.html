@@ -1,0 +1,459 @@
+{% extends "overlays/_game.html" %}
+{# Comet Run: short races on a track that is new every time. The rules are in tiknova/comet.py. #}
+{% block game_style %}
+#stage { background: linear-gradient(#0b1440, #050917 50%, #190a30); }
+.haze { position: absolute; width: 24rem; height: 24rem; border-radius: 50%; filter: blur(4.5rem); opacity: .2; pointer-events: none; }
+#track-box { position: absolute; left: 0; top: 0; width: 33.75rem; height: 60rem; }
+#track { display: block; width: 100%; height: 100%; overflow: visible; }
+#track .dash { animation: flow 1.4s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -36; } }
+#track .pad { animation: glow 1.1s ease-in-out infinite; }
+#track .label { font-size: 8px; font-weight: 900; letter-spacing: 1.5px; fill: #fff; text-transform: uppercase; }
+#comets, #marks { position: absolute; inset: 0; pointer-events: none; isolation: isolate; }      /* what is stacked in here stays below the result card */
+#comets { --size: 2rem; }
+.comet { position: absolute; left: 0; top: 0; width: 0; height: 0; --thick: calc(var(--size) * .62); will-change: transform; transition: opacity .7s; }
+.comet .tail { position: absolute; right: 0; top: 0; width: 2.6rem; height: var(--thick); margin-top: calc(var(--thick) / -2); transform-origin: 100% 50%;
+  background: linear-gradient(90deg, transparent, var(--tint)); clip-path: polygon(0 50%, 100% 0, 100% 100%); opacity: .9; transition: width .35s, opacity .3s; }
+.comet .head { position: absolute; left: 0; top: 0; width: var(--size); height: var(--size); margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2); border-radius: 50%; line-height: 0;
+  background: #050917; box-shadow: 0 0 0 .14rem var(--tint), 0 0 .8rem var(--tint); transition: box-shadow .25s; }
+.comet .head > * { width: 100% !important; height: 100% !important; font-size: calc(var(--size) * .45) !important; border-radius: 50%; }
+.comet .ring { position: absolute; left: 0; top: 0; width: calc(var(--size) * 1.7); height: calc(var(--size) * 1.7); margin: calc(var(--size) * -.85) 0 0 calc(var(--size) * -.85); border-radius: 50%;
+  border: .1rem dashed #a5f3fc; box-shadow: 0 0 .7rem #22d3ee, inset 0 0 .5rem rgba(34, 211, 238, .5); opacity: 0; transition: opacity .3s; animation: turn 3s linear infinite; }
+.comet .tag { position: absolute; left: calc(var(--size) * .5); top: calc(var(--size) * -1.02); max-width: 7.5rem; padding: .08rem .45rem; border-radius: 1rem; font-size: .52rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: rgba(5, 9, 23, .82); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint) 80%, transparent); transition: opacity .3s; }
+.comet.fast .tail { width: 5rem; background: linear-gradient(90deg, transparent, var(--tint) 55%, #fff); }
+.comet.fast .head { box-shadow: 0 0 0 .14rem #fff, 0 0 1.2rem .25rem var(--tint); }
+.comet.shield .ring { opacity: 1; }
+.comet.stun .head { animation: tumble .55s linear infinite; filter: grayscale(.8) brightness(.8); }
+.comet.stun .tail { opacity: 0; }
+.comet.quiet .tag, .comet.grid .tag { opacity: 0; }
+.comet.still .tail { width: 0; }
+.comet.done { opacity: 0; }
+@keyframes turn { to { transform: rotate(360deg); } }
+@keyframes tumble { 0% { transform: rotate(0) scale(1); } 50% { transform: rotate(180deg) scale(.82); } 100% { transform: rotate(360deg) scale(1); } }
+.trap { position: absolute; left: 0; top: 0; width: 1.9rem; height: 1.9rem; margin: -.95rem 0 0 -.95rem; line-height: 0; filter: drop-shadow(0 0 .5rem #f43f5e); }
+.trap span { display: block; width: 100%; height: 100%; animation: tn-pop .35s ease both; }      /* the entrance plays on a part inside: the trap itself is put in its place by a transform */
+.trap svg { width: 100%; height: 100%; animation: glow .7s ease-in-out infinite; }
+.pop { position: absolute; font-size: .8rem; font-weight: 900; white-space: nowrap; text-shadow: 0 .1rem .3rem rgba(0, 0, 0, .8); pointer-events: none; }
+
+/* ── What is written on the screen ── */
+#top { position: absolute; left: 1.25rem; right: 1.25rem; top: 1.1rem; display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
+#title { font-size: .86rem; font-weight: 900; letter-spacing: .18em; text-transform: uppercase; }
+#chip { padding: .22rem .8rem; border-radius: 2rem; font-size: .68rem; font-weight: 800; background: rgba(47, 132, 255, .14); box-shadow: inset 0 0 0 1px rgba(90, 162, 255, .7); white-space: nowrap; }
+#stage.late #chip { color: #fecdd3; background: rgba(244, 63, 94, .16); box-shadow: inset 0 0 0 1px rgba(251, 113, 133, .8); animation: glow .6s ease-in-out infinite; }
+.panel { position: absolute; top: 3.6rem; padding: .6rem .7rem .65rem; border-radius: .9rem; background: rgba(13, 20, 43, .9); box-shadow: inset 0 0 0 1px #2a3658; }
+.panel h2 { margin-bottom: .4rem; font-size: .52rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #94a3c4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#ranks { left: 1.25rem; width: 10.4rem; }
+#rank-list, #champions { list-style: none; display: grid; gap: .28rem; }
+#rank-list li, #champions li { display: flex; align-items: center; gap: .4rem; font-size: .64rem; font-weight: 700; }
+#rank-list .place { width: .8rem; font-weight: 900; text-align: center; color: #94a3c4; }
+#rank-list li:first-child .place { color: #fcd34d; }
+#rank-list .pic, #champions .pic { border-radius: 50%; line-height: 0; box-shadow: 0 0 0 .1rem var(--tint, #43517a); }
+#rank-list .pic > *, #champions .pic > * { width: 1.1rem !important; height: 1.1rem !important; font-size: .5rem !important; }
+#rank-list .who, #champions .who { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#rank-list .mark { width: .7rem; height: .7rem; line-height: 0; }
+#rank-list li.home .who { color: #fde68a; }
+#rank-empty { font-size: .6rem; color: #94a3c4; line-height: 1.4; }
+#lobby { right: 1.25rem; width: 11.4rem; }
+#lobby h2 { color: #93c5fd; }
+#faces { display: flex; align-items: center; min-height: 1.6rem; margin-bottom: .4rem; }
+#faces > span { border-radius: 50%; line-height: 0; margin-right: -.35rem; box-shadow: 0 0 0 .1rem #0d142b; }
+#faces > span > * { width: 1.5rem !important; height: 1.5rem !important; font-size: .68rem !important; }
+#faces b { margin-left: .7rem; font-size: .66rem; }
+#faces em { font-style: normal; font-size: .62rem; color: #c3cfe8; }
+#prize { font-size: .62rem; font-weight: 700; color: #fcd34d; }
+#join { margin-top: .4rem; font-size: .6rem; color: #c3cfe8; line-height: 1.9; }
+#join b { padding: .14rem .6rem; border-radius: 2rem; font-size: .68rem; font-weight: 800; color: #fff; background: rgba(34, 211, 238, .16); box-shadow: inset 0 0 0 1px #22d3ee; }
+#champs { margin-top: .55rem; padding-top: .5rem; box-shadow: inset 0 1px 0 #2a3658; }
+#champions .wins { color: #fcd34d; font-weight: 800; }
+#wait { position: absolute; left: 2rem; right: 2rem; top: 27rem; text-align: center; font-size: 1.15rem; line-height: 1.35; font-weight: 900; text-shadow: 0 .15rem .7rem #000; animation: glow 1.8s ease-in-out infinite; pointer-events: none; }
+#count { position: absolute; left: 0; right: 0; top: 20rem; text-align: center; font-size: 9rem; line-height: 1; font-weight: 900; color: #fff; text-shadow: 0 0 2.4rem #2f84ff, 0 .3rem 1rem rgba(0, 0, 0, .7); opacity: 0; pointer-events: none; }
+#count.show { animation: count .9s ease-out both; }
+#count.go { color: #86efac; text-shadow: 0 0 2.4rem #22c55e, 0 .3rem 1rem rgba(0, 0, 0, .7); }
+@keyframes count { 0% { opacity: 0; transform: scale(2.2); } 18% { opacity: 1; transform: scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: scale(.8); } }
+#line { top: 51.9rem; }
+#feed { position: absolute; left: 1.25rem; right: 1.25rem; top: 53.9rem; display: grid; gap: .3rem; }
+#feed div { display: flex; align-items: center; gap: .45rem; font-size: .66rem; color: #94a3c4; white-space: nowrap; overflow: hidden; animation: tn-fade-up .3s ease both; }
+#feed b { color: #fff; }
+#feed div > .tn-avatar, #feed div > .tn-avatar-fallback { width: 1.2rem !important; height: 1.2rem !important; font-size: .55rem !important; }
+#card h1 { color: var(--tint, #fff); text-shadow: 0 0 1.4rem color-mix(in srgb, var(--tint, #fff) 60%, transparent); }
+@media (orientation: landscape) {
+  #track-box { left: 26rem; top: 12.2rem; width: 78rem; height: 43.875rem; }      /* here the track runs from left to right (see build) */
+  #top { left: 2.5rem; right: auto; width: 21.5rem; top: 2rem; flex-direction: column; align-items: flex-start; gap: .6rem; } #title { font-size: 1.3rem; } #chip { font-size: 1.05rem; padding: .3rem 1.1rem; }
+  .panel { padding: 1rem 1.2rem 1.1rem; border-radius: 1.2rem; } .panel h2 { font-size: .8rem; margin-bottom: .7rem; }
+  #ranks { left: 2.5rem; top: 7.6rem; width: 21.5rem; } #rank-list, #champions { gap: .55rem; }
+  #rank-list li, #champions li { font-size: 1.05rem; gap: .7rem; } #rank-list .place { width: 1.3rem; }
+  #rank-list .pic > *, #champions .pic > * { width: 1.9rem !important; height: 1.9rem !important; font-size: .85rem !important; }
+  #rank-list .mark { width: 1.1rem; height: 1.1rem; } #rank-empty { font-size: .95rem; }
+  #lobby { right: 2.5rem; top: 2rem; width: 30rem; } #champions { display: flex; gap: 1.2rem; } #champions li { min-width: 0; } #champions .who { flex: none; max-width: 6rem; }
+  #faces { min-height: 2.6rem; margin-bottom: .7rem; } #faces > span > * { width: 2.4rem !important; height: 2.4rem !important; font-size: 1.05rem !important; } #faces b { font-size: 1rem; } #faces em { font-size: 1rem; }
+  #prize { font-size: 1rem; } #join { font-size: .95rem; } #join b { font-size: 1.05rem; } #champs { margin-top: .9rem; padding-top: .9rem; }
+  #wait { left: 30rem; right: 6rem; top: 32rem; font-size: 1.7rem; } #count { left: 26rem; right: 2.5rem; top: 26rem; }
+  #line { top: auto; bottom: 3.6rem; left: 2.5rem; right: auto; width: 21.5rem; font-size: 1.1rem; }
+  #feed { right: auto; left: 2.5rem; top: 38rem; width: 21.5rem; gap: .5rem; } #feed div { font-size: .9rem; }
+  #feed div > .tn-avatar, #feed div > .tn-avatar-fallback { width: 1.7rem !important; height: 1.7rem !important; font-size: .75rem !important; }
+}
+{% endblock %}
+{% block body %}
+<div id="stage">
+  <div id="world">
+    <div id="sky"></div>
+    <i class="haze" style="left:-8rem;top:14rem;background:#2f84ff"></i><i class="haze" style="right:-9rem;top:34rem;background:#a855f7"></i>
+    <div id="track-box"><svg id="track" viewBox="0 0 360 640" aria-hidden="true"></svg><div id="comets"></div><div id="marks"></div></div>
+    <header id="top"><span id="title">Comet Run</span><span id="chip" class="tn-tabular"></span></header>
+    <section id="ranks" class="panel"><h2 id="ranks-title"></h2><ol id="rank-list"></ol><p id="rank-empty"></p></section>
+    <section id="lobby" class="panel"><h2 id="lobby-title"></h2><div id="faces"></div><div id="prize"></div><div id="join"></div>
+      <div id="champs"><h2 id="champs-title"></h2><ol id="champions"></ol></div></section>
+    <div id="wait"></div>
+    <div id="count" class="tn-tabular"></div>
+    <div id="line"></div>
+    <div id="feed"></div>
+    <div id="howto"></div>
+  </div>
+  <div id="veil"><div id="card" class="tn-glass"><h1 id="won"></h1><div class="sub" id="won-sub"></div><ol id="winners"></ol><div class="next tn-tabular" id="next"></div></div></div>
+  <div id="paused"></div>
+</div>
+{% endblock %}
+{% block game_script %}
+const COLOURS = ["#22d3ee", "#fbbf24", "#ec4899", "#34d399", "#a78bfa", "#fb7185", "#60a5fa", "#f97316", "#a3e635", "#e879f9", "#2dd4bf", "#fde047"];
+const POINTS = 480, LANE = 7.5, GRID = 0.08, SETTLE = 0.06, TALL = [360, 640], FLAT = [640, 360], box = $("track-box"), track = $("track"), layer = $("comets"), marks = $("marks");
+// Our own drawings: the trap on the track, and the small marks in the list of positions.
+const MINE = '<svg viewBox="0 0 28 28"><polygon points="14,1 17,9 25,5 20,12 27,14 20,16 25,23 17,19 14,27 11,19 3,23 8,16 1,14 8,12 3,5 11,9" fill="#f43f5e" stroke="#fff" stroke-width="1.200" stroke-linejoin="round"/><circle cx="14" cy="14" r="3.500" fill="#fff"/></svg>';
+const SHIELD = '<svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.500" fill="none" stroke="#67e8f9" stroke-width="1.600" stroke-dasharray="3.400 2.200"/></svg>';
+const FLAG = '<svg viewBox="0 0 14 14"><path d="M3 1v12" stroke="#fff" stroke-width="1.600" stroke-linecap="round"/><path d="M3 2h8l-2 3 2 3H3z" fill="#fcd34d"/></svg>';
+let state = null, drawn = 0, view = TALL, samples = [], comets = new Map(), traps = new Map(), ahead = 0, tuned = false, plain = 1 / 120, mood = 0, counted = "", lights = [], sparked = [];
+let anchors = { lobby: 0, started: 0, closes: 0, pause: 0 }, lastFrame = 0, listed = 0, lastSecond = -1;
+stars(80);
+$("paused").textContent = say("The game is paused");
+$("howto").textContent = say("Tap = boost for your comet · a gift = a shield · a big gift = a trap for the leader");
+$("ranks-title").textContent = say("Positions");
+$("champs-title").textContent = say("Champions");
+const serverNow = function () { return Date.now() / 1000 + ahead; };
+function tune(serverTime) {                                      // how far the server's clock is ahead of this page's: the least delayed message tells
+  const guess = serverTime - Date.now() / 1000;
+  ahead = !tuned || guess > ahead ? guess : ahead + (guess - ahead) * 0.05;
+  tuned = true;
+}
+
+// ── The track ───────────────────────────────────────────────────────────────
+function chance(seed) {                                          // the same seed draws the same track on every screen
+  let a = seed >>> 0;
+  return function () { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function shape(seed, flat) {                                     // drawn for a portrait scene: from the bottom to the top. A landscape scene gets the same track on its side
+  const put = function (x, y) { return flat ? (648 - y).toFixed(1) + " " + x.toFixed(1) : x.toFixed(1) + " " + y.toFixed(1); };
+  // How far a curve is pulled out of a bend: far enough that the inside of the turn stays round under a track this wide.
+  const reach = function (rise, across) { return Math.max(0.62 * rise, Math.min(0.9 * rise, Math.sqrt(0.667 * Math.abs(across) * 28))); };
+  const random = chance(seed), bends = 2 + Math.floor(random() * 3), swing = bends === 4 ? [78, 22] : bends === 3 ? [95, 30] : [108, 18], top = bends === 2 ? 270 : 245, bottom = bends === 2 ? 432 : 450;
+  let side = random() < 0.5 ? -1 : 1, last = { x: 180, y: 536 }, d = "M" + put(180, 536);
+  for (let i = 0; i < bends; i++) {
+    const y = bottom - (bottom - top) * i / (bends - 1) + random() * 14 - 7, x = 180 + side * (swing[0] + random() * swing[1]), pull = reach(last.y - y, x - last.x);
+    d += "C" + put(last.x, last.y - pull) + " " + put(x, y + pull) + " " + put(x, y);
+    last = { x: x, y: y }; side = -side;
+  }
+  const pull = reach(last.y - 178, 180 - last.x);
+  return d + "C" + put(last.x, last.y - pull) + " " + put(180, 178 + pull) + " " + put(180, 178) + "L" + put(180, 112);
+}
+function where(share, off) {                                     // a spot on the drawn track (0 to 1 along it, off to its side), in the drawing's own units
+  const spot = Math.max(0, Math.min(1, share)) * POINTS, i = Math.min(POINTS - 1, Math.floor(spot)), part = spot - i, a = samples[i], b = samples[i + 1];
+  const angle = Math.atan2(b.y - a.y, b.x - a.x);
+  return { x: a.x + (b.x - a.x) * part - Math.sin(angle) * (off || 0), y: a.y + (b.y - a.y) * part + Math.cos(angle) * (off || 0), angle: angle * 180 / Math.PI };
+}
+function along(p) { return GRID + Math.max(0, Math.min(1, p)) * (1 - GRID); }     // the race runs from the start line to the finish; the grid lies before the line
+function build(next) {
+  const flat = wide(), d = shape(next.seed, flat);
+  drawn = next.seed;
+  view = flat ? FLAT : TALL;
+  track.setAttribute("viewBox", "0 0 " + view[0] + " " + view[1]);
+  track.innerHTML = '<defs><filter id="road-haze" x="-30%" y="-10%" width="160%" height="120%"><feGaussianBlur stdDeviation="7"/></filter>'      // our own drawing, nothing from a viewer
+    + '<pattern id="check" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#fff"/><rect width="4" height="4" fill="#050917"/><rect x="4" y="4" width="4" height="4" fill="#050917"/></pattern></defs>'
+    + '<path d="' + d + '" fill="none" stroke="#2f84ff" stroke-opacity=".5" stroke-width="64" stroke-linecap="round" filter="url(#road-haze)"/>'
+    + '<path id="road" d="' + d + '" fill="none" stroke="#5aa2ff" stroke-width="50" stroke-linecap="round"/>'
+    + '<path d="' + d + '" fill="none" stroke="#0c1536" stroke-width="46" stroke-linecap="round"/>'
+    + '<path class="dash" d="' + d + '" fill="none" stroke="#fff" stroke-opacity=".26" stroke-width="2" stroke-dasharray="10 26"/><g id="pads"></g>'
+    + '<rect id="start-line" x="-23" y="-1.5" width="46" height="3" fill="#fff" fill-opacity=".75"/>'
+    + '<rect id="finish-line" x="-25" y="-5" width="50" height="10" fill="url(#check)" stroke="#fff"/><text class="label" text-anchor="middle"></text>';
+  track.querySelector("text").textContent = say("Finish line");
+  const road = track.querySelector("#road"), length = road.getTotalLength();
+  samples = [];
+  for (let i = 0; i <= POINTS; i++) { const point = road.getPointAtLength(length * i / POINTS); samples.push({ x: point.x, y: point.y }); }
+  [["#start-line", where(GRID)], ["#finish-line", where(1)]].forEach(function (line) {       // both lie across the track, wherever it points there
+    track.querySelector(line[0]).setAttribute("transform", "translate(" + line[1].x.toFixed(1) + " " + line[1].y.toFixed(1) + ") rotate(" + (line[1].angle + 90).toFixed(1) + ")");
+  });
+  track.querySelector("text").setAttribute("x", where(1).x.toFixed(1));
+  track.querySelector("text").setAttribute("y", (where(1).y - (flat ? 33 : 11)).toFixed(1));
+  next.pads.forEach(function (pad) {                             // a boost pad: three arrows that point along the track
+    const at = where(along(pad)), arrows = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    arrows.setAttribute("class", "pad");
+    arrows.setAttribute("transform", "translate(" + at.x.toFixed(1) + " " + at.y.toFixed(1) + ") rotate(" + (at.angle + 90).toFixed(1) + ")");
+    arrows.innerHTML = '<path d="M-10 9l10-9 10 9M-10 0l10-9 10 9M-10-9l10-9 10 9" fill="none" stroke="#22d3ee" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>';
+    track.querySelector("#pads").appendChild(arrows);
+  });
+}
+function screen(at) {                                            // the same spot on the screen
+  const frame = box.getBoundingClientRect(), scale = frame.width / view[0];
+  return { x: frame.left + at.x * scale, y: frame.top + at.y * scale };
+}
+
+// ── The comets ──────────────────────────────────────────────────────────────
+function sync(list) {
+  const seen = new Set();
+  list.forEach(function (racer, index) {
+    let comet = comets.get(racer.username);
+    seen.add(racer.username);
+    if (!comet) {
+      const node = TN.el("div", "comet"), tail = TN.el("i", "tail"), head = TN.el("span", "head");
+      head.appendChild(TN.avatar(racer.avatar_url, racer.nickname, Math.round(2 * rem())));
+      node.append(tail, TN.el("i", "ring"), head, TN.el("b", "tag", racer.nickname));
+      layer.appendChild(node);
+      comet = { node: node, tail: tail, shown: racer.p, flash: 0 };
+      comets.set(racer.username, comet);
+    }
+    comet.node.style.setProperty("--tint", COLOURS[racer.colour % COLOURS.length]);      // the colour belongs to the place in the line, and that is new in every race
+    if (state.phase === "lobby" || state.starts_in > 0 || comet.slot === undefined) comet.slot = index;      // its place on the grid
+    Object.assign(comet, { racer: racer, index: index, p: racer.p, speed: racer.speed, at: state.server_time, done: racer.done, shield: state.server_time + racer.shield, stun: state.server_time + racer.stun });
+    if (racer.ready && state.phase === "lobby") comet.shield = state.server_time + 3600;     // it shows the shield it will start with
+    comet.node.classList.toggle("done", racer.done !== null && state.phase !== "lobby");
+  });
+  comets.forEach(function (comet, username) { if (!seen.has(username)) { comet.node.remove(); comets.delete(username); } });
+  layer.style.setProperty("--size", ((list.length <= 8 ? 2 : list.length <= 14 ? 1.7 : 1.4) * (wide() ? 1.3 : 1)).toFixed(2) + "rem");      // the track of a landscape scene is drawn bigger
+}
+function mines(list) {
+  const seen = new Set();
+  list.forEach(function (trap) {
+    seen.add(trap.id);
+    if (traps.has(trap.id)) return;
+    const node = TN.el("div", "trap"), at = where(along(trap.at)), scale = box.clientWidth / view[0];
+    node.innerHTML = "<span>" + MINE + "</span>";
+    node.style.transform = "translate(" + (at.x * scale).toFixed(1) + "px, " + (at.y * scale).toFixed(1) + "px)";
+    marks.appendChild(node);
+    traps.set(trap.id, { node: node, at: trap.at });
+  });
+  traps.forEach(function (trap, id) { if (!seen.has(id)) { trap.node.remove(); traps.delete(id); } });
+}
+function order() {                                               // who is in front right now
+  return Array.from(comets.values()).sort(function (a, b) { return (a.done === null ? 1e6 : 0) - (b.done === null ? 1e6 : 0) || (a.done !== null ? a.racer.place - b.racer.place : b.shown - a.shown); });
+}
+function positions() {
+  const list = order(), many = list.length > 8, shownRows = wide() ? 10 : 6, now = serverNow(), size = Math.round((wide() ? 1.9 : 1.1) * rem());
+  list.forEach(function (comet, index) {
+    comet.node.style.zIndex = String(100 - index);
+    comet.node.classList.toggle("quiet", many && index >= 6 && comet.flash < now);
+  });
+  $("rank-empty").textContent = list.length ? "" : say("No comet is lined up yet.");
+  $("rank-list").replaceChildren.apply($("rank-list"), list.slice(0, shownRows).map(function (comet, index) {
+    const row = TN.el("li", comet.done !== null ? "home" : ""), pic = TN.el("span", "pic"), mark = TN.el("span", "mark");
+    pic.style.setProperty("--tint", COLOURS[comet.racer.colour % COLOURS.length]);
+    pic.appendChild(TN.avatar(comet.racer.avatar_url, comet.racer.nickname, size));
+    mark.innerHTML = comet.done !== null ? FLAG : comet.shield > now ? SHIELD : "";
+    row.append(TN.el("span", "place", String(index + 1)), pic, TN.el("span", "who", comet.racer.nickname), mark);
+    return row;
+  }));
+}
+function frame(time) {
+  requestAnimationFrame(frame);
+  if (!state || !samples.length) return;
+  const passed = Math.min(0.1, (time - lastFrame) / 1000), now = serverNow(), frameBox = box.getBoundingClientRect(), scale = frameBox.width / view[0];
+  const racing = state.phase === "race" && now >= anchors.started, step = Math.min(0.026, GRID / (Math.ceil(comets.size / 2) + 0.3));
+  lastFrame = time;
+  comets.forEach(function (comet) {
+    const stunned = now < comet.stun;
+    let target = comet.p;
+    if (racing && comet.done === null && !stunned) target = Math.min(1, comet.p + comet.speed * plain * Math.max(0, Math.min(1.5, now - comet.at)));
+    comet.shown = state.phase !== "race" || Math.abs(target - comet.shown) > 0.08 ? target : comet.shown + (target - comet.shown) * Math.min(1, passed * 7);
+    const settle = Math.max(0, 1 - comet.shown / SETTLE);       // on the grid they stand in two rows before the line; the rows melt into the race
+    const at = where(along(comet.shown) - (Math.floor(comet.slot / 2) + 0.6) * step * settle, (comet.slot % 2 ? 11 : -11) * settle + (comet.racer.lane - 2) * LANE * (1 - settle));
+    comet.x = frameBox.left + at.x * scale; comet.y = frameBox.top + at.y * scale;
+    comet.node.style.transform = "translate(" + (at.x * scale).toFixed(1) + "px, " + (at.y * scale).toFixed(1) + "px)";
+    comet.tail.style.transform = "rotate(" + at.angle.toFixed(1) + "deg)";
+    comet.node.classList.toggle("fast", racing && !stunned && comet.speed >= 1.4);
+    comet.node.classList.toggle("still", !racing || comet.speed === 0);
+    comet.node.classList.toggle("grid", !racing);
+    comet.node.classList.toggle("shield", comet.shield > now);
+    comet.node.classList.toggle("stun", stunned && state.phase === "race");
+  });
+  if (time - listed > 400) { listed = time; positions(); }
+}
+requestAnimationFrame(frame);
+
+// ── What is written on the screen ───────────────────────────────────────────
+function feed(person, text) {
+  const row = document.createElement("div");
+  if (person) row.append(TN.avatar(person.avatar_url, person.nickname, Math.round((wide() ? 1.7 : 1.2) * rem())), TN.el("b", "", person.nickname));      // made in the size it is shown in, so its letter sits in the middle
+  row.appendChild(document.createTextNode(text));
+  $("feed").prepend(row);
+  while ($("feed").children.length > (wide() ? 6 : 2)) $("feed").lastChild.remove();
+}
+function present(gift) { return gift.gift ? " · " + (gift.count > 1 ? gift.count + "× " : "") + gift.gift : ""; }
+function lobby(next) {
+  const waiting = next.phase === "lobby" ? next.racers : [], size = Math.round((wide() ? 2.4 : 1.5) * rem()), faces = $("faces");
+  faces.replaceChildren.apply(faces, waiting.slice(0, 6).map(function (racer) { const pic = document.createElement("span"); pic.appendChild(TN.avatar(racer.avatar_url, racer.nickname, size)); return pic; }));
+  if (waiting.length > 6) faces.appendChild(TN.el("b", "", "+" + (waiting.length - 6)));
+  if (next.phase !== "lobby") faces.appendChild(TN.el("em", "", !next.waiting ? say("Nobody is lined up yet") : say(next.waiting === 1 ? "{0} comet is lined up" : "{0} comets are lined up", [next.waiting])));
+  else if (!waiting.length) faces.appendChild(TN.el("em", "", say("The grid is empty")));
+  $("prize").textContent = next.reward ? say("The winner gets {0} {1}", [TN.format(next.reward), next.currency]) : "";
+  const words = say("Type {0} to race", ["\u0001"]).split("\u0001");      // the word viewers type stands out, wherever the sentence puts it
+  $("join").replaceChildren(document.createTextNode(words[0]), TN.el("b", "", next.join_word), document.createTextNode(words[1] || ""));
+  $("champs").style.display = next.champions.length ? "block" : "none";
+  $("champions").replaceChildren.apply($("champions"), next.champions.slice(0, 3).map(function (champion) {
+    const row = document.createElement("li"), pic = TN.el("span", "pic");
+    pic.appendChild(TN.avatar(champion.avatar_url, champion.nickname, Math.round((wide() ? 1.9 : 1.1) * rem())));
+    row.append(pic, TN.el("span", "who", champion.nickname), TN.el("span", "wins tn-tabular", "× " + champion.wins));
+    return row;
+  }));
+}
+function result(last) {
+  const winner = last.results[0], card = $("card"), tint = COLOURS[winner.colour % COLOURS.length];
+  card.style.setProperty("--tint", tint);
+  card.style.setProperty("--a", tint);
+  $("won").textContent = say("{0} wins race {1}!", [winner.nickname, last.race]);
+  $("won-sub").textContent = say(last.comets === 1 ? "{0} comet" : "{0} comets", [last.comets]) + (winner.time ? " · " + say("{0} seconds", [winner.time.toFixed(1)]) : "");
+  podium($("winners"), last.results, state.currency);
+}
+function show(text, go) {
+  const node = $("count");
+  node.textContent = text;
+  node.classList.toggle("go", Boolean(go));
+  FX.replay(node, "show");
+}
+function countdown(next) {                                       // three, two, one, go: once for every race
+  const key = next.race + ":" + next.phase;
+  if (next.phase !== "race" || next.starts_in <= 0 || counted === key) return;
+  counted = key;
+  lights.forEach(clearTimeout);
+  lights = [3, 2, 1].filter(function (n) { return next.starts_in >= n; }).map(function (n) {
+    return setTimeout(function () { show(String(n)); SFX.play("tick", { last: n === 1 }); }, (next.starts_in - n) * 1000);
+  });
+  lights.push(setTimeout(function () { show(say("GO!"), true); SFX.play("go"); }, next.starts_in * 1000));
+}
+function paint(next) {
+  const fresh = !state || drawn !== next.seed, local = performance.now();
+  state = next;
+  tune(next.server_time);
+  plain = 1 / next.seconds;
+  if (fresh) { build(next); traps.forEach(function (trap) { trap.node.remove(); }); traps.clear(); }
+  anchors = { lobby: next.lobby_left === null ? 0 : local + next.lobby_left * 1000, started: next.server_time + next.starts_in - next.elapsed,
+              closes: next.closing === null ? 0 : local + next.closing * 1000, pause: next.pause_left ? local + next.pause_left * 1000 : 0 };
+  sync(next.racers);
+  mines(next.traps);
+  lobby(next);
+  positions();
+  $("wait").style.display = next.enabled && next.phase === "lobby" && !next.racers.length ? "block" : "none";
+  $("wait").textContent = say("Type {0} in chat and your comet lines up", [next.join_word]);
+  stage.classList.toggle("paused", !next.enabled);
+  stage.classList.toggle("over", next.phase === "results");
+  if (next.phase === "results" && next.last) result(next.last);
+  SFX.setup({ on: next.sound.on && audible, volume: next.sound.volume, ambience: next.sound.ambience });
+  countdown(next);
+  beat();
+}
+function beat() {                                                // the clocks, four times a second
+  if (!state) return;
+  const local = performance.now(), left = function (until) { return until ? Math.max(0, (until - local) / 1000) : 0; }, now = serverNow();
+  const racing = state.enabled && state.phase === "race" && now >= anchors.started, lead = racing ? Math.max.apply(null, [0].concat(Array.from(comets.values()).map(function (comet) { return comet.shown; }))) : 0;
+  let chip = say("Race {0}", [state.race]), title = say("Next race");
+  if (state.phase === "lobby" && anchors.lobby) title = say("Next race in {0}", [clock(left(anchors.lobby))]);
+  else if (state.phase === "lobby") title = say("Race {0} lines up", [state.race]);
+  if (state.phase === "race") chip += " · " + (anchors.closes ? say("the finish closes in {0}", [Math.ceil(left(anchors.closes))]) : clock(Math.max(0, now - anchors.started) - 0.999));
+  $("chip").textContent = chip;
+  $("lobby-title").textContent = title;
+  $("next").textContent = anchors.pause ? say("The next race lines up in {0}", [Math.ceil(left(anchors.pause))]) : "";
+  stage.classList.toggle("late", racing && Boolean(anchors.closes));
+  const level = racing ? (lead > 0.82 || anchors.closes ? 3 : lead > 0.5 ? 2 : 1) : state.enabled && state.phase === "lobby" && anchors.lobby ? 1 : 0;
+  if (level !== mood) { mood = level; SFX.mood(level, 73.4); }
+  const second = Math.ceil(left(anchors.closes));
+  if (racing && anchors.closes && second > 0 && second <= 5 && second !== lastSecond) { lastSecond = second; SFX.play("tick", { last: second <= 2 }); }
+}
+setInterval(beat, 250);
+
+// ── What happens on the track ───────────────────────────────────────────────
+function spot(comet) { return { x: comet.x || 0, y: comet.y || 0 }; }
+function pop(at, text, colour) {
+  const node = TN.el("div", "pop", text);
+  node.style.color = colour;
+  node.style.left = (at.x - box.getBoundingClientRect().left) + "px";
+  node.style.top = (at.y - box.getBoundingClientRect().top) + "px";
+  marks.appendChild(node);
+  node.animate([{ transform: "translate(-50%, -80%) scale(.6)", opacity: 0 }, { transform: "translate(-50%, -190%) scale(1.15)", opacity: 1, offset: 0.25 }, { transform: "translate(-50%, -330%) scale(1)", opacity: 0 }], { duration: 1500, easing: "ease-out" }).onfinish = function () { node.remove(); };
+}
+function happen(event) {
+  const comet = comets.get(event.username), now = serverNow(), tint = comet ? COLOURS[comet.racer.colour % COLOURS.length] : "#fff";
+  if (event.kind === "trap") {
+    state.traps = state.traps.filter(function (trap) { return event.gone.indexOf(trap.id) < 0; }).concat([{ id: event.id, at: event.at }]);
+    mines(state.traps);
+    SFX.play("trap");
+    feed(event, " " + say("lays a trap for {0}", [event.target]) + present(event));
+    return;
+  }
+  if (event.trap) { state.traps = state.traps.filter(function (trap) { return trap.id !== event.trap; }); mines(state.traps); }      // a trap that went off is gone
+  if (!comet) return;
+  if (event.kind === "boost") {
+    comet.flash = now + 2.5;                                     // whoever taps sees their name
+    const local = performance.now();
+    sparked = sparked.filter(function (at) { return local - at < 500; });
+    if (sparked.length < 6) { sparked.push(local); const at = spot(comet); FX.sparks({ x: at.x, y: at.y, count: 6, power: 150, colors: [tint, "#ffffff"] }); }
+    SFX.play("boost");
+  } else if (event.kind === "pad") {
+    const at = spot(comet);
+    comet.flash = now + 1.5;
+    FX.sparks({ x: at.x, y: at.y, count: 10, power: 200, colors: ["#22d3ee", "#ffffff"] });
+    SFX.play("pad");
+  } else if (event.kind === "shield") {
+    comet.shield = now + event.seconds;
+    comet.flash = now + 3;
+    SFX.play("shield");
+    if (!event.quiet) feed(event, " " + say("raises a shield") + present(event));
+  } else if (event.kind === "turbo") {
+    comet.flash = now + 3;
+    SFX.play("pad");
+    feed(event, " " + say("catches a tailwind"));
+  } else if (event.kind === "trapped") {
+    const at = spot(comet);
+    comet.stun = now + event.seconds;
+    comet.flash = now + 4;
+    FX.sparks({ x: at.x, y: at.y, count: 36, power: 420, colors: ["#f43f5e", "#fecdd3", "#ffffff"] });
+    SFX.play("spin");
+    pop(at, say("Trapped!"), "#fda4af");
+    feed(event, " " + say("flew into the trap of {0}", [event.by]));
+  } else if (event.kind === "blocked") {
+    const at = spot(comet);
+    comet.shield = 0;
+    comet.flash = now + 3;
+    FX.sparks({ x: at.x, y: at.y, count: 30, power: 380, colors: ["#67e8f9", "#ffffff"] });
+    SFX.play("deflect");
+    pop(at, say("Blocked!"), "#a5f3fc");
+    feed(event, " " + say("is saved by the shield"));
+  } else if (event.kind === "finish") {
+    const at = screen(where(1));
+    comet.done = event.place;
+    comet.racer.place = event.place;
+    comet.node.classList.add("done");
+    FX.sparks({ x: at.x, y: at.y, count: event.place === 1 ? 70 : 24, power: event.place === 1 ? 560 : 300, colors: [tint, "#ffffff", "#fde68a"] });
+    SFX.play("finish", { place: event.place });
+    pop(at, "#" + event.place + " " + event.nickname, event.place === 1 ? "#fcd34d" : "#fff");
+    if (event.place === 1) { line(say("{0} crosses the line first!", [event.nickname]), "#fcd34d"); FX.replay(world, "shake"); }
+  }
+}
+TN.on("comet_moves", function (batch) {
+  if (!state) return;
+  tune(batch.t);
+  Object.keys(batch.at).forEach(function (username) {
+    const comet = comets.get(username);
+    if (comet) { comet.p = batch.at[username][0]; comet.speed = batch.at[username][1]; comet.at = batch.t; }
+  });
+  batch.events.forEach(happen);
+});
+TN.on("comet_updated", function (data) {
+  const event = data.event;
+  paint(data.state);
+  if (event === "join") { SFX.play("join", { team: data.colour % 4 }); feed(null, say("{0} lines up", [data.by])); }
+  else if (event === "queued") feed(null, say("{0} races in the next race", [data.by]));
+  else if (event === "ready") { SFX.play("shield"); feed(null, say("{0} will start with a shield", [data.by]) + present(data)); }
+  else if (event === "start") { $("feed").replaceChildren(); lastSecond = -1; }
+  else if (event === "finished") { SFX.play("fanfare"); FX.cannons({ count: 90, colors: [COLOURS[data.state.last.results[0].colour % COLOURS.length], "#ffffff", "#fde68a"] }); for (let i = 0; i < 3; i++) setTimeout(function () { FX.firework({ size: 1.1 }); }, 500 + i * 450); }
+  else if (event === "lobby") { $("feed").replaceChildren(); line(say("A new track for race {0}", [data.state.race]), "#93c5fd"); }
+  else if (event === "reset") $("feed").replaceChildren();
+});
+TN.sync(async function () { paint((await TN.get("/api/comet")).state); });
+window.addEventListener("resize", function () { if (state) { drawn = 0; paint(state); } });      // the track is drawn again: a scene that was turned gets the other one
+{% endblock %}

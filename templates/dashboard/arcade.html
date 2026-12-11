@@ -1,0 +1,311 @@
+{# Arcade tab: one panel per full-page game. What every game has (its switch, the preview, the link for OBS,
+   the sound) comes from the macro below and is handled the same way for all of them in arcade.js; a game
+   only adds its own state, its test buttons and its rules. #}
+{% macro panel(id, name, icon, tint) %}
+<div class="hidden" data-arcade="{{ id }}">
+<div class="flex flex-col xl:flex-row gap-6 items-start">
+    <div class="tn-card space-y-4 shrink-0 w-full xl:w-auto">
+        <div class="flex items-center justify-between gap-3">
+            <h4 class="tn-card-title mb-0"><i class="fa-solid {{ icon }} {{ tint }}"></i> {{ name }} <span class="tn-badge" data-game-state></span></h4>
+            <label class="tn-switch" title="Switch the game on or off"><input type="checkbox" data-game-enabled data-change="arcade.toggle" aria-label="Switch the game on or off"><span></span></label>
+        </div>
+        <p class="tn-hint hidden" data-game-off style="max-width: 284px">The game is switched off. Switch it on, and chat can play.</p>
+        <div class="mx-auto rounded-2xl overflow-hidden border border-gray-800 bg-black" style="width: 284px; height: 505px" data-game-preview></div>
+        <div style="max-width: 284px; margin: 0 auto">
+            <label class="tn-switch"><input type="checkbox" data-game-listen data-change="arcade.listen"><span></span> Hear the sound here</label>
+            <p class="tn-hint mt-1">Off at first, so you do not hear the game twice while it also runs in OBS.</p>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-2" style="max-width: 284px; margin: 0 auto">
+            <span class="tn-label mb-0 w-full text-center">Try it with made-up viewers</span>
+            {{ caller("tests") }}
+        </div>
+    </div>
+
+    <div class="space-y-6 min-w-0 flex-1 w-full">
+        <div class="tn-card space-y-4">
+            {{ caller("about") }}
+            <div>
+                <span class="tn-label">Link for OBS</span>
+                <div class="tn-url"><input readonly data-game-url data-notranslate aria-label="Link for OBS">
+                    <button type="button" class="tn-btn-primary" data-action="arcade.copy"><i class="fa-solid fa-copy"></i> Copy link</button></div>
+                <p class="tn-hint mt-2">Add it as a browser source that fills a scene of its own: 1080 × 1920 for a portrait stream, 1920 × 1080 for a landscape one. In TikTok LIVE Studio it is a link source.</p>
+            </div>
+            {{ caller("state") }}
+        </div>
+        {{ caller("more") }}
+        <div class="tn-card space-y-4" data-game-form>
+            <h4 class="tn-card-title"><i class="fa-solid fa-volume-high text-pink-400"></i> Sound</h4>
+            <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
+                <label class="tn-switch"><input type="checkbox" name="sound" data-change="arcade.config"><span></span> Sound in the game</label>
+                <label class="tn-switch"><input type="checkbox" name="ambience" data-change="arcade.config"><span></span> Quiet background under the game</label>
+            </div>
+            <div><span class="tn-label">Volume: <span data-game-volume>70</span></span>
+                <input type="range" class="w-full accent-brand-500" name="volume" min="0" max="100" value="70" data-input="arcade.volume" data-change="arcade.config" aria-label="Volume"></div>
+            <p class="tn-hint">The game plays its sound through its browser source in OBS. Tick "Control audio via OBS" in the source's properties to get it into your mixer and onto the stream. Every sound is made by TikNova itself; nothing is downloaded.</p>
+            {{ caller("rules") }}
+        </div>
+    </div>
+</div>
+</div>
+{% endmacro %}
+
+<div class="tn-head">
+    <h3 class="tn-title"><i class="fa-solid fa-dragon text-violet-400"></i> Arcade</h3>
+    <span class="tn-hint">Whole games that your chat plays together. A game is its own scene in OBS and runs by itself for hours.</span>
+</div>
+<div class="flex flex-wrap gap-2 mb-6" id="arcade-picker">
+    <button type="button" class="tn-btn-ghost" data-action="arcade.pick" data-game="titan"><i class="fa-solid fa-dragon text-violet-400"></i> Titan Raid</button>
+    <button type="button" class="tn-btn-ghost" data-action="arcade.pick" data-game="clash"><i class="fa-solid fa-shuttle-space text-cyan-400"></i> Star Clash</button>
+    <button type="button" class="tn-btn-ghost" data-action="arcade.pick" data-game="comet"><i class="fa-solid fa-meteor text-amber-400"></i> Comet Run</button>
+    <button type="button" class="tn-btn-ghost" data-action="arcade.pick" data-game="treasure"><i class="fa-solid fa-gem text-yellow-300"></i> Treasure Grid</button>
+    <button type="button" class="tn-btn-ghost" data-action="arcade.pick" data-game="skyline"><i class="fa-solid fa-city text-sky-300"></i> Skyline</button>
+</div>
+
+{% call(part) panel("titan", "Titan Raid", "fa-dragon", "text-violet-400") %}
+{% if part == "tests" %}
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="like">25 likes</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="fire">Fire</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="heal">Heal</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="shield">Shield</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="rose">5 roses</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="galaxy">Big gift</button>
+{% elif part == "about" %}
+            <p class="tn-hint">Everyone in chat fights one giant together. A like is a hit, a gift is a big attack, and three words typed in chat are spells. The Titan hits back: it knocks viewers out until they type again, unless somebody raises the shield in time. When it falls, the helpers share the reward and a stronger Titan appears.</p>
+{% elif part == "state" %}
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="tn-stat"><div class="tn-stat-value" id="titan-level">1</div><div class="tn-stat-label">Level</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="titan-percent">100%</div><div class="tn-stat-label">Health left</div>
+                    <div class="h-1.5 mt-2 rounded-full bg-gray-800 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-rose-500 to-pink-500" id="titan-bar" style="width: 100%"></div></div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="titan-raiders">0</div><div class="tn-stat-label">Viewers in the raid</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="titan-fallen">0</div><div class="tn-stat-label">Titans fallen</div></div>
+            </div>
+            <p class="tn-hint" id="titan-health"></p>
+            <div id="titan-helpers" class="space-y-1 text-sm"></div>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" class="tn-btn-primary tn-btn-sm" data-action="arcade.do" data-do="rally"><i class="fa-solid fa-bullhorn"></i> Rally: double hits</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="strike"><i class="fa-solid fa-burst text-rose-400"></i> Titan strikes now</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="next">Next Titan</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="reset">Start over</button>
+            </div>
+{% elif part == "more" %}
+        <div class="tn-card space-y-3">
+            <h4 class="tn-card-title"><i class="fa-solid fa-skull text-violet-400"></i> The Titans</h4>
+            <p class="tn-hint">Ten Titans take turns, each with its own look, colours and voice. After the tenth they come back stronger and in other colours.</p>
+            <div class="grid grid-cols-3 sm:grid-cols-5 gap-3" id="titan-gallery" data-notranslate></div>
+            <style>#titan-gallery .eye { fill: var(--eye); } #titan-gallery svg { overflow: visible; }</style>
+        </div>
+{% elif part == "rules" %}
+            <h4 class="tn-card-title pt-2"><i class="fa-solid fa-sliders text-brand-300"></i> Rules of the raid</h4>
+            <div class="grid sm:grid-cols-2 gap-3">
+                <div><label class="tn-label" for="titan-minutes">A Titan should last about (minutes)</label><input class="tn-input" id="titan-minutes" name="minutes" type="number" min="1" max="600" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="titan-reward">Coins the helpers share when it falls</label><input class="tn-input" id="titan-reward" name="reward" type="number" min="0" data-change="arcade.config"></div>
+            </div>
+            <p class="tn-hint">The first Titan is small. Each one after it is as strong as your chat needs it to be for the time you set, whether three viewers play or three thousand.</p>
+            <div class="grid sm:grid-cols-3 gap-3">
+                <div><label class="tn-label" for="titan-like">A like deals</label><input class="tn-input" id="titan-like" name="like_damage" type="number" min="1" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="titan-fire">The fire spell deals</label><input class="tn-input" id="titan-fire" name="fire_damage" type="number" min="1" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="titan-coin">A gift deals, per coin</label><input class="tn-input" id="titan-coin" name="coin_damage" type="number" min="1" data-change="arcade.config"></div>
+            </div>
+            <div class="grid sm:grid-cols-3 gap-3">
+                <div><label class="tn-label" for="titan-word-fire">Word for fire</label><input class="tn-input" id="titan-word-fire" name="fire_word" maxlength="20" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="titan-word-heal">Word for heal</label><input class="tn-input" id="titan-word-heal" name="heal_word" maxlength="20" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="titan-word-shield">Word for shield</label><input class="tn-input" id="titan-word-shield" name="shield_word" maxlength="20" data-change="arcade.config"></div>
+            </div>
+            <p class="tn-hint">Viewers type these words in chat, with or without an exclamation mark. Use words of your own language if you like. Fire is a strong hit, heal gets everyone who is knocked out back up, and the shield blocks the Titan's next strike.</p>
+            <div class="grid sm:grid-cols-3 gap-3">
+                <div><label class="tn-label" for="titan-cooldown">Seconds before a viewer casts again</label><input class="tn-input" id="titan-cooldown" name="spell_cooldown" type="number" min="0" max="3600" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="titan-attack">The Titan strikes every (seconds, 0 = never)</label><input class="tn-input" id="titan-attack" name="attack_every" type="number" min="0" max="3600" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="titan-rally">Your rally lasts (seconds)</label><input class="tn-input" id="titan-rally" name="rally_seconds" type="number" min="5" max="600" data-change="arcade.config"></div>
+            </div>
+{% endif %}
+{% endcall %}
+
+{% call(part) panel("clash", "Star Clash", "fa-shuttle-space", "text-cyan-400") %}
+{% if part == "tests" %}
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="join">A pilot joins</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="like">25 likes</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="rose">5 roses</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="galaxy">Big gift</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="vote">Attack vote</button>
+{% elif part == "about" %}
+            <p class="tn-hint">Four fleets fight over a galaxy map. A viewer joins a fleet by typing its colour. From then on their likes give the fleet power, a gift launches ships, and typing another fleet's colour is a vote to attack it. When the time is up, the fleet with the most fields wins the round and its best pilots share the reward. Then the map starts fresh.</p>
+{% elif part == "state" %}
+            <div class="grid grid-cols-3 gap-3">
+                <div class="tn-stat"><div class="tn-stat-value" id="clash-round">1</div><div class="tn-stat-label">Round</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="clash-left">–</div><div class="tn-stat-label">Time left</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="clash-pilots">0</div><div class="tn-stat-label">Pilots</div></div>
+            </div>
+            <div id="clash-fleets" class="space-y-1 text-sm"></div>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" class="tn-btn-primary tn-btn-sm" data-action="arcade.do" data-do="storm"><i class="fa-solid fa-meteor"></i> Asteroid storm</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="finish">End the round now</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="reset">New season</button>
+            </div>
+{% elif part == "rules" %}
+            <h4 class="tn-card-title pt-2"><i class="fa-solid fa-sliders text-brand-300"></i> Rules of the game</h4>
+            <div class="grid sm:grid-cols-3 gap-3">
+                <div><label class="tn-label" for="clash-minutes">A round lasts (minutes)</label><input class="tn-input" id="clash-minutes" name="minutes" type="number" min="1" max="180" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="clash-reward">Coins the winning pilots share</label><input class="tn-input" id="clash-reward" name="reward" type="number" min="0" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="clash-storm">A storm every (minutes, 0 = never)</label><input class="tn-input" id="clash-storm" name="storm_minutes" type="number" min="0" max="180" data-change="arcade.config"></div>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-3">
+                <div><label class="tn-label" for="clash-like">Power of a like</label><input class="tn-input" id="clash-like" name="like_power" type="number" min="1" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="clash-coin">Power of a gift, per coin</label><input class="tn-input" id="clash-coin" name="coin_power" type="number" min="1" data-change="arcade.config"></div>
+            </div>
+            <p class="tn-hint">What a field costs follows your chat, so the map moves at the same pace with three viewers or three thousand. A small fleet gets more out of every like, and one gift pays for fifteen fields at most.</p>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div><label class="tn-label" for="clash-word-1"><span class="inline-block w-2.5 h-2.5 rounded-full mr-1" style="background:#22d3ee"></span>Word of this fleet</label><input class="tn-input" id="clash-word-1" name="word_1" maxlength="20" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="clash-word-2"><span class="inline-block w-2.5 h-2.5 rounded-full mr-1" style="background:#ec4899"></span>Word of this fleet</label><input class="tn-input" id="clash-word-2" name="word_2" maxlength="20" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="clash-word-3"><span class="inline-block w-2.5 h-2.5 rounded-full mr-1" style="background:#8b5cf6"></span>Word of this fleet</label><input class="tn-input" id="clash-word-3" name="word_3" maxlength="20" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="clash-word-4"><span class="inline-block w-2.5 h-2.5 rounded-full mr-1" style="background:#3b82f6"></span>Word of this fleet</label><input class="tn-input" id="clash-word-4" name="word_4" maxlength="20" data-change="arcade.config"></div>
+            </div>
+            <p class="tn-hint">Viewers type a fleet's word in chat to join it, with or without an exclamation mark. Use the colour names of your own language if you like.</p>
+{% endif %}
+{% endcall %}
+
+{% call(part) panel("comet", "Comet Run", "fa-meteor", "text-amber-400") %}
+{% if part == "tests" %}
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="join">A viewer lines up</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="like">25 likes</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="rose">5 roses</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="galaxy">Big gift</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="follow">A follow</button>
+{% elif part == "about" %}
+            <p class="tn-hint">Short races on a track that is new every time. A viewer types the join word and a comet with their name lines up. Likes are its boost, a small gift is a shield, and a big gift lays a trap in front of the leader. The first three earn coins, and whoever did something in a race stays lined up for the next one.</p>
+{% elif part == "state" %}
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="tn-stat"><div class="tn-stat-value" id="comet-race">1</div><div class="tn-stat-label">Race</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="comet-time">–</div><div class="tn-stat-label" id="comet-time-label">Race starts in</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="comet-grid">0</div><div class="tn-stat-label">Comets on the grid</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="comet-waiting">0</div><div class="tn-stat-label">Waiting for the next race</div></div>
+            </div>
+            <div id="comet-positions" class="space-y-1 text-sm"></div>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" class="tn-btn-primary tn-btn-sm" data-action="arcade.do" data-do="start"><i class="fa-solid fa-flag-checkered"></i> Start the race now</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="boost"><i class="fa-solid fa-bolt text-amber-300"></i> Boost my comet</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="finish">End the race now</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="reset">New season</button>
+            </div>
+{% elif part == "rules" %}
+            <h4 class="tn-card-title pt-2"><i class="fa-solid fa-sliders text-brand-300"></i> Rules of the race</h4>
+            <div class="grid sm:grid-cols-3 gap-3">
+                <div><label class="tn-label" for="comet-seconds">A comet needs about (seconds)</label><input class="tn-input" id="comet-seconds" name="seconds" type="number" min="20" max="900" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="comet-lobby">Time to line up (seconds)</label><input class="tn-input" id="comet-lobby" name="lobby_seconds" type="number" min="5" max="600" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="comet-reward">Coins for the winner</label><input class="tn-input" id="comet-reward" name="reward" type="number" min="0" data-change="arcade.config"></div>
+            </div>
+            <p class="tn-hint">That is the time for a comet nobody boosts; a comet that boosts all the way is there in a little more than half of it. The second gets half of the winner's coins, the third a quarter. The line-up time starts with the first comet.</p>
+            <div class="grid sm:grid-cols-2 gap-3">
+                <div><label class="tn-label" for="comet-likes">Likes for one second of boost</label><input class="tn-input" id="comet-likes" name="boost_likes" type="number" min="1" max="100" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="comet-trap">A gift lays a trap from (coins)</label><input class="tn-input" id="comet-trap" name="trap_coins" type="number" min="1" data-change="arcade.config"></div>
+            </div>
+            <p class="tn-hint">A comet has one top speed, however many likes arrive. A smaller gift is a shield for the sender's own comet; a bigger one also lays a trap in front of the leader. A shield takes one trap, and a comet that was trapped is safe for a while.</p>
+            <div class="grid sm:grid-cols-2 gap-3">
+                <div><label class="tn-label" for="comet-most">Most viewers in one race</label><input class="tn-input" id="comet-most" name="max_racers" type="number" min="2" max="40" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="comet-rivals">Computer comets fill the grid up to</label><input class="tn-input" id="comet-rivals" name="rivals" type="number" min="0" max="12" data-change="arcade.config"></div>
+            </div>
+            <p class="tn-hint">Whoever comes when the grid is full races next time. With few viewers, computer comets take the free places so there is always a race; they win no coins. Set 0 for none.</p>
+            <div class="grid sm:grid-cols-2 gap-3">
+                <div><label class="tn-label" for="comet-word">Word to line up</label><input class="tn-input" id="comet-word" name="join_word" maxlength="20" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="comet-host">Name of your own comet</label><input class="tn-input" id="comet-host" name="host" maxlength="24" data-change="arcade.config" data-notranslate></div>
+            </div>
+            <p class="tn-hint">Viewers type the word in chat, with or without an exclamation mark. Give your own comet a name and you race along: it boosts when you press "Boost my comet" here or in the dock. Leave the name empty and you do not race.</p>
+{% endif %}
+{% endcall %}
+
+{% call(part) panel("treasure", "Treasure Grid", "fa-gem", "text-yellow-300") %}
+{% if part == "tests" %}
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="dig">A viewer digs</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="like">25 likes</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="rose">5 roses</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="galaxy">Big gift</button>
+{% elif part == "about" %}
+            <p class="tn-hint">Chat digs up a field of a hundred tiles for one buried treasure. A viewer types a field like C7 and digs there; an empty field tells how close the treasure is: cold, warm or hot. Digging takes energy that everybody shares and that likes refill. A small gift lights up a whole row, a big one drops a bomb, both where the sender typed last. Whoever digs up the treasure gets it, and a new one is buried.</p>
+{% elif part == "state" %}
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="tn-stat"><div class="tn-stat-value" id="treasure-game">1</div><div class="tn-stat-label">Game</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="treasure-left">100</div><div class="tn-stat-label">Fields left</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="treasure-energy">100%</div><div class="tn-stat-label">Dig energy</div>
+                    <div class="h-1.5 mt-2 rounded-full bg-gray-800 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-pink-500 to-rose-400" id="treasure-bar" style="width: 100%"></div></div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="treasure-found">0</div><div class="tn-stat-label">Treasures found</div></div>
+            </div>
+            <p class="tn-hint" id="treasure-last"></p>
+            <div id="treasure-diggers" class="space-y-1 text-sm"></div>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" class="tn-btn-primary tn-btn-sm" data-action="arcade.do" data-do="refill"><i class="fa-solid fa-bolt"></i> Fill the energy</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="new">Bury a new treasure</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="show">Show where it is</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="reset">Start over</button>
+            </div>
+            <div>
+                <label class="tn-label" for="treasure-field">Bury the treasure yourself</label>
+                <div class="flex gap-2 max-w-sm"><input class="tn-input" id="treasure-field" maxlength="4" placeholder="C7" autocomplete="off" data-notranslate>
+                    <button type="button" class="tn-btn-ghost whitespace-nowrap" data-action="arcade.hide"><i class="fa-solid fa-map-pin text-yellow-300"></i> Bury it there</button></div>
+                <p class="tn-hint mt-2">Name a field from A1 to J10 and a new game starts with the treasure on it. Viewers see that you buried it, not where. Without this, the game picks the field and you can guess along.</p>
+            </div>
+{% elif part == "rules" %}
+            <h4 class="tn-card-title pt-2"><i class="fa-solid fa-sliders text-brand-300"></i> Rules of the dig</h4>
+            <div class="grid sm:grid-cols-3 gap-3">
+                <div><label class="tn-label" for="treasure-reward">Coins in the treasure</label><input class="tn-input" id="treasure-reward" name="reward" type="number" min="0" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="treasure-find">Coins in a small find</label><input class="tn-input" id="treasure-find" name="find_coins" type="number" min="0" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="treasure-trap">Coins a trap costs</label><input class="tn-input" id="treasure-trap" name="trap_coins" type="number" min="0" data-change="arcade.config"></div>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-3">
+                <div><label class="tn-label" for="treasure-finds">Fields with a small find</label><input class="tn-input" id="treasure-finds" name="coin_fields" type="number" min="0" max="30" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="treasure-traps">Fields with a trap</label><input class="tn-input" id="treasure-traps" name="trap_fields" type="number" min="0" max="30" data-change="arcade.config"></div>
+            </div>
+            <p class="tn-hint">A trap never takes more coins than the viewer has, and whoever stepped into one sits out for half a minute. How many finds and traps there are counts from the next treasure on.</p>
+            <div class="grid sm:grid-cols-3 gap-3">
+                <div><label class="tn-label" for="treasure-pace">Fields the likes dig per minute</label><input class="tn-input" id="treasure-pace" name="pace" type="number" min="1" max="60" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="treasure-cooldown">Seconds before a viewer digs again</label><input class="tn-input" id="treasure-cooldown" name="cooldown" type="number" min="0" max="600" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="treasure-bomb">A gift is a bomb from (coins)</label><input class="tn-input" id="treasure-bomb" name="bomb_coins" type="number" min="1" data-change="arcade.config"></div>
+            </div>
+            <p class="tn-hint">How many likes a dig costs follows your chat, so the field empties at this pace with three viewers or three thousand; one more dig comes back by itself every twenty seconds. A smaller gift lights up a row, a bigger one is a bomb that digs nine fields; one gift is one row or one bomb, however big it is.</p>
+{% endif %}
+{% endcall %}
+
+{% call(part) panel("skyline", "Skyline", "fa-city", "text-sky-300") %}
+{% if part == "tests" %}
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="like">25 likes</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="rose">5 roses</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="galaxy">Big gift</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="vote">A vote</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="hold">A viewer holds</button>
+{% elif part == "about" %}
+            <p class="tn-hint">The calm one: chat builds a tower together. Every like is a brick, and enough bricks are a floor. A gift is a floor of the sender's own, with their name on it. Every few floors chat votes what the next special floor becomes by typing 1, 2 or 3. Now and then a storm comes: whoever types the hold word braces the tower, and the more viewers hold it, the fewer floors the storm takes. The tower and its record stay from stream to stream.</p>
+{% elif part == "state" %}
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="tn-stat"><div class="tn-stat-value" id="skyline-height">0 m</div><div class="tn-stat-label">Height</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="skyline-record">0 m</div><div class="tn-stat-label">Height record</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="skyline-builders">0</div><div class="tn-stat-label">Builders</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="skyline-storm">–</div><div class="tn-stat-label">Next storm in</div></div>
+            </div>
+            <div><span class="tn-label">The floor that is being built</span>
+                <div class="h-2 rounded-full bg-gray-800 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-blue-500 to-cyan-300" id="skyline-bar" style="width: 0"></div></div></div>
+            <p class="tn-hint" id="skyline-vote"></p>
+            <div id="skyline-top" class="space-y-1 text-sm"></div>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" class="tn-btn-primary tn-btn-sm" data-action="arcade.do" data-do="storm"><i class="fa-solid fa-cloud-bolt"></i> Send a storm</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="calm">Call the storm off</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="new">Start a new tower</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="reset">New tower and no record</button>
+            </div>
+{% elif part == "rules" %}
+            <h4 class="tn-card-title pt-2"><i class="fa-solid fa-sliders text-brand-300"></i> Rules of the building site</h4>
+            <div class="grid sm:grid-cols-2 gap-3">
+                <div><label class="tn-label" for="skyline-name">Name of the tower</label><input class="tn-input" id="skyline-name" name="name" maxlength="30" data-change="arcade.config" data-notranslate></div>
+                <div><label class="tn-label" for="skyline-coins">Coins the builders of a floor share</label><input class="tn-input" id="skyline-coins" name="floor_coins" type="number" min="0" data-change="arcade.config"></div>
+            </div>
+            <div class="grid sm:grid-cols-3 gap-3">
+                <div><label class="tn-label" for="skyline-seconds">A floor takes about (seconds)</label><input class="tn-input" id="skyline-seconds" name="floor_seconds" type="number" min="5" max="3600" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="skyline-bricks">Bricks of a like</label><input class="tn-input" id="skyline-bricks" name="like_bricks" type="number" min="1" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="skyline-vote-every">A voted floor every (floors)</label><input class="tn-input" id="skyline-vote-every" name="vote_every" type="number" min="2" max="100" data-change="arcade.config"></div>
+            </div>
+            <p class="tn-hint">How many bricks a floor takes follows your chat, so a floor takes about this long with three viewers or three thousand. A gift is always one floor at once; a bigger gift is a finer floor: Lounge, Garden, Sky pool, Penthouse.</p>
+            <div class="grid sm:grid-cols-3 gap-3">
+                <div><label class="tn-label" for="skyline-storm-minutes">A storm every (minutes, 0 = never)</label><input class="tn-input" id="skyline-storm-minutes" name="storm_minutes" type="number" min="0" max="600" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="skyline-storm-floors">Floors a storm takes at most</label><input class="tn-input" id="skyline-storm-floors" name="storm_floors" type="number" min="1" max="100" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="skyline-word">Word to hold the tower</label><input class="tn-input" id="skyline-word" name="hold_word" maxlength="20" data-change="arcade.config"></div>
+            </div>
+            <p class="tn-hint">A storm is announced half a minute before it comes. About a third of the viewers who are building have to type the word to keep every floor; with fewer, the storm takes a part. A gifted floor and everything under it stays, whatever the weather.</p>
+{% endif %}
+{% endcall %}

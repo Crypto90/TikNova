@@ -9,7 +9,7 @@
     $("#chatbot-session-state").textContent = config.has_session ? "· saved" : "· not set";
     $("#chatbot-session-state").className = "font-normal " + (config.has_session ? "text-emerald-400" : "text-gray-500");
     const last = config.last_post;
-    $("#chatbot-post-status").textContent = last && last.at ? (last.ok ? "Last post worked." : "Last post failed: " + last.message) : "";
+    $("#chatbot-post-status").textContent = last && last.at ? (last.ok ? "Last post worked." : TN.t("Last post failed: {0}", [TN.t(last.message)])) : "";
     $("#chatbot-post-status").className = "mt-2 text-xs " + (last && last.ok ? "text-emerald-400" : "text-red-400");
   }
   async function load() {
@@ -51,7 +51,7 @@
   TN.on("chatbot.toggle", async function (el) { await put("/api/commands/" + commandOf(el).id, { enabled: el.checked }); });
   TN.on("chatbot.remove", async function (el) {
     const c = commandOf(el);
-    if (!(await TN.confirm({ title: "Delete this command?", message: "!" + c.command + " will be removed." }))) return;
+    if (!(await TN.confirm({ title: "Delete this command?", message: TN.t("!{0} will be removed.", [c.command]) }))) return;
     await del("/api/commands/" + c.id);
     await load();
   });

@@ -30,7 +30,7 @@
   TN.on("viewers.config", async function () { await post("/api/economy/config", TN.form.read("#economy-config")); await load(); });
   TN.on("viewers.give", async function (button) {
     const username = button.closest("[data-user]").dataset.user;
-    const amount = await TN.prompt({ title: "Coins for @" + username, label: "Amount to add (use a minus sign to take coins away)", value: 100, type: "number", confirmText: "Apply" });
+    const amount = await TN.prompt({ title: TN.t("Coins for @{0}", [username]), label: "Amount to add (use a minus sign to take coins away)", value: 100, type: "number", confirmText: "Apply" });
     if (amount === null || !Number(amount)) return;
     await post("/api/economy/users/" + encodeURIComponent(username) + "/coins", { delta: Math.round(Number(amount)) });
     await load();
@@ -38,7 +38,7 @@
   TN.on("viewers.log", async function (button) {
     const row = button.closest("[data-user]"), username = row ? row.dataset.user : "";
     const data = await api("/api/economy/transactions?limit=200" + (username ? "&username=" + encodeURIComponent(username) : ""));
-    TN.showList(username ? "Coin log of @" + username : "Coin log", "The newest entries first. Entries older than a month are removed.", data.transactions.map(function (t) {
+    TN.showList(username ? TN.t("Coin log of @{0}", [username]) : "Coin log", "The newest entries first. Entries older than a month are removed.", data.transactions.map(function (t) {
       return html`<div class="flex items-center gap-3 px-2 py-1.5 rounded-lg odd:bg-gray-800/40"><span class="text-gray-500 text-xs w-32 shrink-0">${fmt.date(t.created_at)}</span>
         <span class="font-bold text-white truncate w-36 shrink-0">${t.username === "*" ? "Everyone" : "@" + t.username}</span><span class="text-gray-400 truncate flex-1">${t.reason}</span>
         <span class="font-bold tabular-nums ${t.delta < 0 ? "text-red-300" : "text-emerald-300"}">${t.delta > 0 ? "+" : ""}${t.delta ? fmt.num(t.delta) : ""}</span></div>`; }), "No coins have moved yet.");
@@ -46,7 +46,7 @@
   TN.on("viewers.halve", async function () {
     const percent = await TN.prompt({ title: "Reduce all balances", label: "How many percent should every viewer lose? Levels stay as they are.", value: 50, type: "number", confirmText: "Reduce" });
     if (percent === null || !(Number(percent) >= 1 && Number(percent) <= 100)) return;
-    if (!(await TN.confirm({ title: "Take " + Math.round(Number(percent)) + "% from every balance?", message: "This cannot be undone.", confirmText: "Reduce" }))) return;
+    if (!(await TN.confirm({ title: TN.t("Take {0}% from every balance?", [Math.round(Number(percent))]), message: "This cannot be undone.", confirmText: "Reduce" }))) return;
     await post("/api/economy/halve", { percent: Math.round(Number(percent)) });
     await load();
   });

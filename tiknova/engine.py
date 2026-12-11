@@ -8,9 +8,11 @@ import time
 
 from flask import request
 
-from . import actions, chatbot, economy, eventfeed, games, gifts, goals, songs, timer, translate, tts
+from . import actions, chatbot, clash, comet, economy, eventfeed, games, gifts, goals, skyline, songs, timer, titan, translate, treasure, tts
 from .core import ChatMessage, LiveEvent, app, as_int, body, db, emit, fail, iso, logger, ok
 from .state import avatar_for, lastx_all, lastx_set, session
+
+ARCADE = (titan, clash, comet, treasure, skyline)             # the full-page games: each gets every like, gift, follow and chat message
 
 EVENT_TYPES = ("chat", "gift", "follow", "like", "share", "join", "subscribe", "emote", "viewer_count")
 _STORED = ("gift", "follow", "share", "subscribe")  # kept in the event log
@@ -96,9 +98,10 @@ def _handle(event: dict) -> None:
         lastx_set("commenter", username, nickname, message[:60])
         timer.on_event("chat", 1)
         games.on_message(event)
-        if is_command and not (songs.handle_chat(event) or games.on_chat(event)):
+        cast = any([game.on_chat(event) for game in ARCADE])     # a word of a full-page game is neither read aloud nor answered
+        if is_command and not (cast or songs.handle_chat(event) or games.on_chat(event)):
             spoken = tts.handle_chat(event) or chatbot.handle_chat(event)
-        elif not is_command:
+        elif not is_command and not cast:
             spoken = tts.handle_chat(event)
 
     elif kind == "gift":
@@ -119,6 +122,8 @@ def _handle(event: dict) -> None:
         goals.add("gift", total)
         timer.on_event("gift", total, gift=event["gift"], count=count)
         games.on_gift(event)
+        for game in ARCADE:
+            game.on_gift(event)
         lastx_set("gifter", username, nickname, f"{count}x {event['gift']}")
         emit("gift_drop", {"gift": event["gift"], "image_url": event.get("gift_image") or "", "count": count,
                            "diamonds": diamonds, "diamonds_total": total, "username": username, "nickname": nickname,
@@ -138,6 +143,8 @@ def _handle(event: dict) -> None:
         db.session.commit()
         goals.add(kind, 1)
         timer.on_event(kind, 1)
+        for game in ARCADE:
+            game.on_support(event)
         lastx_set({"follow": "follower", "share": "sharer", "subscribe": "subscriber"}[kind], username, nickname)
 
     elif kind == "like":
@@ -151,6 +158,8 @@ def _handle(event: dict) -> None:
         goals.add("like", count)
         timer.on_event("like", count)
         games.on_like(event)
+        for game in ARCADE:
+            game.on_like(event)
         economy.on_event(event)
         db.session.commit()
         economy.mark_board_dirty()

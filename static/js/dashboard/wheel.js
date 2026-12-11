@@ -30,7 +30,7 @@
     init() {
       $("#wheel-url").value = overlayUrl("/overlay/wheel");
       TN.socket.on("wheel_result", function (result) {
-        $("#wheel-last").textContent = "Last result: " + result.label + (result.triggered_by ? " (spun by " + result.triggered_by + ")" : "");
+        $("#wheel-last").textContent = TN.t(result.triggered_by ? "Last result: {0} (spun by {1})" : "Last result: {0}", [result.label, result.triggered_by]);
       });
     },
     async show() {

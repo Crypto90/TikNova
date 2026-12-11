@@ -1,0 +1,530 @@
+{% extends "overlays/_base.html" %}
+{# Titan Raid: a full page, not a transparent overlay. Everything is sized in rem, and one rem follows the
+   screen (16px on a 540 x 960 portrait source), so the game fills a phone stream and a landscape scene alike.
+   The server decides the raid (tiknova/titan.py); this page only shows it. The Titans themselves are drawn in
+   static/js/bosses.js, the sounds are made in static/js/sfx.js. #}
+{% block style %}
+html { font-size: min(2.963vw, 1.667vh); }
+html, body, html.tn-preview body { background: #050917; }
+#stage { --sky-a: #4c1d95; --sky-b: #1e1045; --aura: 236, 72, 153; --glow: 192, 132, 252; --eye: #a5f3fc; --rage: #fb7185;
+  position: fixed; inset: 0; overflow: hidden; background: radial-gradient(120% 75% at 50% 38%, var(--sky-a) 0%, var(--sky-b) 42%, #050917 100%); }
+#world { position: absolute; inset: 0; }
+#world.shake { animation: shake .5s ease-out; }
+@keyframes shake { 15% { transform: translate(-.5rem, .3rem); } 30% { transform: translate(.45rem, -.3rem); } 50% { transform: translate(-.3rem, -.2rem); } 70% { transform: translate(.2rem, .15rem); } }
+#sky i { position: absolute; width: .14rem; height: .14rem; border-radius: 50%; background: #fff; animation: twinkle 3s ease-in-out infinite; }
+@keyframes twinkle { 0%, 100% { opacity: .15; } 50% { opacity: .95; } }
+#aura { position: absolute; left: 50%; top: 26.6rem; width: 40rem; height: 40rem; margin: -20rem 0 0 -20rem; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(var(--aura), .5), rgba(var(--aura), 0)); animation: breathe 3.2s ease-in-out infinite; }
+#stage[data-phase="2"] #aura { animation-duration: 2.1s; }
+#stage[data-phase="3"] #aura, #stage.charging #aura { background: radial-gradient(closest-side, rgba(244, 63, 94, .7), rgba(244, 63, 94, 0)); animation-duration: 1.1s; }
+@keyframes breathe { 0%, 100% { opacity: .55; transform: scale(.94); } 50% { opacity: 1; transform: scale(1.04); } }
+
+/* What drifts through the air around each Titan */
+#motes { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+#motes i { position: absolute; bottom: -1rem; width: .26rem; height: .26rem; border-radius: 50%; opacity: 0; animation: rise var(--t, 7s) linear var(--d, 0s) infinite; }
+@keyframes rise { 0% { transform: translate(0, 0); opacity: 0; } 12% { opacity: var(--o, .8); } 100% { transform: translate(var(--x, 2rem), -64rem); opacity: 0; } }
+@keyframes fall { 0% { transform: translate(0, -64rem); opacity: 0; } 12% { opacity: var(--o, .8); } 100% { transform: translate(var(--x, 2rem), 0); opacity: 0; } }
+#stage[data-motes="ember"] #motes i { background: #ffb347; box-shadow: 0 0 .5rem #ff6a00; }
+#stage[data-motes="bubble"] #motes i { width: .6rem; height: .6rem; background: rgba(153, 246, 228, .08); box-shadow: inset 0 0 0 .06rem rgba(153, 246, 228, .8); }
+#stage[data-motes="snow"] #motes i { background: #fff; box-shadow: 0 0 .3rem rgba(255, 255, 255, .8); animation-name: fall; }
+#stage[data-motes="spark"] #motes i { width: .1rem; height: .7rem; border-radius: .1rem; background: #fde047; box-shadow: 0 0 .4rem #f59e0b; }
+#stage[data-motes="shard"] #motes i { width: .4rem; height: .64rem; border-radius: 0; background: #d8b4fe; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+#stage[data-motes="rain"] #motes i { width: .07rem; height: 1.4rem; border-radius: .1rem; background: linear-gradient(transparent, #dbeafe); animation-name: fall; animation-duration: calc(var(--t, 7s) / 7); }
+#stage[data-motes="spore"] #motes i { width: .32rem; height: .32rem; background: #ecfccb; box-shadow: 0 0 .6rem .14rem rgba(163, 230, 53, .85); animation-duration: calc(var(--t, 7s) * 1.5); }
+#stage[data-motes="sand"] #motes i { width: .16rem; height: .16rem; background: #fde68a; box-shadow: 0 0 .3rem #f59e0b; animation-name: blow; }
+#stage[data-motes="star"] #motes i { width: .55rem; height: .55rem; border-radius: 0; background: #fdf4ff; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); animation-duration: calc(var(--t, 7s) * 1.3); }
+#stage[data-motes="ash"] #motes i { width: .3rem; height: .18rem; border-radius: 40%; background: #a8a29e; animation-name: fall; animation-duration: calc(var(--t, 7s) * 1.5); }
+@keyframes blow { 0% { transform: translate(-14rem, calc(var(--x, 2rem) * 6 - 30rem)); opacity: 0; } 15% { opacity: var(--o, .8); } 100% { transform: translate(30rem, calc(var(--x, 2rem) * 6 - 27rem)); opacity: 0; } }
+
+/* ── The Titan ── */
+#titan-box { position: absolute; left: 50%; top: 10rem; width: 30rem; margin-left: -15rem; transition: transform 5.5s ease-in; filter: drop-shadow(0 0 1.1rem rgba(var(--glow), .55)); }
+#stage.charging #titan-box { transform: scale(1.09); }
+#stage:not(.charging) #titan-box { transition-duration: .35s; }
+#titan-hit.hit { animation: flinch .22s ease-out; }
+#titan-hit.bighit { animation: reel .6s ease-out; }
+#titan-hit.spawn { animation: arrive 1.5s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes flinch { 40% { transform: scale(.985) translateY(.15rem); filter: brightness(1.5); } }
+@keyframes reel { 20% { transform: scale(.94) translateY(.7rem) rotate(-1.5deg); filter: brightness(2.2); } 55% { transform: scale(1.02) rotate(.8deg); } }
+@keyframes arrive { 0% { opacity: 0; transform: scale(.5) translateY(6rem); filter: brightness(4) blur(.6rem); } 60% { opacity: 1; } 100% { opacity: 1; transform: none; filter: none; } }
+#titan { display: block; width: 100%; overflow: visible; animation: hover 5s ease-in-out infinite; }
+#stage[data-phase="3"] #titan { animation-duration: 1.6s; }
+@keyframes hover { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-.55rem); } }
+#titan .hue { filter: hue-rotate(var(--hue, 0deg)); }
+#titan .piece { transform-box: fill-box; transform-origin: center; transition: transform 1.4s cubic-bezier(.15, .7, .3, 1), opacity 1.4s ease-in; }
+#titan .soft { transition: opacity .35s; }
+#stage.fallen #titan .piece { transform: translate(var(--dx), var(--dy)) rotate(var(--turn)); opacity: 0; }
+#stage.fallen #titan .soft { opacity: 0; }
+#titan .eye { fill: var(--eye); transition: fill .4s; }
+#stage.charging #titan .eye { fill: var(--rage); }
+#titan .core-glow { animation: stare 2s ease-in-out infinite; }
+#stage.charging #titan .core-glow { animation-duration: .3s; }
+@keyframes stare { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
+/* small movements a drawing can ask for (see static/js/bosses.js); distances inside a drawing are in its own units */
+#titan .sway { transform-box: fill-box; animation: sway 4.2s ease-in-out infinite; }
+#titan .bob { animation: bob 6.4s ease-in-out infinite; }
+#titan .pulse { animation: stare 2.4s ease-in-out infinite; }
+#titan .flicker { animation: flicker 1.7s linear infinite; }
+#titan .spin { transform-box: fill-box; transform-origin: center; animation: spin 9s linear infinite; }
+#titan .spin.back { animation-duration: 6s; animation-direction: reverse; }
+#titan .blink { transform-box: fill-box; transform-origin: center; animation: blink 5.5s infinite; }
+#titan .slit, #titan .maw { transform-box: fill-box; transform-origin: center; transition: transform .5s; }
+#stage.charging #titan .slit { transform: scaleX(.35); }
+#stage.charging #titan .maw { transform: scale(1.8); transition-duration: 5s; }
+#titan .mist { transform-box: fill-box; transform-origin: center; animation: mist 3.2s ease-out infinite; }
+#titan .puff { transform-box: fill-box; transform-origin: center; animation: puff 2.6s ease-out infinite; }
+#titan .scan { animation: scan 1.9s ease-in-out infinite alternate; }
+#titan .late { animation-delay: -1.6s; }
+#stage.charging #titan .spin { animation-duration: 1.2s; }
+@keyframes sway { 0%, 100% { transform: rotate(-3.5deg); } 50% { transform: rotate(3.5deg); } }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+@keyframes flicker { 0%, 100% { opacity: 1; } 22% { opacity: .55; } 38% { opacity: .9; } 61% { opacity: .45; } 80% { opacity: .85; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.06); } }
+@keyframes mist { 0% { opacity: 0; transform: translateY(0) scale(.6); } 30% { opacity: .55; } 100% { opacity: 0; transform: translateY(26px) scale(1.6); } }
+@keyframes puff { 0% { opacity: 0; transform: translateY(0) scale(.5); } 25% { opacity: .5; } 100% { opacity: 0; transform: translateY(-36px) scale(1.9); } }
+@keyframes scan { from { transform: translateX(0); } to { transform: translateX(60px); } }
+#intro { position: absolute; left: 0; right: 0; top: 17rem; text-align: center; pointer-events: none; opacity: 0; }
+#intro.show { animation: intro 3.2s ease both; }
+#intro b { display: block; font-size: 2.7rem; line-height: 1.1; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; color: #fff; text-shadow: 0 0 1.6rem rgba(var(--glow), .95), 0 .2rem .5rem rgba(0, 0, 0, .7); }
+#intro span { display: block; margin-top: .5rem; font-size: .95rem; font-weight: 800; letter-spacing: .32em; text-transform: uppercase; color: rgb(var(--glow)); text-shadow: 0 .1rem .4rem rgba(0, 0, 0, .8); }
+@keyframes intro { 0% { opacity: 0; transform: scale(1.6); filter: blur(.7rem); } 14% { opacity: 1; transform: scale(1); filter: none; } 78% { opacity: 1; } 100% { opacity: 0; transform: scale(.96); } }
+
+/* ── What is written on the screen ── */
+#top { position: absolute; left: 1.25rem; right: 1.25rem; top: 1.1rem; }
+#top .row { display: flex; align-items: baseline; justify-content: space-between; gap: .8rem; font-weight: 900; }
+#name { font-size: .74rem; letter-spacing: .16em; text-transform: uppercase; color: rgb(var(--glow)); }
+#rage { display: none; margin-left: .6rem; padding: .08rem .5rem; border-radius: 1rem; font-size: .55rem; letter-spacing: .1em; background: #f43f5e; color: #fff; animation: stare .6s ease-in-out infinite; }
+#stage[data-phase="3"] #rage { display: inline-block; }
+#stage.fallen #rage { display: none; }
+#percent { font-size: .78rem; }
+#bar { position: relative; height: .9rem; margin-top: .4rem; border-radius: .5rem; background: #18213f; box-shadow: inset 0 0 0 1px #43517a; overflow: hidden; }
+#bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: .5rem; }
+#bar-ghost { background: #fff; opacity: .7; transition: width .9s ease-out .25s; }
+#bar-fill { background: linear-gradient(90deg, #f43f5e, #ec4899); transition: width .2s ease-out; }
+#stage[data-phase="2"] #bar-fill { background: linear-gradient(90deg, #f97316, #f43f5e); }
+#stage[data-phase="3"] #bar-fill { background: linear-gradient(90deg, #dc2626, #f43f5e); }
+#stage.rallying #bar { box-shadow: inset 0 0 0 1px #fbbf24, 0 0 .9rem rgba(251, 191, 36, .6); }
+#sub { margin-top: .35rem; font-size: .6rem; color: #94a3c4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#helpers { position: absolute; left: 1.25rem; top: 5.5rem; width: 10.5rem; }
+#helpers h2 { font-size: .55rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #94a3c4; margin-bottom: .3rem; }
+#helper-list { list-style: none; display: grid; gap: .3rem; }
+#helper-list li { display: flex; align-items: center; gap: .4rem; font-size: .66rem; font-weight: 700; }
+#helper-list .rank { width: .7rem; color: #94a3c4; font-weight: 900; text-align: center; }
+#helper-list li:first-child .rank { color: #fcd34d; }
+#helper-list .who { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#helper-list .dealt { color: #f0abfc; }
+#helper-list li > .tn-avatar, #helper-list li > .tn-avatar-fallback { width: 1.15rem !important; height: 1.15rem !important; font-size: .55rem !important; }   /* pictures follow the screen, also when its size changes */
+#notice { position: absolute; right: 1.25rem; top: 5.3rem; width: 13.5rem; display: grid; gap: .4rem; }
+.banner { display: none; padding: .4rem .7rem; border-radius: .7rem; text-align: center; font-size: .62rem; line-height: 1.35; box-shadow: inset 0 0 0 1px var(--tint); background: color-mix(in srgb, var(--tint) 16%, rgba(5, 9, 23, .7)); animation: tn-pop .35s ease both; }
+.banner.show { display: block; }
+.banner b { display: block; font-size: .64rem; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; color: var(--ink); }
+.banner span { color: var(--ink); opacity: .85; }
+#b-rally { --tint: #fbbf24; --ink: #fde68a; }
+#b-charge { --tint: #f43f5e; --ink: #fecdd3; animation: tn-pop .35s ease both, stare .5s ease-in-out infinite; }
+#b-shield { --tint: #22d3ee; --ink: #a5f3fc; }
+#line { position: absolute; left: 0; right: 0; top: 44.2rem; text-align: center; font-size: .95rem; font-weight: 900; letter-spacing: .02em; opacity: 0; pointer-events: none; text-shadow: 0 .15rem .5rem rgba(0, 0, 0, .7); }
+#line.show { animation: line 2.6s ease both; }
+#line.good { color: #67e8f9; } #line.bad { color: #fda4af; } #line.gold { color: #fcd34d; }
+@keyframes line { 0% { opacity: 0; transform: translateY(.8rem) scale(.9); } 12%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-.5rem); } }
+
+/* ── The raid ── */
+#fade { position: absolute; left: 0; right: 0; bottom: 0; height: 22rem; background: linear-gradient(rgba(5, 9, 23, 0), #050917 78%); pointer-events: none; }
+#dome { position: absolute; left: 1rem; right: 1rem; bottom: 6.9rem; height: 7rem; border-radius: 50% 50% 1rem 1rem / 90% 90% 1rem 1rem; pointer-events: none; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(120% 100% at 50% 100%, rgba(34, 211, 238, .05), rgba(34, 211, 238, .28)); box-shadow: inset 0 0 0 .12rem rgba(103, 232, 249, .8), 0 0 1.6rem rgba(34, 211, 238, .5); }
+#stage.shielded #dome { opacity: 1; }
+#dome.pop { animation: dome .6s ease-out; }
+@keyframes dome { 30% { transform: scale(1.05); filter: brightness(2.4); } }
+#raiders { position: absolute; left: 1.25rem; right: 1.25rem; bottom: 7.5rem; display: flex; justify-content: center; gap: 1.1rem; min-height: 4.4rem; }
+#raiders.healed .pic { animation: healed .9s ease-out; }
+@keyframes healed { 30% { box-shadow: 0 0 0 .5rem rgba(52, 211, 153, .55), 0 0 1.4rem #34d399; } }
+.raider { width: 3.3rem; display: flex; flex-direction: column; align-items: center; gap: .3rem; animation: tn-pop .3s ease both; }
+.raider .pic { border-radius: 50%; box-shadow: 0 0 0 .12rem #fff; transition: box-shadow .3s, filter .3s, opacity .3s; line-height: 0; }
+.raider .pic > * { width: 2.7rem !important; height: 2.7rem !important; font-size: 1.2rem !important; }
+.raider .who { max-width: 4.2rem; font-size: .56rem; font-weight: 700; color: #c3cfe8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.raider.out .pic { box-shadow: 0 0 0 .12rem #f87171; filter: grayscale(1); opacity: .45; }
+.raider.out .who { color: #fca5a5; }
+#nobody { position: absolute; left: 0; right: 0; bottom: 9.2rem; text-align: center; font-size: .82rem; font-weight: 800; color: #c3cfe8; animation: stare 1.8s ease-in-out infinite; }
+#tag { position: absolute; left: 1.25rem; bottom: 12.7rem; display: flex; align-items: center; gap: .45rem; padding: .25rem .8rem .25rem .3rem; border-radius: 2rem; font-size: .66rem; font-weight: 800;
+  background: rgba(5, 9, 23, .85); box-shadow: inset 0 0 0 1px #fb7185; opacity: 0; pointer-events: none; max-width: 60%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#tag.show { animation: line 2.6s ease both; }
+#spells { position: absolute; left: 1.25rem; right: 1.25rem; bottom: 3.8rem; display: flex; align-items: center; justify-content: center; gap: .6rem; }
+#spells small { font-size: .55rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #94a3c4; }
+.spell { display: flex; align-items: center; gap: .4rem; padding: .22rem .85rem .22rem .5rem; border-radius: 2rem; font-size: .72rem; font-weight: 800; box-shadow: inset 0 0 0 1px var(--tint); background: color-mix(in srgb, var(--tint) 15%, transparent); }
+.spell::before { content: ""; width: .55rem; height: .55rem; border-radius: 50%; background: var(--tint); box-shadow: 0 0 .5rem var(--tint); }
+.spell.fire { --tint: #fb923c; } .spell.heal { --tint: #34d399; } .spell.shield { --tint: #22d3ee; }
+#howto { position: absolute; left: 0; right: 0; bottom: 0; height: 2.7rem; display: flex; align-items: center; justify-content: center; padding: 0 1rem; font-size: .68rem; font-weight: 600; color: #c3cfe8;
+  background: rgba(5, 9, 23, .88); box-shadow: 0 -1px 0 #2a3658; white-space: nowrap; }
+
+/* ── Hits ── */
+#marks { position: absolute; inset: 0; pointer-events: none; }
+.beam { position: absolute; height: .13rem; margin-top: -.065rem; border-radius: 1rem; transform-origin: 0 50%; background: linear-gradient(90deg, rgba(165, 243, 252, 0), #a5f3fc); box-shadow: 0 0 .4rem #67e8f9; animation: beam .3s ease-out forwards; }
+.beam.fire { height: .34rem; margin-top: -.17rem; background: linear-gradient(90deg, rgba(251, 146, 60, 0), #fb923c 60%, #fde047); box-shadow: 0 0 .7rem #fb923c; animation-duration: .42s; }
+.beam.support { height: .22rem; margin-top: -.11rem; background: linear-gradient(90deg, rgba(103, 232, 249, 0), #67e8f9); }
+@keyframes beam { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+.num { position: absolute; font-size: .78rem; font-weight: 900; white-space: nowrap; color: #fff; text-shadow: 0 .1rem .25rem rgba(0, 0, 0, .7); }
+.num.many { font-size: 1.05rem; }
+.num.fire { font-size: 1.05rem; color: #fdba74; }
+.num.support { font-size: 1.05rem; color: #67e8f9; }
+.num.gift { font-size: 1.5rem; color: #fcd34d; }
+.num.gift.big { font-size: 2.3rem; text-shadow: 0 0 1rem rgba(251, 191, 36, .8), 0 .15rem .3rem rgba(0, 0, 0, .7); }
+.shot { position: absolute; left: 0; top: 0; line-height: 0; filter: drop-shadow(0 0 .6rem rgba(253, 230, 138, .9)); will-change: transform; }
+.shot img { display: block; object-fit: contain; }
+#flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 42%, rgba(244, 63, 94, .1), rgba(244, 63, 94, .75)); }
+#flash.show { animation: flash .7s ease-out; }
+@keyframes flash { 12% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ── The Titan has fallen ── */
+#veil { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 45%, rgba(5, 9, 23, .25), rgba(5, 9, 23, .82)); }
+#stage.fallen #veil { display: flex; }
+#fallen-card { width: 26rem; padding: 1.6rem 1.6rem 1.3rem; text-align: center; --a: #fbbf24; --b: #f472b6; --c: #a78bfa; animation: tn-pop .5s ease both; }
+#fallen-title { font-size: 1.9rem; line-height: 1.15; font-weight: 900; letter-spacing: .03em; text-transform: uppercase; background: linear-gradient(90deg, #fde68a, #f472b6); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#fallen-sub { margin-top: .3rem; font-size: .78rem; color: #c3cfe8; }
+#winners { list-style: none; margin: 1.1rem 0 1rem; display: grid; gap: .5rem; }
+#winners li { display: flex; align-items: center; gap: .6rem; padding: .4rem .8rem .4rem .5rem; border-radius: .9rem; background: rgba(255, 255, 255, .06); font-weight: 800; font-size: .86rem; animation: tn-fade-up .45s ease both; }
+#winners li:first-child { background: linear-gradient(90deg, rgba(251, 191, 36, .3), rgba(251, 191, 36, .05)); box-shadow: inset 0 0 0 1px rgba(251, 191, 36, .5); }
+#winners li > .tn-avatar, #winners li > .tn-avatar-fallback { width: 2rem !important; height: 2rem !important; font-size: .9rem !important; }
+#winners .who { flex: 1; min-width: 0; text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#winners .coins { color: #fcd34d; white-space: nowrap; }
+#next { font-size: .74rem; color: #94a3c4; }
+#paused { position: absolute; left: 50%; top: 47%; transform: translate(-50%, -50%); display: none; padding: .7rem 1.5rem; border-radius: 2rem; font-size: 1rem; font-weight: 900; background: rgba(5, 9, 23, .88); box-shadow: inset 0 0 0 1px #43517a; white-space: nowrap; }
+#stage.paused #paused { display: block; }
+#stage.paused #titan-box { filter: grayscale(.8) brightness(.6); }
+
+/* ── A landscape scene: the same game with more room at the sides ── */
+@media (orientation: landscape) {
+  #top { left: 50%; right: auto; width: 46rem; margin-left: -23rem; }
+  #titan-box { top: 7.6rem; width: 34rem; margin-left: -17rem; }
+  #aura { top: 25rem; width: 48rem; height: 48rem; margin: -24rem 0 0 -24rem; }
+  #helpers { left: 2.5rem; top: 6.5rem; width: 17rem; }
+  #helpers h2 { font-size: .7rem; } #helper-list { gap: .5rem; } #helper-list li { font-size: .9rem; gap: .6rem; }
+  #helper-list li > .tn-avatar, #helper-list li > .tn-avatar-fallback { width: 1.7rem !important; height: 1.7rem !important; font-size: .8rem !important; }
+  #notice { right: 2.5rem; top: 6.3rem; width: 19rem; } .banner { font-size: .8rem; } .banner b { font-size: .84rem; }
+  #raiders { gap: 1.6rem; } #line { top: 44.6rem; font-size: 1.2rem; } #tag { left: 2.5rem; }
+  #dome { left: 50%; right: auto; width: 70rem; margin-left: -35rem; }
+  #intro { top: 20rem; } #intro b { font-size: 3.6rem; }
+}
+{% endblock %}
+{% block body %}
+<div id="stage" data-phase="1">
+  <div id="world">
+    <div id="sky"></div>
+    <div id="aura"></div>
+    <div id="motes"></div>
+    <div id="titan-box"><div id="titan-hit"></div></div>
+    <div id="fade"></div>
+    <header id="top">
+      <div class="row"><span><span id="name"></span><span id="rage"></span></span><span id="percent" class="tn-tabular"></span></div>
+      <div id="bar"><i id="bar-ghost"></i><i id="bar-fill"></i></div>
+      <div id="sub" class="tn-tabular"></div>
+    </header>
+    <aside id="helpers"><h2 id="helpers-title"></h2><ol id="helper-list"></ol></aside>
+    <div id="notice">
+      <div class="banner" id="b-rally"><b></b><span></span></div>
+      <div class="banner" id="b-charge"><b></b><span></span></div>
+      <div class="banner" id="b-shield"><b></b><span></span></div>
+    </div>
+    <div id="intro"><b id="intro-name"></b><span id="intro-level"></span></div>
+    <div id="line"></div>
+    <div id="dome"></div>
+    <div id="tag"></div>
+    <div id="nobody"></div>
+    <div id="raiders"></div>
+    <div id="spells"></div>
+    <div id="howto"></div>
+    <div id="marks"></div>
+  </div>
+  <div id="flash"></div>
+  <div id="veil"><div id="fallen-card" class="tn-glass"><div id="fallen-title"></div><div id="fallen-sub"></div><ol id="winners"></ol><div id="next" class="tn-tabular"></div></div></div>
+  <div id="paused"></div>
+</div>
+{% endblock %}
+{% block libs %}<script src="/i18n.js"></script>
+<script src="/static/js/sfx.js"></script>
+<script src="/static/js/bosses.js"></script>{% endblock %}
+{% block script %}
+// The game's own words in the language chosen in Settings. Names and what viewers type are never looked up.
+const WORDS = window.TN_I18N || {};
+function say(text, values) {
+  return (WORDS[text] || text || "").replace(/\{(\d+)\}/g, function (all, index) { return values && values[index] !== undefined ? values[index] : all; });
+}
+const $ = function (id) { return document.getElementById(id); };
+const stage = $("stage"), world = $("world"), box = $("titan-box"), reel = $("titan-hit"), marks = $("marks"), raidersBox = $("raiders");
+const FIRE = ["#fb923c", "#fde047", "#f97316", "#fff7d6"], COLD = ["#a5f3fc", "#ffffff", "#67e8f9"], TIERS = ["", "", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+const rem = function () { return parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; };
+const wide = function () { return window.innerWidth > window.innerHeight; };
+// In the dashboard's preview the game stays silent unless the streamer asks to hear it there: it may be running in OBS at the same time.
+const audible = !TN.preview || TN.flag("listen", false);
+let state = null, until = { rally: 0, shield: 0, charge: 0, fallen: 0 }, roster = [], boss = window.BOSSES[0], title = "", shown = "", phase = 0, charging = null;
+
+(function air() {
+  for (let i = 0; i < 70; i++) {
+    const star = document.createElement("i"), size = 0.08 + Math.random() * 0.14;
+    star.style.cssText = "left:" + (Math.random() * 100).toFixed(1) + "%;top:" + (Math.random() * 74).toFixed(1) + "%;width:" + size.toFixed(2) + "rem;height:" + size.toFixed(2) + "rem;animation-delay:-" + (Math.random() * 3).toFixed(2) + "s";
+    $("sky").appendChild(star);
+  }
+  for (let i = 0; i < 22; i++) {
+    const mote = document.createElement("i"), time = 6 + Math.random() * 7;
+    mote.style.cssText = "left:" + (Math.random() * 100).toFixed(1) + "%;--t:" + time.toFixed(1) + "s;--d:-" + (Math.random() * time).toFixed(1) + "s;--x:" + (Math.random() * 8 - 4).toFixed(1) + "rem;--o:" + (0.35 + Math.random() * 0.5).toFixed(2);
+    $("motes").appendChild(mote);
+  }
+})();
+$("helpers-title").textContent = say("Top helpers");
+$("rage").textContent = say("Enraged");
+$("paused").textContent = say("The raid is paused");
+$("nobody").textContent = say("Tap the screen to wake the Titan");
+$("howto").textContent = say("Tap = a hit · a gift = a big attack · every helper shares the reward");
+
+// ── The Titan of this level ─────────────────────────────────────────────────
+function mount(level) {
+  const index = (level - 1) % window.BOSSES.length, tier = Math.floor((level - 1) / window.BOSSES.length) + 1, key = index + ":" + tier;
+  boss = window.BOSSES[TN.params.has("boss") ? TN.num("boss", 1, 1, window.BOSSES.length) - 1 : index];
+  title = say(boss.name) + (tier > 1 ? " " + (TIERS[tier] || tier) : "");
+  if (shown === key) return;
+  shown = key;
+  reel.innerHTML = '<svg id="titan" viewBox="' + boss.box + '" aria-hidden="true">' + boss.svg + "</svg>";        // our own drawing, never a viewer's text
+  stage.style.setProperty("--sky-a", boss.sky[0]);
+  stage.style.setProperty("--sky-b", boss.sky[1]);
+  stage.style.setProperty("--aura", boss.aura);
+  stage.style.setProperty("--glow", boss.glow);
+  stage.style.setProperty("--rage", boss.eyes[2]);
+  stage.dataset.motes = boss.motes;
+  box.style.setProperty("--hue", ((tier - 1) * 50 % 360) + "deg");       // the same Titan comes back in other colours
+}
+function entrance(level) {
+  $("intro-name").textContent = title;
+  $("intro-level").textContent = say("Level {0}", [level]);
+  FX.replay($("intro"), "show");
+  FX.replay(reel, "spawn");
+  SFX.play("spawn", { pitch: boss.voice });
+}
+
+// ── The state of the raid ───────────────────────────────────────────────────
+function health(left, max, now) {
+  const share = max ? Math.max(0, left / max) : 0;
+  $("bar-fill").style.width = $("bar-ghost").style.width = (share * 100).toFixed(2) + "%";
+  $("percent").textContent = (left > 0 ? Math.max(1, Math.round(share * 100)) : 0) + "%";
+  stage.dataset.phase = now;
+  stage.style.setProperty("--eye", boss.eyes[now - 1]);
+  if (phase && now === 3 && phase < 3 && left > 0) {                      // the last fifth: it gets angry
+    SFX.play("roar", { pitch: boss.voice * 1.12 });
+    FX.replay(world, "shake");
+    line(say("{0} is enraged!", [title]), "bad");
+  }
+  phase = now;
+}
+function sub() {
+  let text = say("{0} of {1} left", [TN.format(state.health), TN.format(state.max_health)]);
+  if (state.eta !== null && state.health > 0 && state.eta < 43200) {    // a guess of more than half a day says nothing
+    const minutes = Math.round(state.eta / 60);
+    text += " · " + (minutes < 1 ? say("falls in under a minute") : minutes < 60 ? say("falls in about {0} min", [minutes]) : say("falls in about {0} h {1} min", [Math.floor(minutes / 60), minutes % 60]));
+  }
+  $("sub").textContent = text;
+}
+function helpers(list) {
+  const size = Math.round((wide() ? 1.7 : 1.15) * rem());
+  $("helper-list").replaceChildren.apply($("helper-list"), list.slice(0, wide() ? 8 : 5).map(function (helper, index) {
+    const row = document.createElement("li");
+    row.append(TN.el("span", "rank", index + 1), TN.avatar(helper.avatar_url, helper.nickname, size), TN.el("span", "who", helper.nickname), TN.el("span", "dealt tn-tabular", TN.short(helper.damage)));
+    return row;
+  }));
+  $("helpers").style.visibility = list.length ? "visible" : "hidden";
+}
+function knocked(list) {
+  const out = new Set(list.map(function (viewer) { return viewer.username; }));
+  roster.forEach(function (entry) {
+    const down = out.has(entry.username);
+    entry.node.classList.toggle("out", down);
+    entry.node.lastChild.textContent = down ? say("out, type!") : entry.nickname;
+  });
+}
+function spells(words) {
+  $("spells").replaceChildren(TN.el("small", "", say("Type in chat")), TN.el("span", "spell fire", words.fire), TN.el("span", "spell heal", words.heal), TN.el("span", "spell shield", words.shield));
+}
+function banner(id, on, headline, detail) {
+  const node = $(id);
+  node.classList.toggle("show", on > 0);
+  if (on > 0) { node.firstChild.textContent = headline; node.lastChild.textContent = detail; }
+}
+function clock() {
+  if (!state) return;
+  const now = performance.now(), left = function (key) { return until[key] ? Math.max(0, Math.ceil((until[key] - now) / 1000)) : 0; };
+  const rally = left("rally"), shield = left("shield"), charge = left("charge"), gone = left("fallen");
+  banner("b-rally", rally, say("Rally! Double hits"), say("{0} s left", [rally]));
+  banner("b-charge", charge, say("{0} strikes in {1}", [title, charge]), say("Type {0} to block it!", [state.words.shield]));
+  banner("b-shield", shield, say("Shield up"), state.shield_by + " · " + say("{0} s left", [shield]));
+  stage.classList.toggle("rallying", rally > 0);
+  stage.classList.toggle("charging", charge > 0);
+  stage.classList.toggle("shielded", shield > 0);
+  $("next").textContent = gone ? say("A stronger Titan appears in {0}", [gone]) : "";
+}
+function hush() { if (charging) { charging.stop(); charging = null; } }
+function paint(next) {
+  const now = performance.now();
+  state = next;
+  until = { rally: next.rally_left ? now + next.rally_left * 1000 : 0, shield: next.shield_left ? now + next.shield_left * 1000 : 0,
+            charge: next.charge_left ? now + next.charge_left * 1000 : 0, fallen: next.fallen_left ? now + next.fallen_left * 1000 : 0 };
+  mount(next.level);
+  SFX.setup({ on: next.sound.on && audible, volume: next.sound.volume, ambience: next.sound.ambience });
+  SFX.mood(next.enabled && !next.fallen_left ? next.phase : 0, boss.note);
+  health(next.health, next.max_health, next.phase);
+  $("name").textContent = say("{0} · Level {1}", [title, next.level]);
+  stage.classList.toggle("paused", !next.enabled);
+  stage.classList.toggle("fallen", Boolean(next.fallen_left));
+  if (next.fallen_left && next.last) winners(next.last);
+  if (!next.charge_left) hush();
+  helpers(next.helpers);
+  knocked(next.out);
+  spells(next.words);
+  sub();
+  clock();
+}
+setInterval(clock, 200);
+
+// ── The viewers who fight right now ─────────────────────────────────────────
+function places() { return Math.max(3, Math.min(wide() ? 14 : 6, Math.floor((raidersBox.clientWidth + 1.1 * rem()) / (4.4 * rem())))); }
+function seen(hit) {
+  let entry = roster.find(function (r) { return r.username === hit.username; });
+  if (!entry) {
+    const node = TN.el("div", "raider"), pic = TN.el("div", "pic");
+    pic.appendChild(TN.avatar(hit.avatar_url, hit.nickname, Math.round(2.7 * rem())));
+    node.append(pic, TN.el("span", "who", hit.nickname));
+    entry = { username: hit.username, nickname: hit.nickname, node: node, at: 0 };
+    if (roster.length >= places()) {                                  // the viewer who has been quiet the longest makes room
+      const oldest = roster.reduce(function (a, b) { return a.at <= b.at ? a : b; });
+      raidersBox.replaceChild(node, oldest.node);
+      roster[roster.indexOf(oldest)] = entry;
+    } else { roster.push(entry); raidersBox.appendChild(node); }
+    $("nobody").style.display = "none";
+  }
+  entry.at = performance.now();
+  return entry;
+}
+function aim(core) {
+  const r = box.getBoundingClientRect();
+  return core ? { x: r.left + r.width * boss.core[0], y: r.top + r.height * boss.core[1] } : { x: r.left + r.width * (0.3 + Math.random() * 0.4), y: r.top + r.height * (0.22 + Math.random() * 0.55) };
+}
+
+// ── Hits ────────────────────────────────────────────────────────────────────
+function number(at, text, kind) {
+  const node = TN.el("b", "num " + kind, text);
+  node.style.left = at.x + "px";
+  node.style.top = at.y + "px";
+  marks.appendChild(node);
+  node.animate([{ transform: "translate(-50%, -50%) scale(.6)", opacity: 0 }, { transform: "translate(-50%, -120%) scale(1.15)", opacity: 1, offset: 0.2 },
+                { transform: "translate(-50%, -330%) scale(1)", opacity: 0 }], { duration: kind.indexOf("gift") === 0 ? 1600 : 950, easing: "ease-out" }).onfinish = function () { node.remove(); };
+}
+function beam(from, to, kind) {
+  const node = TN.el("i", "beam");
+  node.classList.add(kind);
+  node.style.cssText = "left:" + from.x + "px;top:" + from.y + "px;width:" + Math.hypot(to.x - from.x, to.y - from.y) + "px;transform:rotate(" + Math.atan2(to.y - from.y, to.x - from.x) + "rad)";
+  marks.appendChild(node);
+  node.addEventListener("animationend", function () { node.remove(); });
+}
+function blow(entry, hit, kind, delay) {
+  const to = aim(), strong = kind !== "like";
+  setTimeout(function () {
+    beam(FX.centre(entry.node.firstChild), to, kind);
+    SFX.play(kind === "like" ? "tap" : kind);
+    setTimeout(function () {
+      number(to, "−" + TN.format(hit.damage), kind);
+      FX.sparks({ x: to.x, y: to.y, count: strong ? 26 : 5, power: strong ? 460 : 190, colors: kind === "fire" ? FIRE : COLD });
+    }, 80);
+  }, delay || 0);
+}
+function gift(entry, hit) {
+  const from = FX.centre(entry.node.firstChild), to = aim(true), size = Math.round(Math.min(5.4, 2.6 + Math.log10(hit.coins + 1)) * rem());
+  const shot = TN.el("div", "shot"), key = String(hit.gift || "").toLowerCase().replace(/[^a-z0-9]/g, ""), half = size / 2;
+  if (hit.gift_image) { const picture = document.createElement("img"); picture.alt = ""; picture.width = picture.height = size; picture.src = hit.gift_image; shot.appendChild(picture); }
+  else shot.appendChild(window.ART.el(window.ART.has(key) ? key : "giftbox", size));
+  marks.appendChild(shot);
+  const at = function (x, y, scale, turn) { return "translate(" + (x - half) + "px, " + (y - half) + "px) scale(" + scale + ") rotate(" + turn + "deg)"; };
+  const tag = $("tag");
+  tag.replaceChildren(TN.avatar(hit.avatar_url, hit.nickname, Math.round(1.5 * rem())), document.createTextNode(hit.nickname + " · " + (hit.count > 1 ? hit.count + "× " : "") + hit.gift));
+  FX.replay(tag, "show");
+  SFX.play("gift_fly");
+  shot.animate([{ transform: at(from.x, from.y, 0.5, 0) }, { transform: at((from.x + to.x) / 2, Math.min(from.y, to.y) - window.innerHeight * 0.1, 1.25, 200), offset: 0.55 }, { transform: at(to.x, to.y, 0.8, 380) }],
+               { duration: 660, easing: "cubic-bezier(.45, 0, .75, .6)" }).onfinish = function () {
+    shot.remove();
+    const big = state && hit.damage >= state.max_health * 0.02;
+    SFX.play("gift_hit", { size: Math.min(1, Math.log10(hit.coins + 1) / 4.5) });      // a rose taps, a lion shakes the ground
+    number(to, "−" + TN.format(hit.damage), big ? "gift big" : "gift");
+    FX.sparks({ x: to.x, y: to.y, count: big ? 90 : 36, power: big ? 780 : 460, colors: "gold" });
+    if (hit.gift_image) FX.burstImage(hit.gift_image, { x: to.x, y: to.y, count: big ? 12 : 5, size: size * 0.6, power: big ? 760 : 440 });
+    else FX.pop(["sparkle", "star"], { x: to.x, y: to.y, count: big ? 14 : 6, size: size * 0.5, power: big ? 700 : 420 });
+    FX.replay(reel, big ? "bighit" : "hit");
+    if (big) FX.replay(world, "shake");
+  };
+}
+TN.on("titan_hits", function (batch) {
+  if (!state) return;
+  state.health = batch.health; state.max_health = batch.max_health; state.phase = batch.phase;
+  health(batch.health, batch.max_health, batch.phase);
+  SFX.mood(state.enabled && batch.health > 0 ? batch.phase : 0, boss.note);
+  sub();
+  let likes = 0, drawn = 0;
+  batch.hits.forEach(function (hit) {
+    const entry = seen(hit);
+    if (hit.kind === "gift") { gift(entry, hit); drawn += hit.damage; }
+    else if (hit.kind !== "like") { blow(entry, hit, hit.kind === "fire" ? "fire" : "support"); drawn += hit.damage; }
+    else if (likes < 6) { blow(entry, hit, "like", likes++ * 36); drawn += hit.damage; }
+  });
+  if (batch.damage > drawn) number(aim(), "−" + TN.format(batch.damage - drawn), "many");     // the taps too many to draw one by one
+  if (!reel.classList.contains("bighit")) FX.replay(reel, "hit");
+  knocked(state.out);
+});
+
+// ── What happens in the raid ────────────────────────────────────────────────
+function line(text, kind) {
+  const node = $("line");
+  node.textContent = text;
+  node.className = kind;
+  FX.replay(node, "show");
+}
+function winners(last) {
+  $("fallen-title").textContent = say("{0} has fallen!", [title]);
+  $("fallen-sub").textContent = say("Level {0}", [last.level]) + " · " + say(last.helpers === 1 ? "{0} helper" : "{0} helpers", [TN.format(last.helpers)]);
+  const size = Math.round(2 * rem());
+  $("winners").replaceChildren.apply($("winners"), last.winners.slice(0, 3).map(function (winner, index) {
+    const row = document.createElement("li"), medal = TN.el("span", "tn-art");
+    medal.innerHTML = window.ART.medal(index + 1, size);                // our own drawing, never a viewer's text
+    row.style.animationDelay = (0.25 + index * 0.18) + "s";
+    row.append(medal, TN.avatar(winner.avatar_url, winner.nickname, size), TN.el("span", "who", winner.nickname),
+               TN.el("span", "coins tn-tabular", winner.coins ? "+" + TN.format(winner.coins) + " " + state.currency : TN.short(winner.damage)));
+    return row;
+  }));
+}
+function celebrate() {
+  FX.cannons({ count: 90 });
+  for (let i = 0; i < 5; i++) setTimeout(function () { FX.firework({ size: 1.2 }); }, 1100 + i * 420);
+  const c = aim(true);
+  FX.sparks({ x: c.x, y: c.y, count: 120, power: 900, colors: "party" });
+}
+TN.on("titan_updated", function (data) {
+  const event = data.event;
+  paint(data.state);
+  if (event === "charge") { hush(); charging = SFX.play("charge", { seconds: data.state.charge_left || 6 }); }
+  else if (event === "strike") {
+    hush(); SFX.play("strike");
+    FX.replay($("flash"), "show");
+    FX.replay(world, "shake");
+    line(data.count ? say(data.count === 1 ? "{0} viewer knocked out" : "{0} viewers knocked out", [data.count]) : say("The Titan missed"), "bad");
+  } else if (event === "blocked") {
+    hush(); SFX.play("blocked");
+    FX.replay($("dome"), "pop");
+    const c = FX.centre(raidersBox);
+    FX.sparks({ x: c.x, y: c.y - 2 * rem(), count: 70, power: 560, colors: "ice" });
+    line(say("Blocked by {0}!", [data.by]), "good");
+  } else if (event === "stagger") { hush(); SFX.play("stagger", { pitch: boss.voice }); FX.replay(reel, "bighit"); line(say("{0} staggered the Titan!", [data.by]), "gold"); }
+  else if (event === "shield") { SFX.play("shield"); line(say("{0} raised the shield", [data.by]), "good"); }
+  else if (event === "heal") { SFX.play("heal"); FX.replay(raidersBox, "healed"); line(say("{0} healed the raid", [data.by]), "good"); }
+  else if (event === "rally") { SFX.play("rally"); FX.cannons({ count: 40, colors: "gold" }); line(say("Rally! Every hit counts double"), "gold"); }
+  else if (event === "fallen") { hush(); SFX.play("fallen"); celebrate(); }
+  else if (event === "spawn" || event === "reset") entrance(data.state.level);
+});
+TN.sync(async function () { paint((await TN.get("/api/titan")).state); });
+window.addEventListener("resize", function () {
+  if (!state) return;
+  while (roster.length > places()) roster.pop().node.remove();
+  helpers(state.helpers);
+});
+{% endblock %}

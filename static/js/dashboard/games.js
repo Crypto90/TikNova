@@ -15,19 +15,19 @@
     if (fill && game !== "poll") TN.form.fill("#" + game + "-form", state);
     if (game === "battle") {
       $("#battle-left").textContent = fmt.num(state.left); $("#battle-right").textContent = fmt.num(state.right);
-      badge("#battle-state", state.running, state.running ? "running" : state.winner ? state[state.winner + "_label"] + " won" : "stopped");
+      badge("#battle-state", state.running, state.running ? "running" : state.winner ? TN.t("{0} won", [state[state.winner + "_label"]]) : "stopped");
     } else if (game === "coinmatch") {
-      badge("#coinmatch-state", state.running, state.running ? "running" : state.winner ? "won by " + state.winner.nickname : "stopped");
+      badge("#coinmatch-state", state.running, state.running ? "running" : state.winner ? TN.t("won by {0}", [state.winner.nickname]) : "stopped");
       ranking("#coinmatch-ranking", state.ranking, function (bid) { return fmt.num(bid.coins); });
     } else if (game === "wingoal") {
       $("#wingoal-wins").textContent = state.wins;
     } else if (game === "pointsdrop") {
-      badge("#pointsdrop-state", state.running, state.running ? state.left + " left" : "waiting");
-      $("#pointsdrop-winners").textContent = state.winners.length ? "Caught last time: " + state.winners.map(function (w) { return w.nickname; }).join(", ") : "";
+      badge("#pointsdrop-state", state.running, state.running ? TN.t("{0} left", [state.left]) : "waiting");
+      $("#pointsdrop-winners").textContent = state.winners.length ? TN.t("Caught last time: {0}", [state.winners.map(function (w) { return w.nickname; }).join(", ")]) : "";
     } else if (game === "penalty") {
       badge("#penalty-state", state.running, state.running ? "running" : "stopped");
       $("#penalty-goals").textContent = fmt.num(state.goals); $("#penalty-saves").textContent = fmt.num(state.saves);
-      $("#penalty-keeper").textContent = state.keeper ? "In goal: " + state.keeper.nickname + " (" + state.keeper.saves + " saves)" : "Nobody in goal";
+      $("#penalty-keeper").textContent = state.keeper ? TN.t("In goal: {0} ({1} saves)", [state.keeper.nickname, state.keeper.saves]) : "Nobody in goal";
       ranking("#penalty-ranking", state.ranking, function (row) { return row.goals + " / " + row.shots; });
     } else if (game === "poll") {
       if (fill) {

@@ -1,6 +1,9 @@
 <div class="tn-head">
     <h3 class="tn-title"><i class="fa-solid fa-gear text-gray-300"></i> Settings</h3>
-    <div class="flex gap-2">
+    <div class="flex flex-wrap items-center gap-2">
+        <label class="sr-only" for="settings-language">Language of the app</label>
+        <i class="fa-solid fa-globe text-brand-300"></i>
+        <select class="tn-input !w-auto !py-1.5" id="settings-language" data-change="settings.language" data-notranslate title="Language of the app. English is the original; the other languages are machine translated."></select>
         <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="settings.tutorial"><i class="fa-solid fa-circle-question"></i> Show the welcome guide</button>
         <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="settings.quit"><i class="fa-solid fa-power-off text-red-400"></i> Quit TikNova</button>
     </div>
@@ -32,7 +35,7 @@
             <p class="tn-hint">Everything you create is stored on this computer only.</p>
         </div>
         <dl class="text-sm space-y-2">
-            <div class="flex justify-between gap-4"><dt class="text-gray-500">Version</dt><dd class="text-white font-mono" id="about-version"></dd></div>
+            <div class="flex justify-between gap-4"><dt class="text-gray-500">Version</dt><dd class="text-white font-mono" id="about-version" data-notranslate></dd></div>
             <div class="flex justify-between gap-4"><dt class="text-gray-500">Made by</dt><dd><a href="https://gamernova.net" data-action="app.open" data-url="https://gamernova.net" class="text-brand-300 hover:underline">gamernova.net</a></dd></div>
             <div class="flex justify-between items-center gap-4"><dt class="text-gray-500">Updates</dt><dd class="text-right flex items-center gap-3">
                 <span id="update-status" class="text-gray-300"></span>
@@ -42,8 +45,8 @@
             <div class="flex justify-between gap-4"><dt class="text-gray-500">Licence</dt><dd class="text-right">
                 <a href="/license" data-action="settings.license" class="text-brand-300 hover:underline">GNU AGPL 3.0</a> ·
                 <a href="https://github.com/Crypto90/TikNova" data-action="app.open" data-url="https://github.com/Crypto90/TikNova" class="text-brand-300 hover:underline">source code</a></dd></div>
-            <div class="flex justify-between gap-4"><dt class="text-gray-500">Address for overlays</dt><dd class="text-brand-300 font-mono" id="about-origin"></dd></div>
-            <div><dt class="text-gray-500 mb-1">Data folder</dt><dd class="text-gray-300 font-mono text-xs break-all bg-black border border-gray-800 rounded-lg p-2" id="about-data"></dd></div>
+            <div class="flex justify-between gap-4"><dt class="text-gray-500">Address for overlays</dt><dd class="text-brand-300 font-mono" id="about-origin" data-notranslate></dd></div>
+            <div><dt class="text-gray-500 mb-1">Data folder</dt><dd class="text-gray-300 font-mono text-xs break-all bg-black border border-gray-800 rounded-lg p-2" id="about-data" data-notranslate></dd></div>
         </dl>
         <p class="tn-hint">To move TikNova to another computer, copy the data folder. To start fresh, close the app and delete it.</p>
     </div>

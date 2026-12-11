@@ -10,7 +10,7 @@ import time
 
 from flask import abort, redirect, render_template, request, send_from_directory, url_for
 
-from . import paths
+from . import i18n, paths
 from .core import VERSION, app, as_int, body, emit, get_settings, ok
 
 _GIFT = {"type": "gift", "gift": "Rose", "diamonds": 1, "count": 5}
@@ -289,6 +289,46 @@ OVERLAYS = [
                   _sim("Vote 2", {"type": "chat", "message": "2"}), _post("End now", "/api/games/poll/stop")],
     },
     {
+        "id": "titan", "name": "Titan Raid", "group": "Full-page games", "width": 540, "height": 960,
+        "description": "A whole game for your stream: everyone fights one giant together. Likes are hits, gifts are big attacks and chat casts spells. "
+                       "It fills a portrait or a landscape scene. Set it up in the Arcade tab.",
+        "options": [],
+        "tests": [_sim("25 likes", _LIKE), _sim("Fire", {"type": "chat", "message": "fire"}), _sim("5 roses", _GIFT), _sim("Big gift", _BIG_GIFT),
+                  _post("Titan strikes", "/api/titan/strike"), _post("Rally", "/api/titan/rally")],
+    },
+    {
+        "id": "clash", "name": "Star Clash", "group": "Full-page games", "width": 540, "height": 960,
+        "description": "A whole game for your stream: four fleets fight over a galaxy map. Viewers join a fleet by typing its colour, likes give it power and gifts launch ships. "
+                       "It fills a portrait or a landscape scene. Set it up in the Arcade tab.",
+        "options": [],
+        "tests": [_sim("Join cyan", {"type": "chat", "message": "cyan"}), _sim("25 likes", _LIKE), _sim("5 roses", _GIFT), _sim("Big gift", _BIG_GIFT),
+                  _post("Asteroid storm", "/api/clash/storm"), _post("End the round", "/api/clash/finish")],
+    },
+    {
+        "id": "comet", "name": "Comet Run", "group": "Full-page games", "width": 540, "height": 960,
+        "description": "A whole game for your stream: short races on a track that is new every time. Viewers type join to line up a comet, likes are its boost, "
+                       "a gift is a shield or a trap for the leader. It fills a portrait or a landscape scene. Set it up in the Arcade tab.",
+        "options": [],
+        "tests": [_sim("Line up", {"type": "chat", "message": "join"}), _sim("25 likes", _LIKE), _sim("5 roses", _GIFT), _sim("Big gift", _BIG_GIFT),
+                  _post("Start the race", "/api/comet/start"), _post("End the race", "/api/comet/finish")],
+    },
+    {
+        "id": "treasure", "name": "Treasure Grid", "group": "Full-page games", "width": 540, "height": 960,
+        "description": "A whole game for your stream: chat digs up a field of a hundred tiles for a buried treasure. Viewers type a field like C7, every empty field tells how close "
+                       "the treasure is, likes refill the energy and gifts light a row or drop a bomb. It fills a portrait or a landscape scene. Set it up in the Arcade tab.",
+        "options": [],
+        "tests": [_sim("Dig C7", {"type": "chat", "message": "C7"}), _sim("25 likes", _LIKE), _sim("5 roses", _GIFT), _sim("Big gift", _BIG_GIFT),
+                  _post("Fill the energy", "/api/treasure/refill"), _post("New treasure", "/api/treasure/new")],
+    },
+    {
+        "id": "skyline", "name": "Skyline", "group": "Full-page games", "width": 540, "height": 960,
+        "description": "A whole game for your stream, and the calm one: chat builds a tower together. Every like is a brick, a gift is a floor with the sender's name, chat votes on special floors "
+                       "and holds the tower when a storm comes. It fills a portrait or a landscape scene. Set it up in the Arcade tab.",
+        "options": [],
+        "tests": [_sim("25 likes", _LIKE), _sim("5 roses", _GIFT), _sim("Big gift", _BIG_GIFT), _sim("Vote 2", {"type": "chat", "message": "2"}),
+                  _sim("Hold the tower", {"type": "chat", "message": "hold"}), _post("Send a storm", "/api/skyline/storm")],
+    },
+    {
         "id": "buddies", "name": "Stream Buddies", "group": "Interactive", "width": 1920, "height": 360,
         "description": "Every active viewer gets a little creature that walks along the bottom of your stream. "
                        "It talks when they chat, jumps and grows when they gift and wears a crown when they lead.",
@@ -321,7 +361,7 @@ OVERLAYS = [
     },
     {
         "id": "interactions", "name": "How to Interact", "group": "Labels", "width": 520, "height": 130,
-        "description": "Tells viewers what they can do on your stream. Builds itself from your rules, commands, song requests and text-to-speech.",
+        "description": "Tells viewers what they can do on your stream. It builds itself from your rules, commands, song requests and text-to-speech.",
         "options": [_number("seconds", "Seconds per tip", 6, 2, 60), _check("gifts", "Tips for gifts", True),
                     _check("commands", "Tips for chat commands", True), _check("other", "Tips for follows, likes and shares", True)],
         "tests": [],
@@ -354,12 +394,20 @@ def overlay_path(overlay: dict) -> str:
 
 @app.route("/")
 def page_dashboard():
-    return render_template("dashboard.html", version=VERSION)
+    return i18n.localize_html(render_template("dashboard.html", version=VERSION))
 
 
 @app.route("/api/overlays")
 def api_overlays():
-    return ok(overlays=[{**overlay, "path": overlay_path(overlay)} for overlay in OVERLAYS])
+    # The names, descriptions and option labels are shown in the app's language; ids, keys and values stay as they are.
+    def shown(overlay: dict) -> dict:
+        return {**overlay, "path": overlay_path(overlay), "name": i18n.t(overlay["name"]), "group": i18n.t(overlay["group"]),
+                "description": i18n.t(overlay["description"]),
+                "options": [{**option, "label": i18n.t(option["label"]),
+                             **({"choices": [[choice[0], i18n.t(choice[1])] for choice in option["choices"]]} if "choices" in option else {})}
+                            for option in overlay["options"]],
+                "tests": [{**test, "label": i18n.t(test["label"])} for test in overlay["tests"]]}
+    return ok(overlays=[shown(overlay) for overlay in OVERLAYS])
 
 
 @app.route("/api/overlays/alerts/test", methods=["POST"])
@@ -421,7 +469,7 @@ DOCKS = [
 
 @app.route("/api/docks")
 def api_docks():
-    return ok(docks=[dict(dock, path="/dock/" + dock["id"]) for dock in DOCKS])
+    return ok(docks=[dict(dock, path="/dock/" + dock["id"], name=i18n.t(dock["name"]), description=i18n.t(dock["description"])) for dock in DOCKS])
 
 
 @app.route("/dock/<dock_id>")
@@ -430,7 +478,7 @@ def page_dock(dock_id):
     dock = next((d for d in DOCKS if d["id"] == dock_id), None)
     if not dock:
         abort(404)
-    return render_template("dock.html", dock=dock)
+    return i18n.localize_html(render_template("dock.html", dock=dock))
 
 
 @app.route("/widget")
