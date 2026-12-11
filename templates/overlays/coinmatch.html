@@ -1,0 +1,74 @@
+{% extends "overlays/_base.html" %}
+{% block style %}
+body { padding: 16px; }
+#box { --a: #fde68a; --b: #fbbf24; --c: #f472b6; width: 100%; max-width: 460px; padding: 18px; position: relative; }
+#head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+#title { font-weight: 900; text-transform: uppercase; letter-spacing: .12em; font-size: 1rem; }
+#clock { font-weight: 900; font-size: 1.5rem; padding: 2px 14px; border-radius: 10px; background: rgba(0, 0, 0, .45); }
+#clock.urgent { color: #f87171; animation: tn-pulse .6s ease-in-out infinite; }
+.row { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 14px; background: rgba(255, 255, 255, .05); }
+.row + .row { margin-top: 7px; }
+.row.lead { background: linear-gradient(90deg, rgba(251, 191, 36, .3), rgba(251, 191, 36, .06)); box-shadow: inset 0 0 0 1px rgba(251, 191, 36, .5), 0 0 22px rgba(251, 191, 36, .25); }
+.rank { width: 28px; text-align: center; font-weight: 900; color: #94a3b8; }
+.who { flex: 1; min-width: 0; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.coins { font-weight: 900; color: #fde68a; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
+#empty { color: #94a3b8; font-size: .92rem; padding: 6px 2px; }
+#winner { position: absolute; inset: 0; border-radius: 20px; background: rgba(5, 8, 20, .93); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; opacity: 0; pointer-events: none; transition: opacity .4s; text-align: center; padding: 12px; }
+#winner.show { opacity: 1; }
+#winner .small { font-size: .8rem; font-weight: 800; letter-spacing: .22em; text-transform: uppercase; color: #fde68a; }
+#winner .name { font-size: 1.9rem; font-weight: 900; }
+{% endblock %}
+{% block body %}
+<div id="box" class="tn-glass"><div id="head"><span id="title"></span><span id="clock" class="tn-tabular">0:00</span></div><div id="rows"></div>
+  <div id="winner"><span id="winner-art"></span><span class="small">Winner</span><div id="winner-face"></div><span class="name tn-gradient-text" id="winner-name"></span><span class="small" id="winner-coins"></span></div></div>
+{% endblock %}
+{% block script %}
+// A live auction: whoever sent the most gift coins when the clock hits zero wins.
+const rows = document.getElementById("rows"), clock = document.getElementById("clock"), winnerBox = document.getElementById("winner");
+const nodes = new Map();
+document.getElementById("winner-art").appendChild(TN.art("trophy", 56));
+let game = { running: false, remaining: 0, places: 5 }, offset = 0, endsAt = 0;
+function tick() {
+  const left = game.running ? Math.max(0, endsAt - (Date.now() / 1000 + offset)) : 0, s = Math.ceil(left);
+  clock.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  clock.classList.toggle("urgent", game.running && left <= 10);
+}
+function show(state, event) {
+  game = state; offset = state.server_time - Date.now() / 1000; endsAt = state.server_time + state.remaining;
+  document.getElementById("title").textContent = state.title;
+  const list = state.ranking.slice(0, state.places);
+  FX.reorder(rows, function () {
+    const seen = new Set();
+    const empty = document.getElementById("empty");
+    if (!list.length) { rows.replaceChildren(); nodes.clear(); const e = TN.el("div", "", state.running ? "Send a gift to take the lead!" : "The match has not started yet."); e.id = "empty"; rows.appendChild(e); return; }
+    if (empty) empty.remove();
+    list.forEach(function (bid, index) {
+      seen.add(bid.username);
+      let node = nodes.get(bid.username);
+      if (!node) {
+        const row = TN.el("div", "row"); row.dataset.key = bid.username;
+        const rank = TN.el("span", "rank"), coins = TN.el("span", "coins tn-tabular"), number = TN.el("span");
+        coins.append(number, TN.art("gem", 15));
+        row.append(rank, TN.avatar(bid.avatar_url, bid.nickname, 36), TN.el("span", "who", bid.nickname), coins);
+        node = { row: row, rank: rank, number: number, value: -1 }; nodes.set(bid.username, node);
+      }
+      node.rank.replaceChildren(index === 0 ? TN.art("crown", 24) : document.createTextNode(String(index + 1)));
+      node.row.className = "row" + (index === 0 ? " lead" : "");
+      if (node.value !== bid.coins) { FX.countTo(node.number, bid.coins, 600, function (v) { return TN.short(Math.round(v)); }); node.value = bid.coins; }
+      rows.appendChild(node.row);
+    });
+    nodes.forEach(function (node, key) { if (!seen.has(key)) { node.row.remove(); nodes.delete(key); } });
+  });
+  if (!state.running && state.winner) {
+    document.getElementById("winner-face").replaceChildren(TN.avatar(state.winner.avatar_url, state.winner.nickname, 84));
+    document.getElementById("winner-name").textContent = state.winner.nickname;
+    document.getElementById("winner-coins").textContent = TN.format(state.winner.coins) + " coins";
+    winnerBox.classList.add("show");
+    if (event === "ended") { FX.cannons({ colors: "gold", count: 130 }); const c = FX.centre(winnerBox); FX.sparks({ x: c.x, y: c.y, count: 70, power: 760 }); }
+  } else winnerBox.classList.remove("show");
+  tick();
+}
+setInterval(tick, 200);
+TN.sync(async function () { show((await TN.get("/api/games/coinmatch")).state, ""); });
+TN.on("game_updated", function (data) { if (data.game === "coinmatch") show(data.state, data.event); });
+{% endblock %}

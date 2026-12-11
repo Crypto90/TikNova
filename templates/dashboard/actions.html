@@ -1,0 +1,26 @@
+<div class="tn-head">
+    <h3 class="tn-title"><i class="fa-solid fa-bolt text-yellow-400"></i> Actions &amp; Events</h3>
+    <div class="flex gap-2">
+        <button type="button" class="tn-btn-ghost" data-action="actions.gallery"><i class="fa-solid fa-wand-magic-sparkles text-fuchsia-400"></i> Gift animations</button>
+        <button type="button" class="tn-btn-primary" data-action="actions.create"><i class="fa-solid fa-plus"></i> New rule</button>
+    </div>
+</div>
+<div class="tn-info">
+    <div class="tn-info-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+    <div>
+        <h4 class="text-brand-300 font-bold mb-1">When this happens, do that</h4>
+        <p>A rule links something on TikTok (a gift, a follow, a chat command…) to something on your stream (an alert, a sound, speech, an OBS scene, a key press…). Every rule can be limited to followers, subscribers or moderators and can have cooldowns. There is no limit on the number of rules.</p>
+    </div>
+</div>
+<div class="tn-table-wrap">
+    <table class="tn-table">
+        <thead><tr><th>On</th><th>Name</th><th>When</th><th>Then</th><th>Last run</th><th class="text-right">Options</th></tr></thead>
+        <tbody id="actions-body"></tbody>
+    </table>
+    <div id="actions-empty" class="tn-empty hidden">
+        <i class="fa-solid fa-bolt text-4xl opacity-20 mb-3 block"></i>
+        <p class="font-bold text-gray-400">No rules yet</p>
+        <p class="text-sm mb-4">Start with an alert for new followers, or a sound for your favourite gift.</p>
+        <button type="button" class="tn-btn-primary" data-action="actions.starter"><i class="fa-solid fa-wand-magic-sparkles"></i> Create a starter pack</button>
+    </div>
+</div>

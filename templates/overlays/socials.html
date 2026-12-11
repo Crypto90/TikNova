@@ -1,0 +1,52 @@
+{% extends "overlays/_base.html" %}
+{% block style %}
+body { padding: 14px; display: flex; align-items: center; }
+#card { --a: #22d3ee; --b: #a78bfa; --c: #f472b6; width: 100%; max-width: 460px; padding: 14px 20px 14px 14px; display: flex; align-items: center; gap: 16px; overflow: hidden; }
+#tile { width: 62px; height: 62px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+#words { flex: 1; min-width: 0; }
+#platform { font-size: .72rem; font-weight: 900; letter-spacing: .22em; text-transform: uppercase; color: #94a3b8; }
+#handle { font-size: 1.55rem; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+#dots { display: flex; gap: 5px; margin-top: 5px; }
+#dots i { width: 14px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .18); transition: background .3s, width .3s; }
+#dots i.on { background: var(--a); width: 22px; }
+#card.swap #tile { animation: turn .7s cubic-bezier(.3, 1.4, .4, 1) both; }
+#card.swap #words { animation: slide .55s cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes turn { 0% { transform: rotateY(90deg) scale(.6); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes slide { 0% { transform: translateX(26px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+#card.empty { opacity: .0; }
+html.tn-preview #card.empty { opacity: 1; }
+.theme-neon #card { --a: #a855f7; --b: #22d3ee; --c: #f472b6; box-shadow: 0 0 36px rgba(168, 85, 247, .45); }
+.theme-neon #handle { color: #e9d5ff; text-shadow: 0 0 18px rgba(168, 85, 247, .9); }
+.theme-plain #card { background: none; box-shadow: none; padding-left: 0; } .theme-plain #card::before { display: none; }
+.theme-plain #handle, .theme-plain #platform { text-shadow: 0 2px 6px rgba(0, 0, 0, .9); } .theme-plain #platform { color: #e2e8f0; }
+{% endblock %}
+{% block body %}<div id="card" class="tn-glass empty"><div id="tile"></div><div id="words"><div id="platform"></div><div id="handle" class="tn-gradient-text"></div><div id="dots"></div></div></div>{% endblock %}
+{% block script %}
+// The streamer's other channels, one after another. The list is kept under Overlays > Social media.
+const PLACES = { tiktok: ["note2", "TikTok"], instagram: ["camera", "Instagram"], youtube: ["play", "YouTube"], twitch: ["live", "Twitch"], discord: ["gamepad", "Discord"],
+  x: ["cross", "X"], facebook: ["tile_f", "Facebook"], snapchat: ["tile_ghost", "Snapchat"], kick: ["tile_k", "Kick"], telegram: ["plane", "Telegram"],
+  whatsapp: ["phone", "WhatsApp"], website: ["globe", "Website"] };
+document.body.classList.add("theme-" + TN.param("theme", "glass"));
+const card = document.getElementById("card"), dots = document.getElementById("dots");
+let items = [], index = 0, timer = null;
+function show() {
+  const item = items[index % items.length], place = PLACES[item.platform] || PLACES.website;
+  document.getElementById("tile").replaceChildren(TN.art(place[0], 60));
+  document.getElementById("platform").textContent = place[1];
+  document.getElementById("handle").textContent = item.handle;
+  Array.from(dots.children).forEach(function (dot, i) { dot.classList.toggle("on", i === index % items.length); });
+  FX.replay(card, "swap");
+}
+function apply(data) {
+  items = data.items || [];
+  clearInterval(timer);
+  if (!items.length && TN.preview) items = [{ platform: "instagram", handle: "@your.name" }, { platform: "youtube", handle: "Your Channel" }, { platform: "discord", handle: "discord.gg/yourserver" }];
+  card.classList.toggle("empty", !items.length);
+  if (!items.length) return;
+  dots.replaceChildren.apply(dots, items.length > 1 ? items.map(function () { return document.createElement("i"); }) : []);
+  index = 0; show();
+  if (items.length > 1) timer = setInterval(function () { index++; show(); }, Math.max(2, data.seconds || 6) * 1000);
+}
+TN.sync(async function () { apply((await TN.get("/api/widgets/socials")).socials); });
+TN.on("socials_updated", apply);
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "overlays/_base.html" %}
+{% block style %}
+body { display: flex; align-items: center; padding: 16px; }
+#card { --a: #fde68a; --b: #fbbf24; --c: #f472b6; display: flex; align-items: center; gap: 16px; padding: 14px 24px 14px 16px; max-width: 100%; transition: opacity .5s, transform .5s; }
+#card.away { opacity: 0; transform: translateY(14px); }
+#gift { height: 76px; width: 76px; object-fit: contain; animation: tn-float 3s ease-in-out infinite; flex-shrink: 0; }
+#label { display: flex; align-items: center; gap: 4px; font-size: .74rem; font-weight: 900; text-transform: uppercase; letter-spacing: .16em; color: #fde68a; }
+#who { font-size: 1.5rem; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#what { font-size: .95rem; color: #cbd5e1; font-weight: 700; }
+.texts { display: flex; flex-direction: column; min-width: 0; }
+#card.new { animation: tn-spring-in .6s both; }
+{% endblock %}
+{% block body %}
+<div id="card" class="tn-glass tn-shine away"><img id="gift" alt="" class="tn-hidden"><div id="face"></div>
+  <div class="texts"><span id="label"></span><span id="who"></span><span id="what"></span></div></div>
+{% endblock %}
+{% block script %}
+// The most valuable gift of the stream, or the longest gift streak.
+const kind = TN.param("kind", "gift") === "streak" ? "streak" : "gift";
+const card = document.getElementById("card"), gift = document.getElementById("gift"), face = document.getElementById("face");
+const heading = kind === "streak" ? ["flame", "Longest streak"] : ["crown", "Top gift"];
+document.getElementById("label").append(TN.art(heading[0], 16), document.createTextNode(" " + TN.param("title", heading[1])));
+let signature = "";
+function show(stats, celebrate) {
+  const top = kind === "streak" ? stats.top_streak : stats.top_gift;
+  const sample = TN.preview && !top ? { nickname: "Luna", gift: "Lion", coins: 29999, count: 12, image_url: "" } : top;
+  card.classList.toggle("away", !sample);
+  if (!sample) { signature = ""; return; }
+  const next = sample.username + "|" + sample.coins + "|" + sample.count;
+  if (next === signature) return;
+  signature = next;
+  document.getElementById("who").textContent = sample.nickname;
+  document.getElementById("what").textContent = kind === "streak" ? sample.count + "× " + sample.gift : sample.gift + " · " + TN.format(sample.coins) + " coins";
+  face.replaceChildren(TN.avatar(sample.avatar_url, sample.nickname, 56));
+  gift.classList.toggle("tn-hidden", !sample.image_url);
+  if (sample.image_url) gift.src = sample.image_url;
+  if (celebrate) { FX.replay(card, "new"); const c = FX.centre(card); FX.sparks({ x: c.x, y: c.y, count: 50, colors: "gold" }); }
+}
+TN.sync(async function () { show((await TN.get("/api/stats")).gifts, false); });
+TN.on("gift_stats", function (stats) { show(stats, true); });
+{% endblock %}

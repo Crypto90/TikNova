@@ -1,0 +1,28 @@
+{% extends "overlays/_base.html" %}
+{% block style %}
+body { display: flex; align-items: center; justify-content: center; }
+#box { --a: #f43f5e; --b: #fb7185; --c: #a78bfa; display: flex; align-items: center; gap: 12px; padding: 10px 24px; border-radius: 9999px; font-weight: 900; }
+#dot { width: 12px; height: 12px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 12px #ef4444; animation: tn-pulse 1.4s infinite; }
+#count { font-size: 2rem; line-height: 1; }
+#label { font-size: .85rem; text-transform: uppercase; letter-spacing: .12em; color: #cbd5e1; }
+.theme-neon #box { --a: #22d3ee; --b: #38bdf8; --c: #818cf8; } .theme-neon #count { color: #67e8f9; }
+.theme-plain #box { background: none; box-shadow: none; text-shadow: 0 2px 8px rgba(0, 0, 0, .9); } .theme-plain #box::before { display: none; }
+#count.up { animation: up .5s ease; } #count.down { animation: down .5s ease; }
+@keyframes up { 30% { transform: translateY(-5px) scale(1.12); color: #4ade80; } }
+@keyframes down { 30% { transform: translateY(4px) scale(.94); color: #f87171; } }
+{% endblock %}
+{% block body %}<div id="box" class="tn-glass"><span id="dot"></span><span id="count" class="tn-tabular">0</span><span id="label"></span></div>{% endblock %}
+{% block script %}
+document.body.classList.add("theme-" + TN.param("theme", "glass"));
+document.getElementById("label").textContent = TN.param("label", "watching");
+const count = document.getElementById("count");
+let shown = 0;
+function show(value) {
+  if (value === shown) return;
+  FX.replay(count, value > shown ? "up" : "down");
+  FX.countTo(count, value, 600);
+  shown = value;
+}
+TN.sync(async function () { show((await TN.get("/api/stats")).stats.viewers); });
+TN.on("viewer_update", function (data) { show(data.viewer_count); });
+{% endblock %}

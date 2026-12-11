@@ -1,0 +1,78 @@
+{% extends "overlays/_base.html" %}
+{% block style %}
+body { padding: 16px; }
+#board { --a: #fbbf24; --b: #f472b6; --c: #a78bfa; width: 100%; max-width: 430px; padding: 18px; }
+#title { font-size: 1.05rem; font-weight: 900; text-transform: uppercase; letter-spacing: .1em; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.row { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 14px; background: rgba(255, 255, 255, .05); position: relative; }
+.row + .row { margin-top: 7px; }
+.rank { width: 30px; display: flex; justify-content: center; text-align: center; font-weight: 900; font-size: 1.05rem; color: #94a3b8; flex-shrink: 0; }
+.who { flex: 1; min-width: 0; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.value { font-weight: 900; color: #fde68a; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
+.row.top1 { background: linear-gradient(90deg, rgba(251, 191, 36, .28), rgba(251, 191, 36, .06)); box-shadow: 0 0 24px rgba(251, 191, 36, .25), inset 0 0 0 1px rgba(251, 191, 36, .45); }
+.row.top2 { background: linear-gradient(90deg, rgba(226, 232, 240, .2), rgba(226, 232, 240, .04)); }
+.row.top3 { background: linear-gradient(90deg, rgba(217, 119, 6, .24), rgba(217, 119, 6, .05)); }
+.row.top1 .rank, .row.top2 .rank, .row.top3 .rank { font-size: 1.35rem; }
+.row.bump { animation: tn-pulse .45s ease; }
+#empty { color: #94a3b8; font-size: .9rem; padding: 8px 4px; }
+.theme-neon #board { --a: #a855f7; --b: #22d3ee; --c: #f472b6; }
+.theme-neon .value { color: #67e8f9; }
+.theme-minimal #board { background: none; box-shadow: none; padding: 0; } .theme-minimal #board::before { display: none; }
+.theme-minimal .row { background: rgba(0, 0, 0, .6); } .theme-minimal #title { text-shadow: 0 2px 6px rgba(0, 0, 0, .9); }
+{% endblock %}
+{% block body %}<div id="board" class="tn-glass"><div id="title"></div><div id="rows"></div></div>{% endblock %}
+{% block script %}
+const kind = TN.param("kind", "gifters"), count = TN.num("count", 5, 1, 20);
+const TITLES = { gifters: ["trophy", "Top Gifters"], likers: ["heart", "Top Likers"], coins: ["coin", "Richest Viewers"], alltime_gifters: ["crown", "All-Time Top Gifters"],
+  likeathon: ["flame", "Likeathon"], level: ["levelup", "Highest Levels"] };
+document.body.classList.add("theme-" + TN.param("theme", "glass"));
+const heading = TITLES[kind] || TITLES.gifters;
+document.getElementById("title").append(TN.art(heading[0], 26), document.createTextNode(TN.param("title", heading[1])));
+const rows = document.getElementById("rows");
+const nodes = new Map();
+let leader = null;
+async function load() {
+  const data = await TN.get("/api/leaderboard?kind=" + encodeURIComponent(kind) + "&count=" + count);
+  const list = data.rows || [];
+  FX.reorder(rows, function () {
+    const seen = new Set();
+    if (!list.length && !document.getElementById("empty")) { rows.replaceChildren(); nodes.clear(); const e = TN.el("div", "", "Waiting for the first one…"); e.id = "empty"; rows.appendChild(e); return; }
+    if (list.length && document.getElementById("empty")) document.getElementById("empty").remove();
+    list.forEach(function (r, index) {
+      seen.add(r.username);
+      let node = nodes.get(r.username);
+      if (!node) {
+        const row = TN.el("div", "row"); row.dataset.key = r.username;
+        const rank = TN.el("span", "rank"), who = TN.el("span", "who"), value = TN.el("span", "value tn-tabular"), number = TN.el("span");
+        if (kind === "level") value.append(document.createTextNode("Level "), number);
+        else value.append(number, kind === "coins" ? document.createTextNode(" " + (data.currency || "")) : TN.art(kind === "likers" || kind === "likeathon" ? "heart" : "gem", 15));
+        row.append(rank, TN.avatar(r.avatar_url, r.nickname, 36), who, value);
+        node = { row: row, rank: rank, who: who, number: number, value: -1 };
+        nodes.set(r.username, node);
+      }
+      if (index < 3) node.rank.innerHTML = ART.medal(index + 1, 30); else node.rank.textContent = String(index + 1);
+      node.who.textContent = r.nickname;
+      node.row.className = "row" + (index < 3 ? " top" + (index + 1) : "");
+      if (node.value !== r.value) {
+        if (node.value >= 0) FX.replay(node.row, "bump");
+        FX.countTo(node.number, r.value, 700, function (v) { return TN.short(Math.round(v)); });
+        node.value = r.value;
+      }
+      rows.appendChild(node.row);  // (re)places the row at its new rank
+    });
+    nodes.forEach(function (node, key) { if (!seen.has(key)) { node.row.remove(); nodes.delete(key); } });
+  });
+  // A new number one gets a little crown shower.
+  if (list.length && leader !== null && leader !== list[0].username) {
+    const c = FX.centre(nodes.get(list[0].username).row);
+    FX.sparks({ x: c.x, y: c.y, count: 36, colors: "gold" });
+  }
+  leader = list.length ? list[0].username : "";
+}
+let pending = null;
+function soon() { if (!pending) pending = setTimeout(function () { pending = null; load(); }, 400); }
+TN.sync(load);
+TN.on("leaderboard_changed", soon);
+TN.on("stats", function () { if (kind === "gifters" || kind === "likers" || kind === "likeathon") soon(); });
+if (kind === "likeathon") setInterval(load, 5000);   // the scores melt even when nobody taps
+setInterval(load, 30000);
+{% endblock %}

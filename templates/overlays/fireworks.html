@@ -1,0 +1,28 @@
+{% extends "overlays/_base.html" %}
+{% block style %}
+#names { position: absolute; left: 0; right: 0; bottom: 8vh; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+.name { --a: #fbbf24; --b: #f472b6; --c: #22d3ee; padding: 8px 22px; border-radius: 9999px; font-weight: 900; font-size: clamp(16px, 2.2vw, 30px); display: flex; align-items: center; gap: 10px; animation: tn-spring-in .5s both, fadeout .6s ease 2.6s forwards; }
+.name img { height: 1.6em; }
+@keyframes fadeout { to { opacity: 0; transform: translateY(-16px); } }
+{% endblock %}
+{% block body %}<div id="names"></div>{% endblock %}
+{% block script %}
+const minCoins = TN.num("min", 1, 0, 1000000), maxRockets = TN.num("max", 12, 1, 40), showNames = TN.flag("names", true);
+const names = document.getElementById("names");
+function show(data) {
+  if ((data.diamonds_total || 0) < minCoins) return;
+  // More coins, more and bigger rockets.
+  const rockets = Math.min(maxRockets, 2 + Math.floor(Math.log2(1 + (data.diamonds_total || 1)) * 1.4));
+  const size = data.diamonds_total >= 1000 ? 1.5 : data.diamonds_total >= 100 ? 1.2 : 1;
+  for (let i = 0; i < rockets; i++) setTimeout(function () { FX.firework({ size: size }); }, i * 260 + Math.random() * 120);
+  if (!showNames) return;
+  const tag = TN.el("div", "name tn-glass");
+  if (data.image_url) { const img = document.createElement("img"); img.src = data.image_url; img.alt = ""; tag.appendChild(img); }
+  tag.appendChild(TN.el("span", "tn-gradient-text", (data.nickname || data.username) + (data.count > 1 ? " · " + data.count + "× " : " · ") + data.gift));
+  names.appendChild(tag);
+  while (names.children.length > 3) names.firstChild.remove();
+  setTimeout(function () { tag.remove(); }, 3300);
+}
+TN.on("gift_drop", show);
+if (TN.preview) setTimeout(function () { show({ nickname: "Luna", gift: "Rose", count: 5, diamonds_total: 120 }); }, 400);
+{% endblock %}

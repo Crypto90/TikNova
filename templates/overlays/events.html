@@ -1,0 +1,50 @@
+{% extends "overlays/_base.html" %}
+{% block style %}
+body { display: flex; flex-direction: column; justify-content: flex-start; padding: 16px; }
+body.bottom { justify-content: flex-end; }
+#list { display: flex; flex-direction: column; gap: 8px; max-width: 480px; }
+.item { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 14px; animation: tn-slide-in .4s cubic-bezier(.34,1.56,.64,1) both; transition: all .4s ease; }
+.item.out { opacity: 0; transform: translateX(-30px); }
+.who { font-weight: 800; font-size: .97rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.what { font-size: .83rem; color: #94a3b8; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.texts { display: flex; flex-direction: column; min-width: 0; }
+.symbol { margin-left: auto; }
+.theme-glass .item { background: rgba(15,23,42,.78); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 4px 20px rgba(0,0,0,.4); }
+.theme-neon .item { background: rgba(0,0,0,.82); border: 1px solid var(--c); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 50%, transparent); }
+.theme-minimal .item { background: rgba(0,0,0,.55); border-left: 3px solid var(--c); border-radius: 0 8px 8px 0; }
+.theme-card .item { background: linear-gradient(135deg, rgba(30,41,59,.95), rgba(15,23,42,.95)); border: 1px solid rgba(99,102,241,.3); box-shadow: 0 8px 25px rgba(0,0,0,.5); }
+{% endblock %}
+{% block body %}<div id="list"></div>{% endblock %}
+{% block script %}
+const max = TN.num("max", 5, 1, 20), bottom = TN.param("position", "top") === "bottom";
+const list = document.getElementById("list");
+document.body.classList.add("theme-" + TN.param("theme", "glass"));
+if (bottom) document.body.classList.add("bottom");
+const TYPES = {
+  follow:    { art: "heart", color: "#22d3ee", text: function () { return "just followed!"; } },
+  gift:      { art: "giftbox", color: "#f59e0b", text: function (e) { return "sent " + (e.count > 1 ? e.count + "× " : "") + e.gift + (e.diamonds_total ? " (" + TN.format(e.diamonds_total) + " coins)" : ""); } },
+  share:     { art: "share", color: "#a78bfa", text: function () { return "shared the stream!"; } },
+  subscribe: { art: "star", color: "#fbbf24", text: function () { return "subscribed!"; } },
+  like:      { art: "thumb", color: "#f43f5e", text: function (e) { return "sent " + TN.format(e.count) + " likes"; } },
+  join:      { art: "join", color: "#34d399", text: function () { return "joined the stream"; } },
+  wheel:     { art: "wheel", color: "#06b6d4", text: function (e) { return "The wheel landed on " + e.label; } },
+};
+const enabled = { follow: true, gift: true, share: true, subscribe: true, wheel: true, like: TN.flag("likes", false), join: TN.flag("joins", false) };
+function add(e) {
+  const type = TYPES[e.type];
+  if (!type || !enabled[e.type]) return;
+  const item = TN.el("div", "item");
+  item.style.setProperty("--c", type.color);
+  const name = e.nickname || e.username || "TikNova";
+  const who = TN.el("span", "who", name);
+  who.style.color = type.color;
+  const texts = TN.el("div", "texts");
+  texts.append(who, TN.el("span", "what", type.text(e)));
+  item.append(TN.avatar(e.avatar_url, name, 40), texts, TN.art(type.art, 28, "symbol"));
+  if (bottom) list.appendChild(item); else list.prepend(item);
+  const items = list.querySelectorAll(".item:not(.out)");
+  if (items.length > max) { const old = bottom ? items[0] : items[items.length - 1]; old.classList.add("out"); setTimeout(function () { old.remove(); }, 450); }
+}
+TN.on("live_event", add);
+if (TN.preview) { add({ type: "follow", nickname: "Luna" }); add({ type: "gift", nickname: "Max", gift: "Rose", count: 5, diamonds_total: 5 }); }
+{% endblock %}

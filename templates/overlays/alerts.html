@@ -1,0 +1,416 @@
+{% extends "overlays/_base.html" %}
+{% block style %}
+body { display: flex; justify-content: center; padding: 7vh 4vw; }
+body.pos-center { align-items: center; } body.pos-top { align-items: flex-start; } body.pos-bottom { align-items: flex-end; }
+
+/* The stage behind the alert: every gift theme paints it differently. */
+#scene { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .45s; z-index: 0; overflow: hidden; }
+#scene.on { opacity: 1; }
+#scene .layer { position: absolute; inset: 0; }
+.s-vignette { background: radial-gradient(ellipse at center, transparent 30%, color-mix(in srgb, var(--a) 26%, transparent) 78%, color-mix(in srgb, var(--b) 42%, transparent)); }
+.s-rays { inset: -60% !important; background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--a) 34%, transparent) 0 7deg, transparent 7deg 18deg);
+  -webkit-mask: radial-gradient(circle, #000 12%, transparent 62%); mask: radial-gradient(circle, #000 12%, transparent 62%); animation: tn-spin 14s linear infinite; }
+.s-speed { background: repeating-linear-gradient(100deg, transparent 0 46px, color-mix(in srgb, var(--a) 38%, transparent) 46px 49px, transparent 49px 120px); background-size: 240px 100%;
+  animation: speed .28s linear infinite; -webkit-mask: linear-gradient(90deg, #000, transparent 30%, transparent 70%, #000); mask: linear-gradient(90deg, #000, transparent 30%, transparent 70%, #000); }
+.s-stars { background-image: radial-gradient(2px 2px at 12% 22%, #fff, transparent), radial-gradient(2px 2px at 78% 14%, #fff, transparent), radial-gradient(1.5px 1.5px at 34% 68%, #fff, transparent),
+  radial-gradient(2.5px 2.5px at 64% 82%, #fff, transparent), radial-gradient(1.5px 1.5px at 88% 58%, #fff, transparent), radial-gradient(2px 2px at 8% 84%, #fff, transparent),
+  radial-gradient(1.5px 1.5px at 48% 10%, #fff, transparent), radial-gradient(2px 2px at 24% 44%, #fff, transparent); animation: twinkle 1.6s ease-in-out infinite alternate; }
+.s-mist::before, .s-mist::after { content: ""; position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; filter: blur(70px); opacity: .5;
+  background: radial-gradient(closest-side, var(--a), transparent); left: -20vmax; top: -10vmax; animation: mist 7s ease-in-out infinite alternate; }
+.s-mist::after { background: radial-gradient(closest-side, var(--c), transparent); left: auto; right: -20vmax; top: auto; bottom: -20vmax; animation-duration: 9s; animation-direction: alternate-reverse; }
+.s-scan { background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .05) 0 2px, transparent 2px 5px); animation: scan 1.2s steps(6) infinite; mix-blend-mode: screen; }
+.s-flash { background: #fff; animation: flash .5s ease-out both; }
+@keyframes speed { to { background-position: -240px 0; } }
+@keyframes twinkle { from { opacity: .35; } to { opacity: 1; } }
+@keyframes mist { to { transform: translate(18vmax, 10vmax) scale(1.2); } }
+@keyframes scan { to { transform: translateY(5px); } }
+@keyframes flash { from { opacity: .75; } to { opacity: 0; } }
+
+#alert { --a: #22d3ee; --b: #a78bfa; --c: #f472b6; display: flex; flex-direction: column; align-items: center; text-align: center; position: relative; z-index: 1; max-width: min(86vw, 900px); }
+#alert.show { animation: tn-spring-in .7s cubic-bezier(.2, 1.3, .3, 1) both; }
+#alert.hide { animation: tn-spring-out .45s ease-in both; }
+#halo { position: absolute; inset: -18% -10%; z-index: -1; border-radius: 50%; filter: blur(46px);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--a) 60%, transparent), color-mix(in srgb, var(--c) 28%, transparent) 55%, transparent); animation: tn-glow 2.4s ease-in-out infinite; }
+#media { margin-bottom: 14px; position: relative; }
+#media img, #media video { max-width: min(58vw, 560px); max-height: 38vh; object-fit: contain; filter: drop-shadow(0 12px 30px rgba(0, 0, 0, .6)) drop-shadow(0 0 26px color-mix(in srgb, var(--a) 60%, transparent)); animation: tn-float 3s ease-in-out infinite; }
+#media.gift img { height: clamp(96px, 18vh, 210px); width: auto; }
+#stamp { filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .55)) drop-shadow(0 0 30px color-mix(in srgb, var(--a) 55%, transparent)); }
+#stamp svg { width: clamp(90px, 19vh, 190px); height: auto; }
+/* How each theme's drawing moves. */
+#stamp.move-beat { animation: m-beat .9s ease-in-out infinite; }
+#stamp.move-sway { animation: m-sway 2.6s ease-in-out infinite; transform-origin: 50% 90%; }
+#stamp.move-bounce { animation: m-bounce 1.1s cubic-bezier(.3, 0, .4, 1) infinite; }
+#stamp.move-spin { animation: tn-spin 5s linear infinite; }
+#stamp.move-orbit { animation: m-orbit 4s ease-in-out infinite; }
+#stamp.move-twinkle { animation: m-twinkle 1.4s ease-in-out infinite; }
+#stamp.move-roar { animation: m-roar 1.3s ease-in-out infinite; }
+#stamp.move-drive { animation: m-drive .32s linear infinite; }
+#stamp.move-rumble { animation: m-rumble .12s linear infinite; }
+@keyframes m-beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.18); } 30% { transform: scale(.98); } 45% { transform: scale(1.12); } }
+@keyframes m-sway { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+@keyframes m-bounce { 0%, 100% { transform: translateY(0) scale(1, 1); } 45% { transform: translateY(-22px) scale(.96, 1.05); } 55% { transform: translateY(-22px) scale(.96, 1.05); } 92% { transform: translateY(0) scale(1.06, .94); } }
+@keyframes m-orbit { 0%, 100% { transform: rotate(-10deg) translateY(0); } 50% { transform: rotate(10deg) translateY(-10px); } }
+@keyframes m-twinkle { 0%, 100% { transform: scale(1) rotate(0); filter: brightness(1); } 50% { transform: scale(1.14) rotate(12deg); filter: brightness(1.5); } }
+@keyframes m-roar { 0%, 60%, 100% { transform: scale(1); } 70% { transform: scale(1.22) rotate(-3deg); } 80% { transform: scale(1.18) rotate(3deg); } }
+@keyframes m-drive { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(2px, -2px); } 75% { transform: translate(-2px, 1px); } }
+@keyframes m-rumble { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-2px, 1px); } 50% { transform: translate(2px, -1px); } 75% { transform: translate(-1px, -2px); } }
+#card { padding: clamp(16px, 2.6vh, 30px) clamp(26px, 4vw, 60px); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+#who { display: flex; align-items: center; gap: 14px; font-size: clamp(18px, 2.3vw, 32px); font-weight: 800; color: #fff; }
+.ring { position: relative; padding: 4px; border-radius: 50%; display: flex; }
+.ring::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(var(--a), var(--b), var(--c), var(--a)); animation: tn-spin 2.4s linear infinite; }
+.ring > * { position: relative; border: 3px solid #0b1020; }
+#text { font-size: clamp(26px, 4.2vw, 62px); font-weight: 900; line-height: 1.12; overflow-wrap: anywhere; padding: 0 .1em; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .7)); }
+#meta { font-size: clamp(13px, 1.5vw, 20px); font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: color-mix(in srgb, var(--a) 70%, #fff); }
+#alert.tier-2 #card { animation: tn-shake .5s ease .35s; }
+
+/* How the headline arrives, per theme. */
+#alert.t-slam #text { animation: slam .55s cubic-bezier(.2, 1.6, .4, 1) .2s both; }
+#alert.t-glitch #text { animation: glitch 1.1s steps(2) infinite; -webkit-text-fill-color: #fff; background: none; }
+#alert.t-wave #text { animation: wave 2.2s ease-in-out infinite; }
+#alert.t-bloom #text { animation: bloom .9s ease .15s both; }
+#alert.t-pixel #text { font-family: "Courier New", ui-monospace, monospace; letter-spacing: .04em; text-transform: uppercase; -webkit-text-fill-color: var(--a); background: none; text-shadow: 4px 4px 0 #052e16, 0 0 24px var(--a); }
+#alert.t-pixel #card { border-radius: 4px; } #alert.t-pixel #card::before { border-radius: 4px; }
+#alert.t-roar #card { animation: tn-shake .45s ease .3s 2; }
+#alert.t-zoom #card { animation: zoom .6s cubic-bezier(.1, .9, .2, 1) both; }
+@keyframes slam { 0% { transform: scale(3.2); opacity: 0; } 70% { transform: scale(.94); opacity: 1; } 100% { transform: none; } }
+@keyframes glitch { 0% { text-shadow: 3px 0 #25f4ee, -3px 0 #fe2c55; transform: translate(0); } 50% { text-shadow: -3px 0 #25f4ee, 3px 0 #fe2c55; transform: translate(1px, -1px); } 100% { text-shadow: 2px 1px #25f4ee, -2px -1px #fe2c55; transform: translate(-1px, 1px); } }
+@keyframes wave { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-6px) rotate(1deg); } }
+@keyframes bloom { from { letter-spacing: -.25em; opacity: 0; filter: blur(8px); } to { letter-spacing: 0; opacity: 1; filter: none; } }
+@keyframes zoom { from { transform: translateX(-120vw) skewX(-18deg); } 70% { transform: translateX(14px) skewX(4deg); } to { transform: none; } }
+
+/* ── Small cards ──────────────────────────────────────────────────────────
+   The everyday alert: a compact card in a corner. The same viewer sending the
+   same gift again raises the card's counter instead of starting a new alert. */
+#lanes { position: fixed; left: 3vw; bottom: 6vh; z-index: 2; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; pointer-events: none; }
+body.side-right #lanes { left: auto; right: 3vw; align-items: flex-end; }
+.lane { display: flex; align-items: center; gap: 12px; padding: 8px 26px 8px 8px; border-radius: 9999px; min-width: 250px; max-width: min(88vw, 470px); position: relative; overflow: hidden;
+  animation: lane-in .45s cubic-bezier(.2, 1.3, .3, 1) both; }
+body.side-right .lane { animation-name: lane-in-right; }
+.lane.out { opacity: 0; transform: translateX(-36px) scale(.96); transition: opacity .28s ease, transform .28s ease; }
+body.side-right .lane.out { transform: translateX(36px) scale(.96); }
+.lane .ring { padding: 3px; }
+.l-texts { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.2; }
+.l-name { font-weight: 900; font-size: 1rem; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.l-what { font-size: .8rem; font-weight: 700; color: color-mix(in srgb, var(--a) 55%, #e2e8f0); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.l-pic { display: flex; flex-shrink: 0; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .5)); }
+.l-pic img, .l-pic svg { width: 46px; height: 46px; object-fit: contain; }
+.l-pic.pop { animation: tn-pop .4s both; }
+.l-count { font-weight: 900; font-size: 1.55rem; line-height: 1; white-space: nowrap; display: none; min-width: 2.4em; text-align: right; transform-origin: 100% 50%; }
+.l-count.on { display: inline-block; }
+.l-count.bump { animation: count-bump .38s cubic-bezier(.2, 1.6, .4, 1); }
+.l-life { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; transform-origin: 0 50%; background: linear-gradient(90deg, var(--a), var(--c)); opacity: .85; animation: lane-life linear forwards; }
+@keyframes lane-in { from { opacity: 0; transform: translateX(-60px) scale(.9); } to { opacity: 1; transform: none; } }
+@keyframes lane-in-right { from { opacity: 0; transform: translateX(60px) scale(.9); } to { opacity: 1; transform: none; } }
+@keyframes count-bump { 0% { transform: scale(1); } 40% { transform: scale(1.32) rotate(-4deg); } 100% { transform: scale(1); } }
+@keyframes lane-life { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+{% endblock %}
+{% block body %}
+<div id="scene"></div>
+<div id="lanes"></div>
+<div id="alert" class="tn-hidden"><div id="halo"></div><div id="media"></div>
+  <div id="card" class="tn-glass tn-shine"><div id="who"></div><div id="text" class="tn-gradient-text"></div><div id="meta"></div></div></div>
+{% endblock %}
+{% block script %}
+document.body.classList.add("pos-" + TN.param("position", "center"));
+const useThemes = TN.flag("themes", true);
+const box = document.getElementById("alert"), media = document.getElementById("media"), who = document.getElementById("who"),
+      text = document.getElementById("text"), meta = document.getElementById("meta"), scene = document.getElementById("scene");
+const W = function () { return window.innerWidth; }, H = function () { return window.innerHeight; };
+
+// ── Gift themes ─────────────────────────────────────────────────────────────
+// Each theme is an original design: colours, a painted stage, the way the
+// headline arrives and a small show of its own. `power` is 0, 1 or 2 with the
+// value of the gift, so a big gift gets the bigger show.
+const THEMES = {
+  rose: { colors: ["#fb7185", "#f43f5e", "#fda4af"], stage: ["vignette"], title: "bloom", stamp: "rose", move: "sway",
+    show(p, c) { FX.rain(["petal", "petal", "rose", "blossom"], { count: 22 + p * 22, size: 38 }); FX.pop(["rose", "heart2"], { x: c.x, y: c.y, count: 10 + p * 8 }); FX.confetti({ x: c.x, y: c.y, count: 40, colors: "love" }); } },
+  hearts: { colors: ["#f472b6", "#fb7185", "#f9a8d4"], stage: ["vignette", "mist"], title: "wave", stamp: "heart", move: "beat",
+    show(p, c) { for (let i = 0; i < 26 + p * 24; i++) FX.rise(["heart", "heart2"], { delay: i * 0.05 }); FX.pop(["heart2", "heart"], { x: c.x, y: c.y, count: 12 }); } },
+  tiktok: { colors: ["#25f4ee", "#ffffff", "#fe2c55"], stage: ["scan", "vignette"], title: "glitch", stamp: "note", move: "bounce",
+    show(p, c) { for (let i = 0; i < 10 + p * 10; i++) setTimeout(function () { FX.fly(["note", "note2", "headphones"], { size: FX.rand(40, 70) }); }, i * 110);
+      FX.sparks({ x: c.x, y: c.y, count: 60, power: 700, colors: ["#25f4ee", "#fe2c55", "#ffffff"] }); } },
+  gg: { colors: ["#4ade80", "#22c55e", "#a3e635"], stage: ["scan"], title: "pixel", stamp: "gamepad", move: "bounce",
+    show(p, c) { FX.sparks({ x: c.x, y: c.y, count: 70 + p * 30, power: 820, colors: ["#4ade80", "#a3e635", "#ffffff"] }); FX.pop(["gamepad", "invader", "invader"], { x: c.x, y: c.y, count: 10 + p * 6 }); } },
+  sweets: { colors: ["#f9a8d4", "#fde68a", "#a5f3fc"], stage: ["mist"], title: "wave", stamp: "doughnut", move: "spin",
+    show(p, c) { FX.rain(["doughnut", "icecream", "candy"], { count: 24 + p * 20, size: 42 }); FX.confetti({ x: c.x, y: c.y, count: 80, colors: ["#f9a8d4", "#fde68a", "#a5f3fc", "#c4b5fd", "#bbf7d0"] }); } },
+  perfume: { colors: ["#c084fc", "#e879f9", "#f0abfc"], stage: ["mist", "stars"], title: "bloom", stamp: "sparkle", move: "twinkle",
+    show(p, c) { for (let i = 0; i < 24 + p * 16; i++) FX.rise(["sparkle", "heart2", "blossom"], { delay: i * 0.06, size: FX.rand(22, 44) }); FX.sparks({ x: c.x, y: c.y, count: 50, colors: ["#e879f9", "#f5d0fe", "#ffffff"] }); } },
+  party: { colors: ["#facc15", "#f472b6", "#22d3ee"], stage: ["rays"], title: "slam", stamp: "popper", move: "bounce",
+    show(p) { FX.cannons({ count: 90 + p * 50 }); FX.rain(["popper", "balloon", "balloon"], { count: 14 + p * 10 }); } },
+  cash: { colors: ["#4ade80", "#fde047", "#22c55e"], stage: ["rays", "vignette"], title: "slam", stamp: "banknote", move: "sway",
+    show(p, c) { FX.rain(["banknote", "banknote", "coin"], { count: 34 + p * 30, size: 44 }); FX.sparks({ x: c.x, y: c.y, count: 60, colors: "gold" }); } },
+  paws: { colors: ["#fdba74", "#fb923c", "#fde68a"], stage: ["vignette"], title: "wave", stamp: "pup", move: "bounce",
+    show(p, c) { for (let i = 0; i < 9 + p * 5; i++) setTimeout(function () { FX.fly(["paw", "pup", "bone", "paw"], { y: H() * FX.rand(0.72, 0.92), size: 54 }); }, i * 170);
+      FX.pop(["paw", "heart"], { x: c.x, y: c.y, count: 12 }); } },
+  cosmic: { colors: ["#a78bfa", "#60a5fa", "#f0abfc"], stage: ["stars", "mist", "vignette"], title: "bloom", stamp: "planet", move: "orbit",
+    show(p, c) { for (let i = 0; i < 6 + p * 5; i++) setTimeout(function () { FX.fly(["comet", "star", "planet"], { y: H() * FX.rand(0.05, 0.5), speed: FX.rand(520, 900), size: 46 }); }, i * 200);
+      FX.sparks({ x: c.x, y: c.y, count: 90, power: 900, colors: ["#c4b5fd", "#93c5fd", "#f5d0fe", "#ffffff"] }); for (let i = 0; i < p * 2; i++) setTimeout(function () { FX.firework({ colors: "ice" }); }, 500 + i * 350); } },
+  roar: { colors: ["#fde68a", "#fbbf24", "#f59e0b"], stage: ["rays", "vignette", "flash"], title: "slam", card: "roar", stamp: "lion", move: "roar",
+    show(p, c) { FX.cannons({ colors: "gold", count: 110 + p * 40 }); FX.sparks({ x: c.x, y: c.y, count: 110, power: 980, colors: "gold" }); FX.pop(["crown", "lion", "flame"], { x: c.x, y: c.y, count: 12 + p * 6, size: 54 }); } },
+  speed: { colors: ["#f87171", "#fb923c", "#fde047"], stage: ["speed"], title: "slam", card: "zoom", stamp: "car", move: "drive",
+    show(p, c, data) { const ride = /train/i.test(data.gift || "") ? "train" : /bike|motor/i.test(data.gift || "") ? "bike" : /yacht|boat|ship/i.test(data.gift || "") ? "yacht" : /plane|jet/i.test(data.gift || "") ? "jet" : "car";
+      for (let i = 0; i < 3 + p * 2; i++) setTimeout(function () { const y = H() * FX.rand(0.74, 0.9); FX.fly(ride, { y: y, speed: FX.rand(900, 1400), size: 96, facing: true, fromLeft: true }); FX.fly("puff", { y: y, speed: 620, size: 46, fromLeft: true }); }, i * 380);
+      FX.sparks({ x: c.x, y: c.y, count: 50, colors: ["#fb923c", "#fde047", "#ffffff"] }); } },
+  feathers: { colors: ["#e0f2fe", "#bae6fd", "#f5d0fe"], stage: ["mist"], title: "bloom", stamp: "swan", move: "sway",
+    show(p) { FX.drift({ art: "feather", count: 22 + p * 14, seconds: 5 }); FX.drift({ count: 40, colors: "ice", seconds: 5 }); } },
+  launch: { colors: ["#fb923c", "#f87171", "#60a5fa"], stage: ["stars", "vignette"], title: "slam", stamp: "rocket", move: "rumble",
+    show(p, c) { FX.rise("rocket", { x: c.x, size: 110, speed: 620 }); for (let i = 0; i < 26; i++) FX.rise(["flame", "puff"], { x: c.x + FX.rand(-50, 50), size: 30, speed: FX.rand(120, 260), delay: i * 0.03 });
+      for (let i = 0; i < 3 + p * 3; i++) setTimeout(function () { FX.firework({ size: 1 + p * 0.25 }); }, 900 + i * 320); } },
+  royal: { colors: ["#fde68a", "#fbbf24", "#c084fc"], stage: ["rays", "vignette"], title: "slam", stamp: "crown", move: "bounce",
+    show(p, c) { FX.rain(["crown", "gem", "sparkle"], { count: 20 + p * 14, size: 42 }); FX.cannons({ colors: "gold", count: 80 + p * 40 }); FX.sparks({ x: c.x, y: c.y, count: 70, colors: "gold" }); } },
+  ocean: { colors: ["#38bdf8", "#22d3ee", "#a5f3fc"], stage: ["mist", "vignette"], title: "wave", stamp: "whale", move: "sway",
+    show(p) { for (let i = 0; i < 34 + p * 20; i++) FX.rise(["bubble", "bubble", "drop", "fish"], { delay: i * 0.05, size: FX.rand(20, 50) });
+      for (let i = 0; i < 2 + p; i++) setTimeout(function () { FX.fly("whale", { y: H() * FX.rand(0.3, 0.7), speed: 300, size: 120, facing: true, fromLeft: false }); }, i * 700); } },
+  fire: { colors: ["#fb923c", "#ef4444", "#fde047"], stage: ["vignette", "flash"], title: "slam", card: "roar", stamp: "dragon", move: "roar",
+    show(p, c) { for (let i = 0; i < 40 + p * 26; i++) FX.rise("flame", { delay: i * 0.03, size: FX.rand(30, 70), speed: FX.rand(260, 520) });
+      FX.sparks({ x: c.x, y: c.y, count: 100, power: 900, colors: ["#fde047", "#fb923c", "#ef4444"] }); FX.pop(["dragon", "bolt", "bolt"], { x: c.x, y: c.y, count: 8 + p * 4, size: 58 }); } },
+  music: { colors: ["#f472b6", "#a78bfa", "#22d3ee"], stage: ["rays", "scan"], title: "wave", stamp: "mic", move: "sway",
+    show(p, c) { for (let i = 0; i < 14 + p * 10; i++) FX.rise(["note", "note2", "mic", "guitar"], { delay: i * 0.07, size: FX.rand(30, 60) });
+      FX.sparks({ x: c.x, y: c.y, count: 70, power: 760, colors: ["#f472b6", "#a78bfa", "#22d3ee"] }); } },
+  sport: { colors: ["#4ade80", "#facc15", "#38bdf8"], stage: ["speed", "vignette"], title: "slam", card: "zoom", stamp: "trophy", move: "bounce",
+    show(p, c, data) { const ball = /basket/i.test(data.gift || "") ? "basketball" : /box|glove/i.test(data.gift || "") ? "glove" : /weight|dumbbell|gym/i.test(data.gift || "") ? "dumbbell" : "soccer";
+      FX.pop([ball, ball, "trophy"], { x: c.x, y: c.y, count: 14 + p * 8, power: 900, size: 52 }); FX.cannons({ count: 60 + p * 40, colors: ["#4ade80", "#facc15", "#ffffff"] }); } },
+  feast: { colors: ["#fdba74", "#fde047", "#f87171"], stage: ["mist"], title: "wave", stamp: "cheers", move: "sway",
+    show(p, c, data) { const set = /coffee|tea|latte|boba/i.test(data.gift || "") ? ["mug"] : /beer|cheers|wine|cocktail|champagne/i.test(data.gift || "") ? ["cheers"] : ["burger", "pizza", "cheers"];
+      FX.rain(set, { count: 22 + p * 18, size: 44 }); FX.pop(set, { x: c.x, y: c.y, count: 10 + p * 6 }); } },
+  magic: { colors: ["#c4b5fd", "#f0abfc", "#67e8f9"], stage: ["stars", "mist"], title: "bloom", stamp: "unicorn", move: "twinkle",
+    show(p, c) { for (let i = 0; i < 30 + p * 20; i++) FX.rise(["sparkle", "star", "orb", "unicorn", "wand"], { delay: i * 0.05, size: FX.rand(24, 52) });
+      FX.sparks({ x: c.x, y: c.y, count: 90, power: 820, colors: ["#c4b5fd", "#f0abfc", "#67e8f9", "#ffffff"] }); } },
+  bling: { colors: ["#e2e8f0", "#93c5fd", "#fde68a"], stage: ["stars", "vignette"], title: "slam", stamp: "gem", move: "twinkle",
+    show(p, c) { FX.rain(["gem", "ring", "sparkle", "shades"], { count: 18 + p * 16, size: 40 }); FX.sparks({ x: c.x, y: c.y, count: 100, power: 880, colors: ["#ffffff", "#bfdbfe", "#fde68a"] }); } },
+  spooky: { colors: ["#a3e635", "#a855f7", "#fb923c"], stage: ["mist", "scan", "vignette"], title: "glitch", stamp: "ghost", move: "sway",
+    show(p, c) { for (let i = 0; i < 12 + p * 8; i++) setTimeout(function () { FX.fly(["ghost", "bat", "pumpkin"], { size: FX.rand(44, 78), speed: FX.rand(220, 420) }); }, i * 140);
+      FX.sparks({ x: c.x, y: c.y, count: 60, colors: ["#a3e635", "#a855f7", "#fb923c"] }); } },
+  winter: { colors: ["#e0f2fe", "#7dd3fc", "#f87171"], stage: ["mist", "stars"], title: "bloom", stamp: "tree", move: "sway",
+    show(p, c) { FX.drift({ count: 70 + p * 40, colors: "ice", seconds: 5 }); FX.rain(["snowflake", "snowflake", "tree", "giftbox", "snowman"], { count: 16 + p * 12, size: 40 }); FX.pop(["giftbox", "snowflake"], { x: c.x, y: c.y, count: 10 }); } },
+  nature: { colors: ["#4ade80", "#fde047", "#38bdf8"], stage: ["mist", "vignette"], title: "wave", stamp: "rainbow", move: "sway",
+    show(p, c) { FX.rain(["leaf", "daisy", "butterfly", "sun"], { count: 24 + p * 18, size: 40 }); FX.confetti({ x: c.x, y: c.y, count: 70, colors: ["#4ade80", "#fde047", "#38bdf8", "#f472b6"] }); } },
+  // For every gift no family matches: a show made from the gift's own picture, in colours fixed by its name.
+  showcase: { colors: ["#22d3ee", "#a78bfa", "#f472b6"], stage: ["rays", "vignette"], title: "slam", stamp: "giftbox", move: "bounce",
+    show(p, c, data) { if (data.gift_image) { FX.burstImage(data.gift_image, { x: c.x, y: c.y, count: 14 + p * 10, size: 70 }); for (let i = 0; i < 3 + p * 2; i++) FX.toss(data.gift_image, { size: 90, delay: i * 0.18 }); }
+      else FX.pop(["giftbox", "sparkle", "heart2"], { x: c.x, y: c.y, count: 14 + p * 8, size: 52 });
+      FX.confetti({ x: c.x, y: c.y, count: 70 + p * 40, power: 900, colors: this.colors }); if (p === 2) FX.cannons({ count: 90, colors: this.colors }); } },
+};
+const SHOWCASE_PALETTES = [["#22d3ee", "#a78bfa", "#f472b6"], ["#f472b6", "#fb923c", "#fde047"], ["#4ade80", "#22d3ee", "#818cf8"], ["#fbbf24", "#f87171", "#c084fc"],
+  ["#38bdf8", "#34d399", "#fde68a"], ["#e879f9", "#818cf8", "#22d3ee"], ["#fb7185", "#fbbf24", "#a3e635"], ["#93c5fd", "#c4b5fd", "#f9a8d4"]];
+// Which theme a gift gets. The first matching line wins, so "TikTok Universe" is cosmic, not TikTok.
+const GIFT_WORDS = [
+  ["party", /firework|confetti/], ["launch", /rocket|shuttle|interstellar|spaceship/],
+  ["winter", /christmas|xmas|santa|snow|reindeer|sleigh|\belf\b|gingerbread|mistletoe|frost/],
+  ["spooky", /ghost|pumpkin|halloween|skull|zombie|witch|\bbats?\b|spider|vampire|\bboo\b/],
+  ["cosmic", /galaxy|universe|planet|\bstars?\b|comet|meteor|moon|ufo|astronaut|space/],
+  ["roar", /lion|tiger|leopard|gorilla|wolf|eagle|rhino|elephant/],
+  ["fire", /dragon|phoenix|fire|flame|thunder|lightning|volcano/],
+  ["ocean", /whale|dolphin|fish|shark|mermaid|ocean|turtle|octopus|\bseal\b|island|beach|surf|coral/],
+  ["royal", /crown|castle|\bking\b|kingdom|queen|throne|trophy|medal|champion|sceptre|scepter|palace/],
+  ["bling", /diamond|\brings?\b|necklace|sunglass|jewel|\bwatch|\bgems?\b|pearl|\bcap\b|\bhat\b|\bbag\b|shoe|sneaker|fashion|tiara|mustache/],
+  ["speed", /\bcars?\b|motor|train|\bbike|racing|\bjet|plane|yacht|boat|\bship\b|scooter|\bbus\b|truck|helicopter|submarine|cruise/],
+  ["feathers", /swan|bird|dove|peacock|butterfly|\bwings?\b|angel|flamingo|\bowl\b|parrot|fairy|crane|feather|falcon/],
+  ["magic", /unicorn|magic|wand|wizard|crystal|genie|lamp|spell|potion|wish|lucky|clover|mystery|\bkey\b/],
+  ["music", /\bmic\b|microphone|music|guitar|drum|piano|headphone|concert|\bdj\b|\bsing|melody|disco|dance|karaoke/],
+  ["sport", /soccer|football|basket|\bball\b|boxing|glove|weight|dumbbell|\bgym|\bgoal|tennis|golf|skate|racket/],
+  ["cash", /money|gold|coin|treasure|cash|\brich|\bbank|piggy/],
+  ["paws", /corgi|\bdog|puppy|\bcats?\b|kitten|panda|\bbear\b|bunny|rabbit|hamster|koala|\bfox\b|monkey|duck|\bpig\b|sheep|llama|capybara|squirrel|diny|dino|horse|pony/],
+  ["sweets", /ice cream|doughnut|donut|cake|candy|lollipop|cookie|chocolate|popcorn|sweet|sugar|macaron|honey|cupcake|birthday/],
+  ["feast", /coffee|\btea\b|latte|boba|beer|cheers|wine|cocktail|burger|pizza|taco|noodle|sushi|fries|bbq|dinner|\btoast\b|drink|milk/],
+  ["perfume", /perfume|lipstick|mirror|makeup|\bspa\b|\bnail|blush/],
+  ["party", /party|balloon|celebrat|champagne|festival|carnival|gift box|surprise|congrat|garland|thumbs up|applause|clap/],
+  ["nature", /rainbow|\bsun\b|sunshine|cloud|\btree|leaf|garden|mountain|forest|mushroom|cactus|\bbee\b|ladybug|spring|summer|autumn/],
+  ["gg", /\bgg\b|game|controller|arcade|pixel|joystick|level up/], ["tiktok", /tiktok/],
+  ["hearts", /heart|love|kiss|cupid|\bhugs?\b|sweetheart|valentine|xoxo|darling|bestie|friend/],
+  ["rose", /rose|rosa|flower|bouquet|tulip|lily|daisy|sakura|blossom|lavender|orchid|sunflower/],
+];
+function hashOf(text) { let h = 0; for (const ch of String(text)) h = (h * 31 + ch.codePointAt(0)) >>> 0; return h; }
+function themeFor(data) {
+  if (data.style && data.style !== "auto") return THEMES[data.style] ? data.style : null;   // "classic" or unknown: the plain look
+  if (!useThemes || data.event_type !== "gift") return null;
+  const name = String(data.gift || "").toLowerCase();
+  const hit = GIFT_WORDS.find(function (entry) { return entry[1].test(name); });
+  return hit ? hit[0] : "showcase";   // every gift gets a show: one made from its own picture when no family fits
+}
+
+// Colours for alerts without a gift theme.
+const LOOKS = {
+  follow: ["#22d3ee", "#38bdf8", "#818cf8"], share: ["#a78bfa", "#c084fc", "#f472b6"], subscribe: ["#fde047", "#fbbf24", "#fb923c"],
+  like: ["#fb7185", "#f43f5e", "#f472b6"], chat: ["#60a5fa", "#818cf8", "#a78bfa"], join: ["#34d399", "#2dd4bf", "#22d3ee"],
+  gift0: ["#22d3ee", "#a78bfa", "#f472b6"], gift1: ["#f472b6", "#fb7185", "#fb923c"], gift2: ["#fde68a", "#fbbf24", "#f59e0b"],
+};
+function paintStage(layers, colors) {
+  scene.replaceChildren();
+  ["--a", "--b", "--c"].forEach(function (name, i) { scene.style.setProperty(name, colors[i]); });
+  layers.forEach(function (layer) { scene.appendChild(TN.el("div", "layer s-" + layer)); });
+  scene.classList.toggle("on", layers.length > 0);
+}
+
+const alerts = []; let showing = false;
+function nextAlert() {
+  if (showing || !alerts.length) return;
+  showing = true;
+  const data = alerts.shift();
+  const hurry = alerts.length >= 2;   // others are waiting: a shorter, lighter show
+  const coins = data.coins || 0, full = data.event_type === "gift" || data.style ? (coins >= 1000 ? 2 : coins >= 100 ? 1 : 0) : 0;
+  const tier = hurry ? Math.min(1, full) : full;
+  const themeId = themeFor(data);
+  let theme = themeId ? THEMES[themeId] : null;
+  if (themeId === "showcase") theme = Object.assign({}, theme, { colors: SHOWCASE_PALETTES[hashOf(String(data.gift || "").toLowerCase()) % SHOWCASE_PALETTES.length] });
+  const look = theme ? theme.colors : LOOKS[data.event_type === "gift" ? "gift" + tier : data.event_type] || LOOKS.gift0;
+  ["--a", "--b", "--c"].forEach(function (name, i) { box.style.setProperty(name, look[i]); });
+  media.replaceChildren(); who.replaceChildren(); media.className = "";
+  const picture = data.media_url || data.gift_image;
+  if (picture) {
+    const isVideo = /\.(mp4|webm)$/i.test(picture);
+    const node = document.createElement(isVideo ? "video" : "img");
+    node.src = picture;
+    if (isVideo) { node.autoplay = true; node.playsInline = true; }
+    if (!data.media_url) media.className = "gift";
+    media.appendChild(node);
+  } else if (theme) {
+    const stamp = TN.art(theme.stamp, 170, "move-" + theme.move); stamp.id = "stamp"; media.appendChild(stamp);   // no picture: the theme's own drawing
+  }
+  if (data.nickname) {
+    const ring = TN.el("span", "ring"); ring.appendChild(TN.avatar(data.avatar_url, data.nickname, 56));
+    who.append(ring, TN.el("span", "", data.nickname));
+  }
+  text.textContent = data.merged ? data.nickname + " sent " + data.count + "x " + data.gift + "!" : data.text || "";
+  meta.textContent = coins ? TN.format(coins) + (coins === 1 ? " coin" : " coins") : "";
+  paintStage(theme ? theme.stage : tier === 2 ? ["rays", "vignette"] : [], look);
+  box.className = "show tier-" + tier + (theme ? " t-" + theme.title + (theme.card ? " t-" + theme.card : "") : "");
+  setTimeout(function () {
+    const c = FX.centre(document.getElementById("card"));
+    if (theme) {
+      theme.show(tier, c, data);
+      // The gift's real picture joins the show of every family.
+      if (data.gift_image && themeId !== "showcase") FX.burstImage(data.gift_image, { x: c.x, y: c.y, count: 5 + tier * 4, size: 58 });
+    }
+    else if (tier === 2) { FX.cannons({ colors: "gold", count: 110 }); FX.sparks({ x: c.x, y: c.y, count: 70, power: 760 }); }
+    else if (tier === 1) FX.confetti({ x: c.x, y: c.y, count: 90, power: 820 });
+    else FX.confetti({ x: c.x, y: c.y, count: 34, power: 520, colors: look });
+  }, 260);
+  setTimeout(function () {
+    box.className = box.className.replace("show", "hide");
+    scene.classList.remove("on");
+    setTimeout(function () { box.className = "tn-hidden"; showing = false; nextAlert(); }, 460);
+  }, hurry ? Math.min(2200, Math.max(1500, data.duration_ms || 5000)) : Math.max(1500, data.duration_ms || 5000));
+}
+// ── Routing: small card or big show ─────────────────────────────────────────
+// smart (default): small cards; the big show only for big gifts and for rules
+// that ask for one. compact: small cards only. full: the big show for everything.
+const mode = ["smart", "compact", "full"].includes(TN.param("mode", "smart")) ? TN.param("mode", "smart") : "smart";
+const bigFrom = TN.num("big", 1000, 1), maxLanes = TN.num("lanes", 4, 1, 6), laneStay = TN.num("stay", 4, 2, 15) * 1000;
+document.body.classList.add("side-" + (TN.param("side", "left") === "right" ? "right" : "left"));
+const lanesBox = document.getElementById("lanes");
+const lanes = new Map();   // key -> card; a Map keeps them in order of arrival
+const EVENT_ART = { follow: "heart", share: "share", subscribe: "star", like: "thumb", chat: "chat", join: "join", gift: "giftbox", wheel: "wheel", interval: "sparkle" };
+function alertKey(data) { return (data.username || data.nickname || "") + "|" + data.event_type + "|" + String(data.gift || "").toLowerCase(); }
+function wantsBigShow(data) {
+  if (mode === "full") return true;
+  if (mode === "compact") return false;
+  if (data.media_url) return true;                                                    // the streamer attached a picture or clip
+  if (data.style && data.style !== "auto" && data.style !== "classic") return true;   // the rule asks for this show
+  return (data.coins || 0) >= bigFrom;
+}
+function laneLine(lane) {
+  const d = lane.data;
+  if (d.event_type !== "gift") {
+    const own = String(d.text || "");
+    return own.toLowerCase().startsWith(String(d.nickname || "").toLowerCase()) ? own.slice(String(d.nickname || "").length).trim() : own;
+  }
+  return "sent " + (d.gift || "a gift") + (lane.coins >= 100 ? " · " + TN.format(lane.coins) + " coins" : "");
+}
+function paintLane(lane, bumped) {
+  lane.what.textContent = laneLine(lane);
+  lane.number.textContent = TN.format(lane.count);
+  lane.counter.classList.toggle("on", lane.count > 1);
+  lane.life.style.animationDuration = laneStay + "ms";
+  lane.life.style.animationName = "none"; void lane.life.offsetWidth; lane.life.style.animationName = "";
+  clearTimeout(lane.timer);
+  lane.timer = setTimeout(function () { closeLane(lane); }, laneStay);
+  if (bumped) { FX.replay(lane.counter, "bump"); FX.replay(lane.pic, "pop"); }
+  const c = FX.centre(lane.pic);
+  FX.sparks({ x: c.x, y: c.y, count: bumped ? 8 : 12, power: bumped ? 200 : 260, size: 2.2, colors: lane.colors });
+}
+function closeLane(lane) {
+  if (!lanes.has(lane.key)) return;
+  lanes.delete(lane.key);
+  clearTimeout(lane.timer);
+  lane.root.classList.add("out");
+  setTimeout(function () { FX.reorder(lanesBox, function () { lane.root.remove(); }); }, 280);   // the others glide into place
+}
+function addLane(data) {
+  const key = alertKey(data), amount = data.event_type === "gift" ? Math.max(1, data.count || 1) : 1;
+  const known = lanes.get(key);
+  if (known) { known.count += amount; known.coins += data.coins || 0; paintLane(known, true); return; }
+  while (lanes.size >= maxLanes) closeLane(lanes.values().next().value);   // the oldest card makes room; nothing ever queues up
+  const themeId = themeFor(data);
+  let colors = themeId ? THEMES[themeId].colors : LOOKS[data.event_type] || LOOKS.gift0;
+  if (themeId === "showcase") colors = SHOWCASE_PALETTES[hashOf(String(data.gift || "").toLowerCase()) % SHOWCASE_PALETTES.length];
+  const root = TN.el("div", "lane tn-glass");
+  root.dataset.key = key;
+  ["--a", "--b", "--c"].forEach(function (name, i) { root.style.setProperty(name, colors[i]); });
+  const ring = TN.el("span", "ring"); ring.appendChild(TN.avatar(data.avatar_url, data.nickname, 40));
+  const texts = TN.el("div", "l-texts"), what = TN.el("span", "l-what");
+  texts.append(TN.el("span", "l-name", data.nickname || data.username || "Someone"), what);
+  const pic = TN.el("span", "l-pic");
+  if (data.gift_image) { const img = document.createElement("img"); img.alt = ""; img.src = data.gift_image; pic.appendChild(img); }
+  else pic.innerHTML = ART.svg(data.event_type === "gift" && themeId ? THEMES[themeId].stamp : EVENT_ART[data.event_type] || "sparkle", 46);
+  const counter = TN.el("span", "l-count tn-gradient-text"), number = TN.el("b");
+  counter.append(document.createTextNode("×"), number);
+  const life = TN.el("i", "l-life");
+  root.append(ring, texts, pic, counter, life);
+  lanesBox.appendChild(root);
+  const lane = { key: key, root: root, data: data, count: amount, coins: data.coins || 0, colors: colors, what: what, pic: pic, counter: counter, number: number, life: life, timer: null };
+  lanes.set(key, lane);
+  paintLane(lane, false);
+}
+function queueShow(data) {
+  // The same viewer sending the same gift while its show still waits: one show with the sum.
+  const waiting = data.event_type === "gift" ? alerts.find(function (a) { return a.event_type === "gift" && alertKey(a) === alertKey(data); }) : null;
+  if (waiting) { waiting.count = (waiting.count || 1) + (data.count || 1); waiting.coins = (waiting.coins || 0) + (data.coins || 0); waiting.merged = true; return; }
+  if (alerts.length < 30) alerts.push(data);
+  nextAlert();
+}
+const screen = TN.num("screen", 1, 1, 8);
+TN.on("show_alert", function (data) {
+  if ((data.screen || 1) !== screen) return;
+  if (wantsBigShow(data)) queueShow(data); else addLane(data);
+});
+// ?demo=<theme> plays one theme in a loop without any event, for the gallery in the dashboard.
+const demo = TN.param("demo", "");
+if (demo === "lanes") {
+  // Gift spam as it really happens: a few viewers, the same gifts again and again.
+  const people = [["luna", "Luna"], ["max", "Max"], ["pixel_pete", "Pixel Pete"], ["night_owl", "Night Owl"]], gifts = ["Rose", "Rose", "TikTok", "Heart Me", "GG", "Doughnut"];
+  let step = 0;
+  const spam = function () {
+    const who = people[step % 3 === 2 ? 1 + Math.floor(Math.random() * 3) : 0], gift = gifts[step % 4 === 3 ? Math.floor(Math.random() * gifts.length) : 0];
+    step += 1;
+    addLane({ event_type: "gift", gift: gift, coins: 1 + Math.floor(Math.random() * 9), count: 1 + Math.floor(Math.random() * 5), username: who[0], nickname: who[1] });
+    if (step % 9 === 0) addLane({ event_type: "follow", username: "new_fan_" + step, nickname: "New Fan", text: "New Fan just followed!" });
+  };
+  spam();
+  setInterval(spam, 520);
+} else if (demo) {
+  const names = { rose: "Rose", hearts: "Heart Me", tiktok: "TikTok", gg: "GG", sweets: "Doughnut", perfume: "Perfume", party: "Confetti", cash: "Money Gun", paws: "Corgi",
+    cosmic: "Galaxy", roar: "Lion", speed: "Sports Car", feathers: "Swan", launch: "Rocket", royal: "Crown", ocean: "Whale Diving", fire: "Dragon Flame",
+    music: "Mic", sport: "Soccer Ball", feast: "Cheers", magic: "Unicorn Fantasy", bling: "Diamond Ring", spooky: "Ghost", winter: "Snowman", nature: "Rainbow", showcase: "Mystery Gift" };
+  const play = function () { alerts.push({ event_type: "gift", style: demo, gift: names[demo] || "Rose", coins: TN.num("coins", 1000, 0), nickname: "Luna",
+    text: "Luna sent " + (names[demo] || "a gift") + "!", duration_ms: 4200 }); nextAlert(); };
+  play();
+  setInterval(play, 6200);
+}
+
+// Sounds and speech share one queue so they never talk over each other.
+const audioQueue = []; let playing = false;
+function nextAudio() {
+  if (playing || !audioQueue.length) return;
+  playing = true;
+  const item = audioQueue.shift();
+  const audio = new Audio(item.url);
+  audio.volume = Math.min(1, Math.max(0, item.volume === undefined ? 1 : item.volume));
+  const done = function () { playing = false; nextAudio(); };
+  audio.addEventListener("ended", done);
+  audio.addEventListener("error", done);
+  audio.play().catch(done);
+}
+function enqueue(data) { if (data && data.url && audioQueue.length < 40) { audioQueue.push(data); nextAudio(); } }
+if (!TN.preview && screen === 1) { TN.on("play_sound", enqueue); TN.on("play_tts", enqueue); }
+{% endblock %}

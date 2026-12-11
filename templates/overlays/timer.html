@@ -1,0 +1,57 @@
+{% extends "overlays/_base.html" %}
+{% block style %}
+body { display: flex; align-items: center; justify-content: center; }
+#box { display: flex; flex-direction: column; align-items: center; padding: 16px 34px; border-radius: 16px; position: relative; transition: border-color .3s, box-shadow .3s; }
+#label { font-size: .78rem; font-weight: 800; text-transform: uppercase; letter-spacing: .3em; margin-bottom: 4px; }
+#time { font-size: 3.4rem; font-weight: 900; line-height: 1; transition: color .3s; }
+#box.flash #time { animation: tn-pulse .45s ease; color: #4ade80 !important; }
+#box.urgent { animation: tn-pulse 1s ease-in-out infinite; }
+#box.ended { opacity: .55; }
+#box.gone { opacity: 0; transition: opacity .8s; }
+.plus { position: absolute; top: -6px; right: 12px; color: #4ade80; font-weight: 900; font-size: 1.3rem; text-shadow: 0 2px 6px rgba(0,0,0,.7); animation: rise 1.5s ease-out forwards; pointer-events: none; }
+.plus.minus { color: #f87171; }
+@keyframes rise { from { opacity: 1; transform: translateY(0) scale(1); } to { opacity: 0; transform: translateY(-46px) scale(1.2); } }
+.style-cyan #box { background: rgba(0,0,0,.8); border: 2px solid #22d3ee; box-shadow: 0 0 15px rgba(34,211,238,.5); }
+.style-cyan #label { color: #67e8f9; } .style-cyan #time { color: #a5f3fc; }
+.style-red #box { background: rgba(0,0,0,.9); border: 2px solid #ef4444; box-shadow: 0 0 15px rgba(239,68,68,.5); }
+.style-red #label { color: #f87171; } .style-red #time { color: #fca5a5; }
+.style-gold #box { background: rgba(0,0,0,.9); border: 2px solid #f59e0b; box-shadow: 0 0 15px rgba(245,158,11,.5); }
+.style-gold #label { color: #fbbf24; } .style-gold #time { color: #fcd34d; }
+.style-clean #box { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.25); box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+.style-clean #label { color: #d1d5db; } .style-clean #time { color: #fff; }
+#box.urgent #time { color: #f87171 !important; }
+{% endblock %}
+{% block body %}<div id="box"><span id="label">Time remaining</span><span id="time" class="tn-tabular">00:00:00</span></div>{% endblock %}
+{% block script %}
+const forced = TN.param("style", "");
+const box = document.getElementById("box"), time = document.getElementById("time");
+let state = { running: false, remaining: 0, ends_at: 0, theme: "cyan" }, offset = 0;
+function apply(next) {
+  state = next;
+  offset = next.server_time - Date.now() / 1000;  // difference between the server's clock and this one
+  document.body.className = "style-" + (forced || next.theme || "cyan") + (TN.preview ? "" : "");
+  if (next.added) {
+    const plus = TN.el("span", "plus" + (next.added < 0 ? " minus" : ""), (next.added > 0 ? "+" : "−") + format(Math.abs(next.added)));
+    box.appendChild(plus);
+    setTimeout(function () { plus.remove(); }, 1500);
+    if (next.added > 0) { box.classList.remove("flash"); void box.offsetWidth; box.classList.add("flash"); setTimeout(function () { box.classList.remove("flash"); }, 500); }
+  }
+  draw();
+}
+function left() { return state.running ? Math.max(0, state.ends_at - (Date.now() / 1000 + offset)) : Math.max(0, state.remaining); }
+function format(seconds) {
+  const s = Math.max(0, Math.ceil(seconds));
+  const pad = function (n) { return String(n).padStart(2, "0"); };
+  return pad(Math.floor(s / 3600)) + ":" + pad(Math.floor(s % 3600 / 60)) + ":" + pad(s % 60);
+}
+function draw() {
+  const seconds = left();
+  time.textContent = format(seconds);
+  box.classList.toggle("urgent", state.running && seconds > 0 && seconds <= 60);
+  box.classList.toggle("ended", seconds <= 0);
+  box.classList.toggle("gone", Boolean(state.hide_done) && seconds <= 0 && !TN.preview);
+}
+setInterval(draw, 200);
+TN.sync(async function () { apply((await TN.get("/api/timer")).timer); });
+TN.on("timer_updated", apply);
+{% endblock %}

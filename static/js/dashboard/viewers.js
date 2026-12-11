@@ -1,0 +1,63 @@
+/* Viewers & Coins tab. */
+"use strict";
+(function () {
+  const { $, html, setHTML, api, post, fmt, avatar } = TN;
+  async function load() {
+    const data = await api("/api/economy/users?limit=200&sort=" + encodeURIComponent($("#viewers-sort").value) + "&search=" + encodeURIComponent($("#viewers-search").value.trim()));
+    $("#viewers-total").textContent = fmt.num(data.total);
+    $("#viewers-currency").textContent = data.currency;
+    setHTML("#viewers-body", html`${data.users.map(function (u, index) {
+      const hours = Math.floor(u.watch_time / 60), minutes = u.watch_time % 60;
+      return html`<tr data-user="${u.username}">
+        <td class="font-bold ${index === 0 ? "text-yellow-400" : index === 1 ? "text-gray-200" : index === 2 ? "text-amber-600" : "text-gray-500"}">${index + 1}</td>
+        <td><div class="flex items-center gap-3">${avatar(u.avatar_url, u.nickname, 32)}<div class="min-w-0"><div class="font-bold text-white truncate">${u.nickname}</div><div class="text-xs text-gray-500 truncate">@${u.username}</div></div></div></td>
+        <td><span class="tn-badge bg-violet-500/20 text-violet-300">Level ${u.level}</span></td>
+        <td class="font-bold text-yellow-400 tabular-nums">${fmt.num(u.coins)}</td>
+        <td class="tabular-nums">${hours ? hours + " h " : ""}${minutes} min</td>
+        <td class="tabular-nums text-pink-300">${fmt.num(u.total_gifts_coins)}</td>
+        <td class="tabular-nums">${fmt.num(u.total_likes)}</td>
+        <td class="tabular-nums">${fmt.num(u.total_messages)}</td>
+        <td class="text-right whitespace-nowrap">
+          <button type="button" class="tn-icon-btn" data-action="viewers.log" title="This viewer's coin log"><i class="fa-solid fa-receipt"></i></button>
+          <button type="button" class="tn-icon-btn" data-action="viewers.give" title="Give or take coins"><i class="fa-solid fa-plus-minus"></i></button></td></tr>`; })}`);
+    $("#viewers-empty").classList.toggle("hidden", data.users.length > 0);
+  }
+  TN.tab("viewers", {
+    async show() { TN.form.fill("#economy-config", (await api("/api/economy/config")).config); await load(); },
+  });
+  TN.on("viewers.load", load);
+  TN.on("viewers.search", TN.debounce(function () { load().catch(function () {}); }, 300));
+  TN.on("viewers.config", async function () { await post("/api/economy/config", TN.form.read("#economy-config")); await load(); });
+  TN.on("viewers.give", async function (button) {
+    const username = button.closest("[data-user]").dataset.user;
+    const amount = await TN.prompt({ title: "Coins for @" + username, label: "Amount to add (use a minus sign to take coins away)", value: 100, type: "number", confirmText: "Apply" });
+    if (amount === null || !Number(amount)) return;
+    await post("/api/economy/users/" + encodeURIComponent(username) + "/coins", { delta: Math.round(Number(amount)) });
+    await load();
+  });
+  TN.on("viewers.log", async function (button) {
+    const row = button.closest("[data-user]"), username = row ? row.dataset.user : "";
+    const data = await api("/api/economy/transactions?limit=200" + (username ? "&username=" + encodeURIComponent(username) : ""));
+    TN.showList(username ? "Coin log of @" + username : "Coin log", "The newest entries first. Entries older than a month are removed.", data.transactions.map(function (t) {
+      return html`<div class="flex items-center gap-3 px-2 py-1.5 rounded-lg odd:bg-gray-800/40"><span class="text-gray-500 text-xs w-32 shrink-0">${fmt.date(t.created_at)}</span>
+        <span class="font-bold text-white truncate w-36 shrink-0">${t.username === "*" ? "Everyone" : "@" + t.username}</span><span class="text-gray-400 truncate flex-1">${t.reason}</span>
+        <span class="font-bold tabular-nums ${t.delta < 0 ? "text-red-300" : "text-emerald-300"}">${t.delta > 0 ? "+" : ""}${t.delta ? fmt.num(t.delta) : ""}</span></div>`; }), "No coins have moved yet.");
+  });
+  TN.on("viewers.halve", async function () {
+    const percent = await TN.prompt({ title: "Reduce all balances", label: "How many percent should every viewer lose? Levels stay as they are.", value: 50, type: "number", confirmText: "Reduce" });
+    if (percent === null || !(Number(percent) >= 1 && Number(percent) <= 100)) return;
+    if (!(await TN.confirm({ title: "Take " + Math.round(Number(percent)) + "% from every balance?", message: "This cannot be undone.", confirmText: "Reduce" }))) return;
+    await post("/api/economy/halve", { percent: Math.round(Number(percent)) });
+    await load();
+  });
+  TN.on("viewers.resetCoins", async function () {
+    if (!(await TN.confirm({ title: "Set all balances to zero?", message: "Every viewer keeps their statistics but loses their coins. This cannot be undone.", confirmText: "Set to zero" }))) return;
+    await post("/api/economy/reset", {});
+    await load();
+  });
+  TN.on("viewers.forget", async function () {
+    if (!(await TN.confirm({ title: "Forget all viewers?", message: "Coins, watch time and statistics of every viewer are deleted. This cannot be undone.", confirmText: "Forget everyone" }))) return;
+    await post("/api/economy/reset", { everything: true });
+    await load();
+  });
+})();

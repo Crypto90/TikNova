@@ -1,0 +1,55 @@
+<div class="tn-head">
+    <h3 class="tn-title"><i class="fa-solid fa-key text-indigo-400"></i> Stream Key</h3>
+    <span class="tn-badge" id="stream-state">Not live</span>
+</div>
+<div class="tn-info">
+    <div class="tn-info-icon"><i class="fa-solid fa-circle-info"></i></div>
+    <div>
+        <h4 class="text-brand-300 font-bold mb-1">Go live from OBS without TikTok LIVE Studio</h4>
+        <p>TikTok gives stream keys to Streamlabs. With your Streamlabs login, TikNova starts a TikTok stream and shows you the server address and key to paste into OBS (Settings → Stream → Custom). Your TikTok account needs LIVE access through Streamlabs for this to work. Keep the key secret: anyone who has it can stream to your account.</p>
+    </div>
+</div>
+<div class="grid lg:grid-cols-2 gap-6">
+    <div class="space-y-6">
+        <div class="tn-card space-y-3">
+            <h4 class="tn-card-title"><span class="w-6 h-6 rounded-full bg-indigo-500/20 text-indigo-300 text-xs flex items-center justify-center">1</span> Streamlabs login</h4>
+            <div class="flex gap-2"><input class="tn-input font-mono" id="stream-token" type="password" placeholder="Token" autocomplete="off" data-change="stream.tokenChanged" aria-label="Streamlabs token">
+                <button type="button" class="tn-btn-ghost" data-action="stream.reveal" data-target="#stream-token" title="Show or hide"><i class="fa-solid fa-eye"></i></button></div>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" class="tn-btn-ghost" id="stream-local" data-action="stream.loadLocal"><i class="fa-solid fa-computer"></i> Use the login of Streamlabs Desktop</button>
+                <button type="button" class="tn-btn-ghost" id="stream-web" data-action="stream.loadWeb"><i class="fa-solid fa-globe"></i> Log in with the browser</button>
+            </div>
+            <dl class="text-sm grid grid-cols-3 gap-2 pt-3 border-t border-gray-800">
+                <div><dt class="text-gray-500 text-xs">Account</dt><dd class="text-white font-bold truncate" id="stream-account">–</dd></div>
+                <div><dt class="text-gray-500 text-xs">LIVE access</dt><dd class="text-white font-bold truncate" id="stream-access">–</dd></div>
+                <div><dt class="text-gray-500 text-xs">Can go live</dt><dd class="font-bold" id="stream-can">–</dd></div>
+            </dl>
+        </div>
+        <div class="tn-card space-y-3">
+            <h4 class="tn-card-title"><span class="w-6 h-6 rounded-full bg-indigo-500/20 text-indigo-300 text-xs flex items-center justify-center">2</span> Stream details</h4>
+            <div><label class="tn-label" for="stream-title">Title</label><input class="tn-input" id="stream-title" maxlength="200" data-change="stream.saveDetails"></div>
+            <div class="relative"><label class="tn-label" for="stream-category">Game or category</label>
+                <input class="tn-input" id="stream-category" placeholder="Type to search…" autocomplete="off" data-input="stream.searchCategory">
+                <input type="hidden" id="stream-category-id">
+                <div id="stream-categories" class="hidden absolute z-10 left-0 right-0 mt-1 bg-gray-800 border border-gray-700 rounded-lg shadow-2xl max-h-56 overflow-y-auto tn-scroll"></div></div>
+            <label class="tn-switch"><input type="checkbox" id="stream-mature" data-change="stream.saveDetails"><span></span> The stream has mature content</label>
+        </div>
+    </div>
+    <div class="tn-card space-y-4">
+        <h4 class="tn-card-title"><span class="w-6 h-6 rounded-full bg-indigo-500/20 text-indigo-300 text-xs flex items-center justify-center">3</span> Go live</h4>
+        <div class="flex gap-2">
+            <button type="button" class="tn-btn-primary flex-1" id="stream-go" data-action="stream.go" disabled><i class="fa-solid fa-play"></i> Start stream and get key</button>
+            <button type="button" class="tn-btn-danger" id="stream-end" data-action="stream.end" disabled><i class="fa-solid fa-stop"></i> End stream</button>
+        </div>
+        <div id="stream-creds" class="space-y-3 hidden">
+            <div><label class="tn-label" for="stream-url">Server</label>
+                <div class="tn-url"><input id="stream-url" readonly><button type="button" class="tn-btn-ghost" data-action="app.copy" data-source="#stream-url"><i class="fa-solid fa-copy"></i></button></div></div>
+            <div><label class="tn-label" for="stream-key">Stream key</label>
+                <div class="tn-url"><input id="stream-key" type="password" readonly>
+                    <button type="button" class="tn-btn-ghost" data-action="stream.reveal" data-target="#stream-key" title="Show or hide"><i class="fa-solid fa-eye"></i></button>
+                    <button type="button" class="tn-btn-ghost" data-action="app.copy" data-source="#stream-key"><i class="fa-solid fa-copy"></i></button></div></div>
+            <p class="tn-hint">Paste both into OBS and press Start Streaming there. When you are done, stop OBS and press End stream here.</p>
+        </div>
+        <p class="tn-hint" id="stream-hint">Load your Streamlabs login first. The button becomes active once TikTok confirms the account can go live.</p>
+    </div>
+</div>

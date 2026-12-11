@@ -1,0 +1,57 @@
+<div class="tn-head">
+    <h3 class="tn-title"><i class="fa-solid fa-music text-purple-400"></i> Song Requests</h3>
+    <label class="tn-switch font-bold"><input type="checkbox" id="songs-enabled" data-change="songs.config"><span></span> Viewers may request songs</label>
+</div>
+<div class="grid lg:grid-cols-5 gap-6 mb-6">
+    <div class="tn-card lg:col-span-3">
+        <div class="flex items-center justify-between mb-3">
+            <h4 class="tn-card-title mb-0"><i class="fa-solid fa-circle-play text-purple-400"></i> Now playing</h4>
+            <div class="flex gap-2">
+                <button type="button" class="tn-btn-ghost tn-btn-sm" id="songs-pause" data-action="songs.control" data-do="toggle_playback"><i class="fa-solid fa-pause"></i> Pause</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="songs.control" data-do="skip"><i class="fa-solid fa-forward-step"></i> Skip</button>
+            </div>
+        </div>
+        <div id="songs-now" class="min-h-[88px] flex items-center"></div>
+    </div>
+    <div class="tn-card lg:col-span-2 space-y-3" id="songs-config">
+        <h4 class="tn-card-title"><i class="fa-solid fa-sliders text-purple-400"></i> Rules for requests</h4>
+        <div class="grid grid-cols-2 gap-3">
+            <div><label class="tn-label" for="songs-command">Chat command</label><input class="tn-input font-mono" id="songs-command" name="command" data-change="songs.config"></div>
+            <div><label class="tn-label" for="songs-peruser">Waiting songs per viewer</label><input class="tn-input" id="songs-peruser" name="max_per_user" type="number" min="0" data-change="songs.config"></div>
+            <div><label class="tn-label" for="songs-length">Longest song (minutes)</label><input class="tn-input" id="songs-length" name="max_minutes" type="number" min="0" data-change="songs.config"></div>
+            <div><label class="tn-label" for="songs-limit">Queue size</label><input class="tn-input" id="songs-limit" name="queue_limit" type="number" min="0" data-change="songs.config"></div>
+            <div><label class="tn-label" for="songs-who">Who may request</label><select class="tn-input" id="songs-who" name="who" data-change="songs.config">
+                <option value="everyone">Everyone</option><option value="followers">Followers</option><option value="subscribers">Subscribers</option><option value="moderators">Moderators only</option></select></div>
+            <div><label class="tn-label" for="songs-cost">Price (coins, 0 = free)</label><input class="tn-input" id="songs-cost" name="cost" type="number" min="0" data-change="songs.config"></div>
+        </div>
+        <p class="tn-hint">0 means no limit. Viewers write <code class="text-brand-300" id="songs-example">!sr song name</code> or paste a YouTube or Spotify link. <code class="text-brand-300">!revoke</code> takes a viewer’s last request back, and moderators can skip with <code class="text-brand-300">!skip</code>.</p>
+    </div>
+</div>
+<div class="tn-card mb-6">
+    <h4 class="tn-card-title"><i class="fa-solid fa-magnifying-glass text-purple-400"></i> Add a song yourself</h4>
+    <form class="flex gap-2 mt-2" data-submit="songs.search"><input class="tn-input" id="songs-query" placeholder="Song name, or a YouTube or Spotify link">
+        <button type="submit" class="tn-btn-primary" id="songs-search-btn"><i class="fa-solid fa-magnifying-glass"></i> Search</button></form>
+    <div id="songs-results" class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 mt-4 hidden"></div>
+</div>
+<div class="tn-table-wrap mb-6">
+    <div class="flex items-center justify-between px-5 py-3 bg-gray-800">
+        <h4 class="font-bold text-white">Up next <span class="text-gray-500 font-normal" id="songs-count"></span></h4>
+        <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="songs.clear"><i class="fa-solid fa-trash"></i> Clear queue</button>
+    </div>
+    <table class="tn-table"><tbody id="songs-queue"></tbody></table>
+    <div id="songs-empty" class="tn-empty hidden"><i class="fa-solid fa-music text-4xl opacity-20 mb-3 block"></i><p class="font-bold text-gray-400">The queue is empty</p></div>
+</div>
+<div class="grid lg:grid-cols-2 gap-6">
+    <div class="tn-card space-y-3">
+        <h4 class="tn-card-title"><i class="fa-solid fa-palette text-purple-400"></i> Player for OBS</h4>
+        <p class="tn-hint">This browser source plays the music and shows the song title. Songs only play while it is open in OBS (or in the preview on the right), so add it once to your scene. Size: 500 × 140.</p>
+        <div><label class="tn-label" for="songs-theme">Look</label>
+            <select class="tn-input" id="songs-theme" data-change="songs.theme">
+                {% for value, label in [("modern", "Modern dark"), ("modern-blue", "Modern blue"), ("modern-red", "Modern red"), ("modern-green", "Modern green"), ("light", "Light"), ("light-glass", "Light glass"), ("twitch", "Twitch purple"), ("discord", "Discord dark"), ("spotify", "Spotify dark"), ("glass", "Frosted glass"), ("gold", "Gold luxury"), ("toxic", "Toxic green"), ("ocean", "Ocean blue"), ("cyberpunk", "Cyberpunk"), ("synthwave", "Synthwave")] %}
+                <option value="{{ value }}">{{ label }}</option>{% endfor %}
+            </select></div>
+        <div><label class="tn-label" for="songs-url">Link for OBS</label>
+            <div class="tn-url"><input id="songs-url" readonly><button type="button" class="tn-btn-primary" data-action="app.copy" data-source="#songs-url"><i class="fa-solid fa-copy"></i></button></div></div>
+    </div>
+    <div class="tn-card !p-2 flex items-center"><iframe id="songs-preview" title="Player preview" class="w-full border-0 rounded-lg" style="height: 150px"></iframe></div>
+</div>

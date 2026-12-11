@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark">
+    <title>TikTok-SR Media Widget</title>
+    <style>
+        /* Base Variables (Modern Dark Theme) */
+        :root {
+            color-scheme: dark;
+            --bg-color: rgba(15, 23, 42, 0.95);
+            --border-color: #14b8a6;
+            --text-color: #ffffff;
+            --label-color: #14b8a6;
+            --req-color: #94a3b8;
+            --radius: 12px;
+            --shadow: 0 10px 30px rgba(0,0,0,0.6);
+            --padding: 12px;
+            --border-width: 0 0 0 5px;
+        }
+
+        /* FORCE TRANSPARENCY TO FIX WHITE PREVIEW BUG */
+        html, body { 
+            margin: 0; 
+            padding: 0;
+            overflow: hidden; 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+            background: transparent !important; 
+            background-color: transparent !important;
+        }
+
+        #np-box {
+            position: absolute; 
+            bottom: 20px; 
+            left: 20px;
+            background: var(--bg-color, rgba(15, 23, 42, 0.95));
+            padding: var(--padding, 12px); 
+            border-radius: var(--radius, 12px);
+            border-style: solid;
+            border-color: var(--border-color, #14b8a6);
+            border-width: var(--border-width, 0 0 0 5px);
+            box-shadow: var(--shadow, 0 10px 30px rgba(0,0,0,0.6));
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            opacity: 0; 
+            transform: translateY(20px);
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            max-width: 450px;
+        }
+
+        #np-thumb-container {
+            position: relative;
+            width: var(--thumb-size, 70px);
+            height: var(--thumb-size-h, 50px);
+            border-radius: var(--thumb-radius, 6px);
+            overflow: hidden;
+            flex-shrink: 0;
+            box-shadow: var(--thumb-shadow, 0 4px 10px rgba(0,0,0,0.4));
+            border: var(--thumb-border, 1px solid rgba(255,255,255,0.1));
+        }
+
+        #np-thumb {
+            width: 100%; 
+            height: 100%; 
+            object-fit: cover; 
+            background: #000;
+        }
+
+        .text-content {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            overflow: hidden;
+            text-shadow: var(--text-shadow, 0 2px 4px rgba(0,0,0,0.8));
+        }
+
+        .label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--label-color, #14b8a6);
+            font-weight: 900;
+        }
+
+        .title {
+            font-size: var(--title-size, 15px);
+            font-weight: bold;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: var(--title-width, 280px);
+            line-height: 1.2;
+            color: var(--text-color, #ffffff);
+        }
+
+        .requester {
+            font-size: 11px;
+            color: var(--req-color, #94a3b8);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-weight: bold;
+        }
+
+        /* --- THEME DEFINITIONS --- */
+        body.theme-modern { --bg-color: rgba(15, 23, 42, 0.95); --border-color: #14b8a6; --text-color: #ffffff; --label-color: #14b8a6; --req-color: #94a3b8; }
+        body.theme-modern-blue { --bg-color: rgba(15, 20, 30, 0.95); --border-color: #3b82f6; --text-color: #ffffff; --label-color: #3b82f6; --req-color: #93c5fd; }
+        body.theme-modern-red { --bg-color: rgba(30, 15, 20, 0.95); --border-color: #ef4444; --text-color: #ffffff; --label-color: #ef4444; --req-color: #fca5a5; }
+        body.theme-modern-green { --bg-color: rgba(15, 30, 20, 0.95); --border-color: #10b981; --text-color: #ffffff; --label-color: #10b981; --req-color: #6ee7b7; }
+        
+        body.theme-glass { --bg-color: rgba(255, 255, 255, 0.15); --border-color: rgba(255, 255, 255, 0.4); --text-color: #ffffff; --label-color: #f1f5f9; --req-color: #cbd5e1; --border-width: 1px; --shadow: 0 8px 32px rgba(0, 0, 0, 0.4); --radius: 16px; --thumb-radius: 10px; --thumb-size: 60px; --thumb-size-h: 60px; --text-shadow: 0 2px 5px rgba(0,0,0,0.6); }
+        
+        body.theme-neon { --bg-color: rgba(0, 0, 0, 0.85); --border-color: #f472b6; --text-color: #ffffff; --label-color: #22d3ee; --req-color: #94a3b8; --radius: 0px; --border-width: 2px; --shadow: 0 0 20px rgba(244, 114, 182, 0.6); --thumb-radius: 0; --thumb-border: 1px solid #f472b6; }
+        
+        body.theme-minimal { --bg-color: rgba(0, 0, 0, 0.75); --border-color: transparent; --text-color: #ffffff; --label-color: #94a3b8; --req-color: #cbd5e1; --border-width: 0px; --radius: 8px; --shadow: 0 4px 15px rgba(0,0,0,0.5); --padding: 8px 16px; --title-size: 14px; --title-width: 250px; }
+        body.theme-minimal #np-thumb-container { display: none; }
+        
+        body.theme-synthwave { --bg-color: rgba(26, 9, 51, 0.9); --border-color: #f9a8d4; --text-color: #c084fc; --label-color: #f472b6; --req-color: #818cf8; --shadow: 0 0 15px rgba(244,114,182,0.8); --border-width: 2px; --radius: 0; }
+        body.theme-synthwave .text-content { text-shadow: 2px 2px 0px rgba(0,0,0,0.9); font-family: 'Courier New', monospace; }
+        
+        body.theme-cyberpunk { --bg-color: rgba(255, 240, 0, 0.95); --border-color: #000000; --text-color: #000000; --label-color: #000000; --req-color: #222222; --border-width: 4px; --radius: 0; --shadow: 5px 5px 0px #00e6f6; --thumb-border: 2px solid #000; }
+        body.theme-cyberpunk .text-content { text-shadow: none; font-family: 'Impact', sans-serif; font-weight: 900; letter-spacing: 1px; }
+
+        /* --- NEW THEMES --- */
+        body.theme-light { --bg-color: rgba(240, 244, 248, 0.95); --border-color: #3b82f6; --text-color: #0f172a; --label-color: #2563eb; --req-color: #475569; --border-width: 0 0 0 5px; --text-shadow: none; --shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        
+        body.theme-gold { --bg-color: rgba(20, 20, 20, 0.95); --border-color: #ffd700; --text-color: #fff8dc; --label-color: #ffd700; --req-color: #b8a658; --border-width: 2px; --radius: 6px; --shadow: 0 0 20px rgba(255, 215, 0, 0.2); --thumb-border: 1px solid #ffd700; }
+
+        body.theme-toxic { --bg-color: rgba(10, 20, 10, 0.95); --border-color: #39ff14; --text-color: #ffffff; --label-color: #39ff14; --req-color: #88cc88; --border-width: 2px 0 2px 0; --radius: 0; --thumb-border: 1px solid #39ff14; --shadow: 0 0 15px rgba(57, 255, 20, 0.3); }
+
+        body.theme-crimson { --bg-color: rgba(25, 5, 5, 0.95); --border-color: #dc143c; --text-color: #ffffff; --label-color: #dc143c; --req-color: #cc8888; --border-width: 0 0 4px 0; --radius: 8px; --shadow: 0 10px 20px rgba(220, 20, 60, 0.3); }
+
+        body.theme-ocean { --bg-color: rgba(5, 25, 45, 0.95); --border-color: #00bfff; --text-color: #ffffff; --label-color: #00bfff; --req-color: #88aadd; --radius: 30px; --border-width: 2px; --thumb-radius: 50%; --thumb-size: 55px; --thumb-size-h: 55px; }
+
+        body.theme-hologram { --bg-color: rgba(0, 50, 100, 0.4); --border-color: rgba(0, 255, 255, 0.8); --text-color: #e0ffff; --label-color: #00ffff; --req-color: #88cccc; --border-width: 1px; --shadow: 0 0 15px rgba(0,255,255,0.4), inset 0 0 10px rgba(0,255,255,0.2); --radius: 8px; --thumb-border: 1px solid #00ffff; }
+
+        body.theme-retro-pixel { --bg-color: #0000aa; --border-color: #ffffff; --text-color: #ffffff; --label-color: #ffff00; --req-color: #aaaaaa; --border-width: 4px; --radius: 0; --thumb-radius: 0; font-family: "Courier New", Courier, monospace; --text-shadow: 2px 2px 0px #000; --thumb-border: 2px solid #fff; }
+
+        body.theme-vaporwave { --bg-color: rgba(45, 27, 78, 0.9); --border-color: #00ffff; --text-color: #ff00ff; --label-color: #00ffff; --req-color: #a855f7; --border-width: 3px; --radius: 0; --shadow: 5px 5px 0px #ff00ff; --thumb-border: 2px solid #00ffff; }
+
+        body.theme-kawaii { --bg-color: rgba(255, 228, 225, 0.95); --border-color: #ff69b4; --text-color: #4a4a4a; --label-color: #ff1493; --req-color: #888888; --border-width: 4px; --radius: 24px; --thumb-radius: 50%; --thumb-size: 60px; --thumb-size-h: 60px; --text-shadow: none; --thumb-border: 2px solid #ff69b4; }
+
+        body.theme-monochrome { --bg-color: #000000; --border-color: #ffffff; --text-color: #ffffff; --label-color: #ffffff; --req-color: #aaaaaa; --border-width: 2px; --radius: 0; --thumb-border: 1px solid #ffffff; }
+        body.theme-monochrome #np-thumb { filter: grayscale(100%); }
+
+        body.theme-transparent { --bg-color: transparent; --border-color: transparent; --border-width: 0; --shadow: none; --text-color: #ffffff; --label-color: #14b8a6; --req-color: #dddddd; --text-shadow: 0 2px 4px rgba(0,0,0,0.9), 0 0 8px rgba(0,0,0,0.8); }
+		
+		/* --- NEW THEMES: Platforms --- */
+        body.theme-discord { --bg-color: #2f3136; --border-color: #5865F2; --text-color: #dcddde; --label-color: #5865F2; --req-color: #8e9297; --radius: 8px; --border-width: 0 0 0 4px; }
+        body.theme-twitch { --bg-color: #18181b; --border-color: #9146FF; --text-color: #efeff1; --label-color: #9146FF; --req-color: #adadb8; --radius: 6px; --border-width: 0 0 0 4px; }
+        body.theme-spotify { --bg-color: #121212; --border-color: #1ed760; --text-color: #ffffff; --label-color: #1ed760; --req-color: #b3b3b3; --radius: 8px; --border-width: 0 0 0 4px; --thumb-radius: 4px; }
+
+        /* --- NEW THEMES: Retro & Terminals --- */
+        body.theme-matrix { --bg-color: rgba(0, 15, 0, 0.9); --border-color: #00ff41; --text-color: #00ff41; --label-color: #00ff41; --req-color: #008f11; --radius: 0; --border-width: 1px; --shadow: 0 0 15px rgba(0, 255, 65, 0.3); --thumb-border: 1px solid #00ff41; --text-shadow: 0 0 4px #00ff41; }
+        body.theme-matrix .text-content { font-family: 'Courier New', Courier, monospace; }
+
+        body.theme-amber-term { --bg-color: rgba(20, 10, 0, 0.9); --border-color: #ffb000; --text-color: #ffb000; --label-color: #ffb000; --req-color: #cc8c00; --radius: 0; --border-width: 1px; --shadow: 0 0 15px rgba(255, 176, 0, 0.3); --thumb-border: 1px solid #ffb000; --text-shadow: 0 0 4px #ffb000; }
+        body.theme-amber-term .text-content { font-family: 'Courier New', Courier, monospace; }
+
+        body.theme-gameboy { --bg-color: #8bac0f; --border-color: #0f380f; --text-color: #0f380f; --label-color: #306230; --req-color: #306230; --border-width: 4px; --radius: 0; --shadow: 6px 6px 0px #0f380f; --thumb-border: 2px solid #0f380f; --thumb-radius: 0; }
+        body.theme-gameboy .text-content { font-family: 'Courier New', Courier, monospace; text-shadow: none; font-weight: 900; }
+
+        /* --- NEW THEMES: Aesthetics --- */
+        body.theme-bloodmoon { --bg-color: #0a0000; --border-color: #8a0303; --text-color: #ffcccc; --label-color: #ff0000; --req-color: #8a0303; --radius: 0; --border-width: 0 0 2px 0; --shadow: 0 10px 25px rgba(138, 3, 3, 0.6); --thumb-border: 1px solid #8a0303; }
+
+        body.theme-amethyst { --bg-color: rgba(15, 5, 25, 0.95); --border-color: #9b59b6; --text-color: #f4e8ff; --label-color: #d291ff; --req-color: #a983d3; --radius: 16px; --border-width: 2px; --shadow: 0 0 20px rgba(155, 89, 182, 0.4); --thumb-border: 2px solid #9b59b6; }
+
+        body.theme-sakura { --bg-color: rgba(255, 240, 245, 0.95); --border-color: #ffb7c5; --text-color: #5c3a41; --label-color: #ff69b4; --req-color: #d18b9b; --radius: 20px; --border-width: 3px; --shadow: 0 10px 20px rgba(255, 183, 197, 0.4); --thumb-radius: 50%; --text-shadow: none; }
+
+        body.theme-royal { --bg-color: #0b1021; --border-color: #d4af37; --text-color: #ffffff; --label-color: #d4af37; --req-color: #a39161; --radius: 4px; --border-width: 2px; --shadow: 0 0 15px rgba(212, 175, 55, 0.2); --thumb-border: 1px solid #d4af37; }
+
+        body.theme-light-glass { --bg-color: rgba(255, 255, 255, 0.7); --border-color: rgba(255, 255, 255, 0.9); --text-color: #1f2937; --label-color: #3b82f6; --req-color: #64748b; --border-width: 1px; --radius: 16px; --shadow: 0 10px 30px rgba(0,0,0,0.1); --thumb-border: 1px solid rgba(0,0,0,0.1); --text-shadow: none; }
+
+        /* Gradients (Uses border-image) */
+        body.theme-sunset { --bg-color: rgba(20, 10, 25, 0.95); --border-color: #ff7e5f; --text-color: #ffffff; --label-color: #ff7e5f; --req-color: #feb47b; --radius: 0; --border-width: 3px; }
+        body.theme-sunset #np-box { border-image: linear-gradient(to right, #ff7e5f, #feb47b) 1; }
+
+        body.theme-fire-ice { --bg-color: rgba(15, 15, 20, 0.95); --border-color: #ff416c; --text-color: #ffffff; --label-color: #ff416c; --req-color: #8a2387; --radius: 0; --border-width: 3px; }
+        body.theme-fire-ice #np-box { border-image: linear-gradient(to right, #ff416c, #2193b0) 1; }
+        
+        /* Pause Overlay */
+        #pause-indicator {
+            position: absolute;
+            right: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            color: #ef4444;
+            text-transform: uppercase;
+            background: rgba(0,0,0,0.8);
+            padding: 4px 8px;
+            border-radius: 4px;
+            display: none;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+            border: 1px solid #ef4444;
+        }
+    </style>
+</head>
+<body class="theme-{{ theme }}">
+    <div id="player" style="position: absolute; left: -9999px;"></div>
+    <div id="np-box">
+        <div id="np-thumb-container">
+            <img id="np-thumb" src="" alt="" />
+        </div>
+        <div class="text-content">
+            <span class="label">Now Playing</span>
+            <span class="title" id="np-title"></span>
+            <span class="requester" id="np-requester"></span>
+        </div>
+        <div id="pause-indicator">Paused</div>
+    </div>
+
+    <script>
+        "use strict";
+        // The song request player. It polls the server for the song to play,
+        // plays it through the YouTube player and reports when it has ended.
+        const isPreview = new URLSearchParams(window.location.search).has('preview');
+        const box = document.getElementById('np-box');
+        const pauseIndicator = document.getElementById('pause-indicator');
+        let player = null;
+        let currentSongId = null;
+        let pausedByHost = false;
+        let hideTimer = null;
+
+        function showWidget(title, requester, thumbnailUrl, stay) {
+            document.getElementById('np-title').textContent = title;
+            document.getElementById('np-requester').textContent = 'Requested by @' + requester;
+            document.getElementById('np-thumb').src = thumbnailUrl;
+            box.style.opacity = 1;
+            box.style.transform = 'translateY(0)';
+            clearTimeout(hideTimer);
+            if (!stay) hideTimer = setTimeout(hideWidget, 12000);
+        }
+        function hideWidget() {
+            box.style.opacity = 0;
+            box.style.transform = 'translateY(20px)';
+        }
+        async function finishCurrent() {
+            hideWidget();
+            const finished = currentSongId;
+            currentSongId = null;
+            if (finished === null) return;
+            try {
+                await fetch('/api/mark_played', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: finished })
+                });
+            } catch (error) { console.error('Could not report the finished song', error); }
+        }
+        async function syncWithServer() {
+            let data;
+            try {
+                data = await (await fetch('/api/widget_sync', { cache: 'no-store' })).json();
+            } catch (error) { return; }  // the app is restarting; try again on the next tick
+            if (!data.success || !player) return;
+            const paused = data.playback_state === 'paused';
+            if (paused !== pausedByHost) {
+                pausedByHost = paused;
+                pauseIndicator.style.display = paused ? 'block' : 'none';
+                if (paused) player.pauseVideo(); else player.playVideo();
+            }
+            if (data.command === 'play' && data.song) {
+                if (currentSongId !== data.song.id) {
+                    currentSongId = data.song.id;
+                    player.loadVideoById(data.song.video_id);
+                    if (paused) setTimeout(function () { player.pauseVideo(); }, 500);
+                    showWidget(data.song.title, data.song.requester,
+                        data.song.thumbnail_url || 'https://i.ytimg.com/vi/' + data.song.video_id + '/mqdefault.jpg', false);
+                }
+            } else if (currentSongId !== null) {
+                player.stopVideo();
+                hideWidget();
+                currentSongId = null;
+            }
+        }
+        function onYouTubeIframeAPIReady() {
+            player = new YT.Player('player', {
+                height: '100', width: '100',
+                playerVars: { autoplay: 1, controls: 0, disablekb: 1, iv_load_policy: 3 },
+                events: {
+                    onStateChange: function (event) { if (event.data === YT.PlayerState.ENDED) finishCurrent(); },
+                    onError: finishCurrent,  // a video that cannot be embedded is skipped
+                    onReady: function () { setInterval(syncWithServer, 1500); syncWithServer(); },
+                },
+            });
+        }
+        if (isPreview) {
+            showWidget('Rick Astley - Never Gonna Give You Up', 'tiknova', 'https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg', true);
+        } else {
+            const tag = document.createElement('script');
+            tag.src = 'https://www.youtube.com/iframe_api';
+            document.head.appendChild(tag);
+        }
+    </script>
+</body>
+</html>

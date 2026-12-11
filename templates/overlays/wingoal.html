@@ -1,0 +1,27 @@
+{% extends "overlays/_base.html" %}
+{% block style %}
+body { display: flex; align-items: center; justify-content: center; }
+#box { --a: #34d399; --b: #22d3ee; --c: #a78bfa; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 34px 16px; }
+#title { font-size: .85rem; font-weight: 900; letter-spacing: .3em; text-transform: uppercase; color: #cbd5e1; }
+#numbers { font-size: 3rem; font-weight: 900; line-height: 1; display: flex; align-items: baseline; gap: 8px; }
+#target { font-size: 1.5rem; color: #94a3b8; }
+#wins.bump { animation: tn-pop .45s both; }
+#pips { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; max-width: 320px; }
+.pip { width: 14px; height: 14px; border-radius: 50%; background: rgba(255, 255, 255, .14); transition: all .3s; }
+.pip.on { background: #34d399; box-shadow: 0 0 10px #34d399; }
+{% endblock %}
+{% block body %}<div id="box" class="tn-glass"><span id="title"></span><div id="numbers"><span id="wins" class="tn-tabular tn-gradient-text">0</span><span id="target"></span></div><div id="pips"></div></div>{% endblock %}
+{% block script %}
+const wins = document.getElementById("wins"), pips = document.getElementById("pips");
+function show(game, event) {
+  document.getElementById("title").textContent = game.title;
+  document.getElementById("target").textContent = game.target ? "/ " + game.target : "";
+  if (wins.textContent !== String(game.wins)) { wins.textContent = game.wins; FX.replay(wins, "bump"); }
+  pips.replaceChildren();
+  if (game.target && game.target <= 30) for (let i = 0; i < game.target; i++) pips.appendChild(TN.el("span", "pip" + (i < game.wins ? " on" : "")));
+  if (event === "reached") { FX.cannons({ count: 120 }); const c = FX.centre(wins); FX.sparks({ x: c.x, y: c.y, count: 70, power: 720 }); }
+  else if (event === "add") { const c = FX.centre(wins); FX.sparks({ x: c.x, y: c.y, count: 22, power: 360, colors: ["#34d399", "#a7f3d0", "#ffffff"] }); }
+}
+TN.sync(async function () { show((await TN.get("/api/games/wingoal")).state, ""); });
+TN.on("game_updated", function (data) { if (data.game === "wingoal") show(data.state, data.event); });
+{% endblock %}

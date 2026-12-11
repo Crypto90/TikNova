@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en" data-role="{{ overlay.id }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>TikNova - {{ overlay.name }}</title>
+    <link rel="stylesheet" href="/static/css/overlay.css">
+    <style>{% block style %}{% endblock %}</style>
+</head>
+<body>
+{% block body %}{% endblock %}
+<script src="/static/js/socket.io.min.js"></script>
+<script src="/static/js/overlay.js"></script>
+<script src="/static/js/art.js"></script>
+<script src="/static/js/fx.js"></script>
+{% block libs %}{% endblock %}
+<script>
+"use strict";
+{% block script %}{% endblock %}
+</script>
+</body>
+</html>

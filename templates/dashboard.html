@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+{#- The dashboard shell. Each tab lives in templates/dashboard/<id>.html and
+    its behaviour in static/js/dashboard/<id>.js. To add a tab, add it to
+    `nav` below and create those two files. -#}
+{%- set nav = [
+    ("Stream", [
+        ("live", "Live", "fa-tower-broadcast", "text-red-400"),
+        ("overlays", "Overlays", "fa-layer-group", "text-cyan-400"),
+        ("stream", "Stream Key", "fa-key", "text-indigo-400"),
+    ]),
+    ("Interaction", [
+        ("actions", "Actions & Events", "fa-bolt", "text-yellow-400"),
+        ("sounds", "Sounds", "fa-volume-high", "text-pink-400"),
+        ("media", "Alert Media", "fa-photo-film", "text-fuchsia-400"),
+        ("gifts", "Gift Catalogue", "fa-gift", "text-pink-400"),
+        ("tts", "Text-to-Speech", "fa-comment-dots", "text-sky-400"),
+        ("chatbot", "Chatbot", "fa-robot", "text-green-400"),
+        ("goals", "Goals", "fa-trophy", "text-amber-400"),
+        ("wheel", "Wheel of Fortune", "fa-dharmachakra", "text-teal-400"),
+        ("timer", "Subathon Timer", "fa-hourglass-half", "text-orange-400"),
+        ("games", "Games", "fa-gamepad", "text-rose-400"),
+        ("viewers", "Viewers & Coins", "fa-coins", "text-yellow-300"),
+    ]),
+    ("Music", [
+        ("songs", "Song Requests", "fa-music", "text-purple-400"),
+        ("history", "History", "fa-clock-rotate-left", "text-blue-400"),
+        ("charts", "Charts", "fa-chart-simple", "text-emerald-400"),
+    ]),
+    ("Tools", [
+        ("chat", "Chat Log", "fa-comments", "text-pink-300"),
+        ("translator", "Translator", "fa-language", "text-violet-400"),
+        ("integrations", "Integrations", "fa-plug", "text-lime-400"),
+        ("settings", "Settings", "fa-gear", "text-gray-300"),
+        ("logs", "App Logs", "fa-file-lines", "text-gray-400"),
+    ]),
+] -%}
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TikNova</title>
+    <link rel="icon" href="/static/icon.png">
+    <link rel="stylesheet" href="/static/css/output.css">
+    <link rel="stylesheet" href="/static/vendor/fontawesome/css/all.min.css">
+</head>
+
+<body class="h-screen flex flex-col md:flex-row overflow-hidden bg-gray-900" data-version="{{ version }}">
+
+    <aside class="w-full md:w-60 bg-black border-r border-gray-800 flex flex-col shrink-0 max-h-[45vh] md:max-h-none">
+        <div class="px-5 py-4 border-b border-gray-800 flex items-center gap-3">
+            <img src="/static/icon.png" class="w-10 h-10 rounded-xl object-cover border border-brand-500/40" alt="">
+            <div>
+                <h1 class="font-bold text-lg text-transparent bg-clip-text bg-gradient-to-r from-sky-300 via-brand-400 to-indigo-400 leading-tight">TikNova</h1>
+                <p class="text-[10px] text-gray-500">v{{ version }} · by <a href="https://gamernova.net" data-action="app.open" data-url="https://gamernova.net" class="text-gray-400 hover:text-brand-300 underline-offset-2 hover:underline">gamernova.net</a></p>
+            </div>
+        </div>
+
+        <nav class="flex-1 overflow-y-auto tn-scroll px-3 pb-3" aria-label="Sections">
+            {% for group, items in nav %}
+            <div class="tn-nav-group">{{ group }}</div>
+            {% for id, label, icon, color in items %}
+            <button type="button" class="tn-nav-btn" id="tab-{{ id }}" data-tab="{{ id }}">
+                <i class="fa-solid {{ icon }} w-5 text-center {{ color }}"></i> {{ label }}
+            </button>
+            {% endfor %}
+            {% endfor %}
+        </nav>
+
+        <div class="p-4 border-t border-gray-800 text-sm">
+            <div class="flex items-center gap-2 font-bold">
+                <span id="tiktok-dot" class="w-2.5 h-2.5 rounded-full bg-gray-500 shrink-0"></span>
+                <span id="tiktok-text" class="text-gray-400 truncate">Starting…</span>
+            </div>
+            <div id="tiktok-error" class="text-[11px] text-red-400 mt-1 hidden break-words"></div>
+            <a href="https://ko-fi.com/crypto90?ref=tiknova" data-action="app.open" data-url="https://ko-fi.com/crypto90?ref=tiknova"
+               class="mt-3 w-full px-3 py-2 bg-[#13C3FF]/10 hover:bg-[#13C3FF]/20 text-[#13C3FF] border border-[#13C3FF]/30 rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition-colors">
+                <i class="fa-solid fa-mug-hot"></i> Buy me a coffee
+            </a>
+        </div>
+    </aside>
+
+    <main class="flex-1 overflow-y-auto tn-scroll p-4 md:p-8" id="main-content">
+        {% for group, items in nav %}{% for id, label, icon, color in items %}
+        <section id="section-{{ id }}" class="tn-page hidden" data-section="{{ id }}">
+            {% include "dashboard/" ~ id ~ ".html" %}
+        </section>
+        {% endfor %}{% endfor %}
+    </main>
+
+    {# Toasts #}
+    <div id="toasts" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 items-end pointer-events-none" aria-live="polite"></div>
+
+    {# Yes/no dialog used by TN.confirm() #}
+    <div id="confirm-modal" class="tn-modal hidden" role="dialog" aria-modal="true">
+        <div class="tn-modal-box max-w-md">
+            <div class="tn-modal-body text-center">
+                <div id="confirm-icon" class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-500/20 text-red-400 text-xl"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                <h3 id="confirm-title" class="text-lg font-bold text-white"></h3>
+                <p id="confirm-message" class="text-sm text-gray-400"></p>
+            </div>
+            <div class="tn-modal-foot justify-center">
+                <button type="button" class="tn-btn-ghost" id="confirm-cancel">Cancel</button>
+                <button type="button" class="tn-btn-danger" id="confirm-ok">OK</button>
+            </div>
+        </div>
+    </div>
+
+    {% include "dashboard/_modals.html" %}
+
+    <script src="/static/js/socket.io.min.js"></script>
+    <script src="/static/js/wavesurfer.min.js"></script>
+    <script src="/static/js/art.js"></script>
+    <script src="/static/js/dashboard/core.js"></script>
+    {% for group, items in nav %}{% for id, label, icon, color in items %}
+    <script src="/static/js/dashboard/{{ id }}.js"></script>
+    {% endfor %}{% endfor %}
+    <script>TN.start();</script>
+</body>
+</html>

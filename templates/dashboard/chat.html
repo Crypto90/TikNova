@@ -1,0 +1,13 @@
+<div class="tn-head">
+    <h3 class="tn-title"><i class="fa-solid fa-comments text-pink-300"></i> Chat Log</h3>
+    <div class="flex flex-wrap gap-3 items-center">
+        <label class="tn-switch"><input type="checkbox" id="chat-commands" data-change="chat.reload"><span></span> Commands only</label>
+        <input class="tn-input w-56" id="chat-search" data-input="chat.search" placeholder="Search messages or viewers…" aria-label="Search chat">
+        <button type="button" class="tn-btn-ghost" data-action="chat.clear"><i class="fa-solid fa-trash"></i> Clear</button>
+    </div>
+</div>
+<div class="tn-card !p-0 flex flex-col" style="height: 70vh">
+    <div class="text-center py-2 border-b border-gray-800 hidden" id="chat-more-bar"><button type="button" class="tn-btn-ghost tn-btn-sm" data-action="chat.more">Load older messages</button></div>
+    <div id="chat-list" class="flex-1 overflow-y-auto tn-scroll p-3 space-y-1"></div>
+    <div id="chat-empty" class="tn-empty hidden"><i class="fa-solid fa-comment-slash text-4xl opacity-20 mb-3 block"></i><p class="font-bold text-gray-400">No messages found</p></div>
+</div>

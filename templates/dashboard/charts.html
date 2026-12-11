@@ -1,0 +1,17 @@
+<div class="tn-head">
+    <h3 class="tn-title"><i class="fa-solid fa-chart-simple text-emerald-400"></i> Song Charts</h3>
+    <div class="flex gap-2 items-center">
+        <select class="tn-input w-44" id="charts-timeframe" data-change="charts.load" aria-label="Time range">
+            <option value="all">All time</option><option value="today">Last 24 hours</option><option value="week">Last 7 days</option><option value="month">Last 30 days</option>
+            <option value="3months">Last 3 months</option><option value="6months">Last 6 months</option><option value="year">Last year</option></select>
+        <button type="button" class="tn-btn-ghost" data-action="charts.reset">Reset</button>
+    </div>
+</div>
+<div class="grid grid-cols-2 gap-4 mb-6">
+    <div class="tn-stat"><div class="tn-stat-value" id="charts-plays">0</div><div class="tn-stat-label">Songs played</div></div>
+    <div class="tn-stat"><div class="tn-stat-value" id="charts-users">0</div><div class="tn-stat-label">Different requesters</div></div>
+</div>
+<div class="grid lg:grid-cols-2 gap-6">
+    <div class="tn-card"><h4 class="tn-card-title mb-3"><i class="fa-solid fa-ranking-star text-emerald-400"></i> Most played songs</h4><div id="charts-songs" class="space-y-2"></div></div>
+    <div class="tn-card"><h4 class="tn-card-title mb-3"><i class="fa-solid fa-users text-emerald-400"></i> Top requesters</h4><div id="charts-requesters" class="space-y-2"></div></div>
+</div>

@@ -1,0 +1,9 @@
+{% extends "overlays/_base.html" %}
+{% block script %}
+// Ambient weather for the stream: snow, petals, stars or hearts drifting down.
+const KINDS = { snow: ["", "ice"], petals: ["petal", "love"], stars: ["star", "gold"], hearts: ["heart2", "love"], leaves: ["leaf2", "gold"] };
+const kind = KINDS[TN.param("kind", "snow")] || KINDS.snow, amount = TN.num("amount", 50, 5, 200);
+function fall() { FX.drift({ count: amount, art: kind[0], colors: kind[1], seconds: 9 }); }
+fall();
+setInterval(fall, 5000);
+{% endblock %}

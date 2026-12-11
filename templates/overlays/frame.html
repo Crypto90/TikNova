@@ -1,0 +1,53 @@
+{% extends "overlays/_base.html" %}
+{% block style %}
+@property --turn { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+body { --c1: #22d3ee; --c2: #a78bfa; --c3: #f472b6; --thick: 8px; --radius: 32px; }
+.ring { position: fixed; inset: 14px; border-radius: var(--radius); padding: var(--thick); pointer-events: none;
+  background: conic-gradient(from var(--turn), var(--c1), var(--c2), var(--c3), var(--c1), var(--c2), var(--c3), var(--c1)); animation: turn 7s linear infinite;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+@keyframes turn { to { --turn: 360deg; } }
+#glow { filter: blur(12px); opacity: .75; padding: calc(var(--thick) + 4px); inset: 12px; animation: turn 7s linear infinite, breathe 3.4s ease-in-out infinite; }
+@keyframes breathe { 0%, 100% { opacity: .55; } 50% { opacity: .9; } }
+body.flash .ring { animation: turn 1.1s linear infinite; }
+body.flash #glow { animation: turn 1.1s linear infinite, burst 1.2s ease-out; }
+@keyframes burst { 0% { filter: blur(34px) brightness(2.2); opacity: 1; } 100% { filter: blur(12px) brightness(1); opacity: .75; } }
+#label { position: fixed; left: 50%; bottom: 0; transform: translate(-50%, 30px); display: flex; align-items: center; gap: 10px; padding: 8px 22px 8px 10px; border-radius: 999px; max-width: 70vw;
+  background: linear-gradient(160deg, rgba(17, 24, 48, .96), rgba(7, 10, 24, .96)); box-shadow: 0 10px 30px rgba(0, 0, 0, .5), inset 0 0 0 1.5px var(--c1); opacity: 0; transition: opacity .35s, transform .45s cubic-bezier(.2, 1.4, .4, 1); }
+#label.show { opacity: 1; transform: translate(-50%, -2px); }
+#label .small { font-size: .66rem; font-weight: 900; letter-spacing: .22em; text-transform: uppercase; color: var(--c1); }
+#label .name { font-size: 1.1rem; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#label .words { min-width: 0; }
+.look-gold { --c1: #fde68a; --c2: #f59e0b; --c3: #fff7d6; }
+.look-fire { --c1: #fde047; --c2: #f97316; --c3: #ef4444; }
+.look-ice { --c1: #e0f2fe; --c2: #38bdf8; --c3: #818cf8; }
+.look-rainbow .ring { background: conic-gradient(from var(--turn), #f87171, #fbbf24, #4ade80, #22d3ee, #818cf8, #e879f9, #f87171); }
+{% endblock %}
+{% block body %}<div class="ring" id="glow"></div><div class="ring"></div><div id="label"><span id="face"></span><div class="words"><div class="small" id="what"></div><div class="name" id="who"></div></div></div>{% endblock %}
+{% block script %}
+// A moving frame for the camera. It speeds up and flares on follows, gifts, shares and subscriptions.
+const react = TN.flag("react", true), withLabel = TN.flag("label", true);
+document.body.classList.add("look-" + TN.param("look", "neon"));
+document.body.style.setProperty("--thick", TN.num("thickness", 8, 2, 40) + "px");
+document.body.style.setProperty("--radius", TN.num("radius", 32, 0, 400) + "px");
+const label = document.getElementById("label");
+const WORDS = { follow: "New follower", share: "Shared the stream", subscribe: "New subscriber", gift: "Gift" };
+let flashTimer = 0, labelTimer = 0;
+TN.on("live_event", function (event) {
+  if (!WORDS[event.type]) return;
+  if (react) {
+    FX.replay(document.body, "flash");
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(function () { document.body.classList.remove("flash"); }, 1300);
+    const coins = event.diamonds_total || 0, w = window.innerWidth, h = window.innerHeight;
+    if (event.type !== "gift" || coins >= 100) [[30, 30], [w - 30, 30], [30, h - 30], [w - 30, h - 30]].forEach(function (corner) { FX.sparks({ x: corner[0], y: corner[1], count: coins >= 1000 ? 46 : 22, power: 520 }); });
+  }
+  if (withLabel) {
+    document.getElementById("face").replaceChildren(TN.avatar(event.avatar_url, event.nickname, 40));
+    document.getElementById("what").textContent = event.type === "gift" ? (event.count > 1 ? event.count + "x " : "") + (event.gift || "Gift") : WORDS[event.type];
+    document.getElementById("who").textContent = event.nickname || event.username;
+    label.classList.add("show");
+    clearTimeout(labelTimer);
+    labelTimer = setTimeout(function () { label.classList.remove("show"); }, 6000);
+  }
+});
+{% endblock %}

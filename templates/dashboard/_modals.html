@@ -1,0 +1,284 @@
+{# Dialogs shared by the tabs. #}
+
+{# One-line text input, used by TN.prompt() #}
+<div id="prompt-modal" class="tn-modal hidden" role="dialog" aria-modal="true">
+    <form class="tn-modal-box max-w-md" id="prompt-form">
+        <div class="tn-modal-head"><span id="prompt-title"></span></div>
+        <div class="tn-modal-body">
+            <label class="tn-label" id="prompt-label" for="prompt-input"></label>
+            <input class="tn-input" id="prompt-input" autocomplete="off">
+        </div>
+        <div class="tn-modal-foot">
+            <button type="button" class="tn-btn-ghost" id="prompt-cancel">Cancel</button>
+            <button type="submit" class="tn-btn-primary" id="prompt-ok">Save</button>
+        </div>
+    </form>
+</div>
+
+{# A plain list (coin log, speech log …), filled by TN.showList() #}
+<div id="list-modal" class="tn-modal hidden" role="dialog" aria-modal="true">
+    <div class="tn-modal-box max-w-2xl">
+        <div class="tn-modal-head"><span id="list-modal-title"></span>
+            <button type="button" class="tn-icon-btn" data-close="list-modal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+        <div class="tn-modal-body"><p class="tn-hint" id="list-modal-hint"></p><div id="list-modal-rows" class="space-y-1 text-sm"></div></div>
+    </div>
+</div>
+
+{# Welcome guide, shown on first start #}
+<div id="welcome-modal" class="tn-modal hidden" role="dialog" aria-modal="true">
+    <div class="tn-modal-box max-w-2xl">
+        <div class="tn-modal-head"><span><i class="fa-solid fa-hand-sparkles text-brand-400 mr-2"></i> Welcome to TikNova</span>
+            <button type="button" class="tn-icon-btn" data-close="welcome-modal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+        <div class="tn-modal-body">
+            <p class="text-gray-300">TikNova turns what happens in your TikTok LIVE into alerts, sounds, goals and games on your stream. Three steps and you are set:</p>
+            <ol class="space-y-4 text-sm text-gray-300">
+                <li class="flex gap-3"><span class="w-7 h-7 rounded-full bg-brand-500/20 text-brand-300 font-bold flex items-center justify-center shrink-0">1</span>
+                    <div class="flex-1"><b class="text-white">Enter your TikTok username.</b> No password is needed.
+                        <div class="flex items-stretch mt-2">
+                            <span class="px-3 flex items-center bg-gray-800 border border-r-0 border-gray-700 rounded-l-lg text-gray-400 font-bold">@</span>
+                            <input class="tn-input rounded-l-none" id="welcome-username" placeholder="yourname" autocomplete="off" spellcheck="false">
+                        </div></div></li>
+                <li class="flex gap-3"><span class="w-7 h-7 rounded-full bg-brand-500/20 text-brand-300 font-bold flex items-center justify-center shrink-0">2</span>
+                    <div><b class="text-white">Add overlays to your streaming program.</b> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.</div></li>
+                <li class="flex gap-3"><span class="w-7 h-7 rounded-full bg-brand-500/20 text-brand-300 font-bold flex items-center justify-center shrink-0">3</span>
+                    <div><b class="text-white">Try it without going live.</b> Every overlay has Test buttons, and the Live tab can send test gifts, follows and chat messages.</div></li>
+            </ol>
+        </div>
+        <div class="tn-modal-foot">
+            <button type="button" class="tn-btn-ghost" data-close="welcome-modal">Later</button>
+            <button type="button" class="tn-btn-primary" data-action="welcome.save"><i class="fa-solid fa-arrow-right"></i> Save and show me the overlays</button>
+        </div>
+    </div>
+</div>
+
+{# Rule editor (Actions & Events) #}
+<div id="rule-modal" class="tn-modal hidden" role="dialog" aria-modal="true">
+    <form class="tn-modal-box max-w-2xl" id="rule-form" data-submit="actions.save">
+        <div class="tn-modal-head"><span id="rule-modal-title">New rule</span>
+            <button type="button" class="tn-icon-btn" data-close="rule-modal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+        <div class="tn-modal-body">
+            <input type="hidden" id="rule-id">
+            <div><label class="tn-label" for="rule-name">Name</label><input class="tn-input" id="rule-name" name="name" placeholder="Optional, e.g. Rose alert" maxlength="80"></div>
+
+            <fieldset class="border border-gray-800 rounded-xl p-4 space-y-3">
+                <legend class="px-2 text-xs font-bold uppercase tracking-widest text-yellow-400">When</legend>
+                <div class="grid sm:grid-cols-2 gap-3">
+                    <div><label class="tn-label" for="rule-trigger">This happens</label>
+                        <select class="tn-input" id="rule-trigger" name="trigger_type" data-change="actions.fields">
+                            <option value="gift">A gift is sent</option><option value="follow">Someone follows</option><option value="like">Likes are sent</option>
+                            <option value="share">The stream is shared</option><option value="subscribe">Someone subscribes</option>
+                            <option value="join">A viewer joins</option><option value="chat">A chat message is written</option>
+                            <option value="emote">A subscriber emote is sent</option>
+                            <option value="first_activity">A viewer shows up for the first time in this stream</option>
+                            <option value="interval">Time passes (repeat every … minutes)</option>
+                        </select></div>
+                    <div data-for-trigger="gift follow like share subscribe join chat emote first_activity"><label class="tn-label" for="rule-who">From</label>
+                        <select class="tn-input" id="rule-who" name="who" data-change="actions.fields">
+                            <option value="everyone">Everyone</option><option value="followers">Followers only</option>
+                            <option value="subscribers">Subscribers only</option><option value="top_gifters">Top gifters of this stream</option><option value="moderators">Moderators only</option>
+                        </select></div>
+                </div>
+                <div class="grid sm:grid-cols-2 gap-3" data-for-trigger="gift">
+                    <div><label class="tn-label" for="rule-gift">Which gift</label><input class="tn-input" id="rule-gift" name="gift_name" list="gift-names" placeholder="Any gift"></div>
+                    <div><label class="tn-label" for="rule-mincoins">Worth at least (coins)</label><input class="tn-input" id="rule-mincoins" name="min_coins" type="number" min="0" value="0"></div>
+                </div>
+                <div class="grid sm:grid-cols-2 gap-3" data-for-trigger="chat">
+                    <div><label class="tn-label" for="rule-keyword">Word or command</label><input class="tn-input" id="rule-keyword" name="keyword" placeholder="!hype"></div>
+                    <div><label class="tn-label" for="rule-match">Matches when</label>
+                        <select class="tn-input" id="rule-match" name="match"><option value="command">the message starts with it</option>
+                            <option value="contains">the message contains it</option><option value="exact">the message is exactly it</option></select></div>
+                </div>
+                <div data-for-trigger="like"><label class="tn-label" for="rule-minlikes">Fire every … likes of one viewer</label>
+                    <input class="tn-input" id="rule-minlikes" name="min_likes" type="number" min="1" value="100"></div>
+                <div class="grid sm:grid-cols-2 gap-3 items-end" data-for-trigger="interval">
+                    <div><label class="tn-label" for="rule-minutes">Every … minutes</label><input class="tn-input" id="rule-minutes" name="minutes" type="number" min="1" max="1440" value="10"></div>
+                    <label class="tn-switch pb-2"><input type="checkbox" name="only_live" checked><span></span> Only while my stream is live</label>
+                </div>
+                <div class="grid sm:grid-cols-3 gap-3" data-for-trigger="gift follow like share subscribe join chat emote first_activity">
+                    <div><label class="tn-label" for="rule-user">Only this viewer (optional)</label><input class="tn-input" id="rule-user" name="user" placeholder="@username"></div>
+                    <div><label class="tn-label" for="rule-level">From level (0 = any)</label><input class="tn-input" id="rule-level" name="min_level" type="number" min="0" value="0"></div>
+                    <div><label class="tn-label" for="rule-cost">Costs the viewer (coins)</label><input class="tn-input" id="rule-cost" name="cost" type="number" min="0" value="0"></div>
+                </div>
+                <div data-for-who="top_gifters"><label class="tn-label" for="rule-topn">“Top gifters” means the first</label><input class="tn-input" id="rule-topn" name="top_n" type="number" min="1" max="100" value="3"></div>
+            </fieldset>
+
+            <fieldset class="border border-gray-800 rounded-xl p-4 space-y-3">
+                <legend class="px-2 text-xs font-bold uppercase tracking-widest text-cyan-400">Then</legend>
+                <div><label class="tn-label" for="rule-action">Do this</label>
+                    <select class="tn-input" id="rule-action" name="action_type" data-change="actions.fields">
+                        <option value="overlay">Show an alert on stream</option><option value="sound">Play a sound</option><option value="tts">Speak a text</option>
+                        <option value="chat">Let the chatbot say something</option><option value="coins">Give or take coins</option>
+                        <option value="goal">Change a goal</option><option value="group">Run several other rules</option>
+                        <option value="wheel_spin">Spin the Wheel of Fortune</option><option value="timer_add">Add or remove timer time</option>
+                        <option value="keystroke">Press keys (control a game)</option><option value="obs_scene">Switch the OBS scene</option>
+                        <option value="obs_source">Show or hide an OBS source</option><option value="discord">Send a Discord message</option>
+                        <option value="webhook">Call a webhook (smart home, IFTTT, own tools)</option>
+                        <option value="minecraft">Run a Minecraft command</option><option value="streamerbot">Run a Streamer.bot action</option>
+                    </select></div>
+                <div data-for-action="overlay"><label class="tn-label" for="rule-text">Alert text</label><input class="tn-input" id="rule-text" name="text" maxlength="200"></div>
+                <div data-for-action="overlay"><label class="tn-label" for="rule-style">Animation</label>
+                    <div class="flex gap-2"><select class="tn-input" id="rule-style" name="style">
+                        <option value="auto">Automatic: small card, big show for big gifts</option><option value="classic">Classic (no gift theme)</option>
+                        <option value="rose">Rose petals</option><option value="hearts">Hearts</option><option value="tiktok">TikTok glitch and music</option>
+                        <option value="gg">GG arcade</option><option value="sweets">Sweets</option><option value="perfume">Sparkling mist</option>
+                        <option value="party">Party</option><option value="cash">Cash rain</option><option value="paws">Paws</option>
+                        <option value="cosmic">Galaxy</option><option value="roar">Golden roar</option><option value="speed">Full speed</option>
+                        <option value="feathers">Feathers</option><option value="launch">Rocket launch</option><option value="royal">Royal</option>
+                        <option value="ocean">Ocean</option><option value="fire">Dragon fire</option><option value="music">Concert</option>
+                        <option value="sport">Sport</option><option value="feast">Food and drinks</option><option value="magic">Magic</option>
+                        <option value="bling">Bling</option><option value="spooky">Spooky</option><option value="winter">Winter</option>
+                        <option value="nature">Nature</option><option value="showcase">Showcase (made from the gift's picture)</option></select>
+                        <button type="button" class="tn-btn-ghost" data-action="actions.previewStyle" title="Show this animation in the Alerts overlay"><i class="fa-solid fa-eye"></i> Preview</button></div>
+                    <p class="tn-hint mt-1">Choosing a show by name plays that big show every time this rule fires. The preview plays in the Alerts overlay: in OBS, or in its preview in the Overlays tab.</p></div>
+                <div data-for-action="chat"><label class="tn-label" for="rule-chat-text">What the chatbot says</label><input class="tn-input" id="rule-chat-text" name="chat_text" maxlength="400" placeholder="Welcome {user}!">
+                    <p class="tn-hint mt-1">The answer shows in the Chat overlay. With a TikTok session set under Chatbot it is also posted into the TikTok chat.</p></div>
+                <div data-for-action="coins"><label class="tn-label" for="rule-coin-amount">Coins for the viewer (negative takes coins away)</label><input class="tn-input" id="rule-coin-amount" name="coin_amount" type="number" value="10"></div>
+                <div class="grid sm:grid-cols-3 gap-3" data-for-action="goal">
+                    <div><label class="tn-label" for="rule-goal">Goal</label><select class="tn-input" id="rule-goal" name="goal_id"></select></div>
+                    <div><label class="tn-label" for="rule-goal-mode">What to do</label><select class="tn-input" id="rule-goal-mode" name="goal_mode"><option value="add">Add</option><option value="subtract">Take away</option><option value="set">Set to</option></select></div>
+                    <div><label class="tn-label" for="rule-goal-amount">Amount</label><input class="tn-input" id="rule-goal-amount" name="goal_amount" type="number" min="0" value="1"></div>
+                </div>
+                <div class="space-y-2" data-for-action="group">
+                    <div><label class="tn-label" for="rule-group-mode">Run</label><select class="tn-input" id="rule-group-mode" name="group_mode"><option value="all">all ticked rules, one after another</option><option value="random">one of the ticked rules, picked at random</option></select></div>
+                    <div id="rule-group-list" class="max-h-40 overflow-y-auto space-y-1 p-2 rounded-lg border border-gray-800"></div>
+                    <p class="tn-hint">This runs what the other rules <b>do</b>, whatever would normally trigger them. Switch a rule off in the list if it should only run from here.</p>
+                </div>
+                <div data-for-action="minecraft"><label class="tn-label" for="rule-mc">Commands, one per line</label>
+                    <textarea class="tn-input font-mono" id="rule-mc" name="mc_command" rows="3" placeholder="give {player} diamond {count}&#10;say {user} sent {gift}!"></textarea>
+                    <p class="tn-hint mt-1"><code class="text-brand-300">{player}</code> is your player name from Integrations. A line <code class="text-brand-300">delay 500</code> waits half a second.</p></div>
+                <div data-for-action="streamerbot"><label class="tn-label" for="rule-sb">Name of the action in Streamer.bot</label><input class="tn-input" id="rule-sb" name="sb_action" maxlength="200" placeholder="Confetti">
+                    <p class="tn-hint mt-1">The action receives who it was, the gift, the count, the coins and the message as arguments.</p></div>
+                <div class="grid sm:grid-cols-2 gap-3" data-for-action="overlay">
+                    <div><label class="tn-label" for="rule-media">Picture, GIF or clip</label><select class="tn-input" id="rule-media" name="media_file"></select></div>
+                    <div><label class="tn-label" for="rule-alert-sound">Sound</label><select class="tn-input" id="rule-alert-sound" name="alert_sound_file"></select></div>
+                </div>
+                <div data-for-action="sound"><label class="tn-label" for="rule-sound">Sound</label><select class="tn-input" id="rule-sound" name="sound_file"></select></div>
+                <div class="grid sm:grid-cols-2 gap-3" data-for-action="overlay sound">
+                    <div data-for-action="overlay"><label class="tn-label" for="rule-duration">Show for (seconds)</label><input class="tn-input" id="rule-duration" name="duration" type="number" min="1" max="60" value="5"></div>
+                    <div data-for-action="overlay"><label class="tn-label" for="rule-screen">Alert screen</label><select class="tn-input" id="rule-screen" name="screen">
+                        {% for n in range(1, 9) %}<option value="{{ n }}">Screen {{ n }}{% if n == 1 %} (the normal one){% endif %}</option>{% endfor %}</select></div>
+                    <div><label class="tn-label" for="rule-volume">Volume (%)</label><input class="tn-input" id="rule-volume" name="volume" type="number" min="0" max="100" value="100"></div>
+                </div>
+                <div class="grid sm:grid-cols-2 gap-3" data-for-action="tts">
+                    <div class="sm:col-span-2"><label class="tn-label" for="rule-tts-text">Text to speak</label><input class="tn-input" id="rule-tts-text" name="tts_text" maxlength="300" placeholder="Thank you {user} for the {gift}!"></div>
+                    <div class="sm:col-span-2"><label class="tn-label" for="rule-voice">Voice</label><select class="tn-input" id="rule-voice" name="voice"></select></div>
+                </div>
+                <div class="grid sm:grid-cols-2 gap-3" data-for-action="keystroke">
+                    <div><label class="tn-label" for="rule-keys">Keys</label><input class="tn-input font-mono" id="rule-keys" name="keys" placeholder="f9   or   ctrl+shift+a   or   w, w, space"></div>
+                    <div><label class="tn-label" for="rule-hold">Hold for (milliseconds)</label><input class="tn-input" id="rule-hold" name="hold_ms" type="number" min="10" max="5000" value="60"></div>
+                    <p class="tn-hint sm:col-span-2">The keys go to whatever window is in front, so keep your game focused. Separate several steps with commas.</p>
+                </div>
+                <div data-for-action="obs_scene"><label class="tn-label" for="rule-scene">Scene</label><select class="tn-input" id="rule-scene" name="scene"></select></div>
+                <div class="grid sm:grid-cols-3 gap-3" data-for-action="obs_source">
+                    <div><label class="tn-label" for="rule-source">Source</label><select class="tn-input" id="rule-source" name="source"></select></div>
+                    <div><label class="tn-label" for="rule-mode">What to do</label><select class="tn-input" id="rule-mode" name="mode"><option value="show_for">Show, then hide again</option>
+                        <option value="toggle">Toggle</option><option value="show">Show</option><option value="hide">Hide</option></select></div>
+                    <div><label class="tn-label" for="rule-seconds">Seconds shown</label><input class="tn-input" id="rule-seconds" name="seconds" type="number" min="1" max="3600" value="5"></div>
+                </div>
+                <p class="tn-hint hidden" id="rule-obs-hint" data-for-action="obs_scene obs_source"><i class="fa-solid fa-triangle-exclamation text-amber-400"></i> OBS is not connected. Set it up under Integrations, then reopen this dialog.</p>
+                <div data-for-action="discord"><label class="tn-label" for="rule-message">Message</label><textarea class="tn-input" id="rule-message" name="message" rows="3" maxlength="1900" placeholder="{user} just sent {count}x {gift}!"></textarea></div>
+                <div class="grid sm:grid-cols-4 gap-3" data-for-action="webhook">
+                    <div class="sm:col-span-3"><label class="tn-label" for="rule-url">Address</label><input class="tn-input font-mono" id="rule-url" name="url" placeholder="https://…"></div>
+                    <div><label class="tn-label" for="rule-method">Method</label><select class="tn-input" id="rule-method" name="method"><option value="POST">POST (JSON)</option><option value="GET">GET</option></select></div>
+                    <p class="tn-hint sm:col-span-4">The call carries what happened: type, username, nickname, gift, count, coins and message.</p>
+                </div>
+                <div data-for-action="timer_add"><label class="tn-label" for="rule-timer-seconds">Seconds to add (negative removes time)</label><input class="tn-input" id="rule-timer-seconds" name="timer_seconds" type="number" value="60"></div>
+                <p class="tn-hint" data-for-action="overlay tts discord chat minecraft">You can use <code class="text-brand-300">{user}</code>, <code class="text-brand-300">{gift}</code>, <code class="text-brand-300">{count}</code>, <code class="text-brand-300">{coins}</code> and <code class="text-brand-300">{message}</code> in the text.</p>
+            </fieldset>
+
+            <div class="grid sm:grid-cols-2 gap-3">
+                <div><label class="tn-label" for="rule-cooldown">Pause between runs (seconds)</label><input class="tn-input" id="rule-cooldown" name="cooldown_seconds" type="number" min="0" value="0"></div>
+                <div><label class="tn-label" for="rule-user-cooldown">Pause per viewer (seconds)</label><input class="tn-input" id="rule-user-cooldown" name="user_cooldown_seconds" type="number" min="0" value="0"></div>
+            </div>
+        </div>
+        <div class="tn-modal-foot">
+            <button type="button" class="tn-btn-ghost" data-close="rule-modal">Cancel</button>
+            <button type="submit" class="tn-btn-primary"><i class="fa-solid fa-floppy-disk"></i> Save rule</button>
+        </div>
+    </form>
+</div>
+
+{# Gallery of the gift animations #}
+<div id="themes-modal" class="tn-modal hidden" role="dialog" aria-modal="true">
+    <div class="tn-modal-box max-w-5xl">
+        <div class="tn-modal-head"><span><i class="fa-solid fa-wand-magic-sparkles text-fuchsia-400 mr-2"></i> Gift animations</span>
+            <button type="button" class="tn-icon-btn" data-action="actions.closeGallery" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+        <div class="tn-modal-body">
+            <p class="tn-hint">Everyday alerts are small cards, so gift spam never floods your stream: the same viewer sending the same gift again only raises the card's counter. Big gifts (from the coin value set on the Alerts overlay) get a big show that fits the gift, always with TikTok's own picture of it. Gifts that fit no family get a show made from their own picture. A rule can also ask for one show by name in its editor.</p>
+            <div class="grid lg:grid-cols-5 gap-4">
+                <div id="themes-list" class="lg:col-span-2 grid grid-cols-2 gap-2 content-start max-h-[60vh] overflow-y-auto tn-scroll pr-1"></div>
+                <div class="lg:col-span-3 space-y-2">
+                    <div class="rounded-xl overflow-hidden border border-gray-800 bg-black" style="aspect-ratio: 16 / 10"><iframe id="themes-preview" title="Animation preview" class="w-full h-full border-0"></iframe></div>
+                    <p class="text-sm"><b class="text-white" id="themes-name"></b> <span class="text-gray-400" id="themes-gifts"></span></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# Goal editor #}
+<div id="goal-modal" class="tn-modal hidden" role="dialog" aria-modal="true">
+    <form class="tn-modal-box" id="goal-form" data-submit="goals.save">
+        <div class="tn-modal-head"><span id="goal-modal-title">New goal</span>
+            <button type="button" class="tn-icon-btn" data-close="goal-modal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+        <div class="tn-modal-body">
+            <input type="hidden" id="goal-id">
+            <div><label class="tn-label" for="goal-name">Title shown on stream</label><input class="tn-input" id="goal-name" name="name" maxlength="80" required></div>
+            <div class="grid sm:grid-cols-3 gap-3">
+                <div><label class="tn-label" for="goal-type">Counts</label>
+                    <select class="tn-input" id="goal-type" name="goal_type"><option value="follow">New followers</option><option value="like">Likes</option>
+                        <option value="gift">Gift coins</option><option value="share">Shares</option><option value="subscribe">New subscribers</option>
+                        <option value="viewers">Viewers watching now</option><option value="points">Coins earned by viewers</option><option value="custom">Counted by hand or by rules</option></select></div>
+                <div><label class="tn-label" for="goal-target">Target</label><input class="tn-input" id="goal-target" name="target_value" type="number" min="1" value="100" required></div>
+                <div><label class="tn-label" for="goal-current">Current value</label><input class="tn-input" id="goal-current" name="current_value" type="number" min="0" value="0"></div>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-3">
+                <div><label class="tn-label" for="goal-style">Look</label>
+                    <select class="tn-input" id="goal-style" name="style" data-change="goals.preview">
+                        <option value="modern_cyan">Neon cyan</option><option value="modern_pink">Neon pink</option><option value="minimalist_white">Minimal white</option>
+                        <option value="gradient_fire">Fire</option><option value="gradient_ocean">Ocean</option><option value="pixel_art">Pixel art</option>
+                        <option value="glassmorphism">Frosted glass</option><option value="cyberpunk">Cyberpunk</option><option value="anime_style">Anime</option><option value="candy_pop">Candy pop</option>
+                    </select></div>
+                <div><label class="tn-label" for="goal-complete">When the target is reached</label>
+                    <select class="tn-input" id="goal-complete" name="on_complete"><option value="stay">Keep counting</option>
+                        <option value="raise">Raise the target by the same amount</option><option value="repeat">Start again from zero</option></select></div>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-3 items-end">
+                <div><label class="tn-label" for="goal-rule">When reached, also run this rule</label><select class="tn-input" id="goal-rule" name="rule_id"></select></div>
+                <label class="tn-switch pb-2"><input type="checkbox" name="hide_done"><span></span> Hide the bar once it is reached</label>
+            </div>
+            <p class="tn-hint">A goal “counted by hand or by rules” only moves with the + and − buttons in the list or with a rule’s action “Change a goal”. Several of them side by side make a vote.</p>
+            <div class="rounded-lg overflow-hidden border border-gray-800" style="height: 110px"><iframe id="goal-preview" title="Goal preview" class="w-full h-full border-0"></iframe></div>
+        </div>
+        <div class="tn-modal-foot">
+            <button type="button" class="tn-btn-ghost" data-close="goal-modal">Cancel</button>
+            <button type="submit" class="tn-btn-primary"><i class="fa-solid fa-floppy-disk"></i> Save goal</button>
+        </div>
+    </form>
+</div>
+
+{# Chat command editor #}
+<div id="command-modal" class="tn-modal hidden" role="dialog" aria-modal="true">
+    <form class="tn-modal-box" id="command-form" data-submit="chatbot.save">
+        <div class="tn-modal-head"><span id="command-modal-title">New command</span>
+            <button type="button" class="tn-icon-btn" data-close="command-modal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+        <div class="tn-modal-body">
+            <input type="hidden" id="command-id">
+            <div><label class="tn-label" for="command-name">Command</label>
+                <div class="flex items-stretch"><span class="px-3 flex items-center bg-gray-800 border border-r-0 border-gray-700 rounded-l-lg text-brand-300 font-bold font-mono">!</span>
+                    <input class="tn-input rounded-l-none font-mono" id="command-name" name="command" placeholder="discord" maxlength="30" required></div></div>
+            <div><label class="tn-label" for="command-response">Answer</label>
+                <textarea class="tn-input" id="command-response" name="response_template" rows="3" maxlength="400" placeholder="Join our Discord: discord.gg/example" required></textarea>
+                <p class="tn-hint mt-1">Placeholders: <code class="text-brand-300">{user}</code> <code class="text-brand-300">{coins}</code> <code class="text-brand-300">{currency}</code> <code class="text-brand-300">{song}</code> <code class="text-brand-300">{viewers}</code> <code class="text-brand-300">{likes}</code> <code class="text-brand-300">{uptime}</code> <code class="text-brand-300">{commands}</code> <code class="text-brand-300">{args}</code></p></div>
+            <div class="grid sm:grid-cols-2 gap-3">
+                <div><label class="tn-label" for="command-cooldown">Pause between uses (seconds)</label><input class="tn-input" id="command-cooldown" name="cooldown_seconds" type="number" min="0" value="5"></div>
+                <div><label class="tn-label" for="command-cost">Price in viewer coins</label><input class="tn-input" id="command-cost" name="coin_cost" type="number" min="0" value="0"></div>
+            </div>
+            <label class="tn-switch"><input type="checkbox" name="speak"><span></span> Also speak the answer aloud</label>
+        </div>
+        <div class="tn-modal-foot">
+            <button type="button" class="tn-btn-ghost" data-close="command-modal">Cancel</button>
+            <button type="submit" class="tn-btn-primary"><i class="fa-solid fa-floppy-disk"></i> Save command</button>
+        </div>
+    </form>
+</div>

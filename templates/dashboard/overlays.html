@@ -1,0 +1,27 @@
+<div class="tn-head">
+    <h3 class="tn-title"><i class="fa-solid fa-layer-group text-cyan-400"></i> Overlays</h3>
+    <span class="tn-hint" id="overlays-live"></span>
+</div>
+<div class="tn-info">
+    <div class="tn-info-icon"><i class="fa-solid fa-circle-info"></i></div>
+    <div>
+        <h4 class="text-brand-300 font-bold mb-1">How overlays get onto your stream</h4>
+        <p>Pick the options you like, copy the link and add it as a <b>Browser Source</b> in OBS (or as a <b>Link</b> source in TikTok LIVE Studio) with the size shown on the card. Every overlay has a transparent background. The Test buttons send a real event through TikNova, so you see exactly what your viewers would see.</p>
+    </div>
+</div>
+<div class="grid lg:grid-cols-2 gap-5 mb-8">
+    <div class="tn-card space-y-3">
+        <div class="flex items-center justify-between gap-3"><h4 class="tn-card-title mb-0"><i class="fa-solid fa-share-nodes text-cyan-400"></i> Social media</h4>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="overlays.addSocial"><i class="fa-solid fa-plus"></i> Add a channel</button></div>
+        <p class="tn-hint">Your other channels, shown one after another by the <b>Social Media Rotator</b> overlay further down.</p>
+        <div id="socials-list" class="space-y-2"></div>
+        <div class="flex items-center gap-3"><label class="tn-label mb-0" for="socials-seconds">Seconds per channel</label>
+            <input class="tn-input !w-24" id="socials-seconds" type="number" min="2" max="120" data-change="overlays.saveSocials"></div>
+    </div>
+    <div class="tn-card space-y-3">
+        <h4 class="tn-card-title"><i class="fa-solid fa-table-columns text-cyan-400"></i> Docks for OBS</h4>
+        <p class="tn-hint">Small panels that sit inside OBS, so you can follow and steer your stream without leaving it. In OBS open <b>Docks → Custom Browser Docks</b>, give the dock a name and paste one of these links.</p>
+        <div id="docks-list" class="space-y-2"></div>
+    </div>
+</div>
+<div id="overlay-gallery" class="space-y-8"></div>

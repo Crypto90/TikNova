@@ -1,0 +1,22 @@
+<div class="tn-head">
+    <h3 class="tn-title"><i class="fa-solid fa-language text-violet-400"></i> Translator</h3>
+    <span class="tn-hint">Talk to viewers in their language: type, translate, and let it be read aloud.</span>
+</div>
+<div class="grid lg:grid-cols-2 gap-6">
+    <div class="tn-card space-y-3">
+        <div><label class="tn-label" for="trans-source">From</label><select class="tn-input" id="trans-source" data-change="translator.remember"></select></div>
+        <textarea class="tn-input" id="trans-text" rows="7" placeholder="Type what you want to say…" maxlength="4000"></textarea>
+    </div>
+    <div class="tn-card space-y-3">
+        <div><label class="tn-label" for="trans-target">To</label><select class="tn-input" id="trans-target" data-change="translator.target"></select></div>
+        <textarea class="tn-input" id="trans-result" rows="7" readonly placeholder="The translation appears here…"></textarea>
+    </div>
+</div>
+<div class="tn-card mt-6 flex flex-wrap items-end gap-3">
+    <div class="flex-1 min-w-[220px]"><label class="tn-label" for="trans-voice">Voice for reading aloud</label><select class="tn-input" id="trans-voice" data-change="translator.voice"></select></div>
+    <button type="button" class="tn-btn-ghost" data-action="translator.clear"><i class="fa-solid fa-eraser"></i> Clear</button>
+    <button type="button" class="tn-btn-ghost" data-action="translator.copy"><i class="fa-solid fa-copy"></i> Copy</button>
+    <button type="button" class="tn-btn-ghost" data-action="translator.speak" data-where="here"><i class="fa-solid fa-play"></i> Listen</button>
+    <button type="button" class="tn-btn-ghost" data-action="translator.speak" data-where="stream"><i class="fa-solid fa-tower-broadcast text-red-400"></i> Say on stream</button>
+    <button type="button" class="tn-btn-primary" id="trans-go" data-action="translator.translate"><i class="fa-solid fa-language"></i> Translate</button>
+</div>

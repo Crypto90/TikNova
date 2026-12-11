@@ -1,0 +1,92 @@
+<div class="tn-head">
+    <h3 class="tn-title"><i class="fa-solid fa-plug text-lime-400"></i> Integrations</h3>
+</div>
+<div class="grid lg:grid-cols-2 gap-6">
+    <form class="tn-card space-y-3" id="obs-form" data-submit="integrations.saveObs">
+        <div class="flex items-center justify-between"><h4 class="tn-card-title mb-0"><i class="fa-solid fa-clapperboard text-lime-400"></i> OBS Studio</h4><span class="tn-badge" id="obs-state">Checking…</span></div>
+        <p class="tn-hint">Lets rules switch scenes and show or hide sources. In OBS open Tools → WebSocket Server Settings, enable the server and copy the password.</p>
+        <div class="grid grid-cols-3 gap-3">
+            <div class="col-span-2"><label class="tn-label" for="obs-host">Address</label><input class="tn-input" id="obs-host" name="host" required></div>
+            <div><label class="tn-label" for="obs-port">Port</label><input class="tn-input" id="obs-port" name="port" type="number" min="1" max="65535" required></div>
+        </div>
+        <div><label class="tn-label" for="obs-password">Password</label><input class="tn-input" id="obs-password" name="password" type="password" autocomplete="off"></div>
+        <button type="submit" class="tn-btn-primary"><i class="fa-solid fa-link"></i> Save and connect</button>
+    </form>
+
+    <div class="tn-card space-y-3" id="discord-form">
+        <h4 class="tn-card-title"><i class="fa-brands fa-discord text-indigo-400"></i> Discord</h4>
+        <p class="tn-hint">Post into a Discord channel when you go live, or from any rule. In Discord: channel settings → Integrations → Webhooks → New Webhook → Copy URL.</p>
+        <div><label class="tn-label" for="discord-url">Webhook link</label><input class="tn-input font-mono" id="discord-url" name="webhook_url" type="password" autocomplete="off" placeholder="https://discord.com/api/webhooks/…" data-change="integrations.saveDiscord"></div>
+        <label class="tn-switch"><input type="checkbox" name="live_alert" data-change="integrations.saveDiscord"><span></span> Announce when my stream starts</label>
+        <div><label class="tn-label" for="discord-message">Announcement text</label><input class="tn-input" id="discord-message" name="live_message" maxlength="500" data-change="integrations.saveDiscord">
+            <p class="tn-hint mt-1"><code class="text-brand-300">{streamer}</code> is your username, <code class="text-brand-300">{url}</code> the link to your LIVE.</p></div>
+        <button type="button" class="tn-btn-ghost" data-action="integrations.testDiscord"><i class="fa-solid fa-paper-plane"></i> Send a test message</button>
+    </div>
+
+    <div class="tn-card space-y-3" id="game-form">
+        <div class="flex items-center justify-between"><h4 class="tn-card-title mb-0"><i class="fa-solid fa-gamepad text-lime-400"></i> Now playing (game)</h4><span class="tn-badge" id="game-state"></span></div>
+        <p class="tn-hint">The “Now Playing (Game)” overlay shows your game. Steam and Epic games are found automatically while they run. For anything else, type the name yourself.</p>
+        <label class="tn-switch"><input type="checkbox" name="enabled" data-change="integrations.saveGame"><span></span> Detect Steam and Epic games automatically</label>
+        <div class="grid sm:grid-cols-2 gap-3">
+            <div><label class="tn-label" for="game-manual">Set the game by hand</label><input class="tn-input" id="game-manual" name="manual_name" maxlength="80" placeholder="empty = automatic" data-change="integrations.saveGame"></div>
+            <div><label class="tn-label" for="game-prefix">Line above the name</label><input class="tn-input" id="game-prefix" name="prefix" maxlength="50" data-change="integrations.saveGame"></div>
+            <div><label class="tn-label" for="game-style">Shows</label><select class="tn-input" id="game-style" name="style" data-change="integrations.saveGame">
+                <option value="cover_text">Cover and name</option><option value="text_only">Name only</option><option value="cover_only">Cover only</option></select></div>
+            <label class="tn-switch self-end pb-2"><input type="checkbox" name="autohide" data-change="integrations.saveGame"><span></span> Hide when no game runs</label>
+        </div>
+    </div>
+
+    <div class="tn-card space-y-3">
+        <div class="flex items-center justify-between"><h4 class="tn-card-title mb-0"><i class="fa-solid fa-keyboard text-lime-400"></i> Game control by keystrokes</h4><span class="tn-badge" id="keys-state"></span></div>
+        <p class="tn-hint">Rules can press keys in the window that is in front, so a gift can make your character jump, drop an item or trigger anything a key can do. Create such a rule under Actions &amp; Events with the action “Press keys”.</p>
+        <p class="tn-hint" id="keys-reason"></p>
+        <div><label class="tn-label" for="keys-check">Check a keystroke before you use it</label>
+            <div class="flex gap-2"><input class="tn-input font-mono" id="keys-check" placeholder="ctrl+shift+a, f9"><button type="button" class="tn-btn-ghost" data-action="integrations.checkKeys">Check</button></div></div>
+    </div>
+
+    <form class="tn-card space-y-3" id="minecraft-form" data-submit="integrations.saveMinecraft">
+        <div class="flex items-center justify-between"><h4 class="tn-card-title mb-0"><i class="fa-solid fa-cube text-lime-400"></i> Minecraft</h4><span class="tn-badge" id="minecraft-state"></span></div>
+        <p class="tn-hint">Let gifts spawn mobs, hand out items or change the weather. TikNova talks to the server's remote console (RCON), so no mod or plugin is needed. In <code class="text-brand-300">server.properties</code> set <code class="text-brand-300">enable-rcon=true</code> and an <code class="text-brand-300">rcon.password</code>, then restart the server. Works with Java Edition servers, also the one you start for yourself.</p>
+        <div class="grid grid-cols-3 gap-3">
+            <div class="col-span-2"><label class="tn-label" for="mc-host">Server address</label><input class="tn-input" id="mc-host" name="host" required></div>
+            <div><label class="tn-label" for="mc-port">RCON port</label><input class="tn-input" id="mc-port" name="port" type="number" min="1" max="65535" required></div>
+            <div class="col-span-2"><label class="tn-label" for="mc-password">RCON password</label><input class="tn-input" id="mc-password" name="password" type="password" autocomplete="off"></div>
+            <div><label class="tn-label" for="mc-player">Your player name</label><input class="tn-input" id="mc-player" name="player" maxlength="40"></div>
+        </div>
+        <button type="submit" class="tn-btn-primary"><i class="fa-solid fa-link"></i> Save and test</button>
+    </form>
+
+    <div class="tn-card space-y-3" id="streamerbot-form">
+        <h4 class="tn-card-title"><i class="fa-solid fa-robot text-lime-400"></i> Streamer.bot</h4>
+        <p class="tn-hint">Rules can start any action in Streamer.bot, and through it reach everything Streamer.bot controls, including Voicemod, VTube Studio and Twitch. In Streamer.bot open <b>Servers/Clients → HTTP Server</b> and start it.</p>
+        <div class="grid grid-cols-3 gap-3">
+            <div class="col-span-2"><label class="tn-label" for="sb-host">Address</label><input class="tn-input" id="sb-host" name="host" data-change="integrations.saveStreamerbot"></div>
+            <div><label class="tn-label" for="sb-port">Port</label><input class="tn-input" id="sb-port" name="port" type="number" min="1" max="65535" data-change="integrations.saveStreamerbot"></div>
+        </div>
+        <p class="tn-hint">Then create a rule under Actions &amp; Events with the action “Run a Streamer.bot action”.</p>
+    </div>
+
+    <div class="tn-card space-y-3">
+        <h4 class="tn-card-title"><i class="fa-solid fa-keyboard text-lime-400"></i> Hotkeys <span class="tn-badge" id="hotkeys-state"></span></h4>
+        <p class="tn-hint">Press a key combination anywhere on this computer to run one of your rules, for example to play a sound like on a soundboard.</p>
+        <div id="hotkeys-list" class="space-y-2"></div>
+        <div class="flex items-center gap-3"><button type="button" class="tn-btn-ghost tn-btn-sm" data-action="integrations.addHotkey"><i class="fa-solid fa-plus"></i> Add a hotkey</button>
+            <span class="tn-hint !text-xs" id="hotkeys-reason"></span></div>
+    </div>
+
+    <div class="tn-card space-y-3">
+        <h4 class="tn-card-title"><i class="fa-solid fa-table-cells text-lime-400"></i> Stream Deck and other buttons</h4>
+        <p class="tn-hint">Every rule has a link that runs it when it is opened. On a Stream Deck use the action <b>System → Website</b> with “Access in background” ticked; macro pads and other tools work the same way. The links only work on this computer and carry a secret key.</p>
+        <div><label class="tn-label" for="remote-rule">Link for</label><select class="tn-input" id="remote-rule" data-change="integrations.remoteLink"></select></div>
+        <div class="tn-url"><input id="remote-url" readonly aria-label="Remote control link"><button type="button" class="tn-btn-primary" data-action="app.copy" data-source="#remote-url"><i class="fa-solid fa-copy"></i></button></div>
+        <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="integrations.newRemoteKey"><i class="fa-solid fa-rotate"></i> Make a new key (old links stop working)</button>
+    </div>
+
+    <div class="tn-card space-y-3 lg:col-span-2">
+        <h4 class="tn-card-title"><i class="fa-solid fa-code text-lime-400"></i> For developers: the event feed</h4>
+        <p class="tn-hint">Your own tools can read everything that happens on the stream (chat, gifts, follows, likes, shares, subscribers, viewer count) as a plain stream of JSON lines (Server-Sent Events). It is free, needs no key and is only reachable from this computer. To react the other way round, use a rule with the action “Call a webhook”.</p>
+        <div class="tn-url"><input id="events-url" readonly aria-label="Event feed address"><button type="button" class="tn-btn-primary" data-action="app.copy" data-source="#events-url"><i class="fa-solid fa-copy"></i></button></div>
+        <pre class="text-xs text-gray-300 bg-black border border-gray-800 rounded-lg p-3 overflow-x-auto"><code>const feed = new EventSource("<span id="events-url-code"></span>");
+feed.onmessage = (message) =&gt; { const { event, data } = JSON.parse(message.data); console.log(event, data.nickname, data.gift); };</code></pre>
+    </div>
+</div>

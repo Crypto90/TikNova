@@ -1,0 +1,13 @@
+<div class="tn-head">
+    <h3 class="tn-title"><i class="fa-solid fa-photo-film text-fuchsia-400"></i> Alert Media</h3>
+    <div>
+        <button type="button" class="tn-btn-primary" data-action="media.pick"><i class="fa-solid fa-upload"></i> Upload pictures or clips</button>
+        <input type="file" id="media-upload" accept=".png,.jpg,.jpeg,.gif,.webp,.webm,.mp4,image/*,video/webm,video/mp4" multiple class="hidden" data-change="media.upload">
+    </div>
+</div>
+<p class="tn-hint mb-4">Pictures, GIFs and short clips for your alerts. Choose one in a rule's “Show an alert” action. Transparent WebM clips and GIFs keep their transparency on stream.</p>
+<div id="media-grid" class="grid grid-cols-2 md:grid-cols-4 gap-4"></div>
+<div id="media-empty" class="tn-card tn-empty hidden">
+    <i class="fa-solid fa-images text-4xl opacity-20 mb-3 block"></i>
+    <p class="font-bold text-gray-400">No pictures yet</p><p class="text-sm">Upload a GIF or a picture and use it in an alert.</p>
+</div>

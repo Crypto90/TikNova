@@ -1,0 +1,101 @@
+{% extends "overlays/_base.html" %}
+{% block style %}
+body { display: flex; align-items: center; justify-content: center; }
+#stage { position: relative; width: min(92vw, 92vh); height: min(92vw, 92vh); transition: opacity .5s, transform .5s; }
+#stage.away { opacity: 0; transform: scale(.85); }
+#wheel { width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 0 0 8px rgba(255,255,255,.9), 0 12px 40px rgba(0,0,0,.6); will-change: transform; }
+#pointer { position: absolute; top: -3%; left: 50%; transform: translateX(-50%); width: 0; height: 0; z-index: 3;
+  border-left: 3.2vmin solid transparent; border-right: 3.2vmin solid transparent; border-top: 6vmin solid #fff; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
+#rim { position: absolute; inset: -2.2%; border-radius: 50%; pointer-events: none; z-index: 1; }
+.bulb { position: absolute; width: 2.4%; height: 2.4%; margin: -1.2%; border-radius: 50%; background: #fff7d6; box-shadow: 0 0 10px 3px rgba(253, 230, 138, .9); animation: bulb 1s steps(1) infinite; }
+.bulb:nth-child(odd) { animation-delay: .5s; }
+#stage.spinning .bulb { animation-duration: .24s; }
+@keyframes bulb { 0% { opacity: 1; } 50% { opacity: .25; } }
+#stage.spinning #pointer { animation: tick .14s linear infinite; transform-origin: 50% 0; }
+@keyframes tick { 0%, 100% { transform: translateX(-50%) rotate(0); } 50% { transform: translateX(-50%) rotate(-9deg); } }
+#hub { position: absolute; inset: 42%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #cbd5e1); box-shadow: 0 4px 14px rgba(0,0,0,.5); z-index: 2; }
+#result { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(.6); opacity: 0; z-index: 4; text-align: center; pointer-events: none;
+  padding: 3vmin 6vmin; border-radius: 3vmin; background: rgba(15,23,42,.94); border: 3px solid var(--c, #22d3ee); box-shadow: 0 0 40px var(--c, #22d3ee); transition: all .45s cubic-bezier(.34,1.56,.64,1); max-width: 86%; }
+#result.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+#result .small { font-size: 2.4vmin; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: .15em; }
+#result .big { font-size: 7vmin; font-weight: 900; color: #fff; line-height: 1.1; overflow-wrap: anywhere; }
+{% endblock %}
+{% block body %}
+<div id="stage"><div id="pointer"></div><canvas id="wheel" width="900" height="900"></canvas><div id="rim"></div><div id="hub"></div>
+  <div id="result"><div class="small" id="result-who"></div><div class="big" id="result-label"></div></div></div>
+{% endblock %}
+{% block script %}
+const stage = document.getElementById("stage"), canvas = document.getElementById("wheel"), ctx = canvas.getContext("2d");
+const result = document.getElementById("result");
+let segments = [], autoHide = false, rotation = 0, spinning = false;
+// A ring of blinking bulbs around the wheel.
+(function () {
+  const rim = document.getElementById("rim");
+  for (let i = 0; i < 24; i++) {
+    const bulb = TN.el("span", "bulb"), angle = i / 24 * Math.PI * 2;
+    bulb.style.left = 50 + Math.cos(angle) * 50 + "%"; bulb.style.top = 50 + Math.sin(angle) * 50 + "%";
+    rim.appendChild(bulb);
+  }
+})();
+
+// Slices are as wide as their chance of winning. Angles run clockwise from 12 o'clock.
+function draw() {
+  const size = canvas.width, c = size / 2, r = c - 4;
+  ctx.clearRect(0, 0, size, size);
+  const total = segments.reduce(function (sum, s) { return sum + (s.weight || 1); }, 0) || 1;
+  let start = -Math.PI / 2;
+  segments.forEach(function (s) {
+    const span = (s.weight || 1) / total * Math.PI * 2;
+    ctx.beginPath(); ctx.moveTo(c, c); ctx.arc(c, c, r, start, start + span); ctx.closePath();
+    ctx.fillStyle = s.color || "#6366f1"; ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.save();
+    ctx.translate(c, c); ctx.rotate(start + span / 2);
+    ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillStyle = "#fff";
+    ctx.shadowColor = "rgba(0,0,0,.6)"; ctx.shadowBlur = 6;
+    let font = Math.max(18, Math.min(44, span * r * 0.42));
+    ctx.font = "800 " + font + "px Inter, 'Segoe UI', system-ui, sans-serif";
+    while (ctx.measureText(s.label).width > r * 0.56 && font > 14) { font -= 2; ctx.font = "800 " + font + "px Inter, 'Segoe UI', system-ui, sans-serif"; }
+    ctx.fillText(s.label, r - 28, 0);
+    ctx.restore();
+    start += span;
+  });
+}
+function configure(config) {
+  segments = config.segments || [];
+  autoHide = !!config.auto_hide && !TN.preview;
+  if (!spinning) stage.classList.toggle("away", autoHide);
+  draw();
+}
+TN.sync(async function () { configure((await TN.get("/api/wheel")).wheel); });
+TN.on("wheel_updated", configure);
+TN.on("wheel_spin", function (spin) {
+  spinning = true;
+  segments = spin.segments || segments;
+  draw();
+  result.classList.remove("show");
+  stage.classList.remove("away");
+  stage.classList.add("spinning");
+  // Turn so that the winning angle ends under the pointer at the top.
+  const current = ((rotation % 360) + 360) % 360;
+  const delta = (((360 - spin.target_angle) - current) % 360 + 360) % 360;
+  rotation += spin.turns * 360 + delta;
+  canvas.style.transition = "transform " + spin.duration_ms + "ms cubic-bezier(.12, .7, .1, 1)";
+  requestAnimationFrame(function () { canvas.style.transform = "rotate(" + rotation + "deg)"; });
+  setTimeout(function () {
+    result.style.setProperty("--c", spin.color || "#22d3ee");
+    document.getElementById("result-who").textContent = spin.triggered_by ? spin.triggered_by + " won" : "The wheel says";
+    document.getElementById("result-label").textContent = spin.label;
+    result.classList.add("show");
+    stage.classList.remove("spinning");
+    const c = FX.centre(stage);
+    FX.confetti({ x: c.x, y: c.y, count: 140, power: 1000 });
+    FX.sparks({ x: c.x, y: c.y, count: 60, power: 700 });
+    setTimeout(function () {
+      result.classList.remove("show");
+      spinning = false;
+      if (autoHide) stage.classList.add("away");
+    }, spin.hold_ms || 4000);
+  }, spin.duration_ms + 150);
+});
+{% endblock %}

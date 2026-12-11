@@ -1,0 +1,31 @@
+{% extends "overlays/_base.html" %}
+{% block script %}
+// Every gift shoots the gifter's picture and the gift across the screen.
+const minCoins = TN.num("min", 1, 0, 1000000), size = TN.num("size", 100, 40, 300) / 100, maxShots = TN.num("max", 8, 1, 30);
+function letterAvatar(name) {
+  // A drawn fallback when the viewer has no picture.
+  const c = document.createElement("canvas"); c.width = c.height = 128;
+  const g = c.getContext("2d"), grad = g.createLinearGradient(0, 0, 128, 128);
+  grad.addColorStop(0, "#6366f1"); grad.addColorStop(1, "#06b6d4");
+  g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+  g.fillStyle = "#fff"; g.font = "800 64px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText((String(name || "?").trim()[0] || "?").toUpperCase(), 64, 70);
+  return c.toDataURL();
+}
+function fire(data) {
+  if ((data.diamonds_total || 0) < minCoins) return;
+  const fromLeft = Math.random() < 0.5;
+  const avatar = data.avatar_url || letterAvatar(data.nickname || data.username);
+  FX.toss(avatar, { fromLeft: fromLeft, size: 110 * size, round: true });
+  const shots = Math.min(maxShots, Math.max(1, data.count || 1));
+  for (let i = 0; i < shots; i++) {
+    if (data.image_url) FX.toss(data.image_url, { fromLeft: fromLeft, size: 80 * size, delay: 0.12 + i * 0.1, power: FX.rand(0.8, 1.2) });
+    else FX.fly("giftbox", { size: 60 * size });
+  }
+  const x = fromLeft ? 0 : window.innerWidth, y = window.innerHeight * 0.7;
+  FX.sparks({ x: x, y: y, count: 46, power: 780 });
+  FX.confetti({ x: x, y: y, angle: fromLeft ? -Math.PI / 4 : -Math.PI * 3 / 4, spread: 0.9, power: 1100, count: 40 });
+}
+TN.on("gift_drop", fire);
+if (TN.preview) { setTimeout(function () { fire({ nickname: "Luna", count: 3, diamonds_total: 30 }); }, 400); setInterval(function () { fire({ nickname: "Max", count: 2, diamonds_total: 10 }); }, 3200); }
+{% endblock %}

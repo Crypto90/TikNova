@@ -1,0 +1,46 @@
+<div class="tn-head">
+    <h3 class="tn-title"><i class="fa-solid fa-coins text-yellow-300"></i> Viewers &amp; Coins</h3>
+    <div class="flex flex-wrap gap-2 items-center">
+        <input class="tn-input w-52" id="viewers-search" data-input="viewers.search" placeholder="Search viewers…" aria-label="Search viewers">
+        <select class="tn-input w-48" id="viewers-sort" data-change="viewers.load" aria-label="Sort viewers">
+            <option value="coins">Most coins</option><option value="level">Highest level</option><option value="gifts">Most gifted</option><option value="watch_time">Longest watching</option>
+            <option value="likes">Most likes</option><option value="messages">Most messages</option><option value="recent">Seen most recently</option></select>
+    </div>
+</div>
+<div class="grid lg:grid-cols-3 gap-6 mb-6" id="economy-config">
+    <div class="tn-card lg:col-span-2">
+        <h4 class="tn-card-title"><i class="fa-solid fa-piggy-bank text-yellow-300"></i> How viewers earn coins</h4>
+        <p class="tn-hint mb-4">Every viewer collects your own stream currency. They can spend it on chat commands that have a price.</p>
+        <div class="grid sm:grid-cols-3 gap-3">
+            <div><label class="tn-label" for="econ-name">Name of the currency</label><input class="tn-input" id="econ-name" name="currency_name" maxlength="30" data-change="viewers.config"></div>
+            <div><label class="tn-label" for="econ-minute">Per minute of watching</label><input class="tn-input" id="econ-minute" name="coins_per_minute" type="number" min="0" data-change="viewers.config"></div>
+            <div><label class="tn-label" for="econ-gift">Per gift coin sent</label><input class="tn-input" id="econ-gift" name="coins_per_gift_diamond" type="number" min="0" data-change="viewers.config"></div>
+            <div><label class="tn-label" for="econ-follow">For a follow</label><input class="tn-input" id="econ-follow" name="coins_per_follow" type="number" min="0" data-change="viewers.config"></div>
+            <div><label class="tn-label" for="econ-share">For a share</label><input class="tn-input" id="econ-share" name="coins_per_share" type="number" min="0" data-change="viewers.config"></div>
+            <div><label class="tn-label" for="econ-likes">Per 100 likes</label><input class="tn-input" id="econ-likes" name="coins_per_100_likes" type="number" min="0" data-change="viewers.config"></div>
+            <div><label class="tn-label" for="econ-message">Per chat message</label><input class="tn-input" id="econ-message" name="coins_per_message" type="number" min="0" data-change="viewers.config"></div>
+            <div><label class="tn-label" for="econ-sub">Subscribers earn (times as much)</label><input class="tn-input" id="econ-sub" name="subscriber_multiplier" type="number" min="1" max="100" data-change="viewers.config"></div>
+        </div>
+        <div class="grid sm:grid-cols-3 gap-3 mt-4 pt-4 border-t border-gray-800 items-end">
+            <div><label class="tn-label" for="econ-level">Coins needed for level 2</label><input class="tn-input" id="econ-level" name="level_points" type="number" min="1" data-change="viewers.config"></div>
+            <div><label class="tn-label" for="econ-factor">Each further level costs (% of the one before)</label><input class="tn-input" id="econ-factor" name="level_factor" type="number" min="100" max="400" data-change="viewers.config"></div>
+            <label class="tn-switch pb-2"><input type="checkbox" name="announce_levels" data-change="viewers.config"><span></span> The chatbot announces new levels</label>
+        </div>
+        <p class="tn-hint mt-3">Levels count every coin a viewer has ever earned, so spending coins never costs a level. Viewers can pass coins on with <b>!send 50 @name</b>.</p>
+    </div>
+    <div class="tn-card flex flex-col gap-3">
+        <h4 class="tn-card-title"><i class="fa-solid fa-broom text-yellow-300"></i> Clean up</h4>
+        <p class="tn-hint flex-1"><span id="viewers-total">0</span> viewers known.</p>
+        <button type="button" class="tn-btn-ghost" data-action="viewers.log"><i class="fa-solid fa-receipt"></i> Coin log</button>
+        <button type="button" class="tn-btn-ghost" data-action="viewers.halve">Reduce all balances…</button>
+        <button type="button" class="tn-btn-ghost" data-action="viewers.resetCoins">Set all balances to zero</button>
+        <button type="button" class="tn-btn-ghost" data-action="viewers.forget">Forget all viewers</button>
+    </div>
+</div>
+<div class="tn-table-wrap">
+    <table class="tn-table">
+        <thead><tr><th>#</th><th>Viewer</th><th>Level</th><th id="viewers-currency">Coins</th><th>Watched</th><th>Gifted</th><th>Likes</th><th>Messages</th><th class="text-right">Coins</th></tr></thead>
+        <tbody id="viewers-body"></tbody>
+    </table>
+    <div id="viewers-empty" class="tn-empty hidden"><i class="fa-solid fa-users text-4xl opacity-20 mb-3 block"></i><p class="font-bold text-gray-400">No viewers here yet</p><p class="text-sm">They appear as soon as they chat, like or send a gift.</p></div>
+</div>

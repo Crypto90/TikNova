@@ -1,0 +1,9 @@
+<div class="tn-head">
+    <h3 class="tn-title"><i class="fa-solid fa-file-lines text-gray-400"></i> App Logs</h3>
+    <div class="flex gap-2">
+        <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="logs.copy"><i class="fa-solid fa-copy"></i> Copy</button>
+        <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="logs.refresh"><i class="fa-solid fa-rotate"></i> Refresh</button>
+    </div>
+</div>
+<p class="tn-hint mb-3">What TikNova did recently. If something does not work, this is the first place to look. File: <span id="logs-file" class="font-mono text-xs"></span></p>
+<pre id="logs-display" class="tn-card tn-scroll text-xs text-gray-300 font-mono overflow-auto whitespace-pre-wrap" style="max-height: 68vh"></pre>

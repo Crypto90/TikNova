@@ -1,0 +1,45 @@
+<div class="tn-head">
+    <h3 class="tn-title"><i class="fa-solid fa-robot text-green-400"></i> Chatbot</h3>
+    <button type="button" class="tn-btn-primary" data-action="chatbot.create"><i class="fa-solid fa-plus"></i> New command</button>
+</div>
+<div class="tn-info">
+    <div class="tn-info-icon"><i class="fa-solid fa-terminal"></i></div>
+    <div>
+        <h4 class="text-brand-300 font-bold mb-1">Commands your viewers can type</h4>
+        <p>When a viewer writes a command such as <code class="text-brand-300">!discord</code>, the bot answers. Answers appear in the Chat overlay and can be spoken. A command can cost viewer coins, which viewers earn by watching and gifting.</p>
+    </div>
+</div>
+<div class="tn-table-wrap mb-6">
+    <table class="tn-table">
+        <thead><tr><th>On</th><th>Command</th><th>Answer</th><th>Pause</th><th>Price</th><th class="text-right">Options</th></tr></thead>
+        <tbody id="commands-body"></tbody>
+    </table>
+    <div id="commands-empty" class="tn-empty hidden"><p class="font-bold text-gray-400">No commands yet</p><p class="text-sm">Add your first one, for example !discord or !socials.</p></div>
+</div>
+<div class="grid lg:grid-cols-2 gap-6">
+    <div class="tn-card space-y-4" id="chatbot-settings">
+        <h4 class="tn-card-title"><i class="fa-solid fa-reply text-green-400"></i> Where answers go</h4>
+        <label class="tn-switch"><input type="checkbox" name="reply_on_overlay" data-change="chatbot.config"><span></span> Show answers in the Chat overlay</label>
+        <label class="tn-switch"><input type="checkbox" name="speak_replies" data-change="chatbot.config"><span></span> Speak every answer aloud</label>
+        <label class="tn-switch"><input type="checkbox" name="post_to_tiktok" data-change="chatbot.config"><span></span> Also post answers into the TikTok chat</label>
+        <details class="text-sm text-gray-400" id="chatbot-session-box">
+            <summary class="cursor-pointer font-bold text-gray-300">TikTok session for posting <span id="chatbot-session-state" class="font-normal"></span></summary>
+            <p class="mt-2">TikTok only lets a logged-in account write in chat. To post as yourself, paste the <code>sessionid</code> cookie of your TikTok login (from your browser's developer tools, under Cookies for tiktok.com). It is stored only on this computer and never shown again. This route depends on TikTok and the signing service accepting it, so answers always appear on stream as well.</p>
+            <label class="tn-label mt-3" for="chatbot-session">sessionid</label>
+            <input class="tn-input font-mono" id="chatbot-session" type="password" autocomplete="off" placeholder="paste to set or replace">
+            <label class="tn-label mt-3" for="chatbot-idc">tt-target-idc (optional)</label>
+            <input class="tn-input font-mono" id="chatbot-idc" autocomplete="off" placeholder="e.g. useast5">
+            <div class="flex gap-2 mt-3">
+                <button type="button" class="tn-btn-primary tn-btn-sm" data-action="chatbot.session">Save session</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="chatbot.forget">Remove session</button>
+            </div>
+            <p class="mt-2 text-xs" id="chatbot-post-status"></p>
+        </details>
+    </div>
+    <div class="tn-card space-y-3">
+        <h4 class="tn-card-title"><i class="fa-solid fa-paper-plane text-green-400"></i> Say something as the bot</h4>
+        <p class="tn-hint">Sends a message through the same channels as a command answer. Good for testing.</p>
+        <form class="flex gap-2" data-submit="chatbot.say"><input class="tn-input" id="chatbot-say-text" maxlength="400" placeholder="Welcome to the stream!">
+            <button type="submit" class="tn-btn-primary"><i class="fa-solid fa-paper-plane"></i> Send</button></form>
+    </div>
+</div>

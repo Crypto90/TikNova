@@ -1,0 +1,36 @@
+{% extends "overlays/_base.html" %}
+{% block style %}
+body { display: flex; align-items: center; justify-content: center; padding: 12px; }
+#box { --a: #f472b6; --b: #fb7185; --c: #fbbf24; display: flex; align-items: center; gap: 14px; padding: 12px 26px 12px 16px; position: relative; overflow: hidden; }
+#gift { height: 64px; width: 64px; object-fit: contain; flex-shrink: 0; }
+#gift.pop { animation: tn-pop .45s both; }
+#symbol { display: flex; }
+#count { font-size: 2.6rem; font-weight: 900; line-height: 1; }
+#name { font-size: .8rem; font-weight: 800; text-transform: uppercase; letter-spacing: .14em; color: #cbd5e1; }
+.texts { display: flex; flex-direction: column; gap: 2px; }
+#bar { position: absolute; left: 0; bottom: 0; height: 5px; width: 0; background: linear-gradient(90deg, var(--a), var(--c)); transition: width .8s cubic-bezier(.4, 0, .2, 1); }
+{% endblock %}
+{% block body %}<div id="box" class="tn-glass"><img id="gift" alt="" class="tn-hidden"><span id="symbol"></span>
+  <div class="texts"><span id="count" class="tn-tabular">0</span><span id="name"></span></div><div id="bar"></div></div>{% endblock %}
+{% block script %}
+// Counts one gift (or all gifts) during this stream, optionally towards a target.
+const wanted = TN.param("gift", "").trim().toLowerCase(), target = TN.num("target", 0, 0), by = TN.param("count", "gifts") === "coins" ? "coins" : "count";
+const count = document.getElementById("count"), gift = document.getElementById("gift"), name = document.getElementById("name");
+document.getElementById("symbol").appendChild(TN.art("giftbox", 60));
+let shown = -1;
+function show(stats) {
+  const list = (stats.gifts || []).filter(function (g) { return !wanted || g.gift.toLowerCase() === wanted; });
+  const total = list.reduce(function (sum, g) { return sum + g[by]; }, 0);
+  const image = wanted && list.length ? list[0].image_url : "";
+  gift.classList.toggle("tn-hidden", !image); document.getElementById("symbol").classList.toggle("tn-hidden", !!image);
+  if (image && gift.getAttribute("src") !== image) gift.src = image;
+  name.textContent = TN.param("label", (wanted ? TN.param("gift", "") : "Gifts") + (target ? " · goal " + TN.format(target) : ""));
+  document.getElementById("bar").style.width = target ? Math.min(100, total / target * 100) + "%" : "0";
+  if (total === shown) return;
+  if (shown >= 0) { FX.replay(gift, "pop"); if (target && shown < target && total >= target) { const c = FX.centre(count); FX.confetti({ x: c.x, y: c.y, count: 110 }); } }
+  FX.countTo(count, total, 600);
+  shown = total;
+}
+TN.sync(async function () { show((await TN.get("/api/stats")).gifts); });
+TN.on("gift_stats", show);
+{% endblock %}

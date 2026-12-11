@@ -1,0 +1,17 @@
+<div class="tn-head">
+    <h3 class="tn-title"><i class="fa-solid fa-volume-high text-pink-400"></i> Sounds</h3>
+    <div class="flex flex-wrap gap-2 items-center">
+        <input class="tn-input w-48" id="sound-search" data-input="sounds.render" placeholder="Search sounds…" aria-label="Search sounds">
+        <select class="tn-input w-44" id="sound-sort" data-change="sounds.render" aria-label="Sort sounds">
+            <option value="name">Name (A–Z)</option><option value="name_desc">Name (Z–A)</option><option value="short">Shortest first</option><option value="long">Longest first</option>
+        </select>
+        <button type="button" class="tn-btn-primary" data-action="sounds.pick"><i class="fa-solid fa-upload"></i> Upload sounds</button>
+        <input type="file" id="sound-upload" accept=".mp3,.wav,.ogg,.m4a,audio/*" multiple class="hidden" data-change="sounds.upload">
+    </div>
+</div>
+<p class="tn-hint mb-4">Your sound library. Use a sound in a rule under Actions &amp; Events, or press <i class="fa-solid fa-tower-broadcast text-red-400"></i> to play it on stream right now, like a soundboard. Files: MP3, WAV, OGG, M4A.</p>
+<div id="sounds-list" class="space-y-3"></div>
+<div id="sounds-empty" class="tn-card tn-empty hidden">
+    <i class="fa-solid fa-music text-4xl opacity-20 mb-3 block"></i>
+    <p class="font-bold text-gray-400">No sounds yet</p><p class="text-sm">Upload a few short clips to use them in alerts.</p>
+</div>

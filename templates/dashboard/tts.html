@@ -1,0 +1,66 @@
+<div class="tn-head">
+    <h3 class="tn-title"><i class="fa-solid fa-comment-dots text-sky-400"></i> Text-to-Speech</h3>
+    <label class="tn-switch font-bold"><input type="checkbox" name="enabled" id="tts-enabled" data-change="tts.save"><span></span> Read chat aloud</label>
+</div>
+<div class="grid lg:grid-cols-2 gap-6" id="tts-form">
+    <div class="tn-card space-y-4">
+        <div><h4 class="tn-card-title"><i class="fa-solid fa-microphone-lines text-sky-400"></i> Voice</h4>
+            <p class="tn-hint">Over 300 voices in more than 70 languages, all free. The same voices are available in rules and in the translator.</p></div>
+        <div><label class="tn-label" for="tts-voice-search">Find a voice</label><input class="tn-input" id="tts-voice-search" data-input="tts.filter" placeholder="Type a language or a name, e.g. German, Aria, Ghostface"></div>
+        <div><label class="tn-label" for="tts-voice">Voice</label><select class="tn-input" id="tts-voice" name="voice" size="7" data-change="tts.save"></select></div>
+        <div><label class="tn-label" for="tts-volume">Volume: <span id="tts-volume-value">100</span>%</label>
+            <input type="range" class="w-full accent-brand-500" id="tts-volume" name="volume" min="0" max="100" value="100" data-input="tts.volume" data-change="tts.save"></div>
+        <div class="grid grid-cols-2 gap-3">
+            <div><label class="tn-label" for="tts-rate">Speed: <span id="tts-rate-value">0</span>%</label>
+                <input type="range" class="w-full accent-brand-500" id="tts-rate" name="rate" min="-50" max="100" step="5" value="0" data-input="tts.slider" data-change="tts.save"></div>
+            <div><label class="tn-label" for="tts-pitch">Pitch: <span id="tts-pitch-value">0</span> Hz</label>
+                <input type="range" class="w-full accent-brand-500" id="tts-pitch" name="pitch" min="-50" max="50" step="5" value="0" data-input="tts.slider" data-change="tts.save"></div>
+        </div>
+        <p class="tn-hint -mt-2">Speed and pitch apply to the Microsoft voices. The TikTok character voices have one way of speaking.</p>
+        <div><label class="tn-label" for="tts-test-text">Try it</label>
+            <div class="flex gap-2"><input class="tn-input" id="tts-test-text" value="Hello, this is how your stream will sound.">
+                <button type="button" class="tn-btn-ghost" data-action="tts.test" title="Play here"><i class="fa-solid fa-play"></i></button>
+                <button type="button" class="tn-btn-ghost" data-action="tts.testStream" title="Play on stream"><i class="fa-solid fa-tower-broadcast text-red-400"></i></button></div></div>
+    </div>
+    <div class="tn-card space-y-4">
+        <div><h4 class="tn-card-title"><i class="fa-solid fa-sliders text-sky-400"></i> Which messages are read</h4>
+            <p class="tn-hint">Speech plays in the Alerts overlay when it is open in OBS, otherwise here in the app.</p></div>
+        <div class="grid sm:grid-cols-2 gap-3">
+            <div><label class="tn-label" for="tts-prefix">Only messages starting with</label><input class="tn-input font-mono" id="tts-prefix" name="prefix" placeholder="empty = every message" data-change="tts.save"></div>
+            <div><label class="tn-label" for="tts-permissions">Who may use it</label>
+                <select class="tn-input" id="tts-permissions" name="permissions" data-change="tts.save"><option value="everyone">Everyone</option>
+                    <option value="followers">Followers</option><option value="subscribers">Subscribers</option><option value="top_gifters">Top gifters of this stream</option><option value="moderators">Moderators only</option></select></div>
+            <div><label class="tn-label" for="tts-max">Longest message (characters)</label><input class="tn-input" id="tts-max" name="max_length" type="number" min="10" max="300" data-change="tts.save"></div>
+            <div><label class="tn-label" for="tts-cooldown">Pause per viewer (seconds)</label><input class="tn-input" id="tts-cooldown" name="user_cooldown" type="number" min="0" max="3600" data-change="tts.save"></div>
+            <div><label class="tn-label" for="tts-cost">Price per message (coins, 0 = free)</label><input class="tn-input" id="tts-cost" name="coin_cost" type="number" min="0" data-change="tts.save"></div>
+            <div><label class="tn-label" for="tts-top">“Top gifters” means the first</label><input class="tn-input" id="tts-top" name="top_n" type="number" min="1" max="100" data-change="tts.save"></div>
+        </div>
+        <div class="grid sm:grid-cols-2 gap-x-3 gap-y-2">
+            <label class="tn-switch"><input type="checkbox" name="read_name" data-change="tts.save"><span></span> Say who wrote it (“Luna says …”)</label>
+            <label class="tn-switch"><input type="checkbox" name="random_voice" data-change="tts.save"><span></span> A different voice each time</label>
+            <label class="tn-switch"><input type="checkbox" name="skip_mentions" data-change="tts.save"><span></span> Skip messages that @mention someone</label>
+            <label class="tn-switch"><input type="checkbox" name="latin_only" data-change="tts.save"><span></span> Skip other alphabets</label>
+        </div>
+        <div><label class="tn-label" for="tts-filter">Never read messages containing (one word or phrase per line)</label>
+            <textarea class="tn-input" id="tts-filter" name="filter_words" rows="4" data-change="tts.save" placeholder="badword&#10;another phrase"></textarea></div>
+    </div>
+</div>
+<div class="grid lg:grid-cols-2 gap-6 mt-6">
+    <div class="tn-card space-y-3">
+        <div><h4 class="tn-card-title"><i class="fa-solid fa-user-tag text-sky-400"></i> Single viewers</h4>
+            <p class="tn-hint">Give a viewer a voice of their own, or keep someone out of text-to-speech.</p></div>
+        <div class="grid grid-cols-[1fr_1fr_auto] gap-2 items-end" id="tts-user-form">
+            <div><label class="tn-label" for="tts-user-name">TikTok username</label><input class="tn-input" id="tts-user-name" placeholder="username" autocomplete="off" spellcheck="false"></div>
+            <div><label class="tn-label" for="tts-user-voice">Voice</label><select class="tn-input" id="tts-user-voice"></select></div>
+            <div class="flex gap-2"><button type="button" class="tn-btn-primary" data-action="tts.userSave" title="Give this viewer the voice"><i class="fa-solid fa-plus"></i></button>
+                <button type="button" class="tn-btn-ghost" data-action="tts.userBlock" title="Keep this viewer out of text-to-speech"><i class="fa-solid fa-ban text-red-400"></i></button></div>
+        </div>
+        <div id="tts-users" class="space-y-1 text-sm"></div>
+    </div>
+    <div class="tn-card space-y-3">
+        <div class="flex items-center justify-between gap-3"><h4 class="tn-card-title mb-0"><i class="fa-solid fa-list-check text-sky-400"></i> What happened to the last messages</h4>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="tts.log"><i class="fa-solid fa-rotate"></i> Refresh</button></div>
+        <p class="tn-hint">Read, or the reason why not. Helpful when a viewer asks why their message stayed silent.</p>
+        <div id="tts-log" class="space-y-1 text-sm max-h-72 overflow-y-auto"></div>
+    </div>
+</div>

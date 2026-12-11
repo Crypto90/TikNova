@@ -1,0 +1,57 @@
+/* Shared base for every TikNova overlay (OBS browser sources). */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100vw; height: 100vh; overflow: hidden; background: transparent;
+  font-family: Inter, "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, "Noto Color Emoji", sans-serif;
+  color: #f8fafc; -webkit-font-smoothing: antialiased;
+}
+/* In the dashboard's preview a checkerboard shows what is transparent. */
+html.tn-preview body {
+  background-color: #0b1120;
+  background-image: linear-gradient(45deg, #111a2e 25%, transparent 25%), linear-gradient(-45deg, #111a2e 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #111a2e 75%), linear-gradient(-45deg, transparent 75%, #111a2e 75%);
+  background-size: 24px 24px; background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+}
+.tn-avatar { border-radius: 50%; object-fit: cover; flex-shrink: 0; background: rgba(99, 102, 241, .35); }
+.tn-avatar-fallback {
+  border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  font-weight: 800; color: #fff; background: linear-gradient(135deg, #6366f1, #06b6d4);
+}
+.tn-hidden { display: none !important; }
+.tn-art { display: inline-flex; line-height: 0; flex-shrink: 0; vertical-align: middle; }
+.tn-art svg { display: block; }
+.tn-tabular { font-variant-numeric: tabular-nums; }
+@keyframes tn-fade-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes tn-slide-in { from { opacity: 0; transform: translateX(-40px) scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes tn-pop { 0% { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.06); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes tn-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+
+/* ── Shared look ──────────────────────────────────────────────────────────
+   A dark glass card with a gradient edge. Set --a/--b/--c for its colours. */
+.tn-glass {
+  position: relative; border-radius: 20px; background: linear-gradient(160deg, rgba(17, 24, 48, .9), rgba(7, 10, 24, .88));
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .55), 0 0 44px color-mix(in srgb, var(--a, #22d3ee) 22%, transparent);
+}
+.tn-glass::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none;
+  background: linear-gradient(135deg, var(--a, #22d3ee), var(--b, #a78bfa) 50%, var(--c, #f472b6));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+}
+.tn-gradient-text {
+  background: linear-gradient(90deg, var(--a, #22d3ee), var(--b, #a78bfa), var(--c, #f472b6), var(--a, #22d3ee)); background-size: 300% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: tn-hue 6s linear infinite;
+}
+.tn-shine { position: relative; overflow: hidden; }
+.tn-shine::after {
+  content: ""; position: absolute; top: 0; bottom: 0; width: 45%; left: -60%; transform: skewX(-20deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .35), transparent); animation: tn-sweep 2.6s ease-in-out infinite;
+}
+@keyframes tn-hue { to { background-position: 300% 0; } }
+@keyframes tn-sweep { 0%, 55% { left: -60%; } 100% { left: 130%; } }
+@keyframes tn-spring-in { 0% { opacity: 0; transform: scale(.55) translateY(30px); filter: blur(10px); } 60% { opacity: 1; transform: scale(1.05); filter: blur(0); } 100% { transform: none; } }
+@keyframes tn-spring-out { to { opacity: 0; transform: scale(.8) translateY(-34px); filter: blur(6px); } }
+@keyframes tn-float { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-10px) rotate(3deg); } }
+@keyframes tn-spin { to { transform: rotate(360deg); } }
+@keyframes tn-shake { 0%, 100% { transform: none; } 20% { transform: translate(-6px, 3px); } 40% { transform: translate(5px, -4px); } 60% { transform: translate(-4px, -2px); } 80% { transform: translate(3px, 4px); } }
+@keyframes tn-glow { 0%, 100% { opacity: .55; transform: scale(1); } 50% { opacity: .9; transform: scale(1.12); } }
+@keyframes tn-stripes { to { background-position: 44px 0; } }

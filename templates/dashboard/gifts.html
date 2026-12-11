@@ -1,0 +1,17 @@
+<div class="tn-head">
+    <h3 class="tn-title"><i class="fa-solid fa-gift text-pink-400"></i> Gift Catalogue</h3>
+    <div class="flex flex-wrap gap-2 items-center">
+        <input class="tn-input w-56" id="gifts-search" data-input="gifts.filter" placeholder="Search gifts…" aria-label="Search gifts">
+        <select class="tn-input w-44" id="gifts-sort" data-change="gifts.filter" aria-label="Sort gifts"><option value="coins">Cheapest first</option><option value="coins_desc">Most valuable first</option><option value="name">By name</option></select>
+    </div>
+</div>
+<div class="tn-info">
+    <div class="tn-info-icon"><i class="fa-solid fa-book-open"></i></div>
+    <div>
+        <h4 class="text-brand-300 font-bold mb-1">Every gift your stream has seen</h4>
+        <p>TikTok keeps changing its gifts, so the catalogue fills up by itself: each gift that arrives is remembered with its picture and price. All of them show up as suggestions wherever you type a gift name, and one click makes a rule for a gift.</p>
+    </div>
+</div>
+<div id="gifts-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-3"></div>
+<div id="gifts-empty" class="tn-empty hidden"><i class="fa-solid fa-gift text-4xl opacity-20 mb-3 block"></i><p class="font-bold text-gray-400" id="gifts-empty-title">No gifts yet</p>
+    <p class="text-sm">Go live, or send a test gift from the Live tab. Gifts appear here as soon as the first one arrives.</p></div>

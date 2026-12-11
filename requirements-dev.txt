@@ -1,0 +1,4 @@
+# Extra tools for working on TikNova: tests and building the app.
+-r requirements.txt
+pytest>=8.0
+pyinstaller>=6.6

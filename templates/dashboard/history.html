@@ -1,0 +1,16 @@
+<div class="tn-head">
+    <h3 class="tn-title"><i class="fa-solid fa-clock-rotate-left text-blue-400"></i> Song History</h3>
+    <div class="flex flex-wrap gap-2 items-center">
+        <input class="tn-input w-56" id="history-search" data-input="history.search" placeholder="Search title or viewer…" aria-label="Search history">
+        <button type="button" class="tn-btn-ghost" id="history-delete" data-action="history.deleteSelected" disabled><i class="fa-solid fa-trash"></i> Delete selected</button>
+        <button type="button" class="tn-btn-ghost" data-action="history.clear">Clear all</button>
+    </div>
+</div>
+<div class="tn-table-wrap">
+    <table class="tn-table">
+        <thead><tr><th class="w-10"><input type="checkbox" id="history-all" data-change="history.selectAll" aria-label="Select all"></th><th>Song</th><th>Requested by</th><th>Played</th><th class="text-right">Options</th></tr></thead>
+        <tbody id="history-body"></tbody>
+    </table>
+    <div id="history-empty" class="tn-empty hidden"><i class="fa-solid fa-clock-rotate-left text-4xl opacity-20 mb-3 block"></i><p class="font-bold text-gray-400">No songs have been played yet</p></div>
+</div>
+<div class="text-center mt-4"><button type="button" class="tn-btn-ghost hidden" id="history-more" data-action="history.more">Load more</button></div>

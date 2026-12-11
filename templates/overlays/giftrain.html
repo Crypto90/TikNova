@@ -1,0 +1,73 @@
+{% extends "overlays/_base.html" %}
+{% block style %}
+canvas { display: block; width: 100vw; height: 100vh; }
+{% endblock %}
+{% block body %}<canvas id="scene"></canvas>{% endblock %}
+{% block libs %}<script src="/static/vendor/matter.min.js"></script>{% endblock %}
+{% block script %}
+const pileUp = TN.flag("pile_up", true), style = TN.param("style", "gift"), maxBodies = TN.num("max", 120, 10, 400);
+const canvas = document.getElementById("scene"), ctx = canvas.getContext("2d");
+const Engine = Matter.Engine, Bodies = Matter.Bodies, Composite = Matter.Composite, Body = Matter.Body;
+const engine = Engine.create();
+let walls = [], drops = [];
+const images = new Map();
+
+function image(url) {
+  if (!url || style === "coin") return null;
+  if (!images.has(url)) { const img = new Image(); img.src = url; images.set(url, img); }
+  return images.get(url);
+}
+function resize() {
+  canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+  Composite.remove(engine.world, walls);
+  const w = canvas.width, h = canvas.height, t = 80;
+  walls = [Bodies.rectangle(-t / 2, h / 2, t, h * 3, { isStatic: true }), Bodies.rectangle(w + t / 2, h / 2, t, h * 3, { isStatic: true })];
+  if (pileUp) walls.push(Bodies.rectangle(w / 2, h + t / 2, w * 2, t, { isStatic: true }));
+  Composite.add(engine.world, walls);
+}
+window.addEventListener("resize", resize);
+resize();
+
+function drop(data, index) {
+  const big = (data.diamonds_total || 0) / Math.max(1, data.count || 1) >= 100;
+  const radius = Math.max(18, Math.min(canvas.width, canvas.height) * (big ? 0.06 : 0.035));
+  const body = Bodies.circle(radius + Math.random() * (canvas.width - radius * 2), -radius - index * 12, radius,
+    { restitution: 0.55, friction: 0.3, density: 0.002 });
+  Body.setAngularVelocity(body, (Math.random() - 0.5) * 0.3);
+  body.ln = { img: image(data.image_url), radius: radius };
+  Composite.add(engine.world, body);
+  drops.push(body);
+  while (drops.length > maxBodies) Composite.remove(engine.world, drops.shift());
+}
+TN.on("gift_drop", function (data) {
+  const amount = Math.min(40, Math.max(1, data.count || 1));
+  for (let i = 0; i < amount; i++) setTimeout(function () { drop(data, i); }, i * 90);
+});
+
+function coin(radius) {
+  const g = ctx.createRadialGradient(-radius * 0.3, -radius * 0.3, radius * 0.1, 0, 0, radius);
+  g.addColorStop(0, "#fde68a"); g.addColorStop(0.6, "#f59e0b"); g.addColorStop(1, "#b45309");
+  ctx.beginPath(); ctx.arc(0, 0, radius, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+  ctx.lineWidth = radius * 0.12; ctx.strokeStyle = "#92400e"; ctx.stroke();
+  const art = ART.image("coin");
+  if (art.complete && art.naturalWidth) ctx.drawImage(art, -radius, -radius, radius * 2, radius * 2);
+}
+let last = performance.now();
+function frame(now) {
+  Engine.update(engine, Math.min(32, now - last));
+  last = now;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drops = drops.filter(function (body) {
+    if (body.position.y > canvas.height + 300) { Composite.remove(engine.world, body); return false; }
+    ctx.save();
+    ctx.translate(body.position.x, body.position.y); ctx.rotate(body.angle);
+    const r = body.ln.radius, img = body.ln.img;
+    if (img && img.complete && img.naturalWidth) ctx.drawImage(img, -r, -r, r * 2, r * 2); else coin(r);
+    ctx.restore();
+    return true;
+  });
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+if (TN.preview) setTimeout(function () { for (let i = 0; i < 12; i++) drop({ count: 12, diamonds_total: 12 }, i); }, 300);
+{% endblock %}

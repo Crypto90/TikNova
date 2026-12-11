@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en" data-role="dock">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>TikNova - {{ dock.name }}</title>
+    <style>
+    /* A dock for OBS (Docks > Custom Browser Docks). Solid and compact, to sit next to OBS's own panels. */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; background: #14161f; color: #e8ecf5; font: 13px/1.35 Inter, "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+    body { display: flex; flex-direction: column; }
+    header { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #1b1e2b; border-bottom: 1px solid #2a2f42; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: 11px; color: #9aa4bf; }
+    header .dot { width: 8px; height: 8px; border-radius: 50%; background: #64748b; margin-left: auto; transition: background .3s, box-shadow .3s; }
+    header .dot.on { background: #4ade80; box-shadow: 0 0 8px #4ade80; }
+    main { flex: 1; overflow-y: auto; padding: 8px; scrollbar-width: thin; scrollbar-color: #343a52 transparent; }
+    .tn-art { display: inline-flex; line-height: 0; flex-shrink: 0; vertical-align: middle; }
+    .tn-avatar { border-radius: 50%; object-fit: cover; flex-shrink: 0; background: #33395a; }
+    .tn-avatar-fallback { border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; background: linear-gradient(135deg, #2f84ff, #818cf8); }
+    .row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; animation: in .3s ease both; }
+    .row:nth-child(odd) { background: #1a1d29; }
+    .row .text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .row b { font-weight: 700; color: #fff; }
+    .row .muted, .empty { color: #8791ad; }
+    .row .coins { color: #fde68a; font-weight: 700; white-space: nowrap; }
+    .row.gift { box-shadow: inset 2px 0 0 #fbbf24; } .row.follow { box-shadow: inset 2px 0 0 #fb7185; } .row.subscribe { box-shadow: inset 2px 0 0 #a78bfa; } .row.share { box-shadow: inset 2px 0 0 #22d3ee; }
+    .row img.gift { width: 26px; height: 26px; object-fit: contain; }
+    .empty { padding: 18px 8px; text-align: center; }
+    @keyframes in { from { opacity: 0; transform: translateY(-6px); } }
+    section { margin-bottom: 12px; }
+    h2 { font-size: 10.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #8791ad; margin: 2px 2px 6px; display: flex; align-items: center; gap: 6px; }
+    h2 .value { margin-left: auto; color: #e8ecf5; font-size: 13px; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+    .buttons { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+    button { font: inherit; font-weight: 700; color: #e8ecf5; background: #252a3d; border: 1px solid #343a52; border-radius: 8px; padding: 8px 6px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background .15s, border-color .15s, transform .05s; }
+    button:hover { background: #2e3450; border-color: #4b5373; }
+    button:active { transform: translateY(1px); }
+    button.primary { background: #1b68ee; border-color: #2f84ff; } button.primary:hover { background: #2f84ff; }
+    button.done { border-color: #4ade80; color: #bbf7d0; } button.failed { border-color: #f87171; color: #fecaca; }
+    .rules button { text-align: left; padding-left: 10px; }
+    </style>
+</head>
+<body>
+<header><span id="mark"></span>{{ dock.name }}<span class="dot" id="dot" title="Connection to TikNova"></span></header>
+<main id="main"></main>
+<script src="/static/js/socket.io.min.js"></script>
+<script src="/static/js/overlay.js"></script>
+<script src="/static/js/art.js"></script>
+<script>
+"use strict";
+const kind = {{ dock.id|tojson }}, main = document.getElementById("main"), dot = document.getElementById("dot");
+document.getElementById("mark").appendChild(TN.art({ activity: "bolt", chat: "chat", controls: "gamepad" }[kind], 16));
+TN.socket.on("connect", function () { dot.classList.add("on"); });
+TN.socket.on("disconnect", function () { dot.classList.remove("on"); });
+function empty(text) { const node = TN.el("div", "empty", text); node.id = "empty"; main.appendChild(node); }
+function clearEmpty() { const node = document.getElementById("empty"); if (node) node.remove(); }
+async function post(url, payload) {
+  const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload || {}) });
+  return response.json();
+}
+
+// ── Activity ────────────────────────────────────────────────────────────────
+const ACTS = { follow: ["heart", "followed"], share: ["share", "shared the stream"], subscribe: ["star", "subscribed"] };
+function activityRow(type, name, avatar, gift, atTop) {
+  if (type !== "gift" && !ACTS[type]) return;
+  clearEmpty();
+  const row = TN.el("div", "row " + type), text = TN.el("div", "text");
+  text.appendChild(TN.el("b", "", name));
+  if (type === "gift") {
+    text.appendChild(document.createTextNode(" sent " + (gift.count > 1 ? gift.count + "x " : "") + gift.name));
+    row.append(TN.avatar(avatar, name, 26), text);
+    if (gift.image) { const picture = document.createElement("img"); picture.className = "gift"; picture.alt = ""; picture.src = gift.image; row.appendChild(picture); }
+    row.appendChild(TN.el("span", "coins", TN.short(gift.coins)));
+  } else {
+    text.appendChild(document.createTextNode(" " + ACTS[type][1]));
+    row.append(TN.avatar(avatar, name, 26), text, TN.art(ACTS[type][0], 18));
+  }
+  if (atTop) main.prepend(row); else main.appendChild(row);
+  while (main.children.length > 80) main.lastElementChild.remove();
+}
+async function startActivity() {
+  TN.sync(async function () {
+    const data = await TN.get("/api/events?limit=40");
+    main.replaceChildren();
+    (data.events || []).forEach(function (e) {
+      activityRow(e.type, e.username, e.avatar_url, { name: e.data.gift || "a gift", count: e.data.repeat_count || 1, coins: (e.data.diamonds || 0) * (e.data.repeat_count || 1), image: e.data.gift_image || "" }, false);
+    });
+    if (!main.children.length) empty("Follows, gifts, shares and subscribers will show up here.");
+  });
+  TN.on("live_event", function (e) {
+    activityRow(e.type, e.nickname || e.username, e.avatar_url, { name: e.gift || "a gift", count: e.count || 1, coins: e.diamonds_total || 0, image: e.gift_image || "" }, true);
+  });
+}
+
+// ── Chat ────────────────────────────────────────────────────────────────────
+function chatRow(message) {
+  clearEmpty();
+  const stick = main.scrollHeight - main.scrollTop - main.clientHeight < 60;
+  const row = TN.el("div", "row"), text = TN.el("div", "text");
+  text.append(TN.el("b", "", message.nickname || message.username), document.createTextNode("  " + message.message));
+  row.append(TN.avatar(message.avatar_url, message.nickname, 24), text);
+  main.appendChild(row);
+  while (main.children.length > 150) main.firstElementChild.remove();
+  if (stick) main.scrollTop = main.scrollHeight;
+}
+function startChat() {
+  TN.sync(async function () {
+    const data = await TN.get("/api/chat?limit=60");
+    main.replaceChildren();
+    (data.messages || []).reverse().forEach(chatRow);
+    if (!main.children.length) empty("Chat messages will show up here.");
+    main.scrollTop = main.scrollHeight;
+  });
+  TN.on("chat_message", chatRow);
+}
+
+// ── Controls ────────────────────────────────────────────────────────────────
+function button(label, run, className) {
+  const node = TN.el("button", className || "", label);
+  node.type = "button";
+  node.title = label;
+  node.addEventListener("click", async function () {
+    let fine = false;
+    try { const result = await run(); fine = !result || result.success !== false; } catch (error) { fine = false; }
+    node.classList.add(fine ? "done" : "failed");
+    setTimeout(function () { node.classList.remove("done", "failed"); }, 900);
+  });
+  return node;
+}
+function group(title, art, buttons, extraClass) {
+  const section = document.createElement("section"), head = document.createElement("h2"), box = TN.el("div", "buttons" + (extraClass ? " " + extraClass : ""));
+  head.append(TN.art(art, 14), document.createTextNode(title));
+  buttons.forEach(function (node) { box.appendChild(node); });
+  section.append(head, box);
+  main.appendChild(section);
+  return head;
+}
+function startControls() {
+  let timer = { running: false, remaining: 0, ends_at: 0 }, offset = 0;
+  const clock = TN.el("span", "value", "00:00:00");
+  const toggle = button("Start", function () { return post("/api/timer/" + (timer.running ? "pause" : "start")); }, "primary");
+  group("Timer", "clock", [toggle,
+    button("+1 min", function () { return post("/api/timer/add", { seconds: 60 }); }), button("+5 min", function () { return post("/api/timer/add", { seconds: 300 }); }),
+    button("−1 min", function () { return post("/api/timer/add", { seconds: -60 }); }), button("Reset", function () { return post("/api/timer/reset"); })]).appendChild(clock);
+  group("Wheel and songs", "wheel", [button("Spin the wheel", function () { return post("/api/wheel/spin"); }, "primary"),
+    button("Skip song", function () { return post("/api/action", { action: "skip" }); }), button("Pause / play", function () { return post("/api/action", { action: "toggle_playback" }); })]);
+  group("Games", "gamepad", [button("Points drop", function () { return post("/api/games/pointsdrop/start"); }, "primary"),
+    button("Start poll", function () { return post("/api/games/poll/start"); }), button("End poll", function () { return post("/api/games/poll/stop"); }),
+    button("Start penalty", function () { return post("/api/games/penalty/start"); }), button("Stop penalty", function () { return post("/api/games/penalty/stop"); }),
+    button("Start coin match", function () { return post("/api/games/coinmatch/start"); }), button("End coin match", function () { return post("/api/games/coinmatch/stop"); }),
+    button("Start battle", function () { return post("/api/games/battle/start"); }), button("+1 win", function () { return post("/api/games/wingoal/add", { amount: 1 }); })]);
+  const rulesHead = group("Your rules", "bolt", [], "rules"), rulesBox = rulesHead.nextElementSibling;
+  async function loadRules() {
+    const data = await TN.get("/api/actions");
+    rulesBox.replaceChildren.apply(rulesBox, (data.rules || []).map(function (rule) {
+      return button(rule.name, function () { return post("/api/actions/" + rule.id + "/test"); });
+    }));
+    if (!rulesBox.children.length) rulesBox.appendChild(TN.el("div", "empty", "Rules from Actions & Events appear here as buttons."));
+  }
+  function draw() {
+    const left = timer.running ? Math.max(0, timer.ends_at - (Date.now() / 1000 + offset)) : Math.max(0, timer.remaining), s = Math.ceil(left);
+    const pad = function (n) { return String(n).padStart(2, "0"); };
+    clock.textContent = pad(Math.floor(s / 3600)) + ":" + pad(Math.floor(s % 3600 / 60)) + ":" + pad(s % 60);
+    toggle.textContent = timer.running ? "Pause" : "Start";
+  }
+  function apply(next) { timer = next; offset = next.server_time - Date.now() / 1000; draw(); }
+  setInterval(draw, 250);
+  TN.sync(async function () { apply((await TN.get("/api/timer")).timer); loadRules(); });
+  TN.on("timer_updated", apply);
+  setInterval(loadRules, 30000);
+}
+({ activity: startActivity, chat: startChat, controls: startControls })[kind]();
+</script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+{% extends "overlays/_base.html" %}
+{% block style %}
+#strip { --a: #22d3ee; --b: #a78bfa; --c: #f472b6; position: fixed; left: 0; right: 0; top: 50%; height: 52px; margin-top: -26px; display: flex; align-items: center; overflow: hidden;
+  background: linear-gradient(180deg, rgba(13, 18, 38, .94), rgba(6, 9, 22, .94)); }
+#strip::before, #strip::after { content: ""; position: absolute; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, var(--a), var(--b), var(--c), var(--a)); background-size: 300% 100%; animation: tn-hue 6s linear infinite; }
+#strip::before { top: 0; } #strip::after { bottom: 0; }
+#track { display: inline-flex; align-items: center; white-space: nowrap; will-change: transform; animation: scroll 30s linear infinite; }
+@keyframes scroll { to { transform: translateX(-50%); } }
+.entry { font-weight: 800; font-size: 1.3rem; padding: 0 20px; }
+.entry b { color: var(--a); font-weight: 900; }
+.sep { display: inline-flex; opacity: .9; }
+.theme-neon #strip { --a: #f0abfc; --b: #22d3ee; --c: #a855f7; background: rgba(10, 4, 24, .92); box-shadow: 0 0 30px rgba(168, 85, 247, .5); }
+.theme-neon .entry { text-shadow: 0 0 14px rgba(168, 85, 247, .9); }
+.theme-gold #strip { --a: #fde68a; --b: #f59e0b; --c: #fff7d6; background: linear-gradient(180deg, rgba(40, 26, 6, .95), rgba(20, 12, 2, .95)); }
+.theme-gold .entry { color: #fff7d6; }
+.theme-plain #strip { background: none; } .theme-plain #strip::before, .theme-plain #strip::after { display: none; }
+.theme-plain .entry { text-shadow: 0 2px 6px rgba(0, 0, 0, .95), 0 0 2px rgba(0, 0, 0, .9); }
+{% endblock %}
+{% block body %}<div id="strip"><div id="track"></div></div>{% endblock %}
+{% block script %}
+// A running line of text. Entries are separated by "|"; words in braces are live values.
+const text = TN.param("text", "Welcome to the stream! | Top gifter: {top_gifter} | Newest follower: {last_follower} | {likes} likes so far");
+const speed = TN.num("speed", 80, 20, 400), icon = ART.has(TN.param("icon", "star")) ? TN.param("icon", "star") : "star";
+document.body.classList.add("theme-" + TN.param("theme", "glass"));
+const track = document.getElementById("track"), values = {};
+let live = [];
+const NUMBERS = { viewers: "viewers", likes: "likes", followers: "followers", coins: "diamonds", gifts: "gifts", shares: "shares" };
+const PEOPLE = { last_follower: "follower", last_gifter: "gifter", last_sharer: "sharer", last_subscriber: "subscriber" };
+function valueOf(token) { return values[token] === undefined || values[token] === "" ? "…" : values[token]; }
+function refresh() { live.forEach(function (node) { node.textContent = valueOf(node.dataset.token); }); }
+function entry(source) {
+  const node = TN.el("span", "entry");
+  source.split(/(\{[a-z_]+\})/).forEach(function (part) {
+    const token = /^\{[a-z_]+\}$/.test(part) ? part.slice(1, -1) : "";
+    if (token && (NUMBERS[token] || PEOPLE[token] || token === "top_gifter")) { const value = TN.el("b", "", valueOf(token)); value.dataset.token = token; node.appendChild(value); }
+    else if (part) node.appendChild(document.createTextNode(part));
+  });
+  return node;
+}
+function build() {
+  const parts = text.split("|").map(function (part) { return part.trim(); }).filter(Boolean);
+  track.replaceChildren();
+  if (!parts.length) return;
+  const once = function () { parts.forEach(function (part) { track.append(entry(part), TN.art(icon, 22, "sep")); }); };
+  once();
+  const one = track.scrollWidth;
+  let guard = 0;
+  while (track.scrollWidth < window.innerWidth + one && guard++ < 40) once();       // one half always fills the screen
+  const width = track.scrollWidth;
+  Array.from(track.childNodes).forEach(function (node) { track.appendChild(node.cloneNode(true)); });   // the second half is a copy, for an endless loop
+  live = Array.from(track.querySelectorAll("b[data-token]"));
+  track.style.animationDuration = Math.max(4, width / speed) + "s";
+}
+function numbers(stats) { Object.keys(NUMBERS).forEach(function (token) { values[token] = TN.short(stats[NUMBERS[token]]); }); refresh(); }
+async function topGifter() { const data = await TN.get("/api/leaderboard?kind=gifters&count=1"); values.top_gifter = data.rows && data.rows.length ? data.rows[0].nickname : ""; refresh(); }
+let pending = null;
+TN.sync(async function () {
+  const data = await TN.get("/api/stats");
+  Object.keys(PEOPLE).forEach(function (token) { const slot = (data.lastx || {})[PEOPLE[token]]; values[token] = slot ? slot.nickname : ""; });
+  numbers(data.stats || {});
+  topGifter();
+});
+TN.on("stats", numbers);
+TN.on("last_x_update", function (slot) { Object.keys(PEOPLE).forEach(function (token) { if (PEOPLE[token] === slot.slot) values[token] = slot.nickname; }); refresh(); });
+TN.on("leaderboard_changed", function () { if (!pending) pending = setTimeout(function () { pending = null; topGifter(); }, 1500); });
+build();
+window.addEventListener("resize", build);
+{% endblock %}

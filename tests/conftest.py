@@ -1,0 +1,97 @@
+"""Shared test setup: a throw-away data folder and a clean database per test."""
+import os
+import shutil
+import sys
+import tempfile
+
+import pytest
+
+_DATA = tempfile.mkdtemp(prefix="tiknova-test-")
+os.environ["TIKNOVA_DATA_DIR"] = _DATA
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from tiknova import actions, chatbot, economy, games, paths, server, tts  # noqa: E402
+from tiknova.core import app, db, reset_config_cache, socketio  # noqa: E402
+from tiknova.state import session  # noqa: E402
+
+server.init()
+
+
+@pytest.fixture(autouse=True)
+def clean():
+    """Every test starts with empty tables, default settings and fresh counters."""
+    with app.app_context():
+        for table in reversed(db.metadata.sorted_tables):
+            db.session.execute(table.delete())
+        db.session.commit()
+        reset_config_cache()
+        server.init()
+    for folder in (paths.SOUNDS_DIR, paths.MEDIA_DIR):  # files uploaded by an earlier test
+        for name in os.listdir(folder):
+            os.unlink(os.path.join(folder, name))
+    session.reset()
+    actions._last_fired.clear(); actions._user_last.clear(); actions._results.clear(); actions._interval_last.clear()
+    chatbot._last_used.clear(); tts._user_last.clear(); tts._log.clear()
+    games._likeathon.clear()
+    economy._board_dirty = False
+    yield
+
+
+@pytest.fixture()
+def client():
+    with app.test_client() as test_client:
+        yield test_client
+
+
+@pytest.fixture()
+def api(client):
+    """post(url, json) and get(url) returning the decoded JSON."""
+    class Api:
+        @staticmethod
+        def post(url, data=None):
+            return client.post(url, json=data or {}).get_json()
+
+        @staticmethod
+        def get(url):
+            return client.get(url).get_json()
+
+        @staticmethod
+        def sim(**event):
+            return client.post("/api/simulate", json=event).get_json()
+    return Api
+
+
+@pytest.fixture()
+def sockets(client):
+    """Connect test pages. sockets("alerts") returns a client whose .events() lists what it received."""
+    opened = []
+
+    def connect(role):
+        page = socketio.test_client(app, query_string="role=" + role, flask_test_client=client)
+        page.events = lambda: [(e["name"], e["args"][0] if e["args"] else None) for e in page.get_received()]
+        opened.append(page)
+        return page
+    yield connect
+    for page in opened:
+        if page.is_connected():
+            page.disconnect()
+
+
+@pytest.fixture()
+def run_now(monkeypatch):
+    """Make background jobs run at once, so a test can look at their effect."""
+    from tiknova import state
+
+    def immediately(fn, *args, **kwargs):
+        with app.app_context():
+            return fn(*args, **kwargs)
+    for module in (state, actions, tts, chatbot):
+        if hasattr(module, "run_async"):
+            monkeypatch.setattr(module, "run_async", immediately)
+    from tiknova import songs
+    monkeypatch.setattr(songs, "run_async", immediately)
+    return immediately
+
+
+def pytest_sessionfinish(session, exitstatus):  # noqa: ARG001
+    shutil.rmtree(_DATA, ignore_errors=True)

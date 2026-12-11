@@ -1,0 +1,88 @@
+{% extends "overlays/_base.html" %}
+{% block style %}
+body { padding: 16px; }
+#box { --a: #22d3ee; --b: #a78bfa; --c: #f472b6; width: 100%; max-width: 540px; padding: 20px; transition: opacity .5s, transform .5s; }
+#box.hidden { opacity: 0; transform: translateY(14px); }
+#head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+#tag { font-size: .72rem; font-weight: 900; letter-spacing: .22em; text-transform: uppercase; color: #67e8f9; flex: 1; }
+#clock { font-weight: 900; font-size: 1.15rem; padding: 2px 12px; border-radius: 9px; background: rgba(0, 0, 0, .45); }
+#clock.urgent { color: #f87171; animation: tn-pulse .6s ease-in-out infinite; }
+#question { font-size: 1.45rem; font-weight: 900; line-height: 1.2; margin-bottom: 14px; overflow-wrap: anywhere; }
+.option { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; background: rgba(255, 255, 255, .06); overflow: hidden; transition: box-shadow .4s, opacity .4s; }
+.option + .option { margin-top: 8px; }
+.option .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 14px; opacity: .5; transition: width .7s cubic-bezier(.3, 1.2, .4, 1); }
+.option > * { position: relative; }
+.number { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 1.15rem; color: #0b1120; flex-shrink: 0; }
+.label { flex: 1; min-width: 0; font-weight: 800; font-size: 1.08rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.share { font-weight: 900; font-size: 1.1rem; }
+.votes { font-size: .78rem; font-weight: 700; color: #94a3b8; min-width: 3.2em; text-align: right; }
+.option.bump .number { animation: tn-pop .4s ease; }
+.option.leading { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .4); }
+#box.done .option:not(.won) { opacity: .45; }
+.option.won { box-shadow: inset 0 0 0 2px #fde68a, 0 0 26px rgba(251, 191, 36, .4); }
+.option.won .fill { opacity: .8; }
+#foot { margin-top: 12px; display: flex; justify-content: space-between; gap: 12px; font-size: .86rem; font-weight: 700; color: #94a3b8; }
+#foot b { color: #f8fafc; }
+{% endblock %}
+{% block body %}
+<div id="box" class="tn-glass"><div id="head"><span id="art"></span><span id="tag">Poll</span><span id="clock" class="tn-tabular"></span></div>
+  <div id="question"></div><div id="options"></div><div id="foot"><span id="hint"></span><span id="total"></span></div></div>
+{% endblock %}
+{% block script %}
+// The chat votes by typing an option's number. The server counts; this page only shows.
+const COLORS = ["#22d3ee", "#f472b6", "#fbbf24", "#4ade80", "#a78bfa", "#fb923c"];
+const box = document.getElementById("box"), options = document.getElementById("options"), clock = document.getElementById("clock");
+const hideIdle = TN.flag("hide", false);
+document.getElementById("art").appendChild(TN.art("bars", 24));
+let game = null, offset = 0, endsAt = 0, rows = [], signature = "";
+function tick() {
+  if (!game) return;
+  const timed = game.running && game.remaining > 0;
+  const left = timed ? Math.max(0, endsAt - (Date.now() / 1000 + offset)) : 0, s = Math.ceil(left);
+  clock.textContent = timed ? Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") : (game.running ? "Live" : "Closed");
+  clock.classList.toggle("urgent", timed && left <= 10);
+}
+function build(state) {
+  options.replaceChildren();
+  rows = state.options.map(function (text, index) {
+    const row = TN.el("div", "option"), fill = TN.el("div", "fill"), number = TN.el("span", "number", String(index + 1)),
+          share = TN.el("span", "share tn-tabular", "0%"), votes = TN.el("span", "votes tn-tabular", "0");
+    fill.style.background = "linear-gradient(90deg, " + COLORS[index % 6] + ", transparent)";
+    number.style.background = COLORS[index % 6];
+    row.append(fill, number, TN.el("span", "label", text), share, votes);
+    options.appendChild(row);
+    return { row: row, fill: fill, share: share, votes: votes, count: -1 };
+  });
+}
+function show(state, event, data) {
+  game = state; offset = state.server_time - Date.now() / 1000; endsAt = state.server_time + state.remaining;
+  const key = JSON.stringify(state.options);
+  if (key !== signature) { signature = key; build(state); }
+  document.getElementById("question").textContent = state.question;
+  const most = Math.max.apply(null, state.counts.concat([0]));
+  state.counts.forEach(function (count, index) {
+    const row = rows[index], percent = state.total ? Math.round(count / state.total * 100) : 0;
+    row.fill.style.width = percent + "%";
+    row.share.textContent = percent + "%";
+    row.votes.textContent = TN.short(count);
+    row.row.classList.toggle("leading", state.running && count > 0 && count === most);
+    row.row.classList.toggle("won", !state.running && state.winner === index);
+    if (event === "vote" && data.choice === index) FX.replay(row.row, "bump");
+  });
+  box.classList.toggle("done", !state.running && state.winner !== null);
+  box.classList.toggle("hidden", hideIdle && !state.running && !TN.preview && event !== "ended" && !box.classList.contains("showing-result"));
+  document.getElementById("hint").replaceChildren(document.createTextNode(state.running ? "Type the number in chat to vote" :
+    state.winner !== null ? "Chat has decided" : state.total ? "It is a tie" : "Voting is closed"));
+  document.getElementById("total").replaceChildren(TN.el("b", "", TN.format(state.total)), document.createTextNode(state.total === 1 ? " vote" : " votes"));
+  if (event === "ended") {
+    box.classList.add("showing-result"); box.classList.remove("hidden");
+    if (state.winner !== null) { const c = FX.centre(rows[state.winner].row); FX.confetti({ x: c.x, y: c.y, count: 110, power: 820 }); FX.sparks({ x: c.x, y: c.y, count: 40, colors: "gold" }); }
+    setTimeout(function () { box.classList.remove("showing-result"); if (hideIdle && !game.running && !TN.preview) box.classList.add("hidden"); }, 12000);
+  }
+  if (event === "start") box.classList.remove("showing-result", "hidden");
+  tick();
+}
+setInterval(tick, 250);
+TN.sync(async function () { show((await TN.get("/api/games/poll")).state, "", {}); });
+TN.on("game_updated", function (data) { if (data.game === "poll") show(data.state, data.event, data); });
+{% endblock %}

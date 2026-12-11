@@ -1,0 +1,46 @@
+{% extends "overlays/_base.html" %}
+{% block script %}
+// Chat reactions: what viewers type (hearts, flames, laughing faces …) flies
+// across the stream as TikNova's own drawings. The table says which drawing
+// stands for which typed symbol. Symbols are listed by their code points, as
+// single values or [from, to] ranges; anything else pictographic becomes a sparkle.
+const perMessage = TN.num("max", 6, 1, 20), size = TN.num("size", 100, 40, 300) / 100;
+const TABLE = {
+  heart: [0x2764, 0x2763, [0x1F493, 0x1F49F], 0x1F9E1, 0x1F90D, 0x1F90E, 0x1F5A4, [0x1FA75, 0x1FA77]],
+  flame: [0x1F525], star: [0x2B50, 0x1F31F], sparkle: [0x2728, 0x1F4AB], thumb: [0x1F44D], popper: [0x1F389, 0x1F38A, 0x1F44F, 0x1F64C],
+  balloon: [0x1F388], rose: [0x1F339, 0x1F940], blossom: [0x1F338, 0x1F33A, 0x1F337], daisy: [0x1F33C, 0x1F33B], crown: [0x1F451],
+  gem: [0x1F48E], ring: [0x1F48D], banknote: [0x1F4B0, 0x1F4B5, 0x1F4B8], coin: [0x1FA99], rocket: [0x1F680], ghost: [0x1F47B],
+  pumpkin: [0x1F383], note: [0x1F3B5, 0x1F3B6], mic: [0x1F3A4], guitar: [0x1F3B8], giftbox: [0x1F381], trophy: [0x1F3C6],
+  soccer: [0x26BD], basketball: [0x1F3C0], pup: [0x1F436, 0x1F415], paw: [0x1F43E], snowflake: [0x2744], tree: [0x1F384],
+  sun: [0x2600, 0x1F31E], rainbow: [0x1F308], butterfly: [0x1F98B], whale: [0x1F40B, 0x1F433], fish: [0x1F41F, 0x1F420],
+  dragon: [0x1F409, 0x1F432], lion: [0x1F981], unicorn: [0x1F984], pizza: [0x1F355], burger: [0x1F354], mug: [0x2615],
+  cheers: [0x1F37B, 0x1F942, 0x1F37A], doughnut: [0x1F369], icecream: [0x1F366, 0x1F368], candy: [0x1F36C, 0x1F36D],
+  car: [0x1F697, 0x1F3CE], bolt: [0x26A1], drop: [0x1F4A7, 0x1F4A6], eye: [0x1F440],
+  face_laugh: [0x1F602, 0x1F923, [0x1F600, 0x1F606]], face_love: [0x1F60D, 0x1F970, 0x1F618, 0x1F929],
+  face_wow: [0x1F62E, 0x1F632, 0x1F631, 0x1F92F, 0x1F633], face_cry: [0x1F622, 0x1F62D, 0x1F97A, 0x1F625], face_cool: [0x1F60E],
+  face_smile: [[0x1F607, 0x1F64F], [0x1F910, 0x1F92E], [0x1F971, 0x1F979]],
+};
+const single = new Map(), ranges = [];
+Object.keys(TABLE).forEach(function (art) {
+  TABLE[art].forEach(function (entry) { if (Array.isArray(entry)) ranges.push([entry[0], entry[1], art]); else single.set(entry, art); });
+});
+const pictograph = /\p{Extended_Pictographic}/u;
+function artFor(symbol) {
+  const code = symbol.codePointAt(0);
+  if (single.has(code)) return single.get(code);
+  const range = ranges.find(function (r) { return code >= r[0] && code <= r[1]; });
+  return range ? range[2] : "sparkle";
+}
+function fromMessage(message) {
+  const found = Array.from(String(message || "")).filter(function (symbol) { return pictograph.test(symbol); });
+  found.slice(0, perMessage).forEach(function (symbol, index) {
+    setTimeout(function () { FX.fly(artFor(symbol), { size: FX.rand(44, 80) * size }); }, index * 140);
+  });
+}
+TN.on("chat_message", function (m) { fromMessage(m.message); });
+if (TN.preview) {
+  const demo = function () { ["flame", "face_laugh", "heart", "popper", "star"].forEach(function (art, index) { setTimeout(function () { FX.fly(art, { size: FX.rand(44, 80) * size }); }, index * 160); }); };
+  demo();
+  setInterval(demo, 2800);
+}
+{% endblock %}

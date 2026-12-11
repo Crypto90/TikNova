@@ -1,0 +1,99 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* The dashboard's building blocks. Templates use these names instead of
+   repeating long utility lists, so every page looks the same. */
+@layer components {
+  .tn-page { @apply max-w-6xl mx-auto; }
+  .tn-head { @apply flex flex-wrap justify-between items-center gap-3 mb-6 border-b border-gray-700 pb-3; }
+  .tn-title { @apply text-2xl font-bold text-white flex items-center gap-3; }
+  .tn-card { @apply bg-gray-900 border border-gray-700 rounded-xl p-5; }
+  .tn-card-title { @apply text-white font-bold mb-1 flex items-center gap-2; }
+  .tn-hint { @apply text-sm text-gray-400; }
+  .tn-info { @apply mb-6 p-4 rounded-xl border flex items-start gap-4 bg-gradient-to-r from-brand-900/30 to-gray-900/40 border-brand-500/25 text-sm text-gray-300; }
+  .tn-info-icon { @apply p-3 bg-brand-500/10 rounded-lg text-brand-400 text-xl shrink-0; }
+  .tn-label { @apply block text-xs font-bold text-gray-400 mb-1 uppercase tracking-wide; }
+  .tn-input { @apply w-full bg-black border border-gray-700 text-white text-sm rounded-lg px-3 py-2.5 outline-none transition-colors focus:border-brand-500 disabled:opacity-50; }
+  .tn-btn { @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-colors border border-transparent whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed; }
+  .tn-btn-primary { @apply tn-btn bg-brand-600 hover:bg-brand-500 text-white; }
+  .tn-btn-ghost { @apply tn-btn bg-gray-800 hover:bg-gray-700 text-gray-200 border-gray-700; }
+  .tn-btn-danger { @apply tn-btn bg-red-600 hover:bg-red-500 text-white; }
+  .tn-btn-sm { @apply px-3 py-1.5 text-xs; }
+  .tn-icon-btn { @apply inline-flex items-center justify-center w-8 h-8 rounded-lg text-gray-400 hover:text-white hover:bg-gray-700 transition-colors; }
+  .tn-table-wrap { @apply bg-gray-900 border border-gray-700 rounded-xl overflow-hidden overflow-x-auto; }
+  .tn-table { @apply w-full text-left text-sm text-gray-300; }
+  .tn-table th { @apply px-5 py-3 font-bold bg-gray-800 text-gray-400 uppercase text-xs whitespace-nowrap; }
+  .tn-table td { @apply px-5 py-3 align-middle border-t border-gray-800; }
+  .tn-empty { @apply text-center text-gray-500 py-12 px-4; }
+  .tn-badge { @apply inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold uppercase bg-gray-800 text-gray-300; }
+  .tn-nav-group { @apply px-3 pt-4 pb-1 text-[10px] font-bold uppercase tracking-widest text-gray-600; }
+  .tn-nav-btn { @apply w-full px-3 py-2 rounded-lg text-gray-400 hover:bg-gray-800 hover:text-white border border-transparent text-sm font-semibold text-left whitespace-nowrap transition-colors flex items-center gap-2; }
+  .tn-nav-btn.active { @apply bg-brand-500/10 text-brand-300 border-brand-500/40; }
+  .tn-modal { @apply fixed inset-0 z-40 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4; }
+  .tn-modal-box { @apply bg-gray-900 border border-gray-700 rounded-2xl shadow-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto; }
+  .tn-modal-head { @apply flex items-center justify-between px-6 py-4 border-b border-gray-800 text-lg font-bold text-white; }
+  .tn-modal-body { @apply px-6 py-5 space-y-4; }
+  .tn-modal-foot { @apply flex justify-end gap-3 px-6 py-4 border-t border-gray-800; }
+  .tn-stat { @apply bg-gray-900 border border-gray-700 rounded-xl px-4 py-3; }
+  .tn-stat-value { @apply text-2xl font-black text-white tabular-nums; }
+  .tn-stat-label { @apply text-[11px] uppercase tracking-wide text-gray-500 font-bold; }
+  .tn-url { @apply flex items-stretch gap-2; }
+  .tn-url input { @apply tn-input font-mono text-xs text-brand-300; }
+}
+
+body { background-color: #0d142b; color: white; }
+.hidden { display: none !important; }
+.tn-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.tn-scroll::-webkit-scrollbar-track { background: rgba(0, 0, 0, .2); }
+.tn-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .12); border-radius: 10px; }
+
+/* On/off switch: <label class="tn-switch"><input type="checkbox"><span></span> Text</label> */
+.tn-switch { display: inline-flex; align-items: center; gap: .6rem; cursor: pointer; font-size: .875rem; color: #d1d5db; user-select: none; }
+.tn-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+.tn-switch span { position: relative; width: 40px; height: 22px; border-radius: 9999px; background: #374151; transition: background .2s; flex-shrink: 0; }
+.tn-switch span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.tn-switch input:checked + span { background: #2f84ff; }
+.tn-switch input:checked + span::after { transform: translateX(18px); }
+.tn-switch input:focus-visible + span { outline: 2px solid #5aa2ff; outline-offset: 2px; }
+
+.tn-toast { animation: tn-toast-in .25s ease both; }
+@keyframes tn-toast-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.tn-fade { animation: tn-fade .25s ease both; }
+@keyframes tn-fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.tn-flash { animation: tn-flash 1s ease; }
+@keyframes tn-flash { 0% { background-color: rgba(16, 185, 129, .25); } 100% { background-color: transparent; } }
+
+/* ── Finish ───────────────────────────────────────────────────────────────
+   Depth and light on top of the flat building blocks. */
+#main-content {
+  background:
+    radial-gradient(1100px 560px at 88% -12%, rgba(16, 185, 129, .11), transparent 62%),
+    radial-gradient(900px 520px at -8% 108%, rgba(99, 102, 241, .12), transparent 60%),
+    #0b1120;
+}
+.tn-card, .tn-table-wrap, .tn-stat {
+  background-image: linear-gradient(180deg, rgba(23, 31, 52, .9), rgba(13, 18, 33, .92));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .045), 0 12px 30px rgba(0, 0, 0, .28);
+  backdrop-filter: blur(6px);
+}
+.tn-card { transition: border-color .2s, box-shadow .2s; }
+.tn-card:hover { border-color: rgba(90, 162, 255, .32); }
+.tn-stat { position: relative; overflow: hidden; }
+.tn-stat::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: linear-gradient(90deg, #22d3ee, #2f84ff, #818cf8); opacity: .85; }
+.tn-stat-value { background: linear-gradient(180deg, #fff, #cbd5e1); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.tn-btn-primary { background-image: linear-gradient(135deg, #2f84ff, #4f5dff); box-shadow: 0 6px 18px rgba(47, 132, 255, .32); }
+.tn-btn-primary:hover:not(:disabled) { background-image: linear-gradient(135deg, #38bdf8, #2f84ff); transform: translateY(-1px); }
+.tn-btn { transition: transform .12s, background-color .15s, box-shadow .15s; }
+.tn-btn:active:not(:disabled) { transform: translateY(1px) scale(.98); }
+.tn-nav-btn.active { box-shadow: inset 0 0 22px rgba(47, 132, 255, .18), 0 0 0 1px rgba(47, 132, 255, .1); }
+.tn-nav-btn i { transition: transform .15s; }
+.tn-nav-btn:hover i { transform: scale(1.15); }
+.tn-title i { filter: drop-shadow(0 0 12px currentColor); }
+.tn-info { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 10px 28px rgba(0, 0, 0, .22); }
+.tn-modal-box { animation: tn-modal-in .22s cubic-bezier(.2, 1.2, .3, 1) both; box-shadow: 0 30px 80px rgba(0, 0, 0, .6), 0 0 0 1px rgba(52, 211, 153, .08); }
+@keyframes tn-modal-in { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+[data-section]:not(.hidden) { animation: tn-fade .28s ease both; }
+.tn-table tbody tr { transition: background-color .15s; }
+.tn-table tbody tr:hover { background-color: rgba(255, 255, 255, .025); }
+.tn-input:focus { box-shadow: 0 0 0 3px rgba(16, 185, 129, .15); }

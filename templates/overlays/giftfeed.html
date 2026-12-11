@@ -1,0 +1,35 @@
+{% extends "overlays/_base.html" %}
+{% block style %}
+body { display: flex; flex-direction: column; justify-content: flex-end; padding: 16px; }
+#list { display: flex; flex-direction: column; gap: 8px; max-width: 460px; }
+.item { --a: #fbbf24; --b: #f472b6; --c: #a78bfa; display: flex; align-items: center; gap: 12px; padding: 9px 16px 9px 10px; border-radius: 16px; animation: tn-spring-in .5s both; transition: all .4s ease; }
+.item.out { opacity: 0; transform: translateX(-30px); }
+.item.big { --a: #fde68a; --b: #fbbf24; --c: #f59e0b; }
+.gift { height: 44px; width: 44px; object-fit: contain; flex-shrink: 0; animation: tn-float 3s ease-in-out infinite; }
+.who { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.what { font-size: .82rem; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.texts { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+.coins { font-weight: 900; color: #fde68a; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
+{% endblock %}
+{% block body %}<div id="list"></div>{% endblock %}
+{% block script %}
+const max = TN.num("max", 5, 1, 20), minCoins = TN.num("min", 0, 0, 1000000);
+const list = document.getElementById("list");
+function add(g) {
+  if ((g.diamonds_total || 0) < minCoins) return;
+  const item = TN.el("div", "item tn-glass" + (g.diamonds_total >= 1000 ? " big" : ""));
+  const texts = TN.el("div", "texts");
+  texts.append(TN.el("span", "who", g.nickname || g.username), TN.el("span", "what", (g.count > 1 ? g.count + "× " : "") + g.gift));
+  item.appendChild(TN.avatar(g.avatar_url, g.nickname || g.username, 40));
+  item.appendChild(texts);
+  if (g.image_url) { const img = document.createElement("img"); img.className = "gift"; img.alt = ""; img.src = g.image_url; item.appendChild(img); }
+  const coins = TN.el("span", "coins tn-tabular", TN.short(g.diamonds_total));
+  coins.appendChild(TN.art("gem", 15));
+  item.appendChild(coins);
+  list.appendChild(item);
+  const items = list.querySelectorAll(".item:not(.out)");
+  if (items.length > max) { const old = items[0]; old.classList.add("out"); setTimeout(function () { old.remove(); }, 420); }
+}
+TN.on("gift_drop", add);
+if (TN.preview) { add({ nickname: "Luna", gift: "Rose", count: 5, diamonds_total: 5 }); add({ nickname: "Max", gift: "Lion", count: 1, diamonds_total: 29999 }); }
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "overlays/_base.html" %}
+{% block style %}
+body { display: flex; flex-direction: column; justify-content: flex-end; padding: 16px; transition: opacity .5s; }
+#list { display: flex; flex-direction: column; gap: 6px; max-width: 520px; width: 100%; }
+.msg { display: flex; align-items: flex-start; gap: 10px; animation: tn-fade-up .35s ease both; transition: opacity .4s; }
+.msg.out { opacity: 0; }
+.bubble { padding: 8px 14px; border-radius: 4px 14px 14px 14px; max-width: 440px; min-width: 0; }
+.name { font-size: .8rem; font-weight: 800; margin-bottom: 2px; }
+.text { font-size: .95rem; color: #e2e8f0; overflow-wrap: anywhere; line-height: 1.4; }
+.badge { font-size: .7rem; margin-right: 4px; }
+.theme-bubble .bubble { background: rgba(15,23,42,.86); border: 1px solid rgba(255,255,255,.1); box-shadow: 0 4px 15px rgba(0,0,0,.4); }
+.theme-transparent .msg { align-items: center; }
+.theme-transparent .bubble { padding: 2px 0; }
+.theme-transparent .text, .theme-transparent .name { text-shadow: 0 1px 4px rgba(0,0,0,.95), 0 0 8px rgba(0,0,0,.8); font-weight: 700; }
+.theme-compact .msg { gap: 6px; align-items: center; }
+.theme-compact .bubble { padding: 4px 12px; border-radius: 20px; background: rgba(15,23,42,.75); }
+.theme-compact .name, .theme-compact .text { display: inline; font-size: .86rem; }
+.theme-compact .name { margin-right: 6px; }
+.msg.bot .bubble { border-color: rgba(52,211,153,.5); }
+.msg.bot .name { color: #34d399 !important; }
+{% endblock %}
+{% block body %}<div id="list"></div>{% endblock %}
+{% block script %}
+const theme = TN.param("theme", "bubble"), max = TN.num("max", 8, 1, 30), hideAfter = TN.num("hide_after", 0, 0, 600) * 1000;
+const showBot = TN.flag("bot", true), list = document.getElementById("list");
+document.body.classList.add("theme-" + theme);
+const COLORS = ["#60a5fa", "#34d399", "#f59e0b", "#f87171", "#a78bfa", "#22d3ee", "#fb923c", "#e879f9"];
+function colorFor(name) { let h = 0; for (const ch of String(name)) h = (h * 31 + ch.codePointAt(0)) >>> 0; return COLORS[h % COLORS.length]; }
+let hideTimer = null;
+function add(name, avatarUrl, message, roles, isBot) {
+  document.body.style.opacity = 1;
+  const row = TN.el("div", "msg" + (isBot ? " bot" : ""));
+  const size = theme === "compact" ? 24 : 34;
+  if (theme !== "transparent") row.appendChild(TN.avatar(avatarUrl, name, size));
+  const bubble = TN.el("div", "bubble"), label = TN.el("div", "name");
+  label.style.color = colorFor(name);
+  if (isBot) label.appendChild(TN.art("bot", 15, "badge"));
+  else if (roles && roles.moderator) label.appendChild(TN.art("shield", 15, "badge"));
+  else if (roles && roles.subscriber) label.appendChild(TN.art("star", 15, "badge"));
+  label.appendChild(document.createTextNode(name));
+  bubble.append(label, TN.el("div", "text", message));
+  row.appendChild(bubble);
+  list.appendChild(row);
+  const rows = list.querySelectorAll(".msg:not(.out)");
+  if (rows.length > max) { const old = rows[0]; old.classList.add("out"); setTimeout(function () { old.remove(); }, 400); }
+  clearTimeout(hideTimer);
+  if (hideAfter > 0) hideTimer = setTimeout(function () { document.body.style.opacity = 0; }, hideAfter);
+}
+TN.on("chat_message", function (m) { add(m.nickname || m.username, m.avatar_url, m.message, m.roles, false); });
+TN.on("chatbot_message", function (m) { if (showBot && m.show_on_overlay) add("TikNova", "/static/icon.png", m.text, null, true); });
+if (TN.preview) {
+  add("Luna", "", "Hi everyone!", {}, false);
+  add("Max", "", "This stream is awesome", { moderator: true }, false);
+  add("Pixel Pete", "", "!song", { subscriber: true }, false);
+}
+{% endblock %}

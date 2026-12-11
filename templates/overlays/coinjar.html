@@ -1,0 +1,90 @@
+{% extends "overlays/_base.html" %}
+{% block style %}
+canvas { display: block; width: 100vw; height: 100vh; }
+#info { position: absolute; left: 0; right: 0; top: 3vh; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+#amount { font-size: clamp(22px, 6vmin, 54px); font-weight: 900; text-shadow: 0 3px 12px rgba(0, 0, 0, .85); }
+#goal { --a: #fde68a; --b: #fbbf24; --c: #f59e0b; padding: 4px 16px; border-radius: 9999px; font-weight: 800; font-size: clamp(11px, 2.6vmin, 18px); letter-spacing: .08em; text-transform: uppercase; }
+{% endblock %}
+{% block body %}<canvas id="scene"></canvas><div id="info"><div id="amount" class="tn-gradient-text tn-tabular">0</div><div id="goal" class="tn-glass tn-hidden"></div></div>{% endblock %}
+{% block libs %}<script src="/static/vendor/matter.min.js"></script>{% endblock %}
+{% block script %}
+// Gifts drop into a glass jar and pile up. The number is this stream's gift coins.
+const target = TN.num("target", 0, 0), maxBodies = TN.num("max", 160, 20, 400);
+const canvas = document.getElementById("scene"), ctx = canvas.getContext("2d");
+const Engine = Matter.Engine, Bodies = Matter.Bodies, Composite = Matter.Composite, Body = Matter.Body;
+const engine = Engine.create();
+let glass = [], drops = [], jar = null;
+function layout() {
+  canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+  const w = canvas.width, h = canvas.height;
+  const jw = Math.min(w * 0.72, h * 0.6), jh = Math.min(h * 0.62, jw * 1.25), cx = w / 2, bottom = h * 0.8;
+  jar = { left: cx - jw / 2, right: cx + jw / 2, top: bottom - jh, bottom: bottom, width: jw, height: jh };
+  Composite.remove(engine.world, glass);
+  const t = 30;
+  glass = [Bodies.rectangle(cx, bottom + t / 2, jw + t * 2, t, { isStatic: true }),
+           Bodies.rectangle(jar.left - t / 2, bottom - jh / 2, t, jh, { isStatic: true }),
+           Bodies.rectangle(jar.right + t / 2, bottom - jh / 2, t, jh, { isStatic: true })];
+  Composite.add(engine.world, glass);
+}
+window.addEventListener("resize", layout);
+layout();
+function drop(data, index) {
+  const big = (data.diamonds || 0) >= 100;
+  const radius = Math.max(12, jar.width * (big ? 0.085 : 0.05));
+  const body = Bodies.circle(jar.left + radius + Math.random() * (jar.width - radius * 2), jar.top - 60 - index * 26, radius, { restitution: 0.35, friction: 0.4, density: 0.002 });
+  Body.setAngularVelocity(body, (Math.random() - 0.5) * 0.25);
+  body.tn = { img: data.image_url ? FX.image(data.image_url) : null, radius: radius };
+  Composite.add(engine.world, body);
+  drops.push(body);
+  while (drops.length > maxBodies) Composite.remove(engine.world, drops.shift());
+}
+function coin(r) {
+  const g = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+  g.addColorStop(0, "#fde68a"); g.addColorStop(0.6, "#f59e0b"); g.addColorStop(1, "#b45309");
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+  ctx.lineWidth = r * 0.12; ctx.strokeStyle = "#92400e"; ctx.stroke();
+}
+function drawJar(front) {
+  const r = 26, j = jar;
+  ctx.beginPath();
+  ctx.moveTo(j.left, j.top); ctx.lineTo(j.left, j.bottom - r); ctx.quadraticCurveTo(j.left, j.bottom, j.left + r, j.bottom);
+  ctx.lineTo(j.right - r, j.bottom); ctx.quadraticCurveTo(j.right, j.bottom, j.right, j.bottom - r); ctx.lineTo(j.right, j.top);
+  if (!front) { ctx.closePath(); const g = ctx.createLinearGradient(j.left, 0, j.right, 0);
+    g.addColorStop(0, "rgba(186,230,253,.16)"); g.addColorStop(0.5, "rgba(186,230,253,.05)"); g.addColorStop(1, "rgba(186,230,253,.16)"); ctx.fillStyle = g; ctx.fill(); return; }
+  ctx.lineWidth = 5; ctx.strokeStyle = "rgba(224,242,254,.85)"; ctx.shadowColor = "rgba(125,211,252,.8)"; ctx.shadowBlur = 16; ctx.stroke(); ctx.shadowBlur = 0;
+  ctx.beginPath(); ctx.moveTo(j.left + j.width * 0.12, j.top + j.height * 0.08); ctx.lineTo(j.left + j.width * 0.12, j.bottom - j.height * 0.2);
+  ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.strokeStyle = "rgba(255,255,255,.28)"; ctx.stroke();  // a highlight on the glass
+}
+let last = performance.now();
+function frame(now) {
+  Engine.update(engine, Math.min(32, now - last)); last = now;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawJar(false);
+  drops.forEach(function (body) {
+    ctx.save(); ctx.translate(body.position.x, body.position.y); ctx.rotate(body.angle);
+    const r = body.tn.radius, img = body.tn.img;
+    if (img && img.complete && img.naturalWidth) ctx.drawImage(img, -r, -r, r * 2, r * 2); else coin(r);
+    ctx.restore();
+  });
+  drawJar(true);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+const amount = document.getElementById("amount"), goal = document.getElementById("goal");
+let shown = -1;
+function showAmount(stats) {
+  const coins = stats.diamonds || 0;
+  if (coins < shown) { Composite.remove(engine.world, drops); drops = []; }  // the counters were reset: empty the jar
+  if (coins !== shown) FX.countTo(amount, coins, 700);
+  if (target) {
+    goal.classList.remove("tn-hidden");
+    goal.textContent = coins >= target ? "The jar is full!" : TN.format(target - coins) + " coins to fill the jar";
+    if (shown >= 0 && shown < target && coins >= target) FX.cannons({ colors: "gold", count: 120 });
+  }
+  shown = coins;
+}
+TN.sync(async function () { showAmount((await TN.get("/api/stats")).stats); });
+TN.on("stats", showAmount);
+TN.on("gift_drop", function (data) { const n = Math.min(25, Math.max(1, data.count || 1)); for (let i = 0; i < n; i++) drop(data, i); });
+if (TN.preview) setTimeout(function () { for (let i = 0; i < 18; i++) drop({ diamonds: i % 5 === 0 ? 200 : 1 }, i); }, 300);
+{% endblock %}

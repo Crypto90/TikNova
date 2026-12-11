@@ -1,0 +1,29 @@
+# Environments
+venv/
+node_modules/
+__pycache__/
+*.pyc
+
+# Builds
+build/
+dist/
+*.spec
+
+# Database & Logs
+*.db
+*.log
+*.log.*
+console_crash.log
+log_windowed.txt
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Local notes, not part of the app
+.research/
+
+# Development
+.claude/
+.devdata/
+static/css/output.css.map

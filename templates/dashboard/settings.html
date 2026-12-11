@@ -1,0 +1,62 @@
+<div class="tn-head">
+    <h3 class="tn-title"><i class="fa-solid fa-gear text-gray-300"></i> Settings</h3>
+    <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="settings.tutorial"><i class="fa-solid fa-circle-question"></i> Show the welcome guide</button>
+</div>
+<div class="grid lg:grid-cols-2 gap-6">
+    <form class="tn-card space-y-4" data-submit="settings.save" id="settings-form">
+        <div>
+            <h4 class="tn-card-title"><i class="fa-brands fa-tiktok text-pink-400"></i> TikTok connection</h4>
+            <p class="tn-hint">Your TikTok username is all TikNova needs. It reads the public LIVE of that account, so no password is involved, and it reconnects by itself whenever you go live.</p>
+        </div>
+        <div>
+            <label class="tn-label" for="settings-username">TikTok username</label>
+            <div class="flex items-stretch">
+                <span class="px-3 flex items-center bg-gray-800 border border-r-0 border-gray-700 rounded-l-lg text-gray-400 font-bold">@</span>
+                <input class="tn-input rounded-l-none" id="settings-username" name="tiktok_username" placeholder="yourname" autocomplete="off" spellcheck="false">
+            </div>
+        </div>
+        <details class="text-sm text-gray-400">
+            <summary class="cursor-pointer font-bold text-gray-300">Advanced: signing service key</summary>
+            <p class="mt-2">Reading a TikTok LIVE needs a signature from the EulerStream service. It works without a key, with a limit on how often you can connect per hour. If you connect often, a free key from eulerstream.com raises that limit.</p>
+            <label class="tn-label mt-3" for="settings-signkey">EulerStream API key <span id="settings-signkey-state" class="normal-case font-normal text-emerald-400"></span></label>
+            <input class="tn-input" id="settings-signkey" type="password" placeholder="leave empty to keep the current one" autocomplete="off">
+        </details>
+        <button type="submit" class="tn-btn-primary"><i class="fa-solid fa-floppy-disk"></i> Save and connect</button>
+    </form>
+    <div class="tn-card space-y-4">
+        <div>
+            <h4 class="tn-card-title"><i class="fa-solid fa-circle-info text-sky-400"></i> About this installation</h4>
+            <p class="tn-hint">Everything you create is stored on this computer only.</p>
+        </div>
+        <dl class="text-sm space-y-2">
+            <div class="flex justify-between gap-4"><dt class="text-gray-500">Version</dt><dd class="text-white font-mono" id="about-version"></dd></div>
+            <div class="flex justify-between gap-4"><dt class="text-gray-500">Made by</dt><dd><a href="https://gamernova.net" data-action="app.open" data-url="https://gamernova.net" class="text-brand-300 hover:underline">gamernova.net</a></dd></div>
+            <div class="flex justify-between gap-4"><dt class="text-gray-500">Licence</dt><dd class="text-right">
+                <a href="/license" data-action="settings.license" class="text-brand-300 hover:underline">GNU AGPL 3.0</a> ·
+                <a href="https://github.com/Crypto90/TikNova" data-action="app.open" data-url="https://github.com/Crypto90/TikNova" class="text-brand-300 hover:underline">source code</a></dd></div>
+            <div class="flex justify-between gap-4"><dt class="text-gray-500">Address for overlays</dt><dd class="text-brand-300 font-mono" id="about-origin"></dd></div>
+            <div><dt class="text-gray-500 mb-1">Data folder</dt><dd class="text-gray-300 font-mono text-xs break-all bg-black border border-gray-800 rounded-lg p-2" id="about-data"></dd></div>
+        </dl>
+        <p class="tn-hint">To move TikNova to another computer, copy the data folder. To start fresh, close the app and delete it.</p>
+    </div>
+    <div class="tn-card space-y-4 lg:col-span-2">
+        <div>
+            <h4 class="tn-card-title"><i class="fa-solid fa-box-archive text-amber-400"></i> Backup and presets</h4>
+            <p class="tn-hint">Save your whole setup (rules, chat commands, goals, wheel, timer, games and their options) into one file. Use it as a backup, to copy your setup to another computer, or to share a preset with another streamer. Passwords, your TikTok session and webhook links are never included.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+            <button type="button" class="tn-btn-primary" data-action="settings.export"><i class="fa-solid fa-download"></i> Save setup to a file</button>
+            <button type="button" class="tn-btn-ghost" data-action="settings.pickImport"><i class="fa-solid fa-upload"></i> Load a setup file…</button>
+            <label class="tn-switch"><input type="checkbox" id="import-replace"><span></span> Replace my current rules, commands and goals</label>
+            <input type="file" id="import-file" accept=".json,application/json" class="hidden" data-change="settings.import">
+        </div>
+    </div>
+    <div class="tn-card space-y-4 lg:col-span-2">
+        <div>
+            <h4 class="tn-card-title"><i class="fa-solid fa-layer-group text-violet-400"></i> Profiles</h4>
+            <p class="tn-hint">Keep several setups side by side, for example one for gaming and one for just chatting, and switch between them with one click. A profile holds your rules, chat commands, goals, wheel, timer, games and their options.</p>
+        </div>
+        <div id="profiles-list" class="space-y-2"></div>
+        <button type="button" class="tn-btn-primary" data-action="settings.saveProfile"><i class="fa-solid fa-plus"></i> Save the current setup as a profile</button>
+    </div>
+</div>

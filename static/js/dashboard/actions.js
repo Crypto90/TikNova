@@ -1,0 +1,231 @@
+/* Actions & Events tab: the rule list and the rule editor. */
+"use strict";
+(function () {
+  const { $, $$, html, raw, setHTML, api, post, put, del, fmt } = TN;
+  const TRIGGERS = { gift: ["fa-gift", "Gift"], follow: ["fa-heart", "Follow"], like: ["fa-thumbs-up", "Likes"], share: ["fa-share", "Share"],
+    join: ["fa-right-to-bracket", "Join"], subscribe: ["fa-star", "Subscribe"], chat: ["fa-comment", "Chat"], interval: ["fa-clock", "Repeats"],
+    emote: ["fa-face-smile", "Subscriber emote"], first_activity: ["fa-hand", "First time in this stream"] };
+  const ACTIONS = { sound: ["fa-volume-high", "Play a sound"], overlay: ["fa-image", "Show an alert"], tts: ["fa-comment-dots", "Speak a text"],
+    keystroke: ["fa-keyboard", "Press keys"], obs_scene: ["fa-clapperboard", "Switch OBS scene"], obs_source: ["fa-eye", "Show / hide OBS source"],
+    discord: ["fa-paper-plane", "Send to Discord"], webhook: ["fa-link", "Call a webhook"], wheel_spin: ["fa-dharmachakra", "Spin the wheel"], timer_add: ["fa-hourglass-half", "Change the timer"],
+    chat: ["fa-robot", "Chatbot says"], coins: ["fa-coins", "Give coins"], goal: ["fa-trophy", "Change a goal"], group: ["fa-layer-group", "Run rules"],
+    minecraft: ["fa-cube", "Minecraft"], streamerbot: ["fa-plug", "Streamer.bot"] };
+  const WHO = { everyone: "", followers: "followers only", subscribers: "subscribers only", moderators: "moderators only" };
+  let rules = [];
+
+  function when(rule) {
+    const t = rule.trigger;
+    let text = TRIGGERS[rule.trigger_type][1];
+    if (rule.trigger_type === "gift") text = (t.gift_name || "Any gift") + (t.min_coins ? " ≥ " + fmt.num(t.min_coins) + " coins" : "");
+    if (rule.trigger_type === "chat") text = (t.match === "exact" ? "Message is " : t.match === "command" ? "Command " : "Message contains ") + '"' + t.keyword + '"';
+    if (rule.trigger_type === "like") text = t.min_likes > 1 ? "Every " + fmt.num(t.min_likes) + " likes of a viewer" : "Any like";
+    if (rule.trigger_type === "interval") return "Every " + t.minutes + " min" + (t.only_live ? " while live" : "");
+    const extra = [t.who === "top_gifters" ? "top " + (t.top_n || 3) + " gifters" : WHO[t.who], t.user ? "@" + t.user : "", t.min_level ? "level " + t.min_level + "+" : "",
+      t.cost ? "costs " + fmt.num(t.cost) : ""].filter(Boolean).join(", ");
+    return text + (extra ? " (" + extra + ")" : "");
+  }
+  function then(rule) {
+    const a = rule.action;
+    const detail = { sound: a.sound_file, overlay: a.text || a.media_file, tts: a.text, keystroke: a.keys, obs_scene: a.scene,
+      obs_source: a.source ? a.source + " · " + ({ toggle: "toggle", show: "show", hide: "hide", show_for: "show " + a.seconds + "s" })[a.mode] : "",
+      discord: a.message, webhook: a.url, timer_add: (a.seconds > 0 ? "+" : "") + a.seconds + " s",
+      chat: a.text, coins: (a.amount > 0 ? "+" : "") + a.amount, goal: ({ add: "+", subtract: "−", set: "= " })[a.mode] + a.amount,
+      group: (a.rule_ids || []).length + " rules" + (a.mode === "random" ? ", one at random" : ""), minecraft: a.command, streamerbot: a.action }[rule.action_type];
+    return ACTIONS[rule.action_type][1] + (detail ? ": " + detail : "");
+  }
+  function lastRun(rule) {
+    if (!rule.last) return html`<span class="text-gray-600">never</span>`;
+    return html`<span class="${rule.last.ok ? "text-emerald-400" : "text-red-400"}" title="${rule.last.message}">
+      <i class="fa-solid ${rule.last.ok ? "fa-check" : "fa-triangle-exclamation"}"></i> ${fmt.clock(new Date(rule.last.at * 1000).toISOString())}</span>`;
+  }
+  function row(rule) {
+    return html`<tr data-id="${rule.id}">
+      <td><label class="tn-switch"><input type="checkbox" data-change="actions.toggle" ${rule.enabled ? raw("checked") : ""} aria-label="Rule enabled"><span></span></label></td>
+      <td class="font-bold text-white">${rule.name}</td>
+      <td><i class="fa-solid ${TRIGGERS[rule.trigger_type][0]} text-yellow-400 mr-2"></i>${when(rule)}</td>
+      <td class="max-w-xs truncate"><i class="fa-solid ${ACTIONS[rule.action_type][0]} text-cyan-400 mr-2"></i>${then(rule)}</td>
+      <td data-last>${lastRun(rule)}</td>
+      <td class="text-right whitespace-nowrap">
+        <button type="button" class="tn-icon-btn" data-action="actions.test" title="Run this rule now"><i class="fa-solid fa-play"></i></button>
+        <button type="button" class="tn-icon-btn" data-action="actions.edit" title="Edit"><i class="fa-solid fa-pen"></i></button>
+        <button type="button" class="tn-icon-btn" data-action="actions.duplicate" title="Duplicate"><i class="fa-solid fa-clone"></i></button>
+        <button type="button" class="tn-icon-btn hover:!text-red-400" data-action="actions.remove" title="Delete"><i class="fa-solid fa-trash"></i></button>
+      </td></tr>`;
+  }
+  async function load() {
+    rules = (await api("/api/actions")).rules;
+    setHTML("#actions-body", html`${rules.map(row)}`);
+    $("#actions-empty").classList.toggle("hidden", rules.length > 0);
+  }
+  const ruleOf = function (element) { const id = Number(element.closest("[data-id]").dataset.id); return rules.find(function (r) { return r.id === id; }); };
+
+  // ── Editor ──────────────────────────────────────────────────────────────
+  function showFields() {
+    const trigger = $("#rule-trigger").value, action = $("#rule-action").value;
+    $$("#rule-modal [data-for-trigger]").forEach(function (n) { n.classList.toggle("hidden", !n.dataset.forTrigger.split(" ").includes(trigger)); });
+    $$("#rule-modal [data-for-action]").forEach(function (n) { n.classList.toggle("hidden", !n.dataset.forAction.split(" ").includes(action)); });
+    $$("#rule-modal [data-for-who]").forEach(function (n) { n.classList.toggle("hidden", trigger === "interval" || n.dataset.forWho !== $("#rule-who").value); });
+  }
+  function options(select, values, selected, emptyLabel) {
+    const list = values.slice();
+    if (selected && !list.includes(selected)) list.unshift(selected);  // keep a value whose file or scene is gone, so it is visible
+    setHTML(select, html`${emptyLabel !== undefined ? html`<option value="">${emptyLabel}</option>` : ""}${list.map(function (v) {
+      return html`<option value="${v}" ${v === selected ? raw("selected") : ""}>${v}</option>`; })}`);
+  }
+  async function openEditor(rule) {
+    const r = rule || { name: "", trigger_type: "gift", trigger: { who: "everyone" }, action_type: "overlay", action: { duration: 5, volume: 100, text: "{user} sent {count}x {gift}!" }, cooldown_seconds: 0, user_cooldown_seconds: 0 };
+    const t = r.trigger, a = r.action;
+    $("#rule-modal-title").textContent = rule && rule.id ? "Edit rule" : "New rule";
+    $("#rule-id").value = rule && rule.id ? rule.id : "";
+    TN.form.fill("#rule-form", {
+      name: r.name, trigger_type: r.trigger_type, action_type: r.action_type, cooldown_seconds: r.cooldown_seconds, user_cooldown_seconds: r.user_cooldown_seconds,
+      who: t.who || "everyone", user: t.user || "", gift_name: t.gift_name || "", min_coins: t.min_coins || 0, keyword: t.keyword || "", match: t.match || "command", min_likes: t.min_likes || 1,
+      minutes: t.minutes || 10, only_live: t.only_live !== false, url: a.url || "", method: a.method || "POST",
+      volume: a.volume === undefined ? 100 : a.volume, text: a.text || "", duration: a.duration || 5, style: a.style || "auto", tts_text: r.action_type === "tts" ? a.text || "" : "",
+      keys: a.keys || "", hold_ms: a.hold_ms || 60, mode: a.mode || "toggle", seconds: r.action_type === "obs_source" ? a.seconds || 5 : 5,
+      message: a.message || "", timer_seconds: r.action_type === "timer_add" ? a.seconds : 60,
+      top_n: t.top_n || 3, min_level: t.min_level || 0, cost: t.cost || 0, screen: a.screen || 1,
+      chat_text: r.action_type === "chat" ? a.text || "" : "", coin_amount: r.action_type === "coins" ? a.amount : 10,
+      goal_mode: r.action_type === "goal" ? a.mode : "add", goal_amount: r.action_type === "goal" ? a.amount : 1,
+      group_mode: r.action_type === "group" ? a.mode : "all", mc_command: a.command || "", sb_action: r.action_type === "streamerbot" ? a.action || "" : "",
+    });
+    // Other rules this one can run, and the goals it can move.
+    const picked = r.action_type === "group" ? a.rule_ids || [] : [];
+    const others = rules.filter(function (other) { return !rule || other.id !== rule.id; });
+    setHTML("#rule-group-list", others.length ? html`${others.map(function (other) {
+      return html`<label class="flex items-center gap-2 text-sm text-gray-200 cursor-pointer"><input type="checkbox" data-group-rule value="${other.id}" ${picked.includes(other.id) ? raw("checked") : ""}>
+        <span class="truncate">${other.name}</span><span class="text-gray-500 text-xs truncate">${then(other)}</span></label>`; })}` : html`<p class="tn-hint">There are no other rules yet.</p>`);
+    showFields();
+    TN.modal.open("rule-modal");
+    // The pickers are filled after the dialog is visible, so it opens at once.
+    const [sounds, media, voices, scenes, sources] = await Promise.all([
+      api("/api/sounds", { quiet: true }), api("/api/media", { quiet: true }), api("/api/tts/voices", { quiet: true }),
+      api("/api/obs/scenes", { quiet: true, allowFail: true }), api("/api/obs/sources", { quiet: true, allowFail: true })]);
+    const goals = (await api("/api/goals", { quiet: true })).goals;
+    setHTML("#rule-goal", html`<option value="0">Choose a goal…</option>${goals.map(function (g) {
+      return html`<option value="${g.id}" ${r.action_type === "goal" && g.id === a.goal_id ? raw("selected") : ""}>${g.name}</option>`; })}`);
+    const soundNames = sounds.sounds.map(function (s) { return s.filename; });
+    options($("#rule-sound"), soundNames, r.action_type === "sound" ? a.sound_file : "", "Choose a sound…");
+    options($("#rule-alert-sound"), soundNames, r.action_type === "overlay" ? a.sound_file : "", "No sound");
+    options($("#rule-media"), media.files, a.media_file || "", "No picture");
+    setHTML("#rule-voice", html`<option value="">Default voice</option>${voices.voices.slice(0, 400).map(function (v) {
+      return html`<option value="${v.id}" ${v.id === a.voice ? raw("selected") : ""}>${v.label}</option>`; })}`);
+    options($("#rule-scene"), scenes.scenes || [], a.scene || "", scenes.success ? "Choose a scene…" : "OBS is not connected");
+    options($("#rule-source"), sources.sources || [], a.source || "", sources.success ? "Choose a source…" : "OBS is not connected");
+    $("#rule-obs-hint").classList.toggle("hidden", !!scenes.success);
+  }
+  function collect() {
+    const f = TN.form.read("#rule-form");
+    const trigger = { who: f.who, user: f.user, top_n: f.top_n || 3, min_level: f.min_level || 0, cost: f.cost || 0 };
+    if (f.trigger_type === "gift") Object.assign(trigger, { gift_name: f.gift_name, min_coins: f.min_coins || 0 });
+    if (f.trigger_type === "chat") Object.assign(trigger, { keyword: f.keyword, match: f.match });
+    if (f.trigger_type === "like") trigger.min_likes = f.min_likes || 1;
+    if (f.trigger_type === "interval") Object.assign(trigger, { minutes: f.minutes || 10, only_live: f.only_live });
+    const action = {
+      sound: { sound_file: f.sound_file, volume: f.volume }, tts: { text: f.tts_text, voice: f.voice },
+      overlay: { text: f.text, media_file: f.media_file, sound_file: f.alert_sound_file, duration: f.duration, volume: f.volume, style: f.style, screen: Number(f.screen) || 1 },
+      chat: { text: f.chat_text }, coins: { amount: f.coin_amount || 0 }, goal: { goal_id: Number(f.goal_id) || 0, mode: f.goal_mode, amount: f.goal_amount || 0 },
+      group: { mode: f.group_mode, rule_ids: $$("#rule-group-list [data-group-rule]:checked").map(function (box) { return Number(box.value); }) },
+      minecraft: { command: f.mc_command }, streamerbot: { action: f.sb_action },
+      keystroke: { keys: f.keys, hold_ms: f.hold_ms }, obs_scene: { scene: f.scene },
+      obs_source: { source: f.source, mode: f.mode, seconds: f.seconds }, discord: { message: f.message }, webhook: { url: f.url, method: f.method },
+      wheel_spin: {}, timer_add: { seconds: f.timer_seconds },
+    }[f.action_type];
+    return { name: f.name.trim() || when({ trigger_type: f.trigger_type, trigger: Object.assign({ who: "everyone", min_likes: 1, minutes: 10, only_live: true }, trigger) }),
+      trigger_type: f.trigger_type, trigger: trigger, action_type: f.action_type, action: action,
+      cooldown_seconds: f.cooldown_seconds || 0, user_cooldown_seconds: f.user_cooldown_seconds || 0 };
+  }
+
+  TN.tab("actions", {
+    init() {
+      TN.socket.on("action_fired", function (result) {
+        const rule = rules.find(function (r) { return r.id === result.id; });
+        const tr = $('#actions-body tr[data-id="' + result.id + '"]');
+        if (!rule || !tr) return;
+        rule.last = result;
+        setHTML($("[data-last]", tr), lastRun(rule));
+        tr.classList.remove("tn-flash"); void tr.offsetWidth; tr.classList.add("tn-flash");
+      });
+    },
+    show: load,
+  });
+  TN.on("actions.create", function () { return openEditor(null); });
+  // From the Gift Catalogue: a new rule for one gift.
+  TN.on("actions.createFor", function (el) {
+    TN.show("actions");
+    return openEditor({ name: "", trigger_type: "gift", trigger: { who: "everyone", gift_name: el.dataset.gift }, action_type: "overlay",
+      action: { duration: 5, volume: 100, text: "{user} sent {count}x {gift}!" }, cooldown_seconds: 0, user_cooldown_seconds: 0 });
+  });
+  TN.on("actions.edit", function (el) { return openEditor(ruleOf(el)); });
+  // The gift animations of the alerts overlay, with the kinds of gifts each one is used for.
+  const GALLERY = [
+    ["lanes", "giftbox", "Small cards", "the everyday alert; the same gift again raises the counter"],
+    ["rose", "rose", "Rose petals", "Rose, Rosa, flowers, bouquets, Sakura"], ["hearts", "heart", "Hearts", "Heart Me, Finger Heart, Hand Hearts, Love you, kisses"],
+    ["tiktok", "note", "TikTok glitch", "TikTok"], ["gg", "gamepad", "GG arcade", "GG, Game Controller"], ["sweets", "doughnut", "Sweets", "Doughnut, Ice Cream Cone, cakes, candy"],
+    ["perfume", "sparkle", "Sparkling mist", "Perfume, Lipstick, Mirror"], ["party", "popper", "Party", "Confetti, Fireworks, Balloons, Garland, Thumbs Up"],
+    ["cash", "banknote", "Cash rain", "Money Gun, Gold Mine, coins, treasure"], ["paws", "pup", "Paws", "Corgi, Panda, kittens, bunnies, Tiny Diny"],
+    ["cosmic", "planet", "Galaxy", "Galaxy, Planet, TikTok Universe, Star, Comet"], ["roar", "lion", "Golden roar", "Lion, Tiger, Leopard, Wolf"],
+    ["speed", "car", "Full speed", "Sports Car, Motorcycle, Train, Private Jet, Yacht"], ["feathers", "swan", "Feathers", "Swan, Butterfly, Paper Crane, Falcon"],
+    ["launch", "rocket", "Rocket launch", "Rocket, Interstellar"], ["royal", "crown", "Royal", "Crown, Castle Fantasy, Champion, Trophy"],
+    ["ocean", "whale", "Ocean", "Whale Diving, Dolphin, Mermaid, Jellyfish"], ["fire", "dragon", "Dragon fire", "Dragon Flame, Phoenix, Lightning Bolt"],
+    ["music", "mic", "Concert", "Mic, Guitar, Disco Ball, Headphones"], ["sport", "trophy", "Sport", "Soccer Ball, Boxing Gloves, Weights"],
+    ["feast", "cheers", "Food and drinks", "Cheers, Coffee, Pizza, Burger"], ["magic", "unicorn", "Magic", "Unicorn Fantasy, Magic Lamp, Wishing Bottle"],
+    ["bling", "gem", "Bling", "Diamond Ring, Sunglasses, Necklace, Cap"], ["spooky", "ghost", "Spooky", "Ghost, Pumpkin, Halloween gifts"],
+    ["winter", "tree", "Winter", "Santa, Snowman, Christmas gifts"], ["nature", "rainbow", "Nature", "Rainbow, Sun, Trees, Garden"],
+    ["showcase", "giftbox", "Showcase", "every other gift, built from its own picture"],
+  ];
+  function showTheme(id) {
+    const entry = GALLERY.find(function (g) { return g[0] === id; }) || GALLERY[0];
+    $("#themes-preview").src = TN.overlayUrl("/overlay/alerts", { preview: 1, demo: entry[0] });
+    $("#themes-name").textContent = entry[2];
+    $("#themes-gifts").textContent = "· " + entry[3];
+    $$("#themes-list button").forEach(function (button) { button.classList.toggle("active", button.dataset.theme === entry[0]); });
+  }
+  TN.on("actions.gallery", function () {
+    setHTML("#themes-list", html`${GALLERY.map(function (g) {
+      return html`<button type="button" class="tn-nav-btn !whitespace-normal" data-action="actions.theme" data-theme="${g[0]}">${raw(ART.svg(g[1], 24))} ${g[2]}</button>`; })}`);
+    TN.modal.open("themes-modal");
+    showTheme("lanes");
+  });
+  TN.on("actions.theme", function (button) { showTheme(button.dataset.theme); });
+  TN.on("actions.closeGallery", function () { $("#themes-preview").removeAttribute("src"); TN.modal.close("themes-modal"); });
+  TN.on("actions.fields", showFields);
+  TN.on("actions.previewStyle", async function () {
+    const style = $("#rule-style").value;
+    await post("/api/overlays/alerts/test", { style: style, gift: $("#rule-gift").value || "Rose", coins: 1000 });
+    TN.toast("Playing in the Alerts overlay.", "info", 1800);
+  });
+  TN.on("actions.save", async function () {
+    const id = $("#rule-id").value, body = collect();
+    if (id) await put("/api/actions/" + id, body); else await post("/api/actions", body);
+    TN.modal.close("rule-modal");
+    TN.toast("Rule saved.", "success");
+    await load();
+  });
+  TN.on("actions.toggle", async function (el) { await put("/api/actions/" + ruleOf(el).id, { enabled: el.checked }); ruleOf(el).enabled = el.checked; });
+  TN.on("actions.test", async function (el) { const result = await post("/api/actions/" + ruleOf(el).id + "/test"); TN.toast(result.message, "success"); });
+  TN.on("actions.duplicate", async function (el) {
+    const r = ruleOf(el);
+    await post("/api/actions", { name: r.name + " (copy)", trigger_type: r.trigger_type, trigger: r.trigger, action_type: r.action_type, action: r.action,
+      cooldown_seconds: r.cooldown_seconds, user_cooldown_seconds: r.user_cooldown_seconds, enabled: false });
+    await load();
+  });
+  TN.on("actions.remove", async function (el) {
+    const r = ruleOf(el);
+    if (!(await TN.confirm({ title: "Delete this rule?", message: '"' + r.name + '" will be removed.' }))) return;
+    await del("/api/actions/" + r.id);
+    await load();
+  });
+  TN.on("actions.starter", async function () {
+    const pack = [
+      { name: "New follower alert", trigger_type: "follow", trigger: {}, action_type: "overlay", action: { text: "{user} just followed!", duration: 5 }, user_cooldown_seconds: 3600 },
+      { name: "Gift alert", trigger_type: "gift", trigger: {}, action_type: "overlay", action: { text: "{user} sent {count}x {gift}!", duration: 5 } },
+      { name: "Thank big gifters out loud", trigger_type: "gift", trigger: { min_coins: 100 }, action_type: "tts", action: { text: "Thank you {user} for the {gift}!" } },
+      { name: "Share alert", trigger_type: "share", trigger: {}, action_type: "overlay", action: { text: "{user} shared the stream!", duration: 4 }, user_cooldown_seconds: 600 },
+      { name: "100 likes alert", trigger_type: "like", trigger: { min_likes: 100 }, action_type: "overlay", action: { text: "{user} sent 100 likes!", duration: 4 } },
+    ];
+    for (const rule of pack) await post("/api/actions", rule);
+    TN.toast("Five rules created. Open the Alerts overlay in OBS to see them.", "success");
+    await load();
+  });
+})();

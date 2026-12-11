@@ -1,0 +1,56 @@
+{% extends "overlays/_base.html" %}
+{% block style %}
+body { padding: 14px; display: flex; align-items: center; }
+#card { --a: #fde68a; --b: #f472b6; --c: #22d3ee; width: 100%; max-width: 500px; padding: 14px 20px 16px 14px; display: flex; align-items: center; gap: 16px; overflow: hidden; position: relative; }
+#picture { width: 66px; height: 66px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 18px; background: rgba(255, 255, 255, .07); }
+#picture img { width: 54px; height: 54px; object-fit: contain; }
+#words { flex: 1; min-width: 0; }
+#tag { font-size: .68rem; font-weight: 900; letter-spacing: .24em; text-transform: uppercase; color: #fde68a; }
+#title { font-size: 1.4rem; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+#detail { font-size: .92rem; font-weight: 600; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#progress { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: linear-gradient(90deg, #fde68a, #f472b6); transform-origin: left; transform: scaleX(0); }
+#card.swap #picture { animation: tn-pop .55s both; }
+#card.swap #words { animation: rise .5s cubic-bezier(.2, .9, .3, 1) both; }
+#card.swap #progress { animation: fill var(--seconds, 6s) linear both; }
+@keyframes rise { 0% { transform: translateY(18px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes fill { to { transform: scaleX(1); } }
+#card.empty { opacity: 0; }
+{% endblock %}
+{% block body %}<div id="card" class="tn-glass empty"><div id="picture"></div><div id="words"><div id="tag">How to interact</div><div id="title"></div><div id="detail"></div></div><div id="progress"></div></div>{% endblock %}
+{% block script %}
+// Tips for viewers: what they can do on this stream. The list builds itself from the rules,
+// the chat commands, song requests and text-to-speech.
+const seconds = TN.num("seconds", 6, 2, 60), wantGifts = TN.flag("gifts", true), wantCommands = TN.flag("commands", true), wantOther = TN.flag("other", true);
+const card = document.getElementById("card");
+card.style.setProperty("--seconds", seconds + "s");
+let items = [], index = -1, pictures = {};
+function kindOf(item) { return item.art === "giftbox" ? "gift" : ["heart", "share", "star", "thumb"].indexOf(item.art) >= 0 ? "other" : "command"; }
+function next() {
+  if (!items.length) { card.classList.add("empty"); return; }
+  card.classList.remove("empty");
+  index = (index + 1) % items.length;
+  const item = items[index], url = item.gift ? pictures[item.gift.toLowerCase()] : "", box = document.getElementById("picture");
+  if (url) { const picture = document.createElement("img"); picture.alt = ""; picture.src = url; box.replaceChildren(picture); }
+  else box.replaceChildren(TN.art(item.art, 52));
+  document.getElementById("title").textContent = item.title;
+  document.getElementById("detail").textContent = item.detail || "";
+  FX.replay(card, "swap");
+}
+async function load() {
+  const [tips, catalogue] = await Promise.all([TN.get("/api/interactions"), TN.get("/api/gifts")]);
+  pictures = {};
+  (catalogue.gifts || []).forEach(function (gift) { if (gift.image_url) pictures[gift.name.toLowerCase()] = gift.image_url; });
+  const seen = new Set();
+  items = (tips.interactions || []).filter(function (item) {
+    const kind = kindOf(item);
+    if ((kind === "gift" && !wantGifts) || (kind === "command" && !wantCommands) || (kind === "other" && !wantOther) || seen.has(item.title)) return false;
+    seen.add(item.title);
+    return true;
+  });
+  if (!items.length && TN.preview) items = [{ art: "giftbox", title: "Send a Rose", detail: "Plays a sound on stream" }, { art: "bot", title: "Type !coins", detail: "See how many coins you have" }];
+  if (index < 0 || index >= items.length) { index = -1; next(); }
+}
+TN.sync(load);
+setInterval(next, seconds * 1000);
+setInterval(load, 60000);
+{% endblock %}

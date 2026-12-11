@@ -1,0 +1,162 @@
+"""TikNova launcher.
+
+Starts the local server and opens the dashboard in its own window. Run with
+``--no-window`` to get only the server (the dashboard then opens in the
+browser), which is also how the app runs where no window toolkit exists.
+"""
+import argparse
+import os
+import socket
+import sys
+import threading
+import time
+import webbrowser
+
+WINDOW_TITLE = "TikNova"
+
+
+def _single_instance():
+    """Only one copy of the packaged app may run. Returns a handle to keep alive."""
+    if not getattr(sys, "frozen", False):
+        return None
+    if sys.platform == "win32":
+        import ctypes
+        mutex = ctypes.windll.kernel32.CreateMutexW(None, False, "TikNova_SingleInstance_Mutex_v5")
+        if ctypes.windll.kernel32.GetLastError() == 183:  # ERROR_ALREADY_EXISTS
+            if len(sys.argv) == 1:
+                ctypes.windll.user32.MessageBoxW(0, "TikNova is already running!\nPlease check your taskbar.", WINDOW_TITLE, 0x10 | 0x1000)
+            os._exit(0)
+        return mutex
+    import fcntl
+    from tiknova import paths
+    handle = open(os.path.join(paths.DATA_DIR, "tiknova.lock"), "w")  # noqa: SIM115 - held for the app's lifetime
+    try:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        print("TikNova is already running.")
+        os._exit(0)
+    return handle
+
+
+class _NoSplash:
+    def update(self, _progress, _text=""):
+        pass
+
+    def close(self):
+        pass
+
+
+def _splash(enabled: bool):
+    if not enabled:
+        return _NoSplash()
+    try:
+        from tiknova.splash_screen import SplashScreen
+        return SplashScreen()
+    except Exception as error:  # noqa: BLE001 - the splash is decoration only
+        print(f"Splash unavailable: {error}")
+        return _NoSplash()
+
+
+def _wait_for(port: int, seconds: float = 15) -> bool:
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+            probe.settimeout(0.3)
+            if probe.connect_ex(("127.0.0.1", port)) == 0:
+                return True
+        time.sleep(0.1)
+    return False
+
+
+def _open_window(url: str, splash) -> bool:
+    """Show the dashboard in a native window. Returns False if that is not possible here."""
+    try:
+        import webview
+    except Exception:  # noqa: BLE001 - pywebview missing or no GUI backend
+        return False
+    from tiknova.core import app, db, get_settings, logger
+
+    with app.app_context():
+        settings = get_settings()
+        width, height = settings.window_width or 1280, settings.window_height or 800
+        x, y = settings.window_x, settings.window_y
+    webview.settings["ALLOW_DOWNLOADS"] = True  # for "Save setup to a file"
+    window = webview.create_window(WINDOW_TITLE, url, width=width, height=height, x=x, y=y, text_select=True)
+
+    def on_shown():
+        if sys.platform != "win32":
+            return
+        try:
+            import ctypes
+            hwnd = ctypes.windll.user32.FindWindowW(None, WINDOW_TITLE)
+            if hwnd:
+                ctypes.windll.user32.SetForegroundWindow(hwnd)
+        except Exception:  # noqa: BLE001
+            pass
+
+    def on_closing():
+        try:
+            with app.app_context():
+                settings = get_settings()
+                settings.window_width, settings.window_height = window.width, window.height
+                settings.window_x, settings.window_y = window.x, window.y
+                db.session.commit()
+        except Exception as error:  # noqa: BLE001
+            logger.error("Could not save the window position: %s", error)
+
+    window.events.shown += on_shown
+    window.events.closing += on_closing
+    splash.update(100, "Ready!")
+    time.sleep(0.3)
+    splash.close()
+    webview.start()
+    return True
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="TikNova - TikTok LIVE companion")
+    parser.add_argument("--no-window", action="store_true", help="run the server only and use the browser")
+    parser.add_argument("--port", type=int, default=None, help="port to serve on (default: 5000 or the next free one)")
+    parser.add_argument("--data-dir", default=None, help="folder for the database and files (default: the user's app data folder)")
+    args, _unknown = parser.parse_known_args()
+    if args.data_dir:
+        os.environ["TIKNOVA_DATA_DIR"] = args.data_dir
+
+    lock = _single_instance()  # noqa: F841 - must stay referenced
+    splash = _splash(not args.no_window)
+    splash.update(10, "Starting...")
+
+    from tiknova import server
+    from tiknova.core import logger
+
+    splash.update(35, "Preparing the database...")
+    server.init()
+    port = server.choose_port(args.port)
+    url = f"http://127.0.0.1:{port}"
+
+    splash.update(60, "Starting the server...")
+    threading.Thread(target=server.serve, args=(port,), name="tiknova-server", daemon=True).start()
+    if not _wait_for(port):
+        splash.close()
+        logger.error("The server did not start on port %s", port)
+        sys.exit(1)
+
+    splash.update(85, "Connecting to TikTok...")
+    server.start_background()
+
+    splash.update(95, "Opening TikNova...")
+    if args.no_window or not _open_window(url, splash):
+        splash.close()
+        print(f"TikNova is running: {url}  (press Ctrl+C to stop)")
+        if not args.no_window:
+            webbrowser.open(url)
+        try:
+            while True:
+                time.sleep(3600)
+        except KeyboardInterrupt:
+            pass
+    logger.info("TikNova shut down.")
+
+
+if __name__ == "__main__":
+    main()

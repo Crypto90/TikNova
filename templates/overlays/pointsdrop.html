@@ -1,0 +1,71 @@
+{% extends "overlays/_base.html" %}
+{% block style %}
+#banner { --a: #fde68a; --b: #fbbf24; --c: #fb7185; position: fixed; top: 6%; left: 50%; min-width: 560px; max-width: 86vw; padding: 18px 28px 24px; display: flex; align-items: center; gap: 22px;
+  opacity: 0; transform: translate(-50%, -40px) scale(.9); transition: opacity .45s, transform .5s cubic-bezier(.2, 1.4, .4, 1); }
+#banner.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+#chute { animation: tn-float 2.4s ease-in-out infinite; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .45)); }
+#text { flex: 1; min-width: 0; }
+#headline { font-size: 1.9rem; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; line-height: 1.1; }
+#how { font-size: 1.15rem; font-weight: 700; color: #e2e8f0; margin-top: 6px; }
+#how b { color: #fde68a; background: rgba(0, 0, 0, .45); padding: 2px 10px; border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(251, 191, 36, .4); }
+#side { text-align: center; min-width: 74px; }
+#left { font-size: 2.6rem; font-weight: 900; color: #fde68a; line-height: 1; }
+#left.bump { animation: tn-pop .4s ease; }
+#left-label { font-size: .68rem; letter-spacing: .2em; font-weight: 800; text-transform: uppercase; color: #94a3b8; margin-top: 4px; }
+#bar { position: absolute; left: 22px; right: 22px; bottom: 10px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+#bar i { display: block; height: 100%; background: linear-gradient(90deg, #fbbf24, #fb7185); transform-origin: left; transition: transform .25s linear; }
+#catches { position: fixed; top: calc(6% + 150px); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.catch { display: flex; align-items: center; gap: 10px; padding: 8px 20px 8px 10px; border-radius: 999px; background: rgba(10, 14, 30, .88); font-weight: 800; font-size: 1.1rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .4), inset 0 0 0 1px rgba(251, 191, 36, .5); animation: tn-spring-in .5s both; white-space: nowrap; }
+.catch b { color: #fde68a; }
+.catch.note { box-shadow: 0 8px 24px rgba(0, 0, 0, .4), inset 0 0 0 1px rgba(148, 163, 184, .5); color: #cbd5e1; }
+.catch.out { animation: tn-spring-out .4s both; }
+{% endblock %}
+{% block body %}
+<div id="banner" class="tn-glass"><span id="chute"></span>
+  <div id="text"><div id="headline" class="tn-gradient-text">Points Drop</div><div id="how"></div></div>
+  <div id="side"><div id="left" class="tn-tabular">0</div><div id="left-label">left</div></div>
+  <div id="bar"><i></i></div></div>
+<div id="catches"></div>
+{% endblock %}
+{% block script %}
+// Coins rain down; the first viewers to type the command catch them. The server decides who was first.
+const banner = document.getElementById("banner"), how = document.getElementById("how"), leftEl = document.getElementById("left"),
+      bar = document.querySelector("#bar i"), catches = document.getElementById("catches");
+document.getElementById("chute").appendChild(TN.art("parachute", 78));
+let game = null, offset = 0, endsAt = 0, rainTimer = null;
+function tick() {
+  if (!game || !game.running) return;
+  const left = Math.max(0, endsAt - (Date.now() / 1000 + offset));
+  bar.style.transform = "scaleX(" + Math.min(1, left / Math.max(1, game.seconds)) + ")";
+}
+function rain() { FX.rain(["coin", "coin", "coin", "parachute", "gem"], { count: 7, size: 46, seconds: 3.4 }); }
+function chip(parts, className, ms) {
+  const node = TN.el("div", "catch" + (className ? " " + className : ""));
+  parts.forEach(function (part) { node.append(part); });
+  catches.prepend(node);
+  while (catches.children.length > 5) catches.lastElementChild.remove();
+  setTimeout(function () { node.classList.add("out"); setTimeout(function () { node.remove(); }, 400); }, ms || 3800);
+  return node;
+}
+function show(state, event, data) {
+  game = state; offset = state.server_time - Date.now() / 1000; endsAt = state.server_time + state.remaining;
+  how.replaceChildren(document.createTextNode("Type "), TN.el("b", "", state.command), document.createTextNode(" to catch "),
+                      TN.el("b", "", TN.format(state.amount) + " " + state.currency));
+  if (leftEl.textContent !== String(state.left)) { leftEl.textContent = state.left; FX.replay(leftEl, "bump"); }
+  banner.classList.toggle("show", state.running);
+  if (state.running && !rainTimer) { rain(); rainTimer = setInterval(rain, 1100); }
+  if (!state.running && rainTimer) { clearInterval(rainTimer); rainTimer = null; }
+  if (event === "start") { catches.replaceChildren(); FX.cannons({ colors: "gold", count: 90 }); }
+  if (event === "catch") {
+    const node = chip([TN.art("coin", 30), TN.el("span", "", data.caught_by), document.createTextNode(" caught "), TN.el("b", "", "+" + TN.format(state.amount))]);
+    requestAnimationFrame(function () { const c = FX.centre(node); FX.sparks({ x: c.x, y: c.y, count: 30, colors: "gold" }); });
+    if (!state.running) chip([TN.art("check", 26), document.createTextNode("All caught!")], "note", 4200);
+  }
+  if (event === "ended") chip([TN.art("clock", 26), document.createTextNode("Time is up. " + (state.winners.length ? state.winners.length + " caught a piece." : "Nobody caught a piece."))], "note", 4200);
+  tick();
+}
+setInterval(tick, 250);
+TN.sync(async function () { show((await TN.get("/api/games/pointsdrop")).state, "", {}); });
+TN.on("game_updated", function (data) { if (data.game === "pointsdrop") show(data.state, data.event, data); });
+{% endblock %}

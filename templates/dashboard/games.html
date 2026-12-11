@@ -1,0 +1,155 @@
+<div class="tn-head">
+    <h3 class="tn-title"><i class="fa-solid fa-gamepad text-rose-400"></i> Games</h3>
+    <span class="tn-hint">Games your viewers play with gifts, likes and chat. Add the matching overlay from the Overlays tab.</span>
+</div>
+<div class="grid lg:grid-cols-2 gap-6">
+    <div class="tn-card space-y-4" id="battle-form">
+        <div class="flex items-center justify-between gap-3">
+            <h4 class="tn-card-title mb-0"><i class="fa-solid fa-hand-fist text-rose-400"></i> Gift Battle <span class="tn-badge" id="battle-state"></span></h4>
+            <div class="flex gap-2">
+                <button type="button" class="tn-btn-primary tn-btn-sm" data-action="games.do" data-game="battle" data-do="start"><i class="fa-solid fa-play"></i> Start</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="games.do" data-game="battle" data-do="reset">Reset</button>
+            </div>
+        </div>
+        <p class="tn-hint">Two gifts race to a target. Viewers pick a side by sending that gift.</p>
+        <div class="grid grid-cols-2 gap-3">
+            <div class="space-y-2 p-3 rounded-lg border border-gray-800">
+                <div class="flex items-center justify-between"><span class="tn-label mb-0">Left team</span><span class="text-xl font-black tabular-nums" id="battle-left">0</span></div>
+                <input class="tn-input" name="left_label" placeholder="Team name" data-change="games.config" data-game="battle" aria-label="Left team name">
+                <input class="tn-input" name="left_gift" list="gift-names" placeholder="Gift" data-change="games.config" data-game="battle" aria-label="Left team gift">
+                <input type="color" name="left_color" class="w-full h-9 rounded-lg bg-black border border-gray-700 cursor-pointer" data-change="games.config" data-game="battle" aria-label="Left team colour">
+            </div>
+            <div class="space-y-2 p-3 rounded-lg border border-gray-800">
+                <div class="flex items-center justify-between"><span class="tn-label mb-0">Right team</span><span class="text-xl font-black tabular-nums" id="battle-right">0</span></div>
+                <input class="tn-input" name="right_label" placeholder="Team name" data-change="games.config" data-game="battle" aria-label="Right team name">
+                <input class="tn-input" name="right_gift" list="gift-names" placeholder="Gift" data-change="games.config" data-game="battle" aria-label="Right team gift">
+                <input type="color" name="right_color" class="w-full h-9 rounded-lg bg-black border border-gray-700 cursor-pointer" data-change="games.config" data-game="battle" aria-label="Right team colour">
+            </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+            <div><label class="tn-label" for="battle-title">Title</label><input class="tn-input" id="battle-title" name="title" data-change="games.config" data-game="battle"></div>
+            <div><label class="tn-label" for="battle-target">First to</label><input class="tn-input" id="battle-target" name="target" type="number" min="1" data-change="games.config" data-game="battle"></div>
+            <div><label class="tn-label" for="battle-count">Counting</label><select class="tn-input" id="battle-count" name="count" data-change="games.config" data-game="battle"><option value="coins">Gift coins</option><option value="gifts">Number of gifts</option></select></div>
+        </div>
+    </div>
+
+    <div class="tn-card space-y-4" id="coinmatch-form">
+        <div class="flex items-center justify-between gap-3">
+            <h4 class="tn-card-title mb-0"><i class="fa-solid fa-gavel text-amber-400"></i> Coin Match <span class="tn-badge" id="coinmatch-state"></span></h4>
+            <div class="flex gap-2">
+                <button type="button" class="tn-btn-primary tn-btn-sm" data-action="games.do" data-game="coinmatch" data-do="start"><i class="fa-solid fa-play"></i> Start</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="games.do" data-game="coinmatch" data-do="stop">End now</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="games.do" data-game="coinmatch" data-do="reset">Reset</button>
+            </div>
+        </div>
+        <p class="tn-hint">A live auction. While the clock runs, every gift coin counts as a bid. The highest bidder wins what you are giving away.</p>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="col-span-2"><label class="tn-label" for="cm-title">Title</label><input class="tn-input" id="cm-title" name="title" data-change="games.config" data-game="coinmatch"></div>
+            <div><label class="tn-label" for="cm-seconds">Length (seconds)</label><input class="tn-input" id="cm-seconds" name="seconds" type="number" min="10" data-change="games.config" data-game="coinmatch"></div>
+            <div><label class="tn-label" for="cm-places">Places shown</label><input class="tn-input" id="cm-places" name="places" type="number" min="1" max="10" data-change="games.config" data-game="coinmatch"></div>
+            <div class="col-span-2"><label class="tn-label" for="cm-min">Smallest gift that counts (coins)</label><input class="tn-input" id="cm-min" name="min_gift" type="number" min="1" data-change="games.config" data-game="coinmatch"></div>
+            <div class="col-span-2"><label class="tn-label" for="cm-snipe">A late bid adds (seconds, 0 = off)</label><input class="tn-input" id="cm-snipe" name="snipe_seconds" type="number" min="0" data-change="games.config" data-game="coinmatch"></div>
+        </div>
+        <div id="coinmatch-ranking" class="space-y-1 text-sm"></div>
+    </div>
+
+    <div class="tn-card space-y-4" id="wingoal-form">
+        <div class="flex items-center justify-between gap-3">
+            <h4 class="tn-card-title mb-0"><i class="fa-solid fa-medal text-emerald-400"></i> Win Goal</h4>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="games.do" data-game="wingoal" data-do="reset">Reset</button>
+        </div>
+        <p class="tn-hint">A counter you move yourself, for challenges like “10 wins today”.</p>
+        <div class="flex items-center justify-center gap-4">
+            <button type="button" class="tn-btn-ghost w-12 h-12 !p-0 text-xl" data-action="games.win" data-amount="-1" aria-label="One win less">−</button>
+            <div class="text-5xl font-black tabular-nums text-white min-w-[3ch] text-center" id="wingoal-wins">0</div>
+            <button type="button" class="tn-btn-primary w-12 h-12 !p-0 text-xl" data-action="games.win" data-amount="1" aria-label="One win more">+</button>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+            <div><label class="tn-label" for="wg-title">Title</label><input class="tn-input" id="wg-title" name="title" data-change="games.config" data-game="wingoal"></div>
+            <div><label class="tn-label" for="wg-target">Target (0 = none)</label><input class="tn-input" id="wg-target" name="target" type="number" min="0" data-change="games.config" data-game="wingoal"></div>
+        </div>
+    </div>
+
+    <div class="tn-card space-y-4" id="pointsdrop-form">
+        <div class="flex items-center justify-between gap-3">
+            <h4 class="tn-card-title mb-0"><i class="fa-solid fa-parachute-box text-amber-400"></i> Points Drop <span class="tn-badge" id="pointsdrop-state"></span></h4>
+            <div class="flex gap-2">
+                <button type="button" class="tn-btn-primary tn-btn-sm" data-action="games.do" data-game="pointsdrop" data-do="start"><i class="fa-solid fa-play"></i> Drop now</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="games.do" data-game="pointsdrop" data-do="stop">End now</button>
+            </div>
+        </div>
+        <p class="tn-hint">Coins rain onto the stream. The fastest viewers catch a piece by typing the command. Keeps chat awake, especially when it drops by itself.</p>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div><label class="tn-label" for="pd-amount">Coins per piece</label><input class="tn-input" id="pd-amount" name="amount" type="number" min="1" data-change="games.config" data-game="pointsdrop"></div>
+            <div><label class="tn-label" for="pd-pieces">Pieces</label><input class="tn-input" id="pd-pieces" name="pieces" type="number" min="1" max="100" data-change="games.config" data-game="pointsdrop"></div>
+            <div><label class="tn-label" for="pd-seconds">Time to catch (seconds)</label><input class="tn-input" id="pd-seconds" name="seconds" type="number" min="5" max="600" data-change="games.config" data-game="pointsdrop"></div>
+            <div><label class="tn-label" for="pd-command">Command</label><input class="tn-input" id="pd-command" name="command" data-change="games.config" data-game="pointsdrop"></div>
+            <div class="col-span-2"><label class="tn-label" for="pd-auto">Drop by itself every (minutes, 0 = never)</label><input class="tn-input" id="pd-auto" name="auto_minutes" type="number" min="0" max="600" data-change="games.config" data-game="pointsdrop"></div>
+        </div>
+        <div id="pointsdrop-winners" class="tn-hint"></div>
+    </div>
+
+    <div class="tn-card space-y-4" id="penalty-form">
+        <div class="flex items-center justify-between gap-3">
+            <h4 class="tn-card-title mb-0"><i class="fa-solid fa-futbol text-emerald-400"></i> Penalty Battle <span class="tn-badge" id="penalty-state"></span></h4>
+            <div class="flex gap-2">
+                <button type="button" class="tn-btn-primary tn-btn-sm" data-action="games.do" data-game="penalty" data-do="start"><i class="fa-solid fa-play"></i> Start</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="games.do" data-game="penalty" data-do="stop">Stop</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="games.do" data-game="penalty" data-do="reset">Reset</button>
+            </div>
+        </div>
+        <p class="tn-hint">Every gift is a penalty kick. Small gifts score about every second time, the biggest nine times out of ten. A viewer stands in goal by typing <b>!keeper</b>.</p>
+        <div class="grid grid-cols-2 gap-3">
+            <div><label class="tn-label" for="pn-title">Title</label><input class="tn-input" id="pn-title" name="title" data-change="games.config" data-game="penalty"></div>
+            <div><label class="tn-label" for="pn-min">Smallest gift that kicks (coins)</label><input class="tn-input" id="pn-min" name="min_coins" type="number" min="1" data-change="games.config" data-game="penalty"></div>
+        </div>
+        <div class="flex items-center justify-between gap-3 text-sm">
+            <span><b class="text-emerald-300 tabular-nums" id="penalty-goals">0</b> goals · <b class="text-cyan-300 tabular-nums" id="penalty-saves">0</b> saves</span>
+            <span class="flex items-center gap-2"><span id="penalty-keeper" class="tn-hint"></span>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="games.do" data-game="penalty" data-do="free_goal">Free the goal</button></span>
+        </div>
+        <div id="penalty-ranking" class="space-y-1 text-sm"></div>
+    </div>
+
+    <div class="tn-card space-y-4" id="poll-form">
+        <div class="flex items-center justify-between gap-3">
+            <h4 class="tn-card-title mb-0"><i class="fa-solid fa-square-poll-horizontal text-cyan-400"></i> Chat Poll <span class="tn-badge" id="poll-state"></span></h4>
+            <div class="flex gap-2">
+                <button type="button" class="tn-btn-primary tn-btn-sm" data-action="games.do" data-game="poll" data-do="start"><i class="fa-solid fa-play"></i> Start</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="games.do" data-game="poll" data-do="stop">End now</button>
+            </div>
+        </div>
+        <p class="tn-hint">Ask chat a question. Viewers vote by typing the number of an option; everyone has one vote and may change it.</p>
+        <div><label class="tn-label" for="poll-question">Question</label><input class="tn-input" id="poll-question" name="question" maxlength="120" data-change="games.config" data-game="poll"></div>
+        <div class="grid grid-cols-2 gap-2" id="poll-options">
+            {% for n in range(1, 7) %}<input class="tn-input" data-poll-option placeholder="Option {{ n }}{% if n > 2 %} (optional){% endif %}" maxlength="40" aria-label="Option {{ n }}" data-change="games.config" data-game="poll">{% endfor %}
+        </div>
+        <div><label class="tn-label" for="poll-seconds">Voting time (seconds, 0 = until you end it)</label><input class="tn-input" id="poll-seconds" name="seconds" type="number" min="0" max="3600" data-change="games.config" data-game="poll"></div>
+        <div id="poll-results" class="space-y-1 text-sm"></div>
+    </div>
+
+    <div class="tn-card space-y-4" id="likeathon-form">
+        <div class="flex items-center justify-between gap-3">
+            <h4 class="tn-card-title mb-0"><i class="fa-solid fa-fire text-orange-400"></i> Likeathon</h4>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="games.do" data-game="likeathon" data-do="reset">Reset</button>
+        </div>
+        <p class="tn-hint">A like ranking that melts: every few seconds each score loses a share, so viewers have to keep tapping to stay on top. Show it with the <b>Leaderboard</b> overlay, ranking “Likeathon”.</p>
+        <label class="tn-switch"><input type="checkbox" name="enabled" data-change="games.config" data-game="likeathon"><span></span> Count likes for the Likeathon</label>
+        <div class="grid grid-cols-2 gap-3">
+            <div><label class="tn-label" for="la-percent">Scores lose (percent)</label><input class="tn-input" id="la-percent" name="percent" type="number" min="1" max="90" data-change="games.config" data-game="likeathon"></div>
+            <div><label class="tn-label" for="la-every">Every (seconds)</label><input class="tn-input" id="la-every" name="every" type="number" min="2" max="300" data-change="games.config" data-game="likeathon"></div>
+        </div>
+        <div id="likeathon-ranking" class="space-y-1 text-sm"></div>
+    </div>
+
+    <div class="tn-card space-y-3">
+        <h4 class="tn-card-title"><i class="fa-solid fa-dharmachakra text-teal-400"></i> More games</h4>
+        <p class="tn-hint">The <b>Wheel of Fortune</b> can run any of your rules when it stops on a segment, which makes it a Wheel of Actions. The <b>Subathon Timer</b> grows with gifts and follows. <b>Goals</b> and the <b>Coin Jar</b> overlay turn gifts into a shared target.</p>
+        <div class="flex flex-wrap gap-2">
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="app.tab" data-goto="wheel">Wheel of Fortune</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="app.tab" data-goto="timer">Subathon Timer</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="app.tab" data-goto="goals">Goals</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="app.tab" data-goto="overlays">Overlays</button>
+        </div>
+    </div>
+</div>

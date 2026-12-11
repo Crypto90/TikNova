@@ -1,0 +1,66 @@
+{% extends "overlays/_base.html" %}
+{% block style %}
+body { padding: 14px; display: flex; flex-direction: column; justify-content: flex-end; }
+#feed { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 430px; }
+.card { display: flex; align-items: center; gap: 11px; padding: 8px 16px 8px 8px; border-radius: 999px; background: linear-gradient(160deg, rgba(17, 24, 48, .92), rgba(7, 10, 24, .9)); font-weight: 800;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .4), inset 0 0 0 1px rgba(251, 191, 36, .4); animation: tn-slide-in .45s cubic-bezier(.2, 1.2, .4, 1) both; }
+.card.out { animation: tn-spring-out .4s both; }
+.card .who { flex: 1; min-width: 0; }
+.card .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .why { font-size: .72rem; font-weight: 700; color: #94a3b8; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .amount { font-size: 1.25rem; color: #fde68a; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.card.bump .amount { animation: tn-pop .4s ease; }
+.card.minus { box-shadow: 0 8px 22px rgba(0, 0, 0, .4), inset 0 0 0 1px rgba(148, 163, 184, .4); } .card.minus .amount { color: #cbd5e1; }
+.level { --a: #c4b5fd; --b: #f472b6; --c: #fde68a; border-radius: 22px; padding: 14px 18px; display: flex; align-items: center; gap: 14px; animation: tn-spring-in .7s both; }
+.level.out { animation: tn-spring-out .45s both; }
+.level .badge { position: relative; flex-shrink: 0; animation: tn-float 2.2s ease-in-out infinite; }
+.level .small { font-size: .7rem; font-weight: 900; letter-spacing: .24em; text-transform: uppercase; color: #c4b5fd; }
+.level .name { font-size: 1.15rem; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.level .big { font-size: 1.7rem; font-weight: 900; line-height: 1.1; }
+.level .text { flex: 1; min-width: 0; }
+{% endblock %}
+{% block body %}<div id="feed"></div>{% endblock %}
+{% block script %}
+// Viewers earning (and spending) coins, and every new level. Several earnings of the same viewer
+// within a few seconds are added up on one card, so the feed stays calm in a busy chat.
+const minimum = TN.num("min", 5, 1, 1000000), showSpent = TN.flag("spent", false), showLevels = TN.flag("levels", true), most = TN.num("max", 5, 1, 12);
+const feed = document.getElementById("feed"), open = new Map();
+function retire(node, key) { if (key) open.delete(key); node.classList.add("out"); setTimeout(function () { node.remove(); }, 420); }
+function trim() { while (feed.children.length > most) feed.firstElementChild.remove(); }
+TN.on("coins_changed", function (data) {
+  if (!data.delta || (data.delta < 0 && !showSpent)) return;
+  const key = data.username + (data.delta > 0 ? "+" : "-");
+  let entry = open.get(key);
+  if (entry && entry.node.isConnected) {
+    entry.total += data.delta;
+  } else {
+    if (Math.abs(data.delta) < minimum) return;
+    const node = TN.el("div", "card" + (data.delta < 0 ? " minus" : "")), who = TN.el("div", "who"), amount = TN.el("span", "amount tn-tabular"), number = TN.el("span");
+    const why = TN.el("div", "why");
+    who.append(TN.el("div", "name", data.nickname), why);
+    amount.append(number, TN.art("coin", 22));
+    node.append(TN.avatar(data.avatar_url, data.nickname, 40), who, amount);
+    feed.appendChild(node); trim();
+    entry = { node: node, number: number, why: why, total: data.delta, timer: 0 };
+    open.set(key, entry);
+  }
+  entry.why.textContent = data.reason + " · " + TN.short(data.coins) + " " + data.currency;
+  entry.number.textContent = (entry.total > 0 ? "+" : "−") + TN.short(Math.abs(entry.total));
+  FX.replay(entry.node, "bump");
+  clearTimeout(entry.timer);
+  entry.timer = setTimeout(function () { retire(entry.node, key); }, 4200);
+});
+TN.on("level_up", function (data) {
+  if (!showLevels) return;
+  const node = TN.el("div", "level tn-glass"), text = TN.el("div", "text");
+  text.append(TN.el("div", "small", "Level up"), TN.el("div", "name", data.nickname), TN.el("div", "big tn-gradient-text", "Level " + data.level));
+  node.append(TN.art("levelup", 62, "badge"), text);
+  feed.appendChild(node); trim();
+  requestAnimationFrame(function () { const c = FX.centre(node); FX.confetti({ x: c.x, y: c.y, count: 80, power: 640 }); FX.pop(["star", "sparkle"], { x: c.x, y: c.y, count: 10, power: 420, size: 30 }); });
+  setTimeout(function () { retire(node); }, 6000);
+});
+if (TN.preview) setTimeout(function () {
+  TN.socket.listeners("coins_changed").forEach(function (run) { run({ username: "luna", nickname: "Luna", avatar_url: "", delta: 120, reason: "gift", coins: 1840, currency: "Coins" }); });
+  TN.socket.listeners("level_up").forEach(function (run) { run({ username: "luna", nickname: "Luna", level: 7 }); });
+}, 500);
+{% endblock %}

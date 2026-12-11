@@ -1,0 +1,17 @@
+#!/usr/bin/env sh
+# Build TikNova for macOS or Linux into the dist folder.
+set -e
+cd "$(dirname "$0")"
+[ -d venv ] || python3 -m venv venv
+./venv/bin/pip install -r requirements-dev.txt
+./venv/bin/python -m pytest tests -q
+case "$(uname -s)" in
+    Darwin) BACKEND="_darwin" ;;
+    *)      BACKEND="_xorg" ;;
+esac
+./venv/bin/python -m PyInstaller --noconfirm --clean --windowed --name "TikNova" --icon "static/icon.png" \
+    --add-data "templates:templates" --add-data "static:static" --add-data "LICENSE:." --add-data "NOTICE.md:." \
+    --collect-submodules tiknova --hidden-import "pynput.keyboard.$BACKEND" --hidden-import "pynput.mouse.$BACKEND" \
+    app.py
+echo
+echo "Done. The app is in dist/"

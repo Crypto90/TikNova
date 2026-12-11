@@ -1,0 +1,19 @@
+{% extends "overlays/_base.html" %}
+{% block script %}
+// Likes rise from the bottom as hearts (or stars, flames, thumbs). A burst of likes becomes a fountain.
+const KINDS = { hearts: ["heart", "heart2"], stars: ["star", "sparkle"], flames: ["flame"], thumbs: ["thumb"], mixed: ["heart", "heart2", "star", "sparkle", "thumb"] };
+const art = KINDS[TN.param("art", "hearts")] || KINDS.hearts, side = TN.param("side", "full"), scale = TN.num("size", 100, 30, 300) / 100;
+function where() {
+  const w = window.innerWidth;
+  if (side === "left") return FX.rand(0.03, 0.25) * w;
+  if (side === "right") return FX.rand(0.75, 0.97) * w;
+  if (side === "center") return FX.rand(0.35, 0.65) * w;
+  return FX.rand(0.05, 0.95) * w;
+}
+function fountain(count) {
+  const hearts = Math.min(40, Math.max(1, Math.round(Math.sqrt(count) * 2.2)));
+  for (let i = 0; i < hearts; i++) FX.rise(art, { x: where(), delay: i * 0.07, size: FX.rand(28, 56) * scale });
+}
+TN.on("live_event", function (e) { if (e.type === "like") fountain(e.count || 1); });
+if (TN.preview) { fountain(60); setInterval(function () { fountain(20); }, 2600); }
+{% endblock %}

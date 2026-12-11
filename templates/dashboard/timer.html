@@ -1,0 +1,62 @@
+<div class="tn-head">
+    <h3 class="tn-title"><i class="fa-solid fa-hourglass-half text-orange-400"></i> Subathon Timer</h3>
+    <div class="flex gap-2">
+        <button type="button" class="tn-btn-primary" id="timer-toggle" data-action="timer.toggle"><i class="fa-solid fa-play"></i> Start</button>
+        <button type="button" class="tn-btn-ghost" data-action="timer.reset"><i class="fa-solid fa-rotate-left"></i> Reset</button>
+    </div>
+</div>
+<div class="grid lg:grid-cols-5 gap-6">
+    <div class="lg:col-span-3 space-y-6">
+        <div class="tn-card text-center">
+            <div class="text-[11px] font-bold uppercase tracking-[.3em] text-gray-500 mb-1" id="timer-state">Paused</div>
+            <div class="text-6xl font-black tabular-nums text-white" id="timer-display">01:00:00</div>
+            <div class="flex flex-wrap justify-center gap-2 mt-5">
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="timer.add" data-seconds="-300">− 5 min</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="timer.add" data-seconds="-60">− 1 min</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="timer.add" data-seconds="60">+ 1 min</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="timer.add" data-seconds="300">+ 5 min</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="timer.add" data-seconds="1800">+ 30 min</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="timer.addCustom"><i class="fa-solid fa-pen"></i> Other…</button>
+            </div>
+        </div>
+        <div class="tn-card space-y-4" id="timer-config">
+            <div><h4 class="tn-card-title"><i class="fa-solid fa-plus text-orange-400"></i> Time added by your viewers</h4>
+                <p class="tn-hint">Seconds added while the timer runs. Use 0 to switch a source off. For a special gift that adds extra time, add a rule with the action “Add or remove timer time”.</p></div>
+            <div class="grid sm:grid-cols-3 gap-3">
+                <div><label class="tn-label" for="timer-follow">Per follow</label><input class="tn-input" id="timer-follow" name="add_follow" type="number" min="0" data-change="timer.save"></div>
+                <div><label class="tn-label" for="timer-coin">Per gift coin</label><input class="tn-input" id="timer-coin" name="add_coin" type="number" min="0" data-change="timer.save"></div>
+                <div><label class="tn-label" for="timer-share">Per share</label><input class="tn-input" id="timer-share" name="add_share" type="number" min="0" data-change="timer.save"></div>
+                <div><label class="tn-label" for="timer-sub">Per subscriber</label><input class="tn-input" id="timer-sub" name="add_subscribe" type="number" min="0" data-change="timer.save"></div>
+                <div><label class="tn-label" for="timer-likes">Per 100 likes</label><input class="tn-input" id="timer-likes" name="add_likes_100" type="number" min="0" data-change="timer.save"></div>
+                <div><label class="tn-label" for="timer-message">Per chat message</label><input class="tn-input" id="timer-message" name="add_message" type="number" min="0" data-change="timer.save"></div>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 p-3 rounded-lg border border-orange-500/30 bg-orange-500/5">
+                <i class="fa-solid fa-bolt text-orange-400"></i>
+                <label class="tn-label mb-0" for="timer-boost">Boost: everything viewers add counts</label>
+                <select class="tn-input !w-auto" id="timer-boost" name="multiplier" data-change="timer.save"><option value="1">once (off)</option><option value="2">twice</option><option value="3">3 times</option><option value="5">5 times</option><option value="10">10 times</option></select>
+                <span class="tn-hint">Switch it on for a happy hour.</span>
+            </div>
+            <div class="pt-2 border-t border-gray-800">
+                <div class="flex items-center justify-between mb-2"><span class="tn-label mb-0">Own time for single gifts</span>
+                    <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="timer.addGift"><i class="fa-solid fa-plus"></i> Add gift</button></div>
+                <div id="timer-gifts" class="space-y-2"></div>
+                <p class="tn-hint mt-2">A gift listed here adds its own seconds for each one sent, instead of the per-coin time. Negative numbers take time away.</p>
+            </div>
+            <div class="grid sm:grid-cols-3 gap-3 pt-2 border-t border-gray-800">
+                <div><label class="tn-label" for="timer-default">Starts at (minutes)</label><input class="tn-input" id="timer-default" name="default_minutes" type="number" min="1" data-change="timer.save"></div>
+                <div><label class="tn-label" for="timer-max">Never more than (minutes, 0 = no limit)</label><input class="tn-input" id="timer-max" name="max_minutes" type="number" min="0" data-change="timer.save"></div>
+                <div><label class="tn-label" for="timer-theme">Look</label><select class="tn-input" id="timer-theme" name="theme" data-change="timer.save">
+                    <option value="cyan">Neon cyan</option><option value="red">Warning red</option><option value="gold">Luxury gold</option><option value="clean">Clean white</option></select></div>
+                <div class="sm:col-span-2"><label class="tn-label" for="timer-end-rule">When the timer reaches zero, run this rule</label><select class="tn-input" id="timer-end-rule" name="on_end_rule" data-change="timer.save"></select></div>
+                <label class="tn-switch self-end pb-2"><input type="checkbox" name="hide_done" data-change="timer.save"><span></span> Hide the overlay at zero</label>
+            </div>
+        </div>
+    </div>
+    <div class="lg:col-span-2 space-y-4">
+        <div class="tn-card !p-2"><iframe id="timer-preview" title="Timer preview" class="w-full border-0 rounded-lg" style="height: 180px"></iframe></div>
+        <div class="tn-card">
+            <label class="tn-label" for="timer-url">Link for OBS (520 × 200)</label>
+            <div class="tn-url"><input id="timer-url" readonly><button type="button" class="tn-btn-primary" data-action="app.copy" data-source="#timer-url"><i class="fa-solid fa-copy"></i></button></div>
+        </div>
+    </div>
+</div>

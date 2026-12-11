@@ -1,0 +1,33 @@
+{% extends "overlays/_base.html" %}
+{% block style %}
+body { display: flex; align-items: center; justify-content: center; }
+#box { --a: #22d3ee; --b: #a78bfa; --c: #f472b6; display: flex; align-items: center; gap: 14px; padding: 12px 26px; }
+#icon { display: flex; }
+#value { font-size: 2.3rem; font-weight: 900; line-height: 1; }
+#label { font-size: .82rem; font-weight: 800; text-transform: uppercase; letter-spacing: .14em; color: #cbd5e1; }
+.texts { display: flex; flex-direction: column; gap: 2px; }
+.theme-plain #box { background: none; box-shadow: none; text-shadow: 0 2px 8px rgba(0, 0, 0, .9); } .theme-plain #box::before { display: none; }
+#value.bump { animation: tn-pulse .4s ease; }
+{% endblock %}
+{% block body %}<div id="box" class="tn-glass"><span id="icon"></span><div class="texts"><span id="value" class="tn-tabular">0</span><span id="label"></span></div></div>{% endblock %}
+{% block script %}
+// One number of this stream. With a target it counts down ("37 to go").
+const KINDS = { likes: ["thumb", "likes"], followers: ["heart", "new followers"], shares: ["share", "shares"], diamonds: ["gem", "gift coins"],
+  gifts: ["giftbox", "gifts"], subscribers: ["star", "new subscribers"], messages: ["chat", "messages"], viewers: ["eye", "watching"], peak_viewers: ["rocket", "peak viewers"] };
+const kind = KINDS[TN.param("kind", "likes")] ? TN.param("kind", "likes") : "likes", target = TN.num("target", 0, 0);
+document.body.classList.add("theme-" + TN.param("theme", "glass"));
+document.getElementById("icon").appendChild(TN.art(KINDS[kind][0], 42));
+const value = document.getElementById("value"), label = document.getElementById("label");
+let shown = -1;
+function show(stats) {
+  const current = stats[kind] || 0, number = target ? Math.max(0, target - current) : current;
+  label.textContent = TN.param("label", target ? (number === 0 ? "goal reached!" : KINDS[kind][1] + " to go") : KINDS[kind][1]);
+  if (number === shown) return;
+  if (shown >= 0) FX.replay(value, "bump");
+  if (target && number === 0 && shown > 0) { const c = FX.centre(value); FX.confetti({ x: c.x, y: c.y, count: 100 }); }
+  FX.countTo(value, number, 600);
+  shown = number;
+}
+TN.sync(async function () { show((await TN.get("/api/stats")).stats); });
+TN.on("stats", show);
+{% endblock %}

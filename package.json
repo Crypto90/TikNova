@@ -1,0 +1,16 @@
+{
+  "name": "tiknova",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "Build tooling for TikNova's styles. The app itself is Python.",
+  "scripts": {
+    "build:css": "tailwindcss -c tailwind.config.js -i static/css/input.css -o static/css/output.css --minify",
+    "watch:css": "tailwindcss -c tailwind.config.js -i static/css/input.css -o static/css/output.css --watch",
+    "vendor": "node scripts/vendor.mjs"
+  },
+  "devDependencies": {
+    "@fortawesome/fontawesome-free": "^6.5.2",
+    "matter-js": "^0.19.0",
+    "tailwindcss": "^3.4.15"
+  }
+}
