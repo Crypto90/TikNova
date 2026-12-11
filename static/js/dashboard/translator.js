@@ -48,7 +48,7 @@
     return data;
   }
   const ready = loadConfig().catch(function () {});
-  TN.socket.on("translation_config", function (next) { config = next; if (!$("#section-translator").classList.contains("hidden")) paintConfig(next); });
+  TN.socket.on("translation_config", function (next) { config = next; paintBar(); if (!$("#section-translator").classList.contains("hidden")) paintConfig(next); });
   TN.on("translator.config", async function () {
     paintConfig((await post("/api/translate/config", Object.assign(TN.form.read("#translation-chat"), TN.form.read("#translation-answers")))).config);
   });
@@ -134,11 +134,76 @@
     if (job) await post("/api/tts/speak", Object.assign(job, { on_stream: true }));
   });
 
-  // ── Answering a viewer ───────────────────────────────────────────────────
+  // What happens to an answer, in words, from the switches under Translator.
+  function whatHappens() {
+    return [config.reply_speak ? "spoken on stream" : "", config.reply_show ? "shown as a subtitle" : "", config.reply_chat ? "posted into the TikTok chat" : ""]
+      .filter(Boolean).join(", ") || "only translated";
+  }
+
+  // ── The answer bar under the Live chat ───────────────────────────────────
+  // Reading, answering, translating and speaking in one place: the chat stays visible while you type.
+  const PICKED = ["bg-brand-500/10", "ring-1", "ring-brand-500/50"];
+  let barTo = { username: "", nickname: "", row: null };
+  function paintBar() {
+    if (!config) return;
+    $("#answer-target").textContent = barTo.username ? "To " + barTo.nickname : "To everyone";
+    $("#answer-clear").classList.toggle("hidden", !barTo.username);
+    $("#answer-text").placeholder = "Type in " + config.my_language_name + " and press Enter…";
+    $("#answer-does").textContent = whatHappens();
+  }
+  function letGo() {
+    if (barTo.row) barTo.row.classList.remove.apply(barTo.row.classList, PICKED);
+    barTo = { username: "", nickname: "", row: null };
+    paintBar();
+  }
+  /** The arrow of a message in the Live chat: the bar now answers this viewer, in their language. */
+  async function pick(row) {
+    await ready;
+    const again = barTo.row === row;
+    letGo();
+    if (again) return;                                      // pressing the arrow a second time lets go
+    barTo = { username: row.dataset.user || "", nickname: row.dataset.name || row.dataset.user || "", row: row };
+    row.classList.add.apply(row.classList, PICKED);
+    let language = row.dataset.language || "";
+    if (!language && barTo.username) language = (await api("/api/translate/language?username=" + encodeURIComponent(barTo.username), { quiet: true })).language;
+    if (language && languages.some(function (l) { return l.code === language; })) $("#answer-language").value = language;
+    paintBar();
+    $("#answer-text").focus();
+  }
+  async function barSay(preview) {
+    const text = $("#answer-text").value.trim(), language = $("#answer-language").value;
+    if (!text) { TN.toast("Type your answer first.", "error"); return; }
+    if (!language) { TN.toast("Choose the language to answer in.", "error"); $("#answer-language").focus(); return; }
+    store.set("tiknova_answer_language", language);
+    let said, note = "";
+    if (preview) said = (await post("/api/translate", { text: text, target: language })).translated;
+    else {
+      const result = (await post("/api/translate/reply", { text: text, username: barTo.username, language: language })).reply;
+      said = result.translated; note = result.note;
+      $("#answer-text").value = "";
+    }
+    $("#answer-said-label").textContent = (preview ? "In " + nameOf(language) + " that is: " : "Said in " + nameOf(language) + ": ");
+    $("#answer-said-text").textContent = said;
+    $("#answer-note").textContent = note;
+    $("#answer-said").classList.remove("hidden");
+    $("#answer-text").focus();
+  }
+  TN.on("translator.barSay", function () { return barSay(false); });
+  TN.on("translator.barPreview", function () { return barSay(true); });
+  TN.on("translator.barClear", letGo);
+  ready.then(function () {
+    if (!config) return;
+    const last = store.get("tiknova_answer_language", "");
+    setHTML("#answer-language", html`<option value="">Language…</option>${options(last)}`);
+    paintBar();
+  });
+
+  // ── Answering a viewer in a dialog (Chat Log, and "say something to everyone") ──
   let answerTo = { username: "", nickname: "" };
   TN.on("translator.reply", async function (button) {
     await ready;
     const row = button.closest("[data-chat-id]");
+    if (row && row.closest("#live-chat") && !button.dataset.free) return pick(row);   // in the Live tab the bar under the chat answers
     answerTo = row && !button.dataset.free ? { username: row.dataset.user || "", nickname: row.dataset.name || row.dataset.user || "" } : { username: "", nickname: "" };
     const original = row && !button.dataset.free ? ($("[data-chat-text]", row) || {}).textContent || "" : "";
     const translation = row && !button.dataset.free && $("[data-translation]", row) ? $("[data-translation]", row).lastChild.textContent : "";
@@ -154,8 +219,7 @@
     $("#reply-text").value = "";
     $("#reply-text").placeholder = "Type your answer in " + config.my_language_name + "…";
     $("#reply-result").classList.add("hidden");
-    $("#reply-does").textContent = [config.reply_speak ? "spoken on stream" : "", config.reply_show ? "shown as a subtitle" : "", config.reply_chat ? "posted into the TikTok chat" : ""]
-      .filter(Boolean).join(", ") || "only translated (switch on what should happen under Translator)";
+    $("#reply-does").textContent = whatHappens();
     TN.modal.open("reply-modal");
     $("#reply-text").focus();
   });

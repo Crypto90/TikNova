@@ -32,7 +32,7 @@ TikNova connects to your TikTok LIVE with nothing but your username (no TikTok p
 
 ![Chat messages with their translation under the original](docs/screenshots/dashboard-translation.jpg)
 
-Viewers write in their language, you read it in yours: every message in another language gets its translation right under the original, which always stays. The arrow next to a message answers it. You type in your language, and TikNova says it in the viewer's language on stream and shows it as a subtitle.
+Viewers write in their language, you read it in yours: every message in another language gets its translation right under the original, which always stays. The arrow next to a message picks that viewer in the answer bar under the chat. You type in your language and press Enter, and TikNova says it in the viewer's language on stream and shows it as a subtitle. The chat stays in view the whole time.
 
 ## Rules: when this happens, do that
 
