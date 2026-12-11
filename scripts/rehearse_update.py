@@ -72,6 +72,19 @@ def check_pages() -> None:
     print("ok   pages and files are inside the build")
 
 
+def show_what_is_running() -> None:
+    """For reading a failure afterwards: the copies of the app that run, and who holds its port."""
+    if sys.platform == "win32":
+        commands = (["tasklist", "/FI", "IMAGENAME eq TikNova.exe"], ["netstat", "-ano", "-p", "TCP"])
+    else:
+        commands = (["sh", "-c", "ps ax -o pid,etime,command | grep -i '[T]ikNova' | cut -c1-220"], ["sh", "-c", f"lsof -nP -iTCP:{APP_PORT} || true"])
+    for command in commands:
+        result = subprocess.run(command, capture_output=True, text=True)
+        lines = [line for line in result.stdout.splitlines() if sys.platform != "win32" or str(APP_PORT) in line or "TikNova" in line]
+        print("--- " + " ".join(command[:1] if command[0] != "sh" else command[2].split()[:1]) + " ---")
+        print("\n".join(lines[:25]) or "(nothing)")
+
+
 def stop_app(program: str) -> None:
     if sys.platform == "win32":
         subprocess.run(["taskkill", "/F", "/T", "/IM", os.path.basename(program)], capture_output=True)
@@ -84,6 +97,7 @@ def main() -> None:
     parser.add_argument("--version", required=True, help="the version the build must report, e.g. 2.0.0")
     parser.add_argument("--archive", required=True, help="the packed download; its .sha256 file lies next to it")
     args = parser.parse_args()
+    sys.stdout.reconfigure(line_buffering=True)    # every line shows up in the build log as it happens
     target, program = installed()
     name = os.path.basename(args.archive)
     work = tempfile.mkdtemp(prefix="tiknova-rehearsal-")
@@ -145,6 +159,7 @@ def main() -> None:
         check_pages()
         print("The build is fine and can update itself.")
     except SystemExit:
+        show_what_is_running()
         log = os.path.join(data_dir, "tiknova.log")
         if os.path.exists(log):
             with open(log, encoding="utf-8", errors="replace") as handle:

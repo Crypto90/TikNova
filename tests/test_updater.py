@@ -223,3 +223,20 @@ def test_archives_that_reach_outside_their_folder_are_refused():
         with pytest.raises(updater.UpdateError):
             updater._safe_names(names)
     updater._safe_names(["TikNova/TikNova", "TikNova/_internal/lib..so"])
+
+
+def test_the_port_is_awaited_after_an_update_and_a_busy_port_is_an_error():
+    import socket
+    import threading
+
+    from tiknova import server
+    old_copy = socket.socket()
+    old_copy.bind(("127.0.0.1", 0))
+    old_copy.listen(1)
+    port = old_copy.getsockname()[1]
+    with pytest.raises(OSError):
+        server.listen(port)                                    # in use, and nobody said to wait
+    threading.Timer(0.7, old_copy.close).start()               # the previous copy lets go a moment later
+    listener = server.listen(port, wait_seconds=15)
+    assert listener.getsockname()[1] == port
+    listener.close()

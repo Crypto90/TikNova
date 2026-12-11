@@ -6,7 +6,6 @@ browser), which is also how the app runs where no window toolkit exists.
 """
 import argparse
 import os
-import socket
 import sys
 import threading
 import time
@@ -69,15 +68,22 @@ def _splash(enabled: bool):
         return _NoSplash()
 
 
-def _wait_for(port: int, seconds: float = 15) -> bool:
-    deadline = time.time() + seconds
-    while time.time() < deadline:
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
-            probe.settimeout(0.3)
-            if probe.connect_ex(("127.0.0.1", port)) == 0:
-                return True
-        time.sleep(0.1)
-    return False
+def _usable_output() -> None:
+    """A packaged app may be started without a place to print to. Printing must never be what stops it."""
+    for name in ("stdout", "stderr"):
+        stream = getattr(sys, name)
+        try:
+            stream.write("")
+            stream.flush()
+        except Exception:  # noqa: BLE001 - missing, closed or broken
+            setattr(sys, name, open(os.devnull, "w", encoding="utf-8"))  # noqa: SIM115 - for the app's lifetime
+
+
+def _serve(server, listener, logger) -> None:
+    try:
+        server.serve(listener)
+    except BaseException as error:  # noqa: BLE001 - the reason has to reach the log
+        logger.exception("The server stopped: %r", error)
 
 
 def _open_window(url: str, splash) -> bool:
@@ -148,6 +154,7 @@ def main() -> None:
     if args.data_dir:
         os.environ["TIKNOVA_DATA_DIR"] = args.data_dir
 
+    _usable_output()
     lock = _single_instance(wait_seconds=40 if args.after_update else 0)  # noqa: F841 - must stay referenced
     splash = _splash(not args.no_window)
     splash.update(10, "Starting...")
@@ -161,11 +168,14 @@ def main() -> None:
     url = f"http://127.0.0.1:{port}"
 
     splash.update(60, "Starting the server...")
-    threading.Thread(target=server.serve, args=(port,), name="tiknova-server", daemon=True).start()
-    if not _wait_for(port):
+    threading.excepthook = lambda failure: logger.error("A background task stopped: %s", failure.exc_value, exc_info=(failure.exc_type, failure.exc_value, failure.exc_traceback))
+    try:  # after an update the previous copy may still be letting go of the port
+        listener = server.listen(port, wait_seconds=40 if args.after_update else 3)
+    except OSError as error:
         splash.close()
-        logger.error("The server did not start on port %s", port)
+        logger.error("Port %s cannot be opened (%s). Is another program using it?", port, error)
         sys.exit(1)
+    threading.Thread(target=_serve, args=(server, listener, logger), name="tiknova-server", daemon=True).start()
 
     splash.update(85, "Connecting to TikTok...")
     server.start_background()

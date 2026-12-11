@@ -2,10 +2,12 @@
 background workers and serves the pages."""
 import os
 import socket
+import sys
+import time
 
 from . import (actions, backup, chatbot, economy, engine, eventfeed, gamedetect, games, gifts, goals, hotkeys,  # noqa: F401
                integrations, media, misc, pages, remote, songs, stream, tiktok, timer, tts, updater, wheel, widgets)
-from .core import app, cfg_get, cfg_update, ensure_schema, logger, socketio
+from .core import app, cfg_get, cfg_update, ensure_schema, logger
 
 DEFAULT_PORT = 5000
 _started = False
@@ -61,6 +63,33 @@ def choose_port(requested: int | None = None) -> int:
     raise RuntimeError("No free port found between 5000 and 5040.")
 
 
-def serve(port: int) -> None:
+def listen(port: int, wait_seconds: float = 0) -> socket.socket:
+    """Open the port the app serves on and return the listening socket.
+
+    The app opens it itself instead of leaving that to the web server, so a port
+    that cannot be opened is an error with a reason, not a server that silently
+    never answers. After an update the previous copy may need a moment to let go
+    of the port; ``wait_seconds`` says how long to keep trying."""
+    deadline = time.time() + wait_seconds
+    while True:
+        listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        if sys.platform != "win32":  # on Windows this option would let two programs share the port
+            listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            listener.bind(("127.0.0.1", port))
+            listener.listen(128)
+            return listener
+        except OSError:
+            listener.close()
+            if time.time() >= deadline:
+                raise
+            time.sleep(0.5)
+
+
+def serve(listener: socket.socket) -> None:
+    """Answer requests on the socket from ``listen``. Runs until the app ends."""
+    from werkzeug.serving import make_server
+
+    port = listener.getsockname()[1]
     logger.info("TikNova is serving on http://127.0.0.1:%s", port)
-    socketio.run(app, host="127.0.0.1", port=port, debug=False, use_reloader=False, allow_unsafe_werkzeug=True)
+    make_server("127.0.0.1", port, app, threaded=True, fd=listener.fileno()).serve_forever()

@@ -2,11 +2,13 @@
 # macOS and Linux. Each build is started, checked and made to update itself
 # once (scripts/rehearse_update.py). Only if all three pass are the downloads,
 # with their checksums, published as a release.
+# "Run workflow" on the Actions page does the same without publishing anything.
 name: Build
 
 on:
   push:
   pull_request:
+  workflow_dispatch:   # "Run workflow" on the Actions page: a trial build that publishes nothing
 
 permissions:
   contents: write
@@ -52,7 +54,7 @@ jobs:
         run: |
           if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a python -m pytest tests -q; else python -m pytest tests -q; fi
       - name: Build the app
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
         shell: bash
         run: |
           python -m PyInstaller --noconfirm --clean ${{ matrix.mode }} --windowed --name "TikNova" --icon "${{ matrix.icon }}" \
@@ -62,7 +64,7 @@ jobs:
             --hidden-import "pynput.keyboard.${{ matrix.backend }}" --hidden-import "pynput.mouse.${{ matrix.backend }}" \
             app.py
       - name: Pack the download and write its checksum
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
         shell: bash
         run: |
           cd dist
@@ -75,11 +77,15 @@ jobs:
           python -c "import hashlib, sys; name = sys.argv[1]; open(name + '.sha256', 'w', newline='\n').write(hashlib.sha256(open(name, 'rb').read()).hexdigest() + '  ' + name + '\n')" "$ARCHIVE"
           echo "ARCHIVE=$ARCHIVE" >> "$GITHUB_ENV"
       - name: Start the build, check it and rehearse an update
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
         shell: bash
-        run: python scripts/rehearse_update.py --version "${GITHUB_REF_NAME#v}" --archive "$ARCHIVE"
+        run: |
+          # A tag has to match the version in the code; a trial build is checked against the code itself.
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then EXPECTED="${GITHUB_REF_NAME#v}"
+          else EXPECTED=$(python -c "import re; print(re.search(r'VERSION = \"([^\"]+)\"', open('tiknova/core.py').read()).group(1))"); fi
+          python scripts/rehearse_update.py --version "$EXPECTED" --archive "$ARCHIVE"
       - name: Keep the download for the release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.name }}
