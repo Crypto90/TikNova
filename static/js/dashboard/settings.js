@@ -29,14 +29,14 @@
     show: load,
   });
   TN.on("settings.save", async function () {
-    const body = { tiktok_username: $("#settings-username").value.trim().replace(/^@/, ""), reconnect: true };
+    const body = { tiktok_username: $("#settings-username").value.trim(), reconnect: true };
     const key = $("#settings-signkey").value.trim();
     if (key) body.sign_api_key = key;
-    await post("/api/settings", body);
+    const saved = (await post("/api/settings", body)).tiktok_username;   // as TikTok writes it: no @, small letters
     $("#settings-signkey").value = "";
     await load();
     await TN.loadStatus();
-    TN.toast(body.tiktok_username ? "Saved. Connecting to @" + body.tiktok_username + "…" : "Saved. No TikTok user is set.", "success");
+    TN.toast(saved ? "Saved. Connecting to @" + saved + "…" : "Saved. No TikTok user is set.", "success");
   });
   TN.on("settings.tutorial", function () { TN.modal.open("welcome-modal"); });
   TN.on("settings.quit", async function () {
@@ -83,9 +83,9 @@
     TN.toast("Loaded: " + result.rules + " rules, " + result.commands + " commands, " + result.goals + " goals.", "success");
   });
   TN.on("welcome.save", async function () {
-    const username = $("#welcome-username").value.trim().replace(/^@/, "");
-    if (!username) { TN.toast("Enter your TikTok username first.", "error"); return; }
-    await post("/api/settings", { tiktok_username: username, reconnect: true });
+    const typed = $("#welcome-username").value.trim();
+    if (!typed.replace(/^@/, "")) { TN.toast("Enter your TikTok username first.", "error"); return; }
+    const username = (await post("/api/settings", { tiktok_username: typed, reconnect: true })).tiktok_username;
     TN.modal.close("welcome-modal");
     await TN.loadStatus();
     TN.toast("Connecting to @" + username + "…", "success");

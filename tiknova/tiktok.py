@@ -6,6 +6,7 @@ about the TikTok library.
 """
 import asyncio
 import queue
+import re
 import threading
 
 from flask import request
@@ -245,10 +246,24 @@ def disconnect() -> None:
     _set("idle", username="", room_id=None)
 
 
+_PROFILE_LINK = re.compile(r"tiktok\.com/@([^/?#\s]+)", re.IGNORECASE)
+
+
+def clean_username(text: str) -> str:
+    """The TikTok username the way TikTok itself writes it: without the @ and in
+    small letters. TikTok shows "Crypto90" and "crypto90" as the same account, but
+    a stream is only found under the small letters. A pasted profile link works too."""
+    text = str(text or "").strip()
+    link = _PROFILE_LINK.search(text)
+    if link:
+        text = link.group(1)
+    return text.strip().lstrip("@").lower()[:60]
+
+
 def connect(username: str) -> None:
     """(Re)start listening to ``username``."""
     global _generation, _thread
-    username = (username or "").strip().lstrip("@")
+    username = clean_username(username)
     disconnect()
     if not username:
         return
@@ -287,7 +302,11 @@ def _event_worker() -> None:
 def start_background() -> None:
     threading.Thread(target=_event_worker, name="tiknova-events", daemon=True).start()
     with app.app_context():
-        username = get_settings().tiktok_username
+        settings = get_settings()
+        username = clean_username(settings.tiktok_username)
+        if username != (settings.tiktok_username or ""):      # saved by an older version, with capitals or an @
+            settings.tiktok_username = username
+            db.session.commit()
     if username:
         connect(username)
 
@@ -320,7 +339,7 @@ def api_settings():
             cfg_update("tiktok", {"sign_api_key": str(data["sign_api_key"]).strip()[:200]}, DEFAULTS)
         reconnect = False
         if "tiktok_username" in data:
-            username = str(data["tiktok_username"]).strip().lstrip("@")[:60]
+            username = clean_username(data["tiktok_username"])
             if any(ch.isspace() for ch in username):
                 return fail("A TikTok username has no spaces.")
             reconnect = username != (settings.tiktok_username or "")

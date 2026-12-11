@@ -386,3 +386,29 @@ def test_the_app_can_be_closed_from_the_dashboard(api, monkeypatch):
     monkeypatch.setattr(misc.threading, "Timer", lambda _seconds, action: type("Now", (), {"start": staticmethod(action)})())
     assert api.post("/api/app/quit")["success"] is True and closed == [True]
     assert isinstance(api.get("/api/app")["started_at"], float)
+
+
+def test_the_tiktok_username_is_stored_the_way_tiktok_writes_it(api, monkeypatch):
+    from tiknova import tiktok
+    asked = []
+    monkeypatch.setattr(tiktok, "connect", lambda username: asked.append(username))
+    for typed in ("Crypto90", "  @CRYPTO90 ", "https://www.tiktok.com/@Crypto90/live?lang=en", "tiktok.com/@crypto90"):
+        assert api.post("/api/settings", {"tiktok_username": typed, "reconnect": True})["tiktok_username"] == "crypto90"
+    assert asked == ["crypto90"] * 4
+    assert tiktok.clean_username("Some.Name_1") == "some.name_1" and tiktok.clean_username(None) == ""
+    assert api.post("/api/settings", {"tiktok_username": "two words"})["success"] is False
+
+
+def test_a_username_saved_with_capitals_by_an_older_version_is_corrected_at_start(monkeypatch):
+    from tiknova import tiktok
+    from tiknova.core import app, db, get_settings
+    asked = []
+    monkeypatch.setattr(tiktok, "connect", lambda username: asked.append(username))
+    monkeypatch.setattr(tiktok.threading, "Thread", lambda **_k: type("Idle", (), {"start": staticmethod(lambda: None)})())
+    with app.app_context():
+        get_settings().tiktok_username = "@Crypto90"
+        db.session.commit()
+    tiktok.start_background()
+    with app.app_context():
+        assert get_settings().tiktok_username == "crypto90"
+    assert asked == ["crypto90"]
