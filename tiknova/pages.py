@@ -153,6 +153,12 @@ OVERLAYS = [
         "tests": [_post("Spin", "/api/wheel/spin")],
     },
     {
+        "id": "giveaway", "name": "Giveaway", "group": "Interactive", "width": 1080, "height": 1920,
+        "description": "Viewers type a word to enter, and when the entries close the app draws the winners. It shows the prize, the word, the countdown and the draw, and stays out of sight while no giveaway runs. Set it up in the Giveaway tab.",
+        "options": [],
+        "tests": [_post("Open", "/api/giveaway/open"), _sim("A viewer enters", {"type": "chat", "message": "!win"}), _post("Draw", "/api/giveaway/draw")],
+    },
+    {
         "id": "giftrain", "name": "Gift Rain", "group": "Effects", "width": 1080, "height": 1920,
         "description": "Every gift falls into the picture and bounces. With pile-up on, gifts collect at the bottom.",
         "options": [

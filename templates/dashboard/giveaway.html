@@ -1,0 +1,114 @@
+<div class="tn-head">
+    <h3 class="tn-title"><i class="fa-solid fa-ticket text-pink-400"></i> Giveaway</h3>
+    <button type="button" class="tn-btn-primary" data-action="giveaway.do" data-do="open" data-when="idle done"><i class="fa-solid fa-play"></i> Open the giveaway</button>
+</div>
+<div class="grid lg:grid-cols-5 gap-6">
+    <div class="lg:col-span-3 space-y-6" id="giveaway-settings">
+        <div class="tn-card space-y-4">
+            <h4 class="tn-card-title"><i class="fa-solid fa-gift text-pink-400"></i> What there is to win</h4>
+            <p class="tn-hint">You say on stream what viewers can win and which word to type. Whoever types the word is in, once. When the entries are closed, TikNova draws the winners, and every screen shows the same ones.</p>
+            <div class="grid sm:grid-cols-3 gap-3 items-end">
+                <div class="sm:col-span-2"><label class="tn-label" for="giveaway-prize">The prize</label><input class="tn-input" id="giveaway-prize" name="prize" maxlength="120" placeholder="A gaming headset" data-change="giveaway.save"></div>
+                <div><label class="tn-label" for="giveaway-word">Word to enter</label><input class="tn-input" id="giveaway-word" name="word" maxlength="24" data-change="giveaway.save"></div>
+                <div><label class="tn-label" for="giveaway-minutes">Minutes to enter (0 = you close)</label><input class="tn-input" id="giveaway-minutes" name="minutes" type="number" min="0" max="240" data-change="giveaway.save"></div>
+                <div><label class="tn-label" for="giveaway-winners">Winners</label><input class="tn-input" id="giveaway-winners" name="winners" type="number" min="1" max="50" data-change="giveaway.save"></div>
+                <div><label class="tn-label" for="giveaway-coins">Coins for each winner (0 = none)</label><input class="tn-input" id="giveaway-coins" name="prize_coins" type="number" min="0" data-change="giveaway.save"></div>
+                <div><label class="tn-label" for="giveaway-claim">Seconds for a winner to answer (0 = no answer needed)</label><input class="tn-input" id="giveaway-claim" name="claim_seconds" type="number" min="0" max="600" data-change="giveaway.save"></div>
+                <label class="tn-switch pb-2"><input type="checkbox" name="draw_itself" data-change="giveaway.save"><span></span> Draw as soon as the entries close</label>
+            </div>
+            <p class="tn-hint">A winner who has to answer writes anything in chat. If they do not answer in time, somebody else is drawn by itself. Coins are paid out by TikNova; any other prize you hand over yourself.</p>
+        </div>
+        <div class="tn-card space-y-4">
+            <h4 class="tn-card-title"><i class="fa-solid fa-user-check text-pink-400"></i> Who may enter</h4>
+            <div class="grid sm:grid-cols-3 gap-3 items-end">
+                <div><label class="tn-label" for="giveaway-who">Open to</label><select class="tn-input" id="giveaway-who" name="who" data-change="giveaway.save">
+                    <option value="everyone">Everyone</option><option value="followers">Followers</option><option value="subscribers">Subscribers</option></select></div>
+                <div><label class="tn-label" for="giveaway-level">Level needed (0 = any)</label><input class="tn-input" id="giveaway-level" name="min_level" type="number" min="0" max="999" data-change="giveaway.save"></div>
+                <div><label class="tn-label" for="giveaway-watched">Minutes watched needed (0 = any)</label><input class="tn-input" id="giveaway-watched" name="min_minutes" type="number" min="0" data-change="giveaway.save"></div>
+                <div><label class="tn-label" for="giveaway-price">Coins an entry costs (0 = free)</label><input class="tn-input" id="giveaway-price" name="price" type="number" min="0" data-change="giveaway.save"></div>
+                <div><label class="tn-label" for="giveaway-most">Most entrants (0 = no limit)</label><input class="tn-input" id="giveaway-most" name="most" type="number" min="0" data-change="giveaway.save"></div>
+                <div><label class="tn-label" for="giveaway-skip">Leave out winners of the last giveaways (0 = nobody)</label><input class="tn-input" id="giveaway-skip" name="skip_winners" type="number" min="0" max="50" data-change="giveaway.save"></div>
+            </div>
+            <label class="tn-switch"><input type="checkbox" name="skip_moderators" data-change="giveaway.save"><span></span> Moderators do not take part</label>
+            <div><label class="tn-label" for="giveaway-blocked">Names that never take part</label><textarea class="tn-input" id="giveaway-blocked" name="blocked" rows="2" placeholder="name_one, name_two" data-change="giveaway.save"></textarea></div>
+            <p class="tn-hint">Your own channel never takes part. The level and the minutes watched keep out accounts that only turn up for the prize.</p>
+        </div>
+        <div class="tn-card space-y-4">
+            <h4 class="tn-card-title"><i class="fa-solid fa-ticket text-pink-400"></i> Extra tickets</h4>
+            <p class="tn-hint">Every entrant has one ticket. Extra tickets raise a viewer's chance; 0 switches a kind off.</p>
+            <div class="grid sm:grid-cols-3 gap-3 items-end">
+                <div><label class="tn-label" for="giveaway-sub">Extra tickets for a subscriber</label><input class="tn-input" id="giveaway-sub" name="extra_subscriber" type="number" min="0" max="50" data-change="giveaway.save"></div>
+                <div><label class="tn-label" for="giveaway-follower">Extra tickets for a follower</label><input class="tn-input" id="giveaway-follower" name="extra_follower" type="number" min="0" max="50" data-change="giveaway.save"></div>
+                <div><label class="tn-label" for="giveaway-perlevel">Extra tickets per level</label><input class="tn-input" id="giveaway-perlevel" name="extra_level" type="number" min="0" max="10" data-change="giveaway.save"></div>
+                <div><label class="tn-label" for="giveaway-likes">Likes for one extra ticket</label><input class="tn-input" id="giveaway-likes" name="likes_ticket" type="number" min="0" data-change="giveaway.save"></div>
+                <div><label class="tn-label" for="giveaway-gifts">Gift coins for one extra ticket</label><input class="tn-input" id="giveaway-gifts" name="gift_ticket" type="number" min="0" data-change="giveaway.save"></div>
+                <div><label class="tn-label" for="giveaway-cap">Most tickets for one viewer</label><input class="tn-input" id="giveaway-cap" name="tickets_most" type="number" min="1" max="1000" data-change="giveaway.save"></div>
+            </div>
+            <p class="tn-hint text-amber-300/90"><i class="fa-solid fa-triangle-exclamation"></i> Tickets for gift coins let viewers pay for a better chance. In many countries that makes a giveaway a lottery, and TikTok has rules of its own for giveaways. It stays off until you enter a number, and whether you may use it is for you to check.</p>
+        </div>
+        <div class="tn-card space-y-4">
+            <h4 class="tn-card-title"><i class="fa-solid fa-comments text-pink-400"></i> Chat, sound and what happens for a winner</h4>
+            <div class="grid sm:grid-cols-2 gap-3 items-end">
+                <label class="tn-switch pb-2"><input type="checkbox" name="announce" data-change="giveaway.save"><span></span> The chatbot says what happens</label>
+                <div><label class="tn-label" for="giveaway-remind">Remind chat every so many minutes (0 = never)</label><input class="tn-input" id="giveaway-remind" name="remind_minutes" type="number" min="0" max="60" data-change="giveaway.save"></div>
+                <label class="tn-switch pb-2"><input type="checkbox" name="speak" data-change="giveaway.save"><span></span> Read the chatbot's lines aloud</label>
+                <label class="tn-switch pb-2"><input type="checkbox" name="mod_commands" data-change="giveaway.save"><span></span> Moderators may type !giveaway open, close and draw</label>
+                <div><label class="tn-label" for="giveaway-rule">Run this rule for every winner</label><select class="tn-input" id="giveaway-rule" name="rule_id" data-change="giveaway.save"></select></div>
+                <div><label class="tn-switch"><input type="checkbox" name="sound" data-change="giveaway.save"><span></span> Sound in the overlay</label>
+                    <input type="range" class="w-full mt-2" name="volume" min="0" max="100" data-change="giveaway.save" aria-label="Volume"></div>
+            </div>
+        </div>
+        <div class="tn-card space-y-3">
+            <h4 class="tn-card-title"><i class="fa-solid fa-bookmark text-pink-400"></i> Presets</h4>
+            <p class="tn-hint">Keep the settings of a giveaway you repeat, and bring them back with one click.</p>
+            <div class="flex flex-wrap gap-2 items-center">
+                <input class="tn-input !w-48" id="giveaway-preset-name" maxlength="60" placeholder="Friday giveaway" aria-label="Name of the preset">
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="giveaway.keep"><i class="fa-solid fa-floppy-disk"></i> Save these settings</button>
+                <select class="tn-input !w-48" id="giveaway-presets" aria-label="Saved presets"></select>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="giveaway.load"><i class="fa-solid fa-rotate-left"></i> Load</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="giveaway.forget"><i class="fa-solid fa-trash"></i> Remove</button>
+            </div>
+        </div>
+    </div>
+    <div class="lg:col-span-2 space-y-4">
+        <div class="tn-card space-y-3">
+            <div class="flex items-center justify-between"><h4 class="tn-card-title mb-0"><i class="fa-solid fa-circle-play text-pink-400"></i> Right now</h4><span class="tn-badge" id="giveaway-phase"></span></div>
+            <div class="grid grid-cols-2 gap-3">
+                <div class="tn-stat"><div class="tn-stat-value" id="giveaway-count">0</div><div class="tn-stat-label">Entrants</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="giveaway-left">–</div><div class="tn-stat-label">Time to enter</div></div>
+            </div>
+            <p class="tn-hint" id="giveaway-refused"></p>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="giveaway.do" data-do="close" data-when="open"><i class="fa-solid fa-lock"></i> Close the entries</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="giveaway.do" data-do="more" data-when="open closed">+1 min</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="giveaway.do" data-do="pause" data-when="open"><i class="fa-solid fa-pause"></i> Pause / go on</button>
+                <button type="button" class="tn-btn-primary tn-btn-sm" data-action="giveaway.do" data-do="draw" data-when="open closed"><i class="fa-solid fa-dice"></i> Draw the winners</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="giveaway.do" data-do="clear" data-when="done"><i class="fa-solid fa-broom"></i> Take it off the screen</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm hover:!text-red-400" data-action="giveaway.cancel" data-when="open closed draw claim"><i class="fa-solid fa-xmark"></i> Cancel</button>
+            </div>
+            <div id="giveaway-winners-list" class="space-y-2"></div>
+        </div>
+        <div class="tn-card !p-2"><iframe id="giveaway-preview" title="Giveaway preview" class="w-full border-0 rounded-lg" style="aspect-ratio: 9 / 16"></iframe></div>
+        <div class="tn-card">
+            <label class="tn-label" for="giveaway-url">Link for OBS</label>
+            <div class="tn-url"><input id="giveaway-url" readonly><button type="button" class="tn-btn-primary" data-action="app.copy" data-source="#giveaway-url"><i class="fa-solid fa-copy"></i></button></div>
+            <p class="tn-hint mt-3">Add it as a browser source: 1080 × 1920 for a portrait stream, 1920 × 1080 for a landscape one. It stays out of sight while no giveaway runs.</p>
+            <div class="flex flex-wrap gap-2 mt-3">
+                <span class="text-[11px] font-bold uppercase tracking-wide text-gray-500 w-full">Try it with made-up viewers</span>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="giveaway.test" data-kind="one">A viewer enters</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="giveaway.test" data-kind="many">20 viewers enter</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="giveaway.test" data-kind="answer">A winner answers</button>
+            </div>
+        </div>
+        <div class="tn-card space-y-2">
+            <div class="flex items-center justify-between"><h4 class="tn-card-title mb-0"><i class="fa-solid fa-users text-pink-400"></i> Entrants</h4>
+                <button type="button" class="tn-icon-btn" data-action="giveaway.entrants" title="Refresh"><i class="fa-solid fa-rotate"></i></button></div>
+            <div id="giveaway-entrants" class="max-h-72 overflow-y-auto text-sm divide-y divide-gray-800"></div>
+        </div>
+        <div class="tn-card space-y-2">
+            <div class="flex items-center justify-between"><h4 class="tn-card-title mb-0"><i class="fa-solid fa-clock-rotate-left text-pink-400"></i> Earlier giveaways</h4>
+                <a class="tn-btn-ghost tn-btn-sm" href="/api/giveaway/history.csv" download><i class="fa-solid fa-file-arrow-down"></i> Save as a file</a></div>
+            <div id="giveaway-history" class="max-h-80 overflow-y-auto text-sm divide-y divide-gray-800"></div>
+        </div>
+    </div>
+</div>

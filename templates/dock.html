@@ -200,6 +200,8 @@ function startControls() {
     fixed("−1 min", function () { return post("/api/timer/add", { seconds: -60 }); }), fixed("Reset", function () { return post("/api/timer/reset"); })]).appendChild(clock);
   group("Wheel and songs", "wheel", [fixed("Spin the wheel", function () { return post("/api/wheel/spin"); }, "primary"),
     fixed("Skip song", function () { return post("/api/action", { action: "skip" }); }), fixed("Pause / play", function () { return post("/api/action", { action: "toggle_playback" }); })]);
+  group("Giveaway", "giftbox", [fixed("Open giveaway", function () { return post("/api/giveaway/open"); }, "primary"),
+    fixed("Close entries", function () { return post("/api/giveaway/close"); }), fixed("Draw winners", function () { return post("/api/giveaway/draw"); })]);
   group("Games", "gamepad", [fixed("Points drop", function () { return post("/api/games/pointsdrop/start"); }, "primary"),
     fixed("Start poll", function () { return post("/api/games/poll/start"); }), fixed("End poll", function () { return post("/api/games/poll/stop"); }),
     fixed("Start penalty", function () { return post("/api/games/penalty/start"); }), fixed("Stop penalty", function () { return post("/api/games/penalty/stop"); }),

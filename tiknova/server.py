@@ -5,7 +5,7 @@ import socket
 import sys
 import time
 
-from . import (actions, backup, chatbot, clash, comet, drift, economy, engine, eventfeed, gamedetect, games, gifts, goals, hotkeys, i18n,  # noqa: F401
+from . import (actions, backup, chatbot, clash, comet, drift, economy, engine, eventfeed, gamedetect, games, gifts, giveaway, goals, hotkeys, i18n,  # noqa: F401
                guard, guess, integrations, island, media, misc, pages, pond, quiz, remote, skyline, songs, sprint, stardrop, stream, tiktok, timer, titan, translate, treasure, tts, updater, vault, versus, wheel, widgets)
 from .core import app, cfg_get, cfg_update, ensure_schema, logger
 
@@ -29,6 +29,7 @@ def start_background() -> None:
     wheel.start_background()
     engine.start_background()
     games.start_background()
+    giveaway.start_background()
     titan.start_background()
     clash.start_background()
     comet.start_background()

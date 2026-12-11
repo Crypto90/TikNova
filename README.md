@@ -6,7 +6,7 @@
   **Alerts, overlays, games, text-to-speech, a chatbot and song requests for your TikTok LIVE.**<br />
   Everything is free, with no paid tier, and everything runs on your own computer.
 
-  [Download](https://github.com/Crypto90/TikNova/releases) · [What it does](#what-it-does) · [Overlays](#35-overlays) · [The Arcade](#the-arcade-fifteen-games-your-chat-plays) · [Run from source](#run-from-source) · [For developers](docs/event-api.md) · [Licence](#licence)
+  [Download](https://github.com/Crypto90/TikNova/releases) · [What it does](#what-it-does) · [Overlays](#36-overlays) · [The Arcade](#the-arcade-fifteen-games-your-chat-plays) · [Run from source](#run-from-source) · [For developers](docs/event-api.md) · [Licence](#licence)
 </div>
 
 <br />
@@ -40,7 +40,7 @@ TikNova connects to your TikTok LIVE with nothing but your username (no TikTok p
 
 Every rule can also be started by a hotkey, from a Stream Deck button and from a dock inside OBS.
 
-## 35 overlays
+## 36 overlays
 
 ![Goals, alerts, the Wheel of Fortune, the timer, top gifters, chat and Stream Buddies together](docs/screenshots/overlays-together.jpg)
 
@@ -50,7 +50,7 @@ Seven overlays as they look together on a stream. The backdrop stands in for you
 |---|---|
 | Essentials | Alerts with sounds and speech, chat (with translations if you like), activity feed, gift feed, goals, subtitles for your answers, song request player |
 | Labels | Leaderboards (top gifters, top likers, richest viewers, highest levels, Likeathon), last follower / gifter / comment / share / subscriber, counters, gift counters, top gift and longest streak, viewer count, now playing (game), social media rotator, "how to interact" tips, running banner |
-| Interactive | Subathon timer, Wheel of Fortune, coin jar, Stream Buddies, points and level-ups |
+| Interactive | Subathon timer, Wheel of Fortune, giveaway, coin jar, Stream Buddies, points and level-ups |
 | Effects | Gift rain, gift fireworks, gift cannon, like fountain, chat reactions, weather, webcam frame |
 | Games | Gift Battle, Coin Match, Win Goal, Points Drop, Penalty Battle, Chat Poll |
 
@@ -88,6 +88,19 @@ Viewers write in their language, you read it in yours: every message in another 
 ![The Wheel of Fortune in its five looks](docs/screenshots/overlay-wheel-looks.jpg)
 
 The wheel comes in five looks: Gold, Neon, Candy, Wood and Minimal.
+
+## Giveaways: type a word to win
+
+![A giveaway on stream: the pool as a galaxy, the draw, and the winners](docs/screenshots/overlay-giveaway.jpg)
+
+You say what there is to win and which word to type; whoever types it is in, once. The pool is a galaxy on your stream: every entrant is a star in it, with their name next to it while the pool is small, and brighter for more tickets. When the entries close, by countdown, by hand or because the giveaway is full, TikNova draws the winners, and every screen shows the same ones: the galaxy spins up, the stars go dark wave by wave, and the last one bursts into the winner. That looks the same with twenty entrants and with thousands. A winner writes in chat within a time you set, or somebody else is drawn by itself.
+
+![The Giveaway tab](docs/screenshots/dashboard-giveaway.jpg)
+
+- **Who may enter:** everyone, followers or subscribers; from a level or a watch time on; without your moderators, blocked names or the winners of the last giveaways, if you wish; for free or for a price in viewer coins.
+- **Chances:** one ticket each. Extra tickets for subscribers, followers, levels or likes are yours to allow, with a cap for one viewer. Tickets for gift coins exist too, but stay off until you switch them on: paying for a chance to win is a lottery in many countries, and TikTok has rules of its own.
+- **Afterwards:** a prize in viewer coins is paid out by itself, a rule can run for every winner, and the history remembers who won what, with a tick for "handed over" and a file to save.
+- **Running it:** from the dashboard, the dock in OBS, a rule (and with it a hotkey or a Stream Deck button), or by your moderators with `!giveaway open`, `close` and `draw`. The chatbot announces it, reminds chat and calls the winners. Presets keep the settings of a giveaway you repeat.
 
 ## Works with what you already use
 

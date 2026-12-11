@@ -13,13 +13,13 @@ from flask import request
 
 import random
 
-from . import chatbot, economy, goals, integrations, keys, obs, paths, timer, titan, tts, wheel
+from . import chatbot, economy, giveaway, goals, integrations, keys, obs, paths, timer, titan, tts, wheel
 from .core import ActionRule, app, as_int, body, db, emit, emit_audio, fail, logger, notify, ok
 from .state import run_async, session
 
 TRIGGERS = ("gift", "follow", "like", "share", "join", "subscribe", "chat", "emote", "first_activity", "interval")
 ACTIONS = ("sound", "overlay", "tts", "chat", "keystroke", "obs_scene", "obs_source", "discord", "webhook", "minecraft", "streamerbot",
-           "wheel_spin", "timer_add", "goal", "coins", "group", "titan")
+           "wheel_spin", "timer_add", "goal", "coins", "group", "titan", "giveaway")
 GOAL_MODES = ("add", "subtract", "set")
 WEBHOOK_METHODS = ("POST", "GET")
 # Looks of an alert. "auto" picks a theme from the gift's name; the rest are the themes of the alerts overlay.
@@ -110,6 +110,8 @@ def normalize_action(action_type: str, raw: dict) -> dict:
         return {"amount": as_int(raw.get("amount"), 10, -1_000_000_000, 1_000_000_000)}
     if action_type == "titan":
         return {"do": raw.get("do") if raw.get("do") in titan.TRICKS else "rally"}
+    if action_type == "giveaway":
+        return {"do": raw.get("do") if raw.get("do") in giveaway.BY_RULE else "open"}
     if action_type == "minecraft":
         return {"command": str(raw.get("command") or legacy)[:1500]}
     if action_type == "streamerbot":
@@ -325,6 +327,8 @@ def execute(action_type: str, action: dict, event: dict) -> str:
         return "Wheel spin queued"
     if action_type == "titan":
         return titan.trick(action["do"], event)
+    if action_type == "giveaway":
+        return giveaway.by_rule(action["do"])
     if action_type == "timer_add":
         timer.add(action["seconds"])
         return f"Timer {action['seconds']:+d}s"

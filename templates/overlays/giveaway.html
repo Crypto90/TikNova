@@ -1,0 +1,305 @@
+{% extends "overlays/_base.html" %}
+{# The giveaway on stream: the prize, the word to type, the countdown, the pool and the draw. A transparent overlay
+   that fills a portrait or a landscape scene and stays out of sight while no giveaway runs. The pool is a galaxy:
+   every entrant is a star in it, brighter for more tickets. At the draw the stars go dark wave by wave until the
+   winner's is left. The server decides everything (tiknova/giveaway.py); the page shows it, and says everything
+   through say(…). #}
+{% block style %}
+html { font-size: min(2.963vw, 1.667vh); }
+#show { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; gap: .8rem; padding-top: 3rem; opacity: 0; transform: translateY(-1rem); transition: opacity .5s, transform .5s; pointer-events: none; }
+#show.on { opacity: 1; transform: none; }
+.pane { width: 30rem; max-width: 94vw; color: #fff; }
+#card { padding: 1.2rem 1.5rem 1.1rem; border-radius: 1.6rem; text-align: center; background: linear-gradient(160deg, rgba(30, 27, 75, .96), rgba(8, 12, 30, .96));
+  box-shadow: 0 0 0 .12rem rgba(244, 114, 182, .7), 0 0 2.4rem rgba(244, 114, 182, .35), 0 1.2rem 2.6rem rgba(0, 0, 0, .55); }
+#head { display: flex; align-items: center; justify-content: center; gap: .6rem; font-size: .8rem; font-weight: 900; letter-spacing: .28em; text-transform: uppercase; color: #f9a8d4; }
+#head .tn-art { width: 1.9rem; height: 1.9rem; line-height: 0; }
+#prize { margin-top: .45rem; font-size: 1.9rem; line-height: 1.12; font-weight: 900; overflow-wrap: break-word; text-shadow: 0 .15rem .6rem rgba(0, 0, 0, .5); }
+#how { margin-top: .75rem; font-size: .95rem; font-weight: 700; color: #c7d2fe; }
+#how b { display: inline-block; margin: 0 .3rem; padding: .12rem .7rem; border-radius: .7rem; font-size: 1.15rem; font-weight: 900; color: #1e1b4b; background: linear-gradient(#fde68a, #fbbf24); box-shadow: 0 .18rem 0 #b45309; animation: nudge 1.6s ease-in-out infinite; }
+@keyframes nudge { 50% { transform: translateY(-.14rem) scale(1.04); } }
+#meter { display: none; align-items: center; gap: .8rem; margin-top: .85rem; }
+#show.timed[data-phase="open"] #meter { display: flex; }
+#bar { flex: 1; height: .5rem; border-radius: 1rem; background: rgba(255, 255, 255, .12); overflow: hidden; }
+#fill { height: 100%; width: 100%; border-radius: 1rem; background: linear-gradient(90deg, #f472b6, #a78bfa, #22d3ee); transition: width .5s linear; }
+#time { min-width: 3.2rem; text-align: right; font-size: 1.1rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+#time.soon { color: #fda4af; animation: soon .6s ease-in-out infinite; }
+@keyframes soon { 50% { opacity: .55; } }
+#count { margin-top: .7rem; font-size: .88rem; font-weight: 800; color: #a5b4fc; }
+#show:not([data-phase="open"]) #how { margin-top: .5rem; font-size: .82rem; }
+#show[data-phase="draw"] #how, #show[data-phase="claim"] #how, #show[data-phase="done"] #how { display: none; }
+/* The pool: a galaxy with a star for every entrant */
+#poolbox { position: relative; display: none; width: 23rem; height: 23rem; max-width: 92vw; max-height: 92vw; }
+#show[data-phase="open"] #poolbox, #show[data-phase="closed"] #poolbox, #show[data-phase="draw"] #poolbox { display: block; }
+#pool { display: block; width: 100%; height: 100%; }
+#tag { display: none; min-width: 12rem; max-width: 26rem; margin-top: -1.6rem; padding: .32rem 1.2rem; border-radius: 2rem; text-align: center; font-size: 1.1rem; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: #fff; background: rgba(8, 12, 30, .94); box-shadow: 0 0 0 .1rem rgba(165, 180, 252, .6), 0 .6rem 1.4rem rgba(0, 0, 0, .5); opacity: 0; transition: opacity .25s; }
+#show[data-phase="open"] #tag, #show[data-phase="closed"] #tag, #show[data-phase="draw"] #tag { display: block; }
+#tag.on { opacity: 1; }
+#tag.won { color: #1e1b4b; background: linear-gradient(#fde68a, #fbbf24); box-shadow: 0 0 1.6rem rgba(251, 191, 36, .6); }
+#winners { display: grid; gap: .6rem; }
+#winners.many { grid-template-columns: 1fr 1fr; width: 34rem; }
+.winner { display: flex; align-items: center; gap: .8rem; min-width: 0; padding: .6rem .9rem; border-radius: 1.2rem; background: linear-gradient(160deg, rgba(30, 27, 75, .96), rgba(8, 12, 30, .96));
+  box-shadow: 0 0 0 .12rem rgba(251, 191, 36, .8), 0 0 1.8rem rgba(251, 191, 36, .3), 0 .8rem 1.6rem rgba(0, 0, 0, .45); animation: tn-pop .5s ease both; }
+.winner .who { flex: 1; min-width: 0; text-align: left; }
+.winner .who b { display: block; font-size: 1.25rem; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.winner .who span { font-size: .78rem; font-weight: 700; color: #fde68a; }
+.winner .left { min-width: 2.6rem; text-align: right; font-size: 1.35rem; font-weight: 900; font-variant-numeric: tabular-nums; color: #fde68a; }
+.winner .tn-art { width: 2.1rem; height: 2.1rem; line-height: 0; flex: none; display: none; }
+.winner.confirmed { box-shadow: 0 0 0 .12rem #34d399, 0 0 1.8rem rgba(52, 211, 153, .4), 0 .8rem 1.6rem rgba(0, 0, 0, .45); }
+.winner.confirmed .who span { color: #6ee7b7; } .winner.confirmed .tn-art { display: block; } .winner.confirmed .left { display: none; }
+.winner.missed, .winner.replaced { opacity: .55; filter: grayscale(.8); box-shadow: 0 0 0 .1rem rgba(148, 163, 184, .5); }
+.winner.missed .who span, .winner.replaced .who span { color: #cbd5e1; } .winner.missed .left, .winner.replaced .left { display: none; }
+#winners.many .winner .who b { font-size: 1rem; }
+{% endblock %}
+{% block body %}
+<div id="show">
+  <div id="card" class="pane"><div id="head"><span class="tn-art" id="gift"></span><span id="title"></span></div>
+    <div id="prize"></div><div id="how"></div>
+    <div id="meter"><div id="bar"><div id="fill"></div></div><div id="time"></div></div>
+    <div id="count"></div></div>
+  <div id="poolbox"><canvas id="pool" width="900" height="900"></canvas></div>
+  <div id="tag"></div>
+  <div id="winners" class="pane"></div>
+</div>
+{% endblock %}
+{% block libs %}<script src="/i18n.js"></script>
+<script src="/static/js/sfx.js"></script>{% endblock %}
+{% block script %}
+// The page's own words in the language chosen in Settings. Names, the prize and the word to type are never looked up.
+const WORDS = window.TN_I18N || {};
+function say(text, values) {
+  return (WORDS[text] || text || "").replace(/\{(\d+)\}/g, function (all, index) { return values && values[index] !== undefined ? values[index] : all; });
+}
+const $ = function (id) { return document.getElementById(id); };
+const rem = function () { return parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; };
+const audible = !TN.preview || TN.flag("listen", false);
+const SHOW_SECONDS = 4.8;                                           // how long one winner's draw is on show; the server waits a little longer
+let state = null, ends = 0, sample = null, lastJoin = 0, lastSecond = -1, tagUntil = 0;
+const cards = new Map();                                            // username -> the winner's card on the page
+const planned = new Set();                                          // winners whose draw is on show or waits for its turn
+$("gift").replaceChildren(TN.art("giftbox", Math.round(1.9 * rem())));
+$("title").textContent = say("Giveaway");
+
+// ── The pool ────────────────────────────────────────────────────────────────
+// Every entrant is a star. Where a star is follows from the viewer's name, so it is in the same place on every screen.
+const pool = $("pool"), sky = pool.getContext("2d"), stars = new Map(), tag = $("tag");
+const TINTS = ["#67e8f9", "#f0abfc", "#a5b4fc", "#fde68a", "#ffffff", "#f9a8d4"], dots = {};
+const draw = { from: 0, until: 0, hero: null, burst: 0 };          // the draw that is on show
+let turned = 0, before = performance.now();
+function dot(tint) {                                                // a soft point of light, drawn once for each colour
+  if (!dots[tint]) {
+    const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
+    canvas.width = canvas.height = 64;
+    const light = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    light.addColorStop(0, "#fff"); light.addColorStop(0.22, tint); light.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = light; ctx.fillRect(0, 0, 64, 64);
+    dots[tint] = canvas;
+  }
+  return dots[tint];
+}
+function star(username, tickets, fresh, name) {
+  const known = stars.get(username);
+  if (known) { known.tickets = tickets || known.tickets; known.name = name || known.name; return known; }
+  let hash = 2166136261;
+  for (let i = 0; i < username.length; i++) hash = Math.imul(hash ^ username.charCodeAt(i), 16777619);
+  hash >>>= 0;
+  const far = 0.07 + 0.93 * Math.pow((hash % 10007) / 10007, 0.62);  // more stars towards the middle
+  const one = { far: far, turn: (hash % 3) * Math.PI * 2 / 3 + far * 5.2 + (((hash >>> 8) % 997) / 997 - 0.5) * 0.9,       // three arms that wind outwards
+    tint: TINTS[(hash >>> 4) % TINTS.length], tickets: tickets || 1, name: name || "", beat: ((hash >>> 16) % 628) / 100, born: fresh ? performance.now() : 0, out: 0 };
+  stars.set(username, one);
+  return one;
+}
+function frame(now) {
+  const passed = Math.min(0.05, (now - before) / 1000), size = pool.width, c = size / 2, reach = size * 0.45;
+  before = now;
+  let speed = 0.07;                                                 // the galaxy turns slowly, and fast while a winner is drawn
+  if (now < draw.until) { const part = (now - draw.from) / (draw.until - draw.from); speed = 0.07 + 2.6 * Math.sin(Math.PI * Math.min(1, part * 1.08)) * (1 - part * 0.4); }
+  turned += speed * passed;
+  sky.clearRect(0, 0, size, size);
+  const core = sky.createRadialGradient(c, c, 0, c, c, reach * 0.6);
+  core.addColorStop(0, "rgba(224,231,255,.6)"); core.addColorStop(0.22, "rgba(129,140,248,.26)"); core.addColorStop(1, "rgba(129,140,248,0)");
+  sky.fillStyle = core; sky.beginPath(); sky.arc(c, c, reach * 0.6, 0, Math.PI * 2); sky.fill();
+  sky.globalCompositeOperation = "lighter";
+  for (let arm = 0; arm < 3; arm++) {                               // a haze of colour along each arm
+    const angle = turned * 0.9 + arm * 2.094 + 0.5, x = c + Math.cos(angle) * reach * 0.45, y = c + Math.sin(angle) * reach * 0.42, haze = sky.createRadialGradient(x, y, 0, x, y, reach * 0.55);
+    haze.addColorStop(0, ["rgba(244,114,182,.17)", "rgba(34,211,238,.14)", "rgba(167,139,250,.17)"][arm]); haze.addColorStop(1, "rgba(0,0,0,0)");
+    sky.fillStyle = haze; sky.fillRect(0, 0, size, size);
+  }
+  const crowd = Math.max(0.6, Math.min(2.4, 2.9 - Math.log10(Math.max(10, stars.size)) * 0.75));       // many stars: smaller ones
+  const named = stars.size <= 40;                                   // a small pool: every star carries its viewer's name
+  stars.forEach(function (one) {
+    let shine = 0.72 + 0.28 * Math.sin(now / 320 + one.beat), grow = 1, far = one.far;
+    if (one.born) { const age = (now - one.born) / 700; if (age < 1) { shine *= age; grow = 3.2 - 2.2 * age; far = one.far + (1.25 - one.far) * (1 - age) * (1 - age); } else one.born = 0; }
+    if (one.out) { const gone = (now - one.out) / 420; if (gone >= 1) return; shine *= 1 - gone; grow *= 1 + gone; }
+    if (one === draw.hero) { const part = Math.min(1, (now - draw.heroFrom) / 620); far = one.far * (1 - part * part); grow = 1 + part * 5; shine = 1; }
+    const angle = one.turn + turned * (1.2 - one.far * 0.55);
+    const half = size * 0.018 * (1 + Math.log2(one.tickets) * 0.5) * crowd * grow, x = c + Math.cos(angle) * far * reach, y = c + Math.sin(angle) * far * reach * 0.94;
+    sky.globalAlpha = Math.max(0, Math.min(1, shine));
+    sky.drawImage(dot(one.tint), x - half, y - half, half * 2, half * 2);
+    if (one.tickets > 2 && crowd > 0.9) {                           // more tickets: a star with rays
+      sky.strokeStyle = one.tint; sky.lineWidth = size * 0.0022; sky.globalAlpha *= 0.7;
+      sky.beginPath(); sky.moveTo(x - half * 1.5, y); sky.lineTo(x + half * 1.5, y); sky.moveTo(x, y - half * 1.5); sky.lineTo(x, y + half * 1.5); sky.stroke();
+    }
+    if (named && one.name && !one.out && one !== draw.hero) {
+      sky.globalCompositeOperation = "source-over"; sky.globalAlpha = Math.max(0, Math.min(0.9, shine * 1.1));
+      sky.font = "700 " + Math.round(size * 0.027) + "px Inter, 'Segoe UI', system-ui, sans-serif"; sky.textAlign = "center"; sky.fillStyle = "#e2e8f0";
+      sky.fillText(one.name.slice(0, 14), x, y + half * 0.5 + size * 0.032);
+      sky.globalCompositeOperation = "lighter";
+    }
+  });
+  sky.globalAlpha = 1;
+  if (draw.burst) {                                                 // the last star bursts
+    const part = (now - draw.burst) / 700;
+    if (part < 1) {
+      const blast = sky.createRadialGradient(c, c, 0, c, c, reach * (0.15 + part * 1.05));
+      blast.addColorStop(0, "rgba(255,255,255," + (1 - part) + ")"); blast.addColorStop(0.5, "rgba(253,230,138," + (1 - part) * 0.7 + ")"); blast.addColorStop(1, "rgba(253,230,138,0)");
+      sky.fillStyle = blast; sky.beginPath(); sky.arc(c, c, reach * 1.2, 0, Math.PI * 2); sky.fill();
+      sky.strokeStyle = "rgba(255,255,255," + (1 - part) * 0.9 + ")"; sky.lineWidth = size * 0.014 * (1 - part);     // and a ring of light runs outwards
+      sky.beginPath(); sky.arc(c, c, reach * (0.08 + part * 1.02), 0, Math.PI * 2); sky.stroke();
+    } else draw.burst = 0;
+  }
+  sky.globalCompositeOperation = "source-over";
+  if (tagUntil && now > tagUntil) { tagUntil = 0; tag.classList.remove("on"); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+function label(text, won, forSeconds) {
+  tag.textContent = text;
+  tag.classList.add("on");
+  tag.classList.toggle("won", !!won);
+  tagUntil = forSeconds ? performance.now() + forSeconds * 1000 : 0;
+}
+async function fill() {                                             // who is in the pool right now
+  const data = await TN.get("/api/giveaway/pool"), live = new Set();
+  data.stars.forEach(function (entry) { live.add(entry[0]); star(entry[0], entry[1], false, entry[2]); });
+  stars.forEach(function (_one, username) { if (!live.has(username)) stars.delete(username); });
+}
+// One winner's draw: the galaxy spins up, the stars go dark wave by wave while names rush past, and the last one,
+// the winner's, flies to the middle and bursts. Their card follows when the server says who has to answer.
+function nova(winner, names, seconds) {
+  const start = performance.now(), hero = star(winner.username, 1), span = seconds * 1000;
+  const earlier = new Set(state.winners.filter(function (one) { return one.username !== winner.username && one.status !== "drawn"; }).map(function (one) { return one.username; }));
+  stars.forEach(function (one, username) { one.out = earlier.has(username) ? 1 : 0; });      // everybody who can still win shines again
+  Object.assign(draw, { from: start, until: start + span, hero: null, burst: 0 });
+  SFX.play("sweep");
+  for (let wave = 0; wave < 6; wave++) {
+    setTimeout(function () {
+      const left = [];
+      stars.forEach(function (one) { if (!one.out && one !== hero) left.push(one); });
+      left.forEach(function (one) { if (wave === 5 || Math.random() < 0.55) one.out = performance.now() + Math.random() * 160; });
+      SFX.play("tap");
+    }, span * (0.2 + wave * 0.105));
+  }
+  let ticked = 0;
+  const rush = setInterval(function () {
+    if (!names.length) return;
+    label(names[Math.floor(Math.random() * names.length)].nickname);
+    if (performance.now() - ticked > 110) { ticked = performance.now(); SFX.play("tick"); }
+  }, 85);
+  setTimeout(function () { clearInterval(rush); label(winner.nickname, true); draw.hero = hero; draw.heroFrom = performance.now(); }, span * 0.84);
+  setTimeout(function () { draw.burst = performance.now(); draw.hero = null; hero.out = 1; }, span * 0.985);
+}
+function plan(winner, names) {
+  if (planned.has(winner.username) || winner.shows_in < 1.5) return;       // too late to show: the card comes straight away
+  planned.add(winner.username);
+  const seconds = Math.min(SHOW_SECONDS, winner.shows_in - 0.6);
+  setTimeout(function () { nova(winner, names, seconds); }, Math.max(0, (winner.shows_in - 0.6 - seconds) * 1000));
+  setTimeout(function () { SFX.play("reveal"); }, (winner.shows_in - 0.5) * 1000);
+}
+
+// ── The winners ─────────────────────────────────────────────────────────────
+function celebrate(node) {
+  SFX.play("fanfare");
+  const c = FX.centre(node);
+  FX.confetti({ x: c.x, y: c.y, count: 120, power: 900 });
+}
+function card(winner) {
+  let node = cards.get(winner.username);
+  if (!node) {
+    node = TN.el("div", "winner");
+    const who = TN.el("div", "who"), cup = TN.el("span", "tn-art");
+    cup.appendChild(TN.art("trophy", Math.round(2.1 * rem())));
+    who.append(TN.el("b", "", winner.nickname), TN.el("span", ""));
+    node.append(TN.avatar(winner.avatar_url, winner.nickname, Math.round(2.6 * rem())), who, TN.el("div", "left"), cup);
+    cards.set(winner.username, node);
+    $("winners").appendChild(node);
+  }
+  const earlier = node.dataset.status;
+  node.dataset.status = winner.status;
+  node.className = "winner " + winner.status;
+  node.querySelector(".who span").textContent = winner.status === "waiting" ? say("Write in chat to win") : winner.status === "confirmed" ? say("has won")
+    : winner.status === "missed" ? say("did not answer in time") : say("is drawn again");
+  node.until = performance.now() + winner.left * 1000;
+  if (winner.status === "confirmed" && earlier !== "confirmed") celebrate(node);
+  else if (winner.status === "missed" && earlier && earlier !== "missed") SFX.play("blocked");
+}
+function paint(next, names) {
+  state = next;
+  SFX.setup({ on: next.sound.on && audible, volume: next.sound.volume, ambience: false });
+  const idle = next.phase === "idle", shows = idle && sample ? sample : next;
+  ends = performance.now() + (shows.left || 0) * 1000;
+  $("show").classList.toggle("on", !idle || !!sample);
+  $("show").dataset.phase = shows.phase;
+  $("show").classList.toggle("timed", shows.left !== null && shows.left !== undefined);
+  $("prize").textContent = shows.prize;
+  const how = $("how");
+  if (shows.phase === "open") {
+    const parts = say("Type {0} in chat to enter", ["\u0001"]).split("\u0001");
+    how.replaceChildren(document.createTextNode(parts[0]), TN.el("b", "", shows.word), document.createTextNode(parts[1] || ""));
+  } else how.textContent = say("The entries are closed");
+  $("count").textContent = say(shows.count === 1 ? "{0} entrant" : "{0} entrants", [TN.format(shows.count)]);
+  const live = new Set(next.winners.map(function (winner) { return winner.username; }));
+  cards.forEach(function (node, username) { if (!live.has(username)) { node.remove(); cards.delete(username); planned.delete(username); } });
+  next.winners.forEach(function (winner) {
+    if (winner.status === "drawn") { if (names) plan(winner, names); return; }
+    card(winner);
+  });
+  $("winners").classList.toggle("many", next.winners.length > 3);
+  tick();
+}
+function tick() {
+  if (!state) return;
+  const shows = state.phase === "idle" && sample ? sample : state;
+  if (shows.phase === "open" && shows.left !== null && shows.left !== undefined) {
+    const left = shows.paused ? shows.left : Math.max(0, (ends - performance.now()) / 1000), whole = Math.ceil(left);
+    $("time").textContent = Math.floor(whole / 60) + ":" + String(whole % 60).padStart(2, "0");
+    $("time").classList.toggle("soon", left <= 10 && !shows.paused);
+    $("fill").style.width = (shows.span ? Math.min(100, left / shows.span * 100) : 100) + "%";
+    if (left <= 10 && whole !== lastSecond && whole > 0 && !shows.paused) SFX.play("tick");
+    lastSecond = whole;
+  }
+  cards.forEach(function (node) {
+    if (node.dataset.status === "waiting") node.querySelector(".left").textContent = Math.max(0, Math.ceil((node.until - performance.now()) / 1000));
+  });
+}
+setInterval(tick, 250);
+
+async function load() {
+  const data = await TN.get("/api/giveaway");
+  // In the dashboard's preview an idle giveaway shows how it will look, with the settings as they are and a pool of made-up stars.
+  sample = TN.preview ? { phase: "open", prize: data.config.prize || say("A surprise"), word: data.config.word, count: 0, paused: true,
+    left: data.config.minutes ? data.config.minutes * 60 : null, span: data.config.minutes * 60 } : null;
+  await fill();
+  if (sample && data.state.phase === "idle") for (let i = 0; i < 90; i++) star("made-up viewer " + i, 1 + (i % 9 === 0 ? 3 : 0));
+  paint(data.state);
+}
+TN.sync(load);
+TN.on("giveaway_updated", function (data) {
+  if (data.event === "config" && TN.preview) { load(); return; }
+  if (data.event === "open" || data.event === "cancelled" || data.event === "cleared") stars.clear();
+  else if (data.event === "removed" || data.event === "draw" || data.event === "redraw" || data.event === "more") fill();
+  paint(data.state, data.reel);
+  if (data.event === "open") SFX.play("start");
+  else if (data.event === "last") SFX.play("warning");
+  else if (data.event === "closed") SFX.play("locked");
+});
+TN.on("giveaway_entered", function (data) {
+  if (!state || state.phase !== "open") return;
+  state.count = data.count;
+  state.left = state.left === null ? null : state.paused ? state.left : Math.max(0, (ends - performance.now()) / 1000);
+  star(data.entrant.username, 1, true, data.entrant.nickname);
+  label(say("{0} is in", [data.entrant.nickname]), false, 1.6);
+  paint(state);
+  if (performance.now() - lastJoin > 450) { lastJoin = performance.now(); SFX.play("join"); }
+});
+{% endblock %}

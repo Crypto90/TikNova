@@ -312,7 +312,7 @@ def said_by_server(source: str) -> list[str]:
     return found
 
 
-GAME_PAGES = ("_game", "titan", "clash", "comet", "treasure", "skyline", "_round", "sprint", "quiz", "guess", "vault", "versus", "island", "drift", "guard", "stardrop", "pond")      # the pages of the full-page games; a new game is added here
+GAME_PAGES = ("_game", "giveaway", "titan", "clash", "comet", "treasure", "skyline", "_round", "sprint", "quiz", "guess", "vault", "versus", "island", "drift", "guard", "stardrop", "pond")      # the pages of the full-page games; a new game is added here
 
 
 def scripts() -> list[str]:

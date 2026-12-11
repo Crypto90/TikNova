@@ -8,7 +8,7 @@ import time
 
 from flask import request
 
-from . import actions, chatbot, clash, comet, drift, economy, eventfeed, games, gifts, goals, guard, guess, island, pond, quiz, skyline, songs, sprint, stardrop, timer, titan, translate, treasure, tts, vault, versus
+from . import actions, chatbot, clash, comet, drift, economy, eventfeed, games, gifts, giveaway, goals, guard, guess, island, pond, quiz, skyline, songs, sprint, stardrop, timer, titan, translate, treasure, tts, vault, versus
 from .core import ChatMessage, LiveEvent, app, as_int, body, db, emit, fail, iso, logger, ok
 from .state import avatar_for, lastx_all, lastx_set, session
 
@@ -99,6 +99,7 @@ def _handle(event: dict) -> None:
         timer.on_event("chat", 1)
         games.on_message(event)
         cast = any([game.on_chat(event) for game in ARCADE])     # a word of a full-page game is neither read aloud nor answered
+        cast = giveaway.on_chat(event) or cast                   # nor is the word that enters a giveaway
         if is_command and not (cast or songs.handle_chat(event) or games.on_chat(event)):
             spoken = tts.handle_chat(event) or chatbot.handle_chat(event)
         elif not is_command and not cast:
@@ -122,6 +123,7 @@ def _handle(event: dict) -> None:
         goals.add("gift", total)
         timer.on_event("gift", total, gift=event["gift"], count=count)
         games.on_gift(event)
+        giveaway.on_gift(event)
         for game in ARCADE:
             game.on_gift(event)
         lastx_set("gifter", username, nickname, f"{count}x {event['gift']}")
@@ -158,6 +160,7 @@ def _handle(event: dict) -> None:
         goals.add("like", count)
         timer.on_event("like", count)
         games.on_like(event)
+        giveaway.on_like(event)
         for game in ARCADE:
             game.on_like(event)
         economy.on_event(event)

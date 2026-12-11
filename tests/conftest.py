@@ -11,7 +11,7 @@ os.environ["TIKNOVA_DATA_DIR"] = _DATA
 os.environ["TIKNOVA_LANGUAGE"] = "en"          # the tests read the app in English, whatever language this computer speaks
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from tiknova import actions, chatbot, clash, comet, drift, economy, games, guard, guess, island, paths, pond, quiz, server, skyline, sprint, stardrop, titan, translate, treasure, tts, updater, vault, versus  # noqa: E402
+from tiknova import actions, chatbot, clash, comet, drift, economy, games, giveaway, guard, guess, island, paths, pond, quiz, server, skyline, sprint, stardrop, titan, translate, treasure, tts, updater, vault, versus  # noqa: E402
 from tiknova.core import app, db, reset_config_cache, socketio  # noqa: E402
 from tiknova.state import session  # noqa: E402
 
@@ -34,6 +34,7 @@ def clean():
     actions._last_fired.clear(); actions._user_last.clear(); actions._results.clear(); actions._interval_last.clear()
     chatbot._last_used.clear(); tts._user_last.clear(); tts._log.clear()
     games._likeathon.clear()
+    giveaway.forget()
     titan.forget()
     clash.forget()
     comet.forget()

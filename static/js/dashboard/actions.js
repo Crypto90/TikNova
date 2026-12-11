@@ -9,7 +9,8 @@
     keystroke: ["fa-keyboard", "Press keys"], obs_scene: ["fa-clapperboard", "Switch OBS scene"], obs_source: ["fa-eye", "Show / hide OBS source"],
     discord: ["fa-paper-plane", "Send to Discord"], webhook: ["fa-link", "Call a webhook"], wheel_spin: ["fa-dharmachakra", "Spin the wheel"], timer_add: ["fa-hourglass-half", "Change the timer"],
     chat: ["fa-robot", "Chatbot says"], coins: ["fa-coins", "Give coins"], goal: ["fa-trophy", "Change a goal"], group: ["fa-layer-group", "Run rules"],
-    minecraft: ["fa-cube", "Minecraft"], streamerbot: ["fa-plug", "Streamer.bot"], titan: ["fa-dragon", "Titan Raid"] };
+    minecraft: ["fa-cube", "Minecraft"], streamerbot: ["fa-plug", "Streamer.bot"], titan: ["fa-dragon", "Titan Raid"], giveaway: ["fa-ticket", "Giveaway"] };
+  const GIVEAWAY = { open: "Open the giveaway", close: "Close the entries", draw: "Draw the winners" };
   const TRICKS = { rally: "Call the rally (double hits)", heal: "Heal everyone who is knocked out", shield: "Raise the shield", strike: "Let the Titan strike" };
   const WHO = { everyone: "", followers: "followers only", subscribers: "subscribers only", moderators: "moderators only" };
   let rules = [];
@@ -31,7 +32,7 @@
       obs_source: a.source ? a.source + " · " + ({ toggle: say("toggle"), show: say("show"), hide: say("hide"), show_for: say("show {0}s", [a.seconds]) })[a.mode] : "",
       discord: a.message, webhook: a.url, timer_add: (a.seconds > 0 ? "+" : "") + a.seconds + " s",
       chat: a.text, coins: (a.amount > 0 ? "+" : "") + a.amount, goal: ({ add: "+", subtract: "−", set: "= " })[a.mode] + a.amount,
-      group: say(a.mode === "random" ? "{0} rules, one at random" : "{0} rules", [(a.rule_ids || []).length]), minecraft: a.command, streamerbot: a.action, titan: say(TRICKS[a.do]) }[rule.action_type];
+      group: say(a.mode === "random" ? "{0} rules, one at random" : "{0} rules", [(a.rule_ids || []).length]), minecraft: a.command, streamerbot: a.action, titan: say(TRICKS[a.do]), giveaway: say(GIVEAWAY[a.do]) }[rule.action_type];
     return say(ACTIONS[rule.action_type][1]) + (detail ? ": " + detail : "");
   }
   function lastRun(rule) {
@@ -90,6 +91,7 @@
       goal_mode: r.action_type === "goal" ? a.mode : "add", goal_amount: r.action_type === "goal" ? a.amount : 1,
       group_mode: r.action_type === "group" ? a.mode : "all", mc_command: a.command || "", sb_action: r.action_type === "streamerbot" ? a.action || "" : "",
       titan_do: r.action_type === "titan" ? a.do : "rally",
+      giveaway_do: r.action_type === "giveaway" ? a.do : "open",
     });
     // Other rules this one can run, and the goals it can move.
     const picked = r.action_type === "group" ? a.rule_ids || [] : [];
@@ -131,7 +133,7 @@
       minecraft: { command: f.mc_command }, streamerbot: { action: f.sb_action },
       keystroke: { keys: f.keys, hold_ms: f.hold_ms }, obs_scene: { scene: f.scene },
       obs_source: { source: f.source, mode: f.mode, seconds: f.seconds }, discord: { message: f.message }, webhook: { url: f.url, method: f.method },
-      wheel_spin: {}, timer_add: { seconds: f.timer_seconds }, titan: { do: f.titan_do },
+      wheel_spin: {}, timer_add: { seconds: f.timer_seconds }, titan: { do: f.titan_do }, giveaway: { do: f.giveaway_do },
     }[f.action_type];
     return { name: f.name.trim() || when({ trigger_type: f.trigger_type, trigger: Object.assign({ who: "everyone", min_likes: 1, minutes: 10, only_live: true }, trigger) }),
       trigger_type: f.trigger_type, trigger: trigger, action_type: f.action_type, action: action,
