@@ -438,12 +438,17 @@ function gift(entry, hit) {
   if (hit.gift_image) { const picture = document.createElement("img"); picture.alt = ""; picture.width = picture.height = size; picture.src = hit.gift_image; shot.appendChild(picture); }
   else shot.appendChild(window.ART.el(window.ART.has(key) ? key : "giftbox", size));
   marks.appendChild(shot);
-  const at = function (x, y, scale, turn) { return "translate(" + (x - half) + "px, " + (y - half) + "px) scale(" + scale + ") rotate(" + turn + "deg)"; };
+  // A thrown gift tumbles. One of our own drawings that has a front does not: a car looks where it flies, a rocket points along its arc.
+  const top = { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - window.innerHeight * 0.1 }, own = !hit.gift_image && window.ART.has(key);
+  const heading = own ? window.ART.heading(key) : null, flip = own && (heading !== null || window.ART.sideways(key)) && to.x < from.x ? -1 : 1;
+  const towards = function (a, b) { return Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI - (flip < 0 ? 180 - heading : heading); };
+  const turns = heading !== null ? [towards(from, top), towards(from, to), towards(top, to)] : own && window.ART.sideways(key) ? [0, 0, 0] : [0, 200, 380];
+  const at = function (x, y, scale, turn) { return "translate(" + (x - half) + "px, " + (y - half) + "px) rotate(" + turn + "deg) scale(" + scale * flip + ", " + scale + ")"; };
   const tag = $("tag");
   tag.replaceChildren(TN.avatar(hit.avatar_url, hit.nickname, Math.round(1.5 * rem())), document.createTextNode(hit.nickname + " · " + (hit.count > 1 ? hit.count + "× " : "") + hit.gift));
   FX.replay(tag, "show");
   SFX.play("gift_fly");
-  shot.animate([{ transform: at(from.x, from.y, 0.5, 0) }, { transform: at((from.x + to.x) / 2, Math.min(from.y, to.y) - window.innerHeight * 0.1, 1.25, 200), offset: 0.55 }, { transform: at(to.x, to.y, 0.8, 380) }],
+  shot.animate([{ transform: at(from.x, from.y, 0.5, turns[0]) }, { transform: at(top.x, top.y, 1.25, turns[1]), offset: 0.55 }, { transform: at(to.x, to.y, 0.8, turns[2]) }],
                { duration: 660, easing: "cubic-bezier(.45, 0, .75, .6)" }).onfinish = function () {
     shot.remove();
     const big = state && hit.damage >= state.max_health * 0.02;

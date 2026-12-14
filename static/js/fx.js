@@ -44,6 +44,8 @@
       p.vx *= 1 - p.drag * dt; p.vy *= 1 - p.drag * dt;
       p.x += p.vx * dt; p.y += p.vy * dt;
       p.rot += p.vr * dt;
+      if (p.turn !== undefined) p.rot = Math.atan2(p.vy, p.vx) - p.turn;         // pointing where it goes
+      else if (p.rock) p.rot = p.tilt + Math.sin(p.life * 3.2 + p.seed) * p.rock;  // upright, and rocking a little
       if (p.sway) p.x += Math.sin(p.life * p.sway + p.seed) * 40 * dt;
       const t = p.life / p.max;
       const alpha = p.fadeIn && t < p.fadeIn ? t / p.fadeIn : t > p.fade ? Math.max(0, 1 - (t - p.fade) / (1 - p.fade)) : 1;
@@ -81,6 +83,17 @@
   const colors = function (c) { return Array.isArray(c) ? c : PALETTES[c] || PALETTES.party; };
   /** One of our own drawings as an Image. ``names`` is a name or a list to pick from. */
   function art(names) { return window.ART.image(Array.isArray(names) ? pick(names) : names); }
+  /** How a drawing holds itself while it travels, starting with (vx, vy). A pointed one (rocket, comet) turns to
+      where it goes, all along its path; a side view (car, whale) looks that way; a few may tumble, with ``spin``; all
+      others stay upright and rock a little (``rock``, in radians). Without this a car drove backwards, a rocket rose
+      lying on its side and a ghost flew past upside down. */
+  function pose(name, vx, spin, rock) {
+    const heading = window.ART.heading(name), left = vx < 0;
+    if (heading !== null) return { mirror: left, turn: (left ? 180 - heading : heading) * Math.PI / 180, vr: 0 };
+    if (window.ART.sideways(name)) return { mirror: left, rot: 0, vr: 0, tilt: 0, rock: 0.05 };
+    if (window.ART.tumbles(name)) return { mirror: false, rot: rand(-0.3, 0.3), vr: spin };
+    return { mirror: false, rot: 0, vr: 0, tilt: rand(-0.1, 0.1), rock: rock || 0.13 };
+  }
   const images = new Map();
   function image(url) {
     if (!url) return null;
@@ -137,16 +150,17 @@
     /** A drawing floating upwards, e.g. hearts for likes. */
     rise(names, o) {
       const opts = Object.assign({ x: rand(0.1, 0.9) * window.innerWidth, y: window.innerHeight + 30, size: rand(28, 54), speed: rand(180, 340), delay: 0 }, o);
-      add(base({ shape: "img", img: art(names), x: opts.x, y: opts.y, vx: rand(-30, 30), vy: -opts.speed, g: -30, drag: 0.15, vr: rand(-0.6, 0.6),
-        rot: rand(-0.3, 0.3), size: opts.size, max: rand(2.6, 4.2), fade: 0.6, fadeIn: 0.08, sway: rand(1.5, 3), delay: opts.delay }));
+      const name = Array.isArray(names) ? pick(names) : names, vx = rand(-30, 30), vy = -opts.speed;
+      add(base(Object.assign({ shape: "img", img: art(name), x: opts.x, y: opts.y, vx: vx, vy: vy, g: -30, drag: 0.15,
+        size: opts.size, max: rand(2.6, 4.2), fade: 0.6, fadeIn: 0.08, sway: rand(1.5, 3), delay: opts.delay }, pose(name, vx, rand(-0.6, 0.6)))));
     },
-    /** A drawing flying across the screen from one side to the other.
-        With ``facing`` the drawing keeps looking where it goes (cars, whales). */
+    /** A drawing flying across the screen from one side to the other. It looks where it goes (see pose). */
     fly(names, o) {
       const fromLeft = o && o.fromLeft !== undefined ? o.fromLeft : Math.random() < 0.5;
-      const opts = Object.assign({ y: rand(0.1, 0.9) * window.innerHeight, size: rand(34, 72), speed: rand(260, 520), facing: false }, o);
-      add(base({ shape: "img", img: art(names), mirror: opts.facing && !fromLeft, x: fromLeft ? -60 : window.innerWidth + 60, y: opts.y, vx: (fromLeft ? 1 : -1) * opts.speed, vy: rand(-30, 30),
-        g: 0, drag: 0, vr: opts.facing ? 0 : rand(-1.5, 1.5), size: opts.size, max: (window.innerWidth + 160) / opts.speed, fade: 0.9, fadeIn: 0.05, sway: rand(1, 2.5) }));
+      const opts = Object.assign({ y: rand(0.1, 0.9) * window.innerHeight, size: rand(34, 72), speed: rand(260, 520) }, o);
+      const name = Array.isArray(names) ? pick(names) : names, vx = (fromLeft ? 1 : -1) * opts.speed, vy = rand(-30, 30);
+      add(base(Object.assign({ shape: "img", img: art(name), x: fromLeft ? -60 : window.innerWidth + 60, y: opts.y, vx: vx, vy: vy,
+        g: 0, drag: 0, size: opts.size, max: (window.innerWidth + 160) / opts.speed, fade: 0.9, fadeIn: 0.05, sway: rand(1, 2.5) }, pose(name, vx, rand(-1.5, 1.5)))));
     },
     /** A picture thrown across the screen in an arc (avatar, gift). */
     toss(url, o) {
@@ -161,9 +175,9 @@
     pop(names, o) {
       const opts = Object.assign({ x: window.innerWidth / 2, y: window.innerHeight / 2, count: 18, power: 760, size: 44, gravity: 900 }, o);
       for (let i = 0; i < opts.count; i++) {
-        const angle = rand(0, TAU), speed = rand(0.35, 1) * opts.power;
-        add(base({ shape: "img", img: art(names), x: opts.x, y: opts.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - opts.power * 0.25,
-          g: opts.gravity, drag: 1.1, vr: rand(-5, 5), size: rand(0.6, 1.2) * opts.size, max: rand(1.4, 2.4), fade: 0.7 }));
+        const angle = rand(0, TAU), speed = rand(0.35, 1) * opts.power, name = Array.isArray(names) ? pick(names) : names, vx = Math.cos(angle) * speed;
+        add(base(Object.assign({ shape: "img", img: art(name), x: opts.x, y: opts.y, vx: vx, vy: Math.sin(angle) * speed - opts.power * 0.25,
+          g: opts.gravity, drag: 1.1, size: rand(0.6, 1.2) * opts.size, max: rand(1.4, 2.4), fade: 0.7 }, pose(name, vx, rand(-5, 5), 0.3))));
       }
     },
     /** Copies of a picture bursting out of a point (e.g. the gift's own picture). */
@@ -181,9 +195,10 @@
     rain(names, o) {
       const opts = Object.assign({ count: 30, size: 40, seconds: 3.5 }, o);
       for (let i = 0; i < opts.count; i++) {
-        add(base({ shape: "img", img: art(names), x: rand(0, window.innerWidth), y: -50, vx: rand(-40, 40), vy: rand(220, 520), g: 260, drag: 0,
-          vr: rand(-3, 3), rot: rand(-0.5, 0.5), size: rand(0.6, 1.25) * opts.size, max: rand(opts.seconds * 0.7, opts.seconds), fade: 0.85,
-          delay: rand(0, opts.seconds * 0.45), sway: rand(0.8, 2.2) }));
+        const name = Array.isArray(names) ? pick(names) : names, vx = rand(-40, 40);
+        add(base(Object.assign({ shape: "img", img: art(name), x: rand(0, window.innerWidth), y: -50, vx: vx, vy: rand(220, 520), g: 260, drag: 0,
+          size: rand(0.6, 1.25) * opts.size, max: rand(opts.seconds * 0.7, opts.seconds), fade: 0.85,
+          delay: rand(0, opts.seconds * 0.45), sway: rand(0.8, 2.2) }, pose(name, vx, rand(-3, 3), 0.22))));
       }
     },
     /** Gentle snow (dots) or drawings (``art``: petals, feathers …) drifting down for a while. */
@@ -191,9 +206,10 @@
       const opts = Object.assign({ count: 60, art: "", colors: "ice", seconds: 8 }, o);
       const list = colors(opts.colors);
       for (let i = 0; i < opts.count; i++) {
-        add(base({ shape: opts.art ? "img" : "circle", img: opts.art ? art(opts.art) : null, x: rand(0, window.innerWidth), y: -20, vx: rand(-20, 20), vy: rand(60, 150), g: 0, drag: 0,
-          size: opts.art ? rand(18, 34) : rand(3, 8), color: pick(list), max: rand(opts.seconds * 0.7, opts.seconds * 1.2), fade: 0.85, sway: rand(0.8, 2),
-          delay: rand(0, opts.seconds * 0.6), alpha: rand(0.5, 1), vr: rand(-1, 1) }));
+        const name = Array.isArray(opts.art) ? pick(opts.art) : opts.art, vx = rand(-20, 20);
+        add(base(Object.assign({ shape: name ? "img" : "circle", img: name ? art(name) : null, x: rand(0, window.innerWidth), y: -20, vx: vx, vy: rand(60, 150), g: 0, drag: 0,
+          size: name ? rand(18, 34) : rand(3, 8), color: pick(list), max: rand(opts.seconds * 0.7, opts.seconds * 1.2), fade: 0.85, sway: rand(0.8, 2),
+          delay: rand(0, opts.seconds * 0.6), alpha: rand(0.5, 1) }, name ? pose(name, vx, rand(-1, 1), 0.2) : { vr: rand(-1, 1) })));
       }
     },
     /** Animate a number in an element from its current value to ``to``. */

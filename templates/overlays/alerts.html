@@ -147,9 +147,11 @@ const THEMES = {
       FX.sparks({ x: c.x, y: c.y, count: 90, power: 900, colors: ["#c4b5fd", "#93c5fd", "#f5d0fe", "#ffffff"] }); for (let i = 0; i < p * 2; i++) setTimeout(function () { FX.firework({ colors: "ice" }); }, 500 + i * 350); } },
   roar: { colors: ["#fde68a", "#fbbf24", "#f59e0b"], stage: ["rays", "vignette", "flash"], title: "slam", card: "roar", stamp: "lion", move: "roar",
     show(p, c) { FX.cannons({ colors: "gold", count: 110 + p * 40 }); FX.sparks({ x: c.x, y: c.y, count: 110, power: 980, colors: "gold" }); FX.pop(["crown", "lion", "flame"], { x: c.x, y: c.y, count: 12 + p * 6, size: 54 }); } },
-  speed: { colors: ["#f87171", "#fb923c", "#fde047"], stage: ["speed"], title: "slam", card: "zoom", stamp: "car", move: "drive",
-    show(p, c, data) { const ride = /train/i.test(data.gift || "") ? "train" : /bike|motor/i.test(data.gift || "") ? "bike" : /yacht|boat|ship/i.test(data.gift || "") ? "yacht" : /plane|jet/i.test(data.gift || "") ? "jet" : "car";
-      for (let i = 0; i < 3 + p * 2; i++) setTimeout(function () { const y = H() * FX.rand(0.74, 0.9); FX.fly(ride, { y: y, speed: FX.rand(900, 1400), size: 96, facing: true, fromLeft: true }); FX.fly("puff", { y: y, speed: 620, size: 46, fromLeft: true }); }, i * 380);
+  // Everything here travels to the right: the lines of the stage run to the left, the card comes in from the left, and
+  // the rides (all drawn looking right, see art.js) cross from left to right. The stamp is the ride the gift names.
+  speed: { colors: ["#f87171", "#fb923c", "#fde047"], stage: ["speed"], title: "slam", card: "zoom", stamp: "car", stampFor: rideOf, move: "drive",
+    show(p, c, data) { const ride = rideOf(data);
+      for (let i = 0; i < 3 + p * 2; i++) setTimeout(function () { const y = H() * FX.rand(0.74, 0.9); FX.fly(ride, { y: y, speed: FX.rand(900, 1400), size: 96, fromLeft: true }); FX.fly("puff", { y: y, speed: 620, size: 46, fromLeft: true }); }, i * 380);
       FX.sparks({ x: c.x, y: c.y, count: 50, colors: ["#fb923c", "#fde047", "#ffffff"] }); } },
   feathers: { colors: ["#e0f2fe", "#bae6fd", "#f5d0fe"], stage: ["mist"], title: "bloom", stamp: "swan", move: "sway",
     show(p) { FX.drift({ art: "feather", count: 22 + p * 14, seconds: 5 }); FX.drift({ count: 40, colors: "ice", seconds: 5 }); } },
@@ -160,7 +162,7 @@ const THEMES = {
     show(p, c) { FX.rain(["crown", "gem", "sparkle"], { count: 20 + p * 14, size: 42 }); FX.cannons({ colors: "gold", count: 80 + p * 40 }); FX.sparks({ x: c.x, y: c.y, count: 70, colors: "gold" }); } },
   ocean: { colors: ["#38bdf8", "#22d3ee", "#a5f3fc"], stage: ["mist", "vignette"], title: "wave", stamp: "whale", move: "sway",
     show(p) { for (let i = 0; i < 34 + p * 20; i++) FX.rise(["bubble", "bubble", "drop", "fish"], { delay: i * 0.05, size: FX.rand(20, 50) });
-      for (let i = 0; i < 2 + p; i++) setTimeout(function () { FX.fly("whale", { y: H() * FX.rand(0.3, 0.7), speed: 300, size: 120, facing: true, fromLeft: false }); }, i * 700); } },
+      for (let i = 0; i < 2 + p; i++) setTimeout(function () { FX.fly("whale", { y: H() * FX.rand(0.3, 0.7), speed: 300, size: 120, fromLeft: false }); }, i * 700); } },
   fire: { colors: ["#fb923c", "#ef4444", "#fde047"], stage: ["vignette", "flash"], title: "slam", card: "roar", stamp: "dragon", move: "roar",
     show(p, c) { for (let i = 0; i < 40 + p * 26; i++) FX.rise("flame", { delay: i * 0.03, size: FX.rand(30, 70), speed: FX.rand(260, 520) });
       FX.sparks({ x: c.x, y: c.y, count: 100, power: 900, colors: ["#fde047", "#fb923c", "#ef4444"] }); FX.pop(["dragon", "bolt", "bolt"], { x: c.x, y: c.y, count: 8 + p * 4, size: 58 }); } },
@@ -193,6 +195,13 @@ const THEMES = {
 };
 const SHOWCASE_PALETTES = [["#22d3ee", "#a78bfa", "#f472b6"], ["#f472b6", "#fb923c", "#fde047"], ["#4ade80", "#22d3ee", "#818cf8"], ["#fbbf24", "#f87171", "#c084fc"],
   ["#38bdf8", "#34d399", "#fde68a"], ["#e879f9", "#818cf8", "#22d3ee"], ["#fb7185", "#fbbf24", "#a3e635"], ["#93c5fd", "#c4b5fd", "#f9a8d4"]];
+/** The vehicle a gift names, for the speed theme: a train gift shows a train, not a car. */
+function rideOf(data) {
+  const gift = String(data.gift || "");
+  return /train/i.test(gift) ? "train" : /bike|motor/i.test(gift) ? "bike" : /yacht|boat|ship/i.test(gift) ? "yacht" : /plane(?!t)|jet/i.test(gift) ? "jet" : "car";
+}
+/** The drawing a theme shows where a gift has no picture. */
+function stampOf(theme, data) { return theme.stampFor ? theme.stampFor(data) : theme.stamp; }
 // Which theme a gift gets. The first matching line wins, so "TikTok Universe" is cosmic, not TikTok.
 const GIFT_WORDS = [
   ["party", /firework|confetti/], ["launch", /rocket|shuttle|interstellar|spaceship/],
@@ -265,7 +274,7 @@ function nextAlert() {
     if (!data.media_url) media.className = "gift";
     media.appendChild(node);
   } else if (theme) {
-    const stamp = TN.art(theme.stamp, 170, "move-" + theme.move); stamp.id = "stamp"; media.appendChild(stamp);   // no picture: the theme's own drawing
+    const stamp = TN.art(stampOf(theme, data), 170, "move-" + theme.move); stamp.id = "stamp"; media.appendChild(stamp);   // no picture: the theme's own drawing
   }
   if (data.nickname) {
     const ring = TN.el("span", "ring"); ring.appendChild(TN.avatar(data.avatar_url, data.nickname, 56));
@@ -352,7 +361,7 @@ function addLane(data) {
   texts.append(TN.el("span", "l-name", data.nickname || data.username || "Someone"), what);
   const pic = TN.el("span", "l-pic");
   if (data.gift_image) { const img = document.createElement("img"); img.alt = ""; img.src = data.gift_image; pic.appendChild(img); }
-  else pic.innerHTML = ART.svg(data.event_type === "gift" && themeId ? THEMES[themeId].stamp : EVENT_ART[data.event_type] || "sparkle", 46);
+  else pic.innerHTML = ART.svg(data.event_type === "gift" && themeId ? stampOf(THEMES[themeId], data) : EVENT_ART[data.event_type] || "sparkle", 46);
   const counter = TN.el("span", "l-count tn-gradient-text"), number = TN.el("b");
   counter.append(document.createTextNode("×"), number);
   const life = TN.el("i", "l-life");

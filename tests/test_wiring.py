@@ -91,3 +91,43 @@ def test_every_drawing_an_overlay_asks_for_exists():
     asked = set(re.findall(r'(?:TN\.art|ART\.svg|ART\.image|ART\.el)\("([a-z0-9_]+)"', pages))
     assert asked, "no drawing names found, the pattern is broken"
     assert asked <= drawings, f"drawings that do not exist: {sorted(asked - drawings)}"
+
+
+def test_drawings_with_a_front_look_to_the_right():
+    """A car drove backwards and a whale swam tail first, because some side views were drawn looking left while the
+    effects took them to look right. The rule now: a side view looks RIGHT, and whatever moves it mirrors it when it
+    travels left. For each one this names a part that sits at its front, which must lie in the right half."""
+    art = read("static", "js", "art.js")
+    drawn = dict(re.findall(r"^  A\.([a-z0-9_]+) = '([^']*)';$", art, re.M))
+    listed = lambda name: re.findall(r'"([a-z0-9_]+)"', re.search(r"const " + name + r" = \[(.*?)\];", art, re.S).group(1))
+    sideways, tumbles = listed("SIDEWAYS"), listed("TUMBLES")
+    headings = re.findall(r"([a-z0-9_]+): -?\d+", re.search(r"const HEADINGS = \{(.*?)\};", art).group(1))
+    assert len(sideways) >= 9 and len(headings) >= 4 and len(tumbles) >= 20
+    everything = sideways + headings + tumbles
+    names = set(re.findall(r"^  A\.([a-z0-9_]+) = ", art, re.M))          # with the ones made from another drawing
+    assert set(everything) <= names, f"not a drawing: {sorted(set(everything) - names)}"
+    assert len(everything) == len(set(everything)), "a drawing may hold itself in one way only"
+    front = {                                                            # the part at the front: its x must be > 32
+        "car": r'<rect x="([\d.]+)" y="34" width="5.500" height="4.500" rx="2" fill="#fde047"/>',      # the headlight
+        "train": r'<circle cx="([\d.]+)" cy="33" r="3.500" fill="#fde047"/>',                         # the lamp
+        "bike": r'<circle cx="([\d.]+)" cy="18" r="3" fill="#fde047"/>',                              # the headlight
+        "yacht": r'<path fill="url\(#G_cyan\)" d="M([\d.]+) ',                                         # the jib
+        "whale": r'<circle cx="([\d.]+)" cy="32" r="2.500" fill="#0f172a"/>',                         # the eye
+        "fish": r'<circle cx="([\d.]+)" cy="29" r="3" fill="#0f172a"/>',
+        "swan": r'<circle cx="([\d.]+)" cy="15" r="1.800" fill="#0f172a"/>',
+        "unicorn": r'<circle cx="([\d.]+)" cy="34" r="2.400" fill="#0f172a"/>',
+        "megaphone": r'<path d="M([\d.]+) 22c5 5 5 15 0 20"',                                          # the sound it sends out
+        "jet": r'<path fill="#0f172a" d="M([\d.]+) 29h8',                                              # the cockpit
+    }
+    assert set(sideways) | {"jet"} == set(front), "name the front of every side view here"
+    for name, pattern in front.items():
+        part = re.search(pattern, drawn[name])
+        assert part, f"{name}: its front part was redrawn, name it here again"
+        assert float(part.group(1)) > 32, f"{name} looks to the left: draw it looking right"
+    # nobody tells the effects which way a drawing looks any more: they ask the drawing library
+    pages = all_text("templates/overlays/*.html")
+    assert "facing:" not in pages
+    fx = read("static", "js", "fx.js")
+    for emitter in ("rise", "fly", "pop", "rain", "drift"):
+        body = re.search(r"\n    " + emitter + r"\((?:names, )?o\) \{(.*?)\n    \},", fx, re.S).group(1)
+        assert "pose(name" in body, f"FX.{emitter} must hold a drawing by its pose"

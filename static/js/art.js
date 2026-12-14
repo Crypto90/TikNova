@@ -7,6 +7,11 @@
    ART.image("heart")     -> an Image for canvas effects (see fx.js)
    ART.medal(1)           -> a numbered medal (1 gold, 2 silver, 3 bronze)
 
+   A drawing that has a front is drawn LOOKING TO THE RIGHT (a car, a whale, a swan). Whatever moves it mirrors it
+   when it travels to the left, so nothing ever drives or swims backwards: ART.sideways(name) says which ones these
+   are, ART.heading(name) which ones point somewhere and turn towards where they go (a rocket, a comet), and
+   ART.tumbles(name) which may spin while they fly. All others stay upright. A test keeps the side views facing right.
+
    Colours come from a small set of gradients, written as url(#G_name). */
 (function () {
   "use strict";
@@ -44,21 +49,21 @@
   A.crown = '<path fill="url(#G_gold)" d="M8 46L4 18l15 11L32 8l13 21 15-11-4 28z"/><rect x="8" y="46" width="48" height="9" rx="3" fill="url(#G_orange)"/><circle cx="32" cy="38" r="4" fill="#ef4444"/><circle cx="18" cy="40" r="3" fill="#22d3ee"/><circle cx="46" cy="40" r="3" fill="#22d3ee"/><circle cx="4" cy="17" r="4" fill="url(#G_gold)"/><circle cx="32" cy="7" r="4" fill="url(#G_gold)"/><circle cx="60" cy="17" r="4" fill="url(#G_gold)"/>';
   A.flame = '<path fill="url(#G_orange)" d="M33 3c3 12 17 18 17 35 0 12-8 22-18 22S14 50 14 38c0-8 5-13 8-18 2 6 4 8 7 9-1-10 0-18 4-26z"/><path fill="url(#G_gold)" d="M33 30c2 6 8 9 8 17 0 6-4 11-9 11s-9-5-9-11c0-4 2-7 4-9 1 3 2 4 4 5-1-5 0-9 2-13z"/>';
   A.bolt = '<path fill="url(#G_gold)" d="M38 2L10 36h16l-6 26 30-36H34z"/>';
-  A.car = '<path fill="url(#G_red)" d="M4 40c0-6 4-8 10-9l9-11c2-2 4-3 7-3h13c3 0 6 1 8 4l7 10c4 1 6 4 6 8v5H4z"/><path fill="#bae6fd" d="M24 22h9v9H17zM37 22h8l6 9H37z"/><circle cx="17" cy="45" r="8" fill="#0f172a"/><circle cx="17" cy="45" r="3.500" fill="#cbd5e1"/><circle cx="47" cy="45" r="8" fill="#0f172a"/><circle cx="47" cy="45" r="3.500" fill="#cbd5e1"/>';
-  A.train = '<rect x="6" y="18" width="40" height="28" rx="5" fill="url(#G_blue)"/><path fill="url(#G_red)" d="M46 28h8c4 0 6 3 6 7v11H46z"/><rect x="12" y="24" width="10" height="10" rx="2" fill="#bae6fd"/><rect x="28" y="24" width="10" height="10" rx="2" fill="#bae6fd"/><rect x="10" y="8" width="9" height="10" rx="2" fill="url(#G_dark)"/><circle cx="16" cy="50" r="7" fill="#0f172a"/><circle cx="34" cy="50" r="7" fill="#0f172a"/><circle cx="52" cy="50" r="6" fill="#0f172a"/><circle cx="16" cy="50" r="2.500" fill="#fde047"/><circle cx="34" cy="50" r="2.500" fill="#fde047"/><circle cx="52" cy="50" r="2" fill="#fde047"/>';
-  A.bike = '<circle cx="14" cy="44" r="10" fill="none" stroke="#0f172a" stroke-width="6"/><circle cx="50" cy="44" r="10" fill="none" stroke="#0f172a" stroke-width="6"/><path fill="url(#G_orange)" d="M14 44l10-16h18l8 16H36l-6-8-6 8z"/><path d="M40 28l-4-10h8" fill="none" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/><rect x="20" y="22" width="16" height="6" rx="3" fill="url(#G_dark)"/>';
+  A.car = '<path fill="url(#G_red)" d="M60 40c0-6-4-8-10-9l-9-11c-2-2-4-3-7-3h-13c-3 0-6 1-8 4l-7 10c-4 1-6 4-6 8v5H60z"/><path fill="#bae6fd" d="M40 22h-9v9H47zM27 22h-8l-6 9H27z"/><rect x="54" y="34" width="5.500" height="4.500" rx="2" fill="#fde047"/><rect x="4" y="38" width="3.500" height="4.500" rx="1.500" fill="#7f1d1d"/><circle cx="47" cy="45" r="8" fill="#0f172a"/><circle cx="47" cy="45" r="3.500" fill="#cbd5e1"/><circle cx="17" cy="45" r="8" fill="#0f172a"/><circle cx="17" cy="45" r="3.500" fill="#cbd5e1"/>';
+  A.train = '<rect x="2" y="10" width="30" height="7" rx="3" fill="url(#G_dark)"/><rect x="6" y="15" width="22" height="31" rx="3" fill="url(#G_blue)"/><rect x="11" y="21" width="12" height="11" rx="2" fill="#bae6fd"/><circle cx="34" cy="27" r="5" fill="url(#G_gold)"/><rect x="41" y="12" width="9" height="16" rx="2" fill="url(#G_dark)"/><rect x="39" y="9" width="13" height="5" rx="2.500" fill="url(#G_dark)"/><rect x="26" y="26" width="31" height="20" rx="6" fill="url(#G_red)"/><circle cx="56" cy="33" r="3.500" fill="#fde047"/><path fill="url(#G_dark)" d="M51 46h7l6 11H49z"/><circle cx="16" cy="50" r="8" fill="#0f172a"/><circle cx="35" cy="52" r="6" fill="#0f172a"/><circle cx="47" cy="52" r="6" fill="#0f172a"/><path d="M16 52H47" fill="none" stroke="#cbd5e1" stroke-width="2.500" stroke-linecap="round"/><circle cx="16" cy="50" r="3" fill="#fde047"/><circle cx="35" cy="52" r="2.200" fill="#fde047"/><circle cx="47" cy="52" r="2.200" fill="#fde047"/>';
+  A.bike = '<circle cx="14" cy="44" r="10" fill="none" stroke="#0f172a" stroke-width="6"/><circle cx="50" cy="44" r="10" fill="none" stroke="#0f172a" stroke-width="6"/><path fill="url(#G_orange)" d="M14 44l10-16h18l8 16H36l-6-8-6 8z"/><path d="M40 28l-4-10h8" fill="none" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/><rect x="20" y="22" width="16" height="6" rx="3" fill="url(#G_dark)"/><circle cx="46" cy="18" r="3" fill="#fde047"/>';
   A.jet = '<path fill="url(#G_white)" d="M2 36l44-10c8-2 16 0 16 5s-8 7-16 7H18z"/><path fill="url(#G_blue)" d="M26 30l-10-20h8l16 18zM24 38l-8 16h7l15-16zM4 36l-2-12h6l6 10z"/><path fill="#0f172a" d="M48 29h8c1 1 1 3 0 4h-8z" opacity=".7"/>';
-  A.yacht = '<path fill="url(#G_white)" d="M30 4v40H8z"/><path fill="url(#G_cyan)" d="M34 12l20 32H34z"/><path fill="url(#G_blue)" d="M2 48h60l-8 12H10z"/>';
+  A.yacht = '<path fill="url(#G_white)" d="M30 4v40H8z"/><path fill="url(#G_cyan)" d="M34 12l20 32H34z"/><path fill="url(#G_blue)" d="M4 48h59l-13 12H10z"/>';
   A.puff = '<g fill="url(#G_white)" opacity=".9"><circle cx="20" cy="38" r="14"/><circle cx="38" cy="28" r="17"/><circle cx="48" cy="42" r="11"/></g>';
   A.feather = '<path fill="url(#G_white)" d="M52 6c6 14 2 32-12 44-6 5-12 6-18 6 2-6 2-12 6-19C36 22 44 12 52 6z"/><path d="M50 10C40 24 28 40 12 60" fill="none" stroke="#94a3b8" stroke-width="2.500" stroke-linecap="round"/><path d="M40 24l-12 2M34 34l-12 2" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/>';
-  A.swan = '<path fill="url(#G_white)" d="M22 8c-7 0-11 6-9 13 2 8 10 9 9 16-9 0-17 5-17 12 0 6 8 9 24 9 18 0 30-6 30-18 0-8-6-14-14-14-6 0-10 4-14 4 3-8-1-22-9-22z"/><path fill="url(#G_orange)" d="M13 15l-10 3 9 4z"/><circle cx="19" cy="15" r="1.800" fill="#0f172a"/><path d="M34 40c6-6 16-4 20 2" fill="none" stroke="#cbd5e1" stroke-width="2.500" stroke-linecap="round"/>';
+  A.swan = '<path fill="url(#G_white)" d="M42 8c7 0 11 6 9 13-2 8-10 9-9 16 9 0 17 5 17 12 0 6-8 9-24 9-18 0-30-6-30-18 0-8 6-14 14-14 6 0 10 4 14 4-3-8 1-22 9-22z"/><path fill="url(#G_orange)" d="M51 15l10 3-9 4z"/><circle cx="45" cy="15" r="1.800" fill="#0f172a"/><path d="M30 40c-6-6-16-4-20 2" fill="none" stroke="#cbd5e1" stroke-width="2.500" stroke-linecap="round"/>';
   A.rocket = '<path fill="url(#G_orange)" d="M24 46c-6 2-9 8-9 15 6 0 12-3 15-9zM40 46c6 2 9 8 9 15-6 0-12-3-15-9z"/><path fill="url(#G_white)" d="M32 2c10 8 14 20 14 30 0 8-2 14-5 18H23c-3-4-5-10-5-18C18 22 22 10 32 2z"/><path fill="url(#G_red)" d="M32 2c5 4 8 9 10 14H22c2-5 5-10 10-14z"/><circle cx="32" cy="28" r="7" fill="url(#G_cyan)" stroke="#475569" stroke-width="2.500"/><path fill="url(#G_gold)" d="M26 50h12l-6 13z"/>';
   A.gem = '<path fill="url(#G_cyan)" d="M16 8h32l12 16-28 34L4 24z"/><path fill="#fff" opacity=".45" d="M16 8l8 16H4zM48 8l-8 16h20z"/><path fill="#0e7490" opacity=".35" d="M24 24h16L32 58z"/>';
   A.ring = '<circle cx="32" cy="40" r="17" fill="none" stroke="url(#G_gold)" stroke-width="6"/><path fill="url(#G_cyan)" d="M24 8h16l6 8-14 14-14-14z"/><path fill="#fff" opacity=".5" d="M24 8l4 8h-10z"/>';
   A.shades = '<path fill="url(#G_dark)" d="M2 22h26v10c0 8-4 12-12 12S2 38 2 30zM36 22h26v8c0 8-6 14-14 14s-12-4-12-12z"/><path d="M28 24c2-2 6-2 8 0" fill="none" stroke="#0f172a" stroke-width="4"/><path d="M8 27l8 10M42 27l8 10" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>';
-  A.whale = '<path fill="url(#G_blue)" d="M4 36c0-12 10-20 24-20 12 0 20 6 24 14l8-10c2 8 0 14-4 18-2 10-12 16-26 16C14 54 4 47 4 36z"/><path fill="#e0f2fe" d="M10 42c8 8 28 8 38 0-6 8-14 12-22 12s-14-4-16-12z"/><circle cx="16" cy="32" r="2.500" fill="#0f172a"/><path d="M26 14c-2-6-6-8-10-8M28 14c2-6 6-8 10-8" fill="none" stroke="#7dd3fc" stroke-width="3" stroke-linecap="round"/>';
+  A.whale = '<path fill="url(#G_blue)" d="M60 36c0-12-10-20-24-20-12 0-20 6-24 14l-8-10c-2 8 0 14 4 18 2 10 12 16 26 16C50 54 60 47 60 36z"/><path fill="#e0f2fe" d="M54 42c-8 8-28 8-38 0 6 8 14 12 22 12s14-4 16-12z"/><circle cx="48" cy="32" r="2.500" fill="#0f172a"/><path d="M38 14c2-6 6-8 10-8M36 14c-2-6-6-8-10-8" fill="none" stroke="#7dd3fc" stroke-width="3" stroke-linecap="round"/>';
   A.bubble = '<circle cx="32" cy="32" r="24" fill="#bae6fd" fill-opacity=".25" stroke="#e0f2fe" stroke-width="3"/><path d="M18 26a16 16 0 0110-10" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>';
-  A.fish = '<path fill="url(#G_orange)" d="M6 32c8-14 26-18 40-6l12-10v32L46 38C32 50 14 46 6 32z"/><circle cx="18" cy="29" r="3" fill="#0f172a"/><path d="M30 22c4 6 4 14 0 20" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"/>';
+  A.fish = '<path fill="url(#G_orange)" d="M58 32c-8-14-26-18-40-6l-12-10v32L18 38C32 50 50 46 58 32z"/><circle cx="46" cy="29" r="3" fill="#0f172a"/><path d="M34 22c-4 6-4 14 0 20" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"/>';
   A.drop = '<path fill="url(#G_cyan)" d="M32 4c12 16 18 26 18 36a18 18 0 01-36 0c0-10 6-20 18-36z"/><ellipse cx="25" cy="38" rx="4" ry="7" fill="#fff" opacity=".45"/>';
   A.dragon = '<path fill="url(#G_gold)" d="M14 16L8 2l14 8zM50 16l6-14-14 8z"/><path fill="url(#G_green)" d="M10 30c0-12 10-20 22-20s22 8 22 20c0 14-8 26-22 26S10 44 10 30z"/><path fill="#fde047" d="M20 26l10 4-10 4zM44 26l-10 4 10 4z"/><circle cx="23" cy="30" r="1.600" fill="#0f172a"/><circle cx="41" cy="30" r="1.600" fill="#0f172a"/><path fill="#14532d" d="M27 44a2 2 0 104 0zM33 44a2 2 0 104 0z"/><path d="M24 50c5 3 11 3 16 0" fill="none" stroke="#14532d" stroke-width="2.500" stroke-linecap="round"/>';
   A.mic = '<rect x="22" y="4" width="20" height="34" rx="10" fill="url(#G_gray)"/><path d="M22 14h20M22 21h20M22 28h20" stroke="#475569" stroke-width="2"/><path d="M14 30c0 10 8 18 18 18s18-8 18-18" fill="none" stroke="url(#G_dark)" stroke-width="4" stroke-linecap="round"/><path d="M32 48v10M22 60h20" stroke="url(#G_dark)" stroke-width="4" stroke-linecap="round"/>';
@@ -139,8 +144,19 @@
       inner.replace(/G_/g, tag) + '</svg>';
   }
   const images = new Map();
+  // How a drawing holds itself when it moves (see the note at the top).
+  const SIDEWAYS = ["car", "train", "bike", "yacht", "whale", "fish", "swan", "unicorn", "megaphone"];
+  const HEADINGS = { rocket: -90, comet: 44, plane: -30, jet: 0 };       // degrees, clockwise from pointing right
+  const TUMBLES = ["star", "sparkle", "coin", "bone", "paw", "petal", "blossom", "leaf", "daisy", "snowflake", "soccer", "basketball", "doughnut", "candy",
+    "bubble", "orb", "gem", "ring", "wheel", "puff", "feather", "banknote", "pizza", "planet", "sun", "globe", "leaf2"];
   const ART = {
     names: Object.keys(A),
+    /** A side view that looks to the right: mirror it when it travels to the left. */
+    sideways(name) { return SIDEWAYS.includes(name); },
+    /** Where a pointed drawing points, in degrees clockwise from pointing right; null if it points nowhere. */
+    heading(name) { return Object.prototype.hasOwnProperty.call(HEADINGS, name) ? HEADINGS[name] : null; },
+    /** May this drawing spin while it flies? Things with an up and a down may not. */
+    tumbles(name) { return TUMBLES.includes(name); },
     has(name) { return Object.prototype.hasOwnProperty.call(A, name); },
     /** SVG markup of a drawing. Unknown names give the gift box. */
     svg(name, size) { return markup(A[name] || A.giftbox, size, ' aria-hidden="true" focusable="false"'); },
