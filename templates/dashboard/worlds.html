@@ -1,0 +1,115 @@
+{# 3D Games tab: the full 3D games the streamer plays themselves (tiknova/hosted.py). A 3D game runs in a window of
+   its own, so there is no preview here: the tab starts the window, shows how the round stands and holds the
+   settings. What every game has comes from the macro below and is handled the same way in worlds.js; a game adds
+   its description, its test buttons and its list of gifts. #}
+{% macro world(id, name, icon, tint) %}
+<div class="hidden space-y-6" data-world="{{ id }}">
+    <div class="grid xl:grid-cols-3 gap-6 items-start">
+        <div class="tn-card space-y-4 xl:col-span-2">
+            <div class="flex items-center justify-between gap-3">
+                <h4 class="tn-card-title mb-0"><i class="fa-solid {{ icon }} {{ tint }}"></i> {{ name }} <span class="tn-badge" data-world-state></span></h4>
+                <label class="tn-switch" title="Switch the game on or off"><input type="checkbox" data-world-enabled data-change="worlds.toggle" aria-label="Switch the game on or off"><span></span></label>
+            </div>
+            {{ caller("about") }}
+            <div class="flex flex-wrap gap-2">
+                <button type="button" class="tn-btn-primary" data-action="worlds.play" data-shape="landscape"><i class="fa-solid fa-play"></i> Play in a wide window</button>
+                <button type="button" class="tn-btn-primary" data-action="worlds.play" data-shape="portrait"><i class="fa-solid fa-mobile-screen"></i> Play in a tall window</button>
+            </div>
+            <p class="tn-hint">The game opens in a window of its own. Drag it to any size or press F in it for fullscreen, then capture that window in OBS or TikTok LIVE Studio: a tall window fits a portrait stream, a wide one a landscape stream. A 3D game runs in one window at a time; gifts only count while it is open.</p>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="tn-stat"><div class="tn-stat-value" data-world-round>1</div><div class="tn-stat-label">Round</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" data-world-dirt>–</div><div class="tn-stat-label">Left to clean</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" data-world-time>–</div><div class="tn-stat-label">Time of this round</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" data-world-record>–</div><div class="tn-stat-label">Fastest round</div></div>
+            </div>
+            <div class="h-2 rounded-full bg-gray-800 overflow-hidden"><div data-world-bar class="h-full bg-amber-400 rounded-full" style="width: 0"></div></div>
+            <p class="tn-hint" data-world-note></p>
+            <div class="space-y-1 text-sm" data-world-helpers></div>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="worlds.do" data-do="pulse">Fire the pulse</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="worlds.do" data-do="new">New round</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="worlds.do" data-do="reset">New season</button>
+            </div>
+        </div>
+        <div class="tn-card space-y-3">
+            <h4 class="tn-card-title"><i class="fa-solid fa-flask text-brand-300"></i> Try it with made-up viewers</h4>
+            <p class="tn-hint">Open the game first. Every button does what the gift of a viewer would do.</p>
+            <div class="flex flex-wrap gap-2">{{ caller("tests") }}</div>
+            <div>
+                <span class="tn-label">Link, if you would rather add it to OBS</span>
+                <div class="tn-url"><input readonly data-world-url data-notranslate aria-label="Link of the game">
+                    <button type="button" class="tn-btn-ghost" data-action="worlds.copy"><i class="fa-solid fa-copy"></i> Copy</button></div>
+                <p class="tn-hint mt-2">As a browser source the game plays inside OBS: right-click the source and choose "Interact" to drive. Close the game's own window first.</p>
+            </div>
+        </div>
+    </div>
+    <div class="tn-card space-y-4" data-world-form>
+        <h4 class="tn-card-title"><i class="fa-solid fa-sliders text-brand-300"></i> The game</h4>
+        <div class="grid sm:grid-cols-3 gap-3">
+            <div><label class="tn-label" for="{{ id }}-size">Size of the place</label>
+                <select class="tn-input" id="{{ id }}-size" name="size" data-change="worlds.config"><option value="small">Small: a short round</option><option value="medium">Medium</option><option value="large">Large: a long round</option></select></div>
+            <div><label class="tn-label" for="{{ id }}-quality">Picture</label>
+                <select class="tn-input" id="{{ id }}-quality" name="quality" data-change="worlds.config"><option value="high">Fine: shadows and sharp edges</option><option value="low">Fast: for an older computer</option></select></div>
+            <div><label class="tn-label" for="{{ id }}-coins">Coins for the best helper</label><input class="tn-input" id="{{ id }}-coins" name="coins" type="number" min="0" data-change="worlds.config"></div>
+        </div>
+        <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <label class="tn-switch"><input type="checkbox" name="autopilot" data-change="worlds.config"><span></span> Auto mode: it drives by itself while my hands are off the keys</label>
+            <label class="tn-switch"><input type="checkbox" name="others" data-change="worlds.config"><span></span> Every other gift helps, by its worth</label>
+        </div>
+        <p class="tn-hint">Another size or picture quality builds the place anew: the round starts over in the open window. The second helper of a round gets half of the coins, the third a quarter. With every other gift helping, no gift is wasted.</p>
+        <h4 class="tn-card-title pt-2"><i class="fa-solid fa-volume-high text-pink-400"></i> Sound</h4>
+        <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <label class="tn-switch"><input type="checkbox" name="sound" data-change="worlds.config"><span></span> Sound in the game</label>
+            <label class="tn-switch"><input type="checkbox" name="ambience" data-change="worlds.config"><span></span> Quiet background under the game</label>
+        </div>
+        <div><span class="tn-label">Volume: <span data-world-volume>70</span></span>
+            <input type="range" class="w-full accent-brand-500" name="volume" min="0" max="100" value="70" data-input="worlds.volume" data-change="worlds.config" aria-label="Volume"></div>
+        <p class="tn-hint">The game plays its sound in its own window. Capture the window's sound with it (in OBS: "Application Audio Capture", or your desktop sound).</p>
+        {{ caller("gifts") }}
+        <p class="tn-hint">Type the name of a gift as TikTok shows it, or pick one that TikNova has already seen. A gift can do one thing only; an effect without a gift is switched off. The game shows the list on stream, so your viewers know what each gift does. The first message of a viewer puts their name into the game, likes charge a pulse you fire with Space, and a follow or a share sends a helper for a short while.</p>
+    </div>
+</div>
+{% endmacro %}
+{% macro gifts(id, title, icon, tint, rows) %}
+        <h4 class="tn-card-title pt-2"><i class="fa-solid {{ icon }} {{ tint }}"></i> {{ title }}</h4>
+        <div class="grid lg:grid-cols-2 gap-x-8 gap-y-3">
+            {% for key, art, name, what in rows %}
+            <div class="flex items-center gap-3"><span class="shrink-0 w-8 h-8" data-world-art="{{ art }}"></span>
+                <div class="min-w-0 flex-1"><label class="font-bold text-white text-sm" for="{{ id }}-gift-{{ key }}">{{ name }}</label><p class="tn-hint">{{ what }}</p></div>
+                <input class="tn-input w-36 shrink-0" id="{{ id }}-gift-{{ key }}" name="gift_{{ key }}" list="gift-names" maxlength="60" placeholder="No gift" data-change="worlds.config" data-notranslate></div>
+            {% endfor %}
+        </div>
+{% endmacro %}
+
+<div class="tn-head">
+    <h3 class="tn-title"><i class="fa-solid fa-cube text-cyan-300"></i> 3D Games</h3>
+    <span class="tn-hint">Full 3D games that you play yourself. Your viewers do not play: they help you or get in your way, with gifts. Each game is a place of its own, built in detail, and runs in a window you capture for the stream.</span>
+</div>
+<div class="flex flex-wrap gap-2 mb-6" id="worlds-picker">
+    <button type="button" class="tn-btn-ghost" data-action="worlds.pick" data-game="shine"><i class="fa-solid fa-satellite text-cyan-300"></i> Station Shine</button>
+</div>
+
+{% call(part) world("shine", "Station Shine", "fa-satellite", "text-cyan-300") %}
+{% if part == "about" %}
+            <p class="tn-hint">You ride a polisher pod across the glass deck of a space station. The deck is covered in stardust; where your brushes pass, the floor turns mirror-bright and reflects the stars. A big number counts the stardust that is left. At zero the deck shines, the best helpers earn coins, and the next shift starts on a dusty deck. Drive with W A S D or the arrow keys, fire the pulse with Space and change the camera with C. You are the driver; with Q in the game (or the switch below) you turn on auto mode, and the pod finds the dust by itself whenever your hands are off the keys, so the game goes on while you talk to chat.</p>
+{% elif part == "tests" %}
+            {% for key, name in [("drone", "Service drone"), ("turbo", "Power brushes"), ("crew", "Cleaning crew"), ("wave", "Shine wave"), ("dust", "Meteor dust"), ("slime", "Slime blob"), ("jam", "Jammed brushes"), ("blackout", "Power cut"), ("storm", "Dust storm"), ("airlock", "Airlock blast")] %}
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="worlds.effect" data-effect="{{ key }}">{{ name }}</button>
+            {% endfor %}
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="worlds.sim" data-kind="chat">A viewer writes</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="worlds.sim" data-kind="like">25 likes</button>
+{% elif part == "gifts" %}
+        {{ gifts("shine", "Gifts that help", "fa-gift", "text-amber-300", [
+            ("drone", "drone", "Service drone", "A drone with the sender's name cleans for 30 seconds."),
+            ("turbo", "bolt", "Power brushes", "Your brushes are wider and stronger for 20 seconds."),
+            ("crew", "crew", "Cleaning crew", "Three drones cross the deck and leave it clean behind them."),
+            ("wave", "nova", "Shine wave", "A ring from your pod cleans almost a quarter of the deck.")]) }}
+        {{ gifts("shine", "Gifts that make trouble", "fa-cloud-bolt", "text-rose-300", [
+            ("dust", "puff", "Meteor dust", "A cloud of dust comes down on one spot."),
+            ("slime", "slime", "Slime blob", "A blob crawls about and leaves a trail of slime. Run it over to stop it."),
+            ("jam", "knot", "Jammed brushes", "Your brushes stop until you have hammered them free."),
+            ("blackout", "plug", "Power cut", "The lights of the deck go out for a while."),
+            ("storm", "stormcloud", "Dust storm", "Dust comes down all over the deck."),
+            ("airlock", "hatch", "Airlock blast", "The whole deck is dusty again: the shift starts over.")]) }}
+{% endif %}
+{% endcall %}

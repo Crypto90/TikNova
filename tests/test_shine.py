@@ -1,0 +1,169 @@
+"""Station Shine, and what the server does for every 3D game: one window plays, gifts reach it as effects, a won round pays."""
+import pytest
+
+from tiknova import economy, play, shine
+from tiknova.core import app
+
+GAME = shine.game
+
+
+class Clock:
+    """Time that only moves when a test moves it."""
+    now = 1_800_000_000.0
+
+    def __call__(self):
+        return self.now
+
+
+@pytest.fixture(autouse=True)
+def game(api, monkeypatch):
+    """The streamer has switched the game on and opened it: the window "one" has the seat."""
+    clock = Clock()
+    monkeypatch.setattr(GAME, "clock", clock)
+    api.post("/api/shine/config", {"enabled": True, "coins": 40})
+    api.post("/api/shine/reset")
+    assert api.post("/api/shine/seat", {"page": "one"})["granted"]
+    return clock
+
+
+def state(api):
+    return api.get("/api/shine")["state"]
+
+
+def effects(page):
+    return [data for name, data in page.events() if name == "shine_event"]
+
+
+def gift(api, user, name, coins=1, count=1):
+    return api.sim(type="gift", username=user, nickname=user.title(), gift=name, diamonds=coins, count=count)
+
+
+def test_one_window_plays_and_a_second_one_is_told_so(api, game):
+    assert state(api)["open"]
+    second = api.post("/api/shine/seat", {"page": "two"})
+    assert second["success"] and not second["granted"] and "snapshot" not in second["state"]
+    assert api.post("/api/shine/seat", {"page": "one"})["granted"]         # the same window may ask again (a reload)
+    assert api.post("/api/shine/report", {"page": "two", "dirt": 5, "total": 10})["error"] == "This window does not play the game."
+    game.now += GAME.SEAT_SECONDS + 1                                      # the first window was closed: it no longer reports
+    assert not state(api)["open"]
+    assert api.post("/api/shine/seat", {"page": "two"})["granted"]
+    api.post("/api/shine/leave", {"page": "one"})                          # only the window that sits can leave
+    assert state(api)["open"]
+    api.post("/api/shine/leave", {"page": "two"})
+    assert not state(api)["open"] and api.post("/api/shine/seat", {"page": "three"})["granted"]
+
+
+def test_a_gift_reaches_the_window_as_the_effect_the_streamer_set(api, sockets):
+    page = sockets("overlay")
+    gift(api, "mia", "Rose", count=3)
+    gift(api, "max", "Ice Cream Cone")
+    sent = effects(page)
+    assert [(e["effect"], e["times"], e["who"]["nickname"]) for e in sent] == [("drone", 3, "Mia"), ("slime", 1, "Max")]
+    assert sent[0]["id"] != sent[1]["id"]
+    gift(api, "mia", "Rose", count=50)
+    assert effects(page)[0]["times"] == shine.MOST["drone"]                # one gift sent many times does only so much at once
+
+
+def test_other_gifts_help_by_their_worth_and_a_closed_game_hears_nothing(api, game, sockets):
+    page = sockets("overlay")
+    gift(api, "yuki", "Paper Crane", coins=99)
+    gift(api, "yuki", "Corgi", coins=299, count=2)
+    assert [e["effect"] for e in effects(page)] == ["crew", "wave"]
+    api.post("/api/shine/config", {"others": False})
+    gift(api, "yuki", "Paper Crane", coins=99)
+    assert effects(page) == []
+    game.now += GAME.SEAT_SECONDS + 1                                      # nobody has the game open
+    gift(api, "yuki", "Rose")
+    assert effects(page) == []
+    assert api.post("/api/shine/try", {"effect": "wave"})["error"].startswith("The game is not open")
+
+
+def test_follows_shares_subscriptions_and_the_first_message_do_their_part(api, sockets):
+    page = sockets("overlay")
+    api.sim(type="follow", username="luna", nickname="Luna")
+    api.sim(type="subscribe", username="max", nickname="Max")
+    api.sim(type="chat", username="pete", nickname="Pixel Pete", message="hello")
+    api.sim(type="chat", username="pete", nickname="Pixel Pete", message="again")
+    sent = effects(page)
+    assert [(e["effect"], e["who"]["nickname"]) for e in sent] == [("drone", "Luna"), ("turbo", "Max"), ("name", "Pixel Pete")]
+    assert sent[0]["support"] == "follow" and state(api)["named"] == 1
+
+
+def test_likes_charge_the_pulse_and_the_streamer_fires_it(api, game, sockets):
+    page = sockets("overlay")
+    assert api.post("/api/shine/pulse")["error"].startswith("The pulse is not charged")
+    api.sim(type="like", username="sunny", count=GAME.FIRST_COST // 2)
+    assert state(api)["meter"] == 0.5 and not state(api)["ready"]
+    api.sim(type="like", username="sunny", count=GAME.FIRST_COST)
+    with app.app_context():
+        GAME.tick()
+    charged = [e for e in effects(page) if e["effect"] == "charge"]
+    assert charged[-1]["ready"] and charged[-1]["meter"] == 1
+    assert api.post("/api/shine/pulse")["success"]
+    assert [e["effect"] for e in effects(page)] == ["pulse"] and not state(api)["ready"] and state(api)["meter"] == 0
+
+
+def test_the_window_reports_and_the_dashboard_sees_it(api, game, sockets):
+    gift(api, "mia", "Rose")
+    gift(api, "jonas", "TikTok")
+    page = sockets("dashboard")
+    game.now += 2
+    answer = api.post("/api/shine/report", {"page": "one", "dirt": 61200, "total": 100000, "elapsed": 42.5, "credits": {"mia": [1800, 0], "jonas": [0, 900], "nobody": [5, 5]}, "snapshot": "AAEC"})
+    assert answer == {"success": True, "phase": "play"}
+    now = state(api)
+    assert (now["dirt"], now["total"], now["elapsed"]) == (61200, 100000, 42.5)
+    assert [(p["nickname"], p["cleaned"]) for p in now["top"]] == [("Mia", 1800)] and [(p["nickname"], p["dirtied"]) for p in now["worst"]] == [("Jonas", 900)]
+    assert now["helpers"] == 1 and "snapshot" not in now
+    assert [data["event"] for name, data in page.events() if name == "shine_updated"] == ["beat"]
+    game.now += 2
+    assert api.post("/api/shine/report", {"page": "one"})["success"] and state(api)["elapsed"] == 42.5      # "I am still here" changes nothing
+    assert api.post("/api/shine/seat", {"page": "one"})["state"]["snapshot"] == "AAEC"      # a window that is opened again finds the deck as it was
+
+
+def test_a_clean_deck_is_a_round_won_the_best_helpers_earn_coins_and_the_window_starts_the_next_shift(api, game, sockets):
+    for user, name in (("mia", "Galaxy"), ("max", "Doughnut"), ("luna", "Rose"), ("jonas", "TikTok")):
+        gift(api, user, name)
+    page = sockets("overlay")
+    assert api.post("/api/shine/begin", {"page": "one"})["error"] == "The round is still running."
+    done = api.post("/api/shine/won", {"page": "one", "seconds": 301.4, "credits": {"mia": [52000, 0], "max": [9000, 0], "luna": [800, 0], "jonas": [0, 4000]}})
+    last = done["state"]["last"]
+    assert [(w["nickname"], w["coins"]) for w in last["winners"]] == [("Mia", 40), ("Max", 20), ("Luna", 10)]
+    assert last["record"] and last["seconds"] == 301 and last["worst"][0]["nickname"] == "Jonas" and last["helpers"] == 3
+    assert done["state"]["phase"] == "won" and done["state"]["left"] == GAME.PAUSE_SECONDS and done["state"]["won"] == 1 and done["state"]["record"] == 301
+    assert [data["event"] for name, data in page.events() if name == "shine_updated"] == ["won"]
+    with app.app_context():
+        assert economy.viewer("mia").coins >= 40 and economy.viewer("luna").coins >= 10
+    assert api.post("/api/shine/won", {"page": "one", "seconds": 5})["error"] == "This round is over already."
+    gift(api, "mia", "Lion", coins=29999)                                  # a gift during the celebration does nothing
+    assert effects(page) == []
+    after = api.post("/api/shine/begin", {"page": "one"})["state"]
+    assert (after["round"], after["phase"], after["top"], after["record"], after["snapshot"]) == (2, "play", [], 301, "") and after["seed"] != done["state"]["seed"]
+
+
+def test_a_gift_can_do_one_thing_only_and_the_settings_are_kept_in_their_limits(api):
+    answer = api.post("/api/shine/config", {"gift_dust": "rose"})
+    assert not answer["success"] and "Service drone" in answer["error"]
+    answer = api.post("/api/shine/config", {"gift_dust": "", "gift_drone": "Heart Me", "size": "large", "quality": "low", "autopilot": False, "coins": -5})
+    now = answer["state"]
+    assert (now["size"], now["quality"], now["autopilot"], now["coins"]) == ("large", "low", False, 0)
+    legend = {row["effect"]: row for row in now["legend"]}
+    assert "dust" not in legend and legend["drone"]["gift"] == "Heart Me" and legend["drone"]["side"] == "help" and legend["slime"]["side"] == "trouble"
+    assert api.post("/api/shine/config", {"size": "huge", "quality": "ultra"})["state"]["size"] == "large"
+
+
+def test_switching_it_on_switches_another_game_off_and_the_streamer_can_start_over(api):
+    api.post("/api/shine/config", {"enabled": False})
+    api.post("/api/lamp/config", {"enabled": True})
+    assert api.post("/api/shine/config", {"enabled": True})["stopped"] == ["Lamplighter"]
+    assert api.post("/api/shine/new")["state"]["round"] == 2
+    assert api.post("/api/shine/reset")["state"]["round"] == 1
+
+
+def test_a_game_opens_in_the_browser_where_the_app_has_no_window_of_its_own(api, monkeypatch):
+    opened = []
+    monkeypatch.setattr(play, "_toolkit", lambda: None)
+    monkeypatch.setattr(play.webbrowser, "open_new", opened.append)
+    assert api.post("/api/play/open", {"game": "shine", "shape": "portrait"})["window"] == "browser"
+    assert opened == ["http://localhost/overlay/shine"]
+    assert not api.post("/api/play/open", {"game": "titan"})["success"]
+    assert api.post("/api/play/fullscreen", {"game": "shine"})["error"] == "This game is not open in a window of the app."

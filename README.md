@@ -6,7 +6,7 @@
   **Alerts, overlays, games, text-to-speech, a chatbot and song requests for your TikTok LIVE.**<br />
   Everything is free, with no paid tier, and everything runs on your own computer.
 
-  [Download](https://github.com/Crypto90/TikNova/releases) · [What it does](#what-it-does) · [Overlays](#36-overlays) · [The Arcade](#the-arcade-fifteen-games-your-chat-plays) · [Run from source](#run-from-source) · [For developers](docs/event-api.md) · [Licence](#licence)
+  [Download](https://github.com/Crypto90/TikNova/releases) · [What it does](#what-it-does) · [Overlays](#38-overlays) · [The Arcade](#the-arcade-fifteen-games-your-chat-plays) · [3D Games](#3d-games-you-play-yourself) · [Run from source](#run-from-source) · [For developers](docs/event-api.md) · [Licence](#licence)
 </div>
 
 <br />
@@ -40,7 +40,7 @@ TikNova connects to your TikTok LIVE with nothing but your username (no TikTok p
 
 Every rule can also be started by a hotkey, from a Stream Deck button and from a dock inside OBS.
 
-## 36 overlays
+## 38 overlays
 
 ![Goals, alerts, the Wheel of Fortune, the timer, top gifters, chat and Stream Buddies together](docs/screenshots/overlays-together.jpg)
 
@@ -124,6 +124,18 @@ Whole games that fill a scene of their own, for a portrait or a landscape stream
 | **Chat versus you.** Four in a row against your whole chat. | **Last Island.** The fullest island goes under; the last one standing wins. | **Nebula Drift.** Chat steers one ship by vote, fork by fork. |
 | ![Gate Guard](docs/screenshots/game-guard.jpg) | ![Star Drop](docs/screenshots/game-stardrop.jpg) | ![Moon Pond](docs/screenshots/game-pond.jpg) |
 | **Gate Guard.** Viewers hold five lanes against waves that grow with chat. | **Star Drop.** Free drops through bumpers, for coins and a jackpot. | **Moon Pond.** Thirty creatures to catch for an album that stays. |
+
+One more game in the Arcade is yours to play: in **Lamplighter** you fly a ship through a dark sky and light its stars, while gifts send helpers or make trouble with dark clouds, frost and a black hole.
+
+![Lamplighter](docs/screenshots/game-lamp.jpg)
+
+## 3D Games you play yourself
+
+Full 3D games where you are the player and your viewers are not: they help you or get in your way, with gifts, and you choose which gift does what. Each game is one place built in detail, runs in a window of its own that you can make as big as you like (or fullscreen), and has an auto mode for when you want to talk to chat. Few games, each of them polished: [the 3D games page](docs/3d-games.md) describes them.
+
+![Station Shine](docs/screenshots/game-shine-deck.jpg)
+
+**Station Shine.** You ride a polisher pod across the glass deck of a space station. Where your brushes pass, the dusty floor turns into a mirror that reflects the stars. Service drones with your viewers' names help; meteor dust, a crawling slime blob, jammed brushes and power cuts make trouble.
 
 ## Also inside
 
@@ -210,8 +222,15 @@ How the code is laid out:
 | `tiknova/guard.py`, `templates/overlays/guard.html` | Gate Guard: the server walks the creatures and tells the page where they are twice a second |
 | `tiknova/stardrop.py`, `templates/overlays/stardrop.html` | Star Drop: where a star lands is decided when it is dropped; the page plays the fall |
 | `tiknova/pond.py`, `templates/overlays/pond.html` | Moon Pond: thirty creatures (data in the module, drawn by the page) and every viewer's album |
+| `tiknova/lamp.py`, `templates/overlays/lamp.html` | Lamplighter, the Arcade game the streamer plays: the server moves the ship, the sparks and the clouds ten times a second |
+| `tiknova/hosted.py`, `templates/overlays/_play.html`, `static/js/play.js` | What the games the streamer plays share: which gift does what, the panels around the play field, the fullscreen button; and what the server does for a 3D game |
+| `tiknova/shine.py`, `templates/overlays/shine.html`, `static/js/games/shine.js` | Station Shine, the first 3D game: the deck, the pod and all that moves are built in code, what stands on the deck comes from model kits |
+| `static/js/play3d.js`, `static/vendor/three/` | The 3D games' tool box (a floor of dirt that is real material, driving with collisions, way-finding, grains in the air) and the three.js library it stands on |
+| `tiknova/play.py` | Opens a game the streamer plays in a window of its own, in the app or in the browser |
 | `tiknova/arcade.py`, `templates/overlays/_game.html` | What every full-page game shares: its switches and sound settings, and the base of its page |
-| `static/js/sfx.js`, `static/js/bosses.js` | The games' sound (every sound is synthesised, no audio files) and the Titans' drawings |
+| `static/js/sfx.js`, `static/js/bosses.js` | The games' sound (synthesised for the older games, recorded for the games the streamer plays) and the Titans' drawings |
+| `static/models/`, `scripts/game_models.py` | The models of the 3D games, copied from public-domain kits |
+| `static/sounds/play/`, `scripts/game_sounds.py` | The recorded sounds: real instruments and effects from public-domain recordings, and the script that renders them |
 | `tiknova/translate.py` | Translator, live chat translation, answers in the viewer's language |
 | `tiknova/updater.py` | Looks for a newer release and installs it |
 | `tiknova/i18n.py`, `static/i18n/` | The app in other languages: one file per language, keyed by the English text |

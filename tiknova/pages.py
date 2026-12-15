@@ -412,6 +412,23 @@ OVERLAYS = [
                   _post("Feeding frenzy", "/api/pond/frenzy"), _post("Other weather", "/api/pond/weather")],
     },
     {
+        "id": "lamp", "name": "Lamplighter", "group": "Full-page games", "width": 540, "height": 960,
+        "description": "The game you play yourself: you fly a little ship through a dark sky and light its stars, with the arrow keys or a click, and it flies by itself while you talk. "
+                       "Gifts help with sparks, meteor showers and a supernova, or make trouble with dark clouds, frost and a black hole; you choose which gift does what. "
+                       "It fills a portrait or a landscape scene. Set it up in the Arcade tab.",
+        "options": [],
+        "tests": [_sim("A viewer writes in chat", {"type": "chat", "message": "hello"}), _sim("25 likes", _LIKE), _sim("5 roses", _GIFT), _post("A meteor shower", "/api/lamp/try", {"effect": "shower"}),
+                  _post("A dark cloud", "/api/lamp/try", {"effect": "cloud"}), _post("Frost on the ship", "/api/lamp/try", {"effect": "frost"}), _post("A black hole", "/api/lamp/try", {"effect": "hole"})],
+    },
+    {
+        "id": "shine", "name": "Station Shine", "group": "3D games", "width": 540, "height": 960,
+        "description": "A full 3D game you play yourself: you ride a polisher pod across the glass deck of a space station and make it shine, while gifts send helper drones or make trouble with meteor dust, "
+                       "slime and power cuts. It runs in a window of its own that you capture for the stream; open it with a Play button in the 3D Games tab.",
+        "options": [],
+        "tests": [_post("A service drone", "/api/shine/try", {"effect": "drone"}), _post("A shine wave", "/api/shine/try", {"effect": "wave"}), _post("Meteor dust", "/api/shine/try", {"effect": "dust"}),
+                  _post("A slime blob", "/api/shine/try", {"effect": "slime"}), _post("Jammed brushes", "/api/shine/try", {"effect": "jam"}), _post("A power cut", "/api/shine/try", {"effect": "blackout"})],
+    },
+    {
         "id": "buddies", "name": "Stream Buddies", "group": "Interactive", "width": 1920, "height": 360,
         "description": "Every active viewer gets a little creature that walks along the bottom of your stream. "
                        "It talks when they chat, jumps and grows when they gift and wears a crown when they lead.",

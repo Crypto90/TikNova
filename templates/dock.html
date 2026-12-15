@@ -213,7 +213,8 @@ function startControls() {
     fixed("Steer left", function () { return post("/api/drift/wheel", { side: "left" }); }), fixed("Steer right", function () { return post("/api/drift/wheel", { side: "right" }); }),
     fixed("Call the next wave", function () { return post("/api/guard/wave"); }), fixed("Repair the gate", function () { return post("/api/guard/repair"); }),
     fixed("Star Drop bonus round", function () { return post("/api/stardrop/bonus"); }),
-    fixed("Feeding frenzy", function () { return post("/api/pond/frenzy"); }), fixed("Change the pond's weather", function () { return post("/api/pond/weather"); })]);
+    fixed("Feeding frenzy", function () { return post("/api/pond/frenzy"); }), fixed("Change the pond's weather", function () { return post("/api/pond/weather"); }),
+    fixed("Fire the flare", function () { return post("/api/lamp/flare"); }), fixed("Break the ice", function () { return post("/api/lamp/crack"); })]);
   group("Chat versus you: your column", "gamepad", [1, 2, 3, 4, 5, 6, 7].map(function (column) { return button(String(column), function () { return post("/api/versus/move", { column: column }); }); }));
   const rulesHead = group("Your rules", "bolt", [], "rules"), rulesBox = rulesHead.nextElementSibling;
   async function loadRules() {

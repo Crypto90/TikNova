@@ -1,0 +1,156 @@
+/* Checks of the 3D tool box (static/js/play3d.js), run by tests/test_play3d.py with Node: nothing that stands can be
+   driven through, the brushes reach every place where dust lies, and dust that is thrown is not lost. */
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import * as THREE from "three";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const window = {};
+new Function("window", fs.readFileSync(path.join(root, "static/js/play3d.js"), "utf8"))(window);      // the script as the page runs it, with a window of its own
+const P3 = window.P3, TAU = Math.PI * 2;
+let failed = 0;
+const check = (name, ok, detail) => { if (!ok) failed += 1; console.log((ok ? "ok   " : "FAIL ") + name + (detail ? "  (" + detail + ")" : "")); };
+
+// A deck like Station Shine's: a globe in the middle, six planters, seats, desks that stand at an angle.
+const R = 19, SHAPE = [{ x: 0, z: -0.42, r: 0.74 }, { x: 0, z: 0.34, r: 0.78 }, { x: -0.62, z: 1.02, r: 0.58 }, { x: 0.62, z: 1.02, r: 0.58 }, { x: 0, z: 1.08, r: 0.5 }];
+const world = { radius: R - 0.9, rounds: [{ x: 0, z: 0, r: 2.05 }], boxes: [], soft: [] };
+for (let n = 0; n < 6; n++) { const turn = n / 6 * TAU + 0.52; world.rounds.push({ x: Math.cos(turn) * R * 0.52, z: Math.sin(turn) * R * 0.52, r: 1 }); }
+[[0.76, 0], [-0.76, 0], [0, 0.76], [0, -0.76]].forEach((place) => [-0.9, 0, 0.9].forEach((off) => world.boxes.push(P3.box(place[0] * R + (place[0] ? 0 : off), place[1] * R + (place[0] ? off : 0), 0.32, 0.37, Math.atan2(-place[0], -place[1])))));
+[0.9, 2.4, 3.95].forEach((turn) => { const x = Math.cos(turn) * R * 0.86, z = Math.sin(turn) * R * 0.86, facing = Math.atan2(-Math.cos(turn), -Math.sin(turn)); world.boxes.push(P3.box(x, z, 0.8, 0.53, facing), P3.box(x + Math.cos(facing) * 1.4, z - Math.sin(facing) * 1.4, 0.4, 0.44, facing - 0.45)); });
+[2.09, 5.24].forEach((turn) => world.boxes.push(P3.box(Math.cos(turn) * R * 0.33, Math.sin(turn) * R * 0.33, 0.99, 0.66, -turn)));
+
+// 1. P3.gap: inside, on the edge and outside of a turned box.
+{
+  const lone = { radius: 100, rounds: [], boxes: [P3.box(3, 4, 2, 1, 0.6)] }, cos = Math.cos(0.6), sin = Math.sin(0.6);
+  const at = (lx, lz) => P3.gap(lone, 3 + lx * cos + lz * sin, 4 + lz * cos - lx * sin);
+  check("a turned box: its middle is inside, a point beside it is as far as it should be", Math.abs(at(0, 0) + 1) < 1e-9 && Math.abs(at(3, 0) - 1) < 1e-9 && Math.abs(at(0, -2.5) - 1.5) < 1e-9 && Math.abs(at(3, 2) - Math.SQRT2) < 1e-9);
+}
+
+// 2. The rider is never inside anything that stands, however it drives into it.
+{
+  let seed = 7;
+  const random = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };      // the same drives every time
+  let worst = -Infinity, runs = 0, stalled = 0;
+  const deepest = (rider) => { let deep = -Infinity; const sin = Math.sin(rider.heading), cos = Math.cos(rider.heading); for (const part of SHAPE) deep = Math.max(deep, part.r - P3.gap(world, rider.x + part.x * cos + part.z * sin, rider.z + part.z * cos - part.x * sin)); return deep; };
+  while (runs < 400) {
+    const rider = P3.Rider({ radius: 0.95, speed: 5.4, turn: 2.5, grip: 6, shape: SHAPE }), turn = random() * TAU, far = Math.sqrt(random()) * (R - 3);
+    Object.assign(rider, { x: Math.cos(turn) * far, z: Math.sin(turn) * far, heading: random() * TAU });
+    if (deepest(rider) > -0.05) continue;                         // it has to start free
+    runs += 1;
+    rider.boost = runs % 5 ? 1 : 1.3;                             // every fifth with power brushes: faster
+    const steer = runs % 3 === 0 ? (random() - 0.5) * 2 : 0;
+    let last = 0;
+    for (let step = 0; step < 60 * 9; step++) {
+      rider.step(1 / 60, step % 240 < 200 ? 1 : -1, step % 90 < 30 ? steer : 0, world);
+      worst = Math.max(worst, deepest(rider));
+      if (step === 60 * 9 - 30) last = Math.hypot(rider.x, rider.z);
+    }
+    if (!Number.isFinite(rider.x + rider.z + rider.heading)) { stalled = -1; break; }
+  }
+  check("400 drives into the furniture and the rails: no part of the pod is ever inside anything", worst < 0.06 && stalled === 0, "deepest " + worst.toFixed(3) + " m");
+}
+
+// 3. Head-on into a box: the brushes stop at it (the old pod, one circle at its middle, sank 0.6 m into it).
+{
+  const wall = { radius: 100, rounds: [], boxes: [P3.box(0, 10, 40, 0.5, 0)], soft: [] }, rider = P3.Rider({ radius: 0.95, speed: 5.4, turn: 2.5, grip: 6, shape: SHAPE });
+  for (let step = 0; step < 60 * 5; step++) rider.step(1 / 60, 1, 0, wall);
+  check("head-on into a wall: the brushes' front stops at it and the pod stands still", Math.abs(rider.z + 1.6 - 9.5) < 0.05 && Math.abs(rider.vz) < 0.6, "front at " + (rider.z + 1.6).toFixed(3) + " of 9.5");
+  const glance = P3.Rider({ radius: 0.95, speed: 5.4, turn: 2.5, grip: 6, shape: SHAPE });
+  Object.assign(glance, { x: -8, z: 7.4, heading: 1.25 });       // along the wall, a little towards it
+  for (let step = 0; step < 60 * 3; step++) glance.step(1 / 60, 1, 0, wall);
+  check("at a flat angle it slides along the wall and is turned to run beside it", glance.x > 0 && Math.abs(wrapped(glance.heading - Math.PI / 2)) < 0.25, "x " + glance.x.toFixed(1) + ", heading " + glance.heading.toFixed(2));
+}
+function wrapped(angle) { return Math.atan2(Math.sin(angle), Math.cos(angle)); }
+
+// 4. Loose things: a light one hardly slows the pod, one that cannot get away stops it.
+{
+  const pin = { x: 0.2, z: 6, r: 0.17, share: 1.1 / 8.1, vx: 0, vz: 0 }, open = { radius: 100, rounds: [], boxes: [], soft: [pin] }, light = P3.Rider({ radius: 0.95, speed: 5.4, turn: 2.5, grip: 6, shape: SHAPE });
+  let slowest = 9;
+  for (let step = 0; step < 60 * 3; step++) {
+    light.step(1 / 60, 1, 0, open);
+    if (step > 60) slowest = Math.min(slowest, light.speed);
+    if (pin.z - light.z < 1.6 + pin.r) { pin.z = light.z + 1.6 + pin.r + 0.02; pin.vz = light.vz * 1.1; }      // the pin gives way, as the physics make it: it is knocked on ahead
+  }
+  const pinned = { radius: 100, rounds: [], boxes: [], soft: [{ x: 0, z: 6, r: 0.6, share: 14 / 21 }] }, heavy = P3.Rider({ radius: 0.95, speed: 5.4, turn: 2.5, grip: 6, shape: SHAPE });
+  let deep = 0;
+  for (let step = 0; step < 60 * 3; step++) { heavy.step(1 / 60, 1, 0, pinned); for (const part of SHAPE) deep = Math.max(deep, 0.6 + part.r - Math.hypot(heavy.x + part.x, heavy.z + part.z - 6)); }
+  check("a pin that gives way hardly slows the pod, a heavy thing that cannot move stops it", slowest > 4 && light.z > 9 && heavy.z < 5 && Math.abs(heavy.speed) < 2 && deep < 0.25, "slowest at the pin " + slowest.toFixed(1) + " m/s, into the heavy thing " + deep.toFixed(2) + " m");
+}
+
+// 5. The brushes can get to every place where dust lies, and a closed yard gets none.
+{
+  const yard = { radius: world.radius, rounds: world.rounds, boxes: world.boxes.concat([P3.box(-9, -9, 2.2, 0.2, 0), P3.box(-9, -5, 2.2, 0.2, 0), P3.box(-11, -7, 0.2, 2.2, 0), P3.box(-7, -7, 0.2, 2.2, 0)]) };
+  const side = R * 2, start = { x: R * 0.15, z: R * 0.26, heading: Math.atan2(-0.15, -0.26) }, reach = P3.Reach(yard, SHAPE, { z: 1.02, r: 1.22 }, side, side, start);
+  let free = 0, dusty = 0;
+  for (let x = -R; x < R; x += 0.125) for (let z = -R; z < R; z += 0.125) if (P3.gap(yard, x, z) > 0.02) { free += 1; if (reach(x, z)) dusty += 1; }
+  check("the brushes reach nearly all of the free deck", reach.found && dusty / free > 0.9, (dusty / free * 100).toFixed(1) + " % of it");
+  check("no dust in a yard that is walled in", !reach(-9, -7) && !reach(-8.5, -6.5) && reach(-9, -11.5));
+  // every dusty place is really within the brushes' reach of a place where the pod fits
+  const fits = (x, z, heading) => SHAPE.every((part) => P3.gap(yard, x + part.x * Math.cos(heading) + part.z * Math.sin(heading), z + part.z * Math.cos(heading) - part.x * Math.sin(heading)) >= part.r);
+  let lost = 0, tried = 0;
+  for (let x = -R; x < R; x += 0.5) for (let z = -R; z < R; z += 0.5) {
+    if (P3.gap(yard, x, z) <= 0.02 || !reach(x, z)) continue;
+    tried += 1;
+    let found = false;
+    for (let turn = 0; turn < 32 && !found; turn++) for (let back = 0; back <= 1.2 && !found; back += 0.2) for (let off = -0.6; off <= 0.6 && !found; off += 0.3) {
+      const heading = turn / 32 * TAU, bx = x - Math.sin(heading) * back - Math.cos(heading) * off, bz = z - Math.cos(heading) * back + Math.sin(heading) * off;      // where the brushes' middle would be
+      found = Math.hypot(bx - x, bz - z) <= 1.22 && fits(bx - Math.sin(heading) * 1.02, bz - Math.cos(heading) * 1.02, heading);
+    }
+    if (!found) lost += 1;
+  }
+  check("every dusty place can be brushed from somewhere the pod fits", lost === 0, lost + " of " + tried + " places not");
+}
+
+// 6. The floor: what is taken and thrown lies somewhere else afterwards; nothing is lost and nothing appears.
+{
+  const floor = P3.Floor(THREE, { width: 12, depth: 12, cell: 0.125, most: 1.6, bump: 2, looks: [{}, {}] });
+  floor.shape((x, z) => Math.hypot(x, z) < 5.5 && !(Math.abs(x - 2) < 0.5 && Math.abs(z) < 0.5));
+  floor.fill(() => 0.9);
+  const before = floor.sum;
+  const removed = floor.clean(0, 0, 1.2, 40);
+  check("brushes take what they are given, and say what of it was dust", Math.abs(removed - 40) < 1e-6 && Math.abs(floor.took[0] - 40) < 1e-6 && Math.abs(before - floor.sum - 40) < 1e-3);
+  const laid = floor.drop(0.3, 0.2, 25, 0) + floor.drop(3, 3, 15, 0);
+  check("what is thrown lies on the floor again, on a heap if need be", Math.abs(laid - 40) < 1e-6 && Math.abs(floor.sum - before) < 1e-3 && floor.at(3, 3) > 1 && floor.at(3, 3) <= 1.6 + 1e-6, "heap " + floor.at(3, 3).toFixed(2));
+  const sum = floor.sum, here = floor.at(-2, -2), moved = floor.plough(-2, -2, 0.5, 1, 0, 0.5);
+  check("a ball that rolls through the dust leaves a track and loses none", moved > 0.5 && floor.at(-2, -2) < here * 0.8 && Math.abs(floor.sum - sum) < 1e-3, "moved " + moved.toFixed(1));
+  floor.clean(1.3, 0, 0.4, 30);
+  check("no dust under what stands", floor.at(2, 0) === 0 && floor.drop(2, 0, 3, 0, 0.3) > 2.99 && floor.at(2, 0) === 0);
+  let exact = 0;
+  for (let index = 0; index < floor.dust.length; index++) exact += floor.dust[index] + floor.slime[index];
+  check("the count is what lies on the floor", Math.abs(exact - floor.sum) < 0.05, exact.toFixed(2) + " and " + floor.sum.toFixed(2));
+  floor.fill(() => 0);
+  const added = floor.flood(0, -5.5, 0, 3, 0.93) + floor.flood(0, -5.5, 3, 20, 0.93);
+  check("a gale of dust covers the whole floor, band by band", Math.abs(added - floor.squares * 0.93) < 0.5 && Math.abs(floor.sum - added) < 0.5);
+  floor.add(1, 1, 1, 1, 1);
+  const text = floor.pack(), kept = floor.sum;
+  floor.fill(() => 0);
+  check("the floor comes back from what the server keeps", floor.unpack(text) && Math.abs(floor.sum - kept) / kept < 0.06);
+}
+
+// 7. Grains: every one that is thrown lands, with all it carried, where it really falls.
+{
+  let landed = 0, carried = 0, farthest = 0;
+  const grains = P3.Grains(THREE, null, 300, (grain) => { landed += 1; carried += grain.load; farthest = Math.max(farthest, grain.x); });
+  for (let n = 0; n < 200; n++) grains.one({ x: 0, y: 0.1, z: 0, vx: 2 + n / 100, vy: 2, vz: 0, colour: [1, 1, 1], load: 0.5, drag: 1.1 });
+  check("two hundred grains are in the air with what they carry", grains.count === 200 && Math.abs(grains.load - 100) < 1e-6);
+  for (let step = 0; step < 60 * 6; step++) grains.step(1 / 60);
+  check("all of them land, with all they carried, about a metre and a half on", landed === 200 && Math.abs(carried - 100) < 1e-6 && grains.count === 0 && grains.load === 0 && farthest > 0.8 && farthest < 3, "farthest " + farthest.toFixed(2) + " m");
+  for (let n = 0; n < 300; n++) grains.one({ x: 0, y: 1, z: 0, vx: 0, vy: 0, vz: 0, colour: [1, 1, 1] });
+  check("when the air is full, one more is refused, not lost without a word", grains.one({ x: 0, y: 1, z: 0, vx: 0, vy: 0, vz: 0, colour: [1, 1, 1] }) === false);
+  grains.clear();
+  const pull = { x: 3, y: 0.3, z: 0 };
+  grains.one({ x: 0, y: 0.05, z: 0, vx: 0, vy: 1, vz: 2, colour: [1, 1, 1], life: 0.6, pull });
+  for (let step = 0; step < 60; step++) grains.step(1 / 60);
+  check("a grain that is sucked in is gone when it arrives, and does not land", grains.count === 0 && landed === 200);
+  grains.wind.x = 5;
+  let blown = 0;
+  const windy = P3.Grains(THREE, null, 10, (grain) => { blown = grain.x; });
+  windy.wind.x = 5;
+  windy.one({ x: 0, y: 6, z: 0, vx: 0, vy: 0, vz: 0, colour: [1, 1, 1], fall: 0.6, drag: 1.4, bounces: 0, life: 9 });
+  for (let step = 0; step < 60 * 9; step++) windy.step(1 / 60);
+  check("wind carries a falling grain along", blown > 4, blown.toFixed(1) + " m");
+}
+
+console.log(failed ? failed + " checks failed" : "all checks passed");
+process.exit(failed ? 1 : 0);

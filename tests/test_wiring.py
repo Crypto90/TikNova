@@ -19,6 +19,8 @@ def all_text(pattern):
 def test_every_event_a_page_listens_for_is_sent_by_the_server():
     backend = all_text("tiknova/*.py")
     sent = set(re.findall(r'emit(?:_audio)?\(\s*"([a-z_]+)"', backend)) | set(re.findall(r'socketio\.emit\(\s*"([a-z_]+)"', backend))
+    for game in re.findall(r'hosted\.Played\(\s*"([a-z]+)"', backend):          # a 3D game sends its two events under its own name (tiknova/hosted.py)
+        sent |= {game + "_event", game + "_updated"}
     pages = all_text("templates/overlays/*.html") + all_text("static/js/dashboard/*.js")
     heard = set(re.findall(r'TN\.on\("([a-z_]+)"', pages)) | set(re.findall(r'socket\.on\("([a-z_]+)"', pages))
     heard -= {"connect", "disconnect"}
@@ -131,3 +133,24 @@ def test_drawings_with_a_front_look_to_the_right():
     for emitter in ("rise", "fly", "pop", "rain", "drift"):
         body = re.search(r"\n    " + emitter + r"\((?:names, )?o\) \{(.*?)\n    \},", fx, re.S).group(1)
         assert "pose(name" in body, f"FX.{emitter} must hold a drawing by its pose"
+
+
+def test_every_model_a_3d_game_asks_for_exists():
+    pages = all_text("templates/overlays/*.html")
+    asked = [(game, name) for game, names in re.findall(r'P3\.models\("([a-z]+)", \[([^\]]*)\]', pages) for name in re.findall(r'"([A-Za-z0-9_/-]+)"', names)]
+    assert asked, "no models found, the pattern is broken"
+    for game, name in asked:
+        assert os.path.isfile(os.path.join(ROOT, "static", "models", game, name + ".glb")), f"{game}/{name}.glb is missing: run scripts/game_models.py"
+
+
+def test_every_recorded_sound_a_game_asks_for_exists():
+    pages = all_text("templates/overlays/*.html") + all_text("static/js/games/*.js")
+    asked = set(re.findall(r'SFX\.(?:sample|bed)\("([a-z0-9-]+)"', pages))
+    for table in re.findall(r"const SOUND = \{([^}]*)\}", pages):                # the sound of every effect of a game the streamer plays
+        asked |= set(re.findall(r':\s*"([a-z0-9-]+)"', table))
+    for stem, count in (("tick-", 5), ("crank-", 3), ("bump-", 2), ("chord-", 8), ("glass-", 3), ("pin-", 3), ("pop-", 3)):               # sounds with takes that are played in turn
+        assert f'"{stem}"' in pages
+        asked = {name for name in asked if name != stem} | {stem + str(take) for take in range(1, count + 1)}
+    assert len(asked) >= 25, "the names of the recorded sounds were not found, the pattern is broken"
+    missing = sorted(name for name in asked if not os.path.isfile(os.path.join(ROOT, "static", "sounds", "play", name + ".mp3")))
+    assert not missing, f"recorded sounds a game asks for but scripts/game_sounds.py has not made: {missing}"

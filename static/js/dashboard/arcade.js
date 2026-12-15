@@ -412,8 +412,40 @@
     },
     ask: { empty: { title: "Empty all albums?", message: "Every viewer's album is emptied and cannot be brought back. Coins that viewers earned stay with them.", confirmText: "Empty all albums" } },
   };
+  // ── Lamplighter ─────────────────────────────────────────────────────────
+  const lamp = {
+    mood(state) {
+      return state.phase === "lit" ? ["fallen", TN.t("sky lit")] : !state.enabled ? ["off", TN.t("paused")] : state.ship.frozen ? ["live", TN.t("frozen")]
+        : state.ship.mode === "hand" ? ["live", TN.t("you are flying")] : ["live", TN.t("flying by itself")];
+    },
+    opened() {                                                  // the drawings beside the gifts are our own (static/js/art.js)
+      $$("[data-lamp-art]").forEach(function (place) { if (!place.childElementCount) setHTML(place, html`${raw(ART.svg(place.dataset.lampArt, 32))}`); });
+    },
+    paint(state) {
+      $("#lamp-night").textContent = fmt.num(state.night);
+      $("#lamp-dark").textContent = fmt.num(state.dark);
+      $("#lamp-time").textContent = fmt.duration(state.elapsed);
+      $("#lamp-record").textContent = state.record ? fmt.duration(state.record) : "–";
+      $("#lamp-bar").style.width = (state.total ? (1 - state.dark / state.total) * 100 : 0).toFixed(1) + "%";
+      $("#lamp-note").textContent = TN.t("Your ship has lit {0} stars in this night, and {1} viewers have helped. The flare is {2}.", [fmt.num(state.by_ship), fmt.num(state.helpers),
+        state.flare ? TN.t("charged") : Math.round(state.meter * 100) + "%"]);
+      const worst = state.darkest[0];
+      setHTML("#lamp-helpers", html`${state.top.length ? state.top.map(function (person, index) {
+        return html`<div class="flex items-center gap-3 px-2 py-1 rounded-lg ${index ? "" : "bg-amber-500/10"}"><span class="w-5 text-gray-500 font-bold">${index + 1}</span>${avatar(person.avatar_url, person.nickname, 24)}
+          <span class="font-bold text-white truncate flex-1">${person.nickname}</span><span class="text-amber-300 font-bold tabular-nums">${TN.t("{0} lit", [fmt.num(person.lit)])}</span></div>`; })
+        : html`<p class="tn-hint">No viewer has lit a star in this night yet.</p>`}${worst ? html`<div class="flex items-center gap-3 px-2 py-1 rounded-lg"><span class="w-5"></span>${avatar(worst.avatar_url, worst.nickname, 24)}
+          <span class="font-bold text-white truncate flex-1">${worst.nickname}</span><span class="text-rose-300 font-bold tabular-nums">${TN.t("{0} put out", [fmt.num(worst.dark)])}</span></div>` : ""}`);
+    },
+    test(kind, who) {
+      return [Object.assign(kind === "like" ? { type: "like", count: 25 } : { type: "chat", message: "hello" }, who)];
+    },
+    ask: {
+      reset: { title: "Start a new season?", message: "The game goes back to night one and forgets its fastest night. Coins that viewers earned stay with them.", confirmText: "New season" },
+      night: { title: "Start a new night?", message: "The sky goes dark and the night that is running does not count.", confirmText: "New night", danger: false },
+    },
+  };
   const GAMES = { titan: titan, clash: clash, comet: comet, treasure: treasure, skyline: skyline, sprint: sprint, quiz: quiz, guess: guess, vault: vault, versus: versus, island: island, drift: drift, guard: guard,
-                  stardrop: stardrop, pond: pond };
+                  stardrop: stardrop, pond: pond, lamp: lamp };
   const ROUNDS = ["sprint", "quiz", "guess"];
 
   // ── What every game has ─────────────────────────────────────────────────
@@ -477,6 +509,7 @@
       TN.socket.on("guard_updated", live("guard"));
       TN.socket.on("stardrop_updated", live("stardrop"));
       TN.socket.on("pond_updated", live("pond"));
+      TN.socket.on("lamp_updated", live("lamp"));
       TN.socket.on("skyline_bricks", function (batch) { $("#skyline-bar").style.width = (batch.progress * 100).toFixed(1) + "%"; $("#skyline-builders").textContent = fmt.num(batch.builders); });
     },
     show() {
@@ -561,6 +594,15 @@
   });
   TN.on("arcade.steer", async function (button) {              // the streamer takes the wheel of Nebula Drift for one fork
     apply("drift", await post("/api/drift/wheel", { side: button.dataset.side }));
+  });
+  TN.on("arcade.effect", async function (button) {             // one of Lamplighter's effects, as if a made-up viewer had sent its gift
+    if (!known.lamp.enabled) { TN.toast("Switch the game on first.", "info"); return; }
+    const viewer = VIEWERS[turn++ % VIEWERS.length];
+    apply("lamp", await post("/api/lamp/try", { effect: button.dataset.effect, username: viewer[0], nickname: viewer[1] }));
+  });
+  TN.on("arcade.window", async function (button) {              // the streamer plays in a window of its own, as big as they like
+    const result = await post("/api/play/open", { game: "lamp", shape: button.dataset.shape });
+    TN.toast(result.window === "app" ? "The game is open in a window of its own. Press F in it for fullscreen." : "The game is open in your browser. Press F in it for fullscreen.", "success");
   });
   TN.on("arcade.copy", function (button) { return TN.copy($("[data-game-url]", panel(gameOf(button))).value); });
 })();

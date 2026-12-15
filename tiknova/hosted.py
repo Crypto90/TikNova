@@ -1,0 +1,432 @@
+"""What the games the streamer plays themselves share (Lamplighter, Snowed In).
+
+In these games the viewers do not play: they help the streamer or get in the way, with gifts. Every game has a
+list of effects, some that help and some that make trouble, and the streamer chooses which gift sets off which.
+The choice is stored as ``gift_<effect>`` in the game's settings; an effect without a gift is switched off, and
+a gift can do one thing only. A gift that is not in the list helps by what it is worth, unless the streamer
+switched that off (``others``).
+"""
+from . import gifts
+
+
+def defaults(chosen: dict) -> dict:
+    """The settings that hold which gift does what, from a game's starting choice {effect: gift name}."""
+    return {"gift_" + key: name for key, name in chosen.items()}
+
+
+def effect_of(settings: dict, effects: tuple, gift: str) -> str | None:
+    """The effect the streamer set for this gift, or None."""
+    name = (gift or "").strip().lower()
+    return next((key for key in effects if name and str(settings["gift_" + key] or "").strip().lower() == name), None)
+
+
+def chosen(data: dict, current: dict, effects: tuple, names: dict) -> tuple[dict, str | None, dict]:
+    """The gifts a request sets. Returns (changes, problem, what the problem is about): a gift that already does
+    something else in the game is refused, because nobody could tell which of the two a viewer meant."""
+    asked = {key: str(data["gift_" + key] or "").strip()[:60] for key in effects if "gift_" + key in data}
+    after = {key: asked.get(key, str(current["gift_" + key] or "").strip()) for key in effects}
+    for key, name in asked.items():
+        twin = next((other for other in effects if other != key and name and after[other].lower() == name.lower()), None)
+        if twin:
+            return {}, f"{name} already does something else in this game: {names[twin]}. A gift can do one thing.", {"effect": key, "twin": twin}
+    return {"gift_" + key: name for key, name in asked.items()}, None, {}
+
+
+def legend(settings: dict, effects: tuple, helps: tuple) -> list[dict]:
+    """Which gift does what, as the game shows it on stream: only the effects that have a gift, with the gift's
+    picture if TikNova has seen that gift. Needs an app context."""
+    catalog = {gift["name"].lower(): gift for gift in gifts.all_gifts()}
+    rows = []
+    for key in effects:
+        name = str(settings["gift_" + key] or "").strip()
+        if name:
+            rows.append({"effect": key, "side": "help" if key in helps else "trouble", "gift": name, "image": (catalog.get(name.lower()) or {}).get("image_url", "")})
+    return rows
+
+
+# ── The 3D games ─────────────────────────────────────────────────────────────
+#
+# A full 3D game cannot be moved by the server ten times a second and drawn by any number of pages, as the other
+# games are: the streamer drives in it, and what they see must answer at once. So a 3D game runs in ONE page, the
+# window the streamer plays in (and captures for the stream). That page has "the seat". The server does what
+# only it can do: it knows the settings and which gift does what, hears the gifts, likes, follows and chat and
+# passes them to the seat as effects, keeps the score the seat reports (and the floor itself, so a closed window
+# can be opened again where it was), pays the coins when a round is won and tells the dashboard how it stands.
+# A second page that is opened while the seat is taken does not play; it says where the game is running.
+
+import random          # noqa: E402 - what only the 3D games need is imported with them
+import threading       # noqa: E402
+import time            # noqa: E402
+from collections import deque  # noqa: E402
+
+from . import arcade, economy  # noqa: E402
+from .core import app, as_int, body, cfg_get, cfg_set, cfg_update, db, emit, fail, logger, ok  # noqa: E402
+from .state import avatar_for  # noqa: E402
+
+QUALITIES = ("high", "low")
+SIZES = ("small", "medium", "large")
+
+
+class Played:
+    """One 3D game the streamer plays. A game module says what its effects are and makes one of these."""
+
+    PAUSE_SECONDS = 24              # a won round is celebrated before the next one starts
+    SEAT_SECONDS = 6.0              # a window that has not reported for this long has been closed
+    FIRST_COST, PULSE_MINUTES = 40, 0.75      # likes that charge the pulse, and how long this chat needs for one
+    NAMED_MOST, PEOPLE_MOST = 12, 600
+
+    def __init__(self, key: str, name: str, helps: tuple, troubles: tuple, names: dict, gift_names: dict, most: dict, others, support: dict):
+        self.key, self.name, self.helps, self.troubles, self.effects = key, name, helps, troubles, helps + troubles
+        self.names, self.most, self.others, self.support = names, most, others, support
+        self.defaults = {**arcade.SWITCHES, "size": "medium", "quality": "high", "autopilot": False, "others": True, "coins": 50, **defaults(gift_names)}
+        self.clock = time.time      # tests put their own clock here
+        self.rng = random.Random()
+        self.lock = threading.RLock()
+        self.game: dict | None = None
+        self.seat = {"page": "", "at": 0.0}
+        self.recent: deque = deque()
+        self.marks = {"dirty": False, "saved": 0.0, "priced": 0.0, "charged": 0.0, "told": 0.0, "open": False, "event": 0}
+        arcade.register(key, name, self.defaults, lambda: self.announce("config"))
+        app.add_url_rule(f"/api/{key}", f"api_{key}", self._api_state)
+        app.add_url_rule(f"/api/{key}/config", f"api_{key}_config", self._api_config, methods=["POST"])
+        app.add_url_rule(f"/api/{key}/<action>", f"api_{key}_action", self._api_action, methods=["POST"])
+
+    # ── What is kept ────────────────────────────────────────────────────────
+    def config(self) -> dict:
+        return cfg_get(self.key, self.defaults)
+
+    def _round(self, number: int) -> dict:
+        return {"round": number, "seed": self.rng.randrange(1, 2 ** 31), "phase": "play", "ends_at": 0.0, "total": 0, "dirt": 0, "elapsed": 0.0, "people": {}, "named": [], "snapshot": ""}
+
+    def _fresh(self) -> dict:
+        return {**self._round(1), "meter": 0.0, "cost": self.FIRST_COST, "ready": False, "record": 0, "won": 0, "last": None}
+
+    def _load(self) -> dict:
+        if self.game is None:
+            self.game = cfg_get(self.key + "_game", self._fresh())
+        return self.game
+
+    def _save(self) -> None:
+        cfg_set(self.key + "_game", self._load())
+        self.marks.update(dirty=False, saved=self.clock())
+
+    def forget(self) -> None:
+        """Drop everything kept in memory (tests)."""
+        with self.lock:
+            self.game = None
+            self.seat.update(page="", at=0.0)
+            self.recent.clear()
+            self.marks.update(dirty=False, saved=0.0, priced=0.0, charged=0.0, told=0.0, open=False, event=0)
+
+    def open(self) -> bool:
+        """Is the game running in a window right now?"""
+        return bool(self.seat["page"]) and self.clock() - self.seat["at"] <= self.SEAT_SECONDS
+
+    # ── People ──────────────────────────────────────────────────────────────
+    def _person(self, game: dict, event: dict) -> dict:
+        username = event["username"]
+        person = game["people"].get(username)
+        if person is None:
+            if len(game["people"]) >= self.PEOPLE_MOST:     # a very long round: the one who did least makes room
+                least = min(game["people"].values(), key=lambda p: p["cleaned"] + p["dirtied"])
+                del game["people"][least["username"]]
+            person = game["people"][username] = {"username": username, "nickname": username, "avatar": "", "cleaned": 0, "dirtied": 0}
+        person.update(nickname=event.get("nickname") or person["nickname"], avatar=event.get("avatar_remote") or person["avatar"])
+        return person
+
+    @staticmethod
+    def _card(person: dict) -> dict:
+        return {"username": person["username"], "nickname": person["nickname"], "avatar_url": avatar_for(person["username"], person.get("avatar") or None),
+                "cleaned": person["cleaned"], "dirtied": person["dirtied"]}
+
+    def _best(self, game: dict, what: str, most: int = 3) -> list[dict]:
+        return [self._card(person) for person in sorted(game["people"].values(), key=lambda p: -p[what])[:most] if person[what] > 0]
+
+    def public(self, full: bool = False) -> dict:
+        """The game as the dashboard and its page see it. The floor itself is only sent to the page that plays. Needs an app context."""
+        with self.lock:
+            settings, game, now = self.config(), self._load(), self.clock()
+            state = {
+                "enabled": bool(settings["enabled"]), "open": self.open(), "round": game["round"], "seed": game["seed"], "phase": game["phase"],
+                "left": round(max(0.0, game["ends_at"] - now), 1) if game["phase"] == "won" else 0, "total": game["total"], "dirt": game["dirt"], "elapsed": round(game["elapsed"], 1),
+                "record": game["record"], "won": game["won"], "meter": round(min(1.0, game["meter"]), 3), "ready": bool(game["ready"]),
+                "legend": legend(settings, self.effects, self.helps), "top": self._best(game, "cleaned"), "worst": self._best(game, "dirtied", 1),
+                "helpers": sum(1 for person in game["people"].values() if person["cleaned"]), "last": game["last"], "named": len(game["named"]),
+                "size": settings["size"] if settings["size"] in SIZES else "medium", "quality": settings["quality"] if settings["quality"] in QUALITIES else "high",
+                "autopilot": bool(settings["autopilot"]), "coins": as_int(settings["coins"], 50, 0), "currency": economy.config_dict()["currency_name"], "sound": arcade.sound(settings), "server_time": now,
+            }
+            if full:
+                state["snapshot"] = game["snapshot"]
+            return state
+
+    def announce(self, event: str, **extra) -> None:
+        emit(self.key + "_updated", {"state": self.public(), "event": event, **extra})
+
+    def send(self, effect: str, who: dict | None = None, times: int = 1, **extra) -> bool:
+        """Pass one effect to the window the game runs in. Returns False if no window has the game open."""
+        if not self.open():
+            return False
+        self.marks["event"] += 1
+        emit(self.key + "_event", {"id": self.marks["event"], "effect": effect, "times": max(1, min(as_int(times, 1), self.most.get(effect, 1))), "who": self._card(who) if who else None, **extra})
+        return True
+
+    # ── What the stream does ────────────────────────────────────────────────
+    def _playing(self, settings: dict, game: dict) -> bool:
+        return bool(settings["enabled"]) and game["phase"] == "play" and self.open()
+
+    def on_gift(self, event: dict) -> None:
+        """The gift does what the streamer set for it. Needs an app context."""
+        with self.lock:
+            settings, game = self.config(), self._load()
+            if not self._playing(settings, game):
+                return
+            effect, times = effect_of(settings, self.effects, event.get("gift")), event["count"]
+            if effect is None:
+                if not settings["others"]:
+                    return
+                effect, times = self.others(event["diamonds_total"])
+            self.send(effect, self._person(game, event), times)
+            self.marks.update(dirty=True)
+
+    def on_support(self, event: dict) -> None:
+        """A follow, a share or a subscription sets off what the game says it does, a little shorter than a gift would."""
+        with self.lock:
+            settings, game = self.config(), self._load()
+            if self._playing(settings, game) and event["type"] in self.support:
+                self.send(self.support[event["type"]], self._person(game, event), 1, support=event["type"])
+                self.marks.update(dirty=True)
+
+    def on_like(self, event: dict) -> None:
+        """Likes charge the pulse the streamer fires."""
+        with self.lock:
+            settings, game = self.config(), self._load()
+            if not self._playing(settings, game):
+                return
+            self.recent.append((self.clock(), event["count"]))
+            if not game["ready"]:
+                game["meter"] = min(1.0, game["meter"] + event["count"] / max(1, game["cost"]))
+                if game["meter"] >= 1:
+                    game["ready"] = True
+                self.marks.update(dirty=True, charged=0.0)      # the next step tells the window
+
+    def on_chat(self, event: dict) -> bool:
+        """The first message of a viewer in a round puts their name into the game. It is never a word of the game."""
+        with self.lock:
+            settings, game = self.config(), self._load()
+            if self._playing(settings, game) and event["username"] not in game["named"]:
+                if self.send("name", self._person(game, event)):
+                    game["named"] = (game["named"] + [event["username"]])[-3000:]
+                    self.marks.update(dirty=True)
+            return False
+
+    def tick(self, now: float | None = None) -> None:
+        """A quarter of a second passes. Needs an app context."""
+        with self.lock:
+            settings, game = self.config(), self._load()
+            now = now or self.clock()
+            if not settings["enabled"]:
+                return
+            is_open = self.open()
+            if is_open != self.marks["open"]:               # the window was opened or closed: the dashboard shows it
+                self.marks["open"] = is_open
+                self.announce("open" if is_open else "closed")
+            if is_open and self.marks["charged"] == 0.0:
+                self.marks["charged"] = now
+                emit(self.key + "_event", {"id": 0, "effect": "charge", "meter": round(min(1.0, game["meter"]), 3), "ready": bool(game["ready"])})
+            if now - self.marks["priced"] >= 4:             # how many likes charge the pulse follows the pace of this chat
+                self.marks["priced"] = now
+                while self.recent and now - self.recent[0][0] > 60:
+                    self.recent.popleft()
+                game["cost"] = max(self.FIRST_COST, round(sum(count for _at, count in self.recent) * self.PULSE_MINUTES))
+            if self.marks["dirty"] and now - self.marks["saved"] >= 10:
+                self._save()
+
+    def _watch(self) -> None:
+        while True:
+            time.sleep(0.25)
+            try:
+                with app.app_context():
+                    self.tick()
+            except Exception:  # noqa: BLE001
+                logger.exception("%s watcher failed", self.name)
+                time.sleep(2)
+
+    def start_background(self) -> None:
+        threading.Thread(target=self._watch, name="tiknova-" + self.key, daemon=True).start()
+
+    # ── What the window that plays says ─────────────────────────────────────
+    def _seated(self, data: dict) -> str | None:
+        return None if data.get("page") and data["page"] == self.seat["page"] else "This window does not play the game."
+
+    def _credit(self, game: dict, credits) -> None:
+        """What every viewer's helpers have cleaned and what their trouble has cost, as the window counted it."""
+        if not isinstance(credits, dict):
+            return
+        for username, numbers in list(credits.items())[:self.PEOPLE_MOST]:
+            person = game["people"].get(str(username))
+            if person and isinstance(numbers, (list, tuple)) and len(numbers) == 2:
+                person.update(cleaned=as_int(numbers[0], 0, 0), dirtied=as_int(numbers[1], 0, 0))
+
+    def take_seat(self, data: dict) -> str | dict | None:
+        """A page asks to play. The first one gets the seat; it keeps it while it reports."""
+        page = str(data.get("page") or "")[:40]
+        if not page:
+            return "A page has to say who it is."
+        if self.open() and self.seat["page"] != page:
+            return {"granted": False}
+        self.seat.update(page=page, at=self.clock())
+        self.marks["charged"] = 0.0
+        return {"granted": True}
+
+    def leave(self, data: dict) -> str | None:
+        """The window is closed (or loaded again): its seat is free at once."""
+        if data.get("page") and data["page"] == self.seat["page"]:
+            self.seat.update(page="", at=0.0)
+        return None
+
+    def report(self, data: dict) -> str | None:
+        """Every two seconds the window says how much is left, how long it has taken and who did what."""
+        problem = self._seated(data)
+        if problem:
+            return problem
+        game = self._load()
+        self.seat["at"] = self.clock()
+        if game["phase"] == "play" and "dirt" in data:      # a window that only says "I am here" (the game is paused) changes nothing
+            game.update(total=as_int(data.get("total"), game["total"], 0), dirt=as_int(data.get("dirt"), game["dirt"], 0), elapsed=max(0.0, float(data.get("elapsed") or 0)))
+            self._credit(game, data.get("credits"))
+            snapshot = data.get("snapshot")
+            if isinstance(snapshot, str) and len(snapshot) <= 400_000:
+                game["snapshot"] = snapshot
+            self.marks.update(dirty=True)
+        if self.clock() - self.marks["told"] >= 2:
+            self.marks["told"] = self.clock()
+            self.announce("beat")
+        return None
+
+    def won(self, data: dict) -> str | None:
+        """The window says that everything is clean: the best helpers earn coins, and the fastest round is the record."""
+        problem = self._seated(data)
+        if problem:
+            return problem
+        settings, game = self.config(), self._load()
+        if game["phase"] != "play":
+            return "This round is over already."
+        self._credit(game, data.get("credits"))
+        best, first = self._best(game, "cleaned"), as_int(settings["coins"], 50, 0)
+        for person, coins in zip(best, [first, first // 2, first // 4]):
+            person["coins"] = coins
+            if coins:
+                economy.earn(person["username"], coins, self.name, person["nickname"], game["people"][person["username"]]["avatar"] or None)
+        db.session.commit()
+        seconds = max(1, round(float(data.get("seconds") or game["elapsed"] or 1)))
+        record = not game["record"] or seconds < game["record"]
+        if record:
+            game["record"] = seconds
+        game["won"] += 1
+        game["last"] = {"round": game["round"], "seconds": seconds, "record": record, "winners": best, "worst": self._best(game, "dirtied", 1), "helpers": sum(1 for person in game["people"].values() if person["cleaned"]), "total": game["total"]}
+        game.update(phase="won", dirt=0, ends_at=self.clock() + self.PAUSE_SECONDS, snapshot="")
+        self._save()
+        self.announce("won")
+        logger.info("%s round %s won in %s seconds%s", self.name, game["round"], seconds, ", a record" if record else "")
+        return None
+
+    def _begin(self, game: dict, number: int) -> None:
+        game.update(self._round(number))
+        self._save()
+        self.announce("round")
+
+    def begin(self, data: dict) -> str | None:
+        """The window starts the next round when the celebration is over."""
+        problem = self._seated(data)
+        if problem:
+            return problem
+        game = self._load()
+        if game["phase"] != "won":
+            return "The round is still running."
+        self._begin(game, game["round"] + 1)
+        return None
+
+    # ── What the streamer can do ────────────────────────────────────────────
+    def _ready(self) -> str | None:
+        if not self.config()["enabled"]:
+            return "The game is switched off."
+        if not self.open():
+            return "The game is not open. Open it with one of the Play buttons."
+        return None if self._load()["phase"] == "play" else "The round is won. The next one starts in a moment."
+
+    def pulse(self, _data: dict) -> str | None:
+        """Fire the pulse the likes have charged."""
+        problem = self._ready()
+        if problem:
+            return problem
+        game = self._load()
+        if not game["ready"]:
+            return "The pulse is not charged yet. Likes charge it."
+        game.update(ready=False, meter=0.0)
+        self.marks.update(dirty=True, charged=0.0)
+        self.send("pulse")
+        return None
+
+    def try_(self, data: dict) -> str | None:
+        """The streamer tries one of the effects without a gift: as themselves, or in the name of a made-up viewer."""
+        problem = self._ready()
+        if problem:
+            return problem
+        effect, game = str(data.get("effect") or ""), self._load()
+        if effect not in self.effects:
+            return "There is no such effect."
+        username = str(data.get("username") or "").strip()[:60]
+        self.send(effect, self._person(game, {"username": username, "nickname": str(data.get("nickname") or username)[:80]}) if username else None)
+        return None
+
+    def new(self, _data: dict) -> str | None:
+        """Start a new round; the one that was running does not count."""
+        game = self._load()
+        self._begin(game, game["round"] + 1)
+        return None
+
+    def reset(self, _data: dict) -> str | None:
+        """A new season: round one, no record."""
+        self.game = self._fresh()
+        self.recent.clear()
+        self._save()
+        self.announce("round")
+        return None
+
+    # ── Routes ──────────────────────────────────────────────────────────────
+    def _api_state(self):
+        return ok(state=self.public(), config=self.config())
+
+    def _api_config(self):
+        data, current = body(), self.config()
+        changes = {**arcade.switches(data), **arcade.numbers(data, current, {"coins": (0, 100000)})}
+        changes.update({key: bool(data[key]) for key in ("autopilot", "others") if key in data})
+        if data.get("size") in SIZES:
+            changes["size"] = data["size"]
+        if data.get("quality") in QUALITIES:
+            changes["quality"] = data["quality"]
+        gifts_chosen, problem, about = chosen(data, current, self.effects, self.names)
+        if problem:
+            return fail(problem, **about)
+        changes.update(gifts_chosen)
+        with self.lock:
+            cfg_update(self.key, changes, self.defaults)
+            stopped = arcade.only(self.key, changes)
+            self.announce("config")
+            return ok(state=self.public(), config=self.config(), stopped=stopped)
+
+    def _api_action(self, action):
+        actions = {"seat": self.take_seat, "leave": self.leave, "report": self.report, "won": self.won, "begin": self.begin, "pulse": self.pulse, "try": self.try_, "new": self.new, "reset": self.reset}
+        if action not in actions:
+            return fail("Unknown action.", 404)
+        with self.lock:
+            answer = actions[action](body())
+            if isinstance(answer, str):
+                return fail(answer)
+            if action == "report":
+                return ok(phase=self._load()["phase"])
+            if action == "leave":
+                return ok()
+            if action == "seat":
+                return ok(granted=answer["granted"], state=self.public(full=answer["granted"]), config=self.config())
+            return ok(state=self.public(full=action in ("begin", "new", "reset")), config=self.config())

@@ -97,3 +97,16 @@ A viewer types a number from 1 to 9 and their star drops from that chute. It bou
 ![Moon Pond: floats on the water and fresh catches](screenshots/game-pond.jpg)
 
 The calm game for a long evening. A viewer types `cast` and their line is in the water; a while later something bites: mostly a common creature, now and then a rare one, and once in a long while the Moon Whale. Every catch is worth a few coins and goes into the viewer's album of thirty creatures, which stays from stream to stream; a viewer who types `album` sees theirs on the stream, and whoever has all thirty is a master of the pond. The weather changes every few minutes, and each weather brings other creatures to the surface, so an album cannot be filled in one evening. Likes call a feeding frenzy, a gift is golden bait for a rare catch. All thirty creatures are drawn by TikNova itself.
+
+## Lamplighter: the one you play yourself
+
+![Lamplighter: a supernova has lit the middle of the sky, sparks with viewers' names work at its edges](screenshots/game-lamp.jpg)
+
+In every other game of the Arcade your chat plays. In this one you do. The sky starts dark: a few thousand stars that nobody has lit. Your ship carries a lantern and lights the stars around it; you fly it with the arrow keys or W A S D, or click where it should go. A big number counts the stars that are still dark. At zero the night is lit, the three best helpers earn coins, and the next night starts dark again.
+
+Your viewers decide how the night goes, and you choose which gift does what. Four effects help: a spark with the sender's name that lights stars for a while, a bright lantern, a meteor shower and a supernova. Five make trouble: a dark cloud that drifts across and puts stars out, frost that freezes your ship until you have hammered Space to break it free, a black hole, an eclipse and the new moon, which puts out the whole sky. The game shows the list on stream, so everybody knows what their gift will do. A gift that is not in the list helps by its worth, unless you switch that off.
+
+Free for everybody: the first message of a viewer names a dark star after them, and the ship comes to light it; likes charge a flare you fire with Space; a follow or a share sends a short spark.
+
+You play wherever the game has your click: in the preview in the Arcade tab, in a window of its own (wide or tall, as big as you like, F for fullscreen), or in OBS through "Interact". All of them show the same sky. With auto mode on (Q) the ship finds the dark by itself whenever you let go, so the night goes on while you talk.
+

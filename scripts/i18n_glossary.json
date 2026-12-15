@@ -1143,7 +1143,15 @@
 "{0} won lately": "{0} haben kürzlich gewonnen",
 "Run the giveaway": "Gewinnspiel steuern",
 "In the giveaway": "Im Gewinnspiel",
-"The giveaway opens with the settings of the Giveaway tab. With a hotkey or a Stream Deck button on this rule you run it without the dashboard.": "Das Gewinnspiel öffnet mit den Einstellungen des Tabs Gewinnspiel. Mit einem Hotkey oder einer Stream-Deck-Taste auf dieser Regel steuern Sie es ohne das Dashboard."
+"The giveaway opens with the settings of the Giveaway tab. With a hotkey or a Stream Deck button on this rule you run it without the dashboard.": "Das Gewinnspiel öffnet mit den Einstellungen des Tabs Gewinnspiel. Mit einem Hotkey oder einer Stream-Deck-Taste auf dieser Regel steuern Sie es ohne das Dashboard.",
+"Help": "Hilfe",
+"Trouble": "Ärger",
+"Pulse · charged by likes": "Impuls · Likes laden ihn auf",
+"Flare · charged by likes": "Leuchtkugel · Likes laden sie auf",
+"{0}: auto mode": "{0}: Automatik",
+"Auto mode on · {0}": "Automatik an · {0}",
+"Best helpers": "Beste Helfer",
+"Send a gift to help": "Mit einem Geschenk helfen"
 },
 "ja": {
 "Flight {0}": "フライト{0}"

@@ -6,6 +6,12 @@
    SFX.play("strike")                    one of the sounds below; some return { stop() }
    SFX.mood(2, 55)                       the quiet background: 0 = none, 1 to 3 = more tension; the note it sits on
    SFX.render("strike", {}, 3)           the same sound into a buffer without speakers (used to check levels)
+   SFX.sample("wave")                    a RECORDED sound: real instruments and effects (static/sounds/play, built by scripts/game_sounds.py)
+   SFX.bed("bed", 0.5)                   a recorded bed that plays under a game without an end; 0 lets it fade away
+   SFX.voice("brush")                    a recorded sound that runs on and follows the game: { set(level, rate), stop() }
+
+   The games the streamer plays use the recorded sounds; new games should too (the owner, 15 Dec 2026: real, warm
+   sound, no synthesised beeps). The sounds built from oscillators below are what the older games still use.
 
    Rules for a new sound: no bare oscillator (always an envelope, mostly a filter), an attack of at
    least 2 ms so nothing clicks, and peaks that leave the compressor room. */
@@ -631,6 +637,15 @@
     if (live.ac.state === "suspended") live.ac.resume().catch(function () { /* waits for a touch */ });
     return live;
   }
+  // ── Recorded sounds ─────────────────────────────────────────────────────
+  const takes = {}, under = { amp: null, level: 0 };
+  function take(g, name) {                                       // a recording, fetched once and kept
+    if (!takes[name]) {
+      takes[name] = fetch("/static/sounds/play/" + name + ".mp3").then(function (response) { return response.arrayBuffer(); })
+        .then(function (bytes) { return g.ac.decodeAudioData(bytes); }).catch(function () { return null; });
+    }
+    return takes[name];
+  }
   const SFX = {
     names: Object.keys(SOUNDS),
     /** "running" while sound can be heard, "suspended" while the browser still waits for a touch, "idle" before the first sound. */
@@ -654,6 +669,70 @@
       return SOUNDS[name](g, g.ac.currentTime + 0.012, options || {}) || null;
     },
     mood(level, note) { if (prefs.on && prefs.ambience && level) ready(); if (live && live.ac.state === "running") mood(level, note); },
+    /** A recorded sound, through the same hall and the same volume as everything else. options: gain, rate (pitch), pan, wet. */
+    sample(name, options) {
+      if (!prefs.on) return;
+      const g = ready(), o = options || {};
+      if (!g || g.ac.state !== "running") return;
+      take(g, name).then(function (buffer) {
+        if (!buffer || !prefs.on) return;
+        const source = g.ac.createBufferSource(), amp = g.ac.createGain();
+        source.buffer = buffer;
+        source.playbackRate.value = o.rate || 1;
+        amp.gain.value = o.gain === undefined ? 1 : o.gain;
+        source.connect(amp);
+        out(g, amp, o.pan, o.wet === undefined ? 0.2 : o.wet);
+        source.start();
+      });
+    },
+    /** A recorded sound that runs on and follows what happens: brushes that work harder, a motor that turns faster. The file repeats
+        after exactly six seconds and carries a little more at both ends (scripts/game_sounds.py), so it turns round without a seam. */
+    voice(name) {
+      const g = ready(), handle = { set() {}, stop() {} };
+      if (!g) return handle;
+      const amp = g.ac.createGain();
+      let source = null;
+      amp.gain.value = 0;
+      out(g, amp, 0, 0.08);
+      take(g, name).then(function (buffer) {
+        if (!buffer) return;
+        source = g.ac.createBufferSource();
+        Object.assign(source, { buffer: buffer, loop: true, loopStart: 0.1, loopEnd: 6.1 });
+        source.connect(amp);
+        source.start(0, 0.1);
+      });
+      handle.set = function (level, rate) {
+        amp.gain.setTargetAtTime(prefs.on ? Math.max(0, level) : 0, g.ac.currentTime, 0.14);
+        if (source && rate) source.playbackRate.setTargetAtTime(rate, g.ac.currentTime, 0.25);
+      };
+      handle.stop = function () { amp.gain.setTargetAtTime(0, g.ac.currentTime, 0.1); if (source) source.stop(g.ac.currentTime + 0.6); };
+      return handle;
+    },
+    /** The recorded bed under a game. It is played over itself, a new start before the last one ends, so it has no seam. level 0 stops it. */
+    bed(name, level) {
+      const wanted = prefs.on && prefs.ambience ? level || 0 : 0;
+      if (!wanted) { if (under.amp) under.amp.gain.setTargetAtTime(0, under.amp.context.currentTime, 0.8); under.level = 0; return; }
+      const g = ready();
+      if (!g || g.ac.state !== "running") return;
+      if (!under.amp) { under.amp = g.ac.createGain(); under.amp.gain.value = 0; under.amp.connect(g.dry); }
+      under.amp.gain.setTargetAtTime(wanted, g.ac.currentTime, 1.2);
+      if (under.level) { under.level = wanted; return; }
+      under.level = wanted;
+      take(g, name).then(function (buffer) {
+        if (!buffer) return;
+        const lap = 3, again = function () {
+          if (!under.level) return;
+          const source = g.ac.createBufferSource(), fade = g.ac.createGain(), now = g.ac.currentTime;
+          source.buffer = buffer;
+          fade.gain.setValueAtTime(0, now); fade.gain.linearRampToValueAtTime(1, now + lap);
+          fade.gain.setValueAtTime(1, now + buffer.duration - lap); fade.gain.linearRampToValueAtTime(0, now + buffer.duration);
+          source.connect(fade); fade.connect(under.amp);
+          source.start(now);
+          setTimeout(again, (buffer.duration - lap) * 1000);
+        };
+        again();
+      });
+    },
     /** The sound as a buffer, without speakers: for checking levels. */
     render(name, options, seconds) {
       const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext, ac = new Offline(2, Math.ceil(44100 * (seconds || 3)), 44100);

@@ -1,0 +1,131 @@
+{% extends "overlays/_play.html" %}
+{# Station Shine: the first full 3D game (tiknova/shine.py). The game itself is static/js/games/shine.js, built on
+   static/js/play3d.js; this page gives it its words and the panels around it. A 3D game runs in one window only:
+   the page asks the server for the seat, and a page that does not get it (or a preview) says where the game is. #}
+{% block play_style %}
+#stage { background: radial-gradient(120% 80% at 50% 100%, #1b1f5c, #080b24 55%, #03040d); }
+#scene3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+#field { inset: 0; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; }
+#map { position: absolute; right: 1.25rem; top: 11.1rem; width: 6.6rem; height: 6.6rem; }
+#badge { position: absolute; left: 1.25rem; top: 11.1rem; display: none; padding: .2rem .7rem; border-radius: 2rem; font-size: .62rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: #1c1005; background: #fb923c; box-shadow: 0 0 1rem rgba(251, 146, 60, .6); }
+#stage.turbo #badge { display: block; }
+#notice { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); display: none; width: 24rem; padding: 1.2rem 1.4rem; border-radius: 1.1rem; text-align: center; background: rgba(9, 11, 38, .94); box-shadow: inset 0 0 0 1px #343a80; }
+#notice b { display: block; font-size: 1.15rem; font-weight: 900; } #notice span { display: block; margin-top: .4rem; font-size: .74rem; line-height: 1.4; color: #c3cfe8; }
+#stage.away #notice { display: block; } #stage.away #hud, #stage.away #legend, #stage.away #best, #stage.away #map, #stage.away #howto { display: none; }
+#line { top: 18.2rem; }
+#legend { height: 8.6rem; }
+@media (orientation: landscape) {
+  #map { right: auto; left: 2rem; top: auto; bottom: 4rem; width: 13rem; height: 13rem; }
+  #badge { left: 26rem; top: 1.8rem; font-size: 1rem; }
+  #line { top: 2.6rem; }
+  #legend { height: auto; }
+}
+{% endblock %}
+{% block play_libs %}<script src="/static/js/play3d.js"></script><script src="/static/js/games/shine.js"></script>{% endblock %}
+{% block backdrop %}<script type="importmap">{ "imports": { "three": "/static/vendor/three/three.module.js" } }</script><canvas id="scene3d" tabindex="0"></canvas>{% endblock %}
+{% block field %}<canvas id="map" width="560" height="560"></canvas><div id="badge"></div><div id="notice"><b id="notice-word"></b><span id="notice-note"></span></div>{% endblock %}
+{% block play_script %}
+PLAY.setup({ game: "shine", label: say("Fullscreen (F)") });
+$("howto").textContent = say("W A S D or the arrow keys drive · Space fires the pulse · C changes the camera · Q switches auto mode");
+$("count-word").textContent = say("stardust left");
+$("record-word").textContent = say("Fastest shift");
+$("meter-word").textContent = say("Pulse · charged by likes");
+$("prompt-word").textContent = say("The brushes are jammed");
+$("prompt-note").textContent = say("Hammer Space or click to free them");
+$("badge").textContent = say("Power brushes");
+// What an effect is called, the drawing that stands for it, and what the stream is told when a viewer sets it off.
+const EFFECT = {
+  drone: [say("Service drone"), "drone", say("{0} sends a service drone")], turbo: [say("Power brushes"), "bolt", say("{0} powers up the brushes")],
+  crew: [say("Cleaning crew"), "crew", say("{0} calls the cleaning crew")], wave: [say("Shine wave"), "nova", say("{0} sets off a shine wave")],
+  dust: [say("Meteor dust"), "puff", say("{0} lets meteor dust in")], slime: [say("Slime blob"), "slime", say("{0} sets a slime blob loose")],
+  jam: [say("Jammed brushes"), "knot", say("{0} jams the brushes")], blackout: [say("Power cut"), "plug", say("{0} cuts the power")],
+  storm: [say("Dust storm"), "stormcloud", say("{0} brings a dust storm")], airlock: [say("Airlock blast"), "hatch", say("{0} opens the airlock")],
+  pulse: [say("Pulse"), "sparkle", say("The pulse clears the deck around you")],
+};
+const WORDS_OF = { streamer: say("The streamer"), free: say("The brushes are free"), splat: say("Splat! The slime blob is gone"), found: say("{0}'s badge is found"), said: {} };
+Object.keys(EFFECT).forEach(function (key) { WORDS_OF.said[key] = EFFECT[key][2]; });
+let state = null, game = null, session = null, ends = 0, shift = "", mood = -1, starting = false;
+
+function away(title, note) {                                     // this page does not play: it says why
+  stage.classList.add("away");
+  $("notice-word").textContent = title;
+  $("notice-note").textContent = note;
+}
+function paint(next) {
+  state = next;
+  stage.classList.toggle("paused", !next.enabled && !!game);
+  stage.classList.toggle("over", next.phase === "won" && !!game);
+  $("chip").textContent = say("Shift {0}", [next.round]);
+  $("record").textContent = next.record ? clock(next.record) : "–";
+  ends = next.phase === "won" ? performance.now() + next.left * 1000 : 0;
+  auto(next.autopilot);
+  legend(next.legend, EFFECT);
+  best(next.top, "cleaned");
+  if (next.phase === "won" && next.last) {
+    $("won").textContent = next.last.record && next.won > 1 ? say("A new record!") : say("The deck shines");
+    $("won-sub").textContent = say("Shift {0} · cleaned in {1}", [next.last.round, clock(next.last.seconds)]);
+    podium($("podium"), next.last.winners, next.currency);
+    const worst = next.last.worst[0];
+    $("won-worst").textContent = worst ? say("{0} made the most mess", [worst.nickname]) : "";
+  }
+  SFX.setup({ on: next.sound.on && audible, volume: next.sound.volume, ambience: next.sound.ambience });
+}
+function beat() {
+  if (!state || !game) return;
+  const left = ends ? Math.max(0, (ends - performance.now()) / 1000) : 0;
+  $("next").textContent = state.phase === "won" ? say("The next shift starts in {0}", [Math.ceil(left)]) : "";
+  if (state.phase === "won" && ends && left <= 0 && !starting) {  // the celebration is over: this window starts the next shift
+    starting = true;
+    session.post("begin").then(function (answer) { starting = false; if (answer.success) { shift = answer.state.round + ":" + answer.state.seed; game.round(answer.state); paint(answer.state); line(say("A new shift · the deck is dusty"), "#c7d2fe"); SFX.sample("shift"); } });
+  }
+  const level = !state.enabled ? 0 : state.phase === "won" ? 1 : stage.classList.contains("stuck") ? 3 : 2;
+  if (level !== mood) { mood = level; SFX.bed("bed", [0, 0.35, 0.6, 0.6][level]); }
+}
+setInterval(beat, 250);
+function begin(THREE, answer, extras, cannon, models) {
+  stage.classList.remove("away");
+  shift = answer.state.round + ":" + answer.state.seed;
+  paint(answer.state);
+  game = SHINE.start(THREE, {
+    canvas: $("scene3d"), map: $("map"), state: answer.state, session: session, T: WORDS_OF, line: line, extras: extras, cannon: cannon, models: models,
+    auto: function (on) { fetch("/api/shine/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ autopilot: on }) }); },
+    count: function (number) { $("count-number").textContent = number; },
+    hud: function (now) {
+      if (now.share !== undefined) $("bar-fill").style.width = (now.share * 100).toFixed(1) + "%";
+      if (now.elapsed !== undefined) $("time").textContent = clock(now.elapsed);
+      if (now.meter !== undefined) $("meter-fill").style.width = (now.meter * 100).toFixed(1) + "%";
+      if (now.ready !== undefined) stage.classList.toggle("charged", now.ready);
+      if (now.turbo !== undefined) stage.classList.toggle("turbo", now.turbo);
+      stage.classList.toggle("stuck", now.jam > 0);
+      $("prompt-fill").style.width = Math.min(100, (now.jam || 0) * 10) + "%";
+    },
+  });
+  paint(answer.state);
+  $("scene3d").focus();
+}
+function sit(THREE) {                                            // ask for the seat; if another window has it, ask again in a while
+  session.post("seat").then(function (answer) {
+    if (answer.success && answer.granted) {
+      const here = setInterval(function () { session.post("report"); }, 2000);      // "I am here" while the place is still being built, so the seat is not given away
+      Promise.all([answer.state.quality === "high" ? P3.extras() : null, P3.physics(), P3.models("shine", ["station/chair-cushion", "station/computer", "station/computer-wide", "station/display-wall", "station/container", "station/container-tall", "station/container-wide", "station/container-flat", "station/table-display-planet", "station/table-display", "station/wall-door-wide", "station/door-double", "station/skip", "space/astronautA", "space/astronautB", "space/satelliteDish_detailed", "space/machine_generator"])]).then(function (parts) { clearInterval(here); begin(THREE, answer, parts[0], parts[1], parts[2]); });
+      return;
+    }
+    away(say("Station Shine is running in another window"), say("A 3D game plays in one window at a time. Close the other one, and this one takes over."));
+    setTimeout(function () { sit(THREE); }, 1500);
+  });
+}
+if (TN.preview) away("Station Shine", say("A 3D game runs in a window of its own. Open it with a Play button in the 3D Games tab."));
+else {
+  session = P3.session("shine");
+  P3.load().then(sit).catch(function (error) { console.error("[TikNova]", error); away(say("3D is not available here"), say("This window cannot draw 3D graphics. Try the game in your browser or update your graphics driver.")); });
+}
+TN.on("shine_event", function (data) { if (game) game.event(data); });
+TN.on("shine_updated", function (data) {
+  if (!game) return;
+  const rebuilt = game.state(data.state);
+  if (rebuilt) { window.location.reload(); return; }             // another deck size or picture quality: the scene is built anew
+  paint(data.state);
+  if (data.event === "won") { game.won(); SFX.sample("win"); FX.cannons({ count: 110, colors: ["#fbbf24", "#fde68a", "#ffffff", "#a5f3fc"] }); }
+  else if (data.event === "round" && data.state.round + ":" + data.state.seed !== shift) { shift = data.state.round + ":" + data.state.seed; game.round(data.state); line(say("A new shift · the deck is dusty"), "#c7d2fe"); }
+});
+{% endblock %}

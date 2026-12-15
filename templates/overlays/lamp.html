@@ -1,0 +1,426 @@
+{% extends "overlays/_play.html" %}
+{# Lamplighter: the game the streamer plays. A ship with a lantern flies through a dark sky and lights its stars;
+   gifts help or make trouble. The rules are in tiknova/lamp.py: the server moves everything and says which stars
+   change, this page draws the sky on one canvas and carries the ship, the sparks and the clouds on between two
+   messages. The sky is nearly square; in a portrait scene it is turned on its side so it fills the screen. #}
+{% block play_style %}
+#stage { background: radial-gradient(130% 80% at 50% 110%, #2a1a6b, #0d0f33 45%, #04061a); }
+#haze { position: absolute; inset: 0; pointer-events: none; opacity: .55; background: radial-gradient(42% 26% at 18% 34%, rgba(99, 102, 241, .2), transparent), radial-gradient(46% 30% at 84% 62%, rgba(236, 72, 153, .14), transparent); }
+#scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+#field { border-radius: 1rem; box-shadow: inset 0 0 0 1px rgba(129, 140, 248, .28), inset 0 0 3rem rgba(49, 46, 129, .35); cursor: crosshair; }
+{% endblock %}
+{% block backdrop %}<i id="haze"></i><canvas id="scene"></canvas>{% endblock %}
+{% block play_script %}
+PLAY.setup({ game: "lamp", label: say("Fullscreen (F)") });
+$("howto").textContent = say("Arrow keys or a click fly the ship · Space fires the flare · Q switches auto mode");
+$("count-word").textContent = say("stars still dark");
+$("record-word").textContent = say("Fastest night");
+$("meter-word").textContent = say("Flare · charged by likes");
+$("prompt-word").textContent = say("The ship is frozen");
+$("prompt-note").textContent = say("Hammer Space or click to break the ice");
+// What an effect is called, the drawing that stands for it, and what the stream is told when a viewer sets it off.
+const EFFECT = {
+  spark: [say("Spark"), "sparkle", say("{0} sends a spark")], boost: [say("Bright lantern"), "lantern", say("{0} makes the lantern bright")],
+  shower: [say("Meteor shower"), "comet", say("{0} calls a meteor shower")], supernova: [say("Supernova"), "nova", say("{0} sets off a supernova")],
+  cloud: [say("Dark cloud"), "stormcloud", say("{0} sends a dark cloud")], frost: [say("Frost"), "snowflake", say("{0} freezes the ship")],
+  hole: [say("Black hole"), "blackhole", say("{0} opens a black hole")], eclipse: [say("Eclipse"), "eclipse", say("{0} brings an eclipse")],
+  newmoon: [say("New moon"), "newmoon", say("{0} brings the new moon")], flare: [say("Flare"), "sparkle", say("The flare lights the sky")],
+};
+const SOUND = { spark: "helper", boost: "turbo", shower: "shower", supernova: "wave", cloud: "dust", frost: "frost", hole: "dark", eclipse: "storm", newmoon: "blast", flare: "pulse" };      // the recorded sound of every effect (scripts/game_sounds.py)
+const KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1] };
+const TINTS = [[255, 255, 255], [253, 230, 138], [191, 219, 254], [251, 207, 232], [165, 243, 252]];
+// Our own drawing: the lamplighter's ship from above, its bow (and the lantern) to the right.
+const SHIP = new Image();
+SHIP.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M36 33L18 13l-7 19zM36 67L18 87l-7-19z" fill="#818cf8" stroke="#312e81" stroke-width="3" stroke-linejoin="round"/>'
+  + '<path d="M90 50C74 29 44 25 20 33c-7 2-9 9-9 17s2 15 9 17c24 8 54 4 70-17z" fill="#e2e8f0" stroke="#475569" stroke-width="3" stroke-linejoin="round"/><path d="M24 41v18" stroke="#64748b" stroke-width="3" stroke-linecap="round"/>'
+  + '<ellipse cx="55" cy="50" rx="13" ry="9" fill="#22d3ee" stroke="#0e7490" stroke-width="3"/><path d="M48 46c3-3 8-4 12-3" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2.500" stroke-linecap="round"/>'
+  + '<circle cx="89" cy="50" r="7" fill="#fde047" stroke="#b45309" stroke-width="2.500"/></svg>');
+const scene = $("scene"), ctx = scene.getContext("2d"), dimLayer = document.createElement("canvas"), litLayer = document.createElement("canvas"), dimCtx = dimLayer.getContext("2d"), litCtx = litLayer.getContext("2d");
+const FONT = getComputedStyle(document.body).fontFamily;
+let state = null, cols = 0, rows = 0, seed = 0, tall = false, cw = 1, ch = 1, ox = 0, oy = 0, cell = 1, dpr = 1;
+let sky = new Uint8Array(0), worldX = [], worldY = [], atX = new Float32Array(0), atY = new Float32Array(0), kind = new Uint8Array(0), tint = new Uint8Array(0), phase = new Float32Array(0), sprites = [];
+let queue = [], head = 0, waveId = 0, dirty = [], shown = -1, written = "", mood = -1, lastTap = 0, last = 0, ends = 0, lastSecond = -1, steered = 0, hit = 0, tone = 0;
+const pending = new Map(), pops = [], floats = [], waves = [], named = new Map(), sparks = new Map(), clouds = new Map(), held = new Set();
+const ship = { x: 0, y: 0, tx: 0, ty: 0, vx: 0, vy: 0, at: 0, angle: 0, mode: "auto", frozen: 0, boost: 0 };
+
+// ── The sky ─────────────────────────────────────────────────────────────
+function dice(start) {                                           // the same stars on every page: chance that follows from the night's number
+  let a = start >>> 0;
+  return function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function unpack(text, size) {
+  const stars = new Uint8Array(size);
+  let bits = "";
+  try { bits = atob(text || ""); } catch (error) { bits = ""; }
+  for (let i = 0; i < size; i++) if (i >> 3 < bits.length && bits.charCodeAt(i >> 3) >> (i & 7) & 1) stars[i] = 1;
+  return stars;
+}
+function build(next, bitmap) {                                   // a new night, or the page has just been opened
+  cols = next.cols; rows = next.rows; seed = next.seed;
+  const size = cols * rows, chance = dice(seed);
+  sky = unpack(bitmap, size);
+  worldX = new Float32Array(size); worldY = new Float32Array(size); kind = new Uint8Array(size); tint = new Uint8Array(size); phase = new Float32Array(size);
+  for (let i = 0; i < size; i++) {
+    worldX[i] = i % cols + 0.15 + chance() * 0.7; worldY[i] = Math.floor(i / cols) + 0.15 + chance() * 0.7;
+    const roll = chance(); kind[i] = roll > 0.95 ? 2 : roll > 0.7 ? 1 : 0; tint[i] = Math.floor(chance() * chance() * TINTS.length); phase[i] = chance() * 6.283;
+  }
+  queue = []; head = 0; pending.clear(); pops.length = floats.length = waves.length = dirty.length = 0; named.clear(); sparks.clear(); clouds.clear();
+  shown = -1;
+  layout();
+}
+const toX = function (x, y) { return tall ? ox + y * cw : ox + x * cw; };
+const toY = function (x, y) { return tall ? oy + x * ch : oy + y * ch; };
+function glow(colour, radius) {
+  const size = Math.ceil(radius * 2 * dpr) + 2, canvas = document.createElement("canvas"), g = canvas.getContext("2d");
+  canvas.width = canvas.height = size;
+  const fade = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2), rgb = colour.join(",");
+  fade.addColorStop(0, "rgba(255,255,255,1)"); fade.addColorStop(0.16, "rgba(" + rgb + ",.95)"); fade.addColorStop(0.42, "rgba(" + rgb + ",.28)"); fade.addColorStop(1, "rgba(" + rgb + ",0)");
+  g.fillStyle = fade; g.fillRect(0, 0, size, size);
+  return { canvas: canvas, half: radius };
+}
+function layout() {                                              // where the sky is on this screen, and its stars in that place
+  if (!cols) return;
+  const box = $("field").getBoundingClientRect(), width = window.innerWidth, height = window.innerHeight;
+  tall = !wide();
+  const across = tall ? rows : cols, down = tall ? cols : rows;
+  cw = box.width / across; ch = box.height / down;
+  if (cw / ch > 1.15) cw = ch * 1.15; else if (cw / ch < 0.87) ch = cw / 0.87;      // a star's place is nearly square, whatever the scene
+  ox = box.left + (box.width - cw * across) / 2; oy = box.top + (box.height - ch * down) / 2; cell = Math.min(cw, ch);
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  [scene, dimLayer, litLayer].forEach(function (canvas) { canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr); });
+  [ctx, dimCtx, litCtx].forEach(function (g) { g.setTransform(dpr, 0, 0, dpr, 0, 0); });
+  const size = cols * rows;
+  atX = new Float32Array(size); atY = new Float32Array(size);
+  for (let i = 0; i < size; i++) { atX[i] = toX(worldX[i], worldY[i]); atY[i] = toY(worldX[i], worldY[i]); }
+  sprites = TINTS.map(function (colour) { return [glow(colour, cell * 0.62), glow(colour, cell * 0.9), glow(colour, cell * 1.35)]; });
+  dimCtx.clearRect(0, 0, width, height);
+  dimCtx.fillStyle = "rgba(148, 163, 196, .26)";
+  for (let i = 0; i < size; i++) { dimCtx.beginPath(); dimCtx.arc(atX[i], atY[i], Math.max(0.5, cell * (0.07 + kind[i] * 0.03)), 0, 6.283); dimCtx.fill(); }
+  redraw();
+}
+function star(g, i, scale, alpha) {
+  const sprite = sprites[tint[i]][kind[i]], half = sprite.half * (scale || 1);
+  if (alpha !== undefined) g.globalAlpha = alpha;
+  g.drawImage(sprite.canvas, atX[i] - half, atY[i] - half, half * 2, half * 2);
+}
+function redraw() {                                              // every lit star once more
+  litCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  litCtx.globalCompositeOperation = "lighter";
+  for (let i = 0; i < sky.length; i++) if (sky[i]) star(litCtx, i);
+}
+function repair(i) {                                             // a star went out: its place is drawn again without it
+  const reach = cell * 1.9, column = i % cols, row = Math.floor(i / cols);
+  litCtx.save();
+  litCtx.beginPath(); litCtx.rect(atX[i] - reach, atY[i] - reach, reach * 2, reach * 2); litCtx.clip();
+  litCtx.clearRect(atX[i] - reach, atY[i] - reach, reach * 2, reach * 2);
+  for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+    const cx = column + dx, cy = row + dy;
+    if (cx >= 0 && cx < cols && cy >= 0 && cy < rows && sky[cy * cols + cx]) star(litCtx, cy * cols + cx);
+  }
+  litCtx.restore();
+}
+function light(i) {
+  if (sky[i]) return;
+  sky[i] = 1;
+  star(litCtx, i);
+  if (pops.length < 280) pops.push({ i: i, t0: performance.now() });
+  const now = performance.now();
+  if (now - lastTap > 190) { lastTap = now; tone = tone % 5 + 1; SFX.sample("tick-" + tone, { gain: 0.45, pan: (atX[i] / window.innerWidth - 0.5) * 1.2 }); }
+}
+function darken(i) {
+  if (!sky[i]) return;
+  sky[i] = 0;
+  dirty.push(i);
+}
+
+// ── What moves ──────────────────────────────────────────────────────────
+function follow(mover, x, y, vx, vy, now) {                      // the server says where something is and how fast …
+  if (mover.x === undefined) { mover.x = x; mover.y = y; }
+  mover.tx = x; mover.ty = y; mover.vx = vx; mover.vy = vy; mover.at = now;
+}
+function carry(mover, now, dt) {                                 // … and the page carries it on until the next message
+  const age = Math.min(0.45, (now - mover.at) / 1000), pull = Math.min(1, dt * 10);
+  mover.x += (mover.tx + mover.vx * age - mover.x) * pull;
+  mover.y += (mover.ty + mover.vy * age - mover.y) * pull;
+}
+function wave(data) {                                            // many stars, each at its moment
+  const now = performance.now(), id = ++waveId;
+  const jobs = data.cells.map(function (star, index) { pending.set(star, id); return { at: now + data.delays[index] * 10, cell: star, lit: data.lit, id: id }; });
+  queue = queue.slice(head).concat(jobs).sort(function (a, b) { return a.at - b.at; });
+  head = 0;
+  waves.push(Object.assign({ t0: now }, data, { cells: null, delays: null }));
+}
+function rise(text, x, y, colour) { floats.push({ text: text, x: x, y: y, colour: colour, t0: performance.now() }); }
+
+// ── Drawing ─────────────────────────────────────────────────────────────
+function label(text, x, y, size, colour) {
+  ctx.font = "800 " + size.toFixed(1) + "px " + FONT;
+  ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+  ctx.lineWidth = size * 0.28; ctx.strokeStyle = "rgba(4, 6, 26, .85)"; ctx.lineJoin = "round";
+  ctx.strokeText(text, x, y); ctx.fillStyle = colour; ctx.fillText(text, x, y);
+}
+function drawWaves(now) {
+  for (let index = waves.length - 1; index >= 0; index--) {
+    const item = waves[index], age = (now - item.t0) / 1000, part = age / item.seconds;
+    if (part >= 1) { waves.splice(index, 1); continue; }
+    if (item.kind === "supernova" || item.kind === "flare") {    // a ring that runs out from the ship as fast as the stars light up
+      const front = Math.min(1, age / (item.seconds - (item.kind === "flare" ? 0.3 : 0.4))), x = toX(item.x, item.y), y = toY(item.x, item.y), radius = Math.max(1, item.r * cell * front);
+      if (part < 0.3) { const flash = ctx.createRadialGradient(x, y, 0, x, y, cell * 9); flash.addColorStop(0, "rgba(255,255,255," + (0.85 * (1 - part / 0.3)).toFixed(3) + ")"); flash.addColorStop(1, "rgba(253,230,138,0)"); ctx.fillStyle = flash; ctx.beginPath(); ctx.arc(x, y, cell * 9, 0, 6.283); ctx.fill(); }
+      ctx.lineWidth = cell * (item.kind === "flare" ? 1.2 : 2.6) * (1 - front * 0.6); ctx.strokeStyle = "rgba(" + (item.kind === "flare" ? "165,243,252," : "253,230,138,") + (1 - part).toFixed(3) + ")";
+      ctx.beginPath(); ctx.arc(x, y, radius, 0, 6.283); ctx.stroke();
+      ctx.lineWidth = cell * 0.5; ctx.strokeStyle = "rgba(255,255,255," + (0.8 * (1 - part)).toFixed(3) + ")"; ctx.beginPath(); ctx.arc(x, y, radius * 0.94, 0, 6.283); ctx.stroke();
+    } else if (item.kind === "shower") {                         // meteors, one after the other
+      item.lines.forEach(function (path, number) {
+        const t = (age - number * 0.22) / 0.9;
+        if (t <= 0 || t >= 1.15) return;
+        const point = function (at) { const k = Math.max(0, Math.min(1, at)), x = path[0] + (path[2] - path[0]) * k, y = path[1] + (path[3] - path[1]) * k; return [toX(x, y), toY(x, y)]; };
+        const tip = point(t), end = point(t - 0.24), trail = ctx.createLinearGradient(end[0], end[1], tip[0], tip[1]);
+        trail.addColorStop(0, "rgba(165,243,252,0)"); trail.addColorStop(1, "rgba(255,255,255,.95)");
+        ctx.strokeStyle = trail; ctx.lineWidth = cell * 0.9; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(end[0], end[1]); ctx.lineTo(tip[0], tip[1]); ctx.stroke();
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(tip[0], tip[1], cell * 0.75, 0, 6.283); ctx.fill();
+      });
+    } else if (item.kind === "hole") {                           // a black disc with a ring of fire, and the edge of what it has swallowed
+      const x = toX(item.x, item.y), y = toY(item.x, item.y), grow = Math.min(1, part / 0.14) * Math.min(1, (1 - part) / 0.12), disc = Math.max(0.1, item.r * cell * 0.3 * grow), front = Math.min(1, age / (item.seconds - 1));
+      ctx.strokeStyle = "rgba(167,139,250," + (0.4 * (1 - part)).toFixed(3) + ")"; ctx.lineWidth = cell * 0.4; ctx.beginPath(); ctx.arc(x, y, Math.max(1, item.r * cell * front), 0, 6.283); ctx.stroke();
+      const shade = ctx.createRadialGradient(x, y, disc * 0.6, x, y, disc * 2.4); shade.addColorStop(0, "rgba(2,3,12,.95)"); shade.addColorStop(1, "rgba(2,3,12,0)");
+      ctx.fillStyle = shade; ctx.beginPath(); ctx.arc(x, y, disc * 2.4, 0, 6.283); ctx.fill();
+      ["rgba(251,146,60,.95)", "rgba(232,121,249,.9)", "rgba(253,224,71,.9)"].forEach(function (colour, number) {
+        const turn = now / (260 + number * 90) + number * 2.1;
+        ctx.strokeStyle = colour; ctx.lineWidth = Math.max(1, disc * 0.16); ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(x, y, disc * (1.12 + number * 0.13), turn, turn + 2.2); ctx.stroke();
+      });
+      ctx.fillStyle = "#02030c"; ctx.beginPath(); ctx.arc(x, y, disc, 0, 6.283); ctx.fill();
+    } else {                                                     // an eclipse or the new moon: a round shadow whose edge puts the stars out as it passes
+      const front = age / (item.seconds - 0.6) * cols, edge = item.side > 0 ? front : cols - front, radius = (tall ? cw * rows : ch * rows) * (item.kind === "newmoon" ? 0.95 : 0.75);
+      const x = toX(edge, rows / 2), y = toY(edge, rows / 2), back = item.side > 0 ? -1 : 1, cx = tall ? x : x + back * radius, cy = tall ? y + back * radius : y;
+      const shade = tall ? ctx.createLinearGradient(0, y, 0, y + back * radius * 1.7) : ctx.createLinearGradient(x, 0, x + back * radius * 1.7, 0), deep = item.kind === "newmoon" ? 0.96 : 0.86;
+      shade.addColorStop(0, "rgba(3,4,14," + deep + ")"); shade.addColorStop(1, "rgba(3,4,14,0)");
+      ctx.save(); ctx.beginPath(); const box = $("field").getBoundingClientRect(); ctx.rect(box.left, box.top, box.width, box.height); ctx.clip();
+      ctx.fillStyle = shade; ctx.beginPath(); ctx.arc(cx, cy, radius, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = "rgba(253,230,138,.55)"; ctx.lineWidth = Math.max(1, cell * 0.22); ctx.beginPath();
+      const turn = tall ? (back < 0 ? 0.5 : 1.5) * Math.PI : (back < 0 ? 0 : 1) * Math.PI; ctx.arc(cx, cy, radius, turn - 0.9, turn + 0.9); ctx.stroke();
+      ctx.restore();
+    }
+  }
+}
+function drawClouds(now) {
+  clouds.forEach(function (cloud, id) {
+    const x = toX(cloud.x, cloud.y), y = toY(cloud.x, cloud.y), radius = cloud.r * cell;
+    for (let puff = 0; puff < 6; puff++) {
+      const turn = id * 1.7 + puff * 1.05, away = puff ? radius * 0.48 : 0, px = x + Math.cos(turn) * away + Math.sin(now / 900 + puff) * cell * 0.3, py = y + Math.sin(turn) * away * 0.7, size = radius * (puff ? 0.62 : 0.85);
+      const shade = ctx.createRadialGradient(px, py, 0, px, py, size); shade.addColorStop(0, "rgba(5,4,18,.96)"); shade.addColorStop(0.58, "rgba(16,10,44,.86)"); shade.addColorStop(0.84, "rgba(91,33,182,.3)"); shade.addColorStop(1, "rgba(91,33,182,0)");
+      ctx.fillStyle = shade; ctx.beginPath(); ctx.arc(px, py, size, 0, 6.283); ctx.fill();
+    }
+  });
+}
+function drawShip(now) {
+  const x = toX(ship.x, ship.y), y = toY(ship.x, ship.y), vx = tall ? ship.vy * cw : ship.vx * cw, vy = tall ? ship.vx * ch : ship.vy * ch, speed = Math.hypot(vx, vy);
+  if (speed > 1 && !ship.frozen) { let turn = Math.atan2(vy, vx) - ship.angle; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); ship.angle += turn * 0.18; }
+  const bright = ship.boost > 0, reach = 3.2 * cols / 72 * (bright ? 1.5 : 1) * cell, pulse = 0.85 + 0.15 * Math.sin(now / 240), size = Math.max(cell * 4, rem() * 2.1), jolt = now - hit < 160 ? Math.sin(now / 12) * cell * 0.35 : 0;
+  if (!ship.frozen) {
+    const light = ctx.createRadialGradient(x, y, 0, x, y, reach * pulse); light.addColorStop(0, bright ? "rgba(255,255,255,.5)" : "rgba(253,224,71,.34)"); light.addColorStop(0.5, "rgba(253,224,71,.12)"); light.addColorStop(1, "rgba(253,224,71,0)");
+    ctx.fillStyle = light; ctx.beginPath(); ctx.arc(x, y, reach * pulse, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = "rgba(253,230,138," + (bright ? 0.5 : 0.22) + ")"; ctx.lineWidth = 1; ctx.setLineDash([cell * 0.5, cell * 0.7]); ctx.beginPath(); ctx.arc(x, y, reach, now / 2600, now / 2600 + 6.283); ctx.stroke(); ctx.setLineDash([]);
+  }
+  ctx.save(); ctx.translate(x + jolt, y); ctx.rotate(ship.angle);
+  if (speed > 1 && !ship.frozen) { const flame = size * (0.32 + 0.1 * Math.sin(now / 45)); ctx.fillStyle = "rgba(251,146,60,.9)"; ctx.beginPath(); ctx.moveTo(-size * 0.4, -size * 0.11); ctx.lineTo(-size * 0.4 - flame, 0); ctx.lineTo(-size * 0.4, size * 0.11); ctx.fill(); }
+  if (SHIP.complete && SHIP.naturalWidth) ctx.drawImage(SHIP, -size / 2, -size / 2, size, size);
+  ctx.restore();
+  if (ship.frozen) {                                             // a crystal of ice around the ship; it loses its points as it cracks
+    const points = 9, whole = Math.max(0.35, Math.min(1, ship.frozen / 10));
+    ctx.save(); ctx.translate(x + jolt, y);
+    ctx.beginPath();
+    for (let corner = 0; corner < points * 2; corner++) { const far = size * (corner % 2 ? 0.62 : 0.62 + 0.38 * whole + 0.08 * Math.sin(corner * 2.7)), turn = corner / (points * 2) * 6.283; if (corner) ctx.lineTo(Math.cos(turn) * far, Math.sin(turn) * far); else ctx.moveTo(far, 0); }
+    ctx.closePath(); ctx.fillStyle = "rgba(186,230,253,.5)"; ctx.fill(); ctx.strokeStyle = "#e0f2fe"; ctx.lineWidth = Math.max(1, cell * 0.2); ctx.lineJoin = "round"; ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = Math.max(1, cell * 0.12); ctx.beginPath();
+    for (let line = 0; line < Math.max(0, 10 - ship.frozen); line++) { const turn = line * 2.39; ctx.moveTo(Math.cos(turn) * size * 0.12, Math.sin(turn) * size * 0.12); ctx.lineTo(Math.cos(turn + 0.3) * size * 0.6, Math.sin(turn + 0.3) * size * 0.6); }
+    ctx.stroke(); ctx.restore();
+  }
+}
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (!state || !cols || !sprites.length) return;
+  const dt = Math.min(0.1, (now - last) / 1000), width = window.innerWidth, height = window.innerHeight;
+  last = now;
+  while (head < queue.length && queue[head].at <= now) {        // the stars a wave has reached
+    const job = queue[head++];
+    if (pending.get(job.cell) === job.id) { pending.delete(job.cell); if (job.lit) light(job.cell); else darken(job.cell); }
+  }
+  if (head && head >= queue.length) { queue = []; head = 0; }
+  if (dirty.length > 40) redraw(); else dirty.forEach(repair);
+  dirty.length = 0;
+  carry(ship, now, dt);
+  sparks.forEach(function (spark) { carry(spark, now, dt); });
+  clouds.forEach(function (cloud) { carry(cloud, now, dt); });
+
+  ctx.clearRect(0, 0, width, height);
+  ctx.globalAlpha = 1;
+  ctx.drawImage(dimLayer, 0, 0, width, height);
+  ctx.drawImage(litLayer, 0, 0, width, height);
+  ctx.globalCompositeOperation = "lighter";
+  for (let i = 3; i < sky.length; i += 9) if (sky[i]) star(ctx, i, 1.25, 0.2 + 0.45 * (0.5 + 0.5 * Math.sin(now / 520 + phase[i])));      // some of the lit stars twinkle
+  for (let index = pops.length - 1; index >= 0; index--) {       // a star that has just been lit flares up
+    const part = (now - pops[index].t0) / 380;
+    if (part >= 1) { pops.splice(index, 1); continue; }
+    star(ctx, pops[index].i, 1 + 2.2 * part, 0.9 * (1 - part));
+  }
+  ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+  named.forEach(function (name, star) {                          // a dark star that carries a viewer's name, waiting for the ship
+    const x = atX[star], y = atY[star], beat = 0.5 + 0.5 * Math.sin(now / 300 + star);
+    ctx.strokeStyle = "rgba(165,243,252," + (0.45 + 0.4 * beat).toFixed(3) + ")"; ctx.lineWidth = Math.max(1, cell * 0.16); ctx.beginPath(); ctx.arc(x, y, cell * (0.8 + 0.3 * beat), 0, 6.283); ctx.stroke();
+    label(name, x, y - cell * 1.5, Math.max(9, rem() * 0.5), "#a5f3fc");
+  });
+  drawWaves(now);
+  drawClouds(now);
+  sparks.forEach(function (spark) {                              // a helper: a small light with its sender's name
+    const x = toX(spark.x, spark.y), y = toY(spark.x, spark.y), vx = tall ? spark.vy * cw : spark.vx * cw, vy = tall ? spark.vx * ch : spark.vy * ch, far = Math.hypot(vx, vy) || 1, size = cell * 1.5;
+    const tail = ctx.createLinearGradient(x - vx / far * size * 2.2, y - vy / far * size * 2.2, x, y); tail.addColorStop(0, "rgba(253,230,138,0)"); tail.addColorStop(1, "rgba(253,230,138,.8)");
+    ctx.strokeStyle = tail; ctx.lineWidth = size * 0.4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x - vx / far * size * 2.2, y - vy / far * size * 2.2); ctx.lineTo(x, y); ctx.stroke();
+    const shine = ctx.createRadialGradient(x, y, 0, x, y, size); shine.addColorStop(0, "#fff"); shine.addColorStop(0.3, "rgba(253,224,71,.9)"); shine.addColorStop(1, "rgba(253,224,71,0)");
+    ctx.fillStyle = shine; ctx.beginPath(); ctx.arc(x, y, size, 0, 6.283); ctx.fill();
+    if (spark.name) label(spark.name, x, y - size * 1.1, Math.max(9, rem() * 0.5), "#fde68a");
+  });
+  drawShip(now);
+  for (let index = floats.length - 1; index >= 0; index--) {     // a name that rises from its star
+    const item = floats[index], part = (now - item.t0) / 2400;
+    if (part >= 1) { floats.splice(index, 1); continue; }
+    ctx.globalAlpha = part < 0.15 ? part / 0.15 : 1 - Math.max(0, (part - 0.6) / 0.4);
+    label(item.text, item.x, item.y - cell * (1.6 + part * 3), Math.max(11, rem() * 0.66), item.colour);
+    ctx.globalAlpha = 1;
+  }
+  if (shown < 0) shown = state.dark;                             // the big number runs to where it should be
+  shown += (state.dark - shown) * Math.min(1, dt * 7);
+  const number = TN.format(Math.round(shown));
+  if (number !== written) { written = number; $("count-number").textContent = number; }
+}
+
+// ── The panels beside the sky ───────────────────────────────────────────
+function hud() {
+  $("bar-fill").style.width = (state.total ? (1 - state.dark / state.total) * 100 : 0).toFixed(1) + "%";
+  $("time").textContent = clock(state.elapsed);
+  $("record").textContent = state.record ? clock(state.record) : "–";
+  $("meter-fill").style.width = (state.flare ? 100 : state.meter * 100).toFixed(1) + "%";
+  stage.classList.toggle("charged", state.flare && state.phase === "play");
+  stage.classList.toggle("stuck", ship.frozen > 0 && state.phase === "play" && state.enabled);
+  $("prompt-fill").style.width = Math.min(100, ship.frozen * 10) + "%";
+}
+function paint(next, whole) {
+  const fresh = !state || next.seed !== seed || next.cols !== cols || next.rows !== rows;
+  state = next;
+  if (fresh || whole) build(next, whole ? next.sky : "");
+  if (fresh || whole) {
+    follow(ship, next.ship.x, next.ship.y, next.ship.vx, next.ship.vy, performance.now()); ship.x = next.ship.x; ship.y = next.ship.y;
+    next.clouds.forEach(function (cloud) { const item = { r: cloud.r }; follow(item, cloud.x, cloud.y, cloud.vx, cloud.vy, performance.now()); clouds.set(cloud.id, item); });
+  }
+  Object.assign(ship, { mode: next.ship.mode, frozen: next.ship.frozen, boost: next.ship.boost });
+  next.sparks.forEach(function (spark) {                         // the names of the helpers; where they are comes five times a second
+    const item = sparks.get(spark.id) || {};
+    if (item.x === undefined) follow(item, spark.x, spark.y, spark.vx, spark.vy, performance.now());
+    item.name = spark.nickname; sparks.set(spark.id, item);
+  });
+  named.clear();
+  next.named.forEach(function (star) { named.set(star.cell, star.nickname); });
+  stage.classList.toggle("paused", !next.enabled);
+  stage.classList.toggle("over", next.phase === "lit");
+  $("chip").textContent = say("Night {0}", [next.night]);
+  ends = next.phase === "lit" ? performance.now() + next.left * 1000 : 0;
+  auto(next.autopilot);
+  legend(next.legend, EFFECT);
+  best(next.top, "lit");
+  hud();
+  if (next.phase === "lit" && next.last) {
+    $("won").textContent = next.last.record && next.nights > 1 ? say("A new record!") : say("The sky is lit");
+    $("won-sub").textContent = say("Night {0} · {1} stars · {2}", [next.last.night, TN.format(next.last.total), clock(next.last.seconds)]);
+    podium($("podium"), next.last.winners, next.currency);
+    const worst = next.last.darkest[0];
+    $("won-worst").textContent = worst ? say(worst.dark === 1 ? "{0} put out {1} star" : "{0} put out {1} stars", [worst.nickname, TN.format(worst.dark)]) : "";
+  }
+  SFX.setup({ on: next.sound.on && audible, volume: next.sound.volume, ambience: next.sound.ambience });
+  beat();
+}
+function beat() {
+  if (!state) return;
+  const left = ends ? Math.max(0, (ends - performance.now()) / 1000) : 0;
+  $("next").textContent = state.phase === "lit" ? say("The next night starts in {0}", [Math.ceil(left)]) : "";
+  const level = !state.enabled ? 0 : state.phase === "lit" ? 1 : ship.frozen || clouds.size || waves.some(function (item) { return !item.lit; }) ? 3 : 2;
+  if (level !== mood) { mood = level; SFX.bed("bed", [0, 0.35, 0.5, 0.65][level]); }
+}
+setInterval(beat, 250);
+
+// ── The streamer plays ──────────────────────────────────────────────────
+function send(action, data) {
+  return fetch("/api/lamp/" + action, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data || {}) }).catch(function () { /* the next key press tries again */ });
+}
+const playing = function () { return state && state.enabled && state.phase === "play"; };
+function steer() {                                               // the keys that are held, as a direction in the sky
+  let x = 0, y = 0;
+  held.forEach(function (code) { x += KEYS[code][0]; y += KEYS[code][1]; });
+  const far = Math.hypot(x, y) || 1, sx = tall ? y / far : x / far, sy = tall ? x / far : y / far;
+  if (!ship.frozen) { follow(ship, ship.x, ship.y, sx * cols / 8, sy * cols / 8, performance.now()); steered = performance.now(); }      // the ship answers at once; the server confirms
+  send("steer", { x: sx, y: sy });
+}
+function act() {                                                 // Space or a click on a frozen ship
+  if (ship.frozen) { hit = performance.now(); ship.frozen = Math.max(0, ship.frozen - 1); hud(); SFX.sample("crank-" + (1 + ship.frozen % 3)); send("crack"); }
+  else if (state.flare) send("flare");
+}
+window.addEventListener("keydown", function (event) {
+  if (!playing() || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (KEYS[event.code]) { event.preventDefault(); if (!held.has(event.code)) { held.add(event.code); steer(); } }
+  else if (event.code === "Space" || event.code === "Enter") { event.preventDefault(); if (!event.repeat) act(); }
+  else if (event.code === "KeyQ" && !event.repeat) send("config", { autopilot: !state.autopilot });      // auto mode on and off
+});
+window.addEventListener("keyup", function (event) { if (held.delete(event.code) && playing()) steer(); });
+window.addEventListener("blur", function () { if (held.size) { held.clear(); if (playing()) steer(); } });
+setInterval(function () { if (held.size && playing()) steer(); }, 400);       // a held key is said again, or the server lets go of it
+$("field").addEventListener("pointerdown", function (event) {
+  if (!playing()) return;
+  event.preventDefault();
+  window.focus();
+  if (ship.frozen) { act(); return; }
+  const x = (event.clientX - ox) / cw, y = (event.clientY - oy) / ch;
+  send("goto", tall ? { x: y, y: x } : { x: x, y: y });
+});
+
+// ── What the server says ────────────────────────────────────────────────
+TN.on("lamp_tick", function (tick) {
+  if (!state || !cols) return;
+  const now = performance.now();
+  tick.lit.forEach(function (star) { pending.delete(star); light(star); });
+  tick.out.forEach(function (star) { pending.delete(star); darken(star); });
+  if (now - steered > 320 || tick.ship.frozen) follow(ship, tick.ship.x, tick.ship.y, tick.ship.vx, tick.ship.vy, now);       // right after a key press the page knows better where the ship is going
+  Object.assign(ship, { mode: tick.ship.mode, frozen: tick.ship.frozen, boost: tick.ship.boost });
+  const seen = new Set();
+  tick.sparks.forEach(function (row) { seen.add(row[0]); const item = sparks.get(row[0]) || {}; follow(item, row[1], row[2], row[3], row[4], now); sparks.set(row[0], item); });
+  sparks.forEach(function (_item, id) { if (!seen.has(id)) sparks.delete(id); });
+  seen.clear();
+  tick.clouds.forEach(function (row) { seen.add(row[0]); const item = clouds.get(row[0]) || {}; item.r = row[5]; follow(item, row[1], row[2], row[3], row[4], now); clouds.set(row[0], item); });
+  clouds.forEach(function (_item, id) { if (!seen.has(id)) clouds.delete(id); });
+  Object.assign(state, { dark: tick.dark, meter: tick.meter, flare: tick.flare, elapsed: tick.elapsed });
+  hud();
+});
+TN.on("lamp_wish", function (data) { if (state) { named.set(data.cell, data.nickname); SFX.sample("badge"); } });
+TN.on("lamp_named", function (data) {
+  if (!state || !cols) return;
+  named.delete(data.cell);
+  rise(data.nickname, atX[data.cell], atY[data.cell], "#a5f3fc");
+  FX.sparks({ x: atX[data.cell], y: atY[data.cell], count: 16, power: 180, colors: ["#a5f3fc", "#ffffff", "#fde68a"] });
+  SFX.sample("found");
+});
+TN.on("lamp_updated", function (data) {
+  const event = data.event, before = state && state.phase;
+  paint(data.state, false);
+  if (event === "effect") {
+    const words = EFFECT[data.effect], trouble = ["cloud", "frost", "hole", "eclipse", "newmoon"].indexOf(data.effect) >= 0;
+    if (data.wave) wave(data.wave);
+    (data.sparks || []).forEach(function (spark) { const item = sparks.get(spark.id) || {}; item.name = spark.nickname; sparks.set(spark.id, item); });
+    line(words[2].replace("{0}", data.who ? data.who.nickname : say("The streamer")), trouble ? "#fda4af" : data.effect === "flare" ? "#a5f3fc" : "#fde68a");
+    SFX.sample(SOUND[data.effect]);
+    if (data.effect === "supernova" || data.effect === "newmoon" || data.effect === "frost") FX.replay(world, "shake");
+  } else if (event === "charged") { SFX.sample("charged"); line(say("The flare is charged"), "#a5f3fc"); }
+  else if (event === "free") { SFX.sample("free"); line(say("The ship is free"), "#a5f3fc"); }
+  else if (event === "lit" && before !== "lit") { SFX.sample("win"); FX.cannons({ count: 110, colors: ["#fbbf24", "#fde68a", "#ffffff", "#a5f3fc"] }); }
+  else if (event === "night") { SFX.sample("shift"); line(say("A new night · the sky is dark"), "#c7d2fe"); }
+});
+TN.sync(async function () { paint((await TN.get("/api/lamp")).state, true); });
+window.addEventListener("resize", function () { if (state) { layout(); best(state.top, "lit"); } });
+requestAnimationFrame(frame);
+{% endblock %}

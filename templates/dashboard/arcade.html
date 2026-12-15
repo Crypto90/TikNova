@@ -78,7 +78,7 @@
 
 <div class="tn-head">
     <h3 class="tn-title"><i class="fa-solid fa-dragon text-violet-400"></i> Arcade</h3>
-    <span class="tn-hint">Whole games that your chat plays together. A game is its own scene in OBS and runs by itself for hours. One game runs at a time: switching one on switches the others off.</span>
+    <span class="tn-hint">Whole games that your chat plays together, and Lamplighter, which you play yourself while gifts help or make trouble. A game is its own scene in OBS and runs by itself for hours. One game runs at a time: switching one on switches the others off.</span>
 </div>
 <div class="flex flex-wrap gap-2 mb-6" id="arcade-picker">
     <button type="button" class="tn-btn-ghost" data-action="arcade.pick" data-game="titan"><i class="fa-solid fa-dragon text-violet-400"></i> Titan Raid</button>
@@ -96,6 +96,7 @@
     <button type="button" class="tn-btn-ghost" data-action="arcade.pick" data-game="guard"><i class="fa-solid fa-chess-rook text-rose-300"></i> Gate Guard</button>
     <button type="button" class="tn-btn-ghost" data-action="arcade.pick" data-game="stardrop"><i class="fa-solid fa-star text-yellow-300"></i> Star Drop</button>
     <button type="button" class="tn-btn-ghost" data-action="arcade.pick" data-game="pond"><i class="fa-solid fa-fish text-sky-300"></i> Moon Pond</button>
+    <button type="button" class="tn-btn-ghost" data-action="arcade.pick" data-game="lamp"><i class="fa-solid fa-lightbulb text-amber-300"></i> Lamplighter</button>
 </div>
 
 {% call(part) panel("titan", "Titan Raid", "fa-dragon", "text-violet-400") %}
@@ -699,5 +700,94 @@
                 <div><label class="tn-label" for="pond-epic">Coins of a gift that is star bait</label><input class="tn-input" id="pond-epic" name="epic_coins" type="number" min="1" data-change="arcade.config"></div>
             </div>
             <p class="tn-hint">An uncommon catch is worth 3 times a common one, a rare one 10 times, an epic one 40 times and the legendary one 250 times. Of a thousand bites about 600 are common, 270 uncommon, 100 rare, 27 epic and 3 legendary. Likes fill a meter that calls a feeding frenzy: everything bites three times as fast for half a minute. A gift is golden bait: the next catch of its sender is at least a rare one; a big gift is star bait for at least an epic one.</p>
+{% endif %}
+{% endcall %}
+
+{% call(part) panel("lamp", "Lamplighter", "fa-lightbulb", "text-amber-300") %}
+{% if part == "tests" %}
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="chat">A viewer writes</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="like">25 likes</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.effect" data-effect="spark">Spark</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.effect" data-effect="boost">Bright lantern</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.effect" data-effect="shower">Meteor shower</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.effect" data-effect="supernova">Supernova</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.effect" data-effect="cloud">Dark cloud</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.effect" data-effect="frost">Frost</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.effect" data-effect="hole">Black hole</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.effect" data-effect="eclipse">Eclipse</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.effect" data-effect="newmoon">New moon</button>
+{% elif part == "about" %}
+            <p class="tn-hint">The game you play yourself. The sky starts dark, and your ship carries a lantern that lights the stars around it. A big number counts the stars that are still dark; when it reaches zero the night is lit, the best helpers earn coins and the next night starts. Your viewers decide how it goes: some gifts help you with sparks, meteor showers and a supernova, others make trouble with dark clouds, frost and a black hole. You choose which gift does what. The first message of a viewer names a star after them, and likes charge a flare you fire.</p>
+            <div class="rounded-xl border border-gray-800 p-3 space-y-1">
+                <span class="tn-label mb-1">How you play</span>
+                <p class="tn-hint">Fly with the arrow keys or W A S D, or click where the ship should go. Space fires the flare and breaks the ice when the ship is frozen. With auto mode on (Q in the game, or the switch below) the ship flies by itself three seconds after you let go, so the game goes on while you talk to chat.</p>
+                <p class="tn-hint">The keys work wherever the game has your click: in the preview on the left, in a window of its own (the buttons below), or in OBS when you choose "Interact" on the browser source. All of them show the same sky.</p>
+            </div>
+{% elif part == "state" %}
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="tn-stat"><div class="tn-stat-value" id="lamp-night">1</div><div class="tn-stat-label">Night</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="lamp-dark">0</div><div class="tn-stat-label">Stars still dark</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="lamp-time">–</div><div class="tn-stat-label">Time of this night</div></div>
+                <div class="tn-stat"><div class="tn-stat-value" id="lamp-record">–</div><div class="tn-stat-label">Fastest night</div></div>
+            </div>
+            <div class="h-2 rounded-full bg-gray-800 overflow-hidden"><div id="lamp-bar" class="h-full bg-amber-400 rounded-full" style="width: 0"></div></div>
+            <p class="tn-hint" id="lamp-note"></p>
+            <div class="space-y-1 text-sm" id="lamp-helpers"></div>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" class="tn-btn-primary tn-btn-sm" data-action="arcade.window" data-shape="landscape"><i class="fa-solid fa-up-right-from-square"></i> Play in a wide window</button>
+                <button type="button" class="tn-btn-primary tn-btn-sm" data-action="arcade.window" data-shape="portrait"><i class="fa-solid fa-mobile-screen"></i> Play in a tall window</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="flare">Fire the flare</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="crack">Break the ice</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="night">New night</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="reset">New season</button>
+            </div>
+            <p class="tn-hint">In a window of its own you play as big as you like: drag it to any size, or press F in it for fullscreen. Capture that window in OBS or TikTok LIVE Studio; a tall window fits a portrait stream, a wide one a landscape stream. As a browser source (the link above) the game needs no window: play in the preview here and the source shows the same.</p>
+{% elif part == "rules" %}
+            <h4 class="tn-card-title pt-2"><i class="fa-solid fa-sliders text-brand-300"></i> Rules of the night</h4>
+            <div class="grid sm:grid-cols-3 gap-3">
+                <div><label class="tn-label" for="lamp-sky">Stars in the sky</label>
+                    <select class="tn-input" id="lamp-sky" name="sky" data-change="arcade.config"><option value="small">About 2,000: a short night</option><option value="medium">About 4,500</option><option value="large">About 8,000: a long night</option></select></div>
+                <div><label class="tn-label" for="lamp-lantern">Stars your lantern lights in a second</label><input class="tn-input" id="lamp-lantern" name="lantern" type="number" min="2" max="60" data-change="arcade.config"></div>
+                <div><label class="tn-label" for="lamp-coins">Coins for the best helper</label><input class="tn-input" id="lamp-coins" name="coins" type="number" min="0" data-change="arcade.config"></div>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
+                <label class="tn-switch"><input type="checkbox" name="autopilot" data-change="arcade.config"><span></span> Auto mode: the ship flies by itself while I do not steer</label>
+                <label class="tn-switch"><input type="checkbox" name="others" data-change="arcade.config"><span></span> Every other gift helps, by its worth</label>
+            </div>
+            <p class="tn-hint">A sky of another size starts with the next night. The second helper of a night gets half of the coins, the third a quarter. With every other gift helping, no gift is ever wasted: a small one is a spark, one from 5 coins a bright lantern, from 30 a meteor shower and from 500 a supernova.</p>
+            <h4 class="tn-card-title pt-2"><i class="fa-solid fa-gift text-amber-300"></i> Gifts that help</h4>
+            <div class="space-y-3">
+                <div class="flex items-center gap-3"><span class="shrink-0 w-8 h-8" data-lamp-art="sparkle"></span>
+                    <div class="min-w-0 flex-1"><label class="font-bold text-white text-sm" for="lamp-gift-spark">Spark</label><p class="tn-hint">A light with the sender's name that lights stars for 25 seconds.</p></div>
+                    <input class="tn-input w-40 shrink-0" id="lamp-gift-spark" name="gift_spark" list="gift-names" maxlength="60" placeholder="No gift" data-change="arcade.config" data-notranslate></div>
+                <div class="flex items-center gap-3"><span class="shrink-0 w-8 h-8" data-lamp-art="lantern"></span>
+                    <div class="min-w-0 flex-1"><label class="font-bold text-white text-sm" for="lamp-gift-boost">Bright lantern</label><p class="tn-hint">Your lantern lights three times as fast for 15 seconds.</p></div>
+                    <input class="tn-input w-40 shrink-0" id="lamp-gift-boost" name="gift_boost" list="gift-names" maxlength="60" placeholder="No gift" data-change="arcade.config" data-notranslate></div>
+                <div class="flex items-center gap-3"><span class="shrink-0 w-8 h-8" data-lamp-art="comet"></span>
+                    <div class="min-w-0 flex-1"><label class="font-bold text-white text-sm" for="lamp-gift-shower">Meteor shower</label><p class="tn-hint">Meteors light a part of the sky at once.</p></div>
+                    <input class="tn-input w-40 shrink-0" id="lamp-gift-shower" name="gift_shower" list="gift-names" maxlength="60" placeholder="No gift" data-change="arcade.config" data-notranslate></div>
+                <div class="flex items-center gap-3"><span class="shrink-0 w-8 h-8" data-lamp-art="nova"></span>
+                    <div class="min-w-0 flex-1"><label class="font-bold text-white text-sm" for="lamp-gift-supernova">Supernova</label><p class="tn-hint">A ring from your ship lights almost a third of the sky.</p></div>
+                    <input class="tn-input w-40 shrink-0" id="lamp-gift-supernova" name="gift_supernova" list="gift-names" maxlength="60" placeholder="No gift" data-change="arcade.config" data-notranslate></div>
+            </div>
+            <h4 class="tn-card-title pt-2"><i class="fa-solid fa-cloud-bolt text-rose-300"></i> Gifts that make trouble</h4>
+            <div class="space-y-3">
+                <div class="flex items-center gap-3"><span class="shrink-0 w-8 h-8" data-lamp-art="stormcloud"></span>
+                    <div class="min-w-0 flex-1"><label class="font-bold text-white text-sm" for="lamp-gift-cloud">Dark cloud</label><p class="tn-hint">Drifts across the sky and puts out the stars under it.</p></div>
+                    <input class="tn-input w-40 shrink-0" id="lamp-gift-cloud" name="gift_cloud" list="gift-names" maxlength="60" placeholder="No gift" data-change="arcade.config" data-notranslate></div>
+                <div class="flex items-center gap-3"><span class="shrink-0 w-8 h-8" data-lamp-art="snowflake"></span>
+                    <div class="min-w-0 flex-1"><label class="font-bold text-white text-sm" for="lamp-gift-frost">Frost</label><p class="tn-hint">Freezes your ship until you have hammered it free.</p></div>
+                    <input class="tn-input w-40 shrink-0" id="lamp-gift-frost" name="gift_frost" list="gift-names" maxlength="60" placeholder="No gift" data-change="arcade.config" data-notranslate></div>
+                <div class="flex items-center gap-3"><span class="shrink-0 w-8 h-8" data-lamp-art="blackhole"></span>
+                    <div class="min-w-0 flex-1"><label class="font-bold text-white text-sm" for="lamp-gift-hole">Black hole</label><p class="tn-hint">Swallows the light of a part of the sky.</p></div>
+                    <input class="tn-input w-40 shrink-0" id="lamp-gift-hole" name="gift_hole" list="gift-names" maxlength="60" placeholder="No gift" data-change="arcade.config" data-notranslate></div>
+                <div class="flex items-center gap-3"><span class="shrink-0 w-8 h-8" data-lamp-art="eclipse"></span>
+                    <div class="min-w-0 flex-1"><label class="font-bold text-white text-sm" for="lamp-gift-eclipse">Eclipse</label><p class="tn-hint">A shadow crosses the sky and puts out a third of the lit stars.</p></div>
+                    <input class="tn-input w-40 shrink-0" id="lamp-gift-eclipse" name="gift_eclipse" list="gift-names" maxlength="60" placeholder="No gift" data-change="arcade.config" data-notranslate></div>
+                <div class="flex items-center gap-3"><span class="shrink-0 w-8 h-8" data-lamp-art="newmoon"></span>
+                    <div class="min-w-0 flex-1"><label class="font-bold text-white text-sm" for="lamp-gift-newmoon">New moon</label><p class="tn-hint">Puts out every star: the night starts over.</p></div>
+                    <input class="tn-input w-40 shrink-0" id="lamp-gift-newmoon" name="gift_newmoon" list="gift-names" maxlength="60" placeholder="No gift" data-change="arcade.config" data-notranslate></div>
+            </div>
+            <p class="tn-hint">Type the name of a gift as TikTok shows it, or pick one that TikNova has already seen. A gift can do one thing only; an effect without a gift is switched off. The game shows the list on stream, so your viewers know what each gift does. A follow or a share sends a short spark, a subscription makes the lantern bright.</p>
 {% endif %}
 {% endcall %}
