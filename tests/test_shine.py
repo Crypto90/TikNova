@@ -103,6 +103,30 @@ def test_likes_charge_the_pulse_and_the_streamer_fires_it(api, game, sockets):
     assert [e["effect"] for e in effects(page)] == ["pulse"] and not state(api)["ready"] and state(api)["meter"] == 0
 
 
+def test_tapping_powers_the_game_shows_who_taps_and_sends_a_tappers_own_drone(api, game, sockets):
+    page = sockets("overlay")
+    api.post("/api/shine/config", {"taps": 30})
+    api.sim(type="like", username="sunny", nickname="Sunny", count=12)
+    api.sim(type="like", username="max", nickname="Max", count=3)
+    with app.app_context():
+        GAME.tick()
+    tap = [e for e in effects(page) if e["effect"] == "tap"][-1]
+    assert tap["power"] == 1 and [(t["who"]["nickname"], t["count"], t["total"]) for t in tap["taps"]] == [("Sunny", 12, 12), ("Max", 3, 3)]
+    api.sim(type="like", username="sunny", nickname="Sunny", count=20)      # thirty-two likes: the first thirty are a drone of her own
+    sent = [e for e in effects(page) if e["effect"] == "drone"]
+    assert len(sent) == 1 and sent[0]["who"]["nickname"] == "Sunny" and sent[0]["support"] == "tap"
+    api.sim(type="like", username="sunny", nickname="Sunny", count=5)
+    assert not [e for e in effects(page) if e["effect"] == "drone"]         # and the next one at sixty
+    game.now += 30
+    api.post("/api/shine/report", {"page": "one"})                          # the window is still open
+    with app.app_context():
+        GAME.tick()
+    assert [e for e in effects(page) if e["effect"] == "tap"][-1]["power"] == 0      # nobody taps any more: the power is gone
+    api.post("/api/shine/config", {"taps": 0})
+    api.sim(type="like", username="max", nickname="Max", count=500)
+    assert not [e for e in effects(page) if e["effect"] == "drone"] and state(api)["taps"] == 0
+
+
 def test_the_window_reports_and_the_dashboard_sees_it(api, game, sockets):
     gift(api, "mia", "Rose")
     gift(api, "jonas", "TikTok")

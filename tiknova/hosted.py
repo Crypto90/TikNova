@@ -73,19 +73,22 @@ class Played:
     PAUSE_SECONDS = 24              # a won round is celebrated before the next one starts
     SEAT_SECONDS = 6.0              # a window that has not reported for this long has been closed
     FIRST_COST, PULSE_MINUTES = 40, 0.75      # likes that charge the pulse, and how long this chat needs for one
+    TAP_SECONDS, TAP_LEAST, TAP_SHARE = 5.0, 1.5, 0.8      # tap power: the likes of the last seconds, against what this chat taps in a minute
+    TAPPERS_MOST = 3000
     NAMED_MOST, PEOPLE_MOST = 12, 600
 
     def __init__(self, key: str, name: str, helps: tuple, troubles: tuple, names: dict, gift_names: dict, most: dict, others, support: dict):
         self.key, self.name, self.helps, self.troubles, self.effects = key, name, helps, troubles, helps + troubles
         self.names, self.most, self.others, self.support = names, most, others, support
-        self.defaults = {**arcade.SWITCHES, "size": "medium", "quality": "high", "autopilot": False, "others": True, "coins": 50, **defaults(gift_names)}
+        self.defaults = {**arcade.SWITCHES, "size": "medium", "quality": "high", "autopilot": False, "others": True, "coins": 50, "taps": 100, **defaults(gift_names)}
         self.clock = time.time      # tests put their own clock here
         self.rng = random.Random()
         self.lock = threading.RLock()
         self.game: dict | None = None
         self.seat = {"page": "", "at": 0.0}
         self.recent: deque = deque()
-        self.marks = {"dirty": False, "saved": 0.0, "priced": 0.0, "charged": 0.0, "told": 0.0, "open": False, "event": 0}
+        self.tapped: dict = {}      # who has tapped since the window was last told: username -> [what is shown of them, likes]
+        self.marks = {"dirty": False, "saved": 0.0, "priced": 0.0, "charged": 0.0, "told": 0.0, "open": False, "event": 0, "power": 0.0}
         arcade.register(key, name, self.defaults, lambda: self.announce("config"))
         app.add_url_rule(f"/api/{key}", f"api_{key}", self._api_state)
         app.add_url_rule(f"/api/{key}/config", f"api_{key}_config", self._api_config, methods=["POST"])
@@ -96,7 +99,7 @@ class Played:
         return cfg_get(self.key, self.defaults)
 
     def _round(self, number: int) -> dict:
-        return {"round": number, "seed": self.rng.randrange(1, 2 ** 31), "phase": "play", "ends_at": 0.0, "total": 0, "dirt": 0, "elapsed": 0.0, "people": {}, "named": [], "snapshot": ""}
+        return {"round": number, "seed": self.rng.randrange(1, 2 ** 31), "phase": "play", "ends_at": 0.0, "total": 0, "dirt": 0, "elapsed": 0.0, "people": {}, "named": [], "taps": {}, "snapshot": ""}
 
     def _fresh(self) -> dict:
         return {**self._round(1), "meter": 0.0, "cost": self.FIRST_COST, "ready": False, "record": 0, "won": 0, "last": None}
@@ -116,7 +119,8 @@ class Played:
             self.game = None
             self.seat.update(page="", at=0.0)
             self.recent.clear()
-            self.marks.update(dirty=False, saved=0.0, priced=0.0, charged=0.0, told=0.0, open=False, event=0)
+            self.tapped.clear()
+            self.marks.update(dirty=False, saved=0.0, priced=0.0, charged=0.0, told=0.0, open=False, event=0, power=0.0)
 
     def open(self) -> bool:
         """Is the game running in a window right now?"""
@@ -153,7 +157,7 @@ class Played:
                 "legend": legend(settings, self.effects, self.helps), "top": self._best(game, "cleaned"), "worst": self._best(game, "dirtied", 1),
                 "helpers": sum(1 for person in game["people"].values() if person["cleaned"]), "last": game["last"], "named": len(game["named"]),
                 "size": settings["size"] if settings["size"] in SIZES else "medium", "quality": settings["quality"] if settings["quality"] in QUALITIES else "high",
-                "autopilot": bool(settings["autopilot"]), "coins": as_int(settings["coins"], 50, 0), "currency": economy.config_dict()["currency_name"], "sound": arcade.sound(settings), "server_time": now,
+                "autopilot": bool(settings["autopilot"]), "coins": as_int(settings["coins"], 50, 0), "taps": as_int(settings["taps"], 100, 0), "currency": economy.config_dict()["currency_name"], "sound": arcade.sound(settings), "server_time": now,
             }
             if full:
                 state["snapshot"] = game["snapshot"]
@@ -197,12 +201,23 @@ class Played:
                 self.marks.update(dirty=True)
 
     def on_like(self, event: dict) -> None:
-        """Likes charge the pulse the streamer fires."""
+        """Likes charge the pulse the streamer fires. Tapping also powers the game while it goes on (tap power), the window
+        shows who taps, and every so many likes of one viewer (the "taps" setting) send that viewer's own helper."""
         with self.lock:
             settings, game = self.config(), self._load()
             if not self._playing(settings, game):
                 return
             self.recent.append((self.clock(), event["count"]))
+            name, taps = event.get("username"), game.setdefault("taps", {})
+            if name:
+                shown = self.tapped.setdefault(name, [{"username": name, "nickname": event.get("nickname") or name, "avatar_url": avatar_for(name, event.get("avatar_remote") or None)}, 0])
+                shown[1] += event["count"]
+                before = taps.get(name, 0)
+                if name in taps or len(taps) < self.TAPPERS_MOST:
+                    taps[name] = before + event["count"]
+                every = as_int(settings["taps"], 100, 0)
+                if every and "tap" in self.support and (before + event["count"]) // every > before // every:
+                    self.send(self.support["tap"], self._person(game, event), 1, support="tap")
             if not game["ready"]:
                 game["meter"] = min(1.0, game["meter"] + event["count"] / max(1, game["cost"]))
                 if game["meter"] >= 1:
@@ -233,6 +248,16 @@ class Played:
             if is_open and self.marks["charged"] == 0.0:
                 self.marks["charged"] = now
                 emit(self.key + "_event", {"id": 0, "effect": "charge", "meter": round(min(1.0, game["meter"]), 3), "ready": bool(game["ready"])})
+            if is_open and game["phase"] == "play":         # tap power: how hard the viewers are tapping right now, and who
+                lately = sum(count for at, count in self.recent if now - at <= self.TAP_SECONDS) / self.TAP_SECONDS
+                minute = sum(count for at, count in self.recent if now - at <= 60) / 60
+                power = round(min(1.0, lately / max(self.TAP_LEAST, self.TAP_SHARE * minute)), 2) if lately else 0.0
+                if self.tapped or abs(power - self.marks["power"]) >= 0.02:
+                    most = sorted(self.tapped.values(), key=lambda shown: -shown[1])[:5]
+                    emit(self.key + "_event", {"id": 0, "effect": "tap", "power": power,
+                                               "taps": [{"who": shown[0], "count": shown[1], "total": game.get("taps", {}).get(shown[0]["username"], shown[1])} for shown in most]})
+                    self.marks["power"] = power
+                    self.tapped.clear()
             if now - self.marks["priced"] >= 4:             # how many likes charge the pulse follows the pace of this chat
                 self.marks["priced"] = now
                 while self.recent and now - self.recent[0][0] > 60:
@@ -295,7 +320,7 @@ class Played:
             game.update(total=as_int(data.get("total"), game["total"], 0), dirt=as_int(data.get("dirt"), game["dirt"], 0), elapsed=max(0.0, float(data.get("elapsed") or 0)))
             self._credit(game, data.get("credits"))
             snapshot = data.get("snapshot")
-            if isinstance(snapshot, str) and len(snapshot) <= 400_000:
+            if isinstance(snapshot, str) and len(snapshot) <= 600_000:
                 game["snapshot"] = snapshot
             self.marks.update(dirty=True)
         if self.clock() - self.marks["told"] >= 2:
@@ -399,7 +424,7 @@ class Played:
 
     def _api_config(self):
         data, current = body(), self.config()
-        changes = {**arcade.switches(data), **arcade.numbers(data, current, {"coins": (0, 100000)})}
+        changes = {**arcade.switches(data), **arcade.numbers(data, current, {"coins": (0, 100000), "taps": (0, 100000)})}
         changes.update({key: bool(data[key]) for key in ("autopilot", "others") if key in data})
         if data.get("size") in SIZES:
             changes["size"] = data["size"]

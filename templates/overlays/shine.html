@@ -6,14 +6,14 @@
 #stage { background: radial-gradient(120% 80% at 50% 100%, #1b1f5c, #080b24 55%, #03040d); }
 #scene3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
 #field { inset: 0; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; }
-#map { position: absolute; right: 1.25rem; top: 11.1rem; width: 6.6rem; height: 6.6rem; }
+#map { position: absolute; right: 1.25rem; top: 14.3rem; width: 6.6rem; height: 6.6rem; }
 #badge { position: absolute; left: 1.25rem; top: 11.1rem; display: none; padding: .2rem .7rem; border-radius: 2rem; font-size: .62rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: #1c1005; background: #fb923c; box-shadow: 0 0 1rem rgba(251, 146, 60, .6); }
 #stage.turbo #badge { display: block; }
 #notice { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); display: none; width: 24rem; padding: 1.2rem 1.4rem; border-radius: 1.1rem; text-align: center; background: rgba(9, 11, 38, .94); box-shadow: inset 0 0 0 1px #343a80; }
 #notice b { display: block; font-size: 1.15rem; font-weight: 900; } #notice span { display: block; margin-top: .4rem; font-size: .74rem; line-height: 1.4; color: #c3cfe8; }
 #stage.away #notice { display: block; } #stage.away #hud, #stage.away #legend, #stage.away #best, #stage.away #map, #stage.away #howto { display: none; }
 #line { top: 18.2rem; }
-#legend { height: 8.6rem; }
+#legend { height: 10.6rem; }                                     /* two more rows: what tapping does */
 @media (orientation: landscape) {
   #map { right: auto; left: 2rem; top: auto; bottom: 4rem; width: 13rem; height: 13rem; }
   #badge { left: 26rem; top: 1.8rem; font-size: 1rem; }
@@ -30,6 +30,17 @@ $("howto").textContent = say("W A S D or the arrow keys drive · Space fires the
 $("count-word").textContent = say("stardust left");
 $("record-word").textContent = say("Fastest shift");
 $("meter-word").textContent = say("Pulse · charged by likes");
+$("tap-word").textContent = say("Tap power · tap the screen");
+$("tap").hidden = false;
+function tapping(next) {                                       // what tapping does, in the list the viewers read
+  const list = $("help-list"), drawn = String(next.taps);
+  if (list.querySelector(".tap") && list.dataset.taps === drawn) return;
+  list.dataset.taps = drawn;
+  list.querySelectorAll(".tap").forEach(function (row) { row.remove(); });
+  const row = function (art, name, does) { const item = document.createElement("li"); item.className = "tap"; item.appendChild(TN.art(art, 32)); item.append(TN.el("b", "", name), TN.el("i", "", does)); list.appendChild(item); };
+  row("sparkle", say("Likes"), say("Tap power"));
+  if (next.taps) row("drone", say("{0} likes", [next.taps]), say("Your own drone"));
+}
 $("prompt-word").textContent = say("The brushes are jammed");
 $("prompt-note").textContent = say("Hammer Space or click to free them");
 $("badge").textContent = say("Power brushes");
@@ -60,6 +71,7 @@ function paint(next) {
   ends = next.phase === "won" ? performance.now() + next.left * 1000 : 0;
   auto(next.autopilot);
   legend(next.legend, EFFECT);
+  tapping(next);
   best(next.top, "cleaned");
   if (next.phase === "won" && next.last) {
     $("won").textContent = next.last.record && next.won > 1 ? say("A new record!") : say("The deck shines");
@@ -94,6 +106,7 @@ function begin(THREE, answer, extras, cannon, models) {
       if (now.share !== undefined) $("bar-fill").style.width = (now.share * 100).toFixed(1) + "%";
       if (now.elapsed !== undefined) $("time").textContent = clock(now.elapsed);
       if (now.meter !== undefined) $("meter-fill").style.width = (now.meter * 100).toFixed(1) + "%";
+      if (now.tap !== undefined) $("tap-fill").style.width = (now.tap * 100).toFixed(1) + "%";
       if (now.ready !== undefined) stage.classList.toggle("charged", now.ready);
       if (now.turbo !== undefined) stage.classList.toggle("turbo", now.turbo);
       stage.classList.toggle("stuck", now.jam > 0);

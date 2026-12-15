@@ -128,6 +128,62 @@ function wrapped(angle) { return Math.atan2(Math.sin(angle), Math.cos(angle)); }
   check("the floor comes back from what the server keeps", floor.unpack(text) && Math.abs(floor.sum - kept) / kept < 0.06);
 }
 
+// 6b. Heaps: gift after gift the dust lies higher, a heap slides until it is no steeper than dust can lie, and loses nothing.
+{
+  const floor = P3.Floor(THREE, { width: 12, depth: 12, cell: 0.125, most: 12, looks: [{}, {}] });
+  floor.shape((x, z) => Math.hypot(x, z) < 5.5 && x < 3);      // a wall at x = 3
+  floor.fill(() => 0.9);
+  const plain = floor.sum, capped = floor.add(0, 0, 1.3, 3.2, 0);
+  check("dust that only falls fills a plain layer and no more", capped > 0 && floor.at(0, 0) <= 1 + 1e-6);
+  for (let n = 0; n < 4; n++) floor.add(0, 0, 1.3, 3.2, 0, true);
+  const peak = floor.at(0, 0), heaped = floor.sum;
+  check("four meteors on one spot: the heap is higher with each", peak > 9 && peak <= 12 + 1e-6 && heaped > plain + 2000, "peak " + peak.toFixed(1) + " layers");
+  let slid = 0, passes = 0;
+  for (; passes < 600; passes++) { const now = floor.settle(0.9, 0.22); slid += now; if (now < 0.01) break; }
+  let steepest = 0;
+  for (let index = 0; index < floor.dust.length; index++) if (floor.open[index] && index % floor.cols < floor.cols - 1 && floor.open[index + 1] && Math.max(floor.dust[index], floor.dust[index + 1]) > 1.05) steepest = Math.max(steepest, Math.abs(floor.dust[index] - floor.dust[index + 1]));
+  check("the heap slides into a cone and loses nothing", slid > 50 && passes < 600 && Math.abs(floor.sum - heaped) < 0.5 && steepest < 1.0, "peak now " + floor.at(0, 0).toFixed(1) + ", steepest step " + steepest.toFixed(2) + ", after " + passes + " passes");
+  floor.clean(-3.5, 0, 1, 1e6);
+  const lane = floor.at(-3.5, 0), beside = floor.at(-3.5, 1.4);
+  for (let n = 0; n < 200; n++) floor.settle(0.9, 0.22);
+  check("a plain layer beside a cleaned lane stays where it lies", lane === 0 && floor.at(-3.5, 0) === 0 && Math.abs(floor.at(-3.5, 1.4) - beside) < 1e-6);
+  floor.add(2.6, 0, 0.8, 6, 0, true);
+  for (let n = 0; n < 300; n++) floor.settle(0.9, 0.22);
+  check("a heap leans against a wall and none of it goes through", floor.at(3.2, 0) === 0 && floor.at(2.9, 0) > 1.5, "at the wall " + floor.at(2.9, 0).toFixed(1));
+  const top = floor.at(0, 0), taken = floor.wipe(0, 0, 2, 2.5), ring = floor.wipe(0, 0, 3, 0, 2);
+  check("a pulse takes the top off a heap, and a ring wipes only its ring", Math.abs(top - floor.at(0, 0) - 2.5) < 1e-6 && taken > 0 && ring > 0 && floor.at(0, 0) > 0 && floor.at(2.5, 0) === 0);
+  const text = floor.pack(), kept = floor.sum, high = floor.at(0, 0);
+  floor.fill(() => 0);
+  check("a floor with heaps comes back from what the server keeps", floor.unpack(text) && Math.abs(floor.sum - kept) / kept < 0.02 && Math.abs(floor.at(0, 0) - high) < 0.08);
+}
+
+// 6c. Slime gathers into puddles that creep outwards, costs the brushes more than dust does, and is never lost by itself.
+{
+  const floor = P3.Floor(THREE, { width: 12, depth: 12, cell: 0.125, most: 12, thick: 6, sticky: 2.5, looks: [{}, {}] });
+  floor.shape((x, z) => Math.hypot(x, z) < 5.5);
+  floor.fill(() => 0);
+  floor.add(0, 0, 0.7, 0.9, 1);
+  const thin = floor.at(0, 0);
+  for (let n = 0; n < 5; n++) floor.add(0, 0, 0.7, 0.9, 1, true);
+  const puddle = floor.at(0, 0), lies = floor.sum;
+  check("trail on trail: the slime gets thick, up to six layers and no more", thin <= 1 + 1e-6 && puddle > 5 && puddle <= 6 + 1e-6 && floor.add(0, 0, 0.3, 5, 1, true) < 20, "thin " + thin.toFixed(1) + ", puddle " + puddle.toFixed(1));
+  const full = floor.sum;
+  let crept = 0;
+  for (let n = 0; n < 900; n++) crept += floor.ooze(0.3, 0.05);
+  check("a puddle creeps outwards, gets flatter and loses nothing", crept > 20 && floor.at(0, 0) < puddle && floor.at(0.85, 0) > 0.3 && floor.at(0.6, 0.6) > 0.3 && Math.abs(floor.at(0.85, 0) - floor.at(0, 0.85)) < 0.2 && Math.abs(floor.sum - full) < 0.5, "middle now " + floor.at(0, 0).toFixed(1) + ", beyond its first rim " + floor.at(0.85, 0).toFixed(1) + ", across the corner " + floor.at(0.6, 0.6).toFixed(1));
+  floor.fill(() => 0);
+  floor.add(-2, 0, 0.8, 1, 1); floor.add(2, 0, 0.8, 1, 0);
+  const gooTaken = floor.clean(-2, 0, 1, 30), dustTaken = floor.clean(2, 0, 1, 30);
+  check("slime is sticky: the same brushing takes two and a half times as much dust", Math.abs(dustTaken - 30) < 1e-6 && Math.abs(gooTaken - 12) < 1e-6 && Math.abs(floor.work(-2, 0) / floor.at(-2, 0) - 2.5) < 1e-6, "slime " + gooTaken.toFixed(1) + ", dust " + dustTaken.toFixed(1));
+  for (let n = 0; n < 4; n++) floor.add(3, 3, 1, 3, 0, true);
+  check("slime does not climb a heap of dust", floor.add(3, 3, 0.4, 2, 1, true) === 0 && floor.drop(3, 3, 2, 1, 0.2) < 2);
+  floor.fill(() => 0);
+  for (let n = 0; n < 4; n++) floor.add(0, 0, 0.9, 1, 1, true);
+  const text = floor.pack(), kept = floor.sum, deep = floor.at(0, 0);
+  floor.fill(() => 0);
+  check("a floor with puddles comes back from what the server keeps", floor.unpack(text) && Math.abs(floor.sum - kept) / kept < 0.02 && Math.abs(floor.at(0, 0) - deep) < 0.05);
+}
+
 // 7. Grains: every one that is thrown lands, with all it carried, where it really falls.
 {
   let landed = 0, carried = 0, farthest = 0;

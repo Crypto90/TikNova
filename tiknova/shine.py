@@ -10,7 +10,8 @@ the sender's name, power brushes, a cleaning crew that crosses the deck, and a s
 pod. Six make trouble: meteor dust through a leak, a slime blob that crawls about and leaves its trail, brushes
 that jam until the streamer has hammered them free, a power cut, a dust storm and the airlock blast that covers
 the whole deck again. Free for everybody: the first message of a viewer hides a name badge under the dust for the
-pod to find, likes charge a pulse the streamer fires, and a follow or a share sends a drone for a short while.
+pod to find, likes charge a pulse the streamer fires, tapping powers the brushes while it lasts and every hundred likes
+send the tapper's own drone, and a follow or a share sends a drone for a short while.
 
 The game runs in the window the streamer plays in (templates/overlays/shine.html, static/js/games/shine.js);
 what the server does for it is in ``hosted.Played``.
@@ -38,4 +39,4 @@ def _other(coins: int) -> tuple[str, int]:
     return "drone", max(1, coins)
 
 
-game = hosted.Played("shine", "Station Shine", HELP, TROUBLE, NAMES, GIFTS, MOST, _other, {"follow": "drone", "share": "drone", "subscribe": "turbo"})
+game = hosted.Played("shine", "Station Shine", HELP, TROUBLE, NAMES, GIFTS, MOST, _other, {"follow": "drone", "share": "drone", "subscribe": "turbo", "tap": "drone"})

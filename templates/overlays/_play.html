@@ -20,6 +20,8 @@
 #bar { height: .5rem; margin-top: .5rem; border-radius: .3rem; background: #161a4a; overflow: hidden; } #bar-fill { display: block; height: 100%; width: 0; border-radius: .3rem; background: linear-gradient(90deg, #f59e0b, #fde68a); transition: width .4s; }
 #meter { display: flex; align-items: center; gap: .6rem; margin-top: .55rem; }
 #meter-bar { flex: 1; height: .42rem; border-radius: .3rem; background: #161a4a; overflow: hidden; } #meter-fill { display: block; height: 100%; width: 0; border-radius: .3rem; background: linear-gradient(90deg, #22d3ee, #a5f3fc); transition: width .3s; }
+#tap { display: flex; align-items: center; gap: .6rem; margin-top: .5rem; } #tap[hidden] { display: none; }
+#tap-bar { flex: 1; height: .42rem; border-radius: .3rem; background: #161a4a; overflow: hidden; } #tap-fill { display: block; height: 100%; width: 0; border-radius: .3rem; background: linear-gradient(90deg, #fb7185, #fde047); transition: width .25s linear; }
 #meter-key { padding: .12rem .55rem; border-radius: .4rem; font-size: .56rem; font-weight: 900; color: #050917; background: #e5ecff; opacity: .25; white-space: nowrap; }
 #stage.charged #meter-key { opacity: 1; animation: glow .7s ease-in-out infinite; } #stage.charged #meter-fill { background: linear-gradient(90deg, #a5f3fc, #fff); }
 #field { position: absolute; left: .6rem; right: .6rem; top: 12.1rem; bottom: 11.2rem; touch-action: none; }
@@ -33,7 +35,7 @@
 #legend li { display: flex; align-items: center; gap: .35rem; font-size: .6rem; line-height: 1.05rem; white-space: nowrap; overflow: hidden; }
 #legend li .tn-art, #legend li .tn-art svg, #legend li img { width: 1rem; height: 1rem; flex: none; } #legend li img { object-fit: contain; }
 #legend li b { font-weight: 800; color: #fff; } #legend li i { font-style: normal; color: #a5a8d8; overflow: hidden; text-overflow: ellipsis; }
-#best { display: none; }
+#best { display: none; } #side { display: contents; }
 #best h4 { font-size: .56rem; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; color: #a5a8d8; }
 #best ol { list-style: none; margin-top: .35rem; display: grid; gap: .3rem; } #best li { display: flex; align-items: center; gap: .45rem; font-size: .68rem; font-weight: 800; }
 #best li .who { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } #best li .did { color: #fde68a; } #best .none { font-size: .62rem; color: #a5a8d8; }
@@ -42,10 +44,12 @@
 #won-worst { margin-top: .2rem; font-size: .72rem; color: #fda4af; min-height: 1rem; }
 @media (orientation: landscape) {
   #top { left: 2rem; right: auto; width: 22.5rem; top: 1.6rem; } #title { font-size: 1.3rem; } #chip { font-size: 1rem; padding: .3rem 1rem; }
-  #hud { zoom: 1.5; left: 1.333rem; right: auto; width: 15rem; top: 3.2rem; }
+  /* The panels on the left stand under each other, however high each one is: a longer word or one more row moves the next panel down, never under it. */
+  #side { display: flex; flex-direction: column; align-items: flex-start; gap: .75rem; position: absolute; left: 2rem; top: 4.8rem; width: 22.5rem; }
+  #hud { zoom: 1.5; position: static; width: 15rem; }
   #count { display: block; } #times { margin-top: .45rem; grid-template-columns: 1fr auto; } #times span { justify-self: start; }
-  #meter { flex-wrap: wrap; row-gap: .3rem; } #meter-word { width: 100%; }
-  #best { display: block; zoom: 1.5; position: absolute; left: 1.333rem; width: 15rem; top: 15.9rem; padding: .6rem .85rem .7rem; }
+  #meter, #tap { flex-wrap: wrap; row-gap: .3rem; } #meter-word, #tap-word { width: 100%; }
+  #best { display: block; zoom: 1.5; position: static; width: 15rem; padding: .6rem .85rem .7rem; }
   #legend { zoom: 1.5; left: auto; right: 1.333rem; width: 15rem; top: 1.067rem; bottom: auto; height: auto; grid-template-columns: 1fr; row-gap: .6rem; padding: .7rem .85rem; }
   #field { left: 25.6rem; right: 25.6rem; top: 1.6rem; bottom: 4.2rem; }
   #line { top: 2.6rem; left: 27rem; right: 27rem; font-size: 1.25rem; }
@@ -59,14 +63,17 @@
   <div id="world">
     {% block backdrop %}{% endblock %}
     <header id="top"><span id="title">{{ overlay.name }}</span><span id="chip" class="tn-tabular"></span></header>
+    <div id="side">
     <section class="panel" id="hud">
       <div id="count"><div><b id="count-number" class="tn-tabular">0</b><span id="count-word" class="caps"></span></div>
         <div id="times"><span id="time-word" class="caps"></span><b id="time" class="tn-tabular">0:00</b><span id="record-word" class="caps"></span><b id="record" class="tn-tabular"></b></div></div>
       <div id="bar"><i id="bar-fill"></i></div>
       <div id="meter"><span id="meter-word" class="caps"></span><div id="meter-bar"><i id="meter-fill"></i></div><span id="meter-key"></span></div>
+      <div id="tap" hidden><span id="tap-word" class="caps"></span><div id="tap-bar"><i id="tap-fill"></i></div></div>
       <span id="auto"></span>
     </section>
     <section class="panel" id="best"><h4 id="best-word"></h4><ol id="best-list"></ol></section>
+    </div>
     <div id="field">{% block field %}{% endblock %}<div id="prompt"><b id="prompt-word"></b><span id="prompt-note"></span><div id="prompt-bar"><i id="prompt-fill"></i></div></div></div>
     <section class="panel" id="legend"><div id="help"><h4 id="help-word"></h4><ul id="help-list"></ul></div><div id="trouble"><h4 id="trouble-word"></h4><ul id="trouble-list"></ul></div></section>
     <div id="line"></div>

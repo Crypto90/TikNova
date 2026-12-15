@@ -122,6 +122,8 @@
     return sprite;
   };
 
+  const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];      // the eight squares around a square
+
   /** A box that stands on the floor, turned about the upright the way a model is (group.rotation.y = turn). */
   P3.box = function (x, z, hx, hz, turn) { return { x: x, z: z, hx: hx, hz: hz, turn: turn || 0, cos: Math.cos(turn || 0), sin: Math.sin(turn || 0) }; };
 
@@ -138,29 +140,43 @@
     return gap;
   };
 
-  /** A floor with dirt on it. options: width, depth, cell (metres of one square of the count), looks, most, bump (how high a heap looks, in metres).
-      Two kinds of dirt lie on it, dust and slime. Dirt that falls on the floor fills a square up to 1; dust that is pushed
-      together or thrown on a heap piles up to `most`. Nothing is lost by itself: what is taken from a square is either
-      gone for good (cleaned) or lies somewhere else afterwards. */
+  /** A floor with dirt on it. options: width, depth, cell (metres of one square of the count), looks, most, relief, bump.
+      Two kinds of dirt lie on it, dust and slime. 1 is a plain layer; dust that is heaped (thrown on a heap, pushed
+      together, or brought by something that piles it up) lies up to `most` layers high and really stands up from the
+      floor: relief is how high a plain layer lies and how much every further layer adds, in metres. A heap does not
+      stand steeper than dust can lie (settle). Slime gathers too, up to `thick` layers: puddles that stand a little
+      proud of the floor, creep outwards (ooze) and are `sticky`: brushes need that many times the work for slime that
+      they need for dust (floor.work says how much work lies at a place). Nothing is lost by itself: what is taken
+      from a square is either gone for good (cleaned) or lies somewhere else afterwards. */
   P3.Floor = function (THREE, o) {
-    const cols = Math.ceil(o.width / o.cell), rows = Math.ceil(o.depth / o.cell), size = cols * rows, most = o.most || 1.6;
-    const open = new Uint8Array(size), room = new Float32Array(size), dust = new Float32Array(size), slime = new Float32Array(size);
-    const floor = { cols: cols, rows: rows, cell: o.cell, open: open, room: room, dust: dust, slime: slime, sum: 0, squares: 0, most: most, took: [0, 0] };
+    const cols = Math.ceil(o.width / o.cell), rows = Math.ceil(o.depth / o.cell), size = cols * rows, most = o.most || 1.6, relief = o.relief || [0.012, 0.09], crest = relief[0] + relief[1] * (most - 1), thick = o.thick || 1, sticky = o.sticky || 1, pool = 0.012 + 0.014 * (thick - 1);      // pool: how high the thickest slime stands: a puddle is low and wide
+    const open = new Uint8Array(size), room = new Float32Array(size), dust = new Float32Array(size), slime = new Float32Array(size), heaped = new Uint8Array(size), tall = [], pooled = new Uint8Array(size), deep = [];      // tall: the squares where dust is heaped, deep: where slime is; only they can slide or creep
+    let cost = 0;                                                 // what the last take cost the brushes
+    const floor = { cols: cols, rows: rows, cell: o.cell, open: open, room: room, dust: dust, slime: slime, sum: 0, squares: 0, most: most, thick: thick, crest: crest, took: [0, 0] };
     const layers = [dust, slime].map(function (grid, kind) {
       const bytes = new Uint8Array(size * 4), texture = new THREE.DataTexture(bytes, cols, rows, THREE.RGBAFormat);
       texture.magFilter = texture.minFilter = THREE.LinearFilter;
-      const material = new THREE.MeshStandardMaterial(Object.assign({ alphaMap: texture, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 - kind * 2 },
-        o.bump && !kind ? { bumpMap: texture, bumpScale: o.bump } : {}, o.looks[kind]));      // dust has a thickness (bump: metres, for a heap as high as `most`): its edges and heaps catch the light
+      const material = new THREE.MeshStandardMaterial(Object.assign({ alphaMap: texture, transparent: true, depthWrite: !kind, polygonOffset: true, polygonOffsetFactor: -2 - kind * 2 },
+        kind ? (thick > 1 ? { displacementMap: texture, displacementScale: pool, bumpMap: texture, bumpScale: pool * 4 } : {}) : { displacementMap: texture, displacementScale: crest, bumpMap: texture, bumpScale: crest * (o.bump || 1) }, o.looks[kind]));      // dust stands up from the floor as high as it lies, and its slopes catch the light (bump: how much more than they really would)
       const edge = kind ? [0.06, 0.45] : [0.02, 0.5];             // where a layer ends it ends: a clear line, not a haze. A thin film still shows.
       material.onBeforeCompile = function (shader) {
         shader.fragmentShader = shader.fragmentShader.replace("#include <alphamap_fragment>", "#ifdef USE_ALPHAMAP\n\tdiffuseColor.a *= smoothstep( " + edge[0].toFixed(3) + ", " + edge[1].toFixed(3) + ", texture2D( alphaMap, vAlphaMapUv ).g );\n#endif");
       };
       material.customProgramCacheKey = function () { return "p3-floor-" + kind; };
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(o.width, o.depth), material);
+      const mesh = new THREE.Mesh(kind && thick <= 1 ? new THREE.PlaneGeometry(o.width, o.depth) : new THREE.PlaneGeometry(o.width, o.depth, Math.ceil(cols / 2), Math.ceil(rows / 2)), material);      // what stands up needs corners to stand up on
       mesh.rotation.x = -Math.PI / 2;
-      mesh.position.y = 0.012 + kind * 0.008;
+      mesh.position.y = kind ? 0.018 + relief[0] : 0.012;         // slime lies on a plain layer of dust
       mesh.renderOrder = 2 + kind;
       mesh.receiveShadow = true;
+      if (!kind) {                                                // a heap throws a shadow, in the shape it really has; a plain layer is too flat to throw one
+        const shade = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, displacementMap: texture, displacementScale: crest, alphaMap: texture, alphaTest: 0.5 });
+        shade.onBeforeCompile = function (shader) {
+          shader.fragmentShader = shader.fragmentShader.replace("#include <alphamap_fragment>", "#ifdef USE_ALPHAMAP\n\tdiffuseColor.a *= step( " + ((relief[0] + relief[1] * 0.5) / crest).toFixed(4) + ", texture2D( alphaMap, vAlphaMapUv ).r );\n#endif");      // red is how high the dust lies
+        };
+        shade.customProgramCacheKey = function () { return "p3-floor-shade"; };
+        mesh.castShadow = true;
+        mesh.customDepthMaterial = shade;
+      }
       return { grid: grid, bytes: bytes, texture: texture, mesh: mesh, dirty: true };
     });
     floor.meshes = layers.map(function (layer) { return layer.mesh; });
@@ -168,8 +184,11 @@
     floor.x = function (index) { return (index % cols + 0.5) * o.cell - o.width / 2; };
     floor.z = function (index) { return o.depth / 2 - (Math.floor(index / cols) + 0.5) * o.cell; };
     function show(index) {                                        // how a square looks follows from what lies on it: red is how high the dust lies, green how much of the floor it hides
-      layers[0].bytes[index * 4] = Math.round(Math.min(1, dust[index] / most) * 255);
+      layers[0].bytes[index * 4] = Math.round(Math.min(1, (relief[0] * Math.min(1, dust[index]) + relief[1] * Math.max(0, dust[index] - 1)) / crest) * 255);
+      if (dust[index] > 1.02 && !heaped[index]) { heaped[index] = 1; tall.push(index); }
       layers[0].bytes[index * 4 + 1] = Math.round(Math.min(1, dust[index] / 0.85) * 240); layers[1].bytes[index * 4 + 1] = Math.round(Math.min(1, slime[index] / 0.6) * 235);
+      layers[1].bytes[index * 4] = Math.round(Math.min(1, (0.012 * Math.min(1, slime[index]) + 0.014 * Math.max(0, slime[index] - 1)) / pool) * 255);
+      if (slime[index] > 1.02 && !pooled[index]) { pooled[index] = 1; deep.push(index); }
       layers[0].dirty = layers[1].dirty = true;
     }
     /** Send what changed to the graphics card; once a frame. */
@@ -203,8 +222,9 @@
         if (far <= 1) each(index, far);
       }
     }
-    function take(index, limit) {                                 // slime goes first: it lies on top
-      const fromSlime = Math.min(slime[index], limit), fromDust = Math.min(dust[index], limit - fromSlime);
+    function take(index, limit) {                                 // slime goes first: it lies on top, and it is sticky: it costs more of what the brushes can do
+      const fromSlime = Math.min(slime[index], limit / sticky), fromDust = Math.min(dust[index], limit - fromSlime * sticky);
+      cost = fromSlime * sticky + fromDust;
       if (fromSlime + fromDust <= 0) return 0;
       slime[index] -= fromSlime; dust[index] -= fromDust;
       floor.sum -= fromSlime + fromDust;
@@ -216,31 +236,34 @@
         in reach. Afterwards floor.took says how much of it was dust and how much slime. */
     floor.clean = function (x, z, radius, budget) {
       const found = [], weights = [];
-      let weight = 0, removed = 0;
+      let weight = 0, removed = 0, spent = 0;
       floor.took[0] = floor.took[1] = 0;
       around(x, z, radius, function (index, far) { if (dust[index] + slime[index] > 0.001) { found.push(index); weights.push(1 - 0.75 * far * far); } });      // they press hardest in the middle of their reach
-      for (let round = 0; round < 3 && budget - removed > 0.01; round++) {      // what one square does not need goes to the others: brushes that could take more do
-        const left = budget - removed;
+      for (let round = 0; round < 3 && budget - spent > 0.01; round++) {      // what one square does not need goes to the others: brushes that could take more do
+        const left = budget - spent;
         weight = 0;
         for (let i = 0; i < found.length; i++) if (dust[found[i]] + slime[found[i]] > 0.0005) weight += weights[i];
         if (!weight) break;
-        for (let i = 0; i < found.length; i++) if (dust[found[i]] + slime[found[i]] > 0.0005) removed += take(found[i], left * weights[i] / weight);
+        for (let i = 0; i < found.length; i++) if (dust[found[i]] + slime[found[i]] > 0.0005) { removed += take(found[i], left * weights[i] / weight); spent += cost; }
       }
       return removed;
     };
-    /** Everything within a radius is clean at once (a wave, a pulse). */
-    floor.wipe = function (x, z, radius) {
+    /** Everything within a radius is clean at once (a wave, a pulse); with a limit, no more than so many layers are taken
+        from a square (the top of a heap), and with `inner` only the ring from there to the radius is wiped. */
+    floor.wipe = function (x, z, radius, limit, inner) {
       let removed = 0;
       floor.took[0] = floor.took[1] = 0;
-      around(x, z, radius, function (index) { removed += take(index, most * 2); });
+      around(x, z, radius, function (index, far) { if (!inner || far * radius >= inner) removed += take(index, limit || most * 2); });
       return removed;
     };
-    /** Dirt lands on a place: thick in the middle, thin at the rim, and no square fuller than 1. kind 0 = dust, 1 = slime. */
-    floor.add = function (x, z, radius, amount, kind) {
+    /** Dirt lands on a place: thick in the middle, thin at the rim. kind 0 = dust, 1 = slime. Without `pile` no square gets
+        fuller than a plain layer; with it the dirt lies on top of what is there, up to `most`: heaps that grow. */
+    floor.add = function (x, z, radius, amount, kind, pile) {
       const grid = kind ? slime : dust;
       let added = 0;
       around(x, z, radius, function (index, far) {
-        const more = Math.min(room[index] - dust[index] - slime[index], amount * (far < 0.55 ? 1 : (1 - far) / 0.45));
+        const most_ = pile ? (kind ? (dust[index] > 1.02 ? 0 : thick - slime[index]) : most - dust[index] - slime[index]) : room[index] - dust[index] - slime[index];      // slime gathers on the floor or on a plain layer of dust, not on a heap
+        const more = Math.min(most_, amount * (far < 0.55 ? 1 : (1 - far) / 0.45));
         if (more <= 0) return;
         grid[index] += more; floor.sum += more; added += more;
         show(index);
@@ -255,7 +278,7 @@
       for (let ring = 1; ring <= 3 && left > 0.0005; ring++) {
         const found = [], rooms = [];
         let room = 0;
-        around(x, z, (radius || 0.3) * ring, function (index, far) { const free = (most - dust[index] - slime[index]) * (1 - 0.6 * far); if (free > 0.001) { found.push(index); rooms.push(free); room += free; } });
+        around(x, z, (radius || 0.3) * ring, function (index, far) { const free = (kind ? (dust[index] > 1.02 ? 0 : thick - slime[index]) : most - dust[index] - slime[index]) * (1 - 0.6 * far); if (free > 0.001) { found.push(index); rooms.push(free); room += free; } });
         if (!room) continue;
         const part = Math.min(1, left / room);
         for (let i = 0; i < found.length; i++) { grid[found[i]] += rooms[i] * part; show(found[i]); }
@@ -298,24 +321,78 @@
       }
       return added;
     };
+    /** A heap does not stand steeper than dust can lie: what is too steep slides down to the squares beside it, a little every
+        time this is called (once a frame). steep: how many layers one square may lie higher than the next. Only what is heaped
+        moves: a plain layer stays where it lies, so a cleaned lane keeps its clear edge. Returns how much slid. */
+    floor.settle = function (steep, rate) {
+      let slid = 0;
+      for (let n = tall.length - 1; n >= 0; n--) {
+        const index = tall[n];
+        if (dust[index] <= 1.02) { heaped[index] = 0; tall[n] = tall[tall.length - 1]; tall.pop(); continue; }
+        const c = index % cols, r = (index - c) / cols;
+        let moved = false;
+        for (let k = 0; k < 8; k++) {                             // to all eight sides, so that a heap is round and not square; across a corner it is further
+          const nc = c + SIDES[k][0], nr = r + SIDES[k][1], far = k < 4 ? 1 : 1.414;
+          if (nc < 0 || nr < 0 || nc >= cols || nr >= rows || !open[nr * cols + nc]) continue;      // against a wall it leans
+          const next = nr * cols + nc, slide = Math.min(dust[index] - 1, (dust[index] - dust[next] - slime[next] - steep * far) * rate / far);
+          if (slide <= 0.002) continue;
+          dust[index] -= slide; dust[next] += slide; slid += slide; moved = true;
+          show(next);
+        }
+        if (moved) show(index);
+      }
+      return slid;
+    };
+    floor.heaps = function () { return tall.length; };
+    /** Slime that lies thick creeps outwards until it is nearly level: a puddle spreads. Only what lies thicker than a plain
+        layer moves, and not onto a heap of dust. Returns how much crept. */
+    floor.ooze = function (steep, rate) {
+      let crept = 0;
+      for (let n = deep.length - 1; n >= 0; n--) {
+        const index = deep[n];
+        if (slime[index] <= 1.02) { pooled[index] = 0; deep[n] = deep[deep.length - 1]; deep.pop(); continue; }
+        const c = index % cols, r = (index - c) / cols;
+        let moved = false;
+        for (let k = 0; k < 8; k++) {
+          const nc = c + SIDES[k][0], nr = r + SIDES[k][1], far = k < 4 ? 1 : 1.414;
+          if (nc < 0 || nr < 0 || nc >= cols || nr >= rows || !open[nr * cols + nc] || dust[nr * cols + nc] > 1.02) continue;
+          const next = nr * cols + nc, creep = Math.min(slime[index] - 1, (slime[index] - slime[next] - steep * far) * rate / far);
+          if (creep <= 0.002) continue;
+          slime[index] -= creep; slime[next] += creep; crept += creep; moved = true;
+          show(next);
+        }
+        if (moved) show(index);
+      }
+      return crept;
+    };
+    /** How much work lies at a place for brushes: the dust, and the slime as many times as it is sticky. */
+    floor.work = function (x, z) {
+      const c = column(x), r = row(z);
+      return c < 0 || r < 0 || c >= cols || r >= rows ? 0 : dust[r * cols + c] + slime[r * cols + c] * sticky;
+    };
     floor.at = function (x, z) {
       const c = column(x), r = row(z);
       return c < 0 || r < 0 || c >= cols || r >= rows ? 0 : dust[r * cols + c] + slime[r * cols + c];
     };
-    /** The floor as text, for the server to keep, and back. Sixteen steps of each kind in a square; a heap is as high as `most`. */
+    /** The floor as text, for the server to keep, and back. Two signs for a square: the dust (a plain layer in a hundred
+        steps, what is heaped on it in 155 more up to `most`) and the slime (the same way, up to `thick`). */
     floor.pack = function () {
-      let text = "";
-      for (let index = 0; index < size; index++) text += String.fromCharCode(Math.min(15, Math.round(dust[index] / most * 15)) << 4 | Math.min(15, Math.round(slime[index] * 15)));
-      return btoa(text);
+      const signs = new Array(size);
+      for (let index = 0; index < size; index++) {
+        const lies = dust[index];
+        const goo = slime[index];
+        signs[index] = String.fromCharCode(lies <= 1 ? Math.round(lies * 100) : 100 + Math.min(155, Math.round((lies - 1) / (most - 1) * 155)), goo <= 1 || thick <= 1 ? Math.round(Math.min(1, goo) * 100) : 100 + Math.min(155, Math.round((goo - 1) / (thick - 1) * 155)));
+      }
+      return btoa(signs.join(""));
     };
     floor.unpack = function (text) {
       let bytes = "";
       try { bytes = atob(text || ""); } catch (error) { bytes = ""; }
-      if (bytes.length !== size) return false;
+      if (bytes.length !== size * 2) return false;
       floor.sum = 0;
       for (let index = 0; index < size; index++) {
-        const code = bytes.charCodeAt(index);
-        dust[index] = open[index] ? (code >> 4) / 15 * most : 0; slime[index] = open[index] ? Math.min(most - dust[index], (code & 15) / 15) : 0;
+        const code = bytes.charCodeAt(index * 2), goo = bytes.charCodeAt(index * 2 + 1);
+        dust[index] = open[index] ? (code <= 100 ? code / 100 : 1 + (code - 100) / 155 * (most - 1)) : 0; slime[index] = open[index] ? (goo <= 100 ? goo / 100 : 1 + (goo - 100) / 155 * (thick - 1)) : 0;
         floor.sum += dust[index] + slime[index];
         show(index);
       }

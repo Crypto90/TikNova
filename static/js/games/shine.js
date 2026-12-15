@@ -12,6 +12,7 @@
   // and one more between the brushes, so that no corner and no pin gets caught in the gap between them.
   const SHAPE = [{ x: 0, z: -0.42, r: 0.74 }, { x: 0, z: 0.34, r: 0.78 }, { x: -0.62, z: 1.02, r: 0.58 }, { x: 0.62, z: 1.02, r: 0.58 }, { x: 0, z: 1.08, r: 0.5 }];
   const DUST = [0.95, 0.92, 1], SLIME = [0.55, 0.9, 0.16], TRACK = 2.44;      // the colour of a grain of each in the air (dust in the light is brighter than dust that lies), and how wide the brushes clean
+  const HEAT = [[206, 197, 236], [253, 224, 71], [251, 146, 60], [239, 68, 68]];      // the map's colours for dust: a plain layer, then heaps of about three, six and ten layers
   const wrap = function (angle) { return Math.atan2(Math.sin(angle), Math.cos(angle)); };
   const hue = function (text) { let sum = 0; for (let i = 0; i < text.length; i++) sum = (sum * 31 + text.charCodeAt(i)) % 360; return sum; };
 
@@ -232,7 +233,7 @@
     const lamp = put(scene, new THREE.BoxGeometry(2.6, 0.14, 0.3), solid(0x220505, 0.4, 0, 0x37ff8b, 1.6), lock.x, 3.75, lock.z - 0.2, false);
 
     // ── The dust ──────────────────────────────────────────────────────────
-    const side = Math.ceil(R * 2), floor = P3.Floor(THREE, { width: side, depth: side, cell: 0.125, most: 1.6, bump: 0.16, looks: [
+    const side = Math.ceil(R * 2), floor = P3.Floor(THREE, { width: side, depth: side, cell: 0.125, most: 12, relief: [0.012, 0.09], bump: 1.8, thick: 6, sticky: 2.5, looks: [      // dust heaps up to twelve layers, a metre high; slime gathers six layers thick and is two and a half times the work
       { map: texture(paint(256, 256, grain), side / 3.2), roughness: 1, metalness: 0 },
       { color: 0x9be22d, roughness: 0.12, metalness: 0, emissive: 0x1d3a00, emissiveIntensity: 0.6 }] });
     floor.meshes.forEach(function (mesh) { scene.add(mesh); });
@@ -291,24 +292,53 @@
     put(body, new THREE.BoxGeometry(1.5, 0.1, 0.5), solid(0xff7a1a, 0.4, 0.1), 0, 0.46, -0.55);
     put(body, new THREE.SphereGeometry(0.44, 24, 14, 0, TAU, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x7fe3ff, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.5 }), 0, 0.66, 0.12, false);
     put(body, new THREE.SphereGeometry(0.2, 16, 12), solid(0xffb020, 0.4), 0, 0.78, 0.1, false);
-    put(body, new THREE.BoxGeometry(2.45, 0.2, 0.46), solid(0x2a3360, 0.4, 0.6), 0, 0.3, 0.98);
-    const brushLook = solid(0x0b3a4a, 0.5, 0.1, 0x38e8ff, 1.4), brushes = [-0.62, 0.62].map(function (x) { return put(body, new THREE.CylinderGeometry(0.56, 0.56, 0.1, 20), brushLook, x, 0.13, 1.02, false); });
-    brushes.forEach(function (brush) { for (let n = 0; n < 6; n++) put(brush, new THREE.BoxGeometry(0.08, 0.06, 0.5), WHITE, Math.cos(n * 1.047) * 0.28, -0.04, Math.sin(n * 1.047) * 0.28, false).rotation.y = -n * 1.047 + Math.PI / 2; });
+    // The front is a sweeper head: a cowl with the intake in its middle, two round brushes whose bristles reach the floor, each under
+    // a guard, a strip of light along the lip and a lamp on each shoulder. What glows on it (brushLook) turns red when the brushes jam.
+    const brushLook = solid(0x0b3a4a, 0.5, 0.1, 0x38e8ff, 1.4), shell = solid(0xf4f7ff, 0.22, 0.15), navy = solid(0x2a3360, 0.4, 0.6);
+    brushLook.side = THREE.DoubleSide;
+    const cowl = put(body, new THREE.CapsuleGeometry(0.15, 1.72, 6, 18), navy, 0, 0.29, 0.98);      // it ends under the lamps
+    cowl.rotation.z = Math.PI / 2; cowl.scale.set(0.8, 1, 1.55);
+    const lid = put(body, new THREE.CapsuleGeometry(0.13, 1.25, 6, 18), shell, 0, 0.38, 0.93);      // a white lid on it, like the hull
+    lid.rotation.z = Math.PI / 2; lid.scale.set(0.55, 1, 1.3);
+    [-0.45, 0.45].forEach(function (x) { put(body, new THREE.BoxGeometry(0.16, 0.09, 0.44), shell, x, 0.42, 0.72).rotation.x = 0.22; });      // two arms hold the head to the hull
+    put(body, new THREE.BoxGeometry(0.6, 0.085, 0.05), solid(0x05070f, 0.6, 0.2), 0, 0.275, 1.2, false);      // the intake: a dark mouth
+    put(body, new THREE.BoxGeometry(0.7, 0.022, 0.07), brushLook, 0, 0.33, 1.185, false);      // under a lit lip
+    const brushes = [-0.62, 0.62].map(function (x) {
+      const brush = put(body, new THREE.CylinderGeometry(0.5, 0.5, 0.035, 28), navy, x, 0.02, 1.02, false);      // the plate that turns
+      put(brush, new THREE.CylinderGeometry(0.56, 0.5, 0.13, 28, 1, true), brushLook, 0, -0.065, 0, false);      // its skirt
+      put(brush, new THREE.CylinderGeometry(0.06, 0.06, 0.2, 10), METAL, 0, 0.1, 0, false);      // the shaft up into the cowl
+      put(brush, new THREE.CylinderGeometry(0.14, 0.17, 0.07, 14), METAL, 0, 0.04, 0, false);
+      for (let n = 0; n < 3; n++) { const arm = put(brush, new THREE.BoxGeometry(0.07, 0.025, 0.4), WHITE, Math.cos(n * 2.094) * 0.28, 0.025, Math.sin(n * 2.094) * 0.28, false); arm.rotation.y = -n * 2.094 + Math.PI / 2; }      // three arms show that it turns
+      for (let n = 0; n < 14; n++) {                              // and fourteen tufts of bristles lean out and down to the floor
+        const turn = n * 0.449, tuft = put(brush, new THREE.BoxGeometry(0.045, 0.14, 0.045), WHITE, Math.cos(turn) * 0.54, -0.1, Math.sin(turn) * 0.54, false);
+        tuft.rotation.set(Math.sin(turn) * 0.35, 0, -Math.cos(turn) * 0.35);
+      }
+      const guard = put(body, new THREE.TorusGeometry(0.6, 0.028, 6, 26, Math.PI), shell, x, 0.13, 1.02, false);      // a guard round its front half
+      guard.rotation.x = Math.PI / 2;
+      return brush;
+    });
     [-0.62, 0.62].forEach(function (x) { put(body, new THREE.CylinderGeometry(0.2, 0.26, 0.5, 14), METAL, x, 0.42, -0.86).rotation.x = Math.PI / 2; put(body, new THREE.CircleGeometry(0.17, 14), solid(0x06243a, 0.3, 0, 0x4fd8ff, 3), x, 0.42, -1.115, false).rotation.y = Math.PI; });
-    [-0.42, 0.42].forEach(function (x) { put(body, new THREE.SphereGeometry(0.09, 10, 8), solid(0x333333, 0.3, 0, 0xffffff, 3), x, 0.46, 0.74, false); });
+    [-0.93, 0.93].forEach(function (x) {                          // a lamp on each shoulder of the head: a housing, a lens, a bright ring, and the glare of its light
+      put(body, new THREE.CylinderGeometry(0.105, 0.085, 0.15, 16), METAL, x, 0.46, 1.0).rotation.x = Math.PI / 2;
+      put(body, new THREE.CircleGeometry(0.088, 18), solid(0x333333, 0.2, 0, 0xfff4d6, 3.2), x, 0.46, 1.077, false);
+      put(body, new THREE.TorusGeometry(0.094, 0.014, 6, 22), solid(0xdfe6f5, 0.2, 0.9), x, 0.46, 1.077, false);
+      const glare = new THREE.Sprite(new THREE.SpriteMaterial({ map: P3.speck(THREE), color: 0xfff1cf, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false }));
+      glare.position.set(x, 0.46, 1.1); glare.scale.setScalar(0.42); body.add(glare);
+    });
     [[-0.6, 0.55], [0.6, 0.55], [-0.6, -0.6], [0.6, -0.6]].forEach(function (at) { put(body, new THREE.CylinderGeometry(0.2, 0.16, 0.07, 16), METAL, at[0], 0.2, at[1], false); put(body, new THREE.CircleGeometry(0.15, 16), solid(0x06243a, 0.3, 0, 0x4fd8ff, 2.2), at[0], 0.162, at[1], false).rotation.x = Math.PI / 2; });
-    const bar = put(body, new THREE.BoxGeometry(2.1, 0.05, 0.06), brushLook, 0, 0.42, 1.2, false);
+    const bar = put(body, new THREE.BoxGeometry(1.55, 0.03, 0.03), brushLook, 0, 0.365, 1.172, false);      // the strip of light along the lip
     [-0.36, 0.36].forEach(function (x) { put(body, new THREE.BoxGeometry(0.02, 0.02, 1.5), DARK, x, 0.83 - Math.abs(x) * 0.42, -0.05, false); });
     put(body, new THREE.TorusGeometry(0.45, 0.025, 6, 32), METAL, 0, 0.67, 0.12, false).rotation.x = Math.PI / 2;
     const jets = [-0.62, 0.62].map(function (x) { const jet = put(body, new THREE.ConeGeometry(0.16, 0.9, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0x6fdcff, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }), x, 0.42, -1.55, false); jet.rotation.x = -Math.PI / 2; return jet; });
     put(body, new THREE.CylinderGeometry(0.012, 0.02, 0.7, 6), METAL, -0.34, 1.05, -0.5, false);
     const tip = put(body, new THREE.SphereGeometry(0.05, 8, 6), solid(0x220505, 0.4, 0, 0xff4040, 3), -0.34, 1.42, -0.5, false);
     [-1, 1].forEach(function (way) { const fin = put(body, new THREE.BoxGeometry(0.06, 0.34, 0.62), solid(0xff7a1a, 0.4, 0.1), way * 0.78, 0.62, -0.62); fin.rotation.z = -way * 0.5; });
-    [-0.42, 0.42].forEach(function (x) { const cone = put(body, new THREE.ConeGeometry(0.55, 2.6, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xcfe9ff, transparent: true, opacity: 0.07, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }), x, 0.34, 2.06, false); cone.rotation.x = -Math.PI / 2 - 0.09; });
     const halo = put(pod, new THREE.RingGeometry(0.95, 1.12, 48), new THREE.MeshBasicMaterial({ color: 0x38e8ff, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }), 0, 0.03, 0, false);
     halo.rotation.x = -Math.PI / 2;
     const beam = new THREE.SpotLight(0xffffff, 26, 14, 0.55, 0.7, 1.4), under = new THREE.PointLight(0x38e8ff, 8, 5, 1.6);
     beam.position.set(0, 1.1, 0.6); beam.target.position.set(0, 0, 6); under.position.set(0, 0.25, 0);
+    beam.castShadow = kit.fine;                                   // the headlight throws shadows: a heap, a ball or a pin in its light has a dark side and a long shadow behind it
+    beam.shadow.mapSize.set(1024, 1024); beam.shadow.camera.near = 0.5; beam.shadow.camera.far = 15; beam.shadow.bias = -0.003; beam.shadow.radius = 3;
     pod.add(beam, beam.target, under);
 
     // ── Helpers, trouble makers and what else moves ───────────────────────
@@ -365,7 +395,7 @@
     // floor there, in its sender's name. So nothing that is thrown is lost, and what falls from above lies where it really fell.
     const grains = P3.Grains(THREE, scene, 2600, function (grain) {
       if (grain.load) floor.drop(grain.x, grain.z, grain.load, grain.kind, grain.kind ? 0.22 : 0.3);
-      if (grain.spot) { falling -= 1; credit(grain.who, 0, floor.add(grain.x, grain.z, grain.spot[0], grain.spot[1], grain.kind)); }
+      if (grain.spot) { falling -= 1; credit(grain.who, 0, floor.add(grain.x, grain.z, grain.spot[0], grain.spot[1], grain.kind, true)); }      // on top of what lies there: gift after gift, the heaps grow
     });
     const mist = P3.Grains(THREE, scene, 500, null, 0.8);         // fine dust: big soft puffs that hang in the air for a moment and are gone
     function billow(x, y, z, vx, vy, vz, life, strength) { mist.one({ x: x, y: y, z: z, vx: vx, vy: vy, vz: vz, colour: [DUST[0], DUST[1], DUST[2], strength || 0.22], fall: 0.06, drag: 2.4, bounces: 0, life: life }); }
@@ -466,7 +496,7 @@
           world.soft.push(round);
         });
         if (item.body.sleepState === 2 || speed < 0.35 || at.y > item.reach + 0.5) return;
-        item.body.linearDamping = item.damping + Math.min(1, floor.at(at.x, at.z)) * 0.45;      // dust brakes what rolls through it; on the clean deck it runs on and on
+        item.body.linearDamping = Math.min(0.97, item.damping + Math.min(4, floor.work(at.x, at.z)) * 0.45);      // dust brakes what rolls through it, a heap stops it; on the clean deck it runs on and on
         floor.plough(at.x, at.z, item.reach * 0.85, item.body.velocity.x / speed, item.body.velocity.z / speed, Math.min(0.5, speed * dt * 0.9));      // and it leaves its track in the dust
       });
       while (stirred.length) puff.apply(null, stirred.pop());
@@ -495,7 +525,23 @@
 
     // ── The round ─────────────────────────────────────────────────────────
     let state = o.state, playing = false, elapsed = state.elapsed || 0, meter = state.meter, ready = state.ready, turbo = 0, jam = 0, dark = 0, mode = 0, last = performance.now(), shown = -1, written = "";
-    let path = null, repath = 0, reverse = 0, slow = 0, surveyed = 0, mapped = 0, reports = 0, cranked = 0, tapped = 0, bumped = 0, tick = 0, cleaned = 0, sliced = 0, sweeping = 0, brush = null, hum = null, finishing = false, spin = 0, orbit = 0, shake = 0, load = 0;
+    let path = null, repath = 0, reverse = 0, slow = 0, surveyed = 0, mapped = 0, reports = 0, cranked = 0, tapped = 0, bumped = 0, tick = 0, cleaned = 0, sliced = 0, sweeping = 0, brush = null, hum = null, finishing = false, spin = 0, orbit = 0, shake = 0, load = 0, tapGoal = 0, tapPower = 0, tappedAt = 0;
+    // Viewers who tap: their names rise from the pod, and their tapping powers the brushes for as long as it goes on.
+    const cheers = [], named = new Map();
+    function cheer(who, count, now) {
+      const colour = new THREE.Color().setHSL(hue(who.username) / 360, 0.9, 0.66), turn = Math.random() * TAU;
+      sparks.burst(rider.x + Math.cos(turn) * 1.1, 0.9, rider.z + Math.sin(turn) * 1.1, Math.min(9, 2 + Math.ceil(count / 4)), [colour.r, colour.g, colour.b], 3.2, 0.8, 2.5);
+      if (cheers.length >= 5 || cheers.some(function (item) { return item.name === who.username; })) return;
+      let name = named.get(who.username);
+      if (!name) {
+        if (named.size >= 60) { const oldest = named.keys().next().value, gone = named.get(oldest); named.delete(oldest); if (gone.material.map) gone.material.map.dispose(); gone.material.dispose(); }
+        name = P3.label(THREE, who.nickname, "#" + colour.getHexString());
+        named.set(who.username, name);
+      }
+      name.position.set(rider.x + Math.cos(turn) * 1.7, 1.5, rider.z + Math.sin(turn) * 1.7);
+      scene.add(name);
+      cheers.push({ name: who.username, sprite: name, born: now });
+    }
     const skip = new Map(), input = P3.input(), map = o.map.getContext("2d"), chart = document.createElement("canvas");
     chart.width = floor.cols; chart.height = floor.rows;          // the map's picture of the dust: one dot for every square of the count
     const chartPaint = chart.getContext("2d"), chartData = chartPaint.createImageData(floor.cols, floor.rows);
@@ -505,7 +551,8 @@
       meteors.forEach(function (item) { scene.remove(item.rock); }); meteors.length = 0;
       grains.clear(); mist.clear(); falling = 0; gale = null; storm = 0; lamp.material.emissive.set(0x37ff8b);
       Object.keys(credits).forEach(function (name) { delete credits[name]; });
-      turbo = jam = dark = 0; path = null; finishing = false;
+      turbo = jam = dark = 0; path = null; finishing = false; tapGoal = tapPower = 0;
+      cheers.forEach(function (item) { scene.remove(item.sprite); }); cheers.length = 0;
     }
     function round(next, snapshot) {
       state = next;
@@ -524,19 +571,24 @@
     function event(data) {
       const who = data.who, times = data.times || 1, now = performance.now();
       if (data.effect === "charge") { meter = data.meter; ready = data.ready; return; }
+      if (data.effect === "tap") {                               // viewers are tapping: how hard, and who
+        tapGoal = data.power || 0; tappedAt = now;
+        if (playing) (data.taps || []).forEach(function (tap) { cheer(tap.who, tap.count, now); });
+        return;
+      }
       if (!playing) return;
       if (data.effect === "name") { if (who && badges.length < 12) { badge(who); SFX.sample("badge"); } return; }
       const trouble = ["dust", "slime", "jam", "blackout", "storm", "airlock"].indexOf(data.effect) >= 0;
       say_(data.effect, who, trouble);
-      SFX.sample(SOUND[data.effect]);
-      if (data.effect === "drone") for (let n = 0; n < times; n++) drone(who, data.support ? 15 : 30);
+      SFX.sample(SOUND[data.effect], data.support === "tap" ? { gain: 0.5 } : undefined);
+      if (data.effect === "drone") { for (let n = 0; n < times; n++) if (data.support !== "tap" || drones.length < 10) drone(who, data.support === "tap" ? 10 : data.support ? 15 : 30); }      // a tapper's own drone is a short visit, and ten at once are enough
       else if (data.effect === "turbo") turbo = Math.max(now, turbo) + 20000 * times;
       else if (data.effect === "crew") {
         for (let run = 0; run < times; run++) {
           const turn = Math.random() * TAU, dx = Math.cos(turn), dz = Math.sin(turn);
           for (let n = -1; n <= 1; n++) { const off = n * R * 0.5, reach = Math.sqrt(Math.max(1, R * R - off * off)) - 0.6; drone(who, 60, { x0: -dx * reach - dz * off, z0: -dz * reach + dx * off, x1: dx * reach - dz * off, z1: dz * reach + dx * off, t: -run * 0.5 - (n + 1) * 0.15 }); }
         }
-      } else if (data.effect === "wave" || data.effect === "pulse") waves.push({ x: rider.x, z: rider.z, reach: R * (data.effect === "wave" ? 0.48 * Math.sqrt(times) : 0.21), age: 0, seconds: data.effect === "wave" ? 1.6 : 0.8, who: who, done: 0, ring: null });
+      } else if (data.effect === "wave" || data.effect === "pulse") waves.push({ x: rider.x, z: rider.z, reach: R * (data.effect === "wave" ? 0.48 * Math.sqrt(times) : 0.21), age: 0, seconds: data.effect === "wave" ? 1.6 : 0.8, limit: data.effect === "wave" ? 0 : 2.5, who: who, done: 0, ring: null });      // the pulse takes the top off a heap, the wave takes all of it
       else if (data.effect === "dust") for (let n = 0; n < times; n++) clouds.push({ kind: "puff", who: who, at: now + n * 350 });
       else if (data.effect === "slime") for (let n = 0; n < times; n++) blob(who);
       else if (data.effect === "jam") { jam = Math.min(20, jam + 10 * times); cranked = now + 1000; o.hud({ jam: jam }); }
@@ -558,12 +610,13 @@
 
     function drive(now, dt) {
       let steer = input.steer(), throttle = input.throttle();
-      const hands = !state.autopilot || input.idle() < 2, fast = now < turbo, sweep = power * (fast ? 2.2 : 1) / TRACK, ax = Math.sin(rider.heading), az = Math.cos(rider.heading);      // sweep: the speed at which the brushes leave nothing behind
+      const hands = !state.autopilot || input.idle() < 2, fast = now < turbo, sweep = power * (fast ? 2.2 : 1) * (1 + 0.5 * tapPower) / TRACK, ax = Math.sin(rider.heading), az = Math.cos(rider.heading);      // sweep: the speed at which the brushes leave nothing behind
       // Dust is work: the thicker it lies before the brushes, the slower the pod goes, just as slow as they need to take all of it. So one
       // pass leaves the deck clean; over a thin film it is quicker, and on the clean deck it glides at full speed.
-      const ahead = Math.min(1, (floor.at(rider.x + ax * 2.4, rider.z + az * 2.4) + floor.at(rider.x + ax * 2.3 + az * 0.8, rider.z + az * 2.3 - ax * 0.8) + floor.at(rider.x + ax * 2.3 - az * 0.8, rider.z + az * 2.3 + ax * 0.8)) / 3);      // what lies just ahead of the brushes, untouched
-      load += (ahead - load) * Math.min(1, dt * 6);
-      rider.boost = (fast ? 1.3 : 1) * (jam ? 0.35 : load > 0.02 ? Math.min(1, sweep / (load * 5.4 * (fast ? 1.3 : 1))) : 1);
+      const ahead = (floor.work(rider.x + ax * 2.4, rider.z + az * 2.4) + floor.work(rider.x + ax * 2.3 + az * 0.8, rider.z + az * 2.3 - ax * 0.8) + floor.work(rider.x + ax * 2.3 - az * 0.8, rider.z + az * 2.3 + ax * 0.8)) / 3;      // slime is sticky: it counts for more      // what lies just ahead of the brushes, untouched
+      const under = (floor.work(rider.x + ax * 1.5 + az * 0.6, rider.z + az * 1.5 - ax * 0.6) + floor.work(rider.x + ax * 1.5 - az * 0.6, rider.z + az * 1.5 + ax * 0.6)) / 2;      // and what is under them: a heap it is digging into
+      load += (Math.min(10, Math.max(ahead, under)) - load) * Math.min(1, dt * 6);
+      rider.boost = (fast ? 1.3 : 1) * (jam ? 0.35 : load > 0.02 ? Math.max(0.09, Math.min(1, sweep / (load * 5.4 * (fast ? 1.3 : 1)))) : 1);
       if (!hands) {                                               // auto mode, and the streamer's hands are off the keys: the pod finds the dust by itself
         if (jam && now >= cranked) crank();
         if (now < reverse) { throttle = -0.7; steer = spin; }
@@ -597,13 +650,20 @@
       alarm.intensity = cut ? 220 * (0.5 + 0.5 * Math.sin(now / 230)) : 0;
       CYAN.emissiveIntensity = cut ? 0.1 : 1.6; AMBER.emissiveIntensity = cut ? 0.1 : 1.8;
       let steer = 0;
+      if (now - tappedAt > 3000) tapGoal = 0;                     // nobody has been heard for a while: the power runs down
+      tapPower += (tapGoal - tapPower) * Math.min(1, dt * 2.5);
+      cheers.slice().forEach(function (item) {                    // a tapper's name rises from the pod and fades
+        const age = (now - item.born) / 1500;
+        if (age >= 1) { scene.remove(item.sprite); cheers.splice(cheers.indexOf(item), 1); return; }
+        item.sprite.position.y = 1.5 + age * 1.4; item.sprite.material.opacity = Math.min(1, (1 - age) * 2.2);
+      });
       if (playing && state.enabled) {
         elapsed += dt;
         steer = drive(now, dt);
         const fast = now < turbo, fx = Math.sin(rider.heading), fz = Math.cos(rider.heading);
         intake.x = rider.x + fx * 0.78; intake.z = rider.z + fz * 0.78;
         if (!jam) {                                               // the brushes: most of what they loosen is sucked into the pod; a little they throw ahead, and it lands again
-          const bx = rider.x + fx * 1.02, bz = rider.z + fz * 1.02, removed = floor.clean(bx, bz, fast ? 1.6 : 1.22, power * (fast ? 2.2 : 1) * dt / (floor.cell * floor.cell));
+          const bx = rider.x + fx * 1.02, bz = rider.z + fz * 1.02, removed = floor.clean(bx, bz, fast ? 1.6 : 1.22, power * (fast ? 2.2 : 1) * (1 + 0.5 * tapPower) * dt / (floor.cell * floor.cell));      // tapping gives the brushes up to half as much again
           const dust = floor.took[0], slime = floor.took[1], thrown = dust * Math.min(0.25, 0.08 + 0.02 * Math.abs(rider.speed)), flung = slime * 0.15, rx = fz, rz = -fx;
           sweeping += (removed / dt - sweeping) * Math.min(1, dt * 5);      // how hard the brushes are working right now
           if (thrown > 0.2) {                                     // a bow of dust ahead of the brushes: the faster the pod, the more
@@ -644,7 +704,11 @@
           if (item.lane.t >= 1) { remove(crews, item); return; }
           const t = Math.max(0, item.lane.t);
           item.x = item.lane.x0 + (item.lane.x1 - item.lane.x0) * t; item.z = item.lane.z0 + (item.lane.z1 - item.lane.z0) * t;
-          if (item.lane.t > 0) credit(item.who, floor.wipe(item.x, item.z, 1.0), 0);
+          if (item.lane.t > 0) {                                  // a plain layer is gone where it passes; of a heap it takes the top
+            const fromX = item.wasX === undefined ? item.x : item.wasX, fromZ = item.wasZ === undefined ? item.z : item.wasZ, steps = Math.max(1, Math.ceil(Math.hypot(item.x - fromX, item.z - fromZ) / 0.2));
+            for (let step = 1; step <= steps; step++) credit(item.who, floor.clean(fromX + (item.x - fromX) * step / steps, fromZ + (item.z - fromZ) * step / steps, 1.0, 22 * dt / steps / (floor.cell * floor.cell)), 0);      // it is fast: it cleans all along its way, not only where a picture shows it, so its lane has a straight edge at any frame rate
+            item.wasX = item.x; item.wasZ = item.z;
+          }
           item.group.position.set(item.x, lift(item, 0.5, dt, now), item.z); item.group.scale.setScalar(1.5); item.ring.rotation.z += dt * 14;
         });
         waves.slice().forEach(function (wave) {                   // a ring of light that leaves the deck clean where it has passed
@@ -652,17 +716,21 @@
           const part = Math.min(1, wave.age / wave.seconds), reach = wave.reach * part;
           if (!wave.ring) { wave.ring = put(scene, new THREE.RingGeometry(0.93, 1, 128), new THREE.MeshBasicMaterial({ color: 0xfff2b0, transparent: true, depthWrite: false, side: THREE.DoubleSide }), wave.x, 0.12, wave.z, false); wave.ring.rotation.x = -Math.PI / 2; wave.ring.renderOrder = 6; }
           wave.ring.scale.set(Math.max(0.01, reach), Math.max(0.01, reach), 1); wave.ring.material.opacity = 1 - part * 0.8;
-          if (reach - wave.done > 0.25 || part >= 1) { credit(wave.who, floor.wipe(wave.x, wave.z, reach), 0); kick(wave.x, wave.z, wave.done, reach, 3.2); wave.done = reach; for (let n = 0; n < 10; n++) { const turn = Math.random() * TAU; sparks.one(wave.x + Math.cos(turn) * reach, 0.1, wave.z + Math.sin(turn) * reach, 0, 2.5, 0, [1, 0.9, 0.5], 0.6, 2); } }
+          if (reach - wave.done > 0.25 || part >= 1) { credit(wave.who, floor.wipe(wave.x, wave.z, reach, wave.limit, wave.done), 0); kick(wave.x, wave.z, wave.done, reach, 3.2); wave.done = reach; for (let n = 0; n < 10; n++) { const turn = Math.random() * TAU; sparks.one(wave.x + Math.cos(turn) * reach, 0.1, wave.z + Math.sin(turn) * reach, 0, 2.5, 0, [1, 0.9, 0.5], 0.6, 2); } }
           if (part >= 1) { scene.remove(wave.ring); waves.splice(waves.indexOf(wave), 1); }
         });
         blobs.slice().forEach(function (item) {
-          if (now >= item.until) { remove(blobs, item); return; }
+          if (now >= item.until) {                                // nobody ran it over: it melts into a thick puddle where it is
+            credit(item.who, 0, floor.add(item.x, item.z, 1.2, 2.6, 1, true));
+            sparks.burst(item.x, 0.3, item.z, 14, [0.6, 1, 0.2], 2.5, 0.7, 4); SFX.sample("pop-" + (1 + Math.floor(Math.random() * 3)), { gain: 0.6, rate: 0.6 });
+            remove(blobs, item); return;
+          }
           if (now >= item.next) { item.turn += (Math.random() - 0.5) * 2.2; item.next = now + 1500; SFX.sample("pop-" + (1 + Math.floor(Math.random() * 3)), { gain: 0.3, rate: 0.8 + Math.random() * 0.5 }); }
           if (Math.hypot(item.x, item.z) > R - 2.5) item.turn = Math.atan2(-item.z, -item.x);
           const bx = item.x + Math.cos(item.turn) * 1.5 * dt, bz = item.z + Math.sin(item.turn) * 1.5 * dt;
           if (stands(bx, bz, 0.75) || world.soft.some(function (thing) { return Math.hypot(bx - thing.x, bz - thing.z) < thing.r + 0.6; })) { item.turn += 1.6 + Math.random(); item.next = now + 900; }      // the blob crawls around what stands or lies in its way, not through it
           else { item.x = bx; item.z = bz; }
-          credit(item.who, 0, floor.add(item.x, item.z, 0.7, 2.2 * dt, 1));
+          credit(item.who, 0, floor.add(item.x, item.z, 0.7, 1.1 * dt, 1, true));      // its trail lies on what is there: where trails cross, and where a blob lingers, the slime gets thick
           item.group.position.set(item.x, 0, item.z); item.group.rotation.y = -item.turn + Math.PI / 2;
           item.group.scale.set(1 + 0.1 * Math.sin(now / 130), 1 - 0.1 * Math.sin(now / 130), 1 + 0.1 * Math.sin(now / 130));
           if (podOver(item.x, item.z, 0.5)) {                     // run over: it bursts, and drops of it fly and stick where they land
@@ -680,7 +748,7 @@
           for (let n = 0; n < 22; n++) {
             const turn = Math.random() * TAU, far = Math.sqrt(Math.random()) * 2, gx = x + Math.cos(turn) * far, gz = z + Math.sin(turn) * far;
             falling += 1;
-            if (!grains.one({ x: gx, y: 6 + Math.random() * 3.5, z: gz, vx: grains.wind.x, vy: -1.5, vz: grains.wind.z, colour: DUST, fall: 0.6, drag: 1.4, bounces: 0, life: 6, who: cloud.who, spot: [0.62, 0.28] })) { falling -= 1; credit(cloud.who, 0, floor.add(gx, gz, 0.62, 0.28, 0)); }
+            if (!grains.one({ x: gx, y: 6 + Math.random() * 3.5, z: gz, vx: grains.wind.x, vy: -1.5, vz: grains.wind.z, colour: DUST, fall: 0.6, drag: 1.4, bounces: 0, life: 6, who: cloud.who, spot: [0.62, 0.28] })) { falling -= 1; credit(cloud.who, 0, floor.add(gx, gz, 0.62, 0.28, 0, true)); }
           }
         });
         meteors.slice().forEach(function (item) {                 // a meteor comes down through the dome and bursts into dust where it hits the deck
@@ -690,11 +758,11 @@
           sparks.one(item.rock.position.x, item.rock.position.y, item.rock.position.z, 0, 0.5, 0, [1, 0.6, 0.25], 0.35, 0);
           if (left > 0) return;
           scene.remove(item.rock); meteors.splice(meteors.indexOf(item), 1);
-          credit(item.who, 0, floor.add(item.x, item.z, 1.3, 1, 0));      // a heap where it struck, and what it throws out lands all around
+          credit(item.who, 0, floor.add(item.x, item.z, 1.3, 3.2, 0, true));      // a heap where it struck, on top of what lay there, and what it throws out lands all around
           for (let n = 0; n < 46; n++) {
             const turn = Math.random() * TAU, out = 2.2 + Math.random() * 3.6;
             falling += 1;
-            if (!grains.one({ x: item.x + Math.cos(turn) * 0.4, y: 0.15, z: item.z + Math.sin(turn) * 0.4, vx: Math.cos(turn) * out, vy: 1.6 + Math.random() * 3.2, vz: Math.sin(turn) * out, colour: DUST, drag: 0.5, who: item.who, spot: [0.6, 0.3] })) { falling -= 1; credit(item.who, 0, floor.add(item.x + Math.cos(turn) * out * 0.5, item.z + Math.sin(turn) * out * 0.5, 0.6, 0.3, 0)); }
+            if (!grains.one({ x: item.x + Math.cos(turn) * 0.4, y: 0.15, z: item.z + Math.sin(turn) * 0.4, vx: Math.cos(turn) * out, vy: 1.6 + Math.random() * 3.2, vz: Math.sin(turn) * out, colour: DUST, drag: 0.5, who: item.who, spot: [0.6, 0.3] })) { falling -= 1; credit(item.who, 0, floor.add(item.x + Math.cos(turn) * out * 0.5, item.z + Math.sin(turn) * out * 0.5, 0.6, 0.3, 0, true)); }
           }
           kick(item.x, item.z, 0, 4.5, 5);
           for (let n = 0; n < 22; n++) { const turn = Math.random() * TAU, out = 0.8 + Math.random() * 3; billow(item.x + Math.cos(turn) * 0.5, 0.3, item.z + Math.sin(turn) * 0.5, Math.cos(turn) * out, 0.6 + Math.random() * 1.6, Math.sin(turn) * out, 1.2 + Math.random() * 0.9, 0.3); }
@@ -727,6 +795,8 @@
           item.name.position.y = item.found ? 0.9 + Math.min(1.2, (now - item.found) / 1500) : 0.9 + 0.08 * Math.sin(now / 400 + item.x);
           item.name.material.opacity = item.found ? Math.max(0, 1 - (now - item.found) / 6000) : 1;
         });
+        floor.settle(0.9, 0.22);                                 // heaps slide until they lie no steeper than dust can
+        floor.ooze(0.3, 0.05);                                   // and thick slime creeps outwards: a puddle spreads
         if (now - surveyed > 400) { surveyed = now; nav.survey(); }
         tumble(dt);
         if (now - sliced > 500) {                                 // a part of the deck that has come clean: its lamp on the rim, a note that climbs with every part, a flash along it
@@ -776,10 +846,11 @@
       pod.rotation.y = rider.heading;
       body.rotation.z += (steer * 0.16 * Math.min(1, Math.abs(rider.speed) / 3) - body.rotation.z) * Math.min(1, dt * 6);
       body.rotation.x += (-rider.speed * 0.012 - body.rotation.x) * Math.min(1, dt * 5);
-      brushes.forEach(function (brush, n) { if (!jam) brush.rotation.y += dt * (n ? -16 : 16) * (now < turbo ? 1.8 : 1); });
+      brushes.forEach(function (brush, n) { if (!jam) brush.rotation.y += dt * (n ? -16 : 16) * (now < turbo ? 1.8 : 1) * (1 + tapPower); });
       brushLook.emissive.set(jam ? 0xff3030 : now < turbo ? 0xff9a2e : 0x38e8ff);
       halo.material.color.set(now < turbo ? 0xff9a2e : 0x38e8ff);
-      halo.scale.setScalar((now < turbo ? 1.32 : 1) * (1 + 0.04 * Math.sin(now / 200)));
+      halo.scale.setScalar((now < turbo ? 1.32 : 1) * (1 + 0.22 * tapPower) * (1 + 0.04 * Math.sin(now / 200)));
+      halo.material.opacity = 0.55 + 0.4 * tapPower; under.intensity = 8 + 14 * tapPower;      // tap power is seen: the glow under the pod swells
       tip.material.emissiveIntensity = Math.sin(now / 260) > 0.6 ? 4 : 0.3;
       jets.forEach(function (jet, n) { const push = Math.max(0.15, Math.min(1.6, rider.speed / 3.2)) * (1 + 0.12 * Math.sin(now / 40 + n)); jet.scale.set(1, push, 1); jet.position.z = -1.1 - 0.45 * push; jet.material.color.set(now < turbo ? 0xffb347 : 0x6fdcff); });
       bar.scale.x = 1 + 0.04 * Math.sin(now / 150);
@@ -809,6 +880,7 @@
         camera.position.set(Math.cos(orbit) * R * 0.8, R * 0.52, Math.sin(orbit) * R * 0.8);      // a slow round under the dome, looking across the whole deck
         camera.lookAt(-Math.cos(orbit) * R * 0.15, 0, -Math.sin(orbit) * R * 0.15);
       }
+      if (window.SHINE.live && window.SHINE.live.look) { const look = window.SHINE.live.look; camera.up.set(0, 1, 0); camera.position.set(look[0], look[1], look[2]); camera.lookAt(look[3], look[4], look[5]); }      // a check looks at something from where it likes
       kit.draw();
 
       // The panels: the big number runs to where it should be.
@@ -819,13 +891,17 @@
       if (number !== written) { written = number; o.count(number); }
       if (now - mapped > 200) {
         mapped = now;
-        o.hud({ share: Math.max(0, 1 - (floor.sum + grains.load) / full), elapsed: elapsed, meter: ready ? 1 : meter, ready: ready && playing, jam: jam, turbo: now < turbo });
+        o.hud({ share: Math.max(0, 1 - (floor.sum + grains.load) / full), elapsed: elapsed, meter: ready ? 1 : meter, ready: ready && playing, jam: jam, turbo: now < turbo, tap: tapPower });
         // The map: the dust as it really lies, square by square of the count, with what stands on the deck and all that moves on it.
         const pixels = chartData.data;
         for (let index = 0; index < part.length; index++) {
           const slimy = floor.slime[index], at = index * 4;
-          if (slimy > 0.04) { pixels[at] = 163; pixels[at + 1] = 230; pixels[at + 2] = 53; pixels[at + 3] = Math.min(255, 110 + slimy * 240); }
-          else { pixels[at] = 206; pixels[at + 1] = 197; pixels[at + 2] = 236; pixels[at + 3] = Math.min(238, floor.dust[index] * 255); }
+          if (slimy > 0.04) { const pool = Math.min(1, Math.max(0, slimy - 1) / 4); pixels[at] = 190 - 168 * pool; pixels[at + 1] = 242 - 79 * pool; pixels[at + 2] = 100 - 26 * pool; pixels[at + 3] = Math.min(255, 110 + slimy * 240); }      // slime: light green where it is thin, deep green where it is a puddle
+          else {                                                  // dust: a plain layer is lilac, and a heap shows like heat, from yellow through orange to red for the highest
+            const lies = floor.dust[index], high = Math.min(1, Math.max(0, lies - 1) / 9), step = high <= 0 ? 0 : high < 0.25 ? 1 : high < 0.6 ? 2 : 3, part = high <= 0 ? 0 : step === 1 ? high / 0.25 : step === 2 ? (high - 0.25) / 0.35 : (high - 0.6) / 0.4;
+            const from = HEAT[Math.max(0, step - 1)], to = HEAT[step];
+            pixels[at] = from[0] + (to[0] - from[0]) * part; pixels[at + 1] = from[1] + (to[1] - from[1]) * part; pixels[at + 2] = from[2] + (to[2] - from[2]) * part; pixels[at + 3] = Math.min(lies > 1 ? 255 : 238, lies * 255);
+          }
         }
         chartPaint.putImageData(chartData, 0, 0);
         const size = o.map.width, scale = size / (R * 2 + 1);
@@ -867,7 +943,7 @@
     mirror();
     camera.position.set(rider.x * 1.6, 7, rider.z * 1.6);         // behind the pod from the first picture on
     requestAnimationFrame(frame);
-    window.SHINE.live = { rider: rider, world: world, firm: firm, loose: loose, floor: floor, grains: grains, reach: reach };      // for the checks that drive the pod into everything (tests, the console)
+    window.SHINE.live = { rider: rider, world: world, firm: firm, loose: loose, floor: floor, grains: grains, reach: reach, camera: camera, look: null };      // look: [x, y, z, to x, to y, to z] holds the camera there      // for the checks that drive the pod into everything (tests, the console)
     return {
       event: event,
       round: function (next) { round(next, ""); },

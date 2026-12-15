@@ -51,6 +51,7 @@
             <div><label class="tn-label" for="{{ id }}-quality">Picture</label>
                 <select class="tn-input" id="{{ id }}-quality" name="quality" data-change="worlds.config"><option value="high">Fine: shadows and sharp edges</option><option value="low">Fast: for an older computer</option></select></div>
             <div><label class="tn-label" for="{{ id }}-coins">Coins for the best helper</label><input class="tn-input" id="{{ id }}-coins" name="coins" type="number" min="0" data-change="worlds.config"></div>
+            <div><label class="tn-label" for="{{ id }}-taps">Likes for a viewer's own helper (0: none)</label><input class="tn-input" id="{{ id }}-taps" name="taps" type="number" min="0" data-change="worlds.config"></div>
         </div>
         <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
             <label class="tn-switch"><input type="checkbox" name="autopilot" data-change="worlds.config"><span></span> Auto mode: it drives by itself while my hands are off the keys</label>

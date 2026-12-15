@@ -135,7 +135,7 @@ Full 3D games where you are the player and your viewers are not: they help you o
 
 ![Station Shine](docs/screenshots/game-shine-deck.jpg)
 
-**Station Shine.** You ride a polisher pod across the glass deck of a space station. Where your brushes pass, the dusty floor turns into a mirror that reflects the stars. Service drones with your viewers' names help; meteor dust, a crawling slime blob, jammed brushes and power cuts make trouble.
+**Station Shine.** You ride a polisher pod across the glass deck of a space station. Where your brushes pass, the dusty floor turns into a mirror that reflects the stars. Service drones with your viewers' names help; meteor dust, a crawling slime blob, jammed brushes and power cuts make trouble. Dust is real material: gift after gift it heaps up into mounds the pod has to dig through, and slime gathers into sticky puddles. Viewers who tap fill your tap power, and every hundred likes send a drone of their own.
 
 ## Also inside
 
