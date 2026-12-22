@@ -17,7 +17,7 @@ from datetime import timedelta
 
 from flask import Response, request
 
-from . import actions, arcade, chatbot, economy, gamedetect, games, giveaway, goals, hotkeys, integrations, pages, songs, timer, translate, tts, wheel, widgets
+from . import actions, arcade, chatbot, economy, gamedetect, games, giveaway, goals, hotkeys, integrations, pages, songs, timer, translate, tts, wheel, widgets, worldclock
 from .core import (VERSION, ActionRule, ChatCommand, EconomyConfig, GoalConfig, Settings, app, as_int, body, cfg_get, cfg_set, cfg_together, cfg_update, db,
                    emit, fail, logger, now, ok)
 from .state import session
@@ -65,6 +65,7 @@ def _features() -> dict[str, tuple[dict, tuple]]:
         "quiz_own": ({"text": ""}, ()),
         "quiz_left_out": ({"marks": [""]}, ()),
         "guess_left_out": ({"marks": [""]}, ()),
+        "worldclock": ({**worldclock.DEFAULTS, "places": [{"zone": "", "country": "", "main": False}]}, ()),
         "chatbot": (chatbot.DEFAULTS, ("seeded",)),
         "discord": (integrations.DISCORD_DEFAULTS, ("webhook_url",)),
         "minecraft": (integrations.MINECRAFT_DEFAULTS, ("password",)),
@@ -153,6 +154,8 @@ def _tidy(key: str, stored, example: dict) -> dict:
         value["items"] = [item for item in value["items"] if item["platform"] in widgets.PLATFORMS]
     elif key in ("songs", "game_pointsdrop") and not (value.get("command", "!sr").startswith("!") and value.get("command", "!sr").strip("! ")):
         del value["command"]
+    elif key == "worldclock" and "places" in value:
+        value["places"] = worldclock.clean_places(value["places"])
     elif key == "giveaway":
         value = giveaway._changes(value, giveaway.DEFAULTS)
     elif key == "giveaway_presets":
@@ -394,6 +397,7 @@ def _tell(settings: bool) -> None:
     for key, defaults in running[1:]:                           # one full-page game at a time
         cfg_update(key, {"enabled": False}, defaults)
     emit("wheel_updated", wheel.config())
+    emit("worldclock_updated", worldclock.config(), to="dashboard")
     emit("timer_updated", {**timer.state(), "added": 0})
     for game in games.DEFAULTS:
         emit("game_updated", {"game": game, "state": games.public(game), "event": "config"})

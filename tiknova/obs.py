@@ -35,7 +35,7 @@ def _friendly(error: Exception) -> str:
     if "authentication" in text.lower() or "password" in text.lower() or "failed to identify" in text.lower():      # OBS hangs up on a wrong password
         return "OBS refused the password."
     if isinstance(error, OSError) or type(error).__module__.startswith("websocket") or any(sign in text.lower() for sign in ("refused", "timed out", "timeout", "10061")):
-        return "OBS is not reachable. Start OBS and enable Tools > WebSocket Server Settings."
+        return "OBS is not reachable. Start OBS and enable Tools → WebSocket Server Settings."
     return text
 
 

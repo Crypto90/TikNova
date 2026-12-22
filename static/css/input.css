@@ -220,6 +220,36 @@ button.lv-stat:hover { border-color: rgba(90, 162, 255, .5); }
 @media (min-width: 1440px) { .lv-main.no-music { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); } }
 @media (prefers-reduced-motion: reduce) { .mu-btn, .lv-stat, .lv-fold > i, .mu-range::-webkit-slider-thumb { transition: none; } }
 
+/* ── The World Clock ──────────────────────────────────────────────────────
+   One hue from dark to light says how many people are likely to watch; the best hours carry a ring as well, so colour is never the only sign. */
+.wc-name { min-width: 7rem; }
+.wc-place { display: flex; flex-wrap: wrap; align-items: center; gap: .125rem .625rem; padding: .5rem; border-radius: .625rem; }
+.wc-place:hover { background: rgba(255, 255, 255, .04); }
+.wc-code { width: 2.25rem; padding: .25rem 0; border-radius: .375rem; text-align: center; font-size: 12px; font-weight: 800; color: #bcd9ff; background: rgba(47, 132, 255, .15); flex-shrink: 0; }
+.wc-under { flex-basis: 100%; padding-left: 2.875rem; font-size: 12px; color: #94a3c4; }
+.wc-time { font-size: 1.375rem; line-height: 1.5rem; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
+.wc-best { padding: .75rem 1rem; border-radius: .75rem; background: #050917; border: 1px solid #2a3658; }
+.wc-hours { font-size: 1.25rem; line-height: 1.75rem; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
+.wc-row { display: grid; grid-template-columns: 2.5rem repeat(24, minmax(0, 1fr)); gap: 2px; margin-bottom: 2px; align-items: center; }
+.wc-axis { font-size: 11px; color: #94a3c4; font-variant-numeric: tabular-nums; } .wc-axis span { white-space: nowrap; }
+.wc-day { font-size: 12px; font-weight: 700; color: #c3cfe8; }
+.wc-cell { display: block; height: 1.625rem; border-radius: 3px; background: #18213f; }
+.wc-cell[data-level="1"] { background: #2350a0; } .wc-cell[data-level="2"] { background: #2f6fdc; } .wc-cell[data-level="3"] { background: #63a6ff; } .wc-cell[data-level="4"] { background: #c4deff; }
+.wc-cell.past { opacity: .35; }
+.wc-cell.best { box-shadow: inset 0 0 0 2px #fcd34d; }
+.wc-cell.now { outline: 2px solid #fff; outline-offset: 1px; }
+.wc-legend { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; margin-top: .625rem; font-size: 12px; color: #94a3c4; }
+.wc-legend .wc-cell { width: 1rem; height: 1rem; }
+.wc-strip { display: flex; flex: 1 1 0; flex-wrap: wrap; align-items: center; gap: .375rem; height: 1.75rem; margin: 0 0 0 -.75rem; min-width: 0; overflow: hidden; }      /* takes only the room that is left: a clock that does not fit moves into a second line nobody sees */
+.wc-strip.hidden { display: none; }
+.wc-strip::before { content: ""; width: 1rem; height: 1.75rem; }      /* so that the first clock has a line before it to leave, too */
+.wc-chip { display: inline-flex; align-items: center; gap: .375rem; height: 1.75rem; padding: 0 .5rem; border-radius: .5rem; font-size: 12px; color: #c3cfe8; background: rgba(255, 255, 255, .05); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wc-chip b { color: #8fc0ff; } .wc-chip::before { content: ""; width: 7px; height: 7px; border-radius: 2px; background: #2a3658; }
+.wc-chip[data-level="1"]::before { background: #2350a0; } .wc-chip[data-level="2"]::before { background: #2f6fdc; } .wc-chip[data-level="3"]::before { background: #63a6ff; } .wc-chip[data-level="4"]::before { background: #c4deff; }
+.wc-strip:hover .wc-chip { background: rgba(255, 255, 255, .09); }
+@media (min-width: 900px) and (max-width: 1060px) { .wc-strip { display: none; } }      /* the buttons need the whole row */
+@media (max-width: 767px) { .wc-strip { flex-basis: 100%; margin: 0; order: 3; } .wc-strip::before { display: none; } .wc-row { grid-template-columns: 2rem repeat(24, minmax(0, 1fr)); gap: 1px; } }
+
 @media (max-width: 1023px) { .tn-table th, .tn-table td { padding-left: .625rem; padding-right: .625rem; } }      /* so the buttons at the end of a row are in sight on half a screen */
 
 /* Less movement for whoever asked their computer for it. */

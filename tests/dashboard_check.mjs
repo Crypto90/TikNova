@@ -39,6 +39,7 @@ function server(more) {
     if (at === "/api/update") return { update: { available: false, current: VERSION, notes: "" } };
     if (at === "/api/settings") return { tiktok_username: "me", theme: "modern" };
     if (at === "/api/i18n") return { chosen: "en", languages: [], language: say.language, version: say.version };
+    if (at === "/api/worldclock") return { config: { places: [], on_live: true }, hours: [], languages: [], most: 12 };
     if (at === "/api/giveaway") return { config: { rule_id: 1 }, state: { phase: "idle", winners: [], refused: {}, count: 0, left: 0 } };
     return { presets: say.presets, entrants: [], history: [], sounds: [], files: [], voices: [], scenes: [], sources: [], profiles: [], overlays: [], games: {}, users: [], log: [] };
   };
