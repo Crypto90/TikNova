@@ -232,7 +232,8 @@ def _finish(settings: dict, game: dict, winner: int, line: list[int]) -> None:
 def _play(settings: dict, game: dict, col: int, side: int, by: str) -> None:
     """A disc goes into a column, and the turn passes on."""
     row = drop(game["board"], col, side)
-    game.update(last={"col": col, "row": row, "side": side, "by": by}, moves=game["moves"] + 1, votes={}, boost={}, extended=False, ends_at=0.0)
+    boost = {name: True for name in game["boost"] if side == YOU or name not in game["votes"]}      # a gift counts for the next vote of its sender
+    game.update(last={"col": col, "row": row, "side": side, "by": by}, moves=game["moves"] + 1, votes={}, boost=boost, extended=False, ends_at=0.0)
     winner, line = four(game["board"])
     if winner or not free(game["board"]):
         _finish(settings, game, winner, line)

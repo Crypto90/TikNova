@@ -36,7 +36,7 @@ def entries() -> list[dict]:
 
 def _run(rule_id: int) -> None:
     with app.app_context():
-        actions.run_rule(rule_id, dict(actions.SAMPLE_EVENT, type="hotkey", username="", nickname="You"))
+        actions.run_rule(rule_id, actions.by_hand("hotkey"))
 
 
 def restart() -> dict:

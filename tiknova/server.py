@@ -6,7 +6,7 @@ import sys
 import time
 
 from . import (actions, backup, chatbot, clash, comet, drift, economy, engine, eventfeed, gamedetect, games, gifts, giveaway, goals, hotkeys, i18n,  # noqa: F401
-               guard, guess, hosted, integrations, island, lamp, media, misc, pages, play, pond, quiz, remote, shine, skyline, songs, sprint, stardrop, stream, tiktok, timer, titan, translate, treasure, tts, updater, vault, versus, wheel, widgets)
+               guard, guess, hosted, integrations, island, lamp, media, misc, music, pages, play, pond, quiz, remote, shine, skyline, songs, spotify, sprint, stardrop, stream, tiktok, timer, titan, translate, treasure, tts, updater, vault, versus, wheel, widgets)
 from .core import app, cfg_get, cfg_update, ensure_schema, logger
 
 DEFAULT_PORT = 5000
@@ -49,13 +49,22 @@ def start_background() -> None:
     shine.game.start_background()
     gamedetect.start_background()
     hotkeys.start_background()
+    spotify.start_background()
+    music.start_background()
     translate.start_background()
     tiktok.start_background()
     updater.start_background()
 
 
 def _is_free(port: int) -> bool:
+    if sys.platform != "win32":                    # AirPlay holds 5000 on every address; with SO_REUSEADDR a bind would pass next to it
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as caller:
+            caller.settimeout(0.5)
+            if caller.connect_ex(("127.0.0.1", port)) == 0:
+                return False
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        if sys.platform != "win32":                # as in listen(): what is left of old connections does not hold the port
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             probe.bind(("127.0.0.1", port))
             return True

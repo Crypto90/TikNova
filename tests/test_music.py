@@ -1,0 +1,280 @@
+"""Who plays the requested songs, and the controls of the music panel."""
+import types
+
+import pytest
+
+from tiknova import music
+from tiknova.core import app
+
+
+@pytest.fixture(autouse=True)
+def clock(monkeypatch):
+    clock = types.SimpleNamespace(now=5000.0)
+    monkeypatch.setattr(music, "clock", lambda: clock.now)
+    return clock
+
+
+def ask(client, page, song=None, position=0, here=False, blocked=False, seek=None):
+    query = f"page={page}" + (f"&seek={seek}" if seek is not None else "") + ("&here=1" if here else "") + (f"&song={song}&position={position}&duration=200" if song else "") + ("&blocked=1" if blocked else "")
+    return client.get("/api/widget_sync?" + query).get_json()
+
+
+def tick():
+    with app.app_context():
+        return music.tick()
+
+
+def add(api, *titles):
+    for title in titles:
+        assert api.post("/api/add_manual", {"video_id": "id-" + title, "title": title})["success"]
+
+
+def test_songs_play_on_the_computer_when_no_player_is_open_in_obs(api, client, sockets, clock):
+    """Somebody streams from a phone: TikNova runs beside it on a computer with speakers."""
+    dashboard = sockets("dashboard")
+    add(api, "one")
+    song = ask(client, "window", here=True)["song"]
+    assert song["title"] == "one" and api.get("/api/music")["where"] == "here"
+    assert ask(client, "second-window", here=True)["command"] == "stop"            # never twice
+    ask(client, "window", song["id"], 61, here=True)
+    taken = ask(client, "obs")                                                     # the player in OBS is opened: it takes over …
+    assert taken["command"] == "play" and taken["start"] == 61                     # … where the song was
+    assert ask(client, "window", song["id"], 62, here=True)["command"] == "stop"
+    assert [data["where"] for name, data in dashboard.events() if name == "music_player"] == ["here", "obs"]
+    clock.now += 5
+    assert ask(client, "window", here=True)["command"] == "stop"                   # OBS changes the scene: a short silence is no goodbye
+    clock.now += music.SILENT_AFTER + 1
+    assert ask(client, "window", here=True)["command"] == "play"
+
+
+def test_the_computer_stays_silent_if_the_streamer_wants_that(api, client):
+    api.post("/api/songs/config", {"here": False})
+    add(api, "one")
+    assert ask(client, "window", here=True)["command"] == "stop" and api.get("/api/music")["where"] == ""
+    assert ask(client, "obs")["command"] == "play"
+
+
+def test_the_dashboard_knows_when_the_player_is_gone(api, client, sockets, clock):
+    ask(client, "obs")
+    page = sockets("dashboard")
+    page.events()
+    clock.now += music.SILENT_AFTER + 1
+    tick()
+    assert ("music_player", {"where": ""}) in page.events()
+
+
+def test_position_seek_and_volume(api, client, sockets):
+    page = sockets("dashboard")
+    add(api, "one", "two")
+    song = ask(client, "obs")["song"]
+    ask(client, "obs", song["id"], 30)
+    told = [data for name, data in page.events() if name == "music_position"][-1]
+    assert (told["song"], told["position"], told["duration"], told["blocked"]) == (song["id"], 30, 200, False)
+    assert api.get("/api/queue")["queue"][0]["duration"] == 200                    # a length nobody knew before
+    before = ask(client, "obs", song["id"], 31)["seek"]["n"]
+    assert api.post("/api/music/seek", {"value": 120})["success"]
+    page.events()
+    order = ask(client, "obs", song["id"], 32, seek=before)["seek"]
+    assert order["n"] == before + 1 and order["to"] == 120
+    assert not [data for name, data in page.events() if name == "music_position"]      # it said 32 before it knew of the jump: the slider must not go back
+    ask(client, "obs", song["id"], 121, seek=before + 1)
+    assert [data["position"] for name, data in page.events() if name == "music_position"] == [121]
+    assert api.post("/api/songs/config", {"volume": 250})["config"]["volume"] == 100
+    api.post("/api/songs/config", {"volume": 35})
+    assert ask(client, "obs", song["id"], 120)["volume"] == 35
+    ask(client, "obs", song["id"], 0, blocked=True)
+    assert [data for name, data in page.events() if name == "music_position"][-1]["blocked"] is True      # the browser wants a click first
+
+
+def test_play_now_pause_and_skip(api, client):
+    add(api, "one", "two", "three")
+    ask(client, "obs")
+    third = api.get("/api/queue")["queue"][2]["id"]
+    assert api.post("/api/music/play_now", {"value": third})["success"]
+    assert ask(client, "obs")["song"]["title"] == "three" and [song["title"] for song in api.get("/api/queue")["queue"]] == ["two", "three"]
+    api.post("/api/music/toggle")
+    assert ask(client, "obs")["playback_state"] == "paused"
+    api.post("/api/music/play")
+    assert ask(client, "obs")["playback_state"] == "playing"
+    api.post("/api/music/skip")
+    assert ask(client, "obs")["song"]["title"] == "two"
+    assert not api.post("/api/music/play_now", {"value": 99999})["success"] and not api.post("/api/music/dance")["success"]
+
+
+def test_a_player_page_of_an_older_version_still_works(api, client):
+    add(api, "one")
+    answer = client.get("/api/widget_sync").get_json()
+    assert answer["command"] == "play" and answer["song"]["title"] == "one" and answer["playback_state"] == "playing"
+
+
+def test_clear_empties_the_live_page_and_nothing_else(api, sockets):
+    api.sim(type="chat", username="mia", message="first")
+    api.sim(type="follow", username="mia")
+    page = sockets("dashboard")
+    assert api.post("/api/live/clear", {"what": "chat"})["success"] and ("live_cleared", {"what": "chat"}) in page.events()
+    api.sim(type="chat", username="mia", message="second")
+    assert [message["message"] for message in api.get("/api/chat?live=1")["messages"]] == ["second"]
+    assert [message["message"] for message in api.get("/api/chat")["messages"]] == ["second", "first"]      # the chat log keeps it
+    assert len(api.get("/api/events?live=1")["events"]) == 1
+    api.post("/api/live/clear", {"what": "activity"})
+    assert api.get("/api/events?live=1")["events"] == [] and len(api.get("/api/events")["events"]) == 1
+    assert api.get("/api/stats")["stats"]["messages"] == 2 and not api.post("/api/live/clear", {"what": "everything"})["success"]
+
+
+def test_the_best_viewers_of_this_stream(api, monkeypatch):
+    from tiknova import state
+    moment = types.SimpleNamespace(now=1_800_000_000.0)
+    monkeypatch.setattr(state.time, "time", lambda: moment.now)
+    with app.app_context():
+        from tiknova import economy
+        from tiknova.core import db
+        economy.viewer("tom", "Tom", "")
+        db.session.commit()
+    for _ in range(3):
+        api.sim(type="chat", username="mia", nickname="Mia", message="hi")
+        moment.now += 100
+    api.sim(type="gift", username="tom", nickname="Tom", gift="Rose", diamonds=1, count=5)
+    api.sim(type="like", username="tom", nickname="Tom", count=40)
+    api.sim(type="share", username="eva", nickname="Eva")
+    leaders = api.get("/api/stats")["stats"]["leaders"]
+    assert {kind: (who["nickname"], who["value"]) for kind, who in leaders.items() if kind != "time"} == {
+        "messages": ("Mia", 3), "coins": ("Tom", 5), "likes": ("Tom", 40), "shares": ("Eva", 1)}
+    assert leaders["time"]["nickname"] == "Mia" and leaders["time"]["value"] == 300
+    moment.now += 3600                                                     # silent for an hour: five minutes of it count
+    ranking = api.get("/api/stats/top?by=time")["viewers"]
+    assert ranking[0]["nickname"] == "Mia" and ranking[0]["time"] == 200 + 300 and ranking[0]["messages"] == 3
+    assert {row["nickname"]: row["new"] for row in ranking} == {"Mia": True, "Tom": False, "Eva": True}
+    assert not api.get("/api/stats/top?by=shoe-size")["success"]
+    api.post("/api/stats/reset")
+    assert api.get("/api/stats")["stats"]["leaders"] == {}
+
+
+def test_the_history_says_who_asked_and_when_it_was_played(api, client, monkeypatch):
+    from datetime import datetime
+
+    from tiknova.core import Song, db
+    times = iter([datetime(2026, 5, 1, 20, 0), datetime(2026, 5, 1, 20, 30), datetime(2026, 5, 1, 20, 34)])
+    monkeypatch.setattr(music, "utc", lambda: next(times))
+    api.sim(type="chat", username="anna", message="hi")
+    add(api, "first", "second", "third")
+    with app.app_context():
+        for song in Song.query:
+            song.requester, song.created_at = {"first": "anna", "second": "bob", "third": "anna"}[song.title], datetime(2026, 5, 1, 19, 0)
+        db.session.commit()
+    third = api.get("/api/queue")["queue"][2]["id"]
+    api.post("/api/music/play_now", {"value": third})                      # the order of playing is not the order of asking
+    api.post("/api/music/skip")
+    ask(client, "obs")
+    api.post("/api/music/skip")
+    ask(client, "obs")
+    rows = api.get("/api/history")["history"]
+    assert [(row["title"], row["requester"], row["played_at"][11:16], row["created_at"][11:16]) for row in rows] == [("first", "anna", "20:30", "19:00"), ("third", "anna", "20:00", "19:00")]
+    assert api.post("/api/history/readd", {"id": rows[1]["id"]})["success"] and api.get("/api/queue")["queue"][-1]["title"] == "third"
+
+
+def test_the_dashboard_in_the_background_keeps_its_seat(api, client, clock):
+    """A browser lets a page in the background speak once a minute only."""
+    ask(client, "window", here=True)
+    clock.now += 60
+    tick()
+    assert api.get("/api/music")["where"] == "here"
+    ask(client, "second-window", here=True)                                # but another open window takes over from a silent one
+    add(api, "one")
+    assert ask(client, "second-window", here=True)["command"] == "play" and ask(client, "window", here=True)["command"] == "stop"
+
+
+def test_songs_from_last_time_wait_for_the_streamer_on_the_speakers(api, client, sockets, monkeypatch):
+    add(api, "yesterday 1", "yesterday 2")
+    ask(client, "window", here=True)                                       # the first one was playing when TikNova was closed
+    monkeypatch.setattr(music.threading, "Thread", lambda **_k: types.SimpleNamespace(start=lambda: None))
+    music.forget()
+    music.start_background()
+    assert ask(client, "window", here=True)["command"] == "stop" and api.get("/api/music")["left"]
+    add(api, "today")
+    assert ask(client, "window", here=True)["song"]["title"] == "today"    # a new request does not have to wait for them
+    page = sockets("dashboard")
+    api.post("/api/music/play")
+    assert ("music_left", {"id": 0}) in page.events()
+    api.post("/api/music/skip")
+    assert ask(client, "window", here=True)["song"]["title"] == "yesterday 1"
+
+
+def test_songs_from_last_time_go_on_in_obs(api, client, monkeypatch):
+    add(api, "one")
+    ask(client, "obs")
+    monkeypatch.setattr(music.threading, "Thread", lambda **_k: types.SimpleNamespace(start=lambda: None))
+    music.forget()
+    music.start_background()
+    assert ask(client, "obs", api.get("/api/queue")["queue"][0]["id"], 40)["command"] == "play"      # an update in the middle of a stream
+
+
+def test_play_with_nothing_playing_does_not_pause_the_queue(api, client):
+    ask(client, "obs")
+    api.post("/api/music/toggle")
+    add(api, "one")
+    assert ask(client, "obs")["playback_state"] == "playing"
+
+
+def test_the_live_page_fills_again_after_the_logs_were_deleted(api):
+    for kind, clear, path, key in (("chat", "/api/chat/clear", "/api/chat?live=1", "messages"), ("follow", "/api/events/clear", "/api/events?live=1", "events")):
+        for _ in range(3):
+            api.sim(type=kind, username="mia", message="x")
+        api.post("/api/live/clear", {"what": "chat" if kind == "chat" else "activity"})
+        api.post(clear)
+        api.sim(type=kind, username="mia", message="new")
+        assert len(api.get(path)[key]) == 1                                # the database counts from one again
+
+
+def test_every_player_in_obs_shows_and_plays_the_song(api, client, sockets):
+    """A streamer has one in each scene."""
+    page = sockets("dashboard")
+    add(api, "one")
+    song = ask(client, "scene-1")["song"]
+    ask(client, "scene-1", song["id"], 50)
+    second = ask(client, "scene-2")
+    assert second["command"] == "play" and second["song"]["id"] == song["id"] and second["start"] == 50
+    page.events()
+    ask(client, "scene-2", song["id"], 49)
+    assert not [data for name, data in page.events() if name == "music_position"]      # one of them says how far it is
+    assert ask(client, "window", here=True)["command"] == "stop"
+
+
+def test_clear_queue_keeps_the_song_that_was_playing_in_the_history(api, client):
+    add(api, "heard", "never heard")
+    ask(client, "obs")
+    api.post("/api/action", {"action": "clear"})
+    assert [row["title"] for row in api.get("/api/history")["history"]] == ["heard"] and api.get("/api/queue")["queue"] == []
+
+
+def test_somebody_new_stays_new_when_the_counters_are_reset(api):
+    api.sim(type="chat", username="mia", message="hi")
+    api.post("/api/stats/reset")
+    with app.app_context():
+        from tiknova import economy
+        from tiknova.core import db
+        economy.viewer("mia", "Mia", "")
+        db.session.commit()
+    api.sim(type="chat", username="mia", message="hi again")
+    assert api.get("/api/stats/top?by=messages")["viewers"][0]["new"] is True
+
+
+def test_a_restored_backup_reaches_the_music_panel(api, client, sockets):
+    api.post("/api/songs/config", {"panel": False, "volume": 40})
+    backup = client.get("/api/backup/export").get_json()
+    api.post("/api/songs/config", {"panel": True, "volume": 90})
+    page = sockets("dashboard")
+    assert api.post("/api/backup/import", {"backup": backup, "data": backup})["success"]
+    assert [data["volume"] for name, data in page.events() if name == "music_settings"] == [40]
+
+
+def test_a_reloaded_dashboard_goes_on_at_once(api, client):
+    """It waited eight seconds for the page that was gone. A player in OBS says goodbye at every change of scene: that is no reason to change over."""
+    add(api, "one")
+    song = ask(client, "window", here=True)["song"]
+    ask(client, "window", song["id"], 30, here=True)
+    client.get("/api/widget_sync?bye=1&page=window")
+    after = ask(client, "window-again", here=True)
+    assert after["command"] == "play" and after["start"] == 30
+    ask(client, "scene-1")
+    client.get("/api/widget_sync?bye=1&page=scene-1")
+    assert ask(client, "window-again", here=True)["command"] == "stop"

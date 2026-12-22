@@ -97,6 +97,7 @@
     const typed = $("#welcome-username").value.trim();
     if (!typed.replace(/^@/, "")) { TN.toast("Enter your TikTok username first.", "error"); return; }
     const username = (await post("/api/settings", { tiktok_username: typed, reconnect: true })).tiktok_username;
+    if ($("#welcome-starter").checked && !(await api("/api/actions")).rules.length) await TN.starterRules();
     TN.modal.close("welcome-modal");
     await TN.loadStatus();
     TN.toast(TN.t("Connecting to @{0}…", [username]), "success");

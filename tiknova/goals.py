@@ -41,12 +41,15 @@ def _move(goal: GoalConfig, after: int) -> dict | None:
     notice if the target was reached just now."""
     target = max(1, goal.target_value or 1)
     before = goal.current_value or 0
+    mode = goal.on_complete or "stay"
+    if mode == "repeat" and before >= target:      # left above its target by an older version: go on from the rest
+        rounds = before - before % target
+        before, after = before - rounds, after - rounds if after >= rounds else after
     reached = None
     if before < target <= after:
         reached = {"id": goal.id, "name": goal.name, "target": target, "rule_id": goal.on_reach_rule}
-        mode = goal.on_complete or "stay"
         if mode == "repeat":
-            after -= target
+            after %= target                          # one gift can be worth several rounds
         elif mode == "raise":
             step = max(1, goal.base_target or target)
             while goal.target_value <= after:

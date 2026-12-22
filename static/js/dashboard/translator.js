@@ -96,7 +96,11 @@
     if (!text) { TN.toast("Type something to translate first.", "error"); return; }
     const button = $("#trans-go");
     button.disabled = true;
-    try { $("#trans-result").value = (await post("/api/translate", { text: text, source: $("#trans-source").value, target: $("#trans-target").value })).translated; }
+    try {
+      const result = await post("/api/translate", { text: text, source: $("#trans-source").value, target: $("#trans-target").value });
+      $("#trans-result").value = result.translated;
+      if (result.corrected && $("#trans-text").value.trim() === text) { $("#trans-text").value = result.corrected; TN.toast("Typing mistakes were corrected.", "info", 2500); }
+    }
     finally { button.disabled = false; }
   });
   TN.on("translator.clear", function () { stopListening(); $("#trans-text").value = ""; $("#trans-result").value = ""; $("#trans-text").focus(); });
@@ -153,6 +157,13 @@
     part(bar, "clear").classList.toggle("hidden", !to.username);
     part(bar, "text").placeholder = TN.t("Type in {0} and press Enter…", [TN.t(config.my_language_name)]);
     part(bar, "does").textContent = whatHappens();
+    const correct = part(bar, "correct"), hint = config.autocorrect ? "Typing mistakes are corrected first. Press to switch that off." : "Typing mistakes stay as they are. Press to have them corrected first.";
+    correct.setAttribute("aria-pressed", String(config.autocorrect));
+    correct.classList.toggle("!text-brand-300", config.autocorrect);
+    correct.classList.toggle("!border-brand-500", config.autocorrect);
+    correct.classList.toggle("opacity-60", !config.autocorrect);
+    correct.title = TN.t(hint);
+    correct.setAttribute("aria-label", TN.t("Correct typing mistakes"));
   }
   function paintBars() { $$("[data-answer-bar]").forEach(paintBar); }
   function letGo(bar) {
@@ -182,13 +193,14 @@
     if (!text) { TN.toast("Type your answer first.", "error"); return; }
     if (!language) { TN.toast("Choose the language to answer in.", "error"); part(bar, "language").focus(); return; }
     store.set("tiknova_answer_language", language);
-    let said, note = "";
-    if (preview) said = (await post("/api/translate", { text: text, target: language })).translated;
-    else {
-      const result = (await post("/api/translate/reply", { text: text, username: stateOf(bar).username, language: language })).reply;
-      said = result.translated; note = result.note;
-      input.value = "";
-    }
+    const result = preview ? await post("/api/translate", { text: text, target: language, mine: true })
+      : (await post("/api/translate/reply", { text: text, username: stateOf(bar).username, language: language })).reply;
+    const said = result.translated, note = result.note || "";
+    if (input.value.trim() !== text) { /* the streamer typed on meanwhile */ }
+    else if (!preview) input.value = "";
+    else if (result.corrected) input.value = result.corrected;        // what will be said is what stands there
+    part(bar, "fixed-text").textContent = result.corrected;
+    part(bar, "fixed").classList.toggle("hidden", !result.corrected);
     part(bar, "said-label").textContent = TN.t(preview ? "In {0} that is:" : "Said in {0}:", [TN.t(nameOf(language))]) + " ";
     part(bar, "said-text").textContent = said;
     part(bar, "note").textContent = note;
@@ -197,6 +209,13 @@
   }
   TN.on("translator.barSay", function (element) { return barSay(element, false); });
   TN.on("translator.barPreview", function (element) { return barSay(element, true); });
+  async function setCorrect(on) {
+    config = (await post("/api/translate/config", { autocorrect: on })).config;
+    paintBars();
+    TN.toast(on ? "Typing mistakes are corrected before an answer is translated and spoken." : "Answers go out exactly as you type them.", "info", 2500);
+  }
+  TN.on("translator.barCorrect", function () { return setCorrect(!config.autocorrect); });
+  TN.on("translator.dialogCorrect", function (box) { return setCorrect(box.checked); });
   TN.on("translator.barClear", function (element) { letGo(element.closest("[data-answer-bar]")); });
   ready.then(function () {
     if (!config) return;
@@ -228,6 +247,7 @@
     $("#reply-text").placeholder = TN.t("Type your answer in {0}…", [TN.t(config.my_language_name)]);
     $("#reply-result").classList.add("hidden");
     $("#reply-does").textContent = whatHappens();
+    $("#reply-correct").checked = config.autocorrect;
     TN.modal.open("reply-modal");
     $("#reply-text").focus();
   });
@@ -236,17 +256,17 @@
     if (!text) { TN.toast("Type your answer first.", "error"); return; }
     if (!language) { TN.toast("Choose the language to answer in.", "error"); return; }
     const box = $("#reply-result");
-    let said, note = "";
-    if (preview) said = (await post("/api/translate", { text: text, target: language })).translated;
-    else {
-      const result = (await post("/api/translate/reply", { text: text, username: answerTo.username, language: language })).reply;
-      said = result.translated; note = result.note;
-    }
+    const result = preview ? await post("/api/translate", { text: text, target: language, mine: true })
+      : (await post("/api/translate/reply", { text: text, username: answerTo.username, language: language })).reply;
+    const untouched = $("#reply-text").value.trim() === text;           // or did the streamer type on meanwhile?
+    if (preview && result.corrected && untouched) $("#reply-text").value = result.corrected;
+    $("#reply-fixed-text").textContent = result.corrected;
+    $("#reply-fixed").classList.toggle("hidden", !result.corrected);
     $("#reply-said-label").textContent = TN.t(preview ? "In {0} that is" : "Said in {0}", [TN.t(nameOf(language))]);
-    $("#reply-said").textContent = said;
-    $("#reply-note").textContent = note;
+    $("#reply-said").textContent = result.translated;
+    $("#reply-note").textContent = result.note || "";
     box.classList.remove("hidden");
-    if (!preview) { $("#reply-text").value = ""; $("#reply-text").focus(); }
+    if (!preview) { if (untouched) $("#reply-text").value = ""; $("#reply-text").focus(); }
   }
   TN.on("translator.answer", function () { return answer(false); });
   TN.on("translator.preview", function () { return answer(true); });

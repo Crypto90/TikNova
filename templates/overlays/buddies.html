@@ -76,10 +76,14 @@ function ensure(event) {
   const key = event.username;
   if (!key) return null;
   let b = buddies.get(key);
+  if (!b || b.leaving) {
+    const all = Array.from(buddies.values()), byAge = function (p, q) { return p.active - q.active; };
+    const awake = all.filter(function (x) { return !x.leaving; });
+    if (awake.length >= most) leave(awake.sort(byAge)[0]);
+    all.filter(function (x) { return x.leaving && x !== b; }).sort(byAge).slice(0, -6).forEach(function (x) { x.root.remove(); buddies.delete(x.key); });
+  }
   if (b && b.leaving) { b.leaving = false; b.root.classList.remove("leaving"); b.pause = 0.1; }
   if (!b) {
-    const awake = Array.from(buddies.values()).filter(function (x) { return !x.leaving; });
-    if (awake.length >= most) leave(awake.sort(function (p, q) { return p.active - q.active; })[0]);
     const root = TN.el("div", "buddy enter"), bubble = TN.el("div", "bubble"), hop = TN.el("div", "hop"), face = TN.el("div", "face"), crown = TN.el("div", "crown"), name = TN.el("div", "name");
     face.innerHTML = creature(hashOf(key), ++serial);                // built from numbers only
     hop.append(crown, face);

@@ -14,7 +14,7 @@ from flask import request
 import random
 
 from . import chatbot, economy, giveaway, goals, integrations, keys, obs, paths, timer, titan, tts, wheel
-from .core import ActionRule, app, as_int, body, db, emit, emit_audio, fail, logger, notify, ok
+from .core import ActionRule, app, as_int, body, db, emit, emit_audio, fail, get_settings, logger, notify, ok
 from .state import run_async, session
 
 TRIGGERS = ("gift", "follow", "like", "share", "join", "subscribe", "chat", "emote", "first_activity", "interval")
@@ -279,6 +279,7 @@ def execute(action_type: str, action: dict, event: dict) -> str:
     if action_type == "overlay":
         emit("show_alert", {
             "event_type": event.get("type") or "",
+            "event_number": event.get("number") or 0,
             "style": action["style"],
             "screen": action["screen"],
             "gift": event.get("gift") or "",
@@ -451,6 +452,13 @@ SAMPLE_EVENT = {
     "gift": "Rose", "count": 5, "diamonds": 1, "diamonds_total": 5, "message": "Hello from TikNova!",
 }
 
+
+def by_hand(kind: str) -> dict:
+    """The event of a rule the streamer starts with a button or a key: in their own name, without a viewer, a gift or a message."""
+    return {"type": kind, "username": "", "nickname": get_settings().tiktok_username or "You", "avatar_url": "", "roles": {},
+            "gift": "", "count": 1, "diamonds": 0, "diamonds_total": 0, "message": ""}
+
+
 # ── Routes ───────────────────────────────────────────────────────────────────
 
 
@@ -512,6 +520,16 @@ def api_action(rule_id):
             return fail(error)
     db.session.commit()
     return ok(rule=serialize(rule))
+
+
+@app.route("/api/actions/<int:rule_id>/run", methods=["POST"])
+def api_action_run(rule_id):
+    """Run a rule for real, from a button of the dock."""
+    rule = db.session.get(ActionRule, rule_id)
+    if not rule:
+        return fail("Rule not found.", 404)
+    result = _run(serialize(rule), by_hand("dock"), announce_errors=False)
+    return ok(message=result["message"]) if result["ok"] else fail(result["message"])
 
 
 @app.route("/api/actions/<int:rule_id>/test", methods=["POST"])

@@ -81,21 +81,23 @@ body.pos-center { align-items: center; } body.pos-top { align-items: flex-start;
 /* ── Small cards ──────────────────────────────────────────────────────────
    The everyday alert: a compact card in a corner. The same viewer sending the
    same gift again raises the card's counter instead of starting a new alert. */
-#lanes { position: fixed; left: 3vw; bottom: 6vh; z-index: 2; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; pointer-events: none; }
+#lanes { font-size: calc(var(--size, 1) * clamp(16px, 2.6vmin, 34px)); position: fixed; left: 3vw; bottom: 6vh; z-index: 2; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; pointer-events: none; }
 body.side-right #lanes { left: auto; right: 3vw; align-items: flex-end; }
-.lane { display: flex; align-items: center; gap: 12px; padding: 8px 26px 8px 8px; border-radius: 9999px; min-width: 250px; max-width: min(88vw, 470px); position: relative; overflow: hidden;
+.lane { display: flex; align-items: center; gap: .75em; padding: .5em 1.6em .5em .5em; border-radius: 9999px; min-width: 15.6em; max-width: min(88vw, 29.4em); position: relative; overflow: hidden;
   animation: lane-in .45s cubic-bezier(.2, 1.3, .3, 1) both; }
 body.side-right .lane { animation-name: lane-in-right; }
 .lane.out { opacity: 0; transform: translateX(-36px) scale(.96); transition: opacity .28s ease, transform .28s ease; }
 body.side-right .lane.out { transform: translateX(36px) scale(.96); }
-.lane .ring { padding: 3px; }
+.lane .ring { padding: .19em; }
+.lane .ring > .tn-avatar, .lane .ring > .tn-avatar-fallback { width: 2.5em !important; height: 2.5em !important; }      /* TN.avatar writes pixels, the card is measured in em */
+.lane .ring > .tn-avatar-fallback { font-size: 1em !important; }
 .l-texts { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.2; }
-.l-name { font-weight: 900; font-size: 1rem; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.l-what { font-size: .8rem; font-weight: 700; color: color-mix(in srgb, var(--a) 55%, #e2e8f0); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.l-name { font-weight: 900; font-size: 1em; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.l-what { font-size: .8em; font-weight: 700; color: color-mix(in srgb, var(--a) 55%, #e2e8f0); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .l-pic { display: flex; flex-shrink: 0; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .5)); }
-.l-pic img, .l-pic svg { width: 46px; height: 46px; object-fit: contain; }
+.l-pic img, .l-pic svg { width: 2.9em; height: 2.9em; object-fit: contain; }
 .l-pic.pop { animation: tn-pop .4s both; }
-.l-count { font-weight: 900; font-size: 1.55rem; line-height: 1; white-space: nowrap; display: none; min-width: 2.4em; text-align: right; transform-origin: 100% 50%; }
+.l-count { font-weight: 900; font-size: 1.55em; line-height: 1; white-space: nowrap; display: none; min-width: 2.4em; text-align: right; transform-origin: 100% 50%; }
 .l-count.on { display: inline-block; }
 .l-count.bump { animation: count-bump .38s cubic-bezier(.2, 1.6, .4, 1); }
 .l-life { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; transform-origin: 0 50%; background: linear-gradient(90deg, var(--a), var(--c)); opacity: .85; animation: lane-life linear forwards; }
@@ -306,6 +308,7 @@ function nextAlert() {
 // that ask for one. compact: small cards only. full: the big show for everything.
 const mode = ["smart", "compact", "full"].includes(TN.param("mode", "smart")) ? TN.param("mode", "smart") : "smart";
 const bigFrom = TN.num("big", 1000, 1), maxLanes = TN.num("lanes", 4, 1, 6), laneStay = TN.num("stay", 4, 2, 15) * 1000;
+document.body.style.setProperty("--size", TN.num("size", 100, 50, 250) / 100);      // of the small cards
 document.body.classList.add("side-" + (TN.param("side", "left") === "right" ? "right" : "left"));
 const lanesBox = document.getElementById("lanes");
 const lanes = new Map();   // key -> card; a Map keeps them in order of arrival
@@ -347,8 +350,9 @@ function closeLane(lane) {
 }
 function addLane(data) {
   const key = alertKey(data), amount = data.event_type === "gift" ? Math.max(1, data.count || 1) : 1;
-  const known = lanes.get(key);
-  if (known) { known.count += amount; known.coins += data.coins || 0; paintLane(known, true); return; }
+  const known = lanes.get(key), event = data.event_number || 0;
+  if (known && event && known.events.has(event)) return;                 // another rule for the same gift: it is counted already
+  if (known) { known.events.add(event); known.count += amount; known.coins += data.coins || 0; paintLane(known, true); return; }
   while (lanes.size >= maxLanes) closeLane(lanes.values().next().value);   // the oldest card makes room; nothing ever queues up
   const themeId = themeFor(data);
   let colors = themeId ? THEMES[themeId].colors : LOOKS[data.event_type] || LOOKS.gift0;
@@ -367,14 +371,15 @@ function addLane(data) {
   const life = TN.el("i", "l-life");
   root.append(ring, texts, pic, counter, life);
   lanesBox.appendChild(root);
-  const lane = { key: key, root: root, data: data, count: amount, coins: data.coins || 0, colors: colors, what: what, pic: pic, counter: counter, number: number, life: life, timer: null };
+  const lane = { events: new Set([event]), key: key, root: root, data: data, count: amount, coins: data.coins || 0, colors: colors, what: what, pic: pic, counter: counter, number: number, life: life, timer: null };
   lanes.set(key, lane);
   paintLane(lane, false);
 }
 function queueShow(data) {
   // The same viewer sending the same gift while its show still waits: one show with the sum.
   const waiting = data.event_type === "gift" ? alerts.find(function (a) { return a.event_type === "gift" && alertKey(a) === alertKey(data); }) : null;
-  if (waiting) { waiting.count = (waiting.count || 1) + (data.count || 1); waiting.coins = (waiting.coins || 0) + (data.coins || 0); waiting.merged = true; return; }
+  if (waiting && data.event_number && waiting.event_number === data.event_number) return;      // the same gift again, from another rule
+  if (waiting) { waiting.event_number = data.event_number; waiting.count = (waiting.count || 1) + (data.count || 1); waiting.coins = (waiting.coins || 0) + (data.coins || 0); waiting.merged = true; return; }
   if (alerts.length < 30) alerts.push(data);
   nextAlert();
 }

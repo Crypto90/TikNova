@@ -24,6 +24,49 @@
     </div>
 </div>
 
+{# The viewers of this stream and what they did (Live tab) #}
+<div id="top-modal" class="tn-modal hidden" role="dialog" aria-modal="true" aria-labelledby="top-title">
+    <div class="tn-modal-box max-w-4xl">
+        <div class="tn-modal-head"><span id="top-title"><i class="fa-solid fa-ranking-star text-amber-400 mr-2"></i> Viewers of this stream</span>
+            <button type="button" class="tn-icon-btn" data-close="top-modal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+        <div class="tn-modal-body">
+            <div class="flex flex-wrap gap-1.5" id="top-tabs">
+                {% for by, label in [("here", "Here now"), ("coins", "Gift coins"), ("likes", "Likes"), ("messages", "Messages"), ("shares", "Shares"), ("time", "Time here")] %}
+                <button type="button" class="mu-tab" data-action="live.top" data-by="{{ by }}">{{ label }}</button>{% endfor %}
+            </div>
+            <p class="text-sm text-gray-300 hidden" id="top-summary"></p>
+            <div class="overflow-x-auto max-h-[55vh] overflow-y-auto tn-scroll">
+                <table class="tn-table" id="top-table"><thead><tr><th></th><th>Viewer</th><th class="text-right" data-col="coins">Coins</th><th class="text-right" data-col="likes">Likes</th><th class="text-right" data-col="messages">Messages</th><th class="text-right" data-col="shares">Shares</th><th class="text-right" data-col="time">Time here</th></tr></thead><tbody id="top-rows"></tbody>
+                    <tbody id="top-recent-head" class="hidden"><tr><td colspan="7"><button type="button" class="lv-fold" id="top-recent" data-action="live.recent" aria-expanded="false" aria-controls="top-recent-rows"><i class="fa-solid fa-chevron-right"></i> <span>Recently here</span> <span class="tn-badge" id="top-recent-count" data-notranslate></span></button></td></tr></tbody>
+                    <tbody id="top-recent-rows" class="hidden"></tbody></table>
+                <p class="tn-hint py-6 hidden" id="top-empty">Nobody yet. The list fills up while you are live.</p>
+            </div>
+            <p class="tn-hint">TikTok does not say who leaves, and names only those who join, write, like or send something, and a few at the top of its viewer list. So “here now” and the time are estimates: every sign of life counts for the five minutes after it. “New” is somebody this app has never seen before.</p>
+        </div>
+    </div>
+</div>
+
+{# Where songs play, and how requests and the Spotify app get along (static/js/dashboard/music.js) #}
+<div id="music-modal" class="tn-modal hidden" role="dialog" aria-modal="true" aria-labelledby="music-modal-title">
+    <div class="tn-modal-box max-w-xl">
+        <div class="tn-modal-head"><span id="music-modal-title"><i class="fa-solid fa-music text-purple-400 mr-2"></i> Music settings</span>
+            <button type="button" class="tn-icon-btn" data-close="music-modal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+        <div class="tn-modal-body space-y-5" id="music-settings">
+            <div><label class="tn-switch font-bold"><input type="checkbox" name="here" data-change="music.config"><span></span> Play requests on this computer</label>
+                <p class="tn-hint mt-1">When the player is not open in OBS, TikNova plays the songs itself, for example on your speakers while you stream from your phone. TikNova has to stay open for that.</p></div>
+            <div><label class="tn-switch font-bold"><input type="checkbox" name="hold_spotify" data-change="music.config"><span></span> Pause Spotify while a request plays</label>
+                <p class="tn-hint mt-1">Your own music goes on afterwards. If you press play in Spotify yourself, requests wait until you press play here.</p></div>
+            <div><label class="tn-switch font-bold"><input type="checkbox" name="in_spotify" data-change="music.config"><span></span> Play requests in the Spotify app</label>
+                <p class="tn-hint mt-1">Requests are searched and played in Spotify while it is open. On Linux, songs asked for by name still come from YouTube. A playlist that was playing there is left for it. Whether this works with a free account is up to Spotify.</p>
+                <p class="text-sm text-amber-300 mt-1 hidden" id="music-no-requests">Your version of Spotify cannot do that, so requests play as before. Spotify 1.3 or newer is needed.</p></div>
+            <label class="tn-switch font-bold"><input type="checkbox" name="panel" data-change="music.config"><span></span> Show the music panel on the Live page</label>
+            <p class="text-sm text-amber-300"><i class="fa-solid fa-circle-info mr-1"></i> Spotify's music is licensed for private listening, not for live streams. A stream with it can be muted or blocked.</p>
+        </div>
+        <div class="tn-modal-foot"><button type="button" class="tn-btn-ghost" data-action="music.showQueue"><i class="fa-solid fa-sliders"></i> Rules for requests</button>
+            <button type="button" class="tn-btn-primary" data-close="music-modal">Done</button></div>
+    </div>
+</div>
+
 {# Answering a viewer in their language #}
 <div id="reply-modal" class="tn-modal hidden" role="dialog" aria-modal="true">
     <div class="tn-modal-box max-w-xl">
@@ -37,8 +80,10 @@
             <div><label class="tn-label" for="reply-language">Answer in</label><select class="tn-input" id="reply-language"></select></div>
             <div><label class="tn-label" for="reply-text">Your answer</label>
                 <textarea class="tn-input" id="reply-text" rows="3" maxlength="500"></textarea>
-                <p class="tn-hint mt-1">Enter says it, Shift+Enter starts a new line. The answer is <span id="reply-does"></span>.</p></div>
+                <p class="tn-hint mt-1">Enter says it, Shift+Enter starts a new line. The answer is <span id="reply-does"></span>.</p>
+                <label class="tn-switch text-sm mt-2"><input type="checkbox" id="reply-correct" data-change="translator.dialogCorrect"><span></span> Correct typing mistakes first</label></div>
             <div id="reply-result" class="hidden rounded-lg border border-brand-500/30 bg-brand-500/10 p-3">
+                <p class="hidden text-xs text-gray-400 mb-2 break-words" id="reply-fixed"><i class="fa-solid fa-spell-check text-brand-300 mr-1"></i><span>Corrected:</span> <span class="text-gray-200" id="reply-fixed-text" data-notranslate dir="auto"></span></p>
                 <div class="tn-label" id="reply-said-label"></div>
                 <div class="text-white font-semibold break-words" id="reply-said" data-notranslate dir="auto"></div>
                 <p class="text-xs text-amber-300 mt-1" id="reply-note"></p>
@@ -88,11 +133,12 @@
                         <div class="flex items-stretch mt-2">
                             <span class="px-3 flex items-center bg-gray-800 border border-r-0 border-gray-700 rounded-l-lg text-gray-400 font-bold">@</span>
                             <input class="tn-input rounded-l-none" id="welcome-username" placeholder="yourname" autocomplete="off" autocapitalize="none" spellcheck="false">
-                        </div></div></li>
+                        </div>
+                        <label class="tn-switch mt-3"><input type="checkbox" id="welcome-starter" checked><span></span> Create my first alerts: follows, gifts, shares and likes</label></div></li>
                 <li class="flex gap-3"><span class="w-7 h-7 rounded-full bg-brand-500/20 text-brand-300 font-bold flex items-center justify-center shrink-0">2</span>
                     <div><b class="text-white">Add overlays to your streaming program.</b> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.</div></li>
                 <li class="flex gap-3"><span class="w-7 h-7 rounded-full bg-brand-500/20 text-brand-300 font-bold flex items-center justify-center shrink-0">3</span>
-                    <div><b class="text-white">Try it without going live.</b> Every overlay has Test buttons, and the Live tab can send test gifts, follows and chat messages.</div></li>
+                    <div><b class="text-white">Try it without going live.</b> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.</div></li>
             </ol>
         </div>
         <div class="tn-modal-foot">

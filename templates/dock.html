@@ -148,7 +148,7 @@ document.getElementById("answer").addEventListener("submit", async function (eve
   const input = document.getElementById("answer-text"), label = document.getElementById("answer-to");
   if (!answering || !input.value.trim()) return;
   const result = await post("/api/translate/reply", { text: input.value, username: answering.username, language: answering.language });
-  if (result.success) { input.value = ""; label.textContent = say("Said in {0}", [say(result.reply.language_name)]); }
+  if (result.success) { input.value = ""; label.textContent = say("Said in {0}", [say(result.reply.language_name)]) + (result.reply.corrected ? " · " + say("Corrected: {0}", [result.reply.corrected]) : ""); }
   else label.textContent = say(result.error);
 });
 function startChat() {
@@ -220,7 +220,7 @@ function startControls() {
   async function loadRules() {
     const data = await TN.get("/api/actions");
     rulesBox.replaceChildren.apply(rulesBox, (data.rules || []).map(function (rule) {
-      return button(rule.name, function () { return post("/api/actions/" + rule.id + "/test"); });
+      return button(rule.name, function () { return post("/api/actions/" + rule.id + "/run"); });
     }));
     if (!rulesBox.children.length) rulesBox.appendChild(TN.el("div", "empty", say("Rules from Actions & Events appear here as buttons.")));
   }

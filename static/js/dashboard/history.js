@@ -1,30 +1,42 @@
 /* Song History tab. */
 "use strict";
 (function () {
-  const { $, $$, html, setHTML, api, post, fmt } = TN;
+  const { $, $$, html, raw, setHTML, api, post, fmt } = TN;
   const PAGE = 50;
-  let page = 1, rows = [];
+  let page = 1, rows = [], asked = 0;
 
   function paint() {
     setHTML("#history-body", html`${rows.map(function (s) {
       return html`<tr data-id="${s.id}"><td><input type="checkbox" data-change="history.select" aria-label="Select"></td>
         <td><div class="flex items-center gap-3"><img src="${s.thumbnail_url}" alt="" class="w-16 aspect-video object-cover rounded" loading="lazy">
-          <div class="min-w-0"><div class="font-bold text-white truncate max-w-md">${s.title}</div><div class="text-xs text-gray-500">${s.channel || ""}${s.duration ? " · " + fmt.duration(s.duration) : ""}</div></div></div></td>
-        <td class="text-purple-300">@${s.requester}</td><td class="text-gray-400 whitespace-nowrap">${fmt.date(s.created_at)}</td>
+          <div class="min-w-0"><div class="font-bold text-white truncate max-w-md">${s.title}</div><div class="text-xs text-gray-500">${s.platform === "spotify" ? raw('<i class="fa-brands fa-spotify text-green-400 mr-1"></i>') : ""}<span data-notranslate>${s.channel || ""}${s.duration ? " · " + fmt.duration(s.duration) : ""}</span></div></div></div></td>
+        <td>${s.requester ? html`<span class="text-purple-300" data-notranslate>@${s.requester}</span>` : html`<span class="text-gray-500">You, in Spotify</span>`}</td><td class="text-gray-400 whitespace-nowrap">${fmt.date(s.played_at)}</td>
         <td class="text-right whitespace-nowrap"><button type="button" class="tn-btn-ghost tn-btn-sm" data-action="history.readd"><i class="fa-solid fa-rotate-right"></i> Play again</button></td></tr>`; })}`);
     $("#history-empty").classList.toggle("hidden", rows.length > 0);
     $("#history-all").checked = false;
     $("#history-delete").disabled = true;
   }
   async function load(reset) {
-    if (reset) { page = 1; rows = []; }
+    if (reset) { page = 1; asked += 1; }
+    const mine = asked;
     const data = await api("/api/history?page=" + page + "&limit=" + PAGE + "&search=" + encodeURIComponent($("#history-search").value.trim()));
-    rows = rows.concat(data.history);
+    if (mine !== asked) return;                               // a newer list was asked for meanwhile
+    rows = reset ? data.history : rows.concat(data.history);
     $("#history-more").classList.toggle("hidden", rows.length >= data.total);
     paint();
   }
   const selected = function () { return $$("#history-body input:checked").map(function (box) { return Number(box.closest("[data-id]").dataset.id); }); };
-  TN.tab("history", { show() { return load(true); } });
+  TN.tab("history", {
+    init() {
+      // A song that starts or ends is added while the page is open, unless something is ticked or the list was scrolled further.
+      const again = TN.debounce(function () { if (!$("#section-history").classList.contains("hidden") && !selected().length && page === 1) load(true).catch(function () {}); }, 400);
+      TN.socket.on("queue_update", again);
+      TN.socket.on("history_update", again);
+      TN.socket.on("music_settings", function (next) { $("#history-spotify").checked = next.log_spotify; });
+    },
+    async show() { $("#history-spotify").checked = (await api("/api/songs/config")).config.log_spotify; await load(true); },
+  });
+  TN.on("history.spotify", function (box) { return post("/api/songs/config", { log_spotify: box.checked }); });
   TN.on("history.search", TN.debounce(function () { load(true).catch(function () {}); }, 300));
   TN.on("history.more", function () { page += 1; return load(false); });
   TN.on("history.select", function () { $("#history-delete").disabled = selected().length === 0; });
@@ -37,7 +49,7 @@
   });
   TN.on("history.readd", async function (button) {
     const id = Number(button.closest("[data-id]").dataset.id);
-    await post("/api/history/readd", rows.find(function (s) { return s.id === id; }));
+    await post("/api/history/readd", { id: id });
     TN.toast("Added to the queue.", "success");
   });
 })();

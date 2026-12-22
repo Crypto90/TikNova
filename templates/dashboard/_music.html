@@ -1,0 +1,38 @@
+{# The music panel of the Live page: requested songs and, when the Spotify app runs on this computer, Spotify. A column on a wide
+   window, a bar along the bottom on a smaller one. Its script is static/js/dashboard/music.js, its shape is in input.css (mu-…). #}
+<section class="tn-card mu" id="music" aria-label="Music">
+    <div class="mu-tabs">
+        <button type="button" class="mu-tab active" data-action="music.source" data-source="requests" title="Song requests"><i class="fa-solid fa-music text-purple-400"></i><span>Requests</span><i class="mu-heard"></i></button>
+        <button type="button" class="mu-tab hidden" data-action="music.source" data-source="spotify" title="Spotify"><i class="fa-brands fa-spotify text-green-400"></i><span>Spotify</span><i class="mu-heard"></i></button>
+        <button type="button" class="tn-icon-btn mu-gear" data-action="music.settings" title="Music settings" aria-label="Music settings"><i class="fa-solid fa-gear"></i></button>
+    </div>
+    <div class="mu-now">
+        <img class="mu-cover" id="music-cover" src="/static/icon.png" alt="">
+        <div class="min-w-0 flex-1">
+            <div class="mu-title" id="music-title" data-own-title data-notranslate dir="auto"></div>
+            <div class="mu-artist" id="music-artist"></div>
+        </div>
+    </div>
+    <div class="mu-play">
+        <div class="mu-buttons">
+            <button type="button" class="mu-btn" id="music-shuffle" data-action="music.press" data-do="shuffle" title="Shuffle" aria-label="Shuffle"><i class="fa-solid fa-shuffle"></i></button>
+            <button type="button" class="mu-btn" id="music-previous" data-action="music.press" data-do="previous" title="Back to the start" aria-label="Back to the start"><i class="fa-solid fa-backward-step"></i></button>
+            <button type="button" class="mu-btn mu-main" id="music-toggle" data-action="music.press" data-do="toggle" title="Play or pause" aria-label="Play or pause"><i class="fa-solid fa-play"></i></button>
+            <button type="button" class="mu-btn" id="music-next" data-action="music.press" data-do="next" title="Next song" aria-label="Next song"><i class="fa-solid fa-forward-step"></i></button>
+            <button type="button" class="mu-btn" id="music-repeat" data-action="music.press" data-do="repeat" title="Repeat" aria-label="Repeat"><i class="fa-solid fa-repeat"></i></button>
+        </div>
+        <div class="mu-time"><span id="music-at">0:00</span><input type="range" class="mu-range" id="music-seek" min="0" max="1" step="1" value="0" data-input="music.seeking" data-change="music.seek" aria-label="Position in the song"><span id="music-of">0:00</span></div>
+    </div>
+    <div class="mu-volume" id="music-volume-box"><button type="button" class="mu-btn" data-action="music.mute" title="Mute" aria-label="Mute"><i class="fa-solid fa-volume-high" id="music-volume-icon"></i></button>
+        <input type="range" class="mu-range" id="music-volume" min="0" max="100" value="100" data-input="music.volume" aria-label="Volume of the music"></div>
+    <form class="mu-search" data-submit="music.search">
+        <input class="tn-input !py-2" id="music-query" autocomplete="off" maxlength="200" placeholder="Search a song or paste a link" aria-label="Search a song or paste a link">
+        <button type="submit" class="tn-btn-primary !px-3" id="music-search-btn" title="Search" aria-label="Search"><i class="fa-solid fa-magnifying-glass"></i></button>
+        <button type="button" class="tn-btn-ghost !px-3 mu-open" data-action="music.browse" aria-expanded="false" title="Up next" aria-label="Up next"><i class="fa-solid fa-list-ul"></i></button>
+    </form>
+    <p class="mu-note hidden" id="music-note"></p>
+    <div class="mu-browse" id="music-browse">
+        <div class="mu-heads" id="music-heads"></div>
+        <div class="mu-list tn-scroll" id="music-list"></div>
+    </div>
+</section>

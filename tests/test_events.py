@@ -86,3 +86,49 @@ def test_sound_goes_to_the_alerts_overlay_when_it_is_open(api, sockets, run_now,
     api.post("/api/sounds/play", {"filename": "ding.mp3"})
     assert "play_sound" in [name for name, _ in alerts.events()]
     assert "play_sound" not in [name for name, _ in dashboard.events()]  # never twice
+
+
+def test_who_is_here_now(api, monkeypatch):
+    """Whoever gave a sign of life in the last five minutes, and whom TikTok itself names with the number of viewers."""
+    from tiknova import engine, state
+    moment = SimpleNamespace(now=1_800_000_000.0)
+    monkeypatch.setattr(state.time, "time", lambda: moment.now)
+
+    def person(name, nickname):
+        return SimpleNamespace(rank=1, score=5, user=SimpleNamespace(unique_id=name, nickname=nickname, follow_info=None, is_subscribe=False, avatar_thumb=SimpleNamespace(url_list=[])))
+
+    def count(total, *people):
+        message = SimpleNamespace(total=total, ranks=list(people), seats=list(people[:1]))
+        with app.app_context():
+            engine._handle(engine.make_event("viewer_count", count=total, listed=tiktok.listed_viewers(message)))
+    api.sim(type="join", username="early", nickname="Early")
+    moment.now += 280
+    api.sim(type="chat", username="mia", nickname="Mia", message="hi")
+    count(12, person("quiet", "Quiet One"), person("mia", "Mia"), person("", "nobody"))
+    here = api.get("/api/stats/top?by=here")
+    assert (here["total"], here["known"]) == (12, 3)
+    assert [(who["nickname"], who["sign"], who["ago"]) for who in here["viewers"]] == [("Mia", "chat", 0), ("Early", "join", 280), ("Quiet One", "", None)]
+    faces = api.get("/api/stats")["stats"]["here"]
+    assert faces["count"] == 3 and faces["faces"][0]["nickname"] == "Mia"
+    moment.now += 60
+    assert [who["nickname"] for who in api.get("/api/stats/top?by=here")["viewers"]] == ["Mia", "Quiet One"]      # five silent minutes …
+    assert [(who["nickname"], who["ago"]) for who in api.get("/api/stats/top?by=here")["recent"]] == [("Early", 340)]             # … and the viewer is among those who were here recently
+    moment.now += 60
+    count(11)
+    assert [who["nickname"] for who in api.get("/api/stats/top?by=here")["viewers"]] == ["Mia"]                    # not in TikTok's list any more
+    assert [(who["nickname"], who["ago"]) for who in api.get("/api/stats/top?by=here")["recent"]] == [("Quiet One", 120), ("Early", 400)]
+    api.sim(type="like", username="early", nickname="Early")
+    here = api.get("/api/stats/top?by=here")
+    assert [who["nickname"] for who in here["viewers"]] == ["Early", "Mia"] and [who["nickname"] for who in here["recent"]] == ["Quiet One"]      # any sign brings somebody back
+    moment.now += 1900
+    here = api.get("/api/stats/top?by=here")
+    assert here["viewers"] == [] and here["recent"] == []
+    from tiknova.state import session
+    assert "quiet" not in session.active_users(9999) and "quiet" not in session.profiles      # being listed earns nothing, and their first message is still a first
+
+
+def test_the_real_message_of_tiktok_has_the_names():
+    """The fields are those of the library, not of our stand-ins."""
+    import pytest
+    events = pytest.importorskip("TikTokLive.events")
+    assert {"ranks", "seats", "total"} <= {field for field in events.RoomUserSeqEvent.__dataclass_fields__}

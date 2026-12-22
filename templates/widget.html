@@ -215,15 +215,19 @@
 
     <script>
         "use strict";
-        // The song request player. It polls the server for the song to play,
-        // plays it through the YouTube player and reports when it has ended.
-        const isPreview = new URLSearchParams(window.location.search).has('preview');
+        // The song request player. It asks the server for the song to play, plays it through the YouTube player, says how far
+        // it is and reports the end. It is the browser source in OBS; with ?here=1 it sits unseen in the dashboard and plays
+        // on the computer's own speakers when none is open in OBS. The server lets only one page play.
+        const query = new URLSearchParams(window.location.search);
+        const isPreview = query.has('preview'), here = query.get('here') === '1';
+        const pageId = Math.random().toString(36).slice(2) + Date.now().toString(36);
         const box = document.getElementById('np-box');
         const pauseIndicator = document.getElementById('pause-indicator');
         let player = null;
         let currentSongId = null;
         let pausedByHost = false;
         let hideTimer = null;
+        let seekNumber = null, volume = null, loadedAt = 0, asking = false, shownId = null;
 
         function showWidget(title, requester, thumbnailUrl, stay) {
             document.getElementById('np-title').textContent = title;
@@ -249,25 +253,51 @@
                 });
             } catch (error) { console.error('Could not report the finished song', error); }
         }
+        /** What the server and the dashboard want to know: which song, how far, and whether the browser keeps it silent. */
+        function report() {
+            const said = new URLSearchParams({ page: pageId });
+            if (here) said.set('here', '1');
+            if (currentSongId !== null && player.getCurrentTime) {
+                const state = player.getPlayerState();
+                said.set('song', currentSongId);
+                if (seekNumber !== null) said.set('seek', seekNumber);      // so that a report from before a jump is not taken for the truth
+                said.set('position', (player.getCurrentTime() || 0).toFixed(1));
+                said.set('duration', (player.getDuration() || 0).toFixed(1));
+                // Without a click on the page a browser may refuse to start sound. The dashboard then asks for one.
+                if (!pausedByHost && Date.now() - loadedAt > 5000 && (state === -1 || state === 5 || state === 2)) said.set('blocked', '1');
+            }
+            return said;
+        }
         async function syncWithServer() {
+            if (asking || !player) return;
+            asking = true;
             let data;
             try {
-                data = await (await fetch('/api/widget_sync', { cache: 'no-store' })).json();
+                data = await (await fetch('/api/widget_sync?' + report(), { cache: 'no-store' })).json();
             } catch (error) { return; }  // the app is restarting; try again on the next tick
-            if (!data.success || !player) return;
+            finally { asking = false; }
+            if (!data.success) return;
             const paused = data.playback_state === 'paused';
+            if (data.volume !== undefined && data.volume !== volume) { volume = data.volume; player.setVolume(volume); }
             if (paused !== pausedByHost) {
                 pausedByHost = paused;
                 pauseIndicator.style.display = paused ? 'block' : 'none';
-                if (paused) player.pauseVideo(); else player.playVideo();
+                if (currentSongId !== null) { if (paused) player.pauseVideo(); else { loadedAt = Date.now(); player.playVideo(); } }
             }
+            if (data.show && data.show.id !== shownId) { shownId = data.show.id; showWidget(data.show.title, data.show.requester, data.show.thumbnail_url, false); }      // the Spotify app plays it
             if (data.command === 'play' && data.song) {
                 if (currentSongId !== data.song.id) {
                     currentSongId = data.song.id;
-                    player.loadVideoById(data.song.video_id);
+                    seekNumber = data.seek ? data.seek.n : null;
+                    loadedAt = Date.now();
+                    player.loadVideoById({ videoId: data.song.video_id, startSeconds: data.start || 0 });
                     if (paused) setTimeout(function () { player.pauseVideo(); }, 500);
                     showWidget(data.song.title, data.song.requester,
                         data.song.thumbnail_url || 'https://i.ytimg.com/vi/' + data.song.video_id + '/mqdefault.jpg', false);
+                } else if (data.seek && data.seek.n !== seekNumber) {
+                    const later = data.seek.n > seekNumber;      // a smaller number: TikNova was started again and counts from the beginning
+                    seekNumber = data.seek.n;
+                    if (later) player.seekTo(data.seek.to, true);
                 }
             } else if (currentSongId !== null) {
                 player.stopVideo();
@@ -275,6 +305,10 @@
                 currentSongId = null;
             }
         }
+        // The dashboard calls these two: something changed (a page in the background is asked rarely), and the click that allows sound.
+        window.addEventListener('pagehide', function () { fetch('/api/widget_sync?bye=1&page=' + pageId, { keepalive: true }).catch(function () {}); });
+        window.tiknovaSync = syncWithServer;
+        window.tiknovaPlay = function () { if (!player || currentSongId === null) return false; if (!pausedByHost) { loadedAt = Date.now(); player.playVideo(); } return true; };
         function onYouTubeIframeAPIReady() {
             player = new YT.Player('player', {
                 height: '100', width: '100',
@@ -289,9 +323,12 @@
         if (isPreview) {
             showWidget('Rick Astley - Never Gonna Give You Up', 'tiknova', 'https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg', true);
         } else {
-            const tag = document.createElement('script');
-            tag.src = 'https://www.youtube.com/iframe_api';
-            document.head.appendChild(tag);
+            (function loadApi() {
+                const tag = document.createElement('script');
+                tag.src = 'https://www.youtube.com/iframe_api';
+                tag.onerror = function () { tag.remove(); setTimeout(loadApi, 5000); };       // no internet yet
+                document.head.appendChild(tag);
+            })();
         }
     </script>
 </body>

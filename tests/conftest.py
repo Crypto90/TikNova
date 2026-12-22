@@ -11,7 +11,7 @@ os.environ["TIKNOVA_DATA_DIR"] = _DATA
 os.environ["TIKNOVA_LANGUAGE"] = "en"          # the tests read the app in English, whatever language this computer speaks
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from tiknova import actions, chatbot, clash, comet, drift, economy, games, giveaway, guard, guess, island, lamp, paths, pond, quiz, server, shine, skyline, sprint, stardrop, titan, translate, treasure, tts, updater, vault, versus  # noqa: E402
+from tiknova import actions, chatbot, clash, comet, drift, economy, games, giveaway, guard, guess, island, lamp, music, paths, pond, quiz, server, shine, skyline, spelling, spotify, sprint, stardrop, titan, translate, treasure, tts, updater, vault, versus  # noqa: E402
 from tiknova.core import app, db, reset_config_cache, socketio  # noqa: E402
 from tiknova.state import session  # noqa: E402
 
@@ -19,7 +19,7 @@ server.init()
 
 
 @pytest.fixture(autouse=True)
-def clean():
+def clean(monkeypatch):
     """Every test starts with empty tables, default settings and fresh counters."""
     with app.app_context():
         for table in reversed(db.metadata.sorted_tables):
@@ -35,6 +35,8 @@ def clean():
     chatbot._last_used.clear(); tts._user_last.clear(); tts._log.clear()
     games._likeathon.clear()
     giveaway.forget()
+    music.forget()
+    spotify.forget()
     titan.forget()
     clash.forget()
     comet.forget()
@@ -57,6 +59,10 @@ def clean():
     while not translate._pending.empty():
         translate._pending.get_nowait()
     economy._board_dirty = False
+    monkeypatch.setattr(spelling, "requests", None)          # nothing typed in a test leaves this computer
+    monkeypatch.setattr(spotify, "_system", lambda: None)    # and no test touches the Spotify of whoever runs it
+    monkeypatch.setattr(spotify, "cli_path", lambda: "")
+    monkeypatch.setattr(spotify, "_process_runs", lambda: False)
     yield
 
 

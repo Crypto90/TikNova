@@ -92,6 +92,8 @@ const TN = (function () {
     else if (found) node.nodeValue = lead + found.replace(/\{(\d+)\}/g, function (_all, index) { return values[Number(index)]; }) + trail;
     else node.nodeValue = raw.replace(MARKS, "");
   }
+  /** The tooltip of a song repeats its title (data-own-title). A song called "Goals" keeps it in every language. */
+  function ownName(element, attribute) { return attribute === "title" && element.hasAttribute("data-own-title"); }
   function localizeTree(root) {
     if (root.nodeType === 3) { localizeText(root); return; }
     if (root.nodeType !== 1) return;
@@ -100,7 +102,7 @@ const TN = (function () {
     texts.forEach(localizeText);
     [root].concat(Array.from(root.querySelectorAll("[title], [placeholder], [aria-label]"))).forEach(function (element) {
       READ.forEach(function (name) {
-        const value = element.getAttribute && element.getAttribute(name), found = value && known(value);
+        const value = element.getAttribute && !ownName(element, name) && element.getAttribute(name), found = value && known(value);
         if (found && found !== value) element.setAttribute(name, found);
       });
     });
@@ -109,7 +111,7 @@ const TN = (function () {
     new MutationObserver(function (changes) {
       changes.forEach(function (change) {
         if (change.type === "childList") { change.addedNodes.forEach(localizeTree); return; }
-        const value = change.target.getAttribute(change.attributeName), found = value && known(value);   // a script set a hint or a title
+        const value = !ownName(change.target, change.attributeName) && change.target.getAttribute(change.attributeName), found = value && known(value);   // a script set a hint or a title
         if (found && found !== value) change.target.setAttribute(change.attributeName, found);
       });
     }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: READ });
@@ -245,7 +247,7 @@ const TN = (function () {
 
   // ── Modals ──────────────────────────────────────────────────────────────
   const modal = {
-    open(id) { const node = $("#" + id); node.classList.remove("hidden"); const first = $("input:not([type=hidden]), select, textarea", node); if (first) first.focus(); },
+    open(id) { const node = $("#" + id); node.classList.remove("hidden"); const first = $("input:not([type=hidden]), select, textarea", node) || $("button", node); if (first) first.focus(); },
     close(id) { $("#" + id).classList.add("hidden"); },
   };
 

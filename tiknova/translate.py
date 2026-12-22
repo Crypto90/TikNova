@@ -21,7 +21,7 @@ import time
 import requests
 from flask import request
 
-from . import tts
+from . import spelling, tts
 from .core import ChatMessage, app, as_int, body, cfg_get, cfg_update, db, emit, fail, logger, notify, ok
 from .state import session
 
@@ -46,6 +46,7 @@ DEFAULTS = {
     "reply_show": True,      # ... and shown in the Subtitles overlay
     "reply_chat": False,     # ... and posted into the TikTok chat (needs the session from the Chatbot tab)
     "reply_seconds": 8,      # how long a subtitle stays
+    "autocorrect": True,     # typing mistakes are put right before an answer is translated and spoken
     "voices": {},            # {"es": voice id}: the voice for reading a language aloud
 }
 MAX_TEXT = 1500
@@ -275,6 +276,12 @@ def voice_for(language: str) -> str:
     return (microsoft or voices or [{"id": ""}])[0]["id"]
 
 
+def without_mistakes(text: str) -> str:
+    """What the streamer typed, with typing mistakes put right if they want that."""
+    settings = config()
+    return spelling.correct(text, settings["my_language"]) if settings["autocorrect"] else text
+
+
 def reply(text: str, username: str = "", language: str = "") -> dict:
     """Say ``text`` to a viewer in their language: translated, spoken, shown as a subtitle. Needs an app context."""
     settings = config()
@@ -284,13 +291,14 @@ def reply(text: str, username: str = "", language: str = "") -> dict:
     language = code_of(language) or language_of(username)
     if not language:
         raise TranslationError("TikNova does not know this viewer's language yet. Choose the language yourself.")
+    typed, text = text, without_mistakes(text)
     translated = text if same_language(language, settings["my_language"]) else translate(text, language)[0]
     nickname = session.profiles.get(username, {}).get("nickname")
     if not nickname and username:                 # not seen since the app started: the chat log knows the name
         last = ChatMessage.query.filter_by(username=username).order_by(ChatMessage.id.desc()).first()
         nickname = last.nickname if last else ""
     nickname = nickname or username
-    result = {"translated": translated, "original": text, "language": language, "language_name": name_of(language), "to": nickname,
+    result = {"translated": translated, "original": text, "corrected": text if text != typed else "", "language": language, "language_name": name_of(language), "to": nickname,
               "spoken": False, "shown": bool(settings["reply_show"]), "posted": False, "note": ""}
     if settings["reply_show"]:
         emit("subtitle", {"text": translated, "original": text, "language": language, "language_name": result["language_name"], "to": nickname,
@@ -326,7 +334,7 @@ def api_translate_config():
         changes = {}
         if code_of(data.get("my_language")) in LANGUAGES:
             changes["my_language"] = code_of(data["my_language"])
-        for key in ("chat", "reply_speak", "reply_show", "reply_chat"):
+        for key in ("chat", "reply_speak", "reply_show", "reply_chat", "autocorrect"):
             if key in data:
                 changes[key] = bool(data[key])
         for key, low, high in (("min_letters", 1, 50), ("per_minute", 1, 600), ("reply_seconds", 2, 60)):
@@ -346,11 +354,15 @@ def api_translate_config():
 @app.route("/api/translate", methods=["POST"])
 def api_translate():
     data = body()
+    typed = str(data.get("text") or "")[:MAX_TEXT]
+    source = data.get("source") or "auto"
+    # Only what the streamer writes in their own language is checked: "mine" says that it is.
+    text = without_mistakes(typed) if data.get("mine") or same_language(source, config()["my_language"]) else typed
     try:
-        translated, language = translate(data.get("text") or "", data.get("target") or "en", data.get("source") or "auto")
+        translated, language = translate(text, data.get("target") or "en", source)
     except TranslationError as error:
         return fail(str(error), 502 if "service" in str(error) else 400)
-    return ok(translated=translated, language=language, language_name=name_of(language))
+    return ok(translated=translated, language=language, language_name=name_of(language), corrected=text if text != typed else "")
 
 
 @app.route("/api/translate/language")

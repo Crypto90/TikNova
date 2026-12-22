@@ -25,6 +25,8 @@
         <div><h4 class="tn-card-title">${overlay.name} <span class="tn-badge hidden" data-live>in OBS</span></h4><p class="tn-hint">${overlay.description}</p></div>
         <span class="tn-badge shrink-0" title="Recommended size of the browser source">${overlay.width} × ${overlay.height}</span>
       </div>
+      ${overlay.id === "alerts" ? html`<div class="hidden flex flex-wrap items-center gap-3 text-sm text-amber-300" id="overlays-no-alerts"><span class="flex-1 min-w-[220px]"><i class="fa-solid fa-triangle-exclamation"></i> There is no alert rule yet. The Test buttons work, but nothing will appear on your real stream.</span>
+        <button type="button" class="tn-btn-primary tn-btn-sm" data-action="overlays.starter"><i class="fa-solid fa-wand-magic-sparkles"></i> Create a starter pack</button></div>` : ""}
       <div class="rounded-lg overflow-hidden border border-gray-800 bg-black" style="height: 230px" data-preview></div>
       ${inputs.length ? html`<div class="grid sm:grid-cols-2 gap-3">${inputs.map(function (o) { return field(overlay, o); })}</div>` : ""}
       ${switches.length ? html`<div class="flex flex-wrap gap-x-5 gap-y-2">${switches.map(function (o) { return field(overlay, o); })}</div>` : ""}
@@ -87,6 +89,11 @@
     const items = $$("#socials-list [data-social]").map(function (row) { return TN.form.read(row); }).filter(function (item) { return item.handle.trim(); });
     return post("/api/widgets/socials", { items: items, seconds: Number($("#socials-seconds").value) || 6 });
   }
+  /** The Test buttons go past the rules, so without a rule every test looks right and the real stream stays empty. */
+  async function paintRules() {
+    const rules = (await api("/api/actions")).rules;
+    $("#overlays-no-alerts").classList.toggle("hidden", rules.some(function (rule) { return rule.enabled && (rule.action_type === "overlay" || rule.action_type === "group"); }));
+  }
   async function loadExtras() {
     const [socials, docks] = await Promise.all([api("/api/widgets/socials"), api("/api/docks")]);
     setHTML("#socials-list", socials.socials.items.length ? html`${socials.socials.items.map(socialRow)}` : html`<p class="tn-hint" data-none>No channels yet.</p>`);
@@ -115,7 +122,7 @@
       }, { root: $("#main-content"), rootMargin: "200px" });
       $$("[data-overlay]").forEach(function (cardNode) { observer.observe(cardNode); });
       paintLive((await api("/api/status", { quiet: true })).clients || {});
-      await loadExtras();
+      await Promise.all([loadExtras(), paintRules()]);
     },
     hide() {
       if (observer) observer.disconnect();
@@ -127,6 +134,7 @@
   TN.on("overlays.changed", function (element) { const cardNode = element.closest("[data-overlay]"); refresh(cardNode, false); reload(cardNode); });
   TN.on("overlays.copy", function (button) { return TN.copy($("[data-url]", button.closest("[data-overlay]")).value); });
   TN.on("overlays.copyDock", function (button) { return TN.copy($("input", button.closest(".tn-url")).value); });
+  TN.on("overlays.starter", async function () { await TN.starterRules(); await paintRules(); });
   TN.on("overlays.saveSocials", saveSocials);
   TN.on("overlays.addSocial", function () {
     const none = $("#socials-list [data-none]");
