@@ -1195,8 +1195,8 @@
       const tall = kit.tall;
       camera.fov += ((tall ? 62 : 52) + 7 * wild - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix();
       const fx = Math.sin(rider.heading), fz = Math.cos(rider.heading), held = view.held.size > 0;
-      const free = held && Array.from(view.held.values()).some(function (one) { return one[2]; }), wait = input.busy() ? 700 : 3500;
-      if (!free && now - view.at > wait && Math.abs(rider.speed) > 0.4) { view.yaw *= Math.exp(-dt * 2.6); view.pitch *= Math.exp(-dt * 1.2); }
+      const dragged = held && Array.from(view.held.values()).some(function (one) { return one[2]; }), wait = input.busy() ? 700 : 3500;
+      if (!dragged && now - view.at > wait && Math.abs(rider.speed) > 0.4) { view.yaw *= Math.exp(-dt * 2.6); view.pitch *= Math.exp(-dt * 1.2); }
       const ease = 1 - Math.exp(-dt * 3.2);
       if (mode === 0 || mode === 1) {                             // behind the pod, always: the camera goes round with it, it does not trail after it
         const close = mode === 1, back = close ? (tall ? 5.2 : 4.1) : tall ? 10.5 : 8.2, high = close ? (tall ? 3.4 : 2.5) : tall ? 9 : 4.7, ahead = close ? 1.3 : tall ? 1.5 : 3.2;
@@ -1221,7 +1221,7 @@
         camera.position.x += (rider.x - camera.position.x) * ease; camera.position.y += (Math.max(5, Math.min((tall ? 30 : 21) * view.zoom, Math.sqrt(Math.max(9, R * R - rider.x * rider.x - rider.z * rider.z)) - 1.6)) - camera.position.y) * ease; camera.position.z += (rider.z - camera.position.z) * ease;      // above the pod, but under the dome
         camera.lookAt(camera.position.x, 0, camera.position.z);
       } else {
-        if (!free) orbit += dt * 0.07;
+        if (!dragged) orbit += dt * 0.07;
         const lift = Math.max(0.12, Math.min(1.35, 0.576 + view.pitch)), far = Math.min(R - 1.8, R * 0.954 * view.zoom), turn = orbit + view.yaw;
         camera.up.set(0, 1, 0);
         camera.position.set(Math.cos(turn) * far * Math.cos(lift), Math.max(1.2, far * Math.sin(lift)), Math.sin(turn) * far * Math.cos(lift));      // a slow round under the dome, looking across the whole deck
