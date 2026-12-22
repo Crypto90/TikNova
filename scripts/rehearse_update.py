@@ -11,11 +11,13 @@ checksum, replace itself, start again and remove the copy it moved aside.
 A build that cannot do that is not released. Uses only the standard library.
 """
 import argparse
+import contextlib
 import functools
 import http.server
 import json
 import os
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -103,6 +105,12 @@ def main() -> None:
     work = tempfile.mkdtemp(prefix="tiknova-rehearsal-")
     data_dir, feed = os.path.join(work, "data"), os.path.join(work, "feed")
     os.makedirs(feed)
+    os.makedirs(data_dir)
+    # An installed copy starts without --port and remembers its own. It has to find that one again after the update, or every overlay link in OBS is dead.
+    with contextlib.closing(sqlite3.connect(os.path.join(data_dir, "tiknova.db"))) as stored:
+        stored.execute("CREATE TABLE key_value (key VARCHAR(64) NOT NULL PRIMARY KEY, value TEXT NOT NULL)")
+        stored.execute("INSERT INTO key_value VALUES ('server', ?)", (json.dumps({"port": APP_PORT}),))
+        stored.commit()
 
     # A release that exists only on this machine: the same build, called version 99.0.0.
     for file in (args.archive, args.archive + ".sha256"):
@@ -117,7 +125,7 @@ def main() -> None:
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
     environment = dict(os.environ, TIKNOVA_UPDATE_FEED=f"{origin}/release.json")
-    subprocess.Popen([program, "--no-window", "--port", str(APP_PORT), "--data-dir", data_dir], env=environment,
+    subprocess.Popen([program, "--no-window", "--data-dir", data_dir], env=environment,
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         about = wait_for("the built app answering", lambda: call("/api/app"), 120)

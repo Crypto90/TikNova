@@ -13,7 +13,7 @@
   const GIVEAWAY = { open: "Open the giveaway", close: "Close the entries", draw: "Draw the winners" };
   const TRICKS = { rally: "Call the rally (double hits)", heal: "Heal everyone who is knocked out", shield: "Raise the shield", strike: "Let the Titan strike" };
   const WHO = { everyone: "", followers: "followers only", subscribers: "subscribers only", moderators: "moderators only" };
-  let rules = [];
+  let rules = [], opened = 0;
 
   function when(rule) {
     const on = rule.trigger, say = TN.t;
@@ -101,22 +101,33 @@
         <span class="truncate">${other.name}</span><span class="text-gray-500 text-xs truncate">${then(other)}</span></label>`; })}` : html`<p class="tn-hint">There are no other rules yet.</p>`);
     showFields();
     TN.modal.open("rule-modal");
-    // The pickers are filled after the dialog is visible, so it opens at once.
-    const [sounds, media, voices, scenes, sources] = await Promise.all([
-      api("/api/sounds", { quiet: true }), api("/api/media", { quiet: true }), api("/api/tts/voices", { quiet: true }),
-      api("/api/obs/scenes", { quiet: true, allowFail: true }), api("/api/obs/sources", { quiet: true, allowFail: true })]);
-    const goals = (await api("/api/goals", { quiet: true })).goals;
-    setHTML("#rule-goal", html`<option value="0">Choose a goal…</option>${goals.map(function (g) {
-      return html`<option value="${g.id}" ${r.action_type === "goal" && g.id === a.goal_id ? raw("selected") : ""}>${g.name}</option>`; })}`);
-    const soundNames = sounds.sounds.map(function (s) { return s.filename; });
-    options($("#rule-sound"), soundNames, r.action_type === "sound" ? a.sound_file : "", "Choose a sound…");
-    options($("#rule-alert-sound"), soundNames, r.action_type === "overlay" ? a.sound_file : "", "No sound");
-    options($("#rule-media"), media.files, a.media_file || "", "No picture");
-    setHTML("#rule-voice", html`<option value="">Default voice</option>${voices.voices.slice(0, 400).map(function (v) {
-      return html`<option value="${v.id}" ${v.id === a.voice ? raw("selected") : ""}>${v.label}</option>`; })}`);
-    options($("#rule-scene"), scenes.scenes || [], a.scene || "", scenes.success ? "Choose a scene…" : "OBS is not connected");
-    options($("#rule-source"), sources.sources || [], a.source || "", sources.success ? "Choose a source…" : "OBS is not connected");
-    $("#rule-obs-hint").classList.toggle("hidden", !!scenes.success);
+    // The rule's own choices are there at once; each list follows by itself when its answer comes.
+    const mine = ++opened, now = function (id, stored, first) { return first ? stored || "" : $(id).value; };
+    const sounds = function (names, first) {
+      options($("#rule-sound"), names, now("#rule-sound", r.action_type === "sound" ? a.sound_file : "", first), "Choose a sound…");
+      options($("#rule-alert-sound"), names, now("#rule-alert-sound", r.action_type === "overlay" ? a.sound_file : "", first), "No sound");
+    };
+    const media = function (names, first) { options($("#rule-media"), names, now("#rule-media", a.media_file, first), "No picture"); };
+    const goals = function (list, first) {
+      const chosen = Number(now("#rule-goal", r.action_type === "goal" ? a.goal_id : 0, first)) || 0;
+      const all = chosen && !list.some(function (g) { return g.id === chosen; }) ? [{ id: chosen, name: "#" + chosen }].concat(list) : list;
+      setHTML("#rule-goal", html`<option value="0">Choose a goal…</option>${all.map(function (g) { return html`<option value="${g.id}" ${g.id === chosen ? raw("selected") : ""}>${g.name}</option>`; })}`);
+    };
+    const voices = function (list, first) {
+      const chosen = now("#rule-voice", a.voice, first), some = list.slice(0, 400);
+      if (chosen && !some.some(function (v) { return v.id === chosen; })) some.unshift(list.find(function (v) { return v.id === chosen; }) || { id: chosen, label: chosen });
+      setHTML("#rule-voice", html`<option value="">Default voice</option>${some.map(function (v) { return html`<option value="${v.id}" ${v.id === chosen ? raw("selected") : ""}>${v.label}</option>`; })}`);
+    };
+    const scenes = function (data, first) { options($("#rule-scene"), data.scenes || [], now("#rule-scene", a.scene, first), data.success ? "Choose a scene…" : "OBS is not connected"); };
+    const sources = function (data, first) { options($("#rule-source"), data.sources || [], now("#rule-source", a.source, first), data.success ? "Choose a source…" : "OBS is not connected"); };
+    sounds([], true); media([], true); goals([], true); voices([], true); scenes({ success: true }, true); sources({ success: true }, true);
+    const ask = function (url, fill) {
+      return api(url, { quiet: true, allowFail: true }).then(function (data) { if (mine === opened) fill(data); }, function () { /* the stored choice stays */ });
+    };
+    return Promise.all([
+      ask("/api/sounds", function (d) { sounds(d.sounds.map(function (x) { return x.filename; })); }), ask("/api/media", function (d) { media(d.files); }),
+      ask("/api/tts/voices", function (d) { voices(d.voices); }), ask("/api/goals", function (d) { goals(d.goals); }),
+      ask("/api/obs/scenes", function (d) { scenes(d); $("#rule-obs-hint").classList.toggle("hidden", !!d.success); }), ask("/api/obs/sources", sources)]);
   }
   function collect() {
     const f = TN.form.read("#rule-form");
@@ -220,7 +231,8 @@
     await del("/api/actions/" + r.id);
     await load();
   });
-  TN.on("actions.starter", async function () {
+  /** The five rules nearly everybody starts with. Their texts go onto the stream, so they are made in the language of the app. */
+  TN.starterRules = async function () {
     const pack = [
       { name: "New follower alert", trigger_type: "follow", trigger: {}, action_type: "overlay", action: { text: "{user} just followed!", duration: 5 }, user_cooldown_seconds: 3600 },
       { name: "Gift alert", trigger_type: "gift", trigger: {}, action_type: "overlay", action: { text: "{user} sent {count}x {gift}!", duration: 5 } },
@@ -228,7 +240,13 @@
       { name: "Share alert", trigger_type: "share", trigger: {}, action_type: "overlay", action: { text: "{user} shared the stream!", duration: 4 }, user_cooldown_seconds: 600 },
       { name: "100 likes alert", trigger_type: "like", trigger: { min_likes: 100 }, action_type: "overlay", action: { text: "{user} sent 100 likes!", duration: 4 } },
     ];
-    for (const rule of pack) await post("/api/actions", rule);
+    for (const rule of pack) {
+      rule.name = TN.t(rule.name); rule.action.text = TN.t(rule.action.text);
+      await post("/api/actions", rule);
+    }
+  };
+  TN.on("actions.starter", async function () {
+    await TN.starterRules();
     TN.toast("Five rules created. Open the Alerts overlay in OBS to see them.", "success");
     await load();
   });

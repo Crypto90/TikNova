@@ -220,7 +220,7 @@ function startControls() {
   async function loadRules() {
     const data = await TN.get("/api/actions");
     rulesBox.replaceChildren.apply(rulesBox, (data.rules || []).map(function (rule) {
-      return button(rule.name, function () { return post("/api/actions/" + rule.id + "/test"); });
+      return button(rule.name, function () { return post("/api/actions/" + rule.id + "/run"); });
     }));
     if (!rulesBox.children.length) rulesBox.appendChild(TN.el("div", "empty", say("Rules from Actions & Events appear here as buttons.")));
   }

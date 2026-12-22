@@ -396,28 +396,31 @@ _config_cache: dict[str, dict] = {}
 
 def cfg_get(key: str, defaults: dict | None = None) -> dict:
     """Read a feature's settings merged over its defaults. Needs an app context."""
-    with _config_lock:
-        if key not in _config_cache:
-            row = db.session.get(KeyValue, key)
-            stored = {}
-            if row:
-                try:
-                    loaded = json.loads(row.value)
-                    stored = loaded if isinstance(loaded, dict) else {}
-                except ValueError:
-                    stored = {}
-            _config_cache[key] = stored
-        # Copies, so a caller changing what it got never alters the defaults or the cache.
-        merged = copy.deepcopy(defaults) if defaults else {}
-        merged.update(copy.deepcopy(_config_cache[key]))
-        return merged
+    stored = _config_cache.get(key)            # entries are replaced, never changed in place, so reading needs no lock
+    if stored is None:
+        with _config_lock:
+            if key not in _config_cache:
+                row = db.session.get(KeyValue, key)
+                stored = {}
+                if row:
+                    try:
+                        loaded = json.loads(row.value)
+                        stored = loaded if isinstance(loaded, dict) else {}
+                    except ValueError:
+                        stored = {}
+                _config_cache[key] = stored
+            stored = _config_cache[key]
+    # Copies, so a caller changing what it got never alters the defaults or the cache.
+    merged = copy.deepcopy(defaults) if defaults else {}
+    merged.update(copy.deepcopy(stored))
+    return merged
 
 
 def cfg_set(key: str, value: dict) -> dict:
     """Replace a feature's stored settings. Needs an app context."""
+    encoded = json.dumps(value)
     with _config_lock:
         row = db.session.get(KeyValue, key)
-        encoded = json.dumps(value)
         if row:
             row.value = encoded
         else:

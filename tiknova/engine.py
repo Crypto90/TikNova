@@ -2,6 +2,7 @@
 ``dispatch`` exactly once, whether it came from TikTok or from the simulator,
 and from there reaches the log, the overlays, goals, timer, coins and rules.
 """
+import itertools
 import json
 import threading
 import time
@@ -18,6 +19,7 @@ EVENT_TYPES = ("chat", "gift", "follow", "like", "share", "join", "subscribe", "
 _STORED = ("gift", "follow", "share", "subscribe")  # kept in the event log
 
 _lock = threading.RLock()
+_event_numbers = itertools.count(1)   # tells the alerts overlay which alerts belong to one event
 _stats_dirty = threading.Event()
 
 
@@ -38,7 +40,7 @@ def make_event(event_type: str, username: str = "", nickname: str = "", avatar_u
 
 def _public(event: dict) -> dict:
     """The event as overlays and the dashboard receive it."""
-    public = {key: value for key, value in event.items() if key not in ("avatar_remote", "user_likes_before")}
+    public = {key: value for key, value in event.items() if key not in ("avatar_remote", "user_likes_before", "number")}
     public["at"] = time.time()
     return public
 
@@ -72,6 +74,7 @@ def _handle(event: dict) -> None:
         _stats_dirty.set()
         return
 
+    event["number"] = next(_event_numbers)
     username = event["username"] or "viewer"
     event["username"] = username
     first_time = username not in session.profiles   # this viewer's first sign of life in this stream

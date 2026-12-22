@@ -86,6 +86,16 @@ def _serve(server, listener, logger) -> None:
         logger.exception("The server stopped: %r", error)
 
 
+def _on_a_screen(webview, x, y, width) -> bool:
+    """Whether the title bar of a window at this place can be reached on one of the screens there are now."""
+    if x is None or y is None:
+        return False
+    try:
+        return any(s.x - width + 120 <= x <= s.x + s.width - 120 and s.y - 10 <= y <= s.y + s.height - 60 for s in webview.screens)
+    except Exception:  # noqa: BLE001 - no toolkit: there will be no window either
+        return False
+
+
 def _open_window(url: str, splash) -> bool:
     """Show the dashboard in a native window. Returns False if that is not possible here."""
     try:
@@ -98,10 +108,14 @@ def _open_window(url: str, splash) -> bool:
         settings = get_settings()
         width, height = settings.window_width or 1280, settings.window_height or 800
         x, y = settings.window_x, settings.window_y
+    if width < 400 or height < 300:
+        width, height = 1280, 800
+    if not _on_a_screen(webview, x, y, width):      # a screen that is gone, or a place stored while the window was minimised
+        x = y = None                                # centred
     shown = threading.Event()
     try:
         webview.settings["ALLOW_DOWNLOADS"] = True  # for "Save setup to a file"
-        window = webview.create_window(WINDOW_TITLE, url, width=width, height=height, x=x, y=y, text_select=True)
+        window = webview.create_window(WINDOW_TITLE, url, width=width, height=height, x=x, y=y, min_size=(480, 360), text_select=True)
     except Exception as error:  # noqa: BLE001
         logger.warning("No window can be opened here (%s); using the browser", error)
         return False
@@ -121,9 +135,11 @@ def _open_window(url: str, splash) -> bool:
     def on_closing():
         try:
             with app.app_context():
+                width, height, x, y = window.width, window.height, window.x, window.y
+                if width < 400 or height < 300 or x <= -10000:      # minimised: Windows then says -32000 and 160 by 28
+                    return
                 settings = get_settings()
-                settings.window_width, settings.window_height = window.width, window.height
-                settings.window_x, settings.window_y = window.x, window.y
+                settings.window_width, settings.window_height, settings.window_x, settings.window_y = width, height, x, y
                 db.session.commit()
         except Exception as error:  # noqa: BLE001
             logger.error("Could not save the window position: %s", error)

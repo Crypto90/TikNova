@@ -55,7 +55,14 @@ def start_background() -> None:
 
 
 def _is_free(port: int) -> bool:
+    if sys.platform != "win32":                    # AirPlay holds 5000 on every address; with SO_REUSEADDR a bind would pass next to it
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as caller:
+            caller.settimeout(0.5)
+            if caller.connect_ex(("127.0.0.1", port)) == 0:
+                return False
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        if sys.platform != "win32":                # as in listen(): what is left of old connections does not hold the port
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             probe.bind(("127.0.0.1", port))
             return True

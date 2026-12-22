@@ -289,6 +289,7 @@ def on_chat(event: dict) -> bool:
 def _plan(settings: dict, game: dict, now: float) -> None:
     every = as_int(settings["storm_minutes"], 10, 0) * 60
     game["storm_at"] = now + every if every else 0.0
+    game["sent"] = False
     _marks["warned"] = False
 
 
@@ -322,6 +323,14 @@ def tick(now: float | None = None) -> None:
         if not game["storm_at"] and every and game["height"] - game["anchor"] >= 1:
             _plan(settings, game, now)                    # a tower with something to lose gets weather
             _marks.update(dirty=True)
+        gap, _marks["ticked"] = now - _marks.get("ticked", 0.0), now
+        if game["storm_at"] and not game.get("sent"):
+            if now - game["storm_at"] > 5:                # the app or the game was off when it was due: a new one, with its warning
+                _plan(settings, game, now)
+                _marks.update(dirty=True)
+            elif not any(now - at <= ACTIVE_SECONDS for at in game["seen"].values()):
+                game["storm_at"] += min(1.0, max(0.0, gap))     # nobody builds, so nobody could hold the tower: the weather waits
+                _marks.update(dirty=True)
         if game["storm_at"]:
             if now >= game["storm_at"]:
                 _storm(settings, game, now)
@@ -358,7 +367,7 @@ def start_background() -> None:
 def storm() -> str | None:
     """Send a storm: it is announced and comes a moment later."""
     game = _load()
-    game["storm_at"] = clock() + SENT_SECONDS
+    game.update(storm_at=clock() + SENT_SECONDS, sent=True)
     _marks.update(warned=True, dirty=True)
     _announce("warning")
     return None

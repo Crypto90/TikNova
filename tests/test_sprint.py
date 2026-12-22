@@ -130,6 +130,23 @@ def test_when_nobody_answers_the_game_waits(api, game):
     assert state(api)["phase"] == "ready"
 
 
+@pytest.mark.parametrize("questions", [3, 8])                # the silence comes at the end of the round, and in the middle of one
+def test_a_chat_that_falls_silent_still_gets_its_podium(api, game, questions):
+    api.post("/api/sprint/config", {"questions": questions})
+    begin(api, game)
+    chat(api, "mia", secret())
+    run(game, 10 + rounds.SHOW_SECONDS)
+    for _ in range(rounds.SILENT_MOST):                       # nobody answers any more
+        assert state(api)["phase"] == "ask"
+        run(game, 10 + rounds.SHOW_SECONDS)
+    now = state(api)
+    assert now["phase"] == "podium" and now["last"]["winners"][0]["nickname"] == "Mia"
+    with app.app_context():
+        assert economy.balance("mia") == 100
+    run(game, rounds.PAUSE_SECONDS)
+    assert state(api)["phase"] == "idle"                      # and then the game waits
+
+
 def test_a_gift_is_a_second_try(api, game):
     begin(api, game)
     chat(api, "mia", wrong())

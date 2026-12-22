@@ -39,7 +39,7 @@ def api_remote():
 def remote_rule(given, rule_id):
     if not _allowed(given):
         return fail("Wrong key.", 403)
-    if not actions.run_rule(rule_id, dict(actions.SAMPLE_EVENT, type="remote", username="", nickname="You")):
+    if not actions.run_rule(rule_id, actions.by_hand("remote")):
         return fail("Rule not found.", 404)
     return ok(ran=rule_id)
 

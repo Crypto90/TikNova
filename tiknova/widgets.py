@@ -16,6 +16,15 @@ def socials() -> dict:
     return cfg_get("socials", SOCIAL_DEFAULTS)
 
 
+_ABOUT = {"coins": "See how many coins you have", "song": "See which song is playing", "commands": "See all commands"}      # the commands every installation starts with
+
+
+def _about(command: ChatCommand) -> str:
+    """What a command is good for. Its answer has gaps the chatbot fills ({user}, {coins}); viewers must never read those."""
+    text = command.response_template or ""
+    return _ABOUT.get(command.command, "") if "{" in text else text[:60]
+
+
 def interactions() -> list[dict]:
     """What viewers can do on this stream, in their words: built from the
     enabled rules, the chat commands and the features that are switched on."""
@@ -34,7 +43,7 @@ def interactions() -> list[dict]:
             items.append({"art": {"follow": "heart", "share": "share", "subscribe": "star"}[kind],
                           "title": {"follow": "Follow", "share": "Share the stream", "subscribe": "Subscribe"}[kind], "detail": rule["name"]})
     for command in ChatCommand.query.filter_by(enabled=True).order_by(ChatCommand.command.asc()).all():
-        items.append({"art": "bot", "title": "Type !" + command.command, "detail": (command.response_template or "")[:60]})
+        items.append({"art": "bot", "title": "Type !" + command.command, "detail": _about(command)})
     song_config = songs.config()
     if song_config["enabled"]:
         items.append({"art": "note", "title": f"Type {song_config['command']} and a song", "detail": "Request music for the stream"})

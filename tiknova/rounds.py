@@ -270,14 +270,15 @@ class Rounds:
             elif phase == "ask" and now >= game["ends_at"]:
                 self.reveal(now)
             elif phase == "show" and now >= game["next_at"]:
-                if game["silent"] >= SILENT_MOST:
+                over = game["number"] >= game["count"] or game["silent"] >= SILENT_MOST
+                if over and (game["number"] >= game["count"] and game["silent"] < SILENT_MOST or any(player["points"] for player in game["players"].values())):
+                    self.podium(now)                      # who has points gets the podium, also when the chat fell silent
+                elif over:
                     self.rest()                           # nobody is playing: the game waits
-                elif game["number"] >= game["count"]:
-                    self.podium(now)
                 else:
                     self.ask(now)
             elif phase == "podium" and now >= game["next_at"]:
-                if game["players"]:
+                if game["players"] and game["silent"] < SILENT_MOST:
                     game["round"] += 1
                     self.begin(now)                       # the next round, as long as somebody plays
                 else:

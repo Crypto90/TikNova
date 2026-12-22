@@ -54,6 +54,7 @@ OVERLAYS = [
                     _number("big", "Big show from (coins)", 1000, 1, 1000000),
                     _number("lanes", "Small cards at once", 4, 1, 6),
                     _select("side", "Small cards on the", [["left", "Left"], ["right", "Right"]]),
+                    _number("size", "Size of the small cards (%)", 100, 50, 250),
                     _select("position", "Big show at the", [["center", "Centre"], ["top", "Top"], ["bottom", "Bottom"]]),
                     _check("themes", "Give each kind of gift its own animation", True),
                     _number("screen", "Screen (a rule's alert names the screen it goes to)", 1, 1, 8)],

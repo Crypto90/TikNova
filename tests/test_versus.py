@@ -220,3 +220,14 @@ def test_the_page_is_there_and_listed(client):
     page = client.get("/overlay/versus")
     assert page.status_code == 200 and "versus_updated" in page.get_data(as_text=True)
     assert any(overlay["id"] == "versus" for overlay in client.get("/api/overlays").get_json()["overlays"])
+
+
+def test_a_gift_during_the_streamers_turn_counts_for_the_next_vote(api, game):
+    chat_plays(api, game, 1)
+    assert state(api)["phase"] == "you"
+    api.sim(type="gift", username="tom", nickname="Tom", gift="Rose", diamonds=1, count=1)
+    api.post("/api/versus/move", {"column": 2})
+    for user, column in (("mia", 3), ("max", 3), ("tom", 5)):
+        vote(api, user, column)
+    run(game, 10)
+    assert state(api)["last"]["col"] == 4                    # tom's three votes against two

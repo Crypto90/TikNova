@@ -2,6 +2,7 @@
 import html
 import re
 from datetime import timedelta
+from urllib.parse import urlsplit
 
 import requests
 from flask import request
@@ -21,7 +22,6 @@ DEFAULTS = {
 }
 REQUESTERS = ("everyone", "followers", "subscribers", "moderators")
 _SPOTIFY_TRACK = re.compile(r"open\.spotify\.com/(?:intl-[a-z]+/)?track/([A-Za-z0-9]+)")
-_YOUTUBE = re.compile(r"(youtube\.com|youtu\.be|music\.youtube\.com)", re.I)
 _META = re.compile(r'<meta\s+property="og:(title|description)"\s+content="([^"]*)"', re.I)
 
 
@@ -49,7 +49,8 @@ def _entry(info: dict) -> dict | None:
 
 def _extract(target: str) -> dict | None:
     import yt_dlp
-    options = {"quiet": True, "no_warnings": True, "extract_flat": True, "skip_download": True, "noplaylist": True}
+    options = {"quiet": True, "no_warnings": True, "extract_flat": True, "skip_download": True, "noplaylist": True,
+               "allowed_extractors": ["youtube.*"], "socket_timeout": 8, "retries": 0, "extractor_retries": 0}      # YouTube only: yt-dlp would open any other page as well
     try:
         with yt_dlp.YoutubeDL(options) as ydl:
             return ydl.extract_info(target, download=False)
@@ -99,6 +100,15 @@ def spotify_to_youtube(url: str) -> dict | None:
     return found[0] if found else None
 
 
+def _is_youtube(link: str) -> bool:
+    """Whether a link leads to YouTube itself. A look into the text is not enough: http://example.com/?youtube.com is somebody else's page."""
+    try:
+        host = (urlsplit(link).hostname or "").lower().rstrip(".")
+    except ValueError:
+        return False
+    return host == "youtu.be" or host == "youtube.com" or host.endswith(".youtube.com")
+
+
 def resolve(text: str) -> list[dict]:
     """Turn what a viewer or the host typed into playable results."""
     text = (text or "").strip()
@@ -107,8 +117,8 @@ def resolve(text: str) -> list[dict]:
     if "spotify.com" in text:
         entry = spotify_to_youtube(text)
         return [entry] if entry else []
-    if text.startswith(("http://", "https://")):
-        if not _YOUTUBE.search(text):
+    if text.lower().startswith(("http://", "https://")):
+        if not _is_youtube(text):
             return []
         entry = yt_info(text)
         return [entry] if entry else []
@@ -133,6 +143,17 @@ def current_title() -> str:
     return song.title if song else "nothing right now"
 
 
+def _no_room(requester: str) -> str:
+    """Why this viewer cannot add a song right now, or an empty text."""
+    settings = config()
+    waiting = Song.query.filter_by(is_played=False)
+    if settings["queue_limit"] and waiting.count() >= settings["queue_limit"]:
+        return "The queue is full."
+    if settings["max_per_user"] and waiting.filter_by(requester=requester).count() >= settings["max_per_user"]:
+        return f"{requester} already has {settings['max_per_user']} songs waiting."
+    return ""
+
+
 def add_song(entry: dict, requester: str, by_host: bool = False) -> tuple[bool, str]:
     """Queue a resolved song, applying the limits unless the host added it."""
     settings = config()
@@ -141,11 +162,9 @@ def add_song(entry: dict, requester: str, by_host: bool = False) -> tuple[bool, 
     if Song.query.filter_by(video_id=entry["video_id"], is_played=False).first():
         return False, "That song is already in the queue."
     if not by_host:
-        waiting = Song.query.filter_by(is_played=False)
-        if settings["queue_limit"] and waiting.count() >= settings["queue_limit"]:
-            return False, "The queue is full."
-        if settings["max_per_user"] and waiting.filter_by(requester=requester).count() >= settings["max_per_user"]:
-            return False, f"{requester} already has {settings['max_per_user']} songs waiting."
+        full = _no_room(requester)
+        if full:
+            return False, full
         if settings["max_duration"] and (entry.get("duration") or 0) > settings["max_duration"]:
             return False, "That song is too long."
     song = Song(
@@ -163,8 +182,9 @@ def _request_job(text: str, requester: str, cost: int = 0) -> None:
     if cost and economy.balance(requester) < cost:
         emit("song_request_result", {"success": False, "message": f"needs {cost} coins for a song request", "requester": requester}, to="dashboard")
         return
-    results = resolve(text)
-    success, message = add_song(results[0] if results else None, requester)
+    full = _no_room(requester)                # before the look-up, so nobody can keep the computer busy with songs that are refused anyway
+    results = [] if full else resolve(text)
+    success, message = (False, full) if full else add_song(results[0] if results else None, requester)
     if success and cost:
         economy.spend(requester, cost, "song request")
         db.session.commit()
