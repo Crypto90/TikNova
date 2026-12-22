@@ -1,4 +1,8 @@
 """Station Shine, and what the server does for every 3D game: one window plays, gifts reach it as effects, a won round pays."""
+import json
+import re
+from pathlib import Path
+
 import pytest
 
 from tiknova import economy, play, shine
@@ -68,7 +72,7 @@ def test_other_gifts_help_by_their_worth_and_a_closed_game_hears_nothing(api, ga
     page = sockets("overlay")
     gift(api, "yuki", "Paper Crane", coins=99)
     gift(api, "yuki", "Corgi", coins=299, count=2)
-    assert [e["effect"] for e in effects(page)] == ["crew", "wave"]
+    assert [e["effect"] for e in effects(page)] == ["crew", "wave", "zero"]      # two big gifts in a row in a quiet chat: gift power is full
     api.post("/api/shine/config", {"others": False})
     gift(api, "yuki", "Paper Crane", coins=99)
     assert effects(page) == []
@@ -76,6 +80,71 @@ def test_other_gifts_help_by_their_worth_and_a_closed_game_hears_nothing(api, ga
     gift(api, "yuki", "Rose")
     assert effects(page) == []
     assert api.post("/api/shine/try", {"effect": "wave"})["error"].startswith("The game is not open")
+
+
+def ticks(clock, seconds):
+    """So many seconds pass, with the window open all the time."""
+    with app.app_context():
+        for _ in range(int(seconds)):
+            clock.now += 1
+            GAME.seat["at"] = clock.now
+            GAME.tick()
+
+
+def test_gifts_drive_the_station_up_to_its_big_moment_and_it_calms_down_by_itself(api, game, sockets):
+    page = sockets("overlay")
+    ticks(game, 1)
+    gift(api, "mia", "Rose", coins=30)
+    ticks(game, 1)
+    heat = [e for e in effects(page) if e["effect"] == "heat"]
+    assert 0.2 < heat[-1]["heat"] <= 0.25 and state(api)["heat"] == pytest.approx(0.24, abs=0.02)      # thirty of the hundred and twenty coins a quiet chat needs
+    ticks(game, 120)
+    assert state(api)["heat"] == 0 and effects(page)[-1]["heat"] == 0      # nobody gives: it is calm again
+    gift(api, "jonas", "Lion", coins=29999)
+    assert "zero" not in [e["effect"] for e in effects(page)]              # one gift alone does not do it, however big it is: it takes the chat
+    gift(api, "mia", "Rose", coins=1)
+    gift(api, "max", "Rose", coins=17999)
+    peak = [e for e in effects(page) if e["effect"] == "zero"]
+    assert len(peak) == 1 and peak[0]["who"]["nickname"] == "Max" and state(api)["heat"] == GAME.HEAT_AFTER
+
+
+def test_gift_power_follows_what_this_chat_gives_and_can_be_switched_off(api, game, sockets):
+    for _ in range(10):
+        gift(api, "whale", "Galaxy", coins=1000)
+    page = sockets("overlay")
+    api.post("/api/shine/config", {"escalate": True})
+    GAME.marks["heat"] = 0.0
+    gift(api, "mia", "Rose", coins=100)                                    # in a chat that has just given ten thousand coins, a hundred are little
+    assert 0 < state(api)["heat"] < 0.05
+    api.post("/api/shine/config", {"escalate": False})
+    ticks(game, 1)
+    for _ in range(5):
+        gift(api, "whale", "Galaxy", coins=9000)
+    assert not state(api)["escalate"] and state(api)["heat"] == 0 and "zero" not in [e["effect"] for e in effects(page)]
+    assert api.post("/api/shine/try", {"effect": "zero"})["success"] and effects(page)[-1]["effect"] == "zero"      # the streamer can try it all the same
+
+
+def test_every_shift_is_on_another_deck_or_on_the_one_the_streamer_chose(api, game):
+    seen = [state(api)["deck"]]
+    for _ in range(len(shine.DECKS)):
+        seen.append(api.post("/api/shine/new")["state"]["deck"])
+    assert tuple(seen[:-1]) == shine.DECKS and seen[-1] == seen[0]
+    api.post("/api/shine/config", {"deck": "zen"})
+    assert state(api)["deck"] == seen[-1]                                  # not in the middle of a round
+    assert api.post("/api/shine/new")["state"]["deck"] == "zen" and api.post("/api/shine/new")["state"]["deck"] == "zen"
+    assert api.post("/api/shine/config", {"deck": "moon"})["config"]["deck"] == "zen"
+    GAME.game["deck"] = "gone"                                             # a saved round from a version with other decks
+    assert state(api)["deck"] == shine.DECKS[0]
+
+
+def test_the_page_has_the_same_decks_as_the_server():
+    root = Path(__file__).resolve().parent.parent
+    order = re.search(r"ORDER = (\[.*?\])", (root / "static/js/games/shine_decks.js").read_text(encoding="utf-8")).group(1)
+    assert tuple(json.loads(order)) == shine.DECKS
+    page = (root / "templates/overlays/shine.html").read_text(encoding="utf-8")
+    dashboard = (root / "templates/dashboard/worlds.html").read_text(encoding="utf-8")
+    for deck in shine.DECKS:
+        assert f'{deck}: say("' in page and f'("{deck}", "' in dashboard, deck
 
 
 def test_follows_shares_subscriptions_and_the_first_message_do_their_part(api, sockets):

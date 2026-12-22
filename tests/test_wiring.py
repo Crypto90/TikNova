@@ -137,8 +137,9 @@ def test_drawings_with_a_front_look_to_the_right():
 
 def test_every_model_a_3d_game_asks_for_exists():
     pages = all_text("templates/overlays/*.html")
-    asked = [(game, name) for game, names in re.findall(r'P3\.models\("([a-z]+)", \[([^\]]*)\]', pages) for name in re.findall(r'"([A-Za-z0-9_/-]+)"', names)]
-    assert asked, "no models found, the pattern is broken"
+    calls = re.findall(r'P3\.models\("([a-z]+)", \[([^\]]*)\]', pages)
+    asked = [(game, name) for game, names in calls for name in re.findall(r'"([A-Za-z0-9_/-]+)"', names)]
+    assert len(calls) == pages.count("P3.models(") and all(names.strip() for _game, names in calls), "a call was not understood, the pattern is broken"      # a game that builds everything itself asks for none
     for game, name in asked:
         assert os.path.isfile(os.path.join(ROOT, "static", "models", game, name + ".glb")), f"{game}/{name}.glb is missing: run scripts/game_models.py"
 

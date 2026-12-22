@@ -124,14 +124,26 @@ SOUNDS = {
     "hum": lambda: warm(effect("482753-vacuum-running", start=4.0, dur=6.0 + LAP, fade=0), 420) + 0.22 * warm(effect("482753-vacuum-running", start=4.0, dur=6.0 + LAP, fade=0), 1300),
     **{f"pop-{index + 1}": (lambda at=at: mix(0.45, (0, faded(effect("168861-bubble-pops", start=at - 0.03, dur=0.4, fade=0.005), fall=0.2), 1.0))) for index, at in enumerate((1.38, 4.12, 7.28))},
     "shift": lambda: mix(4.0, (0, faded(effect("353233-ship-bell-single", start=0.0, dur=3.8), fall=1.6), 0.9)),
+    # the pod's tank is full: what is in it flies up to the heart of the station, and the heart takes it with one soft beat
+    "load": lambda: mix(1.8, *run("harp", ["C4", "E4", "G4", "C5"], 0.07, 0.3, 1.2, gain=0.8), (0, faded(warm(effect("726317-wind", start=1.4, dur=1.2), 1400), rise=0.4, fall=0.6), 0.35)),
+    "heart": lambda: mix(2.6, (0, kit("frame-drum").hit(vel=0.4, dur=0.9), 0.6), (0.02, inst("tubular").note("C3", vel=0.35, dur=2.0), 0.55), (0.05, inst("vibes").note("G4", vel=0.3, dur=1.8), 0.5), (0.12, inst("vibes").note("E4", vel=0.25, dur=1.8), 0.4)),
+    # gift power is full: everything lifts off the floor (a slow breath upwards), hangs there, and comes down again with one deep blow
+    "zero": lambda: mix(5.0, (0, faded(inst("celli-trem").note("C2", vel=0.4, dur=4.2, release=0.8), rise=1.2, fall=1.6), 0.55), (0.1, faded(inst("vibes-bowed").note("C4", vel=0.35, dur=4.0, release=1.0), rise=0.9, fall=1.5), 0.6),
+                        (0.7, faded(inst("vibes-bowed").note("G4", vel=0.35, dur=3.6, release=1.0), rise=0.9, fall=1.5), 0.55), *run("harp", ["C3", "G3", "C4", "D4", "E4", "G4", "A4", "C5", "D5", "E5"], 0.13, 0.35, 2.2, gain=0.7, start=0.15, swell=0.02), (1.2, kit("mark-tree").hit(vel=0.3, dur=3.2), 0.45)),
+    "slam": lambda: mix(4.0, (0, kit("timpani").hit(vel=0.9, dur=3.2), 1.0), (0, inst("tuba").note("C1", vel=0.7, dur=1.0), 0.6), (0, kit("cajon").hit(vel=0.8, pick=1), 0.8), (0.03, kit("frame-drum").hit(vel=0.7, dur=1.4), 0.7),
+                        (0.08, inst("tubular").note("C3", vel=0.5, dur=3.4), 0.5), *run("harp", ["C4", "G4", "C5", "E5"], 0.06, 0.4, 2.2, gain=0.55, start=0.12), (0.2, kit("mark-tree").hit(vel=0.3, dur=2.6), 0.4)),
+    # it runs on under the game while the gifts drive the station up: a hundred beats a minute, ten of them in its six seconds, drums and plucked strings
+    "surge": lambda: mix(6.0 + LAP, *[(beat * 0.6, kit("frame-drum").hit(vel=0.6 if beat % 2 == 0 else 0.35, pick=beat % 3, dur=0.5), 0.8) for beat in range(12)], *[(beat * 0.6 + 0.3, kit("shaker").hit(vel=0.3), 0.35) for beat in range(12)],
+                         *[(beat * 0.6, inst("celli-pizz").note(["C2", "C2", "G2", "C2", "A2", "C2", "C2", "G2", "D2", "E2"][beat % 10], vel=0.5, dur=0.5), 0.9) for beat in range(12)],
+                         *[(beat * 0.3, inst("marimba").note(["C3", "G3", "C4", "G3", "D3", "A3", "D4", "A3", "E3", "G3", "C4", "E4", "C3", "G3", "D4", "C4", "G3", "E3", "D3", "G3"][beat % 20], vel=0.35, dur=0.4), 0.5) for beat in range(24)]),
     # a quiet bed under the game: bowed vibraphone and low strings, made to be played over itself so it never ends
     "bed": lambda: mix(16.0, *[(start, faded(inst("vibes-bowed").note(note, vel=0.3, dur=6.0, release=2.0), rise=1.6, fall=2.6), gain) for start, note, gain in
                                ((0.0, "A3", 0.6), (2.5, "E4", 0.45), (5.5, "C4", 0.5), (8.0, "G4", 0.4), (10.0, "D4", 0.45))],
                        (0.0, faded(inst("celli-trem").note("A2", vel=0.25, dur=14.0, release=1.5), rise=3.0, fall=4.0), 0.28)),
 }
-LEVEL = {"bed": 0.35, "shift": 0.6, "brush": 0.5, "hum": 0.45}       # the loudest moment of each file; quiet things stay quiet
+LEVEL = {"bed": 0.35, "shift": 0.6, "brush": 0.5, "hum": 0.45, "surge": 0.6}       # the loudest moment of each file; quiet things stay quiet
 LAP = 1.0                                 # seconds of a running sound that are laid over its beginning
-RUNNING = ("brush", "hum")                # sounds that run on: each repeats after exactly six seconds (static/js/sfx.js plays them round and round)
+RUNNING = ("brush", "hum", "surge")                # sounds that run on: each repeats after exactly six seconds (static/js/sfx.js plays them round and round)
 EDGE = 0.2                                # what a running sound carries before and after its six seconds, so the player can turn round inside the file
 
 

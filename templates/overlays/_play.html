@@ -3,7 +3,8 @@
    A big number that has to come down, the time and the record, a meter that likes charge, the list of which gift
    helps and which makes trouble, the best helpers, a prompt for when the streamer has to hammer a key, and the
    card of a round that is won. A game fills in its words, draws into #field (or behind everything, in the
-   backdrop block) and calls legend(…) and best(…) when the server says how it stands. #}
+   backdrop block) and calls legend(…) and best(…) when the server says how it stands. What lies over everything,
+   such as a loading screen, goes into the cover block. #}
 {% block game_style %}
 #top { position: absolute; left: 1.25rem; right: 1.25rem; top: 1.1rem; display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
 #title { font-size: .86rem; font-weight: 900; letter-spacing: .18em; text-transform: uppercase; text-shadow: 0 .1rem .5rem rgba(0, 0, 0, .6); }
@@ -22,6 +23,9 @@
 #meter-bar { flex: 1; height: .42rem; border-radius: .3rem; background: #161a4a; overflow: hidden; } #meter-fill { display: block; height: 100%; width: 0; border-radius: .3rem; background: linear-gradient(90deg, #22d3ee, #a5f3fc); transition: width .3s; }
 #tap { display: flex; align-items: center; gap: .6rem; margin-top: .5rem; } #tap[hidden] { display: none; }
 #tap-bar { flex: 1; height: .42rem; border-radius: .3rem; background: #161a4a; overflow: hidden; } #tap-fill { display: block; height: 100%; width: 0; border-radius: .3rem; background: linear-gradient(90deg, #fb7185, #fde047); transition: width .25s linear; }
+#heat { display: flex; align-items: center; gap: .6rem; margin-top: .5rem; } #heat[hidden] { display: none; }
+#heat-bar { flex: 1; height: .42rem; border-radius: .3rem; background: #161a4a; overflow: hidden; } #heat-fill { display: block; height: 100%; width: 0; border-radius: .3rem; background: linear-gradient(90deg, #a855f7, #ff4fc8); transition: width .25s linear; }
+#stage.wild #heat-fill { background: linear-gradient(90deg, #ff4fc8, #fff); } #stage.wild #hud { box-shadow: inset 0 0 0 1px #ff4fc8, 0 0 1.4rem rgba(255, 79, 200, .45); }
 #meter-key { padding: .12rem .55rem; border-radius: .4rem; font-size: .56rem; font-weight: 900; color: #050917; background: #e5ecff; opacity: .25; white-space: nowrap; }
 #stage.charged #meter-key { opacity: 1; animation: glow .7s ease-in-out infinite; } #stage.charged #meter-fill { background: linear-gradient(90deg, #a5f3fc, #fff); }
 #field { position: absolute; left: .6rem; right: .6rem; top: 12.1rem; bottom: 11.2rem; touch-action: none; }
@@ -48,7 +52,7 @@
   #side { display: flex; flex-direction: column; align-items: flex-start; gap: .75rem; position: absolute; left: 2rem; top: 4.8rem; width: 22.5rem; }
   #hud { zoom: 1.5; position: static; width: 15rem; }
   #count { display: block; } #times { margin-top: .45rem; grid-template-columns: 1fr auto; } #times span { justify-self: start; }
-  #meter, #tap { flex-wrap: wrap; row-gap: .3rem; } #meter-word, #tap-word { width: 100%; }
+  #meter, #tap, #heat { flex-wrap: wrap; row-gap: .3rem; } #meter-word, #tap-word, #heat-word { width: 100%; overflow: hidden; text-overflow: ellipsis; }
   #best { display: block; zoom: 1.5; position: static; width: 15rem; padding: .6rem .85rem .7rem; }
   #legend { zoom: 1.5; left: auto; right: 1.333rem; width: 15rem; top: 1.067rem; bottom: auto; height: auto; grid-template-columns: 1fr; row-gap: .6rem; padding: .7rem .85rem; }
   #field { left: 25.6rem; right: 25.6rem; top: 1.6rem; bottom: 4.2rem; }
@@ -70,6 +74,7 @@
       <div id="bar"><i id="bar-fill"></i></div>
       <div id="meter"><span id="meter-word" class="caps"></span><div id="meter-bar"><i id="meter-fill"></i></div><span id="meter-key"></span></div>
       <div id="tap" hidden><span id="tap-word" class="caps"></span><div id="tap-bar"><i id="tap-fill"></i></div></div>
+      <div id="heat" hidden><span id="heat-word" class="caps"></span><div id="heat-bar"><i id="heat-fill"></i></div></div>
       <span id="auto"></span>
     </section>
     <section class="panel" id="best"><h4 id="best-word"></h4><ol id="best-list"></ol></section>
@@ -81,6 +86,7 @@
   </div>
   <div id="veil"><div id="card" class="tn-glass"><h1 id="won"></h1><div class="sub" id="won-sub"></div><ol id="podium"></ol><div id="won-worst"></div><div class="next tn-tabular" id="next"></div></div></div>
   <div id="paused"></div>
+  {% block cover %}{% endblock %}
 </div>
 {% endblock %}
 {% block game_script %}

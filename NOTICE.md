@@ -42,7 +42,7 @@ TikNova is built on the work of others. Each component stays under its own licen
 | Font Awesome Free | Icons CC BY 4.0, fonts SIL OFL 1.1, code MIT |
 | Tailwind CSS (used to build the styles) | MIT |
 
-The models of the 3D games (`static/models/`) are copied by `scripts/game_models.py` from kits in the public domain (CC0 1.0): for Station Shine from Kenney's "Space Station Kit" and "Space Kit" (kenney.nl). CC0 asks for no credit; the kits are named here so everybody can find them.
+The models of the 3D games (`static/models/`) are copied by `scripts/game_models.py` from kits in the public domain (CC0 1.0): for Station Shine, which was furnished with them before it had furniture of its own, from Kenney's "Space Station Kit" and "Space Kit" (kenney.nl). CC0 asks for no credit; the kits are named here so everybody can find them.
 
 The recorded sounds of the games the streamer plays (`static/sounds/play/`) are made by `scripts/game_sounds.py` from recordings in the public domain (CC0 1.0): instruments of Versilian Studios' VSCO 2 Community Edition and VCSL, and the Freesound recordings #726317 "wind 6" by ZIP.Creates, #611669 "RATTLING CHAIN" by genel, #319418 "Small Water Spill" by Braleven, #470164 "33_Splash" by Atrius1, #353233 "Ship Bell Single Ring" by Sojan, #850556 "Aspiradora en alfombra" by Mariayolanda511, #482753 "R16-46-Vacuum Running" by craigsmith and #168861 "Bubble bursting, popping" by ianslattery. CC0 asks for no credit; they are named here so everybody can find them.
 

@@ -1,6 +1,7 @@
 """Station Shine: the streamer rides a polisher pod across the glass deck of a space station and makes it shine.
 
-The first full 3D game. The deck is covered in stardust and slime. Where the pod's brushes pass, the floor turns
+The first full 3D game. The station has eleven decks (DECKS), and every shift is on another one, or always on the one
+the streamer likes best. The deck is covered in stardust and slime. Where the pod's brushes pass, the floor turns
 mirror-bright and reflects the stars behind the great window. A big number counts the stardust that is left;
 at zero the deck shines, the best helpers earn coins and the next shift starts on a dusty deck again. The
 streamer drives with W A S D or the arrow keys; left alone, the pod finds the dust by itself.
@@ -13,7 +14,8 @@ the whole deck again. Free for everybody: the first message of a viewer hides a 
 pod to find, likes charge a pulse the streamer fires, tapping powers the brushes while it lasts and every hundred likes
 send the tapper's own drone, and a follow or a share sends a drone for a short while.
 
-The game runs in the window the streamer plays in (templates/overlays/shine.html, static/js/games/shine.js);
+The game runs in the window the streamer plays in (templates/overlays/shine.html, static/js/games/shine.js,
+the decks in static/js/games/shine_decks.js);
 what the server does for it is in ``hosted.Played``.
 """
 from . import hosted
@@ -28,6 +30,9 @@ MOST = {"drone": 10, "turbo": 4, "crew": 3, "wave": 2, "dust": 5, "slime": 4, "j
         "name": 1, "pulse": 1}                      # what one gift sent many times can do at once
 
 
+DECKS = ("observatory", "lagoon", "cargo", "candy", "reactor", "biodome", "ice", "music", "zen", "mine", "arcade")      # the same names and the same order as in static/js/games/shine_decks.js
+
+
 def _other(coins: int) -> tuple[str, int]:
     """A gift that is not in the list helps, by what it is worth."""
     if coins >= 500:
@@ -39,4 +44,4 @@ def _other(coins: int) -> tuple[str, int]:
     return "drone", max(1, coins)
 
 
-game = hosted.Played("shine", "Station Shine", HELP, TROUBLE, NAMES, GIFTS, MOST, _other, {"follow": "drone", "share": "drone", "subscribe": "turbo", "tap": "drone"})
+game = hosted.Played("shine", "Station Shine", HELP, TROUBLE, NAMES, GIFTS, MOST, _other, {"follow": "drone", "share": "drone", "subscribe": "turbo", "tap": "drone"}, DECKS, peak="zero")

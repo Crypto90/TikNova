@@ -2,7 +2,7 @@
    its own, so there is no preview here: the tab starts the window, shows how the round stands and holds the
    settings. What every game has comes from the macro below and is handled the same way in worlds.js; a game adds
    its description, its test buttons and its list of gifts. #}
-{% macro world(id, name, icon, tint) %}
+{% macro world(id, name, icon, tint, decks=(), escalates=false) %}
 <div class="hidden space-y-6" data-world="{{ id }}">
     <div class="grid xl:grid-cols-3 gap-6 items-start">
         <div class="tn-card space-y-4 xl:col-span-2">
@@ -48,6 +48,8 @@
         <div class="grid sm:grid-cols-3 gap-3">
             <div><label class="tn-label" for="{{ id }}-size">Size of the place</label>
                 <select class="tn-input" id="{{ id }}-size" name="size" data-change="worlds.config"><option value="small">Small: a short round</option><option value="medium">Medium</option><option value="large">Large: a long round</option></select></div>
+            {% if decks %}<div><label class="tn-label" for="{{ id }}-deck">Where you play, from the next round on</label>
+                <select class="tn-input" id="{{ id }}-deck" name="deck" data-change="worlds.config"><option value="tour">A tour: another place every round</option>{% for key, word in decks %}<option value="{{ key }}">{{ word }}</option>{% endfor %}</select></div>{% endif %}
             <div><label class="tn-label" for="{{ id }}-quality">Picture</label>
                 <select class="tn-input" id="{{ id }}-quality" name="quality" data-change="worlds.config"><option value="high">Fine: shadows and sharp edges</option><option value="low">Fast: for an older computer</option></select></div>
             <div><label class="tn-label" for="{{ id }}-coins">Coins for the best helper</label><input class="tn-input" id="{{ id }}-coins" name="coins" type="number" min="0" data-change="worlds.config"></div>
@@ -56,6 +58,7 @@
         <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
             <label class="tn-switch"><input type="checkbox" name="autopilot" data-change="worlds.config"><span></span> Auto mode: it drives by itself while my hands are off the keys</label>
             <label class="tn-switch"><input type="checkbox" name="others" data-change="worlds.config"><span></span> Every other gift helps, by its worth</label>
+            {% if escalates %}<label class="tn-switch"><input type="checkbox" name="escalate" data-change="worlds.config"><span></span> Gift power: the more gifts, the wilder it gets</label>{% endif %}
         </div>
         <p class="tn-hint">Another size or picture quality builds the place anew: the round starts over in the open window. The second helper of a round gets half of the coins, the third a quarter. With every other gift helping, no gift is wasted.</p>
         <h4 class="tn-card-title pt-2"><i class="fa-solid fa-volume-high text-pink-400"></i> Sound</h4>
@@ -90,11 +93,11 @@
     <button type="button" class="tn-btn-ghost" data-action="worlds.pick" data-game="shine"><i class="fa-solid fa-satellite text-cyan-300"></i> Station Shine</button>
 </div>
 
-{% call(part) world("shine", "Station Shine", "fa-satellite", "text-cyan-300") %}
+{% call(part) world("shine", "Station Shine", "fa-satellite", "text-cyan-300", [("observatory", "Observatory: under the stars"), ("lagoon", "Lagoon: a pearl, fish and jellyfish"), ("cargo", "Cargo bay: containers and walls of crates"), ("candy", "Candy kitchen: a cake with sixteen candles"), ("reactor", "Reactor: plasma, pylons and arcs"), ("biodome", "Biodome: a garden with a great tree"), ("ice", "Ice cave: snowmen, penguins and northern lights"), ("music", "Music hall: strings of light that play when you drive through them"), ("zen", "Zen garden: cherry trees and paper lanterns"), ("mine", "Crystal mine: carts that run over your head"), ("arcade", "Game deck: bumpers, pins and dominoes")], true) %}
 {% if part == "about" %}
-            <p class="tn-hint">You ride a polisher pod across the glass deck of a space station. The deck is covered in stardust; where your brushes pass, the floor turns mirror-bright and reflects the stars. A big number counts the stardust that is left. At zero the deck shines, the best helpers earn coins, and the next shift starts on a dusty deck. Drive with W A S D or the arrow keys, fire the pulse with Space and change the camera with C. You are the driver; with Q in the game (or the switch below) you turn on auto mode, and the pod finds the dust by itself whenever your hands are off the keys, so the game goes on while you talk to chat.</p>
+            <p class="tn-hint">You ride a polisher pod across the glass deck of a space station. The deck is covered in stardust; where your brushes pass, the floor turns mirror-bright and reflects the stars. A big number counts the stardust that is left. At zero the deck shines, the best helpers earn coins, and the next shift starts on another of the station's eleven decks. Drive with W A S D or the arrow keys and fire the pulse with Space. The camera is yours: drag to turn it, use the wheel to come closer, and press C for another view. You are the driver; with Q in the game (or the switch below) you turn on auto mode, and the pod finds the dust by itself whenever your hands are off the keys, so the game goes on while you talk to chat. It is a calm game, made to relax with, until the gifts come: every gift drives the station's gift power up, and when it is full the gravity goes out for twelve seconds. How much that takes follows what your chat gives, and without gifts it calms down again by itself.</p>
 {% elif part == "tests" %}
-            {% for key, name in [("drone", "Service drone"), ("turbo", "Power brushes"), ("crew", "Cleaning crew"), ("wave", "Shine wave"), ("dust", "Meteor dust"), ("slime", "Slime blob"), ("jam", "Jammed brushes"), ("blackout", "Power cut"), ("storm", "Dust storm"), ("airlock", "Airlock blast")] %}
+            {% for key, name in [("drone", "Service drone"), ("turbo", "Power brushes"), ("crew", "Cleaning crew"), ("wave", "Shine wave"), ("dust", "Meteor dust"), ("slime", "Slime blob"), ("jam", "Jammed brushes"), ("blackout", "Power cut"), ("storm", "Dust storm"), ("airlock", "Airlock blast"), ("zero", "Zero gravity")] %}
             <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="worlds.effect" data-effect="{{ key }}">{{ name }}</button>
             {% endfor %}
             <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="worlds.sim" data-kind="chat">A viewer writes</button>

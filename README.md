@@ -135,7 +135,7 @@ Full 3D games where you are the player and your viewers are not: they help you o
 
 ![Station Shine](docs/screenshots/game-shine-deck.jpg)
 
-**Station Shine.** You ride a polisher pod across the glass deck of a space station. Where your brushes pass, the dusty floor turns into a mirror that reflects the stars. Service drones with your viewers' names help; meteor dust, a crawling slime blob, jammed brushes and power cuts make trouble. Dust is real material: gift after gift it heaps up into mounds the pod has to dig through, and slime gathers into sticky puddles. Viewers who tap fill your tap power, and every hundred likes send a drone of their own.
+**Station Shine.** You ride a polisher pod across the glass decks of a space station: eleven of them, from a lagoon and an ice cave to a crystal mine and a disco, another one every shift. Where your brushes pass, the dusty floor turns into a mirror that reflects the stars. Service drones with your viewers' names help; meteor dust, a crawling slime blob, jammed brushes and power cuts make trouble. Dust is real material: gift after gift it heaps up into mounds the pod has to dig through, and slime gathers into sticky puddles. Viewers who tap fill your tap power, and every hundred likes send a drone of their own. It is a calm game with soft, recorded sounds, until the gifts come: they drive the station up until the gravity goes out.
 
 ## Also inside
 
@@ -224,7 +224,7 @@ How the code is laid out:
 | `tiknova/pond.py`, `templates/overlays/pond.html` | Moon Pond: thirty creatures (data in the module, drawn by the page) and every viewer's album |
 | `tiknova/lamp.py`, `templates/overlays/lamp.html` | Lamplighter, the Arcade game the streamer plays: the server moves the ship, the sparks and the clouds ten times a second |
 | `tiknova/hosted.py`, `templates/overlays/_play.html`, `static/js/play.js` | What the games the streamer plays share: which gift does what, the panels around the play field, the fullscreen button; and what the server does for a 3D game |
-| `tiknova/shine.py`, `templates/overlays/shine.html`, `static/js/games/shine.js` | Station Shine, the first 3D game: the deck, the pod and all that moves are built in code, what stands on the deck comes from model kits |
+| `tiknova/shine.py`, `templates/overlays/shine.html`, `static/js/games/shine.js` | Station Shine, the first 3D game: the station, the pod, the dust and all that moves; its eleven decks are in `static/js/games/shine_decks.js` and `shine_decks_more.js` |
 | `static/js/play3d.js`, `static/vendor/three/` | The 3D games' tool box (a floor of dirt that is real material, driving with collisions, way-finding, grains in the air) and the three.js library it stands on |
 | `tiknova/play.py` | Opens a game the streamer plays in a window of its own, in the app or in the browser |
 | `tiknova/arcade.py`, `templates/overlays/_game.html` | What every full-page game shares: its switches and sound settings, and the base of its page |
