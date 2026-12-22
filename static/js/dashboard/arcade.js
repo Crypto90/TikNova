@@ -398,7 +398,7 @@
       $("#pond-fishing").textContent = fmt.num(state.fishing);
       $("#pond-catches").textContent = fmt.num(state.catches);
       $("#pond-collectors").textContent = fmt.num(state.collectors);
-      $("#pond-weather").textContent = { clear: TN.t("Clear"), rain: TN.t("Rain"), fog: TN.t("Fog"), aurora: TN.t("Northern lights") }[state.weather];
+      $("#pond-weather").textContent = { clear: TN.t("Clear sky"), rain: TN.t("Rain"), fog: TN.t("Fog"), aurora: TN.t("Northern lights") }[state.weather];
       setHTML("#pond-best", state.best.length ? html`${state.best.map(function (player, index) {
         return html`<div class="flex items-center gap-3 px-2 py-1 rounded-lg ${index ? "" : "bg-amber-500/10"}"><span class="w-5 text-gray-500 font-bold">${index + 1}</span>${avatar(player.avatar_url, player.nickname, 24)}
           <span class="font-bold text-white truncate flex-1" data-notranslate>${player.nickname}</span><span class="text-amber-300 font-bold tabular-nums whitespace-nowrap">${player.species} / ${state.species}</span></div>`; })}`
