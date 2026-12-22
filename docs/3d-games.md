@@ -16,11 +16,11 @@ Full 3D games that you play yourself. Your viewers do not play: they help you or
 
 ## Station Shine
 
-![Station Shine: the whole deck under its dome, with the lanes a cleaning crew has left in the dust](screenshots/game-shine-deck.jpg)
+![Station Shine: the Observatory under its dome, with the ringed planet outside and the lanes a cleaning crew has left in the dust](screenshots/game-shine-deck.jpg)
 
 You ride a polisher pod across the glass deck of a space station, under a dome with a ringed planet outside. The station has **eleven decks**, and every shift is on another one, or always on the one you choose. The deck is covered in stardust. Where your brushes pass, the floor turns mirror-bright: it reflects the planters, the globe of light in the middle and the stars. A big number counts the stardust that is left.
 
-![Station Shine from behind the pod: the lane it has cleaned mirrors the deck](screenshots/game-shine.jpg)
+![Station Shine from behind the pod, in the Candy kitchen: the lane it has cleaned mirrors the deck](screenshots/game-shine.jpg)
 
 | Helps | What it does |
 |---|---|
