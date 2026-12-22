@@ -6,6 +6,10 @@
         <button type="button" class="tn-btn-ghost" data-action="history.clear">Clear all</button>
     </div>
 </div>
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+    <p class="tn-hint">Every song that was played, with who asked for it and when it started.</p>
+    <label class="tn-switch text-sm"><input type="checkbox" id="history-spotify" data-change="history.spotify"><span></span> Also list what I play in Spotify</label>
+</div>
 <div class="tn-table-wrap">
     <table class="tn-table">
         <thead><tr><th class="w-10"><input type="checkbox" id="history-all" data-change="history.selectAll" aria-label="Select all"></th><th>Song</th><th>Requested by</th><th>Played</th><th class="text-right">Options</th></tr></thead>

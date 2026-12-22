@@ -65,7 +65,16 @@ Each overlay has its options, a live preview, a link to copy and test buttons in
 
 ![Chat messages with their translation under the original](docs/screenshots/dashboard-translation.jpg)
 
-Viewers write in their language, you read it in yours: every message in another language gets its translation right under the original, which always stays. The arrow next to a message picks that viewer in the answer bar under the chat. You type in your language and press Enter, and TikNova says it in the viewer's language on stream and shows it as a subtitle. The chat stays in view the whole time.
+Viewers write in their language, you read it in yours: every message in another language gets its translation right under the original, which always stays. The arrow next to a message picks that viewer in the answer bar under the chat. You type in your language and press Enter, and TikNova says it in the viewer's language on stream and shows it as a subtitle. The chat stays in view the whole time. Typing mistakes are put right before your answer is translated and spoken, so one slipped letter does not turn into a strange sentence; names, gifts and links stay as you typed them, and one button switches it off.
+
+## Your stream at a glance, with the music
+
+The Live tab is made to stay open while you stream: activity and chat side by side, the numbers of this stream with the viewer who did most for each of them (gift coins, likes, messages, shares, time here), and the music. A press on a number opens the ranking. A press on the viewers shows who is here now, as far as TikTok lets anybody know: everyone who joined, wrote, liked or sent something in the last five minutes, the ones TikTok itself lists, and below them who was here recently. Test events open from a button at the top.
+
+- **Song requests** with everything a player needs: search, play now, up next, a jump to any place in the song, volume.
+- **No OBS needed for them.** While the song player is open in OBS, it plays the requests on your stream. When it is not, TikNova plays them on the computer it runs on. So you can stream from your phone and let the songs come out of your speakers.
+- **Spotify beside it.** When the Spotify app runs on the same computer, TikNova shows what it plays and controls it, without a login. It pauses for a request and goes on afterwards. On Windows and macOS you can also search Spotify, see what comes next, open your playlists and let requests play in Spotify; that needs Spotify 1.3 or newer. On Linux, paste a link to a song or search in Spotify itself. Mind that Spotify's music is licensed for private listening, not for live streams.
+- **A history** of every song that was played, with who asked for it and when it started.
 
 ## Speech, a chatbot and song requests
 
@@ -182,7 +191,7 @@ The first start creates a Python environment and installs the requirements. `pyt
 
 ## Where your data lives
 
-Everything you create stays on your computer, in one folder: `%LOCALAPPDATA%\TikNova` on Windows, `~/Library/Application Support/TikNova` on macOS, `~/.local/share/TikNova` on Linux. The app only talks to the services a feature needs: GitHub to look for updates, TikTok LIVE (through the EulerStream signing service), the text-to-speech voice services, the translation services (only when you use the translator or switch chat translation on), YouTube for song requests, and whatever you connect yourself (OBS, Discord, Minecraft, Streamer.bot, webhooks). The local server only answers the computer it runs on.
+Everything you create stays on your computer, in one folder: `%LOCALAPPDATA%\TikNova` on Windows, `~/Library/Application Support/TikNova` on macOS, `~/.local/share/TikNova` on Linux. The app only talks to the services a feature needs: GitHub to look for updates, TikTok LIVE (through the EulerStream signing service), the text-to-speech voice services, the translation services (only when you use the translator, answer a viewer or switch chat translation on; if they cannot check the spelling of an answer, LanguageTool is asked), YouTube for song requests, Spotify's public page of a song when somebody requests a Spotify link, and whatever you connect yourself (OBS, Discord, Minecraft, Streamer.bot, webhooks). The local server only answers the computer it runs on.
 
 ## What comes next
 
@@ -232,6 +241,9 @@ How the code is laid out:
 | `static/models/`, `scripts/game_models.py` | The models of the 3D games, copied from public-domain kits |
 | `static/sounds/play/`, `scripts/game_sounds.py` | The recorded sounds: real instruments and effects from public-domain recordings, and the script that renders them |
 | `tiknova/translate.py` | Translator, live chat translation, answers in the viewer's language |
+| `tiknova/spelling.py` | Typing mistakes in what the streamer writes, put right before it is translated and spoken |
+| `tiknova/music.py`, `templates/widget.html`, `static/js/dashboard/music.js` | Who is heard: the player in OBS, the unseen one in the dashboard or the Spotify app, and the controls for all three |
+| `tiknova/spotify.py` | The Spotify app on this computer, through the media controls of Windows, AppleScript, MPRIS and Spotify's own `spotify_cli`; `tests/fake_spotify.py` stands in for it in the tests |
 | `tiknova/updater.py` | Looks for a newer release and installs it |
 | `tiknova/i18n.py`, `static/i18n/` | The app in other languages: one file per language, keyed by the English text |
 | `scripts/i18n_build.py` | Collects every text of the app and fills the language files (corrections: `scripts/i18n_glossary.json`) |

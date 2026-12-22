@@ -10,8 +10,8 @@ import time
 from flask import request
 
 from . import actions, chatbot, clash, comet, drift, economy, eventfeed, games, gifts, giveaway, goals, guard, guess, island, lamp, pond, quiz, shine, skyline, songs, sprint, stardrop, timer, titan, translate, treasure, tts, vault, versus
-from .core import ChatMessage, LiveEvent, app, as_int, body, db, emit, fail, iso, logger, ok
-from .state import avatar_for, lastx_all, lastx_set, session
+from .core import ChatMessage, LiveEvent, Viewer, app, as_int, body, cfg_get, cfg_update, db, emit, fail, iso, logger, ok
+from .state import TOP_KINDS, avatar_for, lastx_all, lastx_set, session
 
 ARCADE = (titan, clash, comet, treasure, skyline, sprint, quiz, guess, vault, versus, island, drift, guard, stardrop, pond, lamp, shine.game)      # the full-page games: each gets every like, gift, follow and chat message
 
@@ -68,6 +68,7 @@ def _handle(event: dict) -> None:
         with session.lock:
             session.viewers = max(0, as_int(event.get("count"), 0))
             session.peak_viewers = max(session.peak_viewers, session.viewers)
+        session.note_listed(event.get("listed") or [])
         emit("viewer_update", {"viewer_count": session.viewers})
         goals.set_value("viewers", session.viewers)
         eventfeed.publish("viewers", {"count": session.viewers})
@@ -78,7 +79,11 @@ def _handle(event: dict) -> None:
     username = event["username"] or "viewer"
     event["username"] = username
     first_time = username not in session.profiles   # this viewer's first sign of life in this stream
+    if first_time and Viewer.query.filter_by(username=username).first() is None:
+        with session.lock:
+            session.newcomers.add(username)         # nobody this channel knows from an earlier stream
     session.remember(username, event.get("nickname"), event.get("avatar_remote"))
+    session.last_sign[username] = kind
     event["avatar_url"] = avatar_for(username, event.get("avatar_remote"))
     nickname = event.get("nickname") or username
     spoken = False
@@ -95,6 +100,7 @@ def _handle(event: dict) -> None:
         db.session.commit()
         with session.lock:
             session.messages += 1
+            session.user_messages[username] = session.user_messages.get(username, 0) + 1
         event.update(id=row.id, is_command=is_command, created_at=iso(row.created_at))
         emit("chat_message", _public(event))
         translate.on_chat(event)           # the translation follows by itself, as "chat_translated"
@@ -140,6 +146,7 @@ def _handle(event: dict) -> None:
                 session.followers += 1
             elif kind == "share":
                 session.shares += 1
+                session.user_shares[username] = session.user_shares.get(username, 0) + 1
             else:
                 session.subscribers += 1
         _store(event)
@@ -253,9 +260,22 @@ def api_stats():
     return ok(stats=session.snapshot(), lastx=lastx_all(), gifts=session.gift_stats())
 
 
+@app.route("/api/stats/top")
+def api_stats_top():
+    """The viewers of this stream with what they did, for the Live page."""
+    kind = request.args.get("by")
+    if kind == "here":                               # who is in the stream at this moment, as far as TikTok lets anybody know
+        return ok(by=kind, total=session.viewers, **session.here_now(as_int(request.args.get("limit"), 200, 1, 200)))
+    if kind not in TOP_KINDS:
+        return fail("Unknown ranking.")
+    return ok(by=kind, viewers=session.ranking(kind, as_int(request.args.get("limit"), 20, 1, 100)))
+
+
 @app.route("/api/stats/reset", methods=["POST"])
 def api_stats_reset():
+    newcomers = set(session.newcomers)
     session.reset()
+    session.newcomers.update(newcomers)              # whoever was new a minute ago has not become a regular by this
     emit("stats", session.snapshot())
     emit("gift_stats", session.gift_stats())
     economy.mark_board_dirty()
@@ -270,14 +290,19 @@ def api_lastx():
 @app.route("/api/events")
 def api_events():
     limit = as_int(request.args.get("limit"), 50, 1, 200)
-    rows = LiveEvent.query.order_by(LiveEvent.id.desc()).limit(limit).all()
+    query = LiveEvent.query
+    if request.args.get("live"):                    # the Live page, which starts empty after "Clear"
+        query = query.filter(LiveEvent.id > (cfg_get("live_view").get("activity") or 0))
+    rows = query.order_by(LiveEvent.id.desc()).limit(limit).all()
+    names = dict(db.session.query(Viewer.username, Viewer.nickname).filter(Viewer.username.in_({row.username for row in rows if row.username})).all())
+    names.update({username: profile["nickname"] for username, profile in list(session.profiles.items()) if profile.get("nickname")})
     result = []
     for row in rows:
         try:
             data = json.loads(row.data_json) if row.data_json else {}
         except ValueError:
             data = {}
-        result.append({"id": row.id, "type": row.event_type, "username": row.username,
+        result.append({"id": row.id, "type": row.event_type, "username": row.username, "nickname": names.get(row.username) or row.username,
                        "avatar_url": avatar_for(row.username, row.avatar_url), "data": data, "created_at": iso(row.created_at)})
     return ok(events=result)
 
@@ -286,6 +311,7 @@ def api_events():
 def api_events_clear():
     LiveEvent.query.delete()
     db.session.commit()
+    cfg_update("live_view", {"activity": 0})
     return ok()
 
 

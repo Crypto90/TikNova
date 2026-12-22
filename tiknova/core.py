@@ -221,14 +221,15 @@ class Song(db.Model):
     title = db.Column(db.String(255), nullable=False)
     video_id = db.Column(db.String(255), nullable=False)
     thumbnail_url = db.Column(db.String(255), nullable=True)
-    requester = db.Column(db.String(255), nullable=False)
+    requester = db.Column(db.String(255), nullable=False)      # empty: nobody asked for it, the streamer played it in Spotify
     is_played = db.Column(db.Boolean, default=False)
     is_playing = db.Column(db.Boolean, default=False)
     platform = db.Column(db.String(50), default="youtube")
     duration = db.Column(db.Integer, nullable=True)
     channel = db.Column(db.String(255), nullable=True)
     is_deleted = db.Column(db.Boolean, default=False)
-    created_at = db.Column(db.DateTime, default=now)
+    created_at = db.Column(db.DateTime, default=now)      # requested
+    played_at = db.Column(db.DateTime, nullable=True)     # started playing; empty for songs from before this column was there
 
 
 class PlaybackState(db.Model):

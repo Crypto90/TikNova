@@ -1,0 +1,432 @@
+"""Who is heard, and the controls for it.
+
+Requested songs are played by a page (templates/widget.html): the browser source in OBS or, when none is open there, an unseen
+one inside the dashboard. So requests also work for somebody who streams from a phone and has TikNova running on a computer with
+speakers. Only one page plays: it holds the seat, OBS comes first, and a page that takes over goes on where the other one was.
+
+A song can also be one for the Spotify app (tiknova/spotify.py). Then this module starts it there, watches it and ends it. While a
+page plays a song, Spotify's own music is paused and goes on afterwards, so two songs are never heard at once. What the streamer
+does by hand always wins.
+"""
+import threading
+import time
+
+from flask import request
+
+from . import songs, spotify
+from .core import PlaybackState, Song, app, as_int, body, db, emit, fail, logger, notify, ok
+from .core import now as utc
+
+SILENT_AFTER = 8       # seconds without a word from the player in OBS: it is closed
+HERE_SILENT_AFTER = 75 # the same for the dashboard: a browser lets a page in the background speak only once a minute
+START_WITHIN = 12      # seconds the Spotify app has to begin with a song
+clock = time.monotonic
+
+_lock = songs.lock
+_pages: dict[str, dict] = {}
+_seat = ""
+_FRESH = {"song": 0, "position": 0.0, "duration": 0.0, "at": 0.0, "blocked": False}
+_now = dict(_FRESH)
+_seek = {"n": 0, "to": 0.0}
+_app = {"song": 0, "since": 0.0, "before": "", "mark": "", "left": None, "was_playing": False, "seen": 0.0, "wait": 0.0, "tries": 0}      # the request that plays in the Spotify app
+_quiet_since = 0.0
+_left = {"id": 0}      # songs up to this number were waiting when TikNova was started: on this computer they wait for the streamer
+_own = {"mark": "", "since": None, "heard": 0.0, "at": 0.0, "listed": False}      # the streamer's own music in Spotify
+LISTED_AFTER = 20      # seconds a song has to be heard before it counts as played
+
+
+def forget() -> None:
+    """Back to the start (used by the tests)."""
+    global _seat, _quiet_since
+    with _lock:
+        _pages.clear()
+        _seat, _quiet_since = "", 0.0
+        _left["id"] = 0
+        _now.update(_FRESH)
+        _seek.update(n=0, to=0.0)
+        _app.update(song=0, since=0.0, before="", mark="", left=None, was_playing=False, seen=0.0, wait=0.0, tries=0)
+        _own.update(mark="", since=None, heard=0.0, at=0.0, listed=False)
+
+
+# ── The seat ─────────────────────────────────────────────────────────────────
+
+
+def where() -> str:
+    """Which kind of page plays the songs: "obs", "here" (the dashboard) or "" when none is open."""
+    page = _pages.get(_seat)
+    return "" if page is None else "here" if page["here"] else "obs"
+
+
+def _drop_silent(now: float) -> None:
+    global _seat
+    for name in [name for name, page in _pages.items() if now - page["seen"] > (HERE_SILENT_AFTER if page["here"] else SILENT_AFTER)]:
+        del _pages[name]
+    if _seat not in _pages:
+        _seat = next((name for name, page in _pages.items() if not page["here"]), "")
+
+
+def _sit_down(name: str, here: bool, now: float) -> bool:
+    """A page asks for work. True if it is the one that plays."""
+    global _seat
+    before = where()
+    _pages[name] = {"here": here, "seen": now}
+    _drop_silent(now)
+    holder = _pages.get(_seat)
+    if holder is None or (holder["here"] and (not here or now - holder["seen"] > SILENT_AFTER)):
+        _seat = name
+    if where() != before:
+        emit("music_player", {"where": where()}, to="dashboard")
+    return _seat == name
+
+
+# ── The queue ────────────────────────────────────────────────────────────────
+
+
+def playing() -> Song | None:
+    return Song.query.filter_by(is_playing=True).first()
+
+
+def _next() -> Song | None:
+    """The first waiting song that somebody here can play."""
+    for song in Song.query.filter_by(is_played=False, is_playing=False).order_by(Song.id.asc()).limit(50):
+        if ((song.platform == "spotify" and spotify.ready()) or (song.platform != "spotify" and _seat)) and not _unasked(song):
+            return song
+    return None
+
+
+def _unasked(song: Song) -> bool:
+    """A song from the last time must not sound out of the speakers just because TikNova was opened. In OBS it goes on as ever."""
+    return song.id <= _left["id"] and (song.platform == "spotify" or where() == "here")
+
+
+def _put_back(song: Song) -> None:
+    song.is_playing, song.played_at = False, None
+    db.session.commit()
+    songs.broadcast()
+
+
+def _play_the_rest() -> None:
+    if _left["id"]:
+        _left["id"] = 0
+        emit("music_left", {"id": 0}, to="dashboard")
+
+
+def _begin(song: Song) -> None:
+    song.is_playing, song.played_at = True, utc()
+    db.session.commit()
+    _now.update(_FRESH, song=song.id, at=clock())
+    songs.broadcast()
+
+
+def _finish(song: Song) -> None:
+    song.is_played, song.is_playing = True, False
+    db.session.commit()
+    _now.update(_FRESH)
+    songs.broadcast()
+
+
+def paused() -> bool:
+    state = PlaybackState.query.first()
+    return bool(state and state.state == "paused")
+
+
+def _set_paused(value: bool) -> None:
+    state = PlaybackState.query.first()
+    if not state:
+        state = PlaybackState()
+        db.session.add(state)
+    if (state.state == "paused") != value:
+        state.state = "paused" if value else "playing"
+        db.session.commit()
+        songs.broadcast()
+
+
+def _tell(song: Song) -> None:
+    emit("music_position", {"song": song.id, "position": _now["position"], "duration": _now["duration"], "blocked": _now["blocked"], "paused": paused()}, to="dashboard")
+
+
+@app.route("/api/widget_sync")
+def api_widget_sync():
+    """A player page says how far it is and asks what to do. Called every second and a half."""
+    now = clock()
+    settings = songs.config()
+    here = request.args.get("here") == "1"
+    with _lock:
+        if request.args.get("bye"):                    # the dashboard is closed or loaded again: the next page need not wait for it
+            name = str(request.args.get("page") or "")[:40]
+            if name in _pages and _pages[name]["here"]:      # a player in OBS says goodbye at every change of scene; its pause is short
+                del _pages[name]
+                _drop_silent(now)
+            return ok()
+        if here and not settings["here"]:
+            mine = seated = False
+        else:
+            seated = _sit_down(str(request.args.get("page") or "obs")[:40], here, now)
+            mine = seated or not here                # every player in OBS shows and plays the song, so there can be one in each scene
+        answer = {"command": "stop", "playback_state": "paused" if paused() else "playing", "volume": settings["volume"], "seek": dict(_seek)}
+        if not mine:
+            return ok(**answer)
+        song = playing()
+        if song is not None and here and _unasked(song):
+            _put_back(song)
+            song = None
+        if song is None:
+            first = _next()
+            if first is None or first.platform == "spotify" or (settings["hold_spotify"] and not paused() and not spotify.hold()):
+                return ok(**answer)                  # nothing to do, or Spotify is just being paused: the next question gets the song
+            song = first
+            _begin(song)
+        elif song.platform == "spotify":              # the app plays it, the player in OBS still says what it is
+            return ok(**answer, show={"id": song.id, "title": song.title, "requester": song.requester, "thumbnail_url": song.thumbnail_url})
+        elif "page" in request.args and as_int(request.args.get("song"), 0) != song.id and settings["hold_spotify"] and not paused() and not spotify.hold():
+            return ok(**answer)                      # the page does not play it yet, and Spotify may have gone on meanwhile
+        if _now["song"] != song.id:
+            _now.update(_FRESH, song=song.id)
+        jumped = as_int(request.args.get("seek"), _seek["n"], 0) >= _seek["n"]      # False: it does not know of the last jump yet
+        if seated and as_int(request.args.get("song"), 0) == song.id and jumped:
+            _now.update(position=float(as_int(request.args.get("position"), 0, 0, 86400)), duration=float(as_int(request.args.get("duration"), 0, 0, 86400)),
+                        at=now, blocked=request.args.get("blocked") == "1")
+            if _now["duration"] and not song.duration:
+                song.duration = int(_now["duration"])
+                db.session.commit()
+            _tell(song)
+        answer.update(command="play", start=_now["position"] if _now["position"] > 3 else 0,
+                      song={"id": song.id, "title": song.title, "video_id": song.video_id, "requester": song.requester, "thumbnail_url": song.thumbnail_url})
+        return ok(**answer)
+
+
+# ── Songs in the Spotify app ─────────────────────────────────────────────────
+
+
+def _begin_in_app(song: Song, follows: bool = False) -> None:
+    """``follows``: right after another request, so what the app plays at this moment is not the streamer's own music."""
+    state = spotify.snapshot()
+    _app.update(song=song.id, since=clock(), before=spotify.mark(state), mark="", left=None, seen=clock(), was_playing=_app["was_playing"] if follows else state["playing"] or spotify.held())
+    _begin(song)
+    _set_paused(False)
+    try:
+        spotify.play(song.video_id)
+    except spotify.SpotifyError as error:
+        logger.warning("Spotify could not start a request: %s", error)
+        if _app["tries"] < 5:                          # it may just be starting: the song keeps its place
+            _app.update(song=0, was_playing=False, tries=_app["tries"] + 1, wait=clock() + 5)
+            _put_back(song)
+            return
+        notify("Spotify did not start the requested song, so it was skipped.", "error")
+        _app.update(song=0, was_playing=False, tries=0, wait=clock() + 5)
+        _finish(song)
+        return
+    _app["tries"] = 0
+
+
+def _end_in_app(song: Song) -> None:
+    """The song is over. The app would go on with something of its own choice, so it is stopped unless music was playing there before."""
+    _app.update(song=0, mark="")
+    _finish(song)
+    follower = _next()
+    if follower is not None and follower.platform == "spotify":
+        _begin_in_app(follower, follows=True)
+        return
+    if not _app["was_playing"]:                        # else hold() pauses it for a song on a page, and it goes on afterwards
+        spotify.hush()
+    _app["was_playing"] = False
+
+
+def _leave_app() -> None:
+    """Our song was cut short, so the app still plays it."""
+    was = _app["was_playing"]
+    _app.update(song=0, mark="", was_playing=False)
+    if was:
+        spotify.quietly("next")
+    else:
+        spotify.hush()
+
+
+def _watch_app(song: Song, now: float) -> float:
+    """Follow a request in the Spotify app. Returns when to look again."""
+    if _app["song"] != song.id:                        # TikNova was restarted in the middle of it: never start music unasked
+        _put_back(song) if _unasked(song) else _finish(song)
+        return 1.0
+    state = spotify.refresh()
+    mark = spotify.mark(state)
+    if not mark and state["running"] and now - _app["seen"] < 10:
+        return 1.0                                     # it did not answer this time: no reason to end the song
+    _app["seen"] = now
+    if state["ad"]:                                    # comes before our song on a free account
+        _app["since"] = now
+        if not _app["mark"]:
+            return 1.0
+    if not _app["mark"]:
+        if state["playing"] and mark and (spotify.is_track(state, song.video_id) or (mark != _app["before"] and (not state["uri"] or now - _app["since"] > 3))):
+            _app["mark"] = mark                        # the first thing it plays after being told is our song, whatever it calls it
+        elif now - _app["since"] > START_WITHIN:
+            logger.warning("The Spotify app did not start %r", song.title)
+            notify("Spotify did not start the requested song, so it was skipped.", "error")
+            _end_in_app(song)
+            return 0.3
+        else:
+            return 0.4
+    left = (state["duration"] or 0) - state["position"]
+    # Some versions play the same song again at its end, or stop at its beginning. Both mean: it is over.
+    if mark != _app["mark"] and not state["ad"] and (_app["left"] or 0) > 15:      # not its end (a crossfade takes 12 s at most): the streamer chose something else
+        _app.update(song=0, mark="", was_playing=False)
+        _finish(song)
+        _set_paused(True)
+        return 1.0
+    again = _app["left"] is not None and _app["left"] < 4 and state["position"] < 4 and state["duration"] > 8
+    _app["left"] = left if state["duration"] else None
+    if again or mark != _app["mark"] or not state["running"] or (not state["playing"] and state["duration"] and left < 1.5):
+        _end_in_app(song)
+        return 0.3
+    _now.update(song=song.id, position=state["position"], duration=state["duration"], at=now, blocked=False)
+    _set_paused(not state["playing"])
+    _tell(song)
+    return 0.25 if state["playing"] and 0 < left < 2.5 else 1.0
+
+
+def _note_own(now: float) -> None:
+    """Remember what the streamer plays in Spotify, for the song history. A song that is skipped at once is not worth a line."""
+    state = spotify.snapshot()
+    name = spotify.mark(state) if state["title"] and not state["ad"] else ""
+    if name != _own["mark"]:
+        _own.update(mark=name, since=None, heard=0.0, at=now, listed=False)
+    if not name or not state["playing"]:
+        _own["at"] = now
+        return
+    if _own["since"] is None:
+        _own["since"] = utc()
+    _own.update(heard=_own["heard"] + max(0.0, now - _own["at"]), at=now)
+    if _own["heard"] >= LISTED_AFTER and not _own["listed"]:
+        _own["listed"] = True
+        if songs.config()["log_spotify"]:
+            songs.log_own(state, _own["since"])
+
+
+def tick(now: float | None = None) -> float:
+    """Once a second: see who is still there, start and end songs in the Spotify app, let Spotify go on. Needs an app context."""
+    global _quiet_since
+    now = clock() if now is None else now
+    with _lock:
+        before = where()
+        _drop_silent(now)
+        if where() != before:
+            emit("music_player", {"where": where()}, to="dashboard")
+        song = playing()
+        if _app["song"] and (song is None or song.id != _app["song"]):
+            _leave_app()                               # ended by the Songs tab, the dock or !skip
+        if song is not None and song.platform == "spotify":
+            return _watch_app(song, now)
+        if song is not None and _seat:
+            _quiet_since = 0.0
+            _note_own(now)
+            if songs.config()["hold_spotify"] and spotify.taken_back():                   # the streamer pressed play in Spotify: then that is what they want to hear
+                _set_paused(True)
+            return 1.0
+        first = _next() if song is None else None      # a song nobody plays any more, because its page was closed, stays where it is
+        if first is not None and first.platform == "spotify" and not paused() and now >= _app["wait"]:
+            _begin_in_app(first)
+            return 0.4
+        _note_own(now)
+        if first is None and spotify.held():
+            _quiet_since = _quiet_since or now
+            if now - _quiet_since > 2:                 # not between two requests
+                spotify.release()
+        return 1.0
+
+
+def _loop() -> None:
+    while True:
+        wait = 1.0
+        try:
+            with app.app_context():
+                wait = tick()
+        except Exception:  # noqa: BLE001
+            logger.exception("The music watcher failed")
+            wait = 3.0
+        time.sleep(wait)
+
+
+def start_background() -> None:
+    with app.app_context():
+        _left["id"] = db.session.query(db.func.max(Song.id)).filter(Song.is_played.is_(False)).scalar() or 0
+    threading.Thread(target=_loop, name="tiknova-music", daemon=True).start()
+
+
+# ── What the dashboard does with it ──────────────────────────────────────────
+
+
+def _jump(song: Song, to: float) -> None:
+    to = max(0.0, min(to, (_now["duration"] or to) if _now["song"] == song.id else to))
+    if song.platform == "spotify":
+        spotify.control("seek", to)
+        return
+    _seek.update(n=_seek["n"] + 1, to=to)
+    _now.update(position=to)
+    _tell(song)
+
+
+def control(action: str, value=None) -> str | None:
+    """Carry out one press of a button. Returns what is wrong, or None."""
+    with _lock:
+        song = playing()
+        if action in ("toggle", "play", "pause"):
+            stop = (song is not None and not paused()) if action == "toggle" else action == "pause"
+            if not stop:
+                _play_the_rest()
+            if song is not None and song.platform == "spotify":
+                spotify.control("pause" if stop else "play")
+            elif not stop and song is not None and songs.config()["hold_spotify"]:
+                spotify.hold()
+            _set_paused(stop)
+        elif action == "skip":
+            if song is not None:
+                _finish(song)
+                if song.platform == "spotify":
+                    _leave_app()
+        elif action == "seek":
+            if song is None:
+                return "Nothing is playing."
+            _jump(song, float(as_int(value, 0, 0, 86400)))
+        elif action == "play_now":
+            chosen = db.session.get(Song, as_int(value, 0))
+            if chosen is None or chosen.is_played:
+                return "That song is not in the queue any more."
+            if chosen.platform == "spotify" and not spotify.ready():
+                return "Spotify cannot play requests right now."
+            _play_the_rest()
+            ours = song is not None and song.platform == "spotify"
+            if song is not None and song.id != chosen.id:
+                song.is_played, song.is_playing = True, False
+                db.session.commit()
+            if chosen.platform == "spotify":
+                _begin_in_app(chosen, follows=ours)
+            else:
+                if ours:
+                    _app.update(song=0, mark="", was_playing=False)
+                    spotify.hush()
+                elif songs.config()["hold_spotify"]:
+                    spotify.hold()
+                _begin(chosen)
+                _set_paused(False)
+        else:
+            return "Unknown action."
+    return None
+
+
+@app.route("/api/music")
+def api_music():
+    """Everything the music panel shows."""
+    with _lock:
+        song = playing()
+        current = dict(_now) if song is not None and _now["song"] == song.id else dict(_FRESH, song=song.id if song else 0)
+    current.pop("at")
+    return ok(queue=songs.queue(), playback_state="paused" if paused() else "playing", where=where(), position=current, settings=songs.config(), left=_left["id"], spotify=spotify.public())
+
+
+@app.route("/api/music/<action>", methods=["POST"])
+def api_music_action(action):
+    try:
+        problem = control(action, body().get("value"))
+    except spotify.SpotifyError as error:
+        return fail(str(error))
+    return fail(problem) if problem else ok()

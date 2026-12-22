@@ -7,10 +7,30 @@ import webbrowser
 from flask import Response, request
 
 from . import paths, translate
-from .core import VERSION, ChatMessage, app, as_int, body, db, fail, iso, ok
+from .core import VERSION, ChatMessage, LiveEvent, app, as_int, body, cfg_get, cfg_update, db, emit, fail, iso, ok
 from .state import avatar_for
 
 STARTED_AT = time.time()
+
+
+# ── The Live page starts empty after "Clear" ────────────────────────────────
+# Only the view: the chat log and the history keep everything. What was there is remembered by number, so it stays away
+# after a reload and in every open window.
+
+def live_view() -> dict:
+    return cfg_get("live_view", {"chat": 0, "activity": 0})
+
+
+@app.route("/api/live/clear", methods=["POST"])
+def api_live_clear():
+    what = body().get("what")
+    if what not in ("chat", "activity"):
+        return fail("Unknown list.")
+    model = ChatMessage if what == "chat" else LiveEvent
+    cfg_update("live_view", {what: db.session.query(db.func.max(model.id)).scalar() or 0})
+    emit("live_cleared", {"what": what}, to="dashboard")
+    return ok()
+
 
 @app.route("/api/chat")
 def api_chat():
@@ -18,6 +38,8 @@ def api_chat():
     limit = as_int(request.args.get("limit"), 50, 1, 200)
     search = (request.args.get("search") or "").strip()
     query = ChatMessage.query
+    if request.args.get("live"):
+        query = query.filter(ChatMessage.id > live_view()["chat"])
     if request.args.get("commands_only", "false").lower() == "true":
         query = query.filter_by(is_command=True)
     if search:
@@ -38,6 +60,7 @@ def api_chat():
 def api_chat_clear():
     ChatMessage.query.delete()
     db.session.commit()
+    cfg_update("live_view", {"chat": 0})             # SQLite counts from one again
     return ok()
 
 

@@ -13,5 +13,6 @@ esac
     --add-data "templates:templates" --add-data "static:static" --add-data "LICENSE:." --add-data "NOTICE.md:." \
     --collect-submodules tiknova --hidden-import "pynput.keyboard.$BACKEND" --hidden-import "pynput.mouse.$BACKEND" \
     app.py
+if [ "$(uname -s)" = "Darwin" ]; then sh scripts/mac_permissions.sh dist/TikNova.app; fi
 echo
 echo "Done. The app is in dist/"

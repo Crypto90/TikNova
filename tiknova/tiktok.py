@@ -51,6 +51,17 @@ def _first_url(image) -> str:
     return urls[0] if urls else ""
 
 
+def listed_viewers(event) -> list[dict]:
+    """With the number of viewers TikTok names a few who are in the room, the ones at the top of its own viewer list. Some of them
+    never write anything, so this is the only place where they show up."""
+    found = {}
+    for entry in [*(getattr(event, "ranks", None) or []), *(getattr(event, "seats", None) or [])]:
+        person = _user_fields(getattr(entry, "user", None))
+        if person["username"]:
+            found.setdefault(person["username"], {key: person[key] for key in ("username", "nickname", "avatar_url")})
+    return list(found.values())
+
+
 def _user_fields(user, identity=None) -> dict:
     if user is None:
         return {"username": "", "nickname": "", "avatar_url": "", "roles": {}}
@@ -157,7 +168,7 @@ def _build_client(username: str):
 
     @client.on(RoomUserSeqEvent)
     async def on_viewers(event):
-        _events.put(engine.make_event("viewer_count", count=int(getattr(event, "total", 0) or 0)))
+        _events.put(engine.make_event("viewer_count", count=int(getattr(event, "total", 0) or 0), listed=listed_viewers(event)))
 
     @client.on(LiveEndEvent)
     async def on_end(_event):

@@ -8,7 +8,7 @@ import time
 
 from flask import Response, request
 
-from . import actions, goals
+from . import actions, goals, songs
 from .core import (VERSION, ActionRule, ChatCommand, EconomyConfig, GoalConfig, app, body, cfg_get, cfg_set, db, emit, fail, ok,
                    reset_config_cache)
 
@@ -97,6 +97,7 @@ def restore(data: dict, replace: bool) -> dict:
     reset_config_cache()
     goals.broadcast()
     emit("wheel_updated", cfg_get("wheel"))
+    emit("music_settings", songs.config(), to="dashboard")
     return counts
 
 

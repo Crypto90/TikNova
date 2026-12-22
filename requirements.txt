@@ -13,3 +13,11 @@ edge-tts>=7.0
 pynput>=1.7.7
 pywebview>=5.0
 Pillow>=10.0
+# What plays in the Spotify app beside TikNova, as the system knows it. Small packages, only where they are needed.
+jeepney>=0.9,<1; sys_platform == "linux"
+winrt-runtime>=3.2.1,<5; sys_platform == "win32"
+winrt-Windows.Media.Control>=3.2.1; sys_platform == "win32"
+winrt-Windows.Media>=3.2.1; sys_platform == "win32"
+winrt-Windows.Foundation>=3.2.1; sys_platform == "win32"
+winrt-Windows.Foundation.Collections>=3.2.1; sys_platform == "win32"
+winrt-Windows.Storage.Streams>=3.2.1; sys_platform == "win32"

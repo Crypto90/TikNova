@@ -1,13 +1,14 @@
 """Song requests: viewers type ``!sr <link or name>``, the widget plays the queue."""
 import html
 import re
+import threading
 from datetime import timedelta
 from urllib.parse import urlsplit
 
 import requests
 from flask import request
 
-from . import economy
+from . import economy, spotify
 from .core import PlaybackState, Song, app, as_int, body, cfg_get, cfg_update, db, emit, fail, get_settings, iso, logger, now, ok
 from .state import run_async
 
@@ -19,10 +20,18 @@ DEFAULTS = {
     "queue_limit": 50,
     "cost": 0,             # coins a request costs
     "who": "everyone",     # everyone | followers | subscribers | moderators
+    "volume": 100,         # of the songs, not of alerts and speech
+    "here": True,          # with no player open in OBS, the open dashboard plays the songs
+    "hold_spotify": True,  # Spotify pauses while a requested song plays, and goes on afterwards
+    "in_spotify": False,   # requests play in the Spotify app instead
+    "panel": True,         # the music panel on the Live page
+    "log_spotify": True,   # songs the streamer plays in Spotify are listed in the history as well
 }
+lock = threading.RLock()      # whoever starts or ends a song holds it, here and in tiknova/music.py
 REQUESTERS = ("everyone", "followers", "subscribers", "moderators")
 _SPOTIFY_TRACK = re.compile(r"open\.spotify\.com/(?:intl-[a-z]+/)?track/([A-Za-z0-9]+)")
-_META = re.compile(r'<meta\s+property="og:(title|description)"\s+content="([^"]*)"', re.I)
+_TRACK = re.compile(r"spotify:track:[A-Za-z0-9]{22}")
+_META = re.compile(r'<meta\s+(?:property|name)="(?:og|music):(title|description|image|duration)"\s+content="([^"]*)"', re.I)
 
 
 def config() -> dict:
@@ -79,10 +88,9 @@ def yt_info(url: str) -> dict | None:
     return _entry(info)
 
 
-def spotify_to_youtube(url: str) -> dict | None:
-    """A Spotify link cannot be played in a browser source, so look the track
-    up by name and play its YouTube version."""
-    match = _SPOTIFY_TRACK.search(url)
+def spotify_track(url: str) -> dict | None:
+    """What a Spotify link leads to: its address inside the app, title, artist and cover."""
+    match = _SPOTIFY_TRACK.search(url) or re.search(r"spotify:track:([A-Za-z0-9]{22})", url)
     if not match:
         return None
     try:
@@ -95,8 +103,18 @@ def spotify_to_youtube(url: str) -> dict | None:
     title = meta.get("title")
     if not title:
         return None
-    artist = (meta.get("description") or "").split("·")[0].strip()
-    found = yt_search(f"{title} {artist}".strip(), 1)
+    image = meta.get("image") or ""
+    return {"video_id": "spotify:track:" + match.group(1), "platform": "spotify", "title": title, "channel": (meta.get("description") or "").split("·")[0].strip() or "Unknown",
+            "thumbnail_url": image if image.startswith("https://") else "/static/icon.png", "duration": as_int(meta.get("duration"), 0, 0)}
+
+
+def spotify_to_youtube(url: str) -> dict | None:
+    """A Spotify link cannot be played in a browser source, so look the track
+    up by name and play its YouTube version."""
+    track = spotify_track(url)
+    if not track:
+        return None
+    found = yt_search(f"{track['title']} {track['channel'] if track['channel'] != 'Unknown' else ''}".strip(), 1)
     return found[0] if found else None
 
 
@@ -125,11 +143,26 @@ def resolve(text: str) -> list[dict]:
     return yt_search(text, 5)
 
 
+def find(text: str) -> list[dict]:
+    """What a viewer asked for. When requests play in the Spotify app, a Spotify link goes there as it is, and a name is looked up
+    there if this version of Spotify can be searched. Everything else is a song from YouTube."""
+    if config()["in_spotify"] and spotify.ready():
+        try:
+            found = [spotify_track(text)] if "spotify" in text.lower() and _SPOTIFY_TRACK.search(text) else spotify.search(text) if spotify.can_search() and "://" not in text else []
+        except spotify.SpotifyError as error:
+            logger.warning("Spotify could not look up a request: %s", error)
+            found = []
+        if found and found[0]:
+            return found
+    return resolve(text)
+
+
 def queue() -> list[dict]:
     songs = Song.query.filter_by(is_played=False).order_by(Song.id.asc()).all()
     return [{
         "id": s.id, "title": s.title, "requester": s.requester, "thumbnail_url": s.thumbnail_url,
         "is_playing": bool(s.is_playing), "duration": s.duration or 0, "video_id": s.video_id, "channel": s.channel,
+        "platform": s.platform or "youtube",
     } for s in songs]
 
 
@@ -167,10 +200,11 @@ def add_song(entry: dict, requester: str, by_host: bool = False) -> tuple[bool, 
             return False, full
         if settings["max_duration"] and (entry.get("duration") or 0) > settings["max_duration"]:
             return False, "That song is too long."
+    in_app = entry.get("platform") == "spotify" and bool(_TRACK.fullmatch(str(entry["video_id"])))
     song = Song(
         title=(entry.get("title") or "Unknown title")[:255], video_id=entry["video_id"],
         thumbnail_url=entry.get("thumbnail_url") or _thumb(entry["video_id"]), requester=requester[:255],
-        platform="youtube", duration=int(entry.get("duration") or 0), channel=(entry.get("channel") or "Unknown")[:255],
+        platform="spotify" if in_app else "youtube", duration=int(entry.get("duration") or 0), channel=(entry.get("channel") or "Unknown")[:255],
     )
     db.session.add(song)
     db.session.commit()
@@ -183,7 +217,7 @@ def _request_job(text: str, requester: str, cost: int = 0) -> None:
         emit("song_request_result", {"success": False, "message": f"needs {cost} coins for a song request", "requester": requester}, to="dashboard")
         return
     full = _no_room(requester)                # before the look-up, so nobody can keep the computer busy with songs that are refused anyway
-    results = [] if full else resolve(text)
+    results = [] if full else find(text)
     success, message = (False, full) if full else add_song(results[0] if results else None, requester)
     if success and cost:
         economy.spend(requester, cost, "song request")
@@ -213,16 +247,18 @@ def handle_chat(event: dict) -> bool:
     username = event.get("username") or "viewer"
     roles = event.get("roles") or {}
     if first == ["!revoke"]:
-        song = Song.query.filter_by(requester=username, is_played=False, is_playing=False).order_by(Song.id.desc()).first()
-        if song:
-            song.is_played, song.is_deleted = True, True
-            db.session.commit()
-            broadcast()
+        with lock:
+            song = Song.query.filter_by(requester=username, is_played=False, is_playing=False).order_by(Song.id.desc()).first()
+            if song:
+                song.is_played, song.is_deleted = True, True
+                db.session.commit()
+                broadcast()
         return True
     if first == ["!skip"]:
         if roles.get("moderator"):
-            Song.query.filter_by(is_playing=True).update({"is_played": True, "is_playing": False})
-            db.session.commit()
+            with lock:
+                Song.query.filter_by(is_playing=True).update({"is_played": True, "is_playing": False})
+                db.session.commit()
             broadcast()
         return True
     if not settings["enabled"] or not message.lower().startswith(command + " "):
@@ -255,7 +291,14 @@ def api_songs_config():
                 changes[key] = as_int(data[key], DEFAULTS[key], 0, top)
         if data.get("who") in REQUESTERS:
             changes["who"] = data["who"]
-        return ok(config=cfg_update("songs", changes, DEFAULTS))
+        if "volume" in data:
+            changes["volume"] = as_int(data["volume"], 100, 0, 100)
+        for key in ("here", "hold_spotify", "in_spotify", "log_spotify", "panel"):
+            if key in data:
+                changes[key] = bool(data[key])
+        updated = cfg_update("songs", changes, DEFAULTS)
+        emit("music_settings", updated, to="dashboard")
+        return ok(config=updated)
     return ok(config=config())
 
 
@@ -264,13 +307,16 @@ def api_search():
     query = (body().get("query") or "").strip()
     if not query:
         return fail("Type a song name or paste a link.")
-    return ok(results=resolve(query))
+    return ok(results=find(query))
 
 
 @app.route("/api/add_manual", methods=["POST"])
 def api_add_manual():
     success, message = add_song(body(), _host_name(), by_host=True)
-    return ok(title=message) if success else fail(message)
+    if not success:
+        return fail(message)
+    added = Song.query.filter_by(video_id=str(body().get("video_id")), is_played=False).first()
+    return ok(title=message, id=added.id if added else 0)
 
 
 @app.route("/api/queue")
@@ -284,53 +330,37 @@ def api_queue_action():
     data = body()
     action = data.get("action")
     if action == "clear":
-        Song.query.filter_by(is_played=False).update({"is_played": True, "is_playing": False, "is_deleted": True})
-    elif action == "skip":
-        Song.query.filter_by(is_playing=True).update({"is_played": True, "is_playing": False})
-    elif action == "toggle_playback":
-        state = PlaybackState.query.first()
-        if not state:
-            state = PlaybackState(state="playing")
-            db.session.add(state)
-        state.state = "playing" if state.state == "paused" else "paused"
+        with lock:
+            Song.query.filter_by(is_playing=True).update({"is_played": True, "is_playing": False})       # it was played, so it stays in the history
+            Song.query.filter_by(is_played=False).update({"is_played": True, "is_playing": False, "is_deleted": True})
+            db.session.commit()
+    elif action in ("skip", "toggle_playback"):
+        from . import music                           # it imports this module
+        try:
+            music.control("skip" if action == "skip" else "play" if music.paused() else "pause")
+        except spotify.SpotifyError as error:
+            return fail(str(error))
+        return ok()
     elif action == "remove":
-        song = db.session.get(Song, as_int(data.get("id"), 0))
-        if song:
-            song.is_played, song.is_playing, song.is_deleted = True, False, True
+        with lock:
+            song = db.session.get(Song, as_int(data.get("id"), 0))
+            if song:
+                song.is_played, song.is_playing, song.is_deleted = True, False, True
+                db.session.commit()
     else:
         return fail("Unknown action.")
-    db.session.commit()
     broadcast()
     return ok()
 
 
-@app.route("/api/widget_sync")
-def api_widget_sync():
-    """Polled by the now-playing widget. Promotes the next song when none is playing."""
-    state = PlaybackState.query.first()
-    playback_state = state.state if state else "playing"
-    current = Song.query.filter_by(is_playing=True).first()
-    if not current:
-        current = Song.query.filter_by(is_played=False).order_by(Song.id.asc()).first()
-        if current:
-            current.is_playing = True
-            db.session.commit()
-            broadcast()
-    if not current:
-        return ok(command="stop", playback_state=playback_state)
-    return ok(command="play", playback_state=playback_state, song={
-        "id": current.id, "title": current.title, "video_id": current.video_id,
-        "requester": current.requester, "thumbnail_url": current.thumbnail_url,
-    })
-
-
 @app.route("/api/mark_played", methods=["POST"])
 def api_mark_played():
-    song = db.session.get(Song, as_int(body().get("id"), 0))
-    if song:
-        song.is_played, song.is_playing = True, False
-        db.session.commit()
-        broadcast()
+    with lock:
+        song = db.session.get(Song, as_int(body().get("id"), 0))
+        if song:
+            song.is_played, song.is_playing = True, False
+            db.session.commit()
+            broadcast()
     return ok()
 
 
@@ -338,8 +368,20 @@ def _history_row(song: Song) -> dict:
     return {
         "id": song.id, "title": song.title, "requester": song.requester, "thumbnail_url": song.thumbnail_url,
         "duration": song.duration or 0, "channel": song.channel, "platform": song.platform,
-        "video_id": song.video_id, "created_at": iso(song.created_at),
+        "video_id": song.video_id, "created_at": iso(song.created_at), "played_at": iso(song.played_at or song.created_at),
     }
+
+
+def log_own(state: dict, started) -> None:
+    """A song the streamer played in the Spotify app goes into the history, without a requester."""
+    last = Song.query.filter(Song.played_at.isnot(None)).order_by(Song.played_at.desc()).first()
+    if last and not last.requester and last.title == state["title"][:255] and (started - last.played_at).total_seconds() < (state["duration"] or 600):
+        return                                        # TikNova was restarted in the middle of it
+    cover = state["cover"] if state["cover"].startswith("https://") else "/static/icon.png"
+    db.session.add(Song(title=state["title"][:255], video_id=state["uri"] or "spotify:", thumbnail_url=cover[:255], requester="", is_played=True, platform="spotify",
+                        duration=int(state["duration"] or 0), channel=(state["artist"] or "Unknown")[:255], played_at=started))
+    db.session.commit()
+    emit("history_update", {}, to="dashboard")
 
 
 @app.route("/api/history")
@@ -351,7 +393,7 @@ def api_history():
     if search:
         query = query.filter(db.or_(db.func.lower(Song.title).contains(search), db.func.lower(Song.requester).contains(search)))
     total = query.count()
-    songs = query.order_by(Song.created_at.desc()).offset((page - 1) * limit).limit(limit).all()
+    songs = query.order_by(db.func.coalesce(Song.played_at, Song.created_at).desc(), Song.id.desc()).offset((page - 1) * limit).limit(limit).all()
     return ok(history=[_history_row(s) for s in songs], total=total, page=page, limit=limit)
 
 
@@ -373,7 +415,14 @@ def api_history_clear():
 
 @app.route("/api/history/readd", methods=["POST"])
 def api_history_readd():
-    success, message = add_song(body(), _host_name(), by_host=True)
+    old = db.session.get(Song, as_int(body().get("id"), 0))
+    if old is None:
+        return fail("That song is not in the history any more.")
+    entry = {"video_id": old.video_id, "platform": old.platform, "title": old.title, "channel": old.channel, "duration": old.duration, "thumbnail_url": old.thumbnail_url}
+    if old.platform == "spotify" and not (_TRACK.fullmatch(old.video_id or "") and spotify.ready()):
+        found = yt_search(f"{old.title} {old.channel if old.channel != 'Unknown' else ''}".strip(), 1)      # without the app its YouTube version
+        entry = found[0] if found else {}
+    success, message = add_song(entry, _host_name(), by_host=True)
     return ok(title=message) if success else fail(message)
 
 
@@ -381,7 +430,7 @@ def api_history_readd():
 def api_charts():
     spans = {"today": timedelta(days=1), "week": timedelta(weeks=1), "month": timedelta(days=30),
              "3months": timedelta(days=90), "6months": timedelta(days=180), "year": timedelta(days=365)}
-    query = Song.query.filter_by(is_played=True)
+    query = Song.query.filter(Song.is_played.is_(True), Song.requester != "")      # the charts are about requests
     span = spans.get(request.args.get("timeframe", "all"))
     if span:
         query = query.filter(Song.created_at >= now() - span)

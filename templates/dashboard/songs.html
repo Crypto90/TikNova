@@ -44,7 +44,9 @@
 <div class="grid lg:grid-cols-2 gap-6">
     <div class="tn-card space-y-3">
         <h4 class="tn-card-title"><i class="fa-solid fa-palette text-purple-400"></i> Player for OBS</h4>
-        <p class="tn-hint">This browser source plays the music and shows the song title. Songs only play while it is open in OBS (or in the preview on the right), so add it once to your scene. Size: 500 × 140.</p>
+        <p class="tn-hint">This browser source plays the music on your stream and shows the song title. Add it once to your scene. Size: 500 × 140. While it is not open, TikNova plays the songs on this computer if you allow it.</p>
+        <label class="tn-switch"><input type="checkbox" id="songs-here" data-change="songs.here"><span></span> Play requests on this computer when the player is not open in OBS</label>
+        <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="music.settings"><i class="fa-solid fa-gear"></i> All music settings</button>
         <div><label class="tn-label" for="songs-theme">Look</label>
             <select class="tn-input" id="songs-theme" data-change="songs.theme">
                 {% for value, label in [("modern", "Modern dark"), ("modern-blue", "Modern blue"), ("modern-red", "Modern red"), ("modern-green", "Modern green"), ("light", "Light"), ("light-glass", "Light glass"), ("twitch", "Twitch purple"), ("discord", "Discord dark"), ("spotify", "Spotify dark"), ("glass", "Frosted glass"), ("gold", "Gold luxury"), ("toxic", "Toxic green"), ("ocean", "Ocean blue"), ("cyberpunk", "Cyberpunk"), ("synthwave", "Synthwave")] %}

@@ -32,7 +32,7 @@ TikNova is built on the work of others. Each component stays under its own licen
 | pynput | LGPL-3.0 |
 | edge-tts | LGPL-3.0-only and MIT |
 | Flask, Flask-SQLAlchemy | BSD-3-Clause |
-| Flask-SocketIO, SQLAlchemy, simple-websocket | MIT |
+| Flask-SocketIO, SQLAlchemy, simple-websocket, jeepney, PyWinRT (winrt-…) | MIT |
 | requests | Apache-2.0 |
 | psutil, pywebview | BSD-3-Clause |
 | yt-dlp | Unlicense |
