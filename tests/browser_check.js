@@ -8,12 +8,12 @@ const wait = function (ms) { return new Promise(function (done) { setTimeout(don
 const problems = new Set(), begun = Date.now();
 const note = function (text) { console.error(((Date.now() - begun) / 1000).toFixed(1) + " s: " + text); };
 
-const YOUTUBE = `window.YT = { PlayerState: { ENDED: 0, PLAYING: 1, PAUSED: 2 }, Player: function (id, options) {
+const YOUTUBE = `if (location.pathname === "/widget" || location.pathname === "/") { window.YT = { PlayerState: { ENDED: 0, PLAYING: 1, PAUSED: 2 }, Player: function (id, options) {
   let state = -1; const none = function () {};
   this.loadVideoById = this.playVideo = function () { state = 1; }; this.pauseVideo = this.stopVideo = function () { state = 2; };
   this.seekTo = this.setVolume = none; this.getCurrentTime = function () { return 1; }; this.getDuration = function () { return 200; };
   this.getPlayerState = function () { return state; }; setTimeout(function () { options.events.onReady(); }, 50); } };
-  setTimeout(function () { window.onYouTubeIframeAPIReady(); }, 20);`;
+  const ready = setInterval(function () { if (window.onYouTubeIframeAPIReady) { clearInterval(ready); window.onYouTubeIframeAPIReady(); } }, 20); }`;
 
 async function call(path, body) {
   const answer = await fetch(base + path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
@@ -53,9 +53,9 @@ async function open(context, path, width, height) {
       + ([...pending].map(function (one) { return one[0].resourceType() + " " + one[0].url().slice(0, 100) + " since " + ((Date.now() - one[1]) / 1000).toFixed(1) + " s"; }).join("; ") || "nothing"));
     if (process.env.TIKNOVA_APP_PID && process.platform !== "win32") process.kill(Number(process.env.TIKNOVA_APP_PID), "SIGUSR1");
     await wait(500);
-    if (!answer) throw new Error(path + ": the app does not answer");
-    pending.clear();
-    await page.goto(base + path);                                                  // once more: a browser that lost an answer is no fault of the app
+    const problem = new Error(answer ? "the browser hangs" : path + ": the app does not answer");
+    problem.browser = Boolean(answer);
+    throw problem;
   };
   await go();
   page.again = async function () { leaving = true; await page.goto("about:blank"); await wait(100); leaving = false; await go(); };
@@ -151,14 +151,22 @@ const PARTS = {
   shine: function (context) { return played(context, "shine"); },
 };
 
-(async function () {
-  const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+async function run() {
+  // No address but this computer's is known to the browser. It is told so itself, because a test tool that stands between the
+  // browser and every request got stuck now and then.
+  const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-proxy-server", "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1"] });
   const context = await browser.newContext({ deviceScaleFactor: 1 });
-  await context.route(function (url) { return !url.href.startsWith(base) && !/^(data|blob):/.test(url.protocol); }, function (route) {
-    return route.request().url().startsWith("https://www.youtube.com/iframe_api") ? route.fulfill({ contentType: "text/javascript", body: YOUTUBE }) : route.abort();
-  });
-  await PARTS[part](context);
-  await browser.close();
+  await context.addInitScript(YOUTUBE);
+  try { await PARTS[part](context); } finally { await browser.close(); }
+}
+
+(async function () {
+  try { await run(); } catch (error) {
+    if (!error.browser) throw error;
+    note("a new browser tries it again");                                          // the app answered at once, so it is not to blame
+    problems.clear();
+    await run();
+  }
   console.log([...problems].join("\n") || "no errors");
   process.exit(problems.size ? 1 : 0);
 })().catch(function (error) { console.log([...problems].join("\n")); console.error(error); process.exit(2); });
