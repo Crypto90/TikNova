@@ -39,6 +39,8 @@ function server(more) {
     if (at === "/api/update") return { update: { available: false, current: VERSION, notes: "" } };
     if (at === "/api/settings") return { tiktok_username: "me", theme: "modern" };
     if (at === "/api/i18n") return { chosen: "en", languages: [], language: say.language, version: say.version };
+    if (at === "/api/dictation") return { dictation: { able: true, ready: Boolean(say.model), stage: "", percent: 0, error: "", name: "Whisper small", megabytes: 190, seconds: 60 } };
+    if (at === "/api/dictation/text") return { text: "thank you" };
     if (at === "/api/worldclock") return { config: { places: [], on_live: true }, hours: [], languages: [], most: 12 };
     if (at === "/api/giveaway") return { config: { rule_id: 1 }, state: { phase: "idle", winners: [], refused: {}, count: 0, left: 0 } };
     return { presets: say.presets, entrants: [], history: [], sounds: [], files: [], voices: [], scenes: [], sources: [], profiles: [], overlays: [], games: {}, users: [], log: [] };
@@ -150,6 +152,19 @@ await part(async () => {
   // the chatbot's own line
   await page.tab("chatbot"); $("#chatbot-say-text").focus(); page.type("Welcome"); page.said.hold = "/api/chatbot/say"; page.key("Enter"); page.key("Enter"); page.type("and"); page.said.release(); await page.settle();
   check("the chatbot says it once, too", page.posts("/api/chatbot/say").length === 1 && $("#chatbot-say-text").value === "and", $("#chatbot-say-text").value);
+});
+
+// ── The microphone buttons ───────────────────────────────────────────────────
+await part(async () => {
+  const page = await start(), button = page.$('#section-live [data-mic]'), press = (name) => button.dispatchEvent(new page.window.Event(name, { button: 0, pointerId: 1 }));
+  press("pointerdown"); await page.settle(); press("pointerup"); await page.settle();
+  check("without the speech model the button explains the download, and nothing is loaded yet", page.shows("mic-modal") && page.posts("/api/dictation/download").length === 0);
+  page.mouse(page.$("#mic-get")); await page.settle(); check("only when the streamer says so", page.posts("/api/dictation/download").length === 1);
+});
+await part(async () => {
+  const page = await start({ model: true }), button = page.$('#section-live [data-mic]'), press = (name) => button.dispatchEvent(new page.window.Event(name, { button: 0, pointerId: 1 }));
+  press("pointerdown"); await page.settle(); press("pointerup"); await page.settle();
+  check("a window without a microphone says where to go", page.toasts().includes("Open ") && page.toasts().includes("in your browser"), page.toasts());
 });
 
 // ── The app is gone for a while ──────────────────────────────────────────────

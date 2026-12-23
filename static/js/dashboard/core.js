@@ -165,7 +165,7 @@ const TN = (function () {
   async function api(url, options) {
     const opts = options || {};
     const init = { method: opts.method || (opts.body !== undefined ? "POST" : "GET"), headers: {}, cache: "no-store" };
-    if (opts.body instanceof FormData) init.body = opts.body;
+    if (opts.body instanceof FormData || opts.body instanceof Blob) init.body = opts.body;      // a file or a recording goes as it is
     else if (opts.body !== undefined) { init.headers["Content-Type"] = "application/json"; init.body = JSON.stringify(opts.body); }
     let data, response = null;
     try {

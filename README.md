@@ -72,6 +72,8 @@ Each overlay has its options, a live preview, a link to copy and test buttons in
 
 Viewers write in their language, you read it in yours: every message in another language gets its translation right under the original, which always stays. The arrow next to a message picks that viewer in the answer bar under the chat. You type in your language and press Enter, and TikNova says it in the viewer's language on stream and shows it as a subtitle. The chat stays in view the whole time. Typing mistakes are put right before your answer is translated and spoken, so one slipped letter does not turn into a strange sentence; names, gifts and links stay as you typed them, and one button switches it off.
 
+**Speak instead of typing.** Hold the microphone button beside the field, say your answer, and let go: the words stand in the field, and Enter sends them. The same button is in the answer window, in the Translator and on the Text-to-Speech page. It listens for the language you have set as yours. The first time, TikNova asks before it downloads a speech model (Whisper small, 190 MB, from Hugging Face); after that everything happens on your computer, and what you say is sent nowhere. The model can be deleted again in the Settings. If the window of TikNova cannot use your microphone, open its address in your browser.
+
 ## The right hour for the people you want to reach
 
 The World Clock tab answers two questions: what time is it over there, and when should I go live? Pick the countries you want to reach, up to twelve, and give the most important one a star. For each you see the time, what most people there are doing right now, and when their evening is in your own time. Below stand the best hours of today and of the next seven days for all of them together, as a coloured week and as a table. When two audiences have their evenings at opposite ends of the day, it says so.
@@ -277,6 +279,7 @@ How the code is laid out:
 | `static/models/`, `scripts/game_models.py` | The models of the 3D games, copied from public-domain kits |
 | `static/sounds/play/`, `scripts/game_sounds.py` | The recorded sounds: real instruments and effects from public-domain recordings, and the script that renders them |
 | `tiknova/translate.py` | Translator, live chat translation, answers in the viewer's language |
+| `tiknova/dictation.py` | The microphone buttons: the one download of the speech model, and the helper process that writes down what was said (`dictation_worker.py`) |
 | `tiknova/spelling.py` | Typing mistakes in what the streamer writes, put right before it is translated and spoken |
 | `tiknova/music.py`, `templates/widget.html`, `static/js/dashboard/music.js` | Who is heard: the player in OBS, the unseen one in the dashboard or the Spotify app, and the controls for all three |
 | `tiknova/spotify.py` | The Spotify app on this computer, through the media controls of Windows, AppleScript, MPRIS and Spotify's own `spotify_cli`; `tests/fake_spotify.py` stands in for it in the tests |

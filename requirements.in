@@ -14,6 +14,9 @@ edge-tts>=7.0
 pynput>=1.7.7
 pywebview>=5.0
 Pillow>=10.0
+# Writes down what the streamer says into the microphone, on this computer (whisper.cpp). For Macs with an Intel processor there is
+# no finished package, so there it is built from its source while TikNova is built.
+pywhispercpp>=1.5.1,<2
 # What plays in the Spotify app beside TikNova, as the system knows it. Small packages, only where they are needed.
 jeepney>=0.9,<1; sys_platform == "linux"
 winrt-runtime>=3.2.1,<5; sys_platform == "win32"

@@ -83,5 +83,10 @@
     if (!onStream) TN.play(result.url, Number($("#tts-volume").value) / 100);
   }
   TN.on("tts.test", function () { return test(false); });
+  $("#tts-test-text").addEventListener("keydown", function (event) {      // written or spoken, Enter says it on stream
+    if (event.key !== "Enter" || event.isComposing) return;
+    event.preventDefault();
+    if ($("#tts-test-text").value.trim()) test(true).catch(function () {});
+  });
   TN.on("tts.testStream", function () { return test(true); });
 })();
