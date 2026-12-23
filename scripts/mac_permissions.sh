@@ -5,6 +5,8 @@
 set -e
 PLIST="$1/Contents/Info.plist"
 plutil -replace NSAppleEventsUsageDescription -string "TikNova shows and controls the music you play in Spotify." "$PLIST"
+plutil -replace NSMicrophoneUsageDescription -string "TikNova writes down what you say while you hold a microphone button. The sound stays on this Mac." "$PLIST"
 codesign --force --deep --sign - "$1"
 plutil -extract NSAppleEventsUsageDescription raw "$PLIST"
+plutil -extract NSMicrophoneUsageDescription raw "$PLIST"
 codesign --verify --deep "$1"

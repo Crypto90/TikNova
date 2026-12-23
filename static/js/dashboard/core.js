@@ -167,7 +167,7 @@ const TN = (function () {
   async function api(url, options) {
     const opts = options || {};
     const init = { method: opts.method || (opts.body !== undefined ? "POST" : "GET"), headers: {}, cache: "no-store" };
-    if (opts.body instanceof FormData) init.body = opts.body;
+    if (opts.body instanceof FormData || opts.body instanceof Blob) init.body = opts.body;      // a file or a recording goes as it is
     else if (opts.body !== undefined) { init.headers["Content-Type"] = "application/json"; init.body = JSON.stringify(opts.body); }
     let data, response = null;
     try {
@@ -202,7 +202,7 @@ const TN = (function () {
     message = t(message);
     const style = TOAST[level] || TOAST.info;
     const node = document.createElement("div");
-    node.className = "tn-toast pointer-events-auto max-w-sm bg-gray-900 border rounded-xl shadow-2xl px-4 py-3 text-sm font-semibold flex items-start gap-3 " + style[1];
+    node.className = "tn-toast max-w-sm bg-gray-900 border rounded-xl shadow-2xl px-4 py-3 text-sm font-semibold flex items-start gap-3 " + style[1];
     node.innerHTML = html`<i class="fa-solid ${style[0]} mt-0.5"></i><span>${message}</span>`.value;
     $("#toasts").appendChild(node);
     while ($("#toasts").children.length > 5) $("#toasts").firstChild.remove();

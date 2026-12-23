@@ -57,7 +57,8 @@ def test_no_page_reports_an_error(running, part):
     before = log.stat().st_size
     result = subprocess.run(["node", str(ROOT / "tests" / "browser_check.js"), address, part], capture_output=True, encoding="utf-8", timeout=400, check=False)
     if "did not load" in result.stderr:
-        print(result.stderr, threads.read_text(encoding="utf-8")[-20000:])          # shown by pytest -rA and when the test fails
+        doing = re.split(r"\n(?=(?:Current thread|Thread) 0x)", threads.read_text(encoding="utf-8"))
+        print(result.stderr, "\nThe app's threads that answer a page:\n", "\n".join(one for one in doing if "process_request_thread" in one)[:20000])
     assert result.returncode == 0, result.stdout[-6000:] + result.stderr[-2000:]
     with open(log, encoding="utf-8") as handle:
         handle.seek(before)

@@ -39,7 +39,7 @@ jobs:
       - name: Every page in a browser, and the 3D games
         env:
           TIKNOVA_BROWSER_TESTS: required       # without this the tests skip themselves where no browser is installed
-        run: python -m pytest tests/test_browser.py tests/test_play3d.py -q -rP      # -rP: a page that had to be loaded twice is told about, too
+        run: python -m pytest tests/test_browser.py tests/test_play3d.py -q
 
   build:
     strategy:
@@ -88,6 +88,13 @@ jobs:
           sudo apt-get install -y cmake libudev-dev python3-tk xvfb dbus libegl1 libgl1 libopengl0 libnss3 libasound2t64 libxkbcommon-x11-0 libxkbfile1 libxcomposite1 libxdamage1 libxrandr2 libxtst6 \
             libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1
       - name: Install
+        env:
+          # For Intel Macs there is no finished package of pywhispercpp, so it is compiled here: for all of them and not only for this
+          # machine, in one file (several would not find each other inside the app), and without the graphics card.
+          GGML_NATIVE: "OFF"
+          BUILD_SHARED_LIBS: "OFF"
+          GGML_METAL: "OFF"
+          MACOSX_DEPLOYMENT_TARGET: "11.0"
         run: python -m pip install -r requirements-dev.txt
       - name: SDL, the library for game controllers
         run: python scripts/fetch_sdl.py       # named with version and checksum in the script, like the packages

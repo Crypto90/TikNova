@@ -6,6 +6,7 @@ browser. How the window comes about on Linux is written in tiknova/window.py.
 """
 import argparse
 import logging
+import multiprocessing
 import os
 import sys
 import threading
@@ -354,11 +355,15 @@ def _self_test(report: str) -> int:
         from tiknova import gamepad
         gamepad.Sdl().quit()
 
+    def dictation():
+        import numpy  # noqa: F401 - the helper process of the microphone buttons needs both
+        import pywhispercpp.model  # noqa: F401
+
     parts = [("server", True, start), ("TikTok", True, tiktok), ("songs", True, lambda: importlib.import_module("yt_dlp")),
              ("speech", True, lambda: importlib.import_module("edge_tts")), ("OBS", True, lambda: importlib.import_module("wsproto")),
              ("window", False, window),       # the app works without these: it uses the browser, has no hotkeys ...
              ("keys", False, lambda: importlib.import_module("pynput.keyboard")), ("Spotify", False, spotify),
-             ("controllers", False, controllers), ("programs", False, lambda: importlib.import_module("psutil")), ("pictures", False, lambda: importlib.import_module("PIL.Image"))]
+             ("controllers", False, controllers), ("dictation", False, dictation), ("programs", False, lambda: importlib.import_module("psutil")), ("pictures", False, lambda: importlib.import_module("PIL.Image"))]
     for name, needed, test in parts:
         try:
             test()
@@ -475,4 +480,5 @@ def _run(args, lock, splash) -> None:
 
 
 if __name__ == "__main__":
+    multiprocessing.freeze_support()                # the helper process of tiknova/dictation.py starts here in a packed copy
     main()
