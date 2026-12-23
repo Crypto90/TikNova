@@ -2702,7 +2702,7 @@
 "TikNova may not press keys on this Mac yet. Allow it in the System Settings under Privacy & Security, Accessibility, then start TikNova again.": "TikNova na tomto Macu zatím nesmí stisknout klávesy. Povolte to v Nastavení systému v části Soukromí a zabezpečení, Zpřístupnění, a pak aplikaci TikNova znovu spusťte.",
 "TikNova may not use the microphone. Allow it in the browser and in the privacy settings of your computer.": "TikNova nesmí používat mikrofon. Povolte to v prohlížeči a v nastavení soukromí svého počítače.",
 "TikNova may not write to the folder it is installed in ({0}).": "TikNova nesmí zapisovat do složky, ve které je nainstalovaná ({0}).",
-"TikNova needs a speech model for this. After the download everything happens on this computer: what you say is sent nowhere.": "TikNova k tomu potřebuje model řeči. Po stažení se všechno děje na tomto počítači: to, co řeknete, se nikam neposílá.",
+"TikNova needs a speech model for this. After the download your voice is turned into text on this computer; the recording is sent nowhere.": "TikNova k tomu potřebuje model řeči. Po stažení se váš hlas převádí na text přímo v tomto počítači; nahrávka se nikam neposílá.",
 "TikNova restarts. Alerts and overlays pause for a few seconds and then carry on.": "TikNova se restartuje. Upozornění a overlaye se na pár sekund zastaví a pak pokračují.",
 "TikNova then connects without a key, which works for a few connections per hour.": "TikNova se pak připojuje bez klíče, což stačí na pár připojení za hodinu.",
 "TikNova turns what happens in your TikTok LIVE into alerts, sounds, goals and games on your stream. Three steps and you are set:": "TikNova mění to, co se děje ve vašem TikTok LIVE, na upozornění, zvuky, cíle a hry na vašem streamu. Stačí tři kroky:",

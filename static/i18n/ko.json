@@ -2694,7 +2694,7 @@
 "TikNova may not press keys on this Mac yet. Allow it in the System Settings under Privacy & Security, Accessibility, then start TikNova again.": "이 Mac에서 아직 TikNova가 키를 누를 수 없습니다. 시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용에서 허용한 다음 TikNova를 다시 시작하세요.",
 "TikNova may not use the microphone. Allow it in the browser and in the privacy settings of your computer.": "TikNova에 마이크 사용 권한이 없습니다. 브라우저와 컴퓨터의 개인정보 보호 설정에서 허용해 주세요.",
 "TikNova may not write to the folder it is installed in ({0}).": "TikNova가 설치된 폴더({0})에 쓸 권한이 없습니다.",
-"TikNova needs a speech model for this. After the download everything happens on this computer: what you say is sent nowhere.": "이 기능을 쓰려면 음성 인식 모델이 필요합니다. 다운로드한 뒤에는 모든 것이 이 컴퓨터에서 처리되며, 말한 내용은 어디에도 보내지 않습니다.",
+"TikNova needs a speech model for this. After the download your voice is turned into text on this computer; the recording is sent nowhere.": "이 기능을 쓰려면 음성 인식 모델이 필요합니다. 다운로드한 뒤에는 목소리가 이 컴퓨터에서 텍스트로 바뀌며, 녹음은 어디에도 보내지 않습니다.",
 "TikNova restarts. Alerts and overlays pause for a few seconds and then carry on.": "TikNova가 다시 시작됩니다. 알림과 오버레이가 몇 초 동안 멈췄다가 이어집니다.",
 "TikNova then connects without a key, which works for a few connections per hour.": "그러면 TikNova가 키 없이 연결하며, 시간당 몇 번까지만 연결할 수 있습니다.",
 "TikNova turns what happens in your TikTok LIVE into alerts, sounds, goals and games on your stream. Three steps and you are set:": "TikNova는 TikTok LIVE에서 일어나는 일을 방송 화면의 알림, 효과음, 목표, 게임으로 바꿔 줍니다. 세 단계면 준비 끝입니다.",

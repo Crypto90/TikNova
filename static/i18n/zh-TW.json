@@ -2694,7 +2694,7 @@
 "TikNova may not press keys on this Mac yet. Allow it in the System Settings under Privacy & Security, Accessibility, then start TikNova again.": "TikNova 還不能在這台 Mac 上模擬按鍵。請到「系統設定」>「隱私權與安全性」>「輔助使用」允許，再重新啟動 TikNova。",
 "TikNova may not use the microphone. Allow it in the browser and in the privacy settings of your computer.": "TikNova 沒有使用麥克風的權限。請在瀏覽器和電腦的隱私權設定中允許。",
 "TikNova may not write to the folder it is installed in ({0}).": "TikNova 沒有權限寫入自己的安裝資料夾（{0}）。",
-"TikNova needs a speech model for this. After the download everything happens on this computer: what you say is sent nowhere.": "這項功能需要語音辨識模型。下載後，一切都在這台電腦上處理，你說的話不會傳送到任何地方。",
+"TikNova needs a speech model for this. After the download your voice is turned into text on this computer; the recording is sent nowhere.": "這項功能需要語音辨識模型。下載後，你的聲音會在這台電腦上轉成文字，錄音不會傳送到任何地方。",
 "TikNova restarts. Alerts and overlays pause for a few seconds and then carry on.": "TikNova 會重新啟動。提醒和疊加層會暫停幾秒，然後繼續。",
 "TikNova then connects without a key, which works for a few connections per hour.": "之後 TikNova 會不用金鑰連線，每小時可以連線幾次。",
 "TikNova turns what happens in your TikTok LIVE into alerts, sounds, goals and games on your stream. Three steps and you are set:": "TikNova 把 TikTok LIVE 上發生的一切，變成直播中的提醒、音效、目標和遊戲。三個步驟就能完成：",

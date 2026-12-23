@@ -3,6 +3,8 @@ real one, so they live in a file that loads nothing else."""
 import os
 import time
 
+from tiknova.dictation_worker import go_with_the_app
+
 
 def work(pipe, path, threads):
     """Says what it was asked, instead of listening."""
@@ -29,3 +31,14 @@ def cannot_start(pipe, path, threads):
 def hangs(pipe, path, threads):
     pipe.send({"ready": True})
     time.sleep(600)
+
+
+def writes(pipe, path, threads):
+    """In the middle of a long sentence. As long as it runs, it says so in a file."""
+    go_with_the_app()
+    pipe.send({"ready": True})
+    until = time.monotonic() + 40
+    while time.monotonic() < until:
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write("still here")
+        time.sleep(0.1)

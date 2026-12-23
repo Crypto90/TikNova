@@ -84,9 +84,9 @@
   }
   TN.on("tts.test", function () { return test(false); });
   $("#tts-test-text").addEventListener("keydown", function (event) {      // written or spoken, Enter says it on stream
-    if (event.key !== "Enter" || event.isComposing) return;
+    if (event.key !== "Enter" || event.isComposing || event.keyCode === 229) return;      // 229: Safari, while a word is being chosen
     event.preventDefault();
-    if ($("#tts-test-text").value.trim()) test(true).catch(function () {});
+    if (!event.repeat && $("#tts-test-text").value.trim()) test(true).catch(function () {});
   });
   TN.on("tts.testStream", function () { return test(true); });
 })();

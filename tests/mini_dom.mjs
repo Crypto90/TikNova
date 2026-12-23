@@ -33,13 +33,13 @@ class Node {
     for (let node = this; node; node = node.parentNode) path.push(node);
     event.target = this;
     const call = (node, capture) => (node.listeners || []).filter((entry) => entry.type === event.type && entry.capture === capture).forEach((entry) => entry.run.call(node, event));
-    [...path].reverse().forEach((node) => call(node, true));
-    (event.bubbles ? path : [this]).forEach((node) => call(node, false));
+    [...path].reverse().forEach((node) => { if (!event.stopped) call(node, true); });
+    (event.bubbles ? path : [this]).forEach((node) => { if (!event.stopped) call(node, false); });
     return !event.defaultPrevented;
   }
 }
 class Text extends Node { constructor(page, text) { super(page); this.nodeType = 3; this.nodeValue = text; } }
-class Event { constructor(type, more) { Object.assign(this, { type, bubbles: true, isTrusted: true }, more); } preventDefault() { this.defaultPrevented = true; } stopPropagation() { /* not needed here */ } }
+class Event { constructor(type, more) { Object.assign(this, { type, bubbles: true, isTrusted: true }, more); } preventDefault() { this.defaultPrevented = true; } stopPropagation() { this.stopped = true; } }
 class CustomEvent extends Event { constructor(type, more) { super(type, { bubbles: false, ...more }); } }
 
 class Element extends Node {
@@ -86,6 +86,9 @@ class Element extends Node {
     this.page.document.activeElement = this;
     this.dispatchEvent(new Event("focusin"));
   }
+  get selectionStart() { return null; } get selectionEnd() { return null; } click() { if (!this.disabled) this.dispatchEvent(new Event("click")); }      // the cursor stands at the end
+  setRangeText(text, from, to) { this.value = this.value.slice(0, from) + text + this.value.slice(to); } setSelectionRange() {}
+  get defaultValue() { return this.tagName === "TEXTAREA" ? this.textContent : this.attributes.value || ""; }
   blur() { if (this.page.document.activeElement === this) this.page.document.activeElement = this.page.document.body; } select() {} play() { return Promise.resolve(); } pause() {}
 }
 

@@ -39,6 +39,7 @@ function server(more) {
     if (at === "/api/update") return { update: { available: false, current: VERSION, notes: "" } };
     if (at === "/api/settings") return { tiktok_username: "me", theme: "modern" };
     if (at === "/api/i18n") return { chosen: "en", languages: [], language: say.language, version: say.version };
+    if (at === "/api/tts/config") return { config: {}, voices: [] };
     if (at === "/api/dictation") return { dictation: { able: true, ready: Boolean(say.model), stage: "", percent: 0, error: "", name: "Whisper small", megabytes: 190, seconds: 60 } };
     if (at === "/api/dictation/text") return { text: "thank you" };
     if (at === "/api/worldclock") return { config: { places: [], on_live: true }, hours: [], languages: [], most: 12 };
@@ -165,6 +166,49 @@ await part(async () => {
   const page = await start({ model: true }), button = page.$('#section-live [data-mic]'), press = (name) => button.dispatchEvent(new page.window.Event(name, { button: 0, pointerId: 1 }));
   press("pointerdown"); await page.settle(); press("pointerup"); await page.settle();
   check("a window without a microphone says where to go", page.toasts().includes("Open ") && page.toasts().includes("in your browser"), page.toasts());
+});
+/** The page with a microphone that is always spoken into. The words come when page.said.release() is called. */
+async function speaking() {
+  const page = await start({ model: true, hold: "/api/dictation/text" }), { window, document } = page, send = (at, name, more) => at.dispatchEvent(new window.Event(name, more));
+  page.tracks = [];
+  window.navigator.mediaDevices = { getUserMedia: async () => { const track = { on: true, stop() { this.on = false; } }; page.tracks.push(track); return { getTracks: () => [track] }; } };
+  window.MediaRecorder = class { constructor() { this.state = "inactive"; this.on = {}; } addEventListener(name, run) { this.on[name] = run; } start() { this.state = "recording"; } stop() { this.state = "inactive"; this.on.dataavailable({ data: new Blob(["sound"]) }); this.on.stop(); } };
+  window.AudioContext = class { createAnalyser() { return { getByteTimeDomainData() {} }; } createMediaStreamSource() { return { connect() {} }; } async decodeAudioData() { return { getChannelData: () => new Float32Array(16000) }; } close() {} };
+  page.hold = async (button) => { send(button, "pointerdown", { button: 0, pointerId: 1 }); await page.pass(900); send(button, "pointerup", { pointerId: 1 }); await page.settle(); };
+  page.down = (key, repeat) => page.key(key, { repeat: Boolean(repeat) }); page.up = (key) => send(document.activeElement, "keyup", { key });
+  page.words = async () => { page.said.release(); await page.settle(); };
+  page.other = (name) => send(page.$("#live-chat"), name, { pointerId: 2 });
+  return page;
+}
+await part(async () => {
+  const page = await speaking(), { $ } = page, button = $("#section-live [data-mic]"), field = $('#section-live [data-bar="text"]');
+  await page.hold(button); check("while it is written down the microphone is off", page.tracks.length === 1 && !page.tracks[0].on);
+  await page.words(); check("the words stand in the field, and the cursor is there", field.value === "thank you" && page.focused() === field, field.value);
+  await page.hold(button); $("#music-query").focus(); page.type("never gonna "); await page.words(); page.type("give you up");
+  check("a streamer who types elsewhere by now keeps the cursor", $("#music-query").value === "never gonna give you up" && field.value === "thank you thank you", [$("#music-query").value, field.value]);
+  page.window.Event && button.dispatchEvent(new page.window.Event("pointerdown", { button: 0, pointerId: 1 })); await page.pass(500); page.other("pointerup"); await page.settle();
+  check("another finger does not end it", page.tracks.at(-1).on); button.dispatchEvent(new page.window.Event("pointerup", { pointerId: 1 })); await page.settle(); check("the one on the button does", !page.tracks.at(-1).on);
+});
+await part(async () => {
+  const page = await speaking(), { $ } = page, button = $("#section-live [data-mic]"), field = $('#section-live [data-bar="text"]');
+  $('#section-live [data-bar="language"]').value = "es"; button.focus(); page.down("Enter"); await page.pass(900); page.up("Enter"); await page.settle();
+  page.down("Enter"); await page.words(); for (let i = 0; i < 5; i++) page.down("Enter", true); await page.settle();
+  check("a key that is still held does not send words nobody has read", page.focused() === field && field.value === "thank you" && !page.posts("/api/translate/reply").length, [field.value, page.posts("/api/translate/reply").length]);
+  page.up("Enter"); page.down("Enter"); await page.settle(); check("the next press does", page.posts("/api/translate/reply").length === 1);
+  button.focus(); page.down(" "); await page.pass(900); field.focus(); check("a held key goes on listening", page.tracks.at(-1).on); page.up(" "); await page.settle(); check("and ends it wherever the cursor is", !page.tracks.at(-1).on);
+});
+await part(async () => {
+  const page = await start(), button = page.$("#section-live [data-mic]"); button.focus(); page.key("Enter"); await page.settle();
+  for (let i = 0; i < 5; i++) page.key("Enter", { repeat: true }); await page.settle(); check("a held key does not close the dialog it has opened", page.shows("mic-modal"));
+});
+await part(async () => {
+  const page = await speaking(), { $ } = page, tts = $("#tts-test-text"), words = $("#trans-text");
+  await page.tab("tts"); const example = tts.value; await page.hold($('[data-mic="#tts-test-text"]')); await page.words(); check("on the speech page the example gives way", example.length > 5 && tts.value === "thank you", tts.value);
+  tts.value = "Welcome back."; await page.hold($('[data-mic="#tts-test-text"]')); await page.words(); check("and what the streamer has typed does not", tts.value === "Welcome back. thank you", tts.value);
+  tts.focus(); page.down("Enter"); for (let i = 0; i < 5; i++) page.down("Enter", true); await page.settle(); check("Enter says it once, however long it is held", page.posts("/api/tts/speak").length === 1, page.posts("/api/tts/speak").length);
+  await page.tab("translator"); words.focus(); page.write("Good evening"); page.key("Enter", { shiftKey: true }); await page.settle(); check("Shift+Enter is a new line in the Translator", !page.posts("/api/translate").length); page.key("Enter"); await page.settle(); check("and Enter translates", page.posts("/api/translate").length === 1);
+  $("#trans-source").value = "auto"; await page.hold($('[data-mic="#trans-text"]')); check("a language that is to be found out is found out in the voice as well", page.calls.at(-1).url.endsWith("language=auto"), page.calls.at(-1).url); await page.words();
+  page.window.MediaRecorder = class { constructor() { throw new Error("no"); } }; await page.hold($('[data-mic="#trans-text"]')); check("a window that cannot record says so and lets the microphone go", !page.tracks.at(-1).on && page.toasts().includes("The microphone cannot be used."), page.toasts());
 });
 
 // ── The app is gone for a while ──────────────────────────────────────────────

@@ -9,8 +9,8 @@
   let status = null, now = null;                                       // now: the recording that runs, or that is being written down
 
   const fieldOf = function (button) { const bar = button.closest("[data-answer-bar]"); return $(button.dataset.mic, bar || document); };
-  /** The language that is spoken: that of a list beside the field, or (empty) the streamer's own. */
-  function languageOf(button) { const list = button.dataset.micLanguage && $(button.dataset.micLanguage); return list && list.value !== "auto" ? list.value : ""; }
+  /** The language that is spoken: that of a list beside the field ("auto": it is found out), or (empty) the streamer's own. */
+  function languageOf(button) { const list = button.dataset.micLanguage && $(button.dataset.micLanguage); return list ? list.value : ""; }
 
   // ── The button ───────────────────────────────────────────────────────────
   const ICONS = { idle: "fa-microphone", on: "fa-microphone", busy: "fa-spinner fa-spin" };
@@ -21,7 +21,8 @@
     button.firstElementChild.className = "fa-solid " + ICONS[state];
     if (state !== "on") button.style.setProperty("--loud", "0");
   }
-  function say(field, text) {                                          // under the finger there is no room, so the field says what happens
+  function say(field, text) {                                          // null: as it was. Under the finger there is no room, so the field says what happens
+    if (text === null && field.dataset.before === undefined) return;
     if (field.dataset.before === undefined) field.dataset.before = field.placeholder;
     field.placeholder = text === null ? field.dataset.before : text;
     if (text === null) delete field.dataset.before;
@@ -34,11 +35,12 @@
     if (error.name === "NotReadableError" || error.name === "AbortError") return "The microphone is used by another program.";
     return "";
   }
-  async function begin(button) {
-    if (now) return;
+  async function begin(button, pointer) {
+    if (now) { if (!now.held) TN.toast("Writing it down …", "info"); return; }      // the words before are still on their way
     const field = fieldOf(button);
     if (!field || field.disabled || field.readOnly) return;
-    const mine = now = { button: button, field: field, held: true, pieces: [], recorder: null, stream: null, began: 0, meter: null };
+    const mine = now = { button: button, field: field, held: true, pieces: [], recorder: null, stream: null, began: 0, meter: null, pointer: pointer, from: document.activeElement };
+    mine.had = mine.from && mine.from.value;
     if (!status) await load();
     if (!mine.held && !(status && !status.ready)) { now = null; TN.toast("Hold the button while you speak.", "info"); return; }
     if (!status || !status.ready) { now = null; if (status) offer(); return; }
@@ -57,15 +59,24 @@
       return;
     }
     if (!mine.held) { now = null; quiet(mine); TN.toast("Hold the button while you speak.", "info"); return; }      // let go while the browser asked
-    mine.recorder = new MediaRecorder(mine.stream);
-    mine.recorder.addEventListener("dataavailable", function (event) { if (event.data.size) mine.pieces.push(event.data); });
-    mine.recorder.addEventListener("stop", function () { finish(mine); });
-    mine.recorder.start();
-    mine.began = performance.now();
-    mine.limit = setTimeout(function () { end(button); }, status.seconds * 1000);
-    paint(button, "on");
-    say(field, TN.t("Speak now …"));
-    listen(mine);
+    try {
+      mine.recorder = new MediaRecorder(mine.stream);
+      mine.recorder.addEventListener("dataavailable", function (event) { if (event.data.size) mine.pieces.push(event.data); });
+      mine.recorder.addEventListener("stop", function () { finish(mine); });      // also when the microphone was unplugged
+      mine.recorder.start();
+      mine.began = performance.now();
+      mine.limit = setTimeout(function () { end(button); }, status.seconds * 1000);
+      paint(button, "on");
+      say(field, TN.t("Speak now …"));
+      listen(mine);
+    } catch (error) {                                                 // a window that hears, but cannot record: the microphone must not stay on
+      console.error(error);
+      quiet(mine);
+      now = null;
+      paint(button, "idle");
+      say(field, null);
+      TN.toast("The microphone cannot be used.", "error");
+    }
   }
   /** The ring around the button grows with the voice, so it is seen that the right microphone hears something. */
   function listen(mine) {
@@ -101,6 +112,11 @@
       return numbers;
     } finally { context.close(); }
   }
+  /** Whether the streamer has gone on to something else while the words were on their way: then they do not lose their cursor to them. */
+  function elsewhere(mine) {
+    const at = document.activeElement;
+    return Boolean(at && at !== document.body && at.id !== "main-content" && at !== mine.button && at !== mine.field && (at !== mine.from || at.value !== mine.had));
+  }
   /** Put the words where the cursor is, with a space where one is missing. */
   function write(field, text, whole_) {
     if (whole_) { field.value = ""; field.setSelectionRange(0, 0); }
@@ -121,8 +137,8 @@
       if (long < SHORTEST) { TN.toast("Hold the button while you speak.", "info"); return; }
       const sound = await plain(new Blob(mine.pieces, { type: mine.recorder.mimeType }));
       const result = await api("/api/dictation/text?language=" + encodeURIComponent(languageOf(mine.button)), { method: "POST", body: new Blob([sound], { type: "application/octet-stream" }) });
-      write(mine.field, result.text, mine.button.dataset.micWhole !== undefined);      // an example text gives way
-      mine.field.focus();                                              // Enter sends it now
+      write(mine.field, result.text, mine.button.dataset.micWhole !== undefined && mine.field.value === mine.field.defaultValue);      // the example that stood there gives way
+      if (!elsewhere(mine)) mine.field.focus();                        // Enter sends it now
     } catch (error) {
       if (!error.handled) { console.error(error); TN.toast("That could not be written down. Please say it again.", "error"); }
     } finally {
@@ -167,22 +183,37 @@
 
   // ── Holding ──────────────────────────────────────────────────────────────
   const micOf = function (event) { return event.target.closest ? event.target.closest("[data-mic]") : null; };
+  const broke = function (button) { return function (error) { now = null; paint(button, "idle"); if (!error.handled) console.error(error); }; };
   document.addEventListener("pointerdown", function (event) {
     const button = micOf(event);
     if (!button || event.button) return;
     event.preventDefault();                                            // the cursor stays in the field, so the words come where it is
     if (button.setPointerCapture) button.setPointerCapture(event.pointerId);      // let go anywhere: it is noticed here
-    begin(button).catch(function (error) { now = null; paint(button, "idle"); if (!error.handled) console.error(error); });
+    begin(button, event.pointerId).catch(broke(button));
   });
-  ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (name) { document.addEventListener(name, function () { if (now) end(now.button); }); });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (name) {
+    document.addEventListener(name, function (event) { if (now && now.pointer === event.pointerId) end(now.button); });      // another finger changes nothing
+  });
   document.addEventListener("contextmenu", function (event) { if (micOf(event)) event.preventDefault(); });      // a long press on a touch screen
+  // A key that pressed a microphone button belongs to it until it is let go, wherever the cursor has gone meanwhile: held down, it must
+  // not write spaces, press the button of a dialog that has just opened, or send an answer nobody has read.
+  let heldKey = null, heldButton = null;
   document.addEventListener("keydown", function (event) {
+    if (heldKey !== null && event.key === heldKey && event.repeat) { event.preventDefault(); event.stopPropagation(); return; }
     const button = micOf(event);
-    if (!button || !PRESS_KEYS.includes(event.key)) return;
+    if (!button || !PRESS_KEYS.includes(event.key) || event.repeat) return;
     event.preventDefault();
-    if (!event.repeat) begin(button).catch(function (error) { now = null; paint(button, "idle"); if (!error.handled) console.error(error); });
-  });
-  document.addEventListener("keyup", function (event) { if (now && PRESS_KEYS.includes(event.key) && micOf(event) === now.button) { event.preventDefault(); end(now.button); } });
-  window.addEventListener("blur", function () { if (now) end(now.button); });
+    heldKey = event.key;
+    heldButton = button;
+    begin(button).catch(broke(button));
+  }, true);
+  document.addEventListener("keyup", function (event) {
+    if (heldKey === null || event.key !== heldKey) return;
+    event.preventDefault();
+    event.stopPropagation();
+    heldKey = null;
+    if (now && now.button === heldButton && now.pointer === undefined) end(now.button);
+  }, true);
+  window.addEventListener("blur", function () { heldKey = null; if (now) end(now.button); });
   $$("[data-mic]").forEach(function (button) { paint(button, "idle"); });
 })();

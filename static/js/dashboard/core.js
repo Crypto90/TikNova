@@ -200,7 +200,7 @@ const TN = (function () {
     message = t(message);
     const style = TOAST[level] || TOAST.info;
     const node = document.createElement("div");
-    node.className = "tn-toast pointer-events-auto max-w-sm bg-gray-900 border rounded-xl shadow-2xl px-4 py-3 text-sm font-semibold flex items-start gap-3 " + style[1];
+    node.className = "tn-toast max-w-sm bg-gray-900 border rounded-xl shadow-2xl px-4 py-3 text-sm font-semibold flex items-start gap-3 " + style[1];
     node.innerHTML = html`<i class="fa-solid ${style[0]} mt-0.5"></i><span>${message}</span>`.value;
     $("#toasts").appendChild(node);
     while ($("#toasts").children.length > 5) $("#toasts").firstChild.remove();

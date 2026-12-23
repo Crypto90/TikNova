@@ -76,7 +76,7 @@ def _fetch(part: str) -> None:
     have = os.path.getsize(part) if os.path.isfile(part) else 0
     if have >= MODEL["size"]:
         have = 0
-    answer = requests.get(MODEL["url"], headers={"Range": f"bytes={have}-"} if have else {}, stream=True, timeout=(15, 60))
+    answer = requests.get(MODEL["url"], headers={"Range": f"bytes={have}-"} if have else {}, stream=True, timeout=(15, 15))      # a line that stands still is noticed soon, and so is "Stop"
     answer.raise_for_status()
     if answer.status_code != 206:                   # the whole file comes, whatever was asked for
         have = 0
@@ -106,7 +106,9 @@ def _download() -> None:
     try:
         with app.app_context():
             os.makedirs(os.path.dirname(part), exist_ok=True)
-            if shutil.disk_usage(os.path.dirname(part)).free < MODEL["size"] + SPARE:
+            have = os.path.getsize(part) if os.path.isfile(part) else 0
+            if shutil.disk_usage(os.path.dirname(part)).free < MODEL["size"] - have + SPARE:
+                _forget_file(part)                  # somebody who is short of room gets back what was taken
                 error = "There is not enough room on the disk."
             else:
                 _tell()
@@ -120,9 +122,12 @@ def _download() -> None:
                     error = "The download was damaged. Please try it again."
     except _Stopped:
         _forget_file(part)
-    except requests.RequestException as problem:    # what has arrived stays, and the next try goes on from there
-        logger.warning("The speech model could not be downloaded: %s", problem)
-        error = "The speech model could not be downloaded. Check your internet connection and try it again."
+    except requests.RequestException as problem:
+        if _load["stop"]:                           # the streamer has stopped it while nothing came
+            _forget_file(part)
+        else:                                       # what has arrived stays, and the next try goes on from there
+            logger.warning("The speech model could not be downloaded: %s", problem)
+            error = "The speech model could not be downloaded. Check your internet connection and try it again."
     except Exception:  # noqa: BLE001 - a folder that cannot be written to, for example
         logger.exception("The speech model could not be stored")
         error = "The speech model could not be stored. Details are in the app log."
@@ -165,9 +170,12 @@ class _Helper:
         context = multiprocessing.get_context("spawn")          # a copy of this process would take its locks and its server along
         self.pipe, theirs = context.Pipe()
         cores = os.cpu_count() or 2
-        self.process = context.Process(target=work, args=(theirs, model_path(), max(2, min(6, cores // 2))), name="tiknova-dictation", daemon=True)
-        self.process.start()
-        theirs.close()
+        process = context.Process(target=work, args=(theirs, model_path(), max(2, min(6, cores // 2))), name="tiknova-dictation", daemon=True)
+        try:
+            process.start()                         # it can be refused, for example when there is no memory left
+        finally:
+            theirs.close()
+        self.process = process
         self.loaded = False
 
     def _end(self) -> None:
@@ -192,6 +200,25 @@ class _Helper:
                 raise _Gone(f"the helper has ended ({self.process.exitcode})")
         raise TimeoutError
 
+    def _ask(self, question: tuple) -> None:
+        """Hand a question over. A helper that hangs does not take it, and then this would wait for ever; so it is ended after a while."""
+        late, process = threading.Event(), self.process
+
+        def give_up():
+            late.set()
+            process.kill()
+        guard = threading.Timer(ANSWER_SECONDS, give_up)
+        guard.daemon = True
+        guard.start()
+        try:
+            self.pipe.send(question)
+        except OSError as error:
+            if late.is_set():
+                raise TimeoutError from error
+            raise
+        finally:
+            guard.cancel()
+
     def _rest(self) -> None:
         if self.timer is not None:
             self.timer.cancel()
@@ -202,22 +229,33 @@ class _Helper:
     def wake(self) -> None:
         """Load the model while the streamer still speaks."""
         with self.lock:
-            self._start()
+            if not _here():                         # deleted a moment ago
+                return
+            try:
+                self._start()
+            except OSError as error:                # the question itself will say it
+                logger.warning("The helper for speech recognition could not be started: %r", error)
             self._rest()
 
     def write_down(self, sound: bytes, language: str) -> str:
         with self.lock:
+            if not _here():                         # deleted while this one waited
+                raise DictationError("The speech model is not here yet.")
             try:
                 self._start()
                 if not self.loaded:
                     self._answer(START_SECONDS)
                     self.loaded = True
-                self.pipe.send((sound, language, CODES.get(language, language)))
-                answer = self._answer(ANSWER_SECONDS)
+                self._ask((sound, language, CODES.get(language, language)))
+                answer = self._answer(ANSWER_SECONDS + len(sound) / 2 / RATE)
             except TimeoutError as error:
                 self._end()
                 raise DictationError("This computer is too busy to write it down.") from error
             except (OSError, EOFError, _Gone) as error:
+                if self.process is None:
+                    logger.error("The helper for speech recognition could not be started: %r", error)
+                    self._end()
+                    raise DictationError("This computer is too busy to write it down.") from error
                 self.process.join(1)
                 logger.error("The helper for speech recognition has ended: %r, exit code %s", error, self.process.exitcode)
                 self._end()
@@ -233,12 +271,16 @@ class _Helper:
                 raise DictationError("That could not be written down. Please say it again.")
             return answer["text"]
 
-    def end(self) -> None:
+    def end(self, forget: bool = False) -> None:
+        """End the helper; with ``forget`` the model goes as well, before anybody else can start a new helper with it."""
         with self.lock:
             if self.timer is not None:
                 self.timer.cancel()
             self.timer = None
             self._end()
+            if forget:
+                _forget_file(model_path())
+                _forget_file(model_path() + ".part")
 
 
 _helper = _Helper()
@@ -269,7 +311,9 @@ def api_dictation_action(action):
         if not able():
             return fail("This copy of TikNova cannot write down speech.")
         with _lock:
-            if not _here() and not _load["stage"]:
+            if _load["stage"]:
+                _load["stop"] = False                # stopped a moment ago, and now wanted after all
+            elif not _here():
                 _load.update(stage="downloading", done=0, error="", stop=False)
                 threading.Thread(target=_download, name="tiknova-speech-model", daemon=True).start()
     elif action == "cancel":
@@ -278,9 +322,7 @@ def api_dictation_action(action):
         with _lock:
             if _load["stage"]:
                 return fail("The speech model is being downloaded right now.")
-        _helper.end()
-        _forget_file(model_path())
-        _forget_file(model_path() + ".part")
+        _helper.end(forget=True)
         _tell()
     elif action == "wake":
         if able() and _here():
