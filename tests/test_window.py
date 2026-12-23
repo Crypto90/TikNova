@@ -2,6 +2,7 @@
 import json
 import os
 import subprocess
+import sys
 
 import pytest
 
@@ -112,6 +113,7 @@ def test_other_programs_do_not_get_what_belongs_to_the_packaged_app(linux, monke
     assert not {"QT_PLUGIN_PATH", "_PYI_ARCHIVE_FILE", "QT_API"} & set(environment)
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="starts a shell script, which the app only writes on Linux")
 def test_the_engine_of_the_packaged_app_gets_the_libraries_that_came_with_it(linux, monkeypatch, tmp_path):
     """The app gives the folder of its libraries back as soon as it runs (app.py), but Qt starts programs of its own that need it."""
     helper = tmp_path / "it's here" / "PySide6" / "Qt" / "libexec" / "QtWebEngineProcess"
@@ -152,7 +154,6 @@ def test_the_other_systems_are_left_alone(monkeypatch):
 @pytest.mark.parametrize("comes_up", [True, False])
 def test_the_launcher_passes_the_options_on_and_takes_back_a_window_that_never_came(linux, monkeypatch, comes_up):
     """The whole way of _open_window(), with a pretended pywebview."""
-    import sys
     import types
 
     class Event(list):
