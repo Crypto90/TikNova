@@ -20,7 +20,8 @@ sold stays in the file with "sold": false, so that an order that comes late stil
 What a level needs is followed from its own file through the building blocks (HOME.something) to the files that define them. The
 tables of gifts, litter, rides and murk belong to the app and name a few blocks of paid files; a level needs those only if it
 uses that entry. Where a level needs building blocks from the file of another level, it gets them without that level
-("home_horror.kit.js"). tests/home_places_check.mjs run with a single place loads exactly that level's files, so it finds what is missing.
+("home_horror.kit.js"). "pack" makes every script hard to read on its way into the pack (paid/website/tools/shield.mjs); the readable
+ones stay in paid/home. tests/home_places_check.mjs run with a single place loads exactly that level's files, so it finds what is missing.
 """
 import argparse
 import hashlib
@@ -31,6 +32,7 @@ import shutil
 import subprocess
 import sys
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -112,7 +114,7 @@ class Game:
 
     def base(self) -> set:
         """What the app itself needs: the game, everything on its page that is no level, and the free levels."""
-        return self.closure(["", *TABLES, "skins", "sound", "site", "stage", "litter", "robot"]).union(*(self.needed(place) for place in FREE))
+        return self.closure(["", *TABLES, "skins", "sound", *({"feel", "touch"} & set(self.uses)), "site", "stage", "litter", "robot"]).union(*(self.needed(place) for place in FREE))
 
 
 def names_in(text: str) -> set:
@@ -184,6 +186,25 @@ def write_list(game: Game) -> dict:
     return levels
 
 
+def shielded(plain: dict) -> dict:
+    """The scripts of the levels, by their name in the pack, made hard to read: nobody who bought one gets the source. The same script always comes
+    out the same, so a level that did not change gives the same pack. Without the tool nothing is packed at all."""
+    names = sorted(plain, key=lambda name: -len(plain[name]))
+    shares = [{name: plain[name] for name in names[start::4]} for start in range(4)]                  # four at a time: it is slow work
+
+    def some(share: dict) -> dict:
+        done = subprocess.run(["node", str(PAID.parent / "website" / "tools" / "shield.mjs"), "--all"], input=json.dumps(share), capture_output=True, text=True, encoding="utf-8")
+        if done.returncode:
+            sys.exit(f"The scripts could not be made hard to read, so nothing was packed. {done.stderr.strip()[-600:]}")
+        return json.loads(done.stdout)
+
+    with ThreadPoolExecutor(4) as pool:
+        done = {name: text for share in pool.map(some, [share for share in shares if share]) for name, text in share.items()}
+    if set(done) != set(plain) or any(not text.strip() or text == plain[name] for name, text in done.items()):
+        sys.exit("Not every script came back hard to read, so nothing was packed.")
+    return done
+
+
 def pack(folder: Path, key: Path) -> None:
     """One zip for each level, and levels.json: what lies in them, signed, so that the app takes nothing that others made."""
     seed = ed25519.unb64(key.read_text(encoding="utf-8").strip())
@@ -194,13 +215,15 @@ def pack(folder: Path, key: Path) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     names = dict(re.findall(r'(\w+): say\("([^"]+)"\)', re.search(r"places: \{ (.*?) \}", PAGE.read_text(encoding="utf-8")).group(1)))
     entries, total = [], 0
+    scripts = sorted({name for files in levels.values() for name in files if name.endswith(".js")})
+    hard = shielded({name[3:]: game.kit[name[8:-7]] if name.endswith(".kit.js") else (PAID / name).read_text(encoding="utf-8") for name in scripts})
     for place, files in levels.items():
         held = io.BytesIO()
         with zipfile.ZipFile(held, "w", zipfile.ZIP_DEFLATED) as pack_file:
             for name in files:
                 entry = zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0))          # the same files give the same pack, whenever it is made
                 entry.compress_type = zipfile.ZIP_DEFLATED if name.endswith(".js") else zipfile.ZIP_STORED
-                pack_file.writestr(entry, game.kit[name[8:-7]].encode() if name.endswith(".kit.js") else (PAID / name).read_bytes())
+                pack_file.writestr(entry, hard[name[3:]].encode() if name.endswith(".js") else (PAID / name).read_bytes())
         data = held.getvalue()
         (folder / f"{place}.zip").write_bytes(data)
         entries.append({"id": place, "name": names[place], "sha256": hashlib.sha256(data).hexdigest(), "size": len(data)})

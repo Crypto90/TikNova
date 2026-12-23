@@ -30,7 +30,7 @@
     kit.fit();
     const library = yield HOME.library(THREE);
     yield [0.28, "house"];
-    const sky = HOME.sky(THREE, kit, { photo: library.hdr, turn: 2.92 }), sun = sky.light, sound = HOME.sound(), robot = HOME.robot(THREE, { mode: "vacuum" });
+    const sky = HOME.sky(THREE, kit, { photo: library.hdr, turn: 2.92 }), sun = sky.light, feel = HOME.feel(o.pad), sound = HOME.sound(feel), robot = HOME.robot(THREE, { mode: "vacuum" });
     let sock = HOME.sock(THREE), gifts = HOME.GIFTS, garage = false, corner = 0, music = null;      // sock: what gets into the brushes here; gifts: what a gift brings in this place
     const dressed = function () { robot.wear(state.skin, state.paint, state.light); };
     sun.shadow.autoUpdate = false; robot.group.add(sock.group); scene.add(robot.group); dressed();
@@ -59,6 +59,7 @@
     const blocks = [], extras = [];                               // extras: what gifts have thrown in: cans, cushions
     let gulp = 0;
     function press() {
+      feel.press();
       const layers = robot.empty(), back = rider.heading + Math.PI, made = place.block ? place.block() : { item: HOME.puck(THREE, layers), shape: new C.Cylinder(0.54, 0.54, 0.52, 20), soft: { r: 0.52, share: 0.06 }, sound: "home-brick" };
       made.item.position.set(rider.x + Math.sin(back) * 1.55, 0.75, rider.z + Math.cos(back) * 1.55); made.item.rotation.y = rider.heading;
       if (P3.gap(place.world, made.item.position.x, made.item.position.z) < 0.55) made.item.position.set(rider.x, 1.5, rider.z);      // no room behind it: over the top
@@ -73,7 +74,7 @@
       if (!place) return;
       const own = !by || one.flight; credit(by, litter.KINDS[one.kind].much, 0);
       if (own) { gulp = 1; bin((HOME.BITS[one.kind] || {}).pictured ? dirtOf(one.kind) : one.tone || dirtOf(one.kind), one.kind === "crumb" ? 0.0006 : 0.004); }
-      const noise = noiseOf(one.kind); if (noise) sound.hit(noise[0], { x: one.x, z: one.z, gain: noise[1] * (own ? 1 : 0.6), force: 0.6 + Math.random() * 0.4 });
+      const noise = noiseOf(one.kind), felt = feel.bit(one.kind, one, own); if (noise) sound.hit(noise[0], { x: one.x, z: one.z, gain: noise[1] * (own ? 1 : 0.6), force: 0.6 + Math.random() * 0.4, felt: felt });
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────
@@ -168,14 +169,14 @@
     const chime = function (signal, plain) { if (!music || !music.sting(signal)) SFX.sample(plain, { gain: 0.6 }); };
     function event(data) {
       const who = data.who, times = data.times || 1, now = performance.now(), what = data.effect;
-      if (what === "charge") { meter = data.meter; ready = data.ready; return; }
+      if (what === "charge") { if (data.ready && !ready && playing && !garage) feel.ready(); meter = data.meter; ready = data.ready; return; }
       if (what === "tap") { tapGoal = data.power || 0; tappedAt = now; if (playing) (data.taps || []).forEach(function (tap) { cheer(tap.who, tap.count, now); }); return; }
       if (what === "heat") { heat = data.heat; return; }
       if (!playing) return;
       if (garage) { carried.push(data); return; }                 // the streamer is still choosing: it happens at the start
       if (finishing) { carried.push(data); return; }              // the last second of a round: what comes now happens in the next place
       if (what === "name") { if (who && coins.length < 12) { lost(who); chime("badge", "pop-1"); } return; }
-      const trouble = TROUBLE.indexOf(what) >= 0;
+      const trouble = TROUBLE.indexOf(what) >= 0; feel.event(what, times);
       o.line(T.told(state.deck, what).replace("{0}", who ? who.nickname : T.streamer), trouble ? "#fda4af" : what === "pulse" ? "#a5f3fc" : "#fde68a");
       if (!TUNED[what] || !music || !music.sting(TUNED[what]) || what === "tornado") SFX.sample(SOUND[what], data.support === "tap" ? { gain: 0.5 } : undefined);
       if (what === "helper") { for (let n = 0; n < times; n++) if (data.support !== "tap" || helpers.length < 10) helper(who, data.support === "tap" ? 10 : data.support ? 15 : 30); }
@@ -203,7 +204,7 @@
     const forget = function (coin) { scene.remove(coin.made.group, coin.name); coin.made.away(); coin.name.material.map.dispose(); coin.name.material.dispose(); };
     function treasure(now, dt) {
       coins.slice().forEach(function (coin) {
-        if (!coin.found && Math.hypot(coin.x - rider.x, coin.z - rider.z) < 1.15) { coin.found = now; o.line(T.found.replace("{0}", coin.who.nickname), "#fde68a"); chime("found", "home-coin-1"); sparks.burst(coin.x, 0.4, coin.z, 34, [1, 0.8, 0.3], 4, 0.9, 3); }
+        if (!coin.found && Math.hypot(coin.x - rider.x, coin.z - rider.z) < 1.15) { coin.found = now; o.line(T.found.replace("{0}", coin.who.nickname), "#fde68a"); chime("found", "home-coin-1"); feel.found(); sparks.burst(coin.x, 0.4, coin.z, 34, [1, 0.8, 0.3], 4, 0.9, 3); }
         if (!coin.found) { coin.name.position.y = coin.y + 1.0 + 0.07 * Math.sin(now / 400 + coin.x); return; }
         const t = (now - coin.found) / 2600; if (t >= 1) { forget(coin); coins.splice(coins.indexOf(coin), 1); return; }      // it jumps up, turns in the light and drops into the bin
         const high = 0.6 + 2.1 * Math.sin(Math.min(1, t * 1.15) * Math.PI); coin.made.group.position.set(rider.x, high, rider.z); coin.made.coin.rotation.set(Math.PI / 2, 0, now / 170); coin.made.group.scale.setScalar(1.35 * Math.min(1, (1 - t) * 6)); coin.name.position.set(rider.x, high + 0.95, rider.z); coin.name.material.opacity = Math.min(1, (1 - t) * 3);
@@ -212,7 +213,7 @@
     }
 
     // ── The round ─────────────────────────────────────────────────────────
-    const input = P3.input(), view = P3.view(o.canvas), cheers = [], named = new Map(), carried = [], told = { cut: 0, party: 0, wild: 0, storm: 0, share: 0, rider: null, up: 0, moves: 0, work: 0, fast: 0 };
+    const input = P3.input(o.pad), view = P3.view(o.canvas, o.pad), cheers = [], named = new Map(), carried = [], told = { cut: 0, party: 0, wild: 0, storm: 0, share: 0, rider: null, up: 0, moves: 0, work: 0, fast: 0 };
     let waiting = true, playing = false, elapsed = 0, meter = state.meter, ready = state.ready, turbo = 0, jam = 0, dark = 0, party = 0, twist = 0, twister = null, flood = null, mode = 0, before = 0, last = performance.now(), paced = last, pacedAt = null, shown = -1, written = "", hour = 12, cast = 0;
     let surveyed = 0, mapped = 0, reports = 0, cranked = 0, knocked = 0, finishing = false, finale = 0, shake = 0, tapGoal = 0, tapPower = 0, tappedAt = 0, heat = state.heat || 0, wild = 0, turn = 0, swing = 0, handled = -1e9, work = 0, wet = 0, up = 0, tilt = 0, lean = 0, steps = 0, lit = 0, probed = 0, storm = 0, happy = 0, orbit = 0, arrive = 0, blow = 0, quake = 0, veil = 0, gloomy = null, humming = "", gust = 0, struck = 0, settled = 0, jolted = 0;
     const seat = { at: new THREE.Vector3(), way: new THREE.Vector3() };
@@ -227,10 +228,10 @@
     function crank() {                                            // one blow against the sock in the brushes
       if (!jam) return;
       jam -= 1; cranked = performance.now() + 1000; shake = performance.now() + 140;
-      SFX.sample("crank-" + (1 + jam % 3)); o.hud({ jam: jam });
+      SFX.sample("crank-" + (1 + jam % 3)); feel.crank(jam); o.hud({ jam: jam });
       if (!jam) { o.line(T.free, "#a5f3fc"); chime("free", "pop-2"); for (let n = 0; n < 16; n++) { const a = Math.random() * TAU; sparks.one(rider.x, 0.3, rider.z, Math.cos(a) * 3, 2, Math.sin(a) * 3, [1, 0.6, 0.4], 0.6, 4); } }
     }
-    input.pressed.Space = input.pressed.Enter = function () { if (!playing) return; if (jam) crank(); else if (ready) o.session.post("pulse"); };
+    input.pressed.Space = input.pressed.Enter = function () { if (!playing || garage) return; if (jam) crank(); else if (ready) o.session.post("pulse"); };
     input.pressed.KeyC = function () { mode = (mode + 1) % 4; view.back(); };
     input.pressed.KeyM = function () { o.music(); };      // the music on and off; what is heard of the cleaning stays
     input.pressed.KeyQ = function () { o.auto(!state.autopilot); };      // auto mode on and off; the server keeps it, so the tab shows the same
@@ -239,7 +240,7 @@
       if (place) { helpers.slice().forEach(leave); extras.length = blocks.length = 0; }
       waves.length = queue.length = growing.length = 0; coins.splice(0).forEach(forget); tagged.splice(0).forEach(function (one) { down(one.tag); }); cheers.splice(0).forEach(function (one) { scene.remove(one.sprite); });
       grains.clear(); bubbles.clear(); Object.keys(credits).forEach(function (name) { delete credits[name]; });
-      turbo = jam = dark = party = twist = finale = blow = quake = veil = 0; murk.group.visible = false; if (humming) sound.run(humming, 0); humming = ""; flood = null; finishing = false; tapGoal = tapPower = storm = happy = lit = 0; whirl.step(0, 0); robot.empty(); sock.group.visible = false; sound.stop();
+      turbo = jam = dark = party = twist = finale = blow = quake = veil = 0; murk.group.visible = false; if (humming) sound.run(humming, 0); humming = ""; feel.stop(); flood = null; finishing = false; tapGoal = tapPower = storm = happy = lit = 0; whirl.step(0, 0); robot.empty(); sock.group.visible = false; sound.stop();
     }
     /** A new round, step by step (for P3.build): the old place is taken down, the next one is built, gets its dirt, and is made ready to be drawn. */
     function* round(next, snapshot) {
@@ -261,7 +262,7 @@
       rider = Object.assign(P3.Rider(Object.assign({ radius: 0.98, speed: place.speed * (PACE[next.size] || 1), turn: 2.6, grip: 9, pivot: true, shape: HOME.SHAPE }, place.drive || {})), place.start);
       lanes = P3.Lanes(floor, place.world, nav, { shape: HOME.SHAPE, width: place.width, depth: place.depth, speed: place.speed, turn: 2.6, brush: HOME.BRUSH, round: true });
       robot.mode(place.mode, true); robot.step(0.01, { speed: 0, steer: 0, work: 0, jolt: 0 }); robot.group.position.set(rider.x, 0, rider.z); robot.group.rotation.set(0, rider.heading, 0);
-      turn = rider.heading + Math.PI; swing = up = tilt = lean = work = wet = 0; view.back(); if (mode === 3 && before !== 3) mode = before;
+      turn = rider.heading + Math.PI; swing = up = tilt = lean = work = wet = 0; feel.place(deck, { mode: place.mode, gifts: gifts, feel: place.feel }); view.back(); if (mode === 3 && before !== 3) mode = before;
       yield [0.86, "light"];
       told.rider = rider; hour = clockAt(); sky.place(!!place.probe, place.sky); sky.at(hour); scene.environmentIntensity = place.around; disco.light.position.y = Math.min(place.high, 12);
       if (kit.bloom) { kit.bloom.strength.value = place.glow[0]; kit.bloom.threshold.value = place.glow[1]; }
@@ -295,7 +296,8 @@
       rider.boost = (jam ? 0.35 : force) * (1 - 0.45 * wet);
       for (let k = 0; k < 2; k++) rider.step(dt / 2, throttle, steer, place.world);
       intake.x = rider.x + sin * 0.6; intake.z = rider.z + cos * 0.6;
-      if (rider.jolt > 0.45 && now - knocked > 450) { knocked = now; sound.hit("bump-1", { gain: 0.4 * rider.jolt }); }
+      if (rider.blow) { feel.bump(rider.blow, rider.heading); rider.blow = null; }      // the hands feel much lighter ones than one hears
+      if (rider.jolt > 0.45 && now - knocked > 450) { knocked = now; sound.hit("bump-1", { gain: 0.4 * rider.jolt, felt: true }); }
       litter.step(dt, rider, jam ? 0 : 1 + (fast ? 0.7 : 0) + 0.9 * wild + 0.3 * tapPower);
       sound.liquid(dt, { took: drank / 13, speed: rider.speed, x: rider.x, z: rider.z });
       const much = Math.min(1, took / (place.lawn ? 14 : 10) + gulp * 0.5); gulp *= Math.exp(-dt * 5); work += (much - work) * (1 - Math.exp(-dt * 5));
@@ -417,9 +419,9 @@
         steer = drive(now, dt); helped(dt, now); happens(now, dt); washed(dt); treasure(now, dt);
         if (now - surveyed > 400) { surveyed = now; nav.survey(); }
         if (cast % 3 === 0) floor.ooze(0.25, 0.02);
-        const done = Math.floor(share() * 8); if (done > lit && done < 8) { lit = done; if (!music || !music.part(done)) SFX.sample("pop-1", { gain: 0.5, rate: 0.8 + done * 0.06 }); for (let n = 0; n < 26; n++) { const a = n / 26 * TAU; sparks.one(rider.x + Math.cos(a) * 1.1, 0.3, rider.z + Math.sin(a) * 1.1, Math.cos(a) * 1.4, 2.2 + Math.random(), Math.sin(a) * 1.4, [1, 0.86, 0.5], 1.1, 1.6); } }      // an eighth more is clean: a note, one higher every time
+        const done = Math.floor(share() * 8); if (done > lit && done < 8) { lit = done; feel.part(done); if (!music || !music.part(done)) SFX.sample("pop-1", { gain: 0.5, rate: 0.8 + done * 0.06 }); for (let n = 0; n < 26; n++) { const a = n / 26 * TAU; sparks.one(rider.x + Math.cos(a) * 1.1, 0.3, rider.z + Math.sin(a) * 1.1, Math.cos(a) * 1.4, 2.2 + Math.random(), Math.sin(a) * 1.4, [1, 0.86, 0.5], 1.1, 1.6); } }      // an eighth more is clean: a note, one higher every time
         if (!finishing && dirt() <= full * 0.015 && !queue.length && !growing.length && !flood && now > twist && !grains.load) {      // the last crumbs do not have to be hunted for
-          finishing = true; finale = now + 2600; waves.push({ x: rider.x, z: rider.z, reach: Math.hypot(place.width, place.depth), age: 0, seconds: 2.2, who: null, done: 0, foam: true }); chime("bubbles", "pop-2");
+          finishing = true; finale = now + 2600; waves.push({ x: rider.x, z: rider.z, reach: Math.hypot(place.width, place.depth), age: 0, seconds: 2.2, who: null, done: 0, foam: true }); chime("bubbles", "pop-2"); feel.finale();
           o.session.post("report", { dirt: Math.round(dirt() * unit), total: TOTAL, elapsed: elapsed, credits: credits });
         } else if (finishing && finale && now >= finale) { finale = 0; floor.wipe(0, 0, 60); litter.clear(); o.session.post("won", { seconds: elapsed, credits: credits }).then(function (answer) { if (!answer.success && finishing && state.phase === "play") finale = performance.now() + 2500; }); }
       } else { rider.speed *= Math.exp(-dt * 4); rider.vx *= Math.exp(-dt * 4); rider.vz *= Math.exp(-dt * 4); work *= Math.exp(-dt * 6); if (state.phase === "won") { happy += dt * 2.4; washed(dt); litter.step(dt, rider, 0); treasure(now, dt); } }
@@ -434,6 +436,9 @@
       place.step(dt, seconds, told); disco.step(seconds, gifts.disco === false ? 0 : told.party);
       if (place.probe && kit.fine && Math.abs(hour - probed) > 0.25) { probed = hour; place.probe.take(1, hiddenFromProbe()); }
       show(now, dt, steer); whirl.group.position.set(rider.x, 0, rider.z); whirl.step(seconds, storm); bubbles.step(dt, seconds); sparks.step(dt); grains.light = 1 - 0.7 * told.cut; grains.step(dt);
+      const lit_ = robot.light.emissive.getHex(), bright = jam ? 0.55 + 0.45 * Math.sin(now / 120) : 0.8;
+      feel.step(now, dt, { playing: playing && state.enabled && !garage, x: rider.x, z: rider.z, heading: rider.heading, up: up, along: rider.along, murk: murk.kind, dark: now < dark, moves: told.moves, throttle: rider.speed, work: work, wet: wet, held: robot.held, jam: jam > 0, turbo: now < turbo, twist: now < twist, quake: now < quake, veil: veil, gust: gust, party: told.party, wild: wild,
+        light: [(lit_ >> 16) / 255 * bright, (lit_ >> 8 & 255) / 255 * bright, (lit_ & 255) / 255 * bright] });      // the lamp of a controller that has one shines like the ring of the robot
       floor.tick(seconds); floor.flush(); look(now, dt); read();
       sound.ear(camera); if (playing && state.enabled && !garage) place.listen(told); else place.listen(Object.assign({}, told, { moves: 0, work: 0, fast: 0 })); if (music) music.step({ share: share(), power: wild > 0.25 || told.party > 0.1 ? Math.max((wild - 0.25) / 0.75, told.party * 0.6) : 0, muffled: jam > 0 || told.cut > 0.4 });
       place.shadows(++cast); kit.beat = cast; kit.renderer.shadowMap.needsUpdate = true; thrifty.step(camera); still.step(now); kit.draw();
@@ -461,7 +466,7 @@
       wear: function (o_) { robot.wear(o_.skin, o_.paint, o_.light); },
       state: function (next) { const size = state.size, quality = state.quality; state = Object.assign(next, { snapshot: undefined }); playing = next.phase === "play"; dressed(); return size !== next.size || quality !== next.quality; },
       won: function () {
-        playing = false; before = mode; mode = 3; orbit = 0; if (!music || !music.won()) SFX.sample("home-bell", { gain: 0.5 });
+        playing = false; before = mode; mode = 3; orbit = 0; feel.won(); if (!music || !music.won()) SFX.sample("home-bell", { gain: 0.5 });
         for (let n = 0; n < 9; n++) setTimeout(function () { if (!place || state.phase !== "won") return; const x = (Math.random() - 0.5) * place.width * 0.8, z = (Math.random() - 0.5) * place.depth * 0.7, c = new THREE.Color().setHSL(Math.random(), 0.9, 0.62); sparks.burst(x, Math.min(place.high - 2, 9) + Math.random() * 3, z, 54, [c.r, c.g, c.b], 6, 1.5, 3); for (let k = 0; k < 14; k++) bubbles.one({ x: x + (Math.random() - 0.5) * 3, y: 0.4, z: z + (Math.random() - 0.5) * 3, vy: 1 + Math.random(), size: 0.08 + Math.random() * 0.24, life: 3 + Math.random() * 3 }); }, 300 + n * 520);
       },
       playing: function () { return playing; },

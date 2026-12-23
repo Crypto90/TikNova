@@ -37,8 +37,10 @@ TikNova is built on the work of others. Each component stays under its own licen
 | Qt, Qt WebEngine and PySide6 (in the Linux download only) | LGPL-3.0; Qt WebEngine contains Chromium (BSD-3-Clause and [others](https://doc.qt.io/qt-6/qtwebengine-licensing.html)). They lie as separate files in the folder `_internal/PySide6` and may be replaced there |
 | QtPy (in the Linux download only) | MIT |
 | Socket.IO client, Matter.js, three.js, cannon-es | MIT |
+| [SDL](https://libsdl.org) 3 (speaks with game controllers) | zlib |
 | wavesurfer.js | BSD-3-Clause |
 | Font Awesome Free | Icons CC BY 4.0, fonts SIL OFL 1.1, code MIT |
+| Montserrat, cut down to the letters of the name VacuumAdventure (`static/fonts/`) | SIL OFL 1.1 |
 | Tailwind CSS (used to build the styles) | MIT |
 
 The models of the 3D games (`static/models/`) are copied by `scripts/game_models.py` from kits in the public domain (CC0 1.0): for Station Shine, which was furnished with them before it had furniture of its own, from Kenney's "Space Station Kit" and "Space Kit" (kenney.nl). CC0 asks for no credit; the kits are named here so everybody can find them.

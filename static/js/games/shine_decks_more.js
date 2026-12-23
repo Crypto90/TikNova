@@ -275,7 +275,7 @@
           paper.instanceMatrix.needsUpdate = true; paper.instanceColor.needsUpdate = true;
           gongs.forEach(function (one, n) {
             const dx = game.rider.x - one.x, dz = game.rider.z - one.z, speed = Math.hypot(game.rider.vx, game.rider.vz), wave = game.waves.some(function (ring) { return Math.abs(Math.hypot(one.x - ring.x, one.z - ring.z) - ring.done) < 1; });
-            if ((wave || (Math.hypot(dx, dz) < 2.3 && speed > 1.2)) && now - one.rung > 3500) { one.rung = now; one.spring.push(1.5 + speed * 0.25); SFX.sample("chord-" + (1 + n * 3), { gain: 0.8, rate: 0.5, wet: 0.6 }); }
+            if ((wave || (Math.hypot(dx, dz) < 2.3 && speed > 1.2)) && now - one.rung > 3500) { one.rung = now; one.spring.push(1.5 + speed * 0.25); game.felt("gong", 1, one.x, one.z); SFX.sample("chord-" + (1 + n * 3), { gain: 0.8, rate: 0.5, wet: 0.6 }); }
             one.group.rotation.set(0, one.turn, 0); one.group.rotateX(one.spring.step(game.wind.z * 0.03, dt));
           });
         });
@@ -326,7 +326,7 @@
           cones.forEach(function (one, n) { const out = (0.09 + 0.08 * game.wild) * (n % 2 ? beat : beat * 1.2); one.mesh.position.x = one.x + one.dx * out; one.mesh.position.z = one.z + one.dz * out; });
           strings.forEach(function (one) {
             const inside = game.podOver(one.x, one.z, 0.03) || game.loose.some(function (item) { return Math.abs(item.body.position.x - one.x) < item.reach && Math.abs(item.body.position.z - one.z) < item.reach && item.body.sleepState !== 2; });
-            if (inside && !one.inside) { one.hot = 1; SFX.sample("tick-" + (1 + one.note % 5), { gain: 0.75, rate: one.note > 4 ? (one.note > 9 ? 2 : 2) : 1, wet: 0.5, pan: Math.max(-1, Math.min(1, one.x / R)) }); }
+            if (inside && !one.inside) { one.hot = 1; game.felt("string", 1, one.x, one.z); SFX.sample("tick-" + (1 + one.note % 5), { gain: 0.75, rate: one.note > 4 ? (one.note > 9 ? 2 : 2) : 1, wet: 0.5, pan: Math.max(-1, Math.min(1, one.x / R)) }); }
             one.inside = inside; one.hot *= Math.exp(-dt * 2.2);
             one.beam.material.opacity = 0.42 + 0.5 * one.hot + 0.15 * beat; const wide = 1 + 3.5 * one.hot * (0.7 + 0.3 * Math.sin(seconds * 60)); one.beam.scale.set(wide, 1, wide);
           });

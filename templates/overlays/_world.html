@@ -4,7 +4,8 @@
    being built, a loading screen covers it, and gifts that come meanwhile are kept and happen when it opens.
    A game fills in: world_style (its colours and its loading screen), world_libs (its scripts), cover (the loading screen) and
    world_words, where it says WORLD (its key, its words, how it starts), EFFECT (what every effect is called, its drawing, what the stream is told)
-   and WORDS_OF (the words its script puts on the screen). Its script gives what SHINE.start and HOME.start give (static/js/games/). #}
+   and WORDS_OF (the words its script puts on the screen). WORLD.keys and WORLD.buttons(name) say what steers it, by the keys and by a controller
+   (static/js/pad.js), WORLD.hammer and WORLD.hammers how a jam is cleared, WORLD.feel how it feels in the hands. Its script gives what SHINE.start and HOME.start give (static/js/games/). #}
 {% block play_style %}
 #scene3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
 #field { inset: 0; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; }
@@ -12,6 +13,7 @@
 #badge { position: absolute; left: 0; top: 9.2rem; display: none; white-space: nowrap; padding: .2rem .7rem; border-radius: 2rem; font-size: .62rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: #1c1005; background: #fb923c; box-shadow: 0 0 1rem rgba(251, 146, 60, .6); }
 #stage.turbo #badge { display: block; }
 #auto, #music { cursor: pointer; }
+.pad-at { outline: .2rem solid #e5ecff; outline-offset: .22rem; }      /* where a controller is in a dialog */
 #notice { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); display: none; width: 24rem; padding: 1.2rem 1.4rem; border-radius: 1.1rem; text-align: center; background: rgba(9, 11, 38, .94); box-shadow: inset 0 0 0 1px #343a80; }
 #notice b { display: block; font-size: 1.15rem; font-weight: 900; } #notice span { display: block; margin-top: .4rem; font-size: .74rem; line-height: 1.4; color: #c3cfe8; }
 #stage.away #notice { display: block; } #stage.away #hud, #stage.away #legend, #stage.away #best, #stage.away #map, #stage.away #howto { display: none; }
@@ -39,7 +41,7 @@
 }
 {% block world_style %}{% endblock %}
 {% endblock %}
-{% block play_libs %}<script src="/static/js/play3d.js"></script>{% block world_libs %}{% endblock %}{% endblock %}
+{% block play_libs %}<script src="/static/js/play3d.js"></script><script src="/static/js/pad.js"></script>{% block world_libs %}{% endblock %}{% endblock %}
 {% block backdrop %}<script type="importmap">{ "imports": { "three": "/static/vendor/three/three.module.js" } }</script><canvas id="scene3d" tabindex="0"></canvas>{% endblock %}
 {% block field %}<canvas id="map" width="560" height="560"></canvas><div id="badge"></div><div id="notice"><b id="notice-word"></b><span id="notice-note"></span></div>{% endblock %}
 {% block play_script %}
@@ -61,9 +63,22 @@ function tapping(next) {                                       // what tapping a
   if (next.taps) row(WORLD.helper[0], say("{0} likes", [next.taps]), WORLD.helper[1]);
   if (next.escalate) row("nova", say("Every gift"), WORLD.peak);
 }
-let state = null, game = null, session = null, ends = 0, shift = "", starting = false;
+let pad = null, state = null, game = null, session = null, ends = 0, shift = "", starting = false;
 let late = null;                                                 // while a place is being built: what the server says meanwhile, so that no gift is lost
 
+/** The keys, or the buttons of the controller: whichever the streamer touched last. */
+printed = function (button, key) { return pad && pad.used && pad.pad ? pad.name(button) : key; };
+function guide() {
+  const own = pad && pad.used && pad.pad;
+  $("howto").textContent = own ? WORLD.buttons(pad.name) : WORLD.keys;
+  $("meter-key").textContent = printed("south", say("Space"));
+  $("prompt-note").textContent = own ? WORLD.hammers.replace("{0}", pad.name("south")) : WORLD.hammer;
+  if (state) switches();
+}
+function switches() {
+  auto(state.autopilot);
+  $("music").textContent = playing() ? say("Music on · {0}", [printed("back", "M")]) : say("{0}: music", [printed("back", "M")]);
+}
 /** What the streamer switches in the window itself; the server keeps it, so the tab shows the same. */
 function choose(what) { fetch("/api/" + WORLD.key + "/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(what) }); }
 $("music").hidden = false;
@@ -75,7 +90,7 @@ $("music").addEventListener("click", function () { tuneIn(); $("scene3d").focus(
 function away(title, note) {                                     // this page does not play: it says why
   stage.classList.add("away");
   loading.away();
-  $("notice-word").textContent = title;
+  TN.name($("notice-word"), title);
   $("notice-note").textContent = note;
 }
 function paint(next) {
@@ -85,9 +100,8 @@ function paint(next) {
   $("chip").textContent = WORLD.round(next.round);
   $("record").textContent = next.record ? clock(next.record) : "–";
   ends = next.phase === "won" ? performance.now() + next.left * 1000 : 0;
-  auto(next.autopilot);
+  switches();
   stage.classList.toggle("tuned", playing());
-  $("music").textContent = playing() ? say("Music on · {0}", ["M"]) : say("{0}: music", ["M"]);
   $("heat").hidden = !next.escalate;
   legend(next.legend, WORLD.effects ? WORLD.effects(next.deck) : EFFECT); if (WORLD.named) WORLD.named(next.deck);
   if (WORLD.painted) WORLD.painted(next);
@@ -134,9 +148,12 @@ function anew(next) {                                            // a new round:
 }
 function begin(THREE, answer, extras, cannon) {
   where(answer.state);
+  pad = PAD.open({ say: function (what, data) { TN.socket.volatile.emit(what, data); }, hear: TN.on, table: WORLD.feel });      // volatile: what it felt like while the app was away is of no use later
+  if (WORLD.steered) WORLD.steered(pad);
   paint(answer.state);
+  pad.changed(guide);
   return P3.build(WORLD.start(THREE, {
-    canvas: $("scene3d"), map: $("map"), state: answer.state, session: session, T: WORDS_OF, line: line, extras: extras, cannon: cannon,
+    canvas: $("scene3d"), map: $("map"), state: answer.state, session: session, T: WORDS_OF, line: line, extras: extras, cannon: cannon, pad: pad,
     auto: function (on) { choose({ autopilot: on }); }, music: tuneIn,
     count: function (number) { $("count-number").textContent = number; },
     hud: function (now) {
@@ -171,6 +188,7 @@ function sit(THREE) {                                            // ask for the 
     return new Promise(function (again) { setTimeout(again, 1500); }).then(function () { return sit(THREE); });
   });
 }
+guide();
 if (TN.preview) away({{ overlay.name | tojson }}, say("A 3D game runs in a window of its own. Open it with a Play button in the 3D Games tab."));
 else {
   session = P3.session(WORLD.key);

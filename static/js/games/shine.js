@@ -594,6 +594,7 @@
       item.addEventListener("collide", function (event) {         // what it sounds like depends on how hard it was hit; a hard knock stirs up the dust it stands in
         const hard = Math.abs(event.contact.getImpactVelocityAlongNormal()), now = performance.now();
         if (waiting) return;                                      // it is only being put down
+        if (hard > 0.9) feel.clink(spec.sound, hard, item.position.x, item.position.z);
         if (hard > (spec.quiet ? 0.7 : 1.1) && now - knocked > (spec.quiet ? 60 : 110)) { knocked = now; SFX.sample(spec.sound + (1 + Math.floor(Math.random() * (spec.sound === "bump-" ? 2 : 3))), { gain: Math.min(1, 0.25 + hard / 8) * (spec.quiet ? 0.5 : 1), rate: 0.9 + Math.random() * 0.25, pan: Math.max(-1, Math.min(1, (item.position.x - rider.x) / 12)) }); }
         if (hard > 2.2 && item.position.y < reach + 0.6 && now - entry.puffed > 350) { entry.puffed = now; stirred.push([item.position.x, item.position.z, reach + 0.3, Math.min(10, Math.round(hard * 2)), Math.min(3.2, hard * 0.6)]); }
       });
@@ -604,7 +605,7 @@
     // ── The deck of this shift ────────────────────────────────────────────
     const walls = [], decks = window.SHINE_DECKS({ THREE: THREE, R: R, HEART: HEART, put: put, block: block, turned: turned, solid: solid, texture: texture, paint: paint, dice: dice, look: look, place: place, planet: far, firmly: firmly,
       wall: function (x, z, hx, hz, turn) { world.boxes.push(P3.box(x, z, hx, hz, turn)); }, corner: function (x, z, colour) { corners.push([x, z, colour]); }, loose: loosen });
-    const scene_ = { rider: rider, waves: waves, wind: grains.wind, loose: loose, podOver: podOver, camera: camera, wild: 0, share: 0, beat: 0, floating: false };      // what a deck is told once a frame
+    const scene_ = { rider: rider, waves: waves, wind: grains.wind, loose: loose, podOver: podOver, camera: camera, wild: 0, share: 0, beat: 0, floating: false, felt: function (what, much, x, z) { feel.ring(what, much, x, z); } };      // what a deck is told once a frame
     let deckNow = null;
     function arrange(key) {                                       // another deck: what stood here goes, the new one is built, and everything that knows its way around learns it anew
       loose.forEach(function (item) { space.removeBody(item.body); }); loose.length = 0;
@@ -624,7 +625,7 @@
       floor.meshes[0].material.color.set(now.dust); now.grain.forEach(function (part, n) { DUST[n] = part; });
       const plain = new THREE.Color(now.dust).lerp(new THREE.Color(0xffffff), 0.25).getHex(); HEAT[0] = [plain >> 16, plain >> 8 & 255, plain & 255];
       world.boxes.push(P3.box(lock.x, lock.z - 0.15, 2.15, 0.45, 0));      // the airlock is at the same place on every deck
-      deckNow = decks.build(key);
+      deckNow = decks.build(key); feel.place(key);
       if (C) harden();
       nav = P3.Nav(floor, world, 1.3, side, side); reach = P3.Reach(world, SHAPE, { z: 1.02, r: 1.22 }, side, side, START);
       floor.shape(function (x, z) { const gap = P3.gap(world, x, z); return gap > 0.02 && reach(x, z) ? Math.min(1, 0.55 + gap / 0.3) : 0; });      // dirt lies only where the brushes can get to (a round can always be finished), and thins out right beside what stands
@@ -730,7 +731,7 @@
         for (let n = 0; n < 2; n++) sparks.one(at.x, at.y, at.z, (Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 0.9, [1, 0.8, 0.45], 0.7, 0.4);
         if (t < 1) return;
         scene.remove(item.ball); item.ball.geometry.dispose(); item.ball.material.dispose(); loads.splice(loads.indexOf(item), 1);
-        heartBeat = 1; ripple(0, 0, 0.8); SFX.sample("heart", { gain: 0.6, wet: 0.45 });
+        heartBeat = 1; ripple(0, 0, 0.8); SFX.sample("heart", { gain: 0.6, wet: 0.45 }); feel.hit("heart");
         sparks.burst(0, HEART, 0, 26, [1, 0.82, 0.5], 4, 0.9, 1.5);
       });
       // One warm lamp for all corners: it goes to the one the pod is near, and fades before it moves on.
@@ -763,7 +764,7 @@
     let before = 0;                                               // which camera the streamer had before the celebration
     let waiting = true;                                           // until the loading screen opens: the scene is drawn behind it, but nothing moves and no time runs
     let state = o.state, playing = false, elapsed = state.elapsed || 0, meter = state.meter, ready = state.ready, turbo = 0, jam = 0, dark = 0, mode = 0, last = performance.now(), shown = -1, written = "";
-    let surveyed = 0, mapped = 0, reports = 0, cranked = 0, tapped = 0, bumped = 0, cleaned = 0, sliced = 0, sweeping = 0, brush = null, hum = null, finishing = false, orbit = 0, shake = 0, load = 0, flow = 0, hover = 0, sway = { x: 0, vx: 0, y: 0, vy: 0, z: 0, vz: 0, speed: 0, gain: 0, jolt: 0 }, step = 2, way = 1, float = 0, lifted = false, lifter = null, music = null, finale = 0, tapGoal = 0, tapPower = 0, tappedAt = 0;
+    let surveyed = 0, mapped = 0, reports = 0, cranked = 0, tapped = 0, bumped = 0, cleaned = 0, sliced = 0, sweeping = 0, sticky = 0, brush = null, hum = null, finishing = false, orbit = 0, shake = 0, load = 0, flow = 0, hover = 0, sway = { x: 0, vx: 0, y: 0, vy: 0, z: 0, vz: 0, speed: 0, gain: 0, jolt: 0 }, step = 2, way = 1, float = 0, lifted = false, lifter = null, music = null, finale = 0, tapGoal = 0, tapPower = 0, tappedAt = 0;
     // Viewers who tap: their names rise from the pod, and their tapping powers the brushes for as long as it goes on.
     const cheers = [], named = new Map(), carried = [];
     function cheer(who, count, now) {
@@ -780,7 +781,7 @@
       scene.add(name);
       cheers.push({ name: who.username, sprite: name, born: now });
     }
-    const input = P3.input(), map = o.map.getContext("2d"), chart = document.createElement("canvas");
+    const input = P3.input(o.pad), feel = SHINE.feel(o.pad), map = o.map.getContext("2d"), chart = document.createElement("canvas");
     chart.width = floor.cols; chart.height = floor.rows;          // the map's picture of the dust: one dot for every square of the count
     const chartPaint = chart.getContext("2d"), chartData = chartPaint.createImageData(floor.cols, floor.rows);
     function clear() {
@@ -824,7 +825,7 @@
       if (space) space.gravity.set(0, -9.82, 0);
       if (!loud) return;
       loose.forEach(function (item) { item.body.wakeUp(); item.body.velocity.y = Math.min(item.body.velocity.y, 0) - 5.5; });
-      SFX.sample("slam", { gain: 1 }); shake = performance.now() + 420; rider.jolt = 1; heartBeat = 1;
+      SFX.sample("slam", { gain: 1 }); feel.hit("slam"); shake = performance.now() + 420; rider.jolt = 1; heartBeat = 1;
       waves.push({ x: rider.x, z: rider.z, reach: R * 0.42, age: 0, seconds: 1.1, limit: 4, who: lifter, done: 0, ring: null });
       ripple(rider.x, rider.z, 1.2);
       for (let n = 0; n < 40; n++) { const turn = n / 40 * TAU; billow(rider.x + Math.cos(turn) * 1.4, 0.2, rider.z + Math.sin(turn) * 1.4, Math.cos(turn) * 6, 0.7 + Math.random(), Math.sin(turn) * 6, 1.1 + Math.random() * 0.6, 0.3); }
@@ -867,7 +868,7 @@
       if (!playing) return;
       if (finishing) { carried.push(data); return; }              // the last second of a shift: what comes now happens on the next deck
       if (data.effect === "name") { if (who && badges.length < 12) { badge(who); chime("badge", "pop-1"); } return; }
-      const trouble = ["dust", "slime", "jam", "blackout", "storm", "airlock"].indexOf(data.effect) >= 0;
+      const trouble = ["dust", "slime", "jam", "blackout", "storm", "airlock"].indexOf(data.effect) >= 0; feel.event(data.effect);
       say_(data.effect, who, trouble);
       if (!TUNED[data.effect] || !music || !music.sting(TUNED[data.effect]) || data.effect === "zero") SFX.sample(SOUND[data.effect], data.support === "tap" ? { gain: 0.5 } : undefined);
       if (!trouble) deckNow.glad(2200);
@@ -891,14 +892,14 @@
     function crank() {                                            // one blow against what is tangled in the brushes
       if (!jam) return;
       jam -= 1; cranked = performance.now() + 1000; shake = performance.now() + 160;
-      SFX.sample("crank-" + (1 + jam % 3));
+      SFX.sample("crank-" + (1 + jam % 3)); feel.crank(jam);
       o.hud({ jam: jam });
       if (!jam) { o.line(T.free, "#a5f3fc"); chime("free", "pop-2"); }
     }
     input.pressed.Space = input.pressed.Enter = function () { if (!playing) return; if (jam) crank(); else if (ready) o.session.post("pulse"); };
     input.pressed.KeyC = function () { mode = (mode + 1) % 4; view.back(); };
     // The camera is the streamer's (P3.view). As soon as they have let go of it and drive on, it swings back behind the pod; nearer or further stays.
-    const view = Object.assign(P3.view(o.canvas), { turn: null, far: 9, lift: 0.5, x: 0, z: 0 });
+    const view = Object.assign(P3.view(o.canvas, o.pad), { turn: null, far: 9, lift: 0.5, x: 0, z: 0 });
     input.pressed.KeyM = function () { o.music(); };
     input.pressed.KeyQ = function () { o.auto(!state.autopilot); };      // auto mode on and off; the server keeps it, so the tab shows the same
     o.canvas.addEventListener("pointerdown", function () { window.focus(); if (playing && jam) crank(); });
@@ -916,7 +917,8 @@
         if (jam && now >= cranked) crank();
         const way = auto.step(now, dt, rider); steer = way.steer; throttle = way.throttle;
       }
-      if (rider.step(dt, throttle, steer, world) && now - bumped > 400) { bumped = now; SFX.sample("bump-" + (1 + Math.floor(Math.random() * 2)), { gain: 0.8 }); }
+      const ran = rider.step(dt, throttle, steer, world); if (rider.blow) { feel.bump(rider.blow, rider.heading); rider.blow = null; }      // the hands feel much lighter ones than one hears
+      if (ran && now - bumped > 400) { bumped = now; SFX.sample("bump-" + (1 + Math.floor(Math.random() * 2)), { gain: 0.8 }); }
       return steer;
     }
     function frame(now) {
@@ -953,6 +955,7 @@
         if (!jam) {                                               // the brushes: most of what they loosen is sucked into the pod; a little they throw ahead, and it lands again
           const bx = rider.x + fx * 1.02, bz = rider.z + fz * 1.02, removed = floor.clean(bx, bz, fast || lifted ? 1.6 : 1.22, power * (fast ? 2.2 : 1) * (lifted ? 2 : 1) * (1 + 0.5 * tapPower) * (1 + 0.5 * wild) * dt / (floor.cell * floor.cell));      // tapping gives the brushes up to half as much again, and so do the gifts
           const dust = floor.took[0], slime = floor.took[1], thrown = dust * Math.min(0.25, 0.08 + 0.02 * Math.abs(rider.speed)), flung = slime * 0.15, rx = fz, rz = -fx;
+          if (dust + slime > 0) sticky += (slime / (dust + slime) - sticky) * Math.min(1, dt * 8); else sticky *= Math.exp(-dt * 6);
           sweeping += (removed / dt - sweeping) * Math.min(1, dt * 5);      // how hard the brushes are working right now
           if (thrown > 0.2) {                                     // a bow of dust ahead of the brushes: the faster the pod, the more
             const many = Math.min(3, Math.ceil(thrown / 0.7));
@@ -982,7 +985,7 @@
             for (let n = 0; n < Math.min(5, Math.ceil(drawn / 1.5)); n++) { const turn = Math.random() * TAU, far = 1.2 + Math.random() * 3; grains.one({ x: rider.x + Math.cos(turn) * far, y: 0.1 + Math.random() * 0.8, z: rider.z + Math.sin(turn) * far, vx: -Math.sin(turn) * 3, vy: 1.4, vz: Math.cos(turn) * 3, colour: DUST, fall: 0, life: 1.1, pull: intake }); }
           }
           if (lifted) for (let n = 0; n < 2; n++) { const turn = Math.random() * TAU, far = Math.sqrt(Math.random()) * (R - 1.5); mist.one({ x: Math.cos(turn) * far, y: 0.1, z: Math.sin(turn) * far, vx: 0, vy: 0.5 + Math.random() * 0.5, vz: 0, colour: [DUST[0], DUST[1], DUST[2], 0.25], fall: 0, drag: 0.1, bounces: 0, life: 5 }); }      // fine dust rises everywhere
-          if (tank >= full * 0.045) { tank -= full * 0.045; sendLoad(); }
+          if (tank >= full * 0.045) { tank -= full * 0.045; feel.load(); sendLoad(); }
         } else if (rider.speed > 0.4) floor.plough(rider.x + fx * 1.05, rider.z + fz * 1.05, 1.15, fx, fz, Math.min(0.5, rider.speed * dt * 0.9));      // jammed brushes clean nothing: they shove the dust ahead and aside
         drones.slice().forEach(function (item) {                  // a drone flies to the nearest dust and cleans it; it rises over what stands in its way
           if (now >= item.until) { sparks.burst(item.x, 0.5, item.z, 14, item.colour, 3, 0.6, 2); remove(drones, item); return; }
@@ -1032,7 +1035,7 @@
           item.group.scale.set(1 + 0.1 * Math.sin(now / 130), 1 - 0.1 * Math.sin(now / 130), 1 + 0.1 * Math.sin(now / 130));
           if (podOver(item.x, item.z, 0.5)) {                     // run over: it bursts, and drops of it fly and stick where they land
             for (let n = 0; n < 18; n++) { const turn = Math.random() * TAU, out = 1.8 + Math.random() * 3.4; if (!grains.one({ x: item.x, y: 0.4, z: item.z, vx: Math.cos(turn) * out, vy: 2 + Math.random() * 2.5, vz: Math.sin(turn) * out, colour: SLIME, fall: 1.2, drag: 0.3, bounces: 0, load: 1.1, kind: 1 })) break; }
-            sparks.burst(item.x, 0.5, item.z, 22, [0.6, 1, 0.2], 5, 0.8, 6); o.line(T.splat, "#bef264"); SFX.sample("splat"); SFX.sample("pop-" + (1 + Math.floor(Math.random() * 3)), { gain: 0.9 }); remove(blobs, item); }
+            sparks.burst(item.x, 0.5, item.z, 22, [0.6, 1, 0.2], 5, 0.8, 6); o.line(T.splat, "#bef264"); SFX.sample("splat"); feel.hit("splat", 1, item.x, item.z); SFX.sample("pop-" + (1 + Math.floor(Math.random() * 3)), { gain: 0.9 }); remove(blobs, item); }
         });
         clouds.slice().forEach(function (cloud) {                 // what a gift has sent on its way arrives
           if (now < cloud.at) return;
@@ -1065,7 +1068,7 @@
           sign(item.who, item.x, item.z); crumble(item.x, item.z);
           for (let n = 0; n < 22; n++) { const turn = Math.random() * TAU, out = 0.8 + Math.random() * 3; billow(item.x + Math.cos(turn) * 0.5, 0.3, item.z + Math.sin(turn) * 0.5, Math.cos(turn) * out, 0.6 + Math.random() * 1.6, Math.sin(turn) * out, 1.2 + Math.random() * 0.9, 0.3); }
           sparks.burst(item.x, 0.3, item.z, 26, [1, 0.7, 0.4], 5, 0.5, 4);
-          SFX.sample("bump-1", { gain: 0.9, rate: 0.55 });
+          SFX.sample("bump-1", { gain: 0.9, rate: 0.55 }); feel.hit("meteor", 1, item.x, item.z);
           if (Math.hypot(item.x - rider.x, item.z - rider.z) < 6) { rider.jolt = 1; shake = now + 220; }
         });
         rubble.slice().forEach(function (piece) { const left = (piece.until - now) / 900; if (left <= 0) sweepUp(piece); else if (left < 1) piece.item.mesh.scale.setScalar(piece.size * left); });
@@ -1116,7 +1119,7 @@
             deckNow.glad(2600);
             const turn = (n + 0.5) / 16 * TAU + 0.196;
             ripple(Math.cos(turn) * R * 0.7, Math.sin(turn) * R * 0.7, 0.7);
-            if (!music || !music.part((cleaned - 1) % 8)) SFX.sample("pop-1", { gain: 0.5, rate: 0.8 + cleaned % 8 * 0.06 });
+            feel.hit("part"); if (!music || !music.part((cleaned - 1) % 8)) SFX.sample("pop-1", { gain: 0.5, rate: 0.8 + cleaned % 8 * 0.06 });
             for (let step = 1; step <= 6; step++) setTimeout(function () { glint(Math.cos(turn) * R * step / 6.6, Math.sin(turn) * R * step / 6.6, performance.now(), true); }, step * 70);
           });
         }
@@ -1125,7 +1128,7 @@
         if (!finishing && floor.sum + grains.load <= full * 0.015 && !clouds.length && !blobs.length && !meteors.length && !falling && !gale && !lifted) {
           finishing = true; finale = now + 2100; heartBeat = 1;
           waves.push({ x: 0, z: 0, reach: R + 1, age: 0, seconds: 1.9, limit: 0, who: null, done: 0, ring: null });
-          ripple(0, 0, 1.6); chime("bubbles", "pop-2"); deckNow.glad(9000);
+          ripple(0, 0, 1.6); chime("bubbles", "pop-2"); feel.finale(); deckNow.glad(9000);
           o.session.post("report", { dirt: Math.round((floor.sum + grains.load) * unit), total: TOTAL, elapsed: elapsed, credits: credits });
         } else if (finishing && finale && now >= finale) { finale = 0; floor.wipe(0, 0, R + 1); o.session.post("won", { seconds: elapsed, credits: credits }).then(function (answer) { if (!answer.success && finishing && state.phase === "play") finale = performance.now() + 2500; }); }      // not heard (the server was started again, say): once more
       }
@@ -1137,6 +1140,9 @@
         if (music) music.step({ share: Math.max(0, Math.min(1, 1 - (floor.sum + grains.load) / Math.max(1, full))), power: busy && wild > 0.25 ? (wild - 0.25) / 0.75 : 0, muffled: !!jam || now < dark });
         hum.set(busy ? 0.05 + pace * 0.16 : 0, 0.82 + pace * 0.45);
       }
+      const tone = brushLook.emissive.getHex();
+      feel.step(now, dt, { playing: playing && state.enabled && !waiting, x: rider.x, z: rider.z, heading: rider.heading, along: rider.along, heap: Math.min(1, Math.max(0, load - 1) / 5), slimy: sticky, dark: now < dark, storm: now < storm, speed: rider.speed, work: jam ? 0 : Math.min(1, Math.sqrt(Math.max(0, sweeping) / (power * 2.2 / (floor.cell * floor.cell)))), full: Math.min(1, tank / (full * 0.045)), jam: jam > 0, turbo: now < turbo, floats: !!lifted, wild: wild,
+        light: [(tone >> 16) / 255, (tone >> 8 & 255) / 255, (tone & 255) / 255] });
       floor.flush();
       sparks.step(dt);
       grains.light = mist.light = cut ? 0.35 : 1;
@@ -1281,5 +1287,5 @@
       playing: function () { return playing; },
     };
   }
-  window.SHINE = { start: start };
+  window.SHINE = Object.assign(window.SHINE || {}, { start: start });      // SHINE.feel is there already (shine_feel.js)
 })();

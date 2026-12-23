@@ -350,11 +350,15 @@ def _self_test(report: str) -> int:
             os.environ.setdefault("QT_API", desktop.ENGINE.lower())
             import qtpy.QtWebEngineWidgets  # noqa: F401
 
+    def controllers():
+        from tiknova import gamepad
+        gamepad.Sdl().quit()
+
     parts = [("server", True, start), ("TikTok", True, tiktok), ("songs", True, lambda: importlib.import_module("yt_dlp")),
              ("speech", True, lambda: importlib.import_module("edge_tts")), ("OBS", True, lambda: importlib.import_module("wsproto")),
              ("window", False, window),       # the app works without these: it uses the browser, has no hotkeys ...
              ("keys", False, lambda: importlib.import_module("pynput.keyboard")), ("Spotify", False, spotify),
-             ("programs", False, lambda: importlib.import_module("psutil")), ("pictures", False, lambda: importlib.import_module("PIL.Image"))]
+             ("controllers", False, controllers), ("programs", False, lambda: importlib.import_module("psutil")), ("pictures", False, lambda: importlib.import_module("PIL.Image"))]
     for name, needed, test in parts:
         try:
             test()
@@ -386,10 +390,14 @@ def main() -> None:
     parser.add_argument("--data-dir", default=None, help="folder for the database and files (default: the user's app data folder)")
     parser.add_argument("--after-update", action="store_true", help=argparse.SUPPRESS)  # set by the updater when it restarts the app
     parser.add_argument("--window-probe", action="store_true", help=argparse.SUPPRESS)  # tiknova/window.py tries out whether a window can be opened
+    parser.add_argument("--gamepad", action="store_true", help=argparse.SUPPRESS)  # tiknova/pads.py: the part that speaks with controllers, in a process of its own
     parser.add_argument("--check-window", action="store_true", help="only find out whether TikNova can open its own window here")
     parser.add_argument("--self-test", nargs="?", const="", default=None, metavar="FILE", help="only check whether TikNova can run on this computer")
     args, _unknown = parser.parse_known_args()
     _usable_output()
+    if args.gamepad:
+        from tiknova import gamepad
+        sys.exit(gamepad.main())
     _give_libraries_back()
     if args.self_test is not None:
         code = _self_test(args.self_test)
@@ -420,7 +428,7 @@ def main() -> None:
 def _run(args, lock, splash) -> None:
     splash.update(10, "Starting...")
 
-    from tiknova import misc, server, state, updater, window
+    from tiknova import misc, pads, server, state, updater, window
     from tiknova.core import logger
 
     logger.info("%s", misc.about_this_copy())
@@ -456,6 +464,7 @@ def _run(args, lock, splash) -> None:
                     time.sleep(3600)
         except KeyboardInterrupt:
             pass
+    pads.stop()
     server.tiktok.shut_down()
     state.finish()                                  # a song that is being looked up may have to be given back
     server.save_everything()

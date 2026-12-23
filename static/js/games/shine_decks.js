@@ -89,7 +89,7 @@
         all.forEach(function (one, n) {
           const px = one.x - rider.x, pz = one.z - rider.z, near = Math.hypot(px, pz) || 1;
           let fx = 0.10 * Math.sin(seconds * 0.9 + n * 1.7 + one.x) + game.wind.x * 0.16, fz = 0.10 * Math.cos(seconds * 0.8 + n * 2.1) + game.wind.z * 0.16;
-          if (near < 2.7) { const push = (1 - near / 2.7) * speed * 0.42; fx += px / near * push; fz += pz / near * push; if (push > 0.55 && now > one.rung) { one.rung = now + 1400 + Math.random() * 900; SFX.sample("tick-" + (1 + n % 5), { gain: 0.16, rate: 2, wet: 0.5, pan: Math.max(-1, Math.min(1, px / 4)) }); } }
+          if (near < 2.7) { const push = (1 - near / 2.7) * speed * 0.42; fx += px / near * push; fz += pz / near * push; if (push > 0.55 && now > one.rung) { one.rung = now + 1400 + Math.random() * 900; game.felt("chime", 1, one.x, one.z); SFX.sample("tick-" + (1 + n % 5), { gain: 0.16, rate: 2, wet: 0.5, pan: Math.max(-1, Math.min(1, px / 4)) }); } }
           game.waves.forEach(function (wave) { const dx = one.x - wave.x, dz = one.z - wave.z, away = Math.hypot(dx, dz) || 1; if (Math.abs(away - wave.done) < 1.2) { one.bendX.push(dx / away * 70 * dt); one.bendZ.push(dz / away * 70 * dt); } });
           lie.set(one.restX + Math.max(-1.2, Math.min(1.2, one.bendX.step(fx, dt))), 1, one.restZ + Math.max(-1.2, Math.min(1.2, one.bendZ.step(fz, dt)))).normalize();
           joint.position.set(one.x, one.y, one.z); joint.quaternion.setFromUnitVectors(upright, lie); joint.scale.set(1, one.tall, 1); joint.updateMatrix(); stems.setMatrixAt(n, joint.matrix);
@@ -231,7 +231,7 @@
       });
       moves.push(function (now, dt, seconds, game) {
         all.forEach(function (one) {
-          const kicked = function (hard) { one.hot = 1; one.spring.push(2.6); if (now - one.last > 120) { one.last = now; SFX.sample(sound + (1 + one.tone % 3), { gain: Math.min(0.9, 0.4 + hard * 0.1), rate: 0.8 + one.tone % 8 * 0.09, wet: 0.35 }); } };
+          const kicked = function (hard) { one.hot = 1; one.spring.push(2.6); if (now - one.last > 120) { one.last = now; game.felt(sound === "chord-" ? "drum" : "spring", Math.min(1.2, 0.4 + hard * 0.2), one.x, one.z); SFX.sample(sound + (1 + one.tone % 3), { gain: Math.min(0.9, 0.4 + hard * 0.1), rate: 0.8 + one.tone % 8 * 0.09, wet: 0.35 }); } };
           game.loose.forEach(function (item) {
             const dx = item.body.position.x - one.x, dz = item.body.position.z - one.z, far = Math.hypot(dx, dz);
             if (far > 0.86 + item.reach + 0.07 || far < 0.01 || item.body.position.y > 1.3) return;
@@ -470,7 +470,7 @@
         sliced.push(function (part, clean) {                      // two of the sixteen parts of the deck lie in front of every pylon
           const one = pylons[Math.floor((((part + 0.5) / 16 * TAU + 0.196) % TAU) / TAU * 8) % 8], was = one.on[0] && one.on[1];
           one.on[part % 2] = clean;
-          if (!was && one.on[0] && one.on[1]) SFX.sample("found", { gain: 0.5, rate: 0.7, wet: 0.5 });
+          if (!was && one.on[0] && one.on[1]) { one.woke = true; SFX.sample("found", { gain: 0.5, rate: 0.7, wet: 0.5 }); }
         });
         for (let n = 0; n < 4; n++) {                             // pipes along the rim, on feet, with a gap between them
           const turn = n / 4 * TAU + [0.62, 0.35, 0.5, 0.66][n], half = 0.26, far = inner(R * 0.83, 0.36), pipe = new THREE.Group();
@@ -511,6 +511,7 @@
           tanks.forEach(function (tank, n) { tank.uniforms.time.value += dt; tank.uniforms.level.value += (0.12 + 0.82 * game.share - tank.uniforms.level.value) * Math.min(1, dt); });
           pylons.forEach(function (one, n) {
             const awake = (one.on[0] && one.on[1]) || game.wild > 0.75;
+            if (one.woke) { one.woke = false; game.felt("pylon", 1, one.x, one.z); }
             one.awake += ((awake ? 1 : 0) - one.awake) * Math.min(1, dt * 3);
             one.look.emissiveIntensity = 0.15 + 2.2 * one.awake * (0.8 + 0.2 * Math.sin(seconds * 5 + n));
             one.bolt.visible = one.awake > 0.05;

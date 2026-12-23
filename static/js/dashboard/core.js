@@ -144,6 +144,8 @@ const TN = (function () {
     return new Raw(out);
   }
   function raw(value) { return new Raw(String(value)); }
+  /** The name of a game as a title: VacuumAdventure in its two colours (.va-name), every other name as it is. */
+  function gameName(name) { return name === "VacuumAdventure" ? raw('<span class="va-name" data-notranslate>Vacuum<em>Adventure</em></span>') : name; }
   function setHTML(target, value) {
     const node = typeof target === "string" ? $(target) : target;
     if (!(value instanceof Raw)) throw new Error("setHTML needs TN.html`…`");
@@ -228,6 +230,7 @@ const TN = (function () {
     const okButton = $("#confirm-ok");
     okButton.textContent = opts.confirmText || "Delete";
     okButton.className = opts.danger === false ? "tn-btn-primary" : "tn-btn-danger";
+    $("#confirm-cancel").textContent = opts.cancelText || "Cancel";
     $("#confirm-modal").classList.remove("hidden");
     (opts.careful ? $("#confirm-cancel") : okButton).focus();
     return new Promise(function (resolve) { confirmResolve = resolve; });
@@ -688,7 +691,7 @@ const TN = (function () {
   }
 
   return {
-    $: $, $$: $$, esc: esc, html: html, raw: raw, setHTML: setHTML, api: api, post: post, put: put, del: del,
+    $: $, $$: $$, esc: esc, html: html, raw: raw, gameName: gameName, setHTML: setHTML, api: api, post: post, put: put, del: del,
     toast: toast, confirm: confirm, prompt: prompt, copy: copy, modal: modal, form: form, levels: levels, fmt: fmt, overlayUrl: overlayUrl,
     debounce: debounce, avatar: avatar, tab: tab, show: show, on: on, start: start, socket: socket, play: play,
     mark: mark, refuse: refuse, fillRules: fillRules, fanField: fanField, showList: showList, gather: gather, flushRows: flushRows, t: t, count: count, lang: LANG,

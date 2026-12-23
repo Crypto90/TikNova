@@ -660,12 +660,18 @@ def test_every_arcade_game_is_saved_and_one_that_fails_costs_only_itself(api, mo
 
 
 def test_quitting_and_updating_save_first(monkeypatch):
-    from tiknova import misc
+    from tiknova import misc, pads
     order = []
     monkeypatch.setattr(server, "save_everything", lambda *_args: order.append("saved"))
+    monkeypatch.setattr(pads, "stop", lambda: order.append("controllers"))      # their process uses the files of this copy
     monkeypatch.setattr(misc, "os", type("Os", (), {"_exit": staticmethod(lambda _code: order.append("ended"))}))
     misc._quit_now()
-    assert order == ["saved", "ended"]
+    assert order == ["saved", "controllers", "ended"]
+    order.clear()
+    with monkeypatch.context() as quitting:
+        quitting.setattr(updater, "os", type("Os", (), {"_exit": staticmethod(lambda _code: order.append("ended"))}))
+        updater._quit()
+    assert order == ["saved", "controllers", "ended"]
     order.clear()
     for name in ("_download", "_verify", "_unpack", "_try_out", "_stage"):
         monkeypatch.setattr(updater, name, lambda *_args: "file")

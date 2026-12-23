@@ -45,7 +45,7 @@ PACKS = Path(paths.DATA_DIR) / "levels" / "home"
 FREE_FILES = Path(paths.resource("static", "models", "home"))
 TIMEOUT, PACK_TIMEOUT = 20, 120
 MOST_JSON, MOST_PACK, MOST_FILES = 2 * 1024 * 1024, 80 * 1024 * 1024, 1000
-CHECK_EVERY, RENEW_WITHIN = 24 * 3600, 10 * 86400              # seconds between looking after what was bought, and how long before its end a membership is renewed
+CHECK_EVERY, RENEW_WITHIN, TRIES = 24 * 3600, 10 * 86400, 4    # seconds between looking after what was bought; how long before its end a membership is renewed; how often a pack is tried again after half an hour
 _CODE = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
 _PROOF = re.compile(rb'\{"v":1,"inst":"([A-Za-z0-9_-]{43})","item":"level:([a-z0-9-]{1,40})","iat":(\d{1,12}),"exp":(\d{1,12})\}\Z')
 _KEY = re.compile(rb'\{"v":1,"id":"([0-9a-f]{16})","exp":([1-9]\d{0,11})\}\Z')
@@ -54,13 +54,20 @@ _FILE = re.compile(r"(?!.*\.\.)(?:js/home_[a-z0-9_]+(?:\.kit)?\.js|(?:look|thing
 _lock = threading.RLock()
 _fetching = threading.Lock()                                    # one download at a time
 _busy = {"level": "", "done": 0, "of": 0, "error": ""}
-_seen = {"late": 0, "tried": frozenset(), "replaced": 0}        # levels that need a newer app; what was missing when the shop was last asked; packs that were replaced since the start
+_seen = {"late": 0, "tried": frozenset(), "failed": {}, "replaced": 0}        # levels that need a newer app; what is missing and does not have to be asked for before the next daily look; how often in a row a pack did not arrive; packs that were replaced since the start
 order: tuple = info.FREE                                        # all levels, set by tiknova/home.py
 clock = time.time                                               # tests put their own clock here
 
 
+LATER = "The shop does not have this yet. Try again later."
+
+
 class ShopError(RuntimeError):
     """Something the streamer can be told in plain words."""
+
+
+class Offline(ShopError):
+    """The shop cannot be reached at all: asking for the next thing would only take as long again."""
 
 
 # ── What the project has signed ─────────────────────────────────────────────
@@ -196,7 +203,7 @@ def _headers() -> dict:
     return {"User-Agent": "TikNova/" + VERSION}
 
 
-def _answer(response) -> dict:
+def _answer(response, of_code: bool = False) -> dict:
     try:
         said = json.loads(response.content[:MOST_JSON].decode("utf-8"))
     except (UnicodeDecodeError, ValueError):
@@ -204,11 +211,11 @@ def _answer(response) -> dict:
     if not isinstance(said, dict):
         raise ShopError("The shop gave no answer. Try again later.")
     if response.status_code != 200 or not said.get("ok"):
-        raise ShopError(_words(said, response.status_code))
+        raise ShopError(_words(said, response.status_code, of_code))
     return said
 
 
-def _words(said: dict, status: int) -> str:
+def _words(said: dict, status: int, of_code: bool = False) -> str:
     """The server's refusals in the app's own words, so that they are translated; what is new there is passed on as it is."""
     known = {"full": "This code is in use in six places already: every app on every computer counts. Remove one of them first.", "replaced": "This code was replaced by a new one that was sent by e-mail. Enter the newest one.",
              "none": "This code has no levels left to choose.", "covered": "You have this level already.", "rate_limited": "That was enough for today. Try again tomorrow.",
@@ -216,15 +223,17 @@ def _words(said: dict, status: int) -> str:
     if said.get("code") in known:
         return known[said["code"]]
     if status == 404:
-        return "This code is not known. Check it against the e-mail."
+        return "This code is not known. Check it against the e-mail." if of_code else LATER
+    if said.get("error") == "unknown action":                   # the shop runs an older version than this app
+        return LATER
     return str(said.get("error") or "The shop gave no answer. Try again later.")[:300]
 
 
 def _ask(action: str, **fields) -> dict:
     try:
-        return _answer(requests.post(info.SHOP, data={"v": "1", "action": action, **fields}, headers=_headers(), timeout=TIMEOUT))
+        return _answer(requests.post(info.SHOP, data={"v": "1", "action": action, **fields}, headers=_headers(), timeout=TIMEOUT), of_code=action in ("peek", "redeem"))
     except requests.RequestException as error:
-        raise ShopError("The shop cannot be reached. Check the connection and try again.") from error
+        raise Offline("The shop cannot be reached. Check the connection and try again.") from error
 
 
 def code_of(text) -> str:
@@ -259,11 +268,16 @@ def redeem(text) -> dict:
     held = _ask("peek", code=code)                              # looks without taking one of the code's places: it could be for something else
     if not (held.get("levels") or held.get("level_credits") or held.get("member")):
         raise ShopError("This code holds no level of VacuumAdventure. It is for ControlTogether or CryptoPad: redeem it there.")
+    _catalogue()                                                # no levels in the shop, no redeeming: a membership's days begin with it
     kept = _named()
     who = {"owner": kept["owner"], "inst": _installation(kept["seed"])}
     got = _ask("redeem", code=code, **who)
     _take({**_ask("levels", **who), "key": got.get("key")})     # this code together with those from before
-    return {"levels": got.get("levels") or [], "credits": got.get("level_credits") or 0, "member": bool(got.get("member"))}
+    answer = {"levels": got.get("levels") or [], "credits": got.get("level_credits") or 0, "member": got.get("member") == "active"}
+    if not any(answer.values()):                                # a membership that opens nothing now: the code stays, and the daily look opens the levels when that changes
+        answer["but"] = {"ended": "This membership has ended. Its levels open again as soon as it is paid.",
+                         "full": "This code is in use in six places already: every app on every computer counts. Remove one of them first."}.get(got.get("member"), "This membership is not quite ready yet. Its levels come by themselves as soon as it is.")
+    return answer
 
 
 def choose(level) -> None:
@@ -292,7 +306,7 @@ def release() -> None:
         _ask("release", owner=kept["owner"])
     with _lock:
         cfg_set(STORE, {**FRESH, "shop": kept["shop"], "looked": kept["looked"]})
-        _seen.update(late=0, tried=frozenset())
+        _seen.update(late=0, tried=frozenset(), failed={})
         shutil.rmtree(PACKS, ignore_errors=True)
 
 
@@ -317,7 +331,9 @@ def _catalogue() -> dict:
     try:
         said = _answer(requests.get(info.SHOP, params={"v": "1", "levels": str(info.ENGINE)}, headers=_headers(), timeout=TIMEOUT)).get("levels") or {}
     except requests.RequestException as error:
-        raise ShopError("The shop cannot be reached. Check the connection and try again.") from error
+        raise Offline("The shop cannot be reached. Check the connection and try again.") from error
+    if not said:
+        raise ShopError(LATER)
     text, signature, public = str(said.get("list") or ""), ed25519.unb64(said.get("sig")), ed25519.unb64(info.PACK_KEY)
     if not (signature and public and ed25519.verify(public, text.encode(), signature)):
         raise ShopError("The shop's list of levels is not signed by the project. Nothing was downloaded.")
@@ -360,7 +376,7 @@ def _download(level: str, entry: dict) -> None:
             shutil.rmtree(PACKS / level, ignore_errors=True)
         os.replace(folder, PACKS / level)
     except requests.RequestException as error:
-        raise ShopError("The shop cannot be reached. Check the connection and try again.") from error
+        raise Offline("The shop cannot be reached. Check the connection and try again.") from error
     finally:
         file.unlink(missing_ok=True)
         shutil.rmtree(folder, ignore_errors=True)
@@ -376,7 +392,8 @@ def _missing() -> frozenset:
 
 
 def fetch_missing() -> int:
-    """Get every level this installation may play and does not have, or has in an older version. How many there were."""
+    """Get every level this installation may play and does not have, or has in an older version. How many there were. One that
+    does not arrive does not keep the others back: they are fetched, and then the first thing that went wrong is raised."""
     _fetching.acquire()                                         # one after the other: what was chosen during a download comes with the next one
     try:
         wanted = _wanted()
@@ -384,12 +401,26 @@ def fetch_missing() -> int:
             return 0
         listed = _catalogue()
         fits = {level for level in wanted if level in listed and listed[level].get("needs", 1) <= info.GAME}
-        _seen.update(late=sum(level in listed and level not in fits and _pack(level) is None for level in wanted), tried=_missing())
-        todo = [level for level in wanted if level in fits and (_pack(level) or {}).get("sha256") != listed[level]["sha256"]]
+        _seen.update(late=sum(level in listed and level not in fits and _pack(level) is None for level in wanted), tried=_missing() - fits)
+        todo, failed, wrong = [level for level in wanted if level in fits and (_pack(level) or {}).get("sha256") != listed[level]["sha256"]], _seen["failed"], None
+        todo.sort(key=lambda level: failed.get(level, 0))       # what failed before comes last
         for number, level in enumerate(todo):
             _busy.update(level=level, done=number, of=len(todo), error="")
             tell()
-            _download(level, listed[level])
+            try:
+                _download(level, listed[level])
+                failed.pop(level, None)
+            except Exception as error:  # noqa: BLE001 - whatever it is, it is this level's
+                failed[level] = failed.get(level, 0) + 1
+                if not isinstance(error, ShopError):
+                    logger.exception("VacuumAdventure: %s could not be unpacked", level)
+                    error = ShopError("The levels could not be unpacked. Is there enough space on this computer?")
+                wrong = wrong or error
+                if isinstance(error, Offline):
+                    break
+        _seen["tried"] |= {level for level, times in failed.items() if times >= TRIES}        # after some half hours the daily look is enough
+        if wrong:
+            raise wrong
         return len(todo)
     except ShopError as error:
         _busy.update(error=str(error))
@@ -416,9 +447,14 @@ def fetch_soon() -> None:
     threading.Thread(target=work, name="tiknova-levels", daemon=True).start()
 
 
+def _due(last: float) -> bool:
+    """Whether a day has passed since then. A time that has not come yet is from a clock that was wrong, and does not count."""
+    return not 0 <= clock() - last < CHECK_EVERY
+
+
 def look_soon() -> bool:
     """Somebody looks at the levels: once a day the shop is asked what there is and what it costs. Whether it is asked now."""
-    if not info.PACK_KEY or clock() - _kept()["looked"] < CHECK_EVERY or all(level in info.FREE or _workshop(level) for level in order):
+    if not info.PACK_KEY or not _due(_kept()["looked"]) or all(level in info.FREE or _workshop(level) for level in order):
         return False
 
     def work():
@@ -435,7 +471,7 @@ def look_soon() -> bool:
 def keep_up() -> bool:
     """What the background does every half hour: once a day it looks for everything, and at once for levels that are missing, as
     after an update of the app that brought new ones. Whether the shop was asked."""
-    due = clock() - _kept()["checked"] >= CHECK_EVERY
+    due = _due(_kept()["checked"])
     if not (_kept()["owner"] or member()) or not (due or _missing() - _seen["tried"]):
         return False
     if due:

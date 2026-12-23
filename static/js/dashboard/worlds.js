@@ -85,7 +85,7 @@
     })}${card(["fa-heart", TN.t("Membership"), TN.t("All levels while it runs, and everything that is sold in ControlTogether and CryptoPad.")], TN.t("{0} a month", [told.price]), told.membership)}`);
     told.levels.forEach(function (level) {
       const tile = $('[data-place="' + level.id + '"]'), option = $('#home-deck option[value="' + level.id + '"]'), playable = level.state !== "locked" && level.ready;
-      const word = level.state === "locked" ? (told.credits ? ["fa-hand-pointer", TN.t("Choose this one")] : ["fa-lock", TN.t("Locked")]) : !level.ready ? ["fa-download", busy.level === level.id ? TN.t("Downloading…") : TN.t("Not downloaded yet")]
+      const word = told.credits && (level.state === "locked" || (level.state === "member" && level.ready)) ? ["fa-hand-pointer", TN.t("Choose this one")] : level.state === "locked" ? ["fa-lock", TN.t("Locked")] : !level.ready ? ["fa-download", busy.level === level.id ? TN.t("Downloading…") : TN.t("Not downloaded yet")]
         : level.state === "free" ? ["fa-gift", TN.t("Free")] : level.state === "yours" ? ["fa-circle-check", TN.t("Yours")] : ["fa-heart", TN.t("Membership")];
       tile.dataset.state = level.state;
       tile.setAttribute("aria-pressed", String(chosen === level.id));
@@ -97,17 +97,26 @@
     const field = $("#home-code"), told = await post("/api/home/levels/redeem", { code: field.value });
     field.value = "";
     levels(told);
-    TN.toast(told.got.credits ? "Thank you! Now choose your levels: click on the ones you want." : "Thank you! Your levels are being downloaded.", "success");
+    if (told.got.but) TN.toast(told.got.but, "info");
+    else TN.toast(told.got.credits ? "Thank you! Now choose your levels: click on the ones you want." : "Thank you! Your levels are being downloaded.", "success");
   });
   TN.on("levels.pick", async function (tile) {
     const level = have.levels.find(function (one) { return one.id === tile.dataset.place; }), name = titleOf(level.id);
     if (level.state === "locked" && !have.credits) { $("#home-shop").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
-    if (level.state === "locked") {
-      if (!(await TN.confirm({ title: TN.t("Choose {0}?", [name]), message: "This level is yours for good then. It cannot be exchanged for another one.", confirmText: "Choose this one", danger: false }))) return;
-      levels(await post("/api/home/levels/choose", { level: level.id }));
-      TN.toast(TN.t("{0} is yours now.", [name]), "success");
-    } else if (!level.ready) { levels(await post("/api/home/levels/refresh")); }
-    else { apply("home", await post("/api/home/config", { deck: known.home.deck === level.id ? "tour" : level.id })); fill("home"); levels(have); TN.toast(known.home.deck === "tour" ? "A tour again: another place every round." : TN.t("From the next round on you play in: {0}.", [name]), "info"); }
+    const member = level.state === "member" && have.credits > 0;        // open anyway while the membership runs: it can be chosen, or only be played
+    if (level.state === "locked" || member) {
+      const yes = await TN.confirm(Object.assign({ title: TN.t("Choose {0}?", [name]), confirmText: "Choose this one", danger: false }, member
+        ? { message: "It is open as long as your membership runs. Once chosen, it stays yours after that too. It cannot be exchanged for another one.", cancelText: "Only play it" }
+        : { message: "This level is yours for good then. It cannot be exchanged for another one." }));
+      if (!yes && !member) return;
+      if (yes) {
+        levels(await post("/api/home/levels/choose", { level: level.id }));
+        TN.toast(TN.t("{0} is yours now.", [name]), "success");
+        return;
+      }
+    }
+    if (!level.ready) { levels(await post("/api/home/levels/refresh")); }
+    else { apply("home", await post("/api/home/config", { deck: known.home.deck === level.id && !member ? "tour" : level.id })); fill("home"); levels(have); TN.toast(known.home.deck === "tour" ? "A tour again: another place every round." : TN.t("From the next round on you play in: {0}.", [name]), "info"); }
   });
   TN.on("levels.lost", async function () {
     const address = await TN.prompt({ title: "Code lost?", message: "Enter the e-mail address you used on Ko-fi. New codes for everything it bought are sent there, and the old ones stop working. Computers that have your levels keep them.", label: "E-mail address", confirmText: "Send new codes" });
@@ -127,7 +136,8 @@
       WORLDS.forEach(function (id) { TN.socket.on(id + "_updated", function (data) { if (known[id]) apply(id, { state: data.state }); }); });
       TN.socket.on("home_levels_updated", function (told) { if (have) levels(told); });
     },
-    show() { return pick(current); },
+    show() { return Promise.all([pick(current), TN.controller.show()]); },
+    hide() { TN.controller.hide(); },
   });
   TN.on("worlds.pick", function (button) { return pick(button.dataset.game); });
   TN.on("worlds.config", async function (input) {

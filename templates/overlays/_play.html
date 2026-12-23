@@ -68,7 +68,7 @@
 <div id="stage">
   <div id="world">
     {% block backdrop %}{% endblock %}
-    <header id="top"><span id="title">{{ overlay.name }}</span><span id="chip" class="tn-tabular"></span></header>
+    <header id="top"><span id="title">{% import "_names.html" as names %}{{ names.game(overlay.name) }}</span><span id="chip" class="tn-tabular"></span></header>
     <div id="side">
     <section class="panel" id="hud">
       <div id="count"><div><b id="count-number" class="tn-tabular">0</b><span id="count-word" class="caps"></span></div>
@@ -98,10 +98,12 @@ $("meter-key").textContent = say("Space");
 $("help-word").textContent = say("Help");
 $("trouble-word").textContent = say("Trouble");
 $("best-word").textContent = say("Best helpers");
+/** What the streamer has to press: the key, or what is printed on the button of their controller where a game takes one (_world.html). */
+let printed = function (_button, key) { return key; };
 /** Auto mode: the streamer drives, or lets the game drive while their hands are off the keys. Q switches it; the server keeps it. */
 function auto(on) {
   stage.classList.toggle("auto", !!on);
-  $("auto").textContent = on ? say("Auto mode on · {0}", ["Q"]) : say("{0}: auto mode", ["Q"]);      // the key is a value, so no language can change it
+  $("auto").textContent = on ? say("Auto mode on · {0}", [printed("north", "Q")]) : say("{0}: auto mode", [printed("north", "Q")]);      // the key is a value, so no language can change it
 }
 /** Which gift does what: the rows the server sends, with the game's own name and drawing for every effect (effects[key] = [name, drawing, …]). */
 function legend(rows, effects) {

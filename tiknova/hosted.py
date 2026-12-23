@@ -352,7 +352,9 @@ class Played:
         self.seat.update(page=page, at=self.clock())
         self.marks["charged"] = 0.0
         game = self._load()
-        if self.decks and game.get("deck") in self.decks and game["deck"] not in self.playable():      # it was open when the round began
+        closed = game.get("deck") in self.decks and game["deck"] not in self.playable()      # it was open when the round began
+        untouched = game["phase"] == "play" and not (game["elapsed"] or game["snapshot"] or game["people"])      # nobody has played here yet: what was chosen since counts at once
+        if self.decks and (closed or untouched and game.get("deck") != self._deck(game["round"])):
             game.update(self._round(game["round"]))
             self._save()
         return {"granted": True}

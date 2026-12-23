@@ -469,7 +469,7 @@ const nothing = new Proxy(function () {}, { get: (_t, key) => (key === Symbol.to
 global.window = global;
 let cards = [];
 global.IntersectionObserver = class { constructor() { watching += 1; } observe() { watched += 1; } disconnect() { watching -= 1; } };
-global.TN = { $: (what) => (what === "#section-overlays" ? { classList: { contains: () => false } } : nothing), $$: (what) => (what === "[data-overlay]" ? cards : []), html: () => "", raw: String, post: async () => ({}), overlayUrl: String, debounce: (run) => run,
+global.TN = { $: (what) => (what === "#section-overlays" ? { classList: { contains: () => false } } : nothing), $$: (what) => (what === "[data-overlay]" ? cards : []), html: () => "", raw: String, gameName: String, post: async () => ({}), overlayUrl: String, debounce: (run) => run,
   setHTML(where) { if (where === "#overlay-gallery") cards = [node]; }, t: String, count: String, on() {}, tab(_id, what) { tab = what; }, socket: { on() {} }, form: { read: () => ({}), fill() {} }, esc: String, copy() {}, toast() {},
   api: async (path) => { await new Promise(done => setTimeout(done, 5)); if (path === "/api/overlays" && failing) throw new Error("no answer");
     return { overlays: [{ id: "goals", path: "/overlay/goals", options: [], tests: [], chosen: {} }], socials: { items: [], seconds: 6 }, docks: [], rules: [], clients: {} }; } };
@@ -561,8 +561,10 @@ def test_the_workflow_runs_only_what_is_named_exactly_and_one_job_may_write():
 
 def test_all_three_ways_to_build_pack_the_same_things():
     ways = [read("build.sh"), read("build.bat"), read(".github", "workflows", "build.yml")]
-    for option in ("--collect-submodules tiknova", "--copy-metadata TikTokLive", "--copy-metadata yt-dlp", "--copy-metadata edge-tts", "--copy-metadata pywebview", "LICENSE", "NOTICE.md", "requirements-dev.txt"):
+    for option in ("--collect-submodules tiknova", "--copy-metadata TikTokLive", "--copy-metadata yt-dlp", "--copy-metadata edge-tts", "--copy-metadata pywebview", "LICENSE", "NOTICE.md", "requirements-dev.txt",
+                   "--add-binary", "libs/*SDL3*"):
         assert all(option in way for way in ways), option
+    assert all("fetch_sdl.py" in way for way in ways) and "/libs/" in read(".gitignore")
 
 
 @posix

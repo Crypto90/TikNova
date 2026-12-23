@@ -188,7 +188,7 @@ The downloads are not signed yet, so Windows and macOS ask once whether you trus
 
 - **Windows 10 and 11:** unpack `TikNova-Windows.zip` and start `TikNova.exe`. If a blue window says "Windows protected your PC", choose **More info**, then **Run anyway**.
 - **macOS:** unpack the download (`TikNova-macOS.zip` for Apple silicon, `TikNova-macOS-Intel.zip` for Intel) and move **TikNova** into your Applications folder. Start it once; macOS refuses. Open System Settings > **Privacy & Security**, scroll down and choose **Open Anyway**. On macOS 14 and older you can also right-click the app and choose **Open**.
-- **Linux:** unpack `TikNova-Linux.tar.gz` and start `TikNova` inside the folder. The dashboard opens in your browser; close the app with Settings > Quit TikNova.
+- **Linux:** unpack `TikNova-Linux.tar.gz` and start `TikNova` inside the folder. TikNova opens in a window of its own; closing it ends TikNova. Where no window can be opened, the dashboard opens in your browser; then close the app with Settings > Quit TikNova.
 
 A virus scanner may be suspicious of an unsigned app that can press keys for you. To see that your download is the published one, compare its checksum with the `.sha256` file next to it: `certutil -hashfile TikNova-Windows.zip SHA256` on Windows, `shasum -a 256` and the file name on macOS and Linux.
 
@@ -205,7 +205,7 @@ cd TikNova
 run.bat           # Windows
 ```
 
-The first start creates a Python environment and installs the packages; after a `git pull` that needs others, the next start installs those. `python app.py --no-window` runs only the local server; you then open the dashboard in your browser.
+The first start creates a Python environment and installs the packages; after a `git pull` that needs others, the next start installs those. For game controllers run `python scripts/fetch_sdl.py` once with that environment: it fetches [SDL](https://libsdl.org), which the downloads have inside (on Linux it builds it: `sudo apt install cmake libudev-dev`). `python app.py --no-window` runs only the local server; you then open the dashboard in your browser.
 
 On Linux the window comes with Qt WebEngine, which is among the requirements. On some systems Qt wants one more package, on Debian, Ubuntu and Mint it is `sudo apt install libxcb-cursor0`. Where Qt cannot open a window, TikNova uses the window of an installed Chrome, Chromium, Edge or Brave, without tabs and address bar.
 
@@ -279,6 +279,7 @@ How the code is laid out:
 | `tiknova/shine.py`, `templates/overlays/shine.html`, `static/js/games/shine.js` | Station Shine, the first 3D game: the station, the pod, the dust and all that moves; its eleven decks are in `static/js/games/shine_decks.js` and `shine_decks_more.js` |
 | `tiknova/home.py`, `templates/overlays/home.html`, `static/js/games/home.js` | VacuumAdventure, the second 3D game: the round, the gifts, the camera. A place is a file of its own (`home_living.js`, `home_garden.js`), built from what the other `home_*.js` files hold: floors and rugs, grass, dirt, the sky, the robot |
 | `tiknova/levels.py`, `tiknova/levels_info.py`, `scripts/home_levels.py` | The levels of VacuumAdventure that are sold: codes, membership, downloads, and the script that packs them. The levels themselves are not in this repository |
+| `tiknova/gamepad.py`, `tiknova/pads.py`, `static/js/pad.js` | Game controllers: a small process of its own that speaks with them through SDL, its line to the pages, and what a page makes of it. `home_feel.js`, `home_touch.js` and `shine_feel.js` say how each game and every one of its levels feels; `tests/made_up_pad.py` plugs in controllers that do not exist |
 | `templates/overlays/_world.html` | The page every 3D game shares: the seat, the loading screen, the panels, the change from one round to the next |
 | `static/js/play3d.js`, `static/vendor/three/` | The 3D games' tool box (a floor of dirt that is real material, driving with collisions, way-finding, grains in the air) and the three.js library it stands on |
 | `tiknova/play.py` | Opens a game the streamer plays in a window of its own, in the app or in the browser |

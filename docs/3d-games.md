@@ -13,7 +13,48 @@ Full 3D games that you play yourself. Your viewers do not play: they help you or
 - **Calm, until the gifts come.** A 3D game is made to relax with. But every gift drives **gift power** up, by what it is worth against what your chat usually gives: the light grows, drums join in, the brushes get stronger. When it is full, the big moment of the game happens. Without gifts it cools down again by itself. A switch in the tab turns gift power off.
 - **A round ends clean.** When nothing is left, the three best helpers earn coins, the fastest round is the record, and the next round starts. A window you close and open again finds the round as it was.
 - **Game sounds and game music are two things.** Each has a switch and a volume of its own in the settings of the game. If you play music of your own on the stream, switch the game's off (or press M in the game): the robot, the dirt and the gifts are still heard.
+- **A controller works, too.** Plug one in or pair it, and the game finds it. You feel what is under the wheels; how strongly, or not at all, you choose in the 3D Games tab ([more](#playing-with-a-controller)).
 - **Picture.** "Fine" has shadows, a floor that really mirrors, and glow around everything that shines; the game adjusts its own sharpness so that it runs smoothly. "Fast" leaves those out for an older computer.
+
+## Playing with a controller
+
+| | PlayStation | Xbox, Steam | Nintendo |
+|---|---|---|---|
+| Drive | Left stick, or R2 forward and L2 back; the D-pad works as well | Left stick, or RT and LT | Left stick, or ZR and ZL |
+| Set off what likes have charged; hammer when something is jammed | × | A | B |
+| Turn the camera | Right stick, R3 puts it back behind you | the same | the same |
+| Zoom | R1 and L1 | RB and LB | R and L |
+| Change the camera | □ | X | Y |
+| Auto mode | △ | Y | X |
+| Music | Create | View | − |
+| Workshop (VacuumAdventure) | Options | Menu | + |
+
+In the workshop the D-pad or the stick goes from one thing to the next, × or A chooses, and ○ or B closes it. As soon as you touch the controller, the game names its buttons instead of the keys, the way they are printed on yours. Keyboard and mouse keep working beside it.
+
+**What you feel.** Every level feels different, in both games. You feel the joints between planks, tiles and cobbles as the wheels go over them, but not while you drive along them; snow is soft, sand and syrup hold the wheels back, ice slides. Fine dust is hardly there, so everything bigger stands out: a crisp cracks, a coin rings on, a shard is sharp, a wad of cotton is a soft push. What falls beside the robot is felt on that side, what falls at the other end of the place is not.
+
+**Running into something** is a jolt of its own: how hard it was, on which side, and what it is made of. A window rings on, a hedge rustles, a sofa swallows it, and along a wall you feel it scrape. A light tap is a light tap.
+
+**The triggers.** On a DualSense the trigger you drive with gets a little heavier as the bin fills and is light again for a moment when it is pressed out; the brake always has the same light spring; cobbles, a bump and whatever is caught in the brushes make them shiver, and the light of the controller has the colour of the robot's ring. On an Xbox controller, the Elite Series 2 too, the ground, bumps and what is caught are in the motors of the triggers. Those triggers cannot be made heavier by a program, and most other controllers have nothing in theirs: there a soft knock says that the bin is getting full.
+
+**Calm, until your viewers send something.** Then it rains through your hands, every kind of weather in its own way, a party has the beat of the place, a tornado goes round from one hand to the other, and thunder and the last wave over the place go through both.
+
+**You decide.** The card "Controller" at the end of the 3D Games tab has a switch that turns controllers off altogether, the strength of the vibration (off, soft, medium, strong; it starts with soft), which also says how heavy the triggers get, a switch of its own for the triggers, and one for the camera the other way round. Its buttons let you feel a few things before you play.
+
+**Only in front.** Like the keyboard, a controller only plays while the game's window is in front. Half a minute after another window came to the front TikNova lets go of the controller completely, so you can use the same one for another game. And it only shakes once you play with it: until you touch it, and as soon as you go back to the keys or the mouse, it lies still. Put it down and let auto mode drive, and it falls silent after a minute; the lightest touch brings it back.
+
+**What each controller can do here.** TikNova speaks with controllers through [SDL](https://libsdl.org), which knows hundreds of them. Every kind has a profile of its own, because motors with a weight on their axle need longer to spin up than the coils of newer ones and miss what is very soft. Most of this was tested with controllers that the tests make up and plug into the real SDL. The last column says honestly what was in somebody's hands.
+
+| Controller | Vibration | Triggers | Tried with a real one |
+|---|---|---|---|
+| DualSense, DualSense Edge | yes | get heavier, shiver | DualSense, wireless on a Mac: found, driven in the game, vibration and heavier triggers felt; what each level feels like now, and shivering triggers, not yet |
+| DualShock 4 | yes | – | not yet |
+| Xbox One, Series, Elite 2 | yes | vibrate; on Windows only through the game's window (WebView2, Edge or Chrome) | not yet |
+| Steam Controller (2026) | yes | – | not yet |
+| Switch Pro Controller, Joy-Cons | yes | – | not yet |
+| Others that SDL knows | if they have motors | – | not yet |
+
+On Linux the system has to allow programs to speak with a DualSense directly, or its triggers stay light: the package `steam-devices` (Debian, Ubuntu, Mint) or `game-devices-udev` sees to that. Where SDL is missing, the game uses what the browser knows about controllers: it steers, but Firefox cannot make one vibrate and no browser makes a trigger heavy.
 
 ## Station Shine
 

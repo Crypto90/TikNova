@@ -2,11 +2,11 @@
    kernel of popcorn). All of it is recorded (scripts/game_sounds.py) and is played by static/js/sfx.js. Quiet by default: one
    should be able to fall asleep to it.
 
-   const sound = HOME.sound();
+   const sound = HOME.sound(feel);              feel: what a controller makes of the same sounds (HOME.feel), whether they are switched on or not
    sound.ear(camera);                           once a frame: from where one listens
    sound.run("home-mow", 0.6, 1.1);             a running sound: how loud (0: silent), how fast; call it as often as you like
    sound.run("home-fire", 0.5, 1, { x, z });    the same, from a place: quieter the farther away it is
-   sound.hit("home-apple", { x, z, force });    once; of several takes ("home-apple-1", "-2" …) it never plays the same one twice in a row
+   sound.hit("home-apple", { x, z, force, felt }); once (felt: the controller knows of it already); of several takes ("home-apple-1", "-2" …) it never plays the same one twice in a row
    sound.liquid(dt, { took, speed, x, z });     once a frame where something was spilled: how much of it the robot drinks right now (0 to 1) and how fast
                                                 it drives. A soft splash as it drives in, a low slurp while it drinks, wheels that stick and come loose
                                                 until they have run dry, and a last sip when the puddle is empty
@@ -18,7 +18,7 @@
   const LAPS = { "home-birds": 24, "home-night": 24, "home-fire": 20, "home-rain": 20, "home-crowd": 20 };       // after how many seconds a running sound repeats, where it is not six
   const APART = { "home-corn": 45, "home-splat": 90, "home-bead": 40, "home-pearl": 60, "home-balls": 55, "home-paper": 70, "home-leaf": 60, "home-tock": 45, "home-glass": 60, "home-lump": 110, "home-coin": 50, "home-chime": 20, "home-crumb": 38, "home-crunch": 90, "home-petal": 110, "home-seeds": 260, "home-ball": 120, "home-apple": 70, "home-brick": 50, "home-cup": 160, "home-can": 120, "home-splash": 700, "home-peel": 110, "home-sip": 1600, "home-cheer": 2600, "home-noodle": 80 };      // milliseconds between two of a kind: a handful, not a wall of sound
 
-  HOME.sound = function () {
+  HOME.sound = function (feel) {
     const SFX = window.SFX, running = {}, before = {}, take = {}, ear = { x: 0, z: 0, rx: 1, rz: 0 }, pool = { flow: 0, tyres: 0, drunk: 0, away: 9, roll: 0, next: 0.5 };
     /** How a sound from a place is heard: how loud (1: close by) and from which side (-1 to 1). */
     const heard = function (at) {
@@ -27,6 +27,7 @@
       return { loud: 1 / (1 + Math.max(0, far - 5) * 0.11), pan: Math.max(-0.7, Math.min(0.7, (dx * ear.rx + dz * ear.rz) / far * Math.min(1, far / 6) * 0.7)) };
     };
     const run = function (name, level, rate, at) {
+      if (feel) { if (at) feel.near(name, level, at); else feel.run(name, level); }      // what runs on at a place of its own is not under the wheels
       if (!SFX || (!running[name] && level < 0.004)) return;       // it is fetched when it is first heard
       if (!running[name]) running[name] = SFX.voice(name, LAPS[name] || 6);
       running[name].set(level * heard(at).loud, rate || 1);
@@ -34,7 +35,7 @@
     const hit = function (name, options) {
       const o = options || {}, now = performance.now(), force = o.force === undefined ? 1 : Math.min(1, o.force);
       if (!SFX || force < 0.04 || now - (before[name] || -1e9) < (APART[name] || 60)) return;
-      before[name] = now;
+      before[name] = now; if (feel && !o.felt) feel.hit(name, o, force);
       let which = name;
       if (TAKES[name]) { let n = 1 + Math.floor(Math.random() * TAKES[name]); if (n === take[name]) n = n % TAKES[name] + 1; take[name] = n; which = name + "-" + n; }
       const h = heard(o.x === undefined ? null : o);

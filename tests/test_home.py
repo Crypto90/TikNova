@@ -69,6 +69,17 @@ def test_a_tour_goes_through_all_places_and_the_streamer_can_stay_in_one(api):
         assert api.get("/api/home")["state"]["deck"] == "garden"
 
 
+def test_a_place_that_is_chosen_before_anybody_played_is_the_first_one(api):
+    api.post("/api/home/config", {"enabled": True, "deck": "garden"})
+    first = api.post("/api/home/seat", {"page": "one"})["state"]
+    assert (first["deck"], first["round"]) == ("garden", 1)                 # not the living room first, and still round one
+    api.post("/api/home/report", {"page": "one", "total": 1000, "dirt": 900, "elapsed": 12, "credits": []})
+    api.post("/api/home/leave", {"page": "one"})
+    api.post("/api/home/config", {"deck": "living"})
+    assert api.post("/api/home/seat", {"page": "two"})["state"]["deck"] == "garden"      # a round that has begun is played to its end
+    assert api.post("/api/home/new")["state"]["deck"] == "living"
+
+
 def test_the_page_the_dashboard_and_the_scripts_know_the_same_places_and_effects(client):
     order = re.search(r"HOME\.ORDER = (\[[^\]]*\])", read("static", "js", "games", "home_site.js")).group(1)
     assert tuple(json.loads(order)) == home.DECKS

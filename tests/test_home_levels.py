@@ -191,6 +191,17 @@ def test_a_membership_opens_everything_until_it_ends_and_what_was_bought_stays(a
     assert open_ones(api) == home.DECKS
 
 
+def test_a_shop_without_levels_uses_no_code_up(api, client, shop, monkeypatch):
+    """TikNova could be out before the shop has the levels: a membership's days must not begin then."""
+    shop.member_until, shop.codes[CODE]["member"] = NOW + 30 * 86400, True
+    later = "The shop does not have this yet. Try again later."
+    monkeypatch.setattr(shop, "listed", lambda: None)                      # the server as it was before it knew any levels
+    assert refused(client, "redeem", code=CODE) == later
+    assert "redeem" not in shop.asked and shop.codes[CODE]["owners"] == []
+    monkeypatch.undo()
+    assert levels._words({"error": "unknown action"}, 400) == later
+
+
 def test_a_round_in_a_level_that_was_closed_begins_somewhere_else(api, shop, monkeypatch):
     shop.member_until, shop.codes[CODE]["member"] = NOW + 86400, True
     api.post("/api/home/levels/redeem", {"code": CODE})
@@ -353,6 +364,7 @@ def test_the_script_packs_what_the_app_takes_and_notices_a_forgotten_number(tmp_
     monkeypatch.setattr(script, "PAID", paid)
     monkeypatch.setattr(script, "write_list", lambda _game: {"japan": ["js/home_japan.js"]})
     monkeypatch.setattr(script, "game_mark", lambda: "first")
+    monkeypatch.setattr(script, "shielded", lambda plain: {name: "hard to read: " + text for name, text in plain.items()})
 
     def listed():
         return script.last_list(folder)
@@ -360,6 +372,8 @@ def test_the_script_packs_what_the_app_takes_and_notices_a_forgotten_number(tmp_
     script.pack(folder, key)
     assert listed()["levels"][0]["needs"] == info.GAME and [offer["id"] for offer in listed()["shop"]["offers"]] == ["one"]
     assert json.loads((folder / "offers.json").read_text())["offers"] == [{"kofi": "one1one1on", "levels": 1}, {"kofi": "old0old0ol", "all": True}]      # an order that comes late still gets its levels
+    with zipfile.ZipFile(folder / "japan.zip") as held:
+        assert held.read("js/home_japan.js") == b"hard to read: one"      # the readable script stays at home
     first = listed()["levels"]
     monkeypatch.setattr(script, "game_mark", lambda: "second")
     script.pack(folder, key)                                    # the app's files changed, the level did not: nothing to say
@@ -375,6 +389,21 @@ def test_the_script_packs_what_the_app_takes_and_notices_a_forgotten_number(tmp_
     assert listed()["shop"]["member"] == "5 €" and listed()["levels"][0]["needs"] == info.GAME + 1
     text = json.loads((folder / "levels.json").read_text())
     assert ed25519.verify(ed25519.public(seed), text["list"].encode(), ed25519.unb64(text["sig"]))
+
+
+def test_nothing_is_packed_when_the_scripts_cannot_be_made_hard_to_read(tmp_path, monkeypatch):
+    if not (ROOT / "paid" / "home" / "levels.json").exists():
+        pytest.skip("the levels that are sold are not on this computer")
+    spec = importlib.util.spec_from_file_location("home_levels", ROOT / "scripts" / "home_levels.py")
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    monkeypatch.setenv("OBFUSCATOR", str(tmp_path / "missing"))
+    with pytest.raises(SystemExit, match="nothing was packed"):
+        script.shielded({"home_japan.js": "one"})
+    done = subprocess.CompletedProcess([], 0, json.dumps({"home_japan.js": "one"}), "")
+    monkeypatch.setattr(script.subprocess, "run", lambda *_args, **_more: done)
+    with pytest.raises(SystemExit, match="nothing was packed"):          # it came back as it was
+        script.shielded({"home_japan.js": "one"})
 
 
 def test_a_computer_can_give_its_place_back(api, shop):
@@ -473,3 +502,94 @@ def test_nothing_is_copied_before_a_sold_level_has_brought_its_own():
         lines = path.read_text(encoding="utf-8").splitlines()
         early += [f"{path.name}: {line.strip()[:90]}" for line in lines if re.match(r"  Object\.(keys|values|entries)\(HOME\.[A-Z]", line)]
     assert not early
+
+
+def test_one_pack_that_does_not_arrive_does_not_keep_the_others_back(api, shop, monkeypatch):
+    shop.codes[CODE]["levels"] = ["all"]
+    good, sold = shop.packs, [level for level in home.DECKS if level not in info.FREE]
+    shop.packs = {**good}
+    listed = shop.listed()
+    monkeypatch.setattr(shop, "listed", lambda: listed)
+    shop.packs[sold[0]] = b"half of it"                                               # the shop's list names another one: somebody is just uploading
+    monkeypatch.setattr(levels, "fetch_soon", lambda: None)
+    api.post("/api/home/levels/redeem", {"code": CODE})
+    with app.app_context():
+        for tries in range(levels.TRIES):                                             # half an hour later, and again
+            with pytest.raises(levels.ShopError, match="did not arrive whole"):
+                levels.keep_up()
+            assert not levels.ready(sold[0]) and all(levels.ready(level) for level in sold[1:])
+        assert levels.keep_up() is False                                              # enough for today
+        shop.packs = good
+        monkeypatch.setattr(levels, "clock", lambda: NOW + levels.CHECK_EVERY)
+        assert levels.keep_up() is True and levels.ready(sold[0])
+
+
+def test_a_lost_connection_ends_the_download_and_it_goes_on_later(api, shop, monkeypatch):
+    shop.codes[CODE]["levels"], real, calls = ["all"], shop.answer, []
+
+    def answer(data):
+        calls.append(data["action"])
+        if calls.count("level") == 3:
+            raise requests.ConnectionError("no line")
+        return real(data)
+    monkeypatch.setattr(shop, "answer", answer)
+    monkeypatch.setattr(levels, "fetch_soon", lambda: None)
+    api.post("/api/home/levels/redeem", {"code": CODE})
+    with app.app_context():
+        with pytest.raises(levels.Offline):
+            levels.fetch_missing()
+        assert calls.count("level") == 3                                              # nobody is asked 36 times without a line
+        assert levels.keep_up() is True and levels.playable() == home.DECKS
+
+
+def test_a_file_that_cannot_be_put_in_its_place_is_only_this_levels_trouble(api, shop, monkeypatch):
+    shop.codes[CODE]["levels"], real, sold = ["all"], levels.os.replace, [level for level in home.DECKS if level not in info.FREE]
+    monkeypatch.setattr(levels.os, "replace", lambda old, new: (_ for _ in ()).throw(PermissionError("in use")) if str(new).endswith(sold[2]) else real(old, new))
+    monkeypatch.setattr(levels, "fetch_soon", lambda: None)
+    api.post("/api/home/levels/redeem", {"code": CODE})
+    with app.app_context():
+        with pytest.raises(levels.ShopError, match="could not be unpacked"):
+            levels.fetch_missing()
+        assert [level for level in sold if not levels.ready(level)] == [sold[2]]
+
+
+def test_a_shop_that_has_no_levels_yet_does_not_call_the_code_unknown(api, client, shop, monkeypatch):
+    shop.codes[CODE]["credits"], real = 1, shop.answer
+    api.post("/api/home/levels/redeem", {"code": CODE})
+    monkeypatch.setattr(shop, "answer", lambda data: (404, {"error": "no such level"}) if data["action"] == "choose_level" else real(data))
+    assert refused(client, "choose", level="japan") == "The shop does not have this yet. Try again later."
+    assert "not known" in refused(client, "redeem", code="ZZZZ-ZZZZ-ZZZZ-ZZZZ")
+    monkeypatch.setattr(levels.requests, "get", lambda *_args, **_more: Answer(404, b'{"ok": false, "error": "there are no levels for this version"}'))
+    with app.app_context(), pytest.raises(levels.ShopError, match="does not have this yet"):
+        levels._catalogue()
+
+
+def test_a_clock_that_was_ahead_does_not_stop_the_daily_look(api, shop, monkeypatch):
+    shop.member_until, shop.codes[CODE]["member"] = NOW + 31 * 86400, True
+    api.post("/api/home/levels/redeem", {"code": CODE})
+    with app.app_context():
+        monkeypatch.setattr(levels, "clock", lambda: NOW + 20 * 86400)                 # a wrong month, for one look
+        assert levels.keep_up() is True
+        monkeypatch.setattr(levels, "clock", lambda: NOW + 3600)
+        assert levels.keep_up() is True and levels._kept()["checked"] == NOW + 3600
+        assert levels.keep_up() is False
+
+
+def test_the_code_of_a_membership_that_has_ended_is_not_thanked_for(api, shop, monkeypatch):
+    shop.member_until, shop.codes[CODE]["member"] = NOW - 86400, True
+    told = api.post("/api/home/levels/redeem", {"code": CODE})
+    assert told["got"]["but"].startswith("This membership has ended.") and states(api)["japan"] == "locked"
+    shop.member_until = NOW + 31 * 86400                                              # it is paid again: the levels open by themselves
+    monkeypatch.setattr(levels, "clock", lambda: NOW + levels.CHECK_EVERY)
+    with app.app_context():
+        assert levels.keep_up() is True and levels.playable() == home.DECKS
+    shop.codes[SECOND]["levels"] = ["moon"]
+    assert "but" not in api.post("/api/home/levels/redeem", {"code": SECOND})["got"]
+
+
+def test_a_member_can_choose_a_level_that_was_bought(api, shop):
+    """The page offers it on every tile that only the membership opens (static/js/dashboard/worlds.js)."""
+    shop.member_until, shop.codes[CODE]["member"], shop.codes[SECOND]["credits"] = NOW + 31 * 86400, True, 1
+    api.post("/api/home/levels/redeem", {"code": CODE})
+    assert api.post("/api/home/levels/redeem", {"code": SECOND})["credits"] == 1 and states(api)["japan"] == "member"
+    assert api.post("/api/home/levels/choose", {"level": "japan"})["credits"] == 0 and states(api)["japan"] == "yours"

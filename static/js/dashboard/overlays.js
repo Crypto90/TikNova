@@ -22,7 +22,7 @@
     const inputs = overlay.options.filter(function (o) { return o.type !== "checkbox"; });
     return html`<div class="tn-card flex flex-col gap-4" data-overlay="${overlay.id}">
       <div class="flex items-start justify-between gap-3">
-        <div><h4 class="tn-card-title">${overlay.name} <span class="tn-badge hidden" data-live>in OBS</span></h4><p class="tn-hint">${overlay.description}</p></div>
+        <div><h4 class="tn-card-title">${TN.gameName(overlay.name)} <span class="tn-badge hidden" data-live>in OBS</span></h4><p class="tn-hint">${overlay.description}</p></div>
         <span class="tn-badge shrink-0" title="Recommended size of the browser source">${overlay.width} × ${overlay.height}</span>
       </div>
       ${overlay.id === "alerts" ? html`<div class="hidden flex flex-wrap items-center gap-3 text-sm text-amber-300" id="overlays-no-alerts"><span class="flex-1 min-w-[220px]"><i class="fa-solid fa-triangle-exclamation"></i> There is no alert rule yet. The Test buttons work, but nothing will appear on your real stream.</span>

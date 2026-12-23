@@ -470,10 +470,11 @@ def _relaunch(target: dict) -> None:
 
 
 def _quit() -> None:
-    from . import server, state, tiktok
+    from . import pads, server, state, tiktok
     tiktok.shut_down()             # the new copy goes on with this stream
     state.finish()
     server.save_everything()       # once more: the stream went on while the new copy was put in place, and that one waits for this one to end
+    pads.stop()                    # its process uses the files of this copy
     os._exit(0)
 
 

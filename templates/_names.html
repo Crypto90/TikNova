@@ -1,0 +1,5 @@
+{# The name of a game where it stands as its title. VacuumAdventure looks the same everywhere, on its website too: "Vacuum" white,
+   "Adventure" yellow, in letters of its own (.va-name in overlay.css and input.css; TN.name and TN.gameName do the same in scripts). #}
+{%- macro game(name) -%}
+{%- if name == "VacuumAdventure" -%}<span class="va-name" data-notranslate>Vacuum<em>Adventure</em></span>{%- else -%}{{ name }}{%- endif -%}
+{%- endmacro -%}

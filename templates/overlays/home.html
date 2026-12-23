@@ -8,6 +8,7 @@
 #bar, #meter-bar, #tap-bar, #heat-bar { background: rgba(255, 236, 214, .13); }
 .caps, #best h4, #best .none, #legend li i { color: #d6c3b2; } #auto, #music { color: #d6c3b2; box-shadow: inset 0 0 0 1px rgba(255, 222, 184, .28); }
 #howto { background: rgba(26, 19, 22, .62); }
+#title .va-name { font-size: 1.3em; line-height: 1; } #loading h1 .va-name { filter: drop-shadow(0 .1rem .7rem rgba(255, 190, 120, .4)); }
 /* The loading screen: a house in the evening, seen from the garden path. Its windows light up one after the other while the place is
    being built (--share, 0 to 1, set by P3.Loading), a robot vacuums the lane below, and then one goes in through the door.
    Only what the browser can move by itself while the page is busy building is animated here (transform and opacity). */
@@ -57,7 +58,7 @@
 #stage.garage .panel, #stage.garage #chip, #stage.garage #howto, #stage.garage #legend, #stage.garage #best, #stage.garage #map, #stage.garage #line { opacity: 0; }
 @media (orientation: landscape) { #garage { left: auto; right: 4%; bottom: auto; top: 50%; width: 27rem; transform: translateY(-50%); } }
 {% endblock %}
-{% block world_libs %}{% for part in ("thrift", "spare", "still", "robot", "skins", "rides", "sky", "green", "lawn", "litter", "bits", "leaves", "grain", "heap", "murk", "waves", "town", "stalks", "things", "house", "land", "sound", "more", "gifts", "stage", "shop", "site", "living", "garden", "wild", "timber") %}<script src="/static/js/games/home_{{ part }}.js"></script>{% endfor %}<script src="/static/js/music.js"></script><script src="/static/js/games/home_tunes.js"></script><script src="/static/js/games/home.js"></script>{% endblock %}
+{% block world_libs %}{% for part in ("thrift", "spare", "still", "robot", "skins", "rides", "sky", "green", "lawn", "litter", "bits", "leaves", "grain", "heap", "murk", "waves", "town", "stalks", "things", "house", "land", "sound", "more", "gifts", "stage", "feel", "touch", "shop", "site", "living", "garden", "wild", "timber") %}<script src="/static/js/games/home_{{ part }}.js"></script>{% endfor %}<script src="/static/js/music.js"></script><script src="/static/js/games/home_tunes.js"></script><script src="/static/js/games/home.js"></script>{% endblock %}
 {% block cover %}
 {# The workshop: the streamer dresses the robot before the start. Behind it the game shows the robot itself, so every choice is seen at once. #}
 <div id="garage" hidden role="dialog" aria-labelledby="garage-title">
@@ -99,7 +100,7 @@
     </svg>
   </div>
   <div class="words">
-    <h1>{{ overlay.name }}</h1>
+    <h1>{% import "_names.html" as names %}{{ names.game(overlay.name) }}</h1>
     <p class="deck" id="deck-word">&nbsp;</p>
     <div class="lane"><div class="track"><div class="swept"><i></i></div></div>
       <div class="ride"><svg viewBox="0 0 84 34" fill="none"><g class="crumbs" fill="#f3dfaf"><circle cx="66" cy="30" r="2.2"/><circle cx="66" cy="30" r="1.6"/><circle cx="66" cy="30" r="1.9"/></g><path d="M26 6q0-4 5-4h16q5 0 5 4z" fill="#26282d"/><rect x="6" y="6" width="66" height="19" rx="6" fill="#f4f1ec"/><path d="M6 18h66v2q0 5-6 5H12q-6 0-6-5z" fill="#cfc8c0"/><path d="M58 9h12q2 1 2 3v8q0 3-3 4H58z" fill="#1c1e22"/><path d="M61 15h9" stroke="#7fe9ff" stroke-width="2.6" stroke-linecap="round"/><path d="M12 11h34" stroke="#7fe9ff" stroke-width="1.8" stroke-linecap="round" opacity=".9"/><circle cx="28" cy="27" r="5.4" fill="#26282d"/><circle cx="28" cy="27" r="2" fill="#777d86"/><path d="M62 26l12 5M62 26l3 6M62 26l14 1" stroke="#26282d" stroke-width="1.8" stroke-linecap="round"/></svg></div>
@@ -118,11 +119,13 @@ const WORLD = {
   round: function (number) { return say("Round {0}", [number]); }, took: function (number, time) { return say("Round {0} · everything clean after {1}", [number, time]); },
   next: function (seconds) { return say("The next place opens in {0}", [seconds]); }, opened: function (place) { return say("There is work to do: {0}", [place]); },
 };
-$("howto").textContent = say("W A S D or the arrow keys drive · Space takes a deep breath · Drag turns the camera, the wheel zooms, C changes it · Q switches auto mode · M switches the music · G: workshop");
+WORLD.keys = say("W A S D or the arrow keys drive · Space takes a deep breath · Drag turns the camera, the wheel zooms, C changes it · Q switches auto mode · M switches the music · G: workshop");
+WORLD.buttons = function (name) { return say("Left stick or {0} and {1} drive · {2} takes a deep breath · Right stick turns the camera, {3} and {4} zoom, {5} changes it · {6} switches auto mode · {7} switches the music · {8}: workshop", ["trigger_right", "trigger_left", "south", "shoulder_right", "shoulder_left", "west", "north", "back", "start"].map(name)); };
+WORLD.feel = HOME.FEEL;
 $("count-word").textContent = say("still dirty");
 $("record-word").textContent = say("Fastest round");
 $("meter-word").textContent = say("Deep breath");
-$("prompt-note").textContent = say("Hammer Space or click to pull it out");
+WORLD.hammer = say("Hammer Space or click to pull it out"); WORLD.hammers = say("Hammer {0} to pull it out", ["{0}"]);
 // What an effect is called, the drawing that stands for it, and what the stream is told when a viewer sets it off.
 const EFFECT = {
   helper: [say("Helper robot"), "robo", say("{0} sends a helper robot")], turbo: [say("Turbo suction"), "bolt", say("{0} switches on turbo suction")],
@@ -193,8 +196,11 @@ function dress(change) { Object.assign(garage.chosen, change); garage.left = 60;
 function workshop(on) {
   if (!game || garage.open === on) return;
   garage.open = on; garage.left = 60; $("garage").hidden = !on; stage.classList.toggle("garage", on); game.garage(on);
-  if (on) $("garage-go").focus({ preventScroll: true }); else { $("scene3d").focus(); SFX.sample("home-bell", { gain: 0.3 }); }
+  if (on) $("garage-go").focus({ preventScroll: true });
+  if (pad) pad.menu(on ? $("garage") : null, { back: function () { workshop(false); }, moved: function () { garage.left = 60; } });
+  if (!on) { $("scene3d").focus(); SFX.sample("home-bell", { gain: 0.3 }); }
 }
+WORLD.steered = function (pad) { pad.pressed.start = function () { workshop(!garage.open); }; };
 WORLD.opened_ = function (next) { if (!garage.seen && !next.autopilot && next.elapsed < 1) workshop(true); garage.seen = true; };
 $("garage-title").textContent = say("Your robot"); $("garage-paint-word").textContent = say("Colour"); $("garage-light-word").textContent = say("Ring of light"); $("garage-go").textContent = say("Start cleaning");
 $("garage-go").addEventListener("click", function () { workshop(false); });
@@ -207,6 +213,6 @@ Object.keys(SKINS).forEach(function (key) {
   const box = $("garage-" + row[0]), pick = document.createElement("label"), input = document.createElement("input"); [""].concat(row[1]).forEach(function (tone) { const b = document.createElement("button"); b.type = "button"; b.dataset.tone = tone; if (tone) b.style.setProperty("--tone", tone); else b.className = "own"; b.setAttribute("aria-label", tone || row[2]); b.title = tone ? "" : row[2]; b.addEventListener("click", function () { dress({ [row[0]]: tone }); }); box.appendChild(b); });
   input.type = "color"; input.setAttribute("aria-label", say("Any colour")); pick.title = say("Any colour"); input.addEventListener("input", function () { garage.chosen[row[0]] = input.value; garage.left = 60; if (game) game.wear(garage.chosen); }); input.addEventListener("change", function () { dress({ [row[0]]: input.value }); }); pick.appendChild(input); box.appendChild(pick);
 });
-window.addEventListener("keydown", function (event) { if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return; if (event.code === "KeyG") workshop(!garage.open); else if (garage.open && (["KeyW", "ArrowUp", "Escape"].includes(event.code) || (event.code === "Enter" && event.target.tagName !== "BUTTON"))) workshop(false); });
-setInterval(function () { if (!garage.open) return; garage.left -= 1; $("garage-note").textContent = say("Starts by itself in {0} s · G opens the workshop again", [Math.max(0, garage.left)]); if (garage.left <= 0) workshop(false); }, 1000);
+window.addEventListener("keydown", function (event) { if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return; if (event.code === "KeyG") workshop(!garage.open); else if (garage.open && ["KeyW", "ArrowUp", "Escape"].includes(event.code)) workshop(false); else if (garage.open && event.code === "Enter" && !["BUTTON", "INPUT"].includes(event.target.tagName)) { workshop(false); event.stopImmediatePropagation(); } });      // this Enter only closes the workshop: the game, which listens after this, would take a deep breath with it
+setInterval(function () { if (!garage.open) return; garage.left -= 1; $("garage-note").textContent = pad && pad.used && pad.pad ? say("Starts by itself in {0} s · {1} opens the workshop again", [Math.max(0, garage.left), pad.name("start")]) : say("Starts by itself in {0} s · G opens the workshop again", [Math.max(0, garage.left)]); if (garage.left <= 0) workshop(false); }, 1000);
 {% endblock %}

@@ -34,7 +34,7 @@ for (const [size, R] of Object.entries(RADII)) {
     const deck = decks.build(key), name = key + ", " + size + ": ", START = { x: R * 0.15, z: R * 0.26, heading: Math.atan2(-0.15, -0.26) };
     for (let n = 0; n < 16; n++) { deck.slice(n, true); deck.slice(n, false); }
     deck.glad(100);
-    const told = { rider: { x: START.x, z: START.z, vx: 1, vz: 1, jolt: 0 }, waves: [{ x: 0, z: 0, done: 3 }], wind: { x: 1, z: 0 }, loose: [], podOver: () => false, camera: { position: new THREE.Vector3(0, 5, 9) }, wild: 1, share: 0.5, beat: 0 };
+    const told = { rider: { x: START.x, z: START.z, vx: 1, vz: 1, jolt: 0 }, waves: [{ x: 0, z: 0, done: 3 }], wind: { x: 1, z: 0 }, loose: [], podOver: () => false, felt() {}, camera: { position: new THREE.Vector3(0, 5, 9) }, wild: 1, share: 0.5, beat: 0 };
     for (let n = 0; n < 5; n++) deck.step(1000 + n * 16, 0.016, 1 + n * 0.016, told);
     let bad = 0;
     place.traverse((part) => { if (![part.position.x, part.position.y, part.position.z, part.scale.x, part.quaternion.w].every(Number.isFinite)) bad += 1; });
@@ -101,7 +101,7 @@ const row = function (R) {
   const world = { radius: R - 0.45, rounds: [], boxes: [], soft: [] }, side = Math.ceil(R * 2), floor = P3.Floor(THREE, { width: side, depth: side, cell: 0.25, most: 12, relief: [0.012, 0.09], bump: 1.8, thick: 6, sticky: 2.5, looks: [{}, {}] });
   const rider = P3.Rider({ radius: 0.95, speed: 5.4, turn: 2.5, grip: 6, shape: SHAPE }), place = new THREE.Group();
   Object.assign(rider, { x: R * 0.15, z: R * 0.26, heading: 0 });
-  const kit = new Function("C", "R", "SHAPE", "rider", "world", "floor", physics)(C, R, SHAPE, rider, world, floor), stones = [];
+  const kit = new Function("C", "R", "SHAPE", "rider", "world", "floor", "feel", physics)(C, R, SHAPE, rider, world, floor, { clink() {} }), stones = [];
   const look = { shell: solid(1), shellBoth: solid(1), metal: solid(2), dark: solid(3), accent: solid(4), second: solid(5), line: solid(6), warm: solid(7), colours: null };
   const decks = window.SHINE_DECKS({ THREE, R, HEART: 2.45, look, place, solid, dice: () => () => 0.5, planet: { x: 400, y: 70, z: -560 },
     put: (parent, geometry, material, x, y, z) => { const mesh = new THREE.Mesh(geometry, material); mesh.position.set(x, y, z); parent.add(mesh); return mesh; },
@@ -117,7 +117,7 @@ for (const [size, R] of Object.entries(RADII)) for (const [what, from, along, sp
   const { deck, rider, world, kit, stones } = row(R), at = (n) => stones[n].body.position, n = from < 0 ? stones.length - 1 : Math.floor(from * stones.length), next = at(from < 0 ? n - 1 : n + 1);
   const heading = along ? Math.atan2(next.x - at(n).x, next.z - at(n).z) : Math.atan2(at(n).x, at(n).z);
   Object.assign(rider, { x: at(n).x - Math.sin(heading) * 3.4, z: at(n).z - Math.cos(heading) * 3.4, heading, boost: speed / 5.4 });
-  const told = { rider, waves: [], wind: { x: 0, z: 0 }, loose: kit.loose, podOver: () => false, camera: { position: new THREE.Vector3(0, 5, 9) }, wild: 0, share: 0.5, beat: 0, floating: false };
+  const told = { rider, waves: [], wind: { x: 0, z: 0 }, loose: kit.loose, podOver: () => false, felt() {}, camera: { position: new THREE.Vector3(0, 5, 9) }, wild: 0, share: 0.5, beat: 0, floating: false };
   let touched = false;
   for (let t = 0; t < 20; t += 1 / 60) { clock += 1000 / 60; touched = touched || rider.touching > 0; rider.step(1 / 60, along ? (touched ? 0 : 1) : t < 1 ? 1 : t < 2.2 ? -1 : 0, 0, world); deck.step(clock, 1 / 60, clock / 1000, told); kit.tumble(1 / 60); }
   const down = stones.filter((item) => item.body.quaternion.vmult(new C.Vec3(0, 1, 0)).y < 0.8).length;

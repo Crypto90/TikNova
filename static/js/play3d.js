@@ -11,8 +11,8 @@
    P3.boot(THREE, canvas, quality) renderer, scene and camera that follow the size of the window, as sharp as the computer can draw fluently
    P3.Loading(node)               the loading screen: how far it is, and the way it opens
    P3.build(work, told)           builds a game step by step, so that the loading screen moves while it does
-   P3.input()                     the keys that are held, as steering and throttle
-   P3.view(canvas)                the camera is the streamer's: dragging turns it, the wheel or two fingers go nearer and further
+   P3.input(pad)                  the keys that are held, as steering and throttle; pad: a controller as well (static/js/pad.js), whose buttons do what the keys do
+   P3.view(canvas, pad)           the camera is the streamer's: dragging turns it, the wheel or two fingers go nearer and further; the right stick does both, too
    P3.label(THREE, text, colour)  a name that floats in the scene and always faces the camera
    P3.tag(THREE, who, colour)     a viewer in the scene: the profile picture in a ring, and the name under it
    P3.Stars(THREE, count, far)    stars that are points of light and twinkle, not dots in a picture
@@ -268,31 +268,36 @@
   };
 
   /** The keys that are held. steer: -1 left … 1 right; throttle: -1 back … 1 forward. */
-  P3.input = function () {
+  P3.input = function (pad) {
     const KEYS = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down" };
     const held = new Set(), input = { last: 0, pressed: {} };
     window.addEventListener("keydown", function (event) {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if ((event.code === "Space" || event.code === "Enter") && event.target && /^(BUTTON|INPUT|SELECT|TEXTAREA)$/.test(event.target.tagName)) return;      // they belong to the button the focus is on
       if (KEYS[event.code]) { event.preventDefault(); held.add(KEYS[event.code]); input.last = performance.now(); }
       else if (input.pressed[event.code]) { event.preventDefault(); if (!event.repeat) { input.last = performance.now(); input.pressed[event.code](); } }
     });
     window.addEventListener("keyup", function (event) { held.delete(KEYS[event.code]); });
     window.addEventListener("blur", function () { held.clear(); });
-    input.steer = function () { return (held.has("right") ? 1 : 0) - (held.has("left") ? 1 : 0); };
-    input.throttle = function () { return (held.has("up") ? 1 : 0) - (held.has("down") ? 1 : 0); };
-    input.busy = function () { return held.size > 0; };
-    /** Seconds since the streamer last touched a key. */
-    input.idle = function () { return held.size ? 0 : (performance.now() - input.last) / 1000; };
+    if (pad) pad.press = function (button) { const run = input.pressed[P3.BUTTONS[button]]; if (run) run(); };
+    const with_ = function (keys, stick) { return Math.max(-1, Math.min(1, keys + stick)); };
+    input.steer = function () { return with_((held.has("right") ? 1 : 0) - (held.has("left") ? 1 : 0), pad ? pad.steer() : 0); };
+    input.throttle = function () { return with_((held.has("up") ? 1 : 0) - (held.has("down") ? 1 : 0), pad ? pad.throttle() : 0); };
+    input.busy = function () { return held.size > 0 || (!!pad && pad.busy()); };
+    /** Seconds since the streamer last touched a key, or the controller. */
+    input.idle = function () { return input.busy() ? 0 : (performance.now() - Math.max(input.last, pad ? pad.last : 0)) / 1000; };
     return input;
   };
 
   /** The camera is the streamer's: dragging turns it (yaw, pitch), the wheel (or two fingers) goes nearer and further (zoom), a double click puts it
       back. at: when they last turned it; free(): are they turning it right now? back(): as at the start. Bringing it back behind what drives is the game's part. */
-  P3.view = function (canvas) {
+  P3.BUTTONS = { south: "Space", west: "KeyC", north: "KeyQ", back: "KeyM" };      // the key each button of a controller stands for
+  P3.view = function (canvas, pad) {
     const held = new Map(), view = { yaw: 0, pitch: 0, zoom: 1, at: 0, held: held }, reach = function (by) { view.zoom = Math.max(0.42, Math.min(1.9, view.zoom * by)); };
-    let pinch = 0;
-    view.free = function () { return Array.from(held.values()).some(function (one) { return one[2]; }); };
+    let pinch = 0, stick = -1e9;
+    view.free = function () { return performance.now() - stick < 100 || Array.from(held.values()).some(function (one) { return one[2]; }); };
     view.back = function () { Object.assign(view, { yaw: 0, pitch: 0, zoom: 1, at: 0 }); };
+    const turn = function (x, y) { const yaw = view.yaw - x; view.yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); view.pitch = Math.max(-1.2, Math.min(1.2, view.pitch + y)); };
     const drop = function (event) { held.delete(event.pointerId); pinch = 0; if (!held.size) canvas.style.cursor = "grab"; };
     canvas.style.touchAction = "none"; canvas.style.cursor = "grab";
     canvas.addEventListener("pointerdown", function (event) { held.set(event.pointerId, [event.clientX, event.clientY, false]); pinch = 0; if (canvas.setPointerCapture) try { canvas.setPointerCapture(event.pointerId); } catch (error) { /* the pointer is gone again already */ } canvas.style.cursor = "grabbing"; });
@@ -310,9 +315,12 @@
         pinch = wide;
         return;
       }
-      const yaw = view.yaw - dx / span * 3.4;
-      view.yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); view.pitch = Math.max(-1.2, Math.min(1.2, view.pitch + dy / span * 2.2));
+      turn(dx / span * 3.4, dy / span * 2.2);
     });
+    if (pad) {
+      pad.looks(function (x, y, near, dt) { if (!x && !y && !near) return; view.at = stick = performance.now(); turn(x * dt * 2.7, y * dt * 1.5); if (near) reach(Math.exp(-near * dt * 1.1)); });
+      pad.pressed.stick_right = view.back;
+    }
     ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (name) { canvas.addEventListener(name, drop); });
     window.addEventListener("blur", function () { held.clear(); pinch = 0; });
     canvas.addEventListener("wheel", function (event) { event.preventDefault(); reach(Math.exp(Math.max(-60, Math.min(60, event.deltaY)) * 0.0022)); }, { passive: false });
@@ -1096,7 +1104,10 @@
       What it touches off its middle turns it, as a real thing is turned; against a wall it comes to a halt and does not shake. */
   P3.Rider = function (o) {
     const shape = o.shape || [{ x: 0, z: 0, r: o.radius }];
-    const rider = { x: 0, z: 0, heading: 0, speed: 0, vx: 0, vz: 0, radius: o.radius, shape: shape, boost: 1, grip: o.grip || 7, bumped: 0, jolt: 0, touching: 0, held: 0, ticks: 0 };
+    const rider = { x: 0, z: 0, heading: 0, speed: 0, vx: 0, vz: 0, radius: o.radius, shape: shape, boost: 1, grip: o.grip || 7, bumped: 0, jolt: 0, touching: 0, held: 0, ticks: 0, blow: null, along: null };
+    // blow: the hardest it has run into something since somebody last looked (and set it to null): { hard: 0 to 1, nx, nz: which way it was pushed, what: the round or the box, null for a wall, soft: it gives way }.
+    // along: what it touches right now, or null
+    const struck = function (hard, nx, nz, what, soft) { if (hard > 0.03 && (!rider.blow || hard > rider.blow.hard)) rider.blow = { hard: hard, nx: nx, nz: nz, what: what, soft: soft }; };
     rider.step = function (dt, throttle, steer, world) {
       const top = o.speed * rider.boost, wanted = throttle >= 0 ? throttle * top : throttle * top * 0.5;
       rider.speed += (wanted - rider.speed) * Math.min(1, dt * (throttle ? 2.6 : 1.8));
@@ -1109,20 +1120,20 @@
       rider.vz += (Math.cos(rider.heading) * rider.speed - rider.vz) * hold;
       rider.x += rider.vx * dt; rider.z += rider.vz * dt;
       let hit = false, blocked = 0, sin = 0, cos = 1, ox = 0, oz = 0;
-      rider.touching = rider.held = 0;
-      const push = function (nx, nz, deep, share) {               // out of what one of its circles ran into, and no further into it
+      rider.touching = rider.held = 0; rider.along = null;
+      const push = function (nx, nz, deep, share, what) {               // out of what one of its circles ran into, and no further into it
         rider.x += nx * deep * share; rider.z += nz * deep * share;
         const into = rider.vx * nx + rider.vz * nz, lever = nx * oz - nz * ox, against = Math.max(0, -(sin * nx + cos * nz) * (rider.speed < 0 ? -1 : 1));      // against: 1 if it drives straight at it, 0 if it only brushes past
         let turned = lever * deep * share * 0.45;                 // what it touches off its middle turns it
         if (into < 0) {
           rider.vx -= into * nx * 1.3 * share; rider.vz -= into * nz * 1.3 * share;      // it bounces off softly
-          rider.jolt = Math.max(rider.jolt, Math.min(1, -into * share / 4));
+          rider.jolt = Math.max(rider.jolt, Math.min(1, -into * share / 4)); if (share > 0.9) struck(Math.min(1, -into / 4), nx, nz, what || null, false);
           turned -= lever * into * share * dt * 1.5;              // the harder it strikes, the more: at a flat angle it is turned to run along a wall
           if (share > 0.9 && into < -1.2) { hit = true; blocked = Math.max(blocked, against); }
         }
         rider.speed *= 1 - against * against * share * Math.min(1, dt * 7);      // what stands in its way takes its speed; what it slides along takes little
         rider.heading += Math.max(-0.06, Math.min(0.06, turned));
-        rider.touching = Math.max(rider.touching, share); rider.held = Math.max(rider.held, share);
+        rider.touching = Math.max(rider.touching, share); rider.held = Math.max(rider.held, share); if (share > 0.9) rider.along = { what: what || null };
       };
       const soft = world.soft || [];
       rider.ticks += 1;
@@ -1137,7 +1148,7 @@
           if (closing < 0 && (fresh || thing.stuck)) {            // the blow comes once; pushing something along costs no more than its rubbing on the floor
             rider.vx -= closing * nx * weight * (1 + 0.3 * thing.stuck); rider.vz -= closing * nz * weight * (1 + 0.3 * thing.stuck);
             rider.speed *= 1 - Math.max(0, -(sin * nx + cos * nz) * (rider.speed < 0 ? -1 : 1)) * weight * Math.min(1, -closing / Math.max(0.5, Math.abs(rider.speed)));
-            rider.jolt = Math.max(rider.jolt, Math.min(1, -closing * (0.04 + weight) / 4));
+            rider.jolt = Math.max(rider.jolt, Math.min(1, -closing * (0.04 + weight) / 4)); if (fresh) struck(Math.min(1, -closing * (0.25 + 0.75 * weight) / 4), nx, nz, thing, true);
             if (thing.stuck >= 1 && closing < -1.2) hit = true;
           }
         }
@@ -1160,7 +1171,7 @@
         }
         for (let i = 0; i < world.rounds.length; i++) {
           const thing = world.rounds[i], dx = rider.x + ox - thing.x, dz = rider.z + oz - thing.z, gap = Math.hypot(dx, dz) || 0.001, deep = thing.r + part.r - gap;
-          if (deep > 0) push(dx / gap, dz / gap, deep, 1);
+          if (deep > 0) push(dx / gap, dz / gap, deep, 1, thing);
         }
         for (let i = 0; i < world.boxes.length; i++) {
           const box = world.boxes[i], dx = rider.x + ox - box.x, dz = rider.z + oz - box.z, lx = dx * box.cos - dz * box.sin, lz = dx * box.sin + dz * box.cos;
@@ -1172,7 +1183,7 @@
             const sx = box.hx - Math.abs(lx), sz = box.hz - Math.abs(lz);
             if (sx < sz) { nx = lx < 0 ? -1 : 1; deep = sx + part.r; } else { nz = lz < 0 ? -1 : 1; deep = sz + part.r; }
           }
-          push(nx * box.cos + nz * box.sin, nz * box.cos - nx * box.sin, deep, 1);
+          push(nx * box.cos + nz * box.sin, nz * box.cos - nx * box.sin, deep, 1, box);
         }
       }
       if (hit) { rider.speed *= 1 - 0.55 * blocked; rider.bumped = performance.now(); }      // a blow head-on takes more than half its speed, a glancing one little

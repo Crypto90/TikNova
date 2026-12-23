@@ -56,6 +56,13 @@
       if (value === null) return fallback;
       return value === "1" || value === "true" || value === "on";
     },
+    /** The name of a game as a title: VacuumAdventure in its two colours (.va-name), every other text as it is. */
+    name(node, text) {
+      if (text !== "VacuumAdventure") { node.textContent = text; return; }
+      const mark = document.createElement("span"), second = document.createElement("em");
+      mark.className = "va-name"; mark.textContent = "Vacuum"; second.textContent = "Adventure";
+      mark.appendChild(second); node.replaceChildren(mark);
+    },
     /** Make any text safe to put into HTML. */
     esc(value) {
       return String(value === null || value === undefined ? "" : value).replace(/[&<>"']/g, function (ch) {

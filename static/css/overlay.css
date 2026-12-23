@@ -68,3 +68,8 @@ html.tn-preview body {
 #tn-thanks span { min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
 #tn-thanks b { flex-shrink: 0; max-width: 40%; color: #fcd34d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (orientation: landscape) { #tn-thanks > div { font-size: 1.1rem; } #tn-thanks > div > .tn-avatar, #tn-thanks > div > .tn-avatar-fallback { width: 2.2rem !important; height: 2.2rem !important; font-size: 1rem !important; } }
+/* The name VacuumAdventure as a title (templates/_names.html, TN.name). The address of the letters also fits the playable living room on the
+   website, which has a file of the same name. The shadow belongs to the whole name: that of the text alone would fall from the A onto the m. */
+@font-face { font-family: "VA Mark"; font-weight: 900; font-display: swap; src: url(../fonts/mark-900-latin.woff2) format("woff2"); }
+.va-name { font-family: "VA Mark", Inter, "Segoe UI", system-ui, sans-serif; font-weight: 900; letter-spacing: -.02em; text-transform: none; white-space: nowrap; color: #fff; text-shadow: none; filter: drop-shadow(0 .06em .2em rgba(0, 0, 0, .55)); }
+.va-name em { font-style: normal; color: #ffcd5c; }

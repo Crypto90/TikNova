@@ -43,7 +43,7 @@
   #loading .lane { height: 1.25rem; margin-top: 4rem; } #loading .track { border-radius: .7rem; } #loading .ride svg { left: -4.7rem; bottom: .45rem; width: 7rem; height: 4.4rem; } #loading .step { font-size: 1.2rem; margin-top: 1rem; } #loading .deck { font-size: 1.5rem; }
 }
 {% endblock %}
-{% block world_libs %}<script src="/static/js/games/shine_decks_more.js"></script><script src="/static/js/games/shine_decks.js"></script><script src="/static/js/music.js"></script><script src="/static/js/games/shine_tunes.js"></script><script src="/static/js/games/shine.js"></script>{% endblock %}
+{% block world_libs %}<script src="/static/js/games/shine_decks_more.js"></script><script src="/static/js/games/shine_decks.js"></script><script src="/static/js/music.js"></script><script src="/static/js/games/shine_tunes.js"></script><script src="/static/js/games/shine_feel.js"></script><script src="/static/js/games/shine.js"></script>{% endblock %}
 {% block cover %}
 <div id="loading" role="status">
   <div id="sky"></div>
@@ -73,12 +73,14 @@ const WORLD = {
   round: function (number) { return say("Shift {0}", [number]); }, took: function (number, time) { return say("Shift {0} · cleaned in {1}", [number, time]); },
   next: function (seconds) { return say("The next shift starts in {0}", [seconds]); }, opened: function (place) { return say("The deck is dusty: {0}", [place]); },
 };
-$("howto").textContent = say("W A S D or the arrow keys drive · Space fires the pulse · Drag turns the camera, the wheel zooms, C changes it · Q switches auto mode · M switches the music");
+WORLD.keys = say("W A S D or the arrow keys drive · Space fires the pulse · Drag turns the camera, the wheel zooms, C changes it · Q switches auto mode · M switches the music");
+WORLD.buttons = function (name) { return say("Left stick or {0} and {1} drive · {2} fires the pulse · Right stick turns the camera, {3} and {4} zoom, {5} changes it · {6} switches auto mode · {7} switches the music", ["trigger_right", "trigger_left", "south", "shoulder_right", "shoulder_left", "west", "north", "back"].map(name)); };
+WORLD.feel = SHINE.FEEL;
 $("count-word").textContent = say("stardust left");
 $("record-word").textContent = say("Fastest shift");
 $("meter-word").textContent = say("Pulse");
 $("prompt-word").textContent = say("The brushes are jammed");
-$("prompt-note").textContent = say("Hammer Space or click to free them");
+WORLD.hammer = say("Hammer Space or click to free them"); WORLD.hammers = say("Hammer {0} to free them", ["{0}"]);
 $("badge").textContent = say("Power brushes");
 // What an effect is called, the drawing that stands for it, and what the stream is told when a viewer sets it off.
 const EFFECT = {

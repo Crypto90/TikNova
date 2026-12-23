@@ -9,6 +9,9 @@ build/
 dist/
 *.spec
 
+# SDL, fetched by scripts/fetch_sdl.py
+/libs/
+
 # Database & Logs
 *.db
 *.log

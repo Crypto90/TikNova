@@ -2,6 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
+/* The name VacuumAdventure as a title, as in the game and on its website (templates/_names.html, TN.gameName). */
+@font-face { font-family: "VA Mark"; font-weight: 900; font-display: swap; src: url(../fonts/mark-900-latin.woff2) format("woff2"); }
+.va-name { font-family: "VA Mark", Inter, "Segoe UI", system-ui, sans-serif; font-weight: 900; letter-spacing: -.02em; white-space: nowrap; color: #fff; }
+.va-name em { font-style: normal; color: #ffcd5c; }
+
 /* The dashboard's building blocks. Templates use these names instead of
    repeating long utility lists, so every page looks the same. */
 @layer components {
@@ -26,6 +31,21 @@
   .tn-table th { @apply px-5 py-3 font-bold bg-gray-800 text-gray-400 uppercase text-xs whitespace-nowrap; }
   .tn-table td { @apply px-5 py-3 align-middle border-t border-gray-800; }
   .tn-empty { @apply text-center text-gray-400 py-12 px-4; }
+  /* The banner of a 3D game: a picture out of the game, its name and what it is, and the way in. The words stand on the dark side of the picture. */
+  .tn-hero { @apply relative overflow-hidden rounded-xl border border-gray-700 bg-gray-900 flex items-end; min-height: 22rem; }
+  .tn-hero::after { content: ""; @apply absolute inset-0; background: linear-gradient(90deg, rgba(8, 11, 28, .92) 0%, rgba(8, 11, 28, .74) 34%, rgba(8, 11, 28, .12) 66%, transparent 100%), linear-gradient(0deg, rgba(8, 11, 28, .55), transparent 45%); }
+  .tn-hero-picture { @apply absolute inset-0 w-full h-full object-cover; object-position: 72% 55%; }
+  .tn-hero-words { @apply relative z-10 p-6 sm:p-8 space-y-2 max-w-xl; text-shadow: 0 1px 8px rgba(8, 11, 28, .7); }
+  .tn-hero-words .tn-btn { text-shadow: none; }
+  .tn-hero-name { @apply text-white leading-none; font-family: "VA Mark", Inter, "Segoe UI", system-ui, sans-serif; font-weight: 900; font-size: clamp(1.9rem, 4.4vw, 3.25rem); letter-spacing: -.02em; }
+  .tn-hero-slogan { @apply text-lg sm:text-xl font-bold text-white leading-snug pt-1; }
+  .tn-hero-line { @apply text-sm text-gray-200; }
+  @media (max-width: 767px) {      /* narrow: the picture on top, the words below it */
+    .tn-hero { padding-top: 12rem; }
+    .tn-hero-picture { height: 17rem; object-position: 66% 60%; }
+    .tn-hero::after { background: linear-gradient(180deg, transparent 6rem, rgb(13, 19, 42) 16rem); }
+  }
+  .tn-hero-state { @apply absolute z-10 top-4 right-4 flex items-center gap-3 pl-3 pr-2 py-1.5 rounded-full bg-gray-950/80; }
   .tn-level { @apply relative flex flex-col text-left rounded-xl overflow-hidden bg-gray-800 border border-gray-700 transition hover:border-gray-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300; }
   .tn-level-picture { @apply block w-full aspect-video bg-cover bg-center bg-gray-700; }
   .tn-level[data-state="locked"] .tn-level-picture { filter: saturate(.45) brightness(.62); }
