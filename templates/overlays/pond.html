@@ -36,8 +36,8 @@
 @keyframes leap { 0% { opacity: 0; transform: translate(-50%, 1rem) scale(.4); } 14% { opacity: 1; transform: translate(-50%, -3.4rem) scale(1.1); } 24% { transform: translate(-50%, -2.6rem) scale(1); } 82% { opacity: 1; transform: translate(-50%, -2.8rem); } 100% { opacity: 0; transform: translate(-50%, -3.6rem); } }
 .ring { position: absolute; width: 2.4rem; height: .7rem; margin: -.35rem 0 0 -1.2rem; border-radius: 50%; box-shadow: 0 0 0 .1rem rgba(186, 230, 253, .7); animation: ring 1s ease-out both; pointer-events: none; }
 @keyframes ring { from { transform: scale(.3); opacity: 1; } to { transform: scale(2.6); opacity: 0; } }
-#lists { display: grid; grid-template-columns: 1.25fr 1fr; gap: .6rem; }
-#feed, #best { display: grid; gap: .18rem; margin-top: .3rem; min-height: 2.9rem; align-content: start; font-size: .62rem; font-weight: 700; }
+#lists { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: .6rem; }
+#feed, #best { display: grid; grid-template-columns: minmax(0, 1fr); gap: .18rem; margin-top: .3rem; min-height: 2.9rem; align-content: start; font-size: .62rem; font-weight: 700; }
 #feed div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #feed b { color: var(--rare); }
 #best div { display: flex; align-items: center; gap: .4rem; } #best .who { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } #best span:last-child { color: #fde68a; font-weight: 800; }
 #best div > .tn-avatar, #best div > .tn-avatar-fallback { width: 1.1rem !important; height: 1.1rem !important; font-size: .48rem !important; }
@@ -54,22 +54,22 @@
 .slot { position: relative; aspect-ratio: 4 / 3; border-radius: .5rem; background: #0a1a34; box-shadow: inset 0 0 0 1px var(--rare); display: flex; align-items: center; justify-content: center; }
 .slot svg { width: 86%; height: 86%; } .slot.none svg { filter: brightness(0) invert(.16) !important; } .slot.none { box-shadow: inset 0 0 0 1px #1f3f78; }
 .slot b { position: absolute; right: .2rem; bottom: .1rem; font-size: .5rem; font-weight: 800; color: #c7d2fe; }
-#line { top: 1.05rem; left: 8rem; right: 9rem; font-size: .8rem; }
+#line { position: static; flex: 1; min-width: 0; max-height: 1.75rem; margin: -.6rem 0; font-size: .8rem; white-space: nowrap; }      /* what lies between the title and the chip, however long they are */
 @media (orientation: landscape) {
   #top { left: 2.5rem; right: 2.5rem; top: 1.6rem; } #title { font-size: 1.3rem; } #chip { font-size: 1.05rem; padding: .3rem 1.1rem; }
   #column { left: 2.5rem; right: 2.5rem; top: 5rem; bottom: 3.8rem; display: grid; grid-template-columns: 1fr 30rem; grid-template-rows: 1fr auto; column-gap: 2.4rem; row-gap: 1.2rem; }
-  #water { grid-column: 1; grid-row: 1 / span 2; } #lists { grid-column: 2; grid-row: 1; grid-template-columns: 1fr; zoom: 1.45; align-content: start; } #meter { grid-column: 2; grid-row: 2; zoom: 1.45; }
+  #water { grid-column: 1; grid-row: 1 / span 2; } #lists { grid-column: 2; grid-row: 1; grid-template-columns: minmax(0, 1fr); zoom: 1.45; align-content: start; } #meter { grid-column: 2; grid-row: 2; zoom: 1.45; }
   .float { zoom: 1.5; } .catch { zoom: 1.4; }
   #album { left: 20%; right: 34%; top: 7rem; zoom: 1.3; }
   #glade { top: 20rem; right: 36rem; } #moon { right: 38rem; }
-  #line { top: 1.7rem; left: 30rem; right: 30rem; font-size: 1.2rem; }
+  #line { max-height: 2.6rem; font-size: 1.2rem; }
 }
 {% endblock %}
 {% block body %}
 <div id="stage">
   <div id="world">
     <div id="sky"></div><i id="moon"></i><i id="glade"></i><div id="sky-fx"></div>
-    <header id="top"><span id="title">Moon Pond</span><span id="chip" class="tn-tabular"></span></header>
+    <header id="top"><span id="title" lang="en">Moon Pond</span><div id="line"></div><span id="chip" class="tn-tabular"></span></header>
     <div id="column">
       <div id="water"><div id="surface"></div></div>
       <div id="lists">
@@ -79,7 +79,6 @@
       <section id="meter" class="panel"><div class="row"><span id="meter-word" class="caps"></span><span id="meter-share" class="tn-tabular"></span></div><div id="meter-bar"><i id="meter-fill"></i></div></section>
     </div>
     <section id="album"><h2 id="album-head"></h2><div id="album-grid"></div></section>
-    <div id="line"></div>
     <div id="howto"></div>
   </div>
   <div id="paused"></div>
@@ -92,6 +91,7 @@ const RARITY = { common: say("common"), uncommon: say("uncommon"), rare: say("ra
 const WEATHER = { clear: say("A clear night"), rain: say("Rain"), fog: say("Fog"), aurora: say("Northern lights") };
 let state = null, mood = 0, closing = 0;
 stars(46);
+TN.fitLine($("line"));
 $("paused").textContent = say("The game is paused");
 $("feed-title").textContent = say("Fresh from the pond");
 $("best-title").textContent = say("Biggest albums");
@@ -164,7 +164,7 @@ function apart(node) {                                             // two catche
 function landed(caught) {
   const at = spot(caught.username), spec = known[caught.key], node = TN.el("div", "catch" + (caught.rarity === "legendary" || caught.rarity === "epic" ? " big" : "")), tag = TN.el("div", "tag"), ring = TN.el("i", "ring");
   const old = floats.get(caught.username);
-  if (old) { old.remove(); floats.delete(caught.username); }
+  if (old && !state.lines.some(function (line) { return line.username === caught.username; })) { old.remove(); floats.delete(caught.username); }      // a line that went out again stays
   node.style.setProperty("--rare", RARE[caught.rarity]);
   node.style.left = Math.max(16, Math.min(84, at.x)) + "%"; node.style.top = at.y + "%";
   node.innerHTML = creature(spec);                                 // our own drawing
@@ -233,7 +233,7 @@ TN.on("pond_updated", function (data) {
   paint(data.state);
   if (event === "weather") { SFX.play("sweep"); line(WEATHER[data.state.weather], "#bae6fd"); }
   else if (event === "frenzy") { SFX.play("refill"); line(say("Feeding frenzy: everything bites faster"), "#fde68a"); }
-  else if (event === "gift") { SFX.play("coin"); line(data.bait === "epic" ? say("{0} casts with star bait", [data.nickname]) : say("{0} casts with golden bait", [data.nickname]), "#fcd34d"); }
+  else if (event === "gift") { SFX.play("coin"); line(data.baits > 1 ? say("{0} has bait for {1} catches", [data.nickname, data.baits]) : data.bait === "epic" ? say("{0} casts with star bait", [data.nickname]) : say("{0} casts with golden bait", [data.nickname]), "#fcd34d"); }
 });
 TN.sync(async function () { paint((await TN.get("/api/pond")).state); });
 {% endblock %}

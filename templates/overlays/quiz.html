@@ -1,7 +1,7 @@
 {% extends "overlays/_round.html" %}
 {# Nova Quiz: a question with four answers. The questions come from tiknova/quiz.py: it sends which sentence is
    asked (its key), what is asked about (a name, never translated) and the four answers. The sentences are here,
-   so they are in the language of the app like everything else. #}
+   so they are in the language of the audience like everything else. #}
 {% set key = "quiz" %}{% set title = "Nova Quiz" %}
 {% block round_style %}
 #stage { --tone: #818cf8; --task-h: 14.6rem; background: radial-gradient(120% 70% at 50% 12%, #4338ca, #1e1b4b 48%, #050917); }
@@ -43,7 +43,7 @@ const ASKS = {
   largest: say("Which of these countries has the largest area?"), smallest: say("Which of these countries has the smallest area?"),
   most_people: say("Which of these countries has the most inhabitants?"), fewest_people: say("Which of these countries has the fewest inhabitants?"),
   currency: say("Which currency is used in this country?"), language: say("Which of these is an official language of this country?"), city_country: say("In which country is this city?"),
-  a_capital: say("Which of these cities is a capital?"), bigger_city: say("Which of these cities has the most inhabitants?"), highest: say("Which of these mountains is the highest?"),
+  a_capital: say("Which of these cities is the capital of a country?"), bigger_city: say("Which of these cities has the most inhabitants?"), highest: say("Which of these mountains is the highest?"),
   longest: say("Which of these rivers is the longest?"), mountain_country: say("In which country is this mountain?"),
   olympics_year: say("In which year were the Summer Olympics held in this city?"), team_size: say("How many players of a team are on the field in this sport?"),
   symbol: say("Which symbol does this chemical element have?"), element: say("Which chemical element has this symbol?"), atomic: say("Which atomic number does this element have?"),
@@ -119,7 +119,7 @@ const GAME = {
       answer.querySelector(".share span").textContent = share + "%";
       requestAnimationFrame(function () { answer.querySelector(".share b").style.width = share + "%"; });
     });
-    return found.right ? say(found.right === 1 ? "{0} is right · {1} viewer had it" : "{0} is right · {1} viewers had it", [found.answer, found.right])
+    return found.right ? say(TN.plural(found.right, "{0} is right · {1} viewer had it", "{0} is right · {1} viewers had it"), [found.answer, found.right])
       : found.answered ? say("{0} is right · nobody had it", [found.answer]) : say("{0} is right · nobody answered", [found.answer]);
   },
   joker: function () { return say("50:50 · two wrong answers are gone"); },

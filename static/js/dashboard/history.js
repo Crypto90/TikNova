@@ -9,9 +9,9 @@
     setHTML("#history-body", html`${rows.map(function (s) {
       return html`<tr data-id="${s.id}"><td><input type="checkbox" data-change="history.select" aria-label="Select"></td>
         <td><div class="flex items-center gap-3"><img src="${s.thumbnail_url}" alt="" class="w-16 aspect-video object-cover rounded" loading="lazy">
-          <div class="min-w-0"><div class="font-bold text-white truncate max-w-md">${s.title}</div><div class="text-xs text-gray-500">${s.platform === "spotify" ? raw('<i class="fa-brands fa-spotify text-green-400 mr-1"></i>') : ""}<span data-notranslate>${s.channel || ""}${s.duration ? " · " + fmt.duration(s.duration) : ""}</span></div></div></div></td>
+          <div class="min-w-0"><div class="font-bold text-white truncate max-w-[15rem] 2xl:max-w-md">${s.title}</div><div class="text-xs text-gray-400">${s.platform === "spotify" ? raw('<i class="fa-brands fa-spotify text-green-400 mr-1"></i>') : ""}<span data-notranslate>${s.channel || ""}${s.duration ? " · " + fmt.duration(s.duration) : ""}</span></div></div></div></td>
         <td>${s.requester ? html`<span class="text-purple-300" data-notranslate>@${s.requester}</span>` : html`<span class="text-gray-500">You, in Spotify</span>`}</td><td class="text-gray-400 whitespace-nowrap">${fmt.date(s.played_at)}</td>
-        <td class="text-right whitespace-nowrap"><button type="button" class="tn-btn-ghost tn-btn-sm" data-action="history.readd"><i class="fa-solid fa-rotate-right"></i> Play again</button></td></tr>`; })}`);
+        <td class="text-right whitespace-nowrap">${s.requester ? html`<button type="button" class="tn-icon-btn hover:!text-red-400" data-action="history.block" title="Never play this song again"><i class="fa-solid fa-ban"></i></button> ` : ""}<button type="button" class="tn-btn-ghost tn-btn-sm" data-action="history.readd"><i class="fa-solid fa-rotate-right"></i> Play again</button></td></tr>`; })}`);
     $("#history-empty").classList.toggle("hidden", rows.length > 0);
     $("#history-all").checked = false;
     $("#history-delete").disabled = true;
@@ -41,11 +41,20 @@
   TN.on("history.more", function () { page += 1; return load(false); });
   TN.on("history.select", function () { $("#history-delete").disabled = selected().length === 0; });
   TN.on("history.selectAll", function (box) { $$("#history-body input[type=checkbox]").forEach(function (b) { b.checked = box.checked; }); $("#history-delete").disabled = selected().length === 0; });
-  TN.on("history.deleteSelected", async function () { await post("/api/history/delete", { ids: selected() }); await load(true); });
+  TN.on("history.deleteSelected", async function () {
+    const ids = selected();
+    if (!(await TN.confirm({ title: TN.count(ids.length, "Delete {0} song from the history?", "Delete {0} songs from the history?"), message: "This cannot be undone." }))) return;
+    await post("/api/history/delete", { ids: ids });
+    await load(true);
+  });
   TN.on("history.clear", async function () {
     if (!(await TN.confirm({ title: "Clear the whole history?", message: "The list is emptied. The charts keep their numbers.", confirmText: "Clear" }))) return;
     await post("/api/history/clear");
     await load(true);
+  });
+  TN.on("history.block", async function (button) {
+    await post("/api/songs/block", { id: Number(button.closest("[data-id]").dataset.id) });
+    TN.toast("Viewers cannot request this song any more.", "success");
   });
   TN.on("history.readd", async function (button) {
     const id = Number(button.closest("[data-id]").dataset.id);

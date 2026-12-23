@@ -101,8 +101,8 @@ def test_an_answer_goes_out_in_the_viewers_language(api, service, sockets, monke
     api.sim(type="chat", message="¿De dónde eres?", username="lucia", nickname="Lucía")
     work()
     answer = api.post("/api/translate/reply", {"text": "Thank you, I am from Germany", "username": "lucia"})["reply"]
-    assert (answer["translated"], answer["language"], answer["to"], answer["spoken"], answer["posted"]) == (
-        "Gracias, soy de Alemania", "es", "Lucía", True, False)
+    assert (answer["translated"], answer["language"], answer["to"], answer["spoken"]) == (
+        "Gracias, soy de Alemania", "es", "Lucía", True)
     assert spoken == [("Gracias, soy de Alemania", "edge:es-ES-ElviraNeural")]
     subtitles = [data for name, data in overlay.events() if name == "subtitle"]
     assert [(s["text"], s["original"], s["to"], s["language_name"]) for s in subtitles] == [
@@ -120,7 +120,7 @@ def test_speech_can_read_chat_in_the_streamers_language(api, service, run_now, m
     api.sim(type="chat", message="Hola amigos, me encanta tu stream", username="lucia", nickname="Lucía")
     api.sim(type="chat", message="This is already English", username="bob", nickname="Bob")
     assert said == ["Lucía says Hello friends, I love your stream", "Bob says This is already English"]
-    assert api.get("/api/tts/log")["log"][0]["status"] == "read in your language"
+    assert api.get("/api/tts/log")["log"][0]["status"] == "read aloud in your language"
 
 
 def test_language_names_and_spellings():

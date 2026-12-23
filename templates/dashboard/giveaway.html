@@ -22,7 +22,8 @@
             <h4 class="tn-card-title"><i class="fa-solid fa-user-check text-pink-400"></i> Who may enter</h4>
             <div class="grid sm:grid-cols-3 gap-3 items-end">
                 <div><label class="tn-label" for="giveaway-who">Open to</label><select class="tn-input" id="giveaway-who" name="who" data-change="giveaway.save">
-                    <option value="everyone">Everyone</option><option value="followers">Followers</option><option value="subscribers">Subscribers</option></select></div>
+                    <option value="everyone">Everyone</option><option value="followers">Followers</option><option value="subscribers">Super Fans (subscribers)</option><option value="fan_club">Fan Club members</option></select></div>
+                <div class="hidden" id="giveaway-fan-field"><label class="tn-label" for="giveaway-fan">From this level in your Fan Club</label><input class="tn-input" id="giveaway-fan" name="fan_level" type="number" min="1" max="1000" data-change="giveaway.save"></div>
                 <div><label class="tn-label" for="giveaway-level">Level needed (0 = any)</label><input class="tn-input" id="giveaway-level" name="min_level" type="number" min="0" max="999" data-change="giveaway.save"></div>
                 <div><label class="tn-label" for="giveaway-watched">Minutes watched needed (0 = any)</label><input class="tn-input" id="giveaway-watched" name="min_minutes" type="number" min="0" data-change="giveaway.save"></div>
                 <div><label class="tn-label" for="giveaway-price">Coins an entry costs (0 = free)</label><input class="tn-input" id="giveaway-price" name="price" type="number" min="0" data-change="giveaway.save"></div>
@@ -77,6 +78,7 @@
                 <div class="tn-stat"><div class="tn-stat-value" id="giveaway-count">0</div><div class="tn-stat-label">Entrants</div></div>
                 <div class="tn-stat"><div class="tn-stat-value" id="giveaway-left">–</div><div class="tn-stat-label">Time to enter</div></div>
             </div>
+            <p class="tn-hint text-amber-300/90 hidden" id="giveaway-held"><i class="fa-solid fa-plug-circle-xmark"></i> TikTok is not connected, so nobody can take part. The clock waits until it is back.</p>
             <p class="tn-hint" id="giveaway-refused"></p>
             <div class="flex flex-wrap gap-2">
                 <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="giveaway.do" data-do="close" data-when="open"><i class="fa-solid fa-lock"></i> Close the entries</button>
@@ -94,7 +96,7 @@
             <div class="tn-url"><input id="giveaway-url" readonly><button type="button" class="tn-btn-primary" data-action="app.copy" data-source="#giveaway-url"><i class="fa-solid fa-copy"></i></button></div>
             <p class="tn-hint mt-3">Add it as a browser source: 1080 × 1920 for a portrait stream, 1920 × 1080 for a landscape one. It stays out of sight while no giveaway runs.</p>
             <div class="flex flex-wrap gap-2 mt-3">
-                <span class="text-[11px] font-bold uppercase tracking-wide text-gray-500 w-full">Try it with made-up viewers</span>
+                <span class="text-[11px] font-bold uppercase tracking-wide text-gray-400 w-full">Try it with made-up viewers</span>
                 <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="giveaway.test" data-kind="one">A viewer enters</button>
                 <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="giveaway.test" data-kind="many">20 viewers enter</button>
                 <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="giveaway.test" data-kind="answer">A winner answers</button>

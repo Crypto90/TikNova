@@ -54,7 +54,7 @@ def test_cooldowns(api, run_now, monkeypatch):
     monkeypatch.setattr(actions.time, "time", lambda: clock["now"])
     api.post("/api/actions", rule("follow", cooldown_seconds=10, user_cooldown_seconds=60))
     fired = []
-    monkeypatch.setattr(actions, "_run", lambda r, e, announce_errors=True: fired.append(e["username"]))
+    monkeypatch.setattr(actions, "_start", lambda r, e, price=0: fired.append(e["username"]))
     api.sim(type="follow", username="anna")
     api.sim(type="follow", username="bob")           # inside the 10 s pause for everyone
     clock["now"] += 11
@@ -105,7 +105,7 @@ def test_rules_saved_by_older_versions_still_work(api, run_now, client):
 def test_timer_and_wheel_actions(api, run_now, monkeypatch):
     from tiknova import wheel
     spins = []
-    monkeypatch.setattr(wheel, "spin", lambda who=None, username=None: spins.append(who))
+    monkeypatch.setattr(wheel, "spin", lambda who=None, username=None, paid=0: spins.append(who))
     api.post("/api/actions", rule("follow", action_type="timer_add", action={"seconds": 90}))
     api.post("/api/actions", rule("share", action_type="wheel_spin", action={}))
     before = api.get("/api/timer")["timer"]["remaining"]

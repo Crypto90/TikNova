@@ -62,7 +62,7 @@ function render(goals) {
     if (!node) {
       const root = TN.el("div", "goal"), head = TN.el("div", "head"), title = TN.el("span", "title"),
             numbers = TN.el("span", "numbers tn-tabular"), track = TN.el("div", "track"), fill = TN.el("div", "fill");
-      head.append(title, numbers); track.append(fill, TN.el("div", "stamp", "GOAL REACHED")); root.append(head, track);
+      head.append(title, numbers); track.append(fill, TN.el("div", "stamp", TN.say("GOAL REACHED"))); root.append(head, track);
       document.body.appendChild(root);
       node = { root: root, title: title, numbers: numbers, fill: fill };
       nodes.set(g.id, node);
@@ -82,7 +82,7 @@ function render(goals) {
   nodes.forEach(function (node, id) { if (!seen.has(id)) { node.root.remove(); nodes.delete(id); } });
 }
 if (previewStyle) {
-  render([{ id: 1, name: "Follower Goal", current_value: 64, target_value: 100, active: true, style: previewStyle }]);
+  render([{ id: 1, name: TN.say("Follower Goal"), current_value: 64, target_value: 100, active: true, style: previewStyle }]);
 } else {
   TN.sync(async function () { render((await TN.get("/api/goals")).goals || []); });
   TN.on("goals_updated", function (data) { render(data.goals || []); });

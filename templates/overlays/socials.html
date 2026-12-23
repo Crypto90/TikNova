@@ -25,7 +25,7 @@ html.tn-preview #card.empty { opacity: 1; }
 // The streamer's other channels, one after another. The list is kept under Overlays > Social media.
 const PLACES = { tiktok: ["note2", "TikTok"], instagram: ["camera", "Instagram"], youtube: ["play", "YouTube"], twitch: ["live", "Twitch"], discord: ["gamepad", "Discord"],
   x: ["cross", "X"], facebook: ["tile_f", "Facebook"], snapchat: ["tile_ghost", "Snapchat"], kick: ["tile_k", "Kick"], telegram: ["plane", "Telegram"],
-  whatsapp: ["phone", "WhatsApp"], website: ["globe", "Website"] };
+  whatsapp: ["phone", "WhatsApp"], website: ["globe", TN.say("Website")] };
 document.body.classList.add("theme-" + TN.param("theme", "glass"));
 const card = document.getElementById("card"), dots = document.getElementById("dots");
 let items = [], index = 0, timer = null;
@@ -33,6 +33,7 @@ function show() {
   const item = items[index % items.length], place = PLACES[item.platform] || PLACES.website;
   document.getElementById("tile").replaceChildren(TN.art(place[0], 60));
   document.getElementById("platform").textContent = place[1];
+  document.getElementById("platform").lang = place === PLACES.website ? "" : "en";      // a name: Turkish capitals would make TWİTCH of it
   document.getElementById("handle").textContent = item.handle;
   Array.from(dots.children).forEach(function (dot, i) { dot.classList.toggle("on", i === index % items.length); });
   FX.replay(card, "swap");

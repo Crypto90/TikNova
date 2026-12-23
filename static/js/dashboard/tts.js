@@ -4,14 +4,25 @@
   const { $, html, raw, setHTML, api, post } = TN;
   let voices = [], selected = "";
 
+  // The services name a language in English. It is found, and shown, in the language of the app, and found by its own name too.
+  const NAMES = {};
+  function languageName(locale, shownIn) {
+    try { return new Intl.DisplayNames([shownIn], { type: "language" }).of(locale) || locale; } catch (error) { return locale; }
+  }
+  function names(locale) {
+    return NAMES[locale] = NAMES[locale] || { shown: languageName(locale, TN.lang), all: [TN.lang, "en", locale].map(function (lang) { return languageName(locale, lang); }).join(" ") };
+  }
+  const plain = function (text) { return text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, ""); };                  // francais finds Français
+  function label(v) { return v.group === "Microsoft" ? v.label.split(" - ")[0] + " · " + names(v.locale).shown : v.label; }
+
   function paintVoices() {
-    const term = $("#tts-voice-search").value.trim().toLowerCase();
-    const list = voices.filter(function (v) { return !term || (v.label + " " + v.locale + " " + v.group).toLowerCase().includes(term) || v.id === selected; });
+    const term = plain($("#tts-voice-search").value.trim());
+    const list = voices.filter(function (v) { return !term || plain(v.label + " " + v.locale + " " + v.group + " " + names(v.locale).all).includes(term) || v.id === selected; });
     const groups = {};
     list.forEach(function (v) { (groups[v.group] = groups[v.group] || []).push(v); });
     setHTML("#tts-voice", html`${Object.keys(groups).map(function (group) {
       return html`<optgroup label="${group === "Microsoft" ? "Microsoft voices" : "TikTok voices · " + group}">${groups[group].map(function (v) {
-        return html`<option value="${v.id}" ${v.id === selected ? raw("selected") : ""}>${v.label}${group === "Microsoft" ? " · " + v.locale : ""}</option>`; })}</optgroup>`; })}`);
+        return html`<option value="${v.id}" ${v.id === selected ? raw("selected") : ""}>${label(v)}</option>`; })}</optgroup>`; })}`);
   }
   async function load() {
     const [config, voiceData] = await Promise.all([api("/api/tts/config"), voices.length ? { voices: voices } : api("/api/tts/voices")]);
@@ -19,14 +30,15 @@
     selected = config.config.voice;
     $("#tts-enabled").checked = config.config.enabled;
     TN.form.fill("#tts-form", Object.assign({}, config.config, { filter_words: (config.config.filter_words || []).join("\n") }));
+    TN.fanField("#tts-fan-field");
     $("#tts-volume-value").textContent = config.config.volume;
     $("#tts-rate-value").textContent = (config.config.rate > 0 ? "+" : "") + config.config.rate;
     $("#tts-pitch-value").textContent = (config.config.pitch > 0 ? "+" : "") + config.config.pitch;
     paintVoices();
-    setHTML("#tts-user-voice", html`${voices.map(function (v) { return html`<option value="${v.id}">${v.label}${v.group === "Microsoft" ? " · " + v.locale : ""}</option>`; })}`);
+    setHTML("#tts-user-voice", html`${voices.map(function (v) { return html`<option value="${v.id}">${label(v)}</option>`; })}`);
     await Promise.all([loadUsers(), loadLog()]);
   }
-  function voiceName(id) { const voice = voices.find(function (v) { return v.id === id; }); return voice ? voice.label : id; }
+  function voiceName(id) { const voice = voices.find(function (v) { return v.id === id; }); return voice ? label(voice) : id; }
   function paintUsers(users) {
     setHTML("#tts-users", users.length ? html`${users.map(function (u) {
       return html`<div class="flex items-center gap-3 px-2 py-1.5 rounded-lg odd:bg-gray-800/40" data-user="${u.username}"><span class="font-bold text-white truncate flex-1">@${u.username}</span>
@@ -38,9 +50,9 @@
   async function loadLog() {
     const log = (await api("/api/tts/log")).log;
     setHTML("#tts-log", log.length ? html`${log.map(function (entry) {
-      const read = entry.status === "read";
+      const tone = entry.read ? "bg-emerald-500/20 text-emerald-300" : entry.read === null ? "bg-gray-800 text-gray-400" : "bg-amber-500/20 text-amber-300";
       return html`<div class="px-2 py-1.5 rounded-lg odd:bg-gray-800/40"><div class="flex items-center gap-2"><span class="font-bold text-white truncate">${entry.nickname}</span>
-        <span class="tn-badge ${read ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"} ml-auto shrink-0">${entry.status}</span></div>
+        <span class="tn-badge ${tone} ml-auto shrink-0">${entry.status}</span></div>
         <div class="text-gray-400 truncate">${entry.text}</div></div>`; })}` : html`<p class="tn-hint">No chat message has reached text-to-speech yet.</p>`);
   }
   async function saveUser(blocked) {
@@ -58,6 +70,7 @@
   TN.on("tts.userDrop", async function (button) { paintUsers((await post("/api/tts/users", { username: button.closest("[data-user]").dataset.user, remove: true })).users); });
   TN.on("tts.log", loadLog);
   TN.on("tts.save", async function () {
+    TN.fanField("#tts-fan-field");
     const data = TN.form.read("#tts-form");
     data.enabled = $("#tts-enabled").checked;
     if (data.voice) selected = data.voice; else delete data.voice;

@@ -26,7 +26,7 @@
         <button type="button" class="tn-btn-ghost w-10 h-10 !p-0 rounded-full shrink-0" data-action="sounds.toggle" title="Play here"><i class="fa-solid fa-play"></i></button>
         <div class="min-w-0 flex-1">
           <div class="flex items-center justify-between gap-3 mb-1"><span class="font-bold text-sm text-white truncate">${s.filename}</span>
-            <span class="text-xs text-gray-500 tabular-nums shrink-0" data-duration>${s.duration ? fmt.duration(s.duration) : ""}</span></div>
+            <span class="text-xs text-gray-400 tabular-nums shrink-0" data-duration>${s.duration ? fmt.duration(s.duration) : ""}</span></div>
           <div class="h-10 rounded bg-black/40 overflow-hidden" id="wave-${index}"></div>
         </div>
         <button type="button" class="tn-icon-btn" data-action="sounds.stream" title="Play on stream now"><i class="fa-solid fa-tower-broadcast text-red-400"></i></button>
@@ -81,7 +81,8 @@
     const old = fileOf(element);
     const wanted = await TN.prompt({ title: "Rename sound", label: "New name", value: old.replace(/\.[^.]+$/, "") });
     if (!wanted || !wanted.trim()) return;
-    await post("/api/sounds/rename", { old_name: old, new_name: wanted.trim() });
+    const used = (await post("/api/sounds/rename", { old_name: old, new_name: wanted.trim() })).rules;
+    if (used) TN.toast(TN.count(used, "Renamed. {0} rule uses the new name.", "Renamed. {0} rules use the new name."), "success");
     await load();
   });
   TN.on("sounds.remove", async function (element) {

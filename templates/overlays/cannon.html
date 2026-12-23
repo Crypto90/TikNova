@@ -9,13 +9,14 @@ function letterAvatar(name) {
   grad.addColorStop(0, "#6366f1"); grad.addColorStop(1, "#06b6d4");
   g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
   g.fillStyle = "#fff"; g.font = "800 64px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-  g.fillText((String(name || "?").trim()[0] || "?").toUpperCase(), 64, 70);
+  g.fillText(ART.letter(name), 64, 70);
   return c.toDataURL();
 }
 function fire(data) {
   if ((data.diamonds_total || 0) < minCoins) return;
   const fromLeft = Math.random() < 0.5;
-  const avatar = data.avatar_url || letterAvatar(data.nickname || data.username);
+  const letter = letterAvatar(data.nickname || data.username), avatar = data.avatar_url || letter, face = FX.image(avatar);
+  face.onerror = function () { face.onerror = null; face.src = letter; };      // a picture that does not load
   FX.toss(avatar, { fromLeft: fromLeft, size: 110 * size, round: true });
   const shots = Math.min(maxShots, Math.max(1, data.count || 1));
   for (let i = 0; i < shots; i++) {

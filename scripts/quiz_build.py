@@ -1,6 +1,7 @@
 """Builds the library of facts that Nova Quiz makes its questions from.
 
     ./venv/bin/python scripts/quiz_build.py [--cache <folder>]
+    ./venv/bin/python scripts/quiz_build.py --correct
 
 The facts come from Wikidata (https://www.wikidata.org), whose data is in the public domain (CC0): countries with
 their capitals, continents, sizes, currencies and languages, big cities, mountains, rivers, the chemical elements,
@@ -15,6 +16,9 @@ A thing without a name in a language is left out of that language's questions. W
 is written the same in every language (a band, a game, many people), that name is used.
 The game (tiknova/quiz.py) reads these files; it needs no internet.
 
+What Wikidata has wrong is corrected by hand in scripts/quiz_corrections.py; every build ends with that list. With
+--correct only the list is applied, to the files that are there: that needs no internet.
+
 Running this again brings the tables up to date. It needs the internet and takes a few minutes. With --cache the
 answers of Wikidata are kept in a folder, so a second run does not ask again.
 """
@@ -27,6 +31,8 @@ import sys
 import time
 import urllib.parse
 import urllib.request
+
+import quiz_corrections
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "static", "quiz")
@@ -123,6 +129,7 @@ OLYMPICS = (       # the Summer Games and their cities
 WORLD_CUPS = (     # the men's football World Cups: the host (None where there were two) and the winner
     (1930, "Q77", "Q77"), (1934, "Q38", "Q38"), (1938, "Q142", "Q38"), (1950, "Q155", "Q77"), (1954, "Q39", "Q183"), (1958, "Q34", "Q155"), (1962, "Q298", "Q155"), (1966, "Q21", "Q21"),
     (1970, "Q96", "Q155"), (1974, "Q183", "Q183"), (1978, "Q414", "Q414"), (1982, "Q29", "Q38"), (1986, "Q96", "Q414"), (1990, "Q38", "Q183"), (1994, "Q30", "Q155"), (1998, "Q142", "Q142"),
+    # 2026 (the host is None: there were three) comes in here with its winner.
     (2002, None, "Q155"), (2006, "Q183", "Q38"), (2010, "Q258", "Q29"), (2014, "Q155", "Q183"), (2018, "Q159", "Q142"), (2022, "Q846", "Q414"))
 SPORTS = (         # team sports and how many players of a team are on the field
     ("Q2736", 11), ("Q5372", 5), ("Q1734", 6), ("Q8418", 7), ("Q41466", 6), ("Q5849", 15), ("Q5369", 9), ("Q7707", 7), ("Q5375", 11), ("Q1455", 11), ("Q41323", 11))
@@ -289,7 +296,7 @@ def build() -> None:
             ids.update(value for value in row.values() if isinstance(value, str) and PLAIN.match(value))
             ids.update(row.get("languages", []))
             ids.update(row["continent"] if isinstance(row.get("continent"), set) else [])
-    labels = names_of(sorted(ids))
+    labels = names_of(sorted(ids | quiz_corrections.things()))
     english = {qid: found.get("en") or found.get("mul") for qid, found in labels.items()}
     for qid, name in EXPECTED.items():
         assert english.get(qid) == name, f"{qid} should be {name} and is {english.get(qid)}"
@@ -305,11 +312,14 @@ def build() -> None:
     seen: set = set()
     tables["mountains"] = [row for row in tables["mountains"] if english.get(row["id"]) and not (english[row["id"]].removeprefix("Mount ") in seen or seen.add(english[row["id"]].removeprefix("Mount ")))]
 
+    missing = quiz_corrections.correct(tables)
+    if missing:
+        print("not in the tables any more, so their corrections can go:", ", ".join(missing))
     title_ids = {row["id"] for table in TITLES for row in tables[table]}
     os.makedirs(os.path.join(OUT, "names"), exist_ok=True)
     for code, sources in LANGUAGES.items():
         names = {}
-        for qid in sorted(ids, key=lambda one_id: int(one_id[1:])):
+        for qid in sorted(ids | quiz_corrections.things(), key=lambda one_id: int(one_id[1:])):
             found = labels.get(qid, {})
             name = next((found[source] for source in sources if found.get(source)), None)
             if not name and (code in LATIN or qid not in title_ids):
@@ -318,13 +328,33 @@ def build() -> None:
                 name = found.get("en")                    # a name is written the same wherever the alphabet is
             if usable(name):
                 names[qid] = name
-        with open(os.path.join(OUT, "names", code + ".json"), "w", encoding="utf-8") as handle:
-            json.dump(names, handle, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+        quiz_corrections.rename(code, names)
+        store(names, "names", code + ".json")
         print(f"{code}: {len(names)} of {len(ids)} names")
-    with open(os.path.join(OUT, "facts.json"), "w", encoding="utf-8") as handle:
-        json.dump(tables, handle, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+    store(tables, "facts.json")
     print({table: len(rows) for table, rows in tables.items()})
 
 
+def store(data: dict, *path: str) -> None:
+    with open(os.path.join(OUT, *path), "w", encoding="utf-8") as handle:
+        json.dump(data, handle, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+
+
+def load(*path: str) -> dict:
+    with open(os.path.join(OUT, *path), encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def correct() -> None:
+    """Apply the corrections made by hand to the files that are there."""
+    tables = load("facts.json")
+    quiz_corrections.correct(tables)
+    store(tables, "facts.json")
+    for code in LANGUAGES:
+        names = load("names", code + ".json")
+        quiz_corrections.rename(code, names)
+        store(names, "names", code + ".json")
+
+
 if __name__ == "__main__":
-    build()
+    correct() if "--correct" in sys.argv else build()

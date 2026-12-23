@@ -1,14 +1,18 @@
 """Settings and helpers for the outside world: OBS, Discord, keystrokes, game detection."""
+import collections
 import re
 import socket
 import struct
+import threading
 import time
+import unicodedata
+from urllib.parse import urlsplit
 
 import requests
 from flask import request
 
-from . import gamedetect, keys, obs
-from .core import app, as_int, body, cfg_get, cfg_update, db, emit, fail, get_settings, logger, ok
+from . import gamedetect, i18n, keys, obs
+from .core import app, as_int, body, cfg_get, cfg_update, db, emit, fail, get_settings, logger, notify, ok
 
 DISCORD_DEFAULTS = {
     "webhook_url": "",
@@ -51,6 +55,15 @@ def _rcon_read(sock) -> tuple[int, int, str]:
     data = exactly(length)
     request_id, kind = struct.unpack("<ii", data[:8])
     return request_id, kind, data[8:-2].decode("utf-8", "replace")
+
+
+def for_console(event: dict) -> dict:
+    """The event for the text of a console command. What a viewer wrote stays inside its line and inside the quotes the
+    streamer put around it: no line breaks, no straight quotes, no backslashes, and not longer than a line of chat."""
+    def tame(text: str) -> str:
+        text = "".join(" " if unicodedata.category(ch) in ("Cc", "Zl", "Zp") else ch for ch in text)
+        return " ".join(text.replace("\\", "").replace('"', "”").replace("'", "’").split())[:200]
+    return {key: tame(value) if isinstance(value, str) else value for key, value in event.items()}
 
 
 def minecraft_command(commands: str) -> str:
@@ -98,10 +111,20 @@ def streamerbot_action(name: str, event: dict) -> None:
         raise RuntimeError(f"Streamer.bot answered with status {response.status_code}. Does the action \"{name}\" exist?")
 
 
-def send_discord(message: str) -> None:
-    """Post a message to the configured Discord webhook."""
-    config = cfg_get("discord", DISCORD_DEFAULTS)
-    url = (config.get("webhook_url") or "").strip()
+# ── Discord ──────────────────────────────────────────────────────────────────
+# Discord takes about five messages in two seconds and refuses the rest for a moment. So what rules want to post
+# waits in a line, and one worker sends it: everything that waits goes out together, and a refused post is sent again.
+
+_discord_line: "collections.deque[str]" = collections.deque(maxlen=300)
+_discord_lock = threading.Lock()
+_discord_worker: threading.Thread | None = None
+_discord_last = {"ok": None, "message": "", "at": 0.0}      # how the last post went, for the Integrations tab
+_discord_told = {"message": "", "at": 0.0}
+
+
+def _webhook(message: str) -> tuple[str, str]:
+    """The address and the text to post. Raises if something is missing."""
+    url = (cfg_get("discord", DISCORD_DEFAULTS).get("webhook_url") or "").strip()
     if not url:
         raise DiscordError("No Discord webhook is set up yet (Integrations > Discord).")
     if not _DISCORD_WEBHOOK.match(url):
@@ -109,26 +132,93 @@ def send_discord(message: str) -> None:
     message = (message or "").strip()[:1900]
     if not message:
         raise DiscordError("The Discord message is empty.")
+    return url, message
+
+
+def _wait_asked(response) -> float:
+    """How many seconds Discord wants to be left alone."""
     try:
-        response = requests.post(url, json={"content": message, "allowed_mentions": {"parse": []}}, timeout=8)
-    except requests.RequestException as error:
-        raise DiscordError(f"Discord could not be reached: {error.__class__.__name__}") from error
-    if response.status_code >= 300:
-        raise DiscordError(f"Discord answered with status {response.status_code}.")
+        return max(0.5, float((getattr(response, "headers", None) or {}).get("Retry-After") or 2))
+    except ValueError:
+        return 2.0
+
+
+def _post_discord(message: str, patience: float) -> None:
+    """Post now. When Discord says "too many", wait as long as it asks, ``patience`` seconds in all."""
+    url, message = _webhook(message)
+    try:
+        while True:
+            try:
+                response = requests.post(url, json={"content": message, "allowed_mentions": {"parse": []}}, timeout=8)
+            except requests.RequestException as error:
+                raise DiscordError(f"Discord could not be reached: {error.__class__.__name__}") from error
+            if response.status_code != 429 or _wait_asked(response) > patience:
+                break
+            patience -= _wait_asked(response)
+            time.sleep(_wait_asked(response))
+        if response.status_code in (401, 403, 404):
+            raise DiscordError("Discord does not know this webhook any more. Make a new one and paste its link under Integrations > Discord.")
+        if response.status_code >= 300:
+            raise DiscordError(f"Discord answered with status {response.status_code}.")
+    except DiscordError as error:
+        _discord_last.update(ok=False, message=str(error), at=time.time())
+        raise
+    _discord_last.update(ok=True, message="", at=time.time())
+
+
+def send_discord(message: str) -> None:
+    """Post a message to the configured Discord webhook, now. Raises if that fails."""
+    _post_discord(message, patience=4)
+
+
+def discord_later(message: str) -> None:
+    """Put a message in the line. Raises at once if no webhook is set up; a failure on the way is shown in the dashboard."""
+    global _discord_worker
+    message = _webhook(message)[1]
+    with _discord_lock:
+        _discord_line.append(message)
+        if _discord_worker is None:
+            _discord_worker = threading.Thread(target=_work_off_discord, name="tiknova-discord", daemon=True)
+            _discord_worker.start()
+
+
+def _tell_discord(error: DiscordError) -> None:
+    """Show in the dashboard that a message did not arrive. The same reason once a minute: in a gift rain it is the same for every message."""
+    logger.warning("Discord: %s", error)
+    if _discord_told["message"] != str(error) or time.time() - _discord_told["at"] >= 60:
+        _discord_told.update(message=str(error), at=time.time())
+        notify(f"A message did not reach Discord. {i18n.t(str(error))}", "error")
+
+
+def _work_off_discord() -> None:
+    global _discord_worker
+    while True:
+        with _discord_lock:
+            if not _discord_line:
+                _discord_worker = None
+                return
+            text = _discord_line.popleft()
+            while _discord_line and len(text) + 1 + len(_discord_line[0]) <= 1900:
+                text += "\n" + _discord_line.popleft()
+        with app.app_context():
+            try:
+                _post_discord(text, patience=60)
+            except DiscordError as error:
+                _tell_discord(error)
+            except Exception:  # noqa: BLE001 - the next message may still get through
+                logger.exception("The Discord worker stumbled")
 
 
 def announce_live(streamer: str) -> None:
-    """Called when the TikTok stream connects. Sends the live alert if enabled."""
+    """Called when the TikTok stream connects. Sends the live alert if enabled. Returns at once: the connection must not wait for Discord."""
     config = cfg_get("discord", DISCORD_DEFAULTS)
     if not config.get("live_alert") or not config.get("webhook_url"):
         return
     message = (config.get("live_message") or DISCORD_DEFAULTS["live_message"])
-    message = message.replace("{streamer}", streamer).replace("{url}", f"https://www.tiktok.com/@{streamer}/live")
     try:
-        send_discord(message)
-        logger.info("Discord live alert sent")
+        discord_later(message.replace("{streamer}", streamer).replace("{url}", f"https://www.tiktok.com/@{streamer}/live"))
     except DiscordError as error:
-        logger.warning("Discord live alert failed: %s", error)
+        _tell_discord(error)
 
 
 def game_config() -> dict:
@@ -187,6 +277,15 @@ def api_obs_sources():
         return fail(str(error), 200, sources=[])
 
 
+@app.route("/api/obs/refresh", methods=["POST"])
+def api_obs_refresh():
+    """Load every overlay again that OBS shows but that is not connected."""
+    try:
+        return ok(count=obs.refresh_overlays(as_int(urlsplit("//" + request.host).port, 80), by_hand=True))
+    except obs.ObsError as error:
+        return fail(str(error), 200)
+
+
 @app.route("/api/integrations/discord", methods=["GET", "POST"])
 def api_discord_config():
     if request.method == "POST":
@@ -196,13 +295,16 @@ def api_discord_config():
             url = str(data["webhook_url"]).strip()
             if url and not _DISCORD_WEBHOOK.match(url):
                 return fail("That is not a Discord webhook link. It starts with https://discord.com/api/webhooks/")
+            if url != cfg_get("discord", DISCORD_DEFAULTS)["webhook_url"]:
+                _discord_last.update(ok=None, message="", at=0.0)
+                _discord_told.update(message="", at=0.0)
             changes["webhook_url"] = url
         if "live_alert" in data:
             changes["live_alert"] = bool(data["live_alert"])
         if "live_message" in data:
             changes["live_message"] = str(data["live_message"]).strip()[:500] or DISCORD_DEFAULTS["live_message"]
-        return ok(config=cfg_update("discord", changes, DISCORD_DEFAULTS))
-    return ok(config=cfg_get("discord", DISCORD_DEFAULTS))
+        cfg_update("discord", changes, DISCORD_DEFAULTS)
+    return ok(config=cfg_get("discord", DISCORD_DEFAULTS), last=dict(_discord_last))
 
 
 @app.route("/api/integrations/discord/test", methods=["POST"])
@@ -234,11 +336,14 @@ def api_game_config():
         if "manual_image" in data:
             image = str(data["manual_image"]).strip()[:500]
             changes["manual_image"] = image if image.startswith(("http://", "https://", "/static/")) else ""
+        if data.get("not_a_game") or data.get("a_game"):      # a program that is never shown, and one that is again
+            left = [name for name in gamedetect.not_games() if name.lower() != str(data.get("a_game") or data["not_a_game"]).lower()]
+            changes["not_games"] = left + ([str(data["not_a_game"])[:200]] if data.get("not_a_game") else [])
         if changes:
             cfg_update("game", changes, gamedetect.DEFAULTS)
         emit("game_config_updated", game_config())
         gamedetect.refresh()
-    return ok(config=game_config(), current=gamedetect.current())
+    return ok(config=game_config(), current=gamedetect.current(), not_games=gamedetect.not_games())
 
 
 @app.route("/api/game/current")

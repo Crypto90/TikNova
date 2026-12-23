@@ -19,12 +19,10 @@ def test_gift_reaches_stats_coins_goal_and_overlays(api, sockets):
         assert expected in names
 
 
-def test_a_gift_streak_is_counted_once():
-    """TikTok sends one message per step of a streak. Only the last counts."""
+def test_what_a_gift_message_is_worth():
+    """The steps of a combo are counted in tests/test_round2_tiktok.py."""
     gift = SimpleNamespace(name="Rose", diamond_count=1, image=SimpleNamespace(url_list=["https://example.test/rose.png"]))
-    running = SimpleNamespace(streaking=True, gift=gift, repeat_count=4)
-    finished = SimpleNamespace(streaking=False, gift=gift, repeat_count=10)
-    assert tiktok.gift_event_data(running) is None
+    finished = SimpleNamespace(gift=gift, repeat_count=10)
     assert tiktok.gift_event_data(finished) == {"gift": "Rose", "diamonds": 1, "count": 10, "gift_image": "https://example.test/rose.png"}
 
 

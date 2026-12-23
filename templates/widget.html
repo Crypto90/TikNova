@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="dark">
-    <title>TikTok-SR Media Widget</title>
+    <title data-notranslate>TikNova - Song player</title>
     <style>
         /* Base Variables (Modern Dark Theme) */
         :root {
@@ -213,13 +213,14 @@
         <div id="pause-indicator">Paused</div>
     </div>
 
+    <script src="/i18n.js?for=viewers"></script>
     <script>
         "use strict";
         // The song request player. It asks the server for the song to play, plays it through the YouTube player, says how far
         // it is and reports the end. It is the browser source in OBS; with ?here=1 it sits unseen in the dashboard and plays
         // on the computer's own speakers when none is open in OBS. The server lets only one page play.
         const query = new URLSearchParams(window.location.search);
-        const isPreview = query.has('preview'), here = query.get('here') === '1';
+        const isPreview = query.has('preview'), here = query.get('here') === '1', madeBy = {{ version|tojson }};
         const pageId = Math.random().toString(36).slice(2) + Date.now().toString(36);
         const box = document.getElementById('np-box');
         const pauseIndicator = document.getElementById('pause-indicator');
@@ -227,11 +228,12 @@
         let currentSongId = null;
         let pausedByHost = false;
         let hideTimer = null;
+        let ready = false, waited = 0;
         let seekNumber = null, volume = null, loadedAt = 0, asking = false, shownId = null;
 
         function showWidget(title, requester, thumbnailUrl, stay) {
             document.getElementById('np-title').textContent = title;
-            document.getElementById('np-requester').textContent = 'Requested by @' + requester;
+            document.getElementById('np-requester').textContent = ((window.TN_I18N || {})["Requested by {0}"] || "Requested by {0}").replace("{0}", '@' + requester);
             document.getElementById('np-thumb').src = thumbnailUrl;
             box.style.opacity = 1;
             box.style.transform = 'translateY(0)';
@@ -242,14 +244,14 @@
             box.style.opacity = 0;
             box.style.transform = 'translateY(20px)';
         }
-        async function finishCurrent() {
+        async function finishCurrent(failed) {
             hideWidget();
             const finished = currentSongId;
             currentSongId = null;
             if (finished === null) return;
             try {
                 await fetch('/api/mark_played', {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: finished })
+                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: finished, failed: failed })
                 });
             } catch (error) { console.error('Could not report the finished song', error); }
         }
@@ -268,6 +270,15 @@
             }
             return said;
         }
+        /** TikNova was updated: this page takes the new version when no song plays, once for each version. */
+        function renew(version) {
+            try {
+                if (sessionStorage.getItem('tiknova_version') === version) return false;
+                sessionStorage.setItem('tiknova_version', version);
+            } catch (error) { return false; }
+            window.location.reload();
+            return true;
+        }
         async function syncWithServer() {
             if (asking || !player) return;
             asking = true;
@@ -277,6 +288,8 @@
             } catch (error) { return; }  // the app is restarting; try again on the next tick
             finally { asking = false; }
             if (!data.success) return;
+            if (data.version !== madeBy && currentSongId === null && !here && renew(data.version)) return;
+            if (data.language && data.language !== window.TN_LANG && currentSongId === null && !here) { window.location.reload(); return; }
             const paused = data.playback_state === 'paused';
             if (data.volume !== undefined && data.volume !== volume) { volume = data.volume; player.setVolume(volume); }
             if (paused !== pausedByHost) {
@@ -314,11 +327,19 @@
                 height: '100', width: '100',
                 playerVars: { autoplay: 1, controls: 0, disablekb: 1, iv_load_policy: 3 },
                 events: {
-                    onStateChange: function (event) { if (event.data === YT.PlayerState.ENDED) finishCurrent(); },
-                    onError: finishCurrent,  // a video that cannot be embedded is skipped
-                    onReady: function () { setInterval(syncWithServer, 1500); syncWithServer(); },
+                    onStateChange: function (event) { if (event.data === YT.PlayerState.ENDED) finishCurrent(false); },
+                    onError: function () { finishCurrent(true); },  // a video that cannot be embedded is skipped, and whoever paid for it gets the coins back
+                    onReady: function () { ready = true; setInterval(syncWithServer, 1500); syncWithServer(); },
                 },
             });
+        }
+        /** As long as YouTube is out of reach this page cannot play and asks for no song. The dashboard says so instead of leaving the requests waiting without a word. */
+        function sayStillWaiting() {
+            if (ready) return;
+            fetch('/api/widget_sync?waiting=1&page=' + pageId + (here ? '&here=1' : ''), { cache: 'no-store' }).catch(function () {});
+            waited += 1;
+            if (waited > 6 && window.YT) { window.location.reload(); return; }      // YouTube's script came only in part and does not try again by itself
+            setTimeout(sayStillWaiting, 5000);
         }
         if (isPreview) {
             showWidget('Rick Astley - Never Gonna Give You Up', 'tiknova', 'https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg', true);
@@ -329,6 +350,7 @@
                 tag.onerror = function () { tag.remove(); setTimeout(loadApi, 5000); };       // no internet yet
                 document.head.appendChild(tag);
             })();
+            setTimeout(sayStillWaiting, 6000);
         }
     </script>
 </body>

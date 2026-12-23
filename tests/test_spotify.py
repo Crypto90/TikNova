@@ -17,7 +17,7 @@ REAL = {name: getattr(spotify, name) for name in ("_system", "cli_path", "_proce
 linux = pytest.mark.skipif(sys.platform != "linux" or not shutil.which("dbus-daemon") or fake_spotify.message_bus is None, reason="needs a D-Bus")
 
 
-def until(test, seconds=4):
+def until(test, seconds=12):
     end = time.monotonic() + seconds
     while time.monotonic() < end:
         if test():

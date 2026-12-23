@@ -126,11 +126,14 @@ def test_command_names_are_checked(api):
     assert api.post("/api/commands", {"command": "coins", "response_template": "x"})["success"] is False    # exists already
 
 
-def test_the_tiktok_session_never_leaves_the_server(api):
-    api.post("/api/chatbot/config", {"session_id": "secret-session", "post_to_tiktok": True})
-    config = api.get("/api/chatbot/config")["config"]
-    assert config["has_session"] is True and "secret-session" not in json.dumps(config)
-    assert "secret-session" not in json.dumps(api.get("/api/backup/export") or {})
+def test_a_tiktok_login_kept_by_an_earlier_version_is_deleted(api):
+    """TikNova does not write into the TikTok chat, so the login it once asked for is of no use and must not stay on the disk."""
+    from tiknova.core import cfg_get, cfg_set
+    with app.app_context():
+        cfg_set("chatbot", {"session_id": "secret-session", "tt_target_idc": "useast5", "post_to_tiktok": True, "speak_replies": True, "seeded": True})
+        chatbot.seed_defaults()
+        assert cfg_get("chatbot") == {"speak_replies": True, "seeded": True}
+    assert api.get("/api/chatbot/config")["config"] == {"reply_on_overlay": True, "speak_replies": True}
 
 
 # ── Text to speech ───────────────────────────────────────────────────────────

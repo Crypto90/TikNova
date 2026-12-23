@@ -33,6 +33,7 @@
 #marks { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .bubble { position: absolute; display: flex; align-items: center; gap: .35rem; padding: .16rem .6rem .16rem .2rem; border-radius: 2rem; font-size: .66rem; font-weight: 800; white-space: nowrap; background: rgba(5, 9, 23, .94); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .8); animation: bubble 2s ease both; }
 .bubble > .tn-avatar, .bubble > .tn-avatar-fallback { width: 1.15rem !important; height: 1.15rem !important; font-size: .5rem !important; }
+.bubble .who { max-width: 7em; overflow: hidden; text-overflow: ellipsis; }      /* a long name must not lie over the fields next to it */
 @keyframes bubble { 0% { opacity: 0; transform: translateY(.5rem) scale(.8); } 10%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-.4rem); } }
 .sweep { position: absolute; border-radius: .45rem; background: linear-gradient(90deg, rgba(196, 181, 253, 0), rgba(233, 213, 255, .85) 70%, #fff); box-shadow: 0 0 1.2rem rgba(196, 181, 253, .8); }
 .bomb { position: absolute; left: 0; top: 0; width: 2.6rem; height: 2.6rem; margin: -1.3rem 0 0 -1.3rem; line-height: 0; }
@@ -69,7 +70,7 @@
   <div id="world">
     <i class="shaft" style="left:2rem"></i><i class="shaft" style="left:18rem;width:12rem;height:40rem"></i>
     <div id="sky"></div>
-    <header id="top"><span id="title">Treasure Grid</span><span id="chip" class="tn-tabular"></span></header>
+    <header id="top"><span id="title" lang="en">Treasure Grid</span><span id="chip" class="tn-tabular"></span></header>
     <section id="banner"><span id="chest" class="tn-art"></span><div><div id="buried"></div><div id="about"></div></div></section>
     <div id="legend"></div>
     <div id="board"></div>
@@ -172,7 +173,7 @@ function feed(person, pieces) {                                  // pieces: plai
 function present(gift) { return gift.gift ? " · " + (gift.count > 1 ? gift.count + "× " : "") + gift.gift : ""; }
 function bubble(field, person) {
   const at = spot(field), node = TN.el("div", "bubble");
-  node.append(TN.avatar(person.avatar_url, person.nickname, Math.round((wide() ? 1.6 : 1.15) * rem())), document.createTextNode(person.nickname + ": " + person.name));
+  node.append(TN.avatar(person.avatar_url, person.nickname, Math.round((wide() ? 1.6 : 1.15) * rem())), TN.el("span", "who", person.nickname), TN.el("span", "", person.name));
   marks.appendChild(node);
   const width = node.offsetWidth, left = Math.max(4, Math.min(window.innerWidth - width - 4, at.x + at.size * 0.3));
   node.style.left = left + "px";
@@ -199,7 +200,7 @@ function paint(next) {
   fill(next);
   legend(next);
   energy(next.energy, next.can_dig || next.phase !== "dig");
-  pause = next.pause_left ? performance.now() + next.pause_left * 1000 : 0;
+  pause = next.pause_left ? moment(next.enabled) + next.pause_left * 1000 : 0;
   $("chip").textContent = say("Game {0}", [next.game]);
   $("buried").textContent = next.reward ? say("{0} {1} are buried", [TN.format(next.reward), next.currency]) : say("A treasure is buried");
   $("about").textContent = (next.hidden_by === "streamer" ? say("hidden by the streamer") : say("hidden by the game")) + " · " + say("{0} of 100 fields left", [next.left]);
@@ -211,7 +212,7 @@ function paint(next) {
 }
 function beat() {
   if (!state) return;
-  const wait = pause ? Math.max(0, Math.ceil((pause - performance.now()) / 1000)) : 0, now = level();
+  const wait = pause ? Math.max(0, Math.ceil((pause - moment(state.enabled)) / 1000)) : 0, now = level();
   $("next").textContent = wait ? say("A new treasure is buried in {0}", [wait]) : "";
   if (now !== mood) { mood = now; SFX.mood(now, 49); }
 }
@@ -264,7 +265,7 @@ TN.on("treasure_digs", function (batch) {
   if (!state) return;
   batch.events.forEach(function (event) {
     if (event.kind === "empty") { FX.replay($("energy"), "shake"); SFX.play("empty"); }
-    else if (event.kind === "energy") { SFX.play("refill"); feed(event, [" " + say("brings new energy")]); }
+    else if (event.kind === "energy") { SFX.play("refill"); feed(event, [" " + say("brings new energy") + present(event)]); }
     else if (event.kind === "light") light(event);
     else if (event.kind === "bomb") bomb(event);
     else open(event);

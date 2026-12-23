@@ -13,6 +13,14 @@ marked for this:
   with the same catalogue.
 * Texts the server sends as data (overlay names, error messages) go through ``t``.
 
+The streamer and the audience may read different languages. What stands on the
+stream or is said to viewers (overlays, games, the chatbot) is in the language
+of ``audience()``: that of the app until the streamer chooses another one.
+The server says such a text with ``said``, an overlay page with ``TN.say``.
+
+Some languages have one more form for a few of something (2 to 4 in Russian).
+It stands in the catalogue under the English text for many with FEW behind it.
+
 ``collect_html`` lists the texts of a page with exactly the same rules, which
 is what scripts/i18n_build.py uses to build the catalogues.
 
@@ -31,7 +39,7 @@ import threading
 from flask import Response, request
 
 from . import paths
-from .core import VERSION, app, body, cfg_get, cfg_update, ok
+from .core import VERSION, app, body, cfg_get, cfg_update, emit, ok
 
 SOURCE = "en"
 # The languages the app can be shown in, by their own names. A language is offered once its catalogue exists.
@@ -41,7 +49,19 @@ NAMES = {
     "vi": "Tiếng Việt", "th": "ไทย", "tl": "Filipino", "ja": "日本語", "ko": "한국어", "zh-CN": "简体中文", "zh-TW": "繁體中文",
     "hi": "हिन्दी", "ro": "Română", "cs": "Čeština", "sv": "Svenska", "el": "Ελληνικά", "hu": "Magyar",
 }
-DEFAULTS = {"language": ""}          # "" = follow the computer's language
+DEFAULTS = {"language": "", "audience": ""}      # "" = follow the computer's language, and for the audience that of the app
+FEW = " #few"
+# For the scripts of a page: the English text that stands for this number of things in the catalogue. Where a language says "one" to
+# more numbers than 1 (21 in Russian, 0 in French), the text for one can only be used if it holds the number.
+_PLURAL = """window.TN_PLURAL = (function () {
+  const words = window.TN_I18N, rules = new Intl.PluralRules(window.TN_LANG), gaps = function (text) { return (text.match(/\\{\\d+\\}/g) || []).length; };
+  return function (count, one, many) {
+    const number = Number(count), kind = number === 1 ? "one" : window.TN_LANG === "tl" ? "other" : rules.select(number);      // Filipino counts 2, 3 and 5 as "one" too
+    if (number === 1 || (kind === "one" && gaps(one) === gaps(many))) return one;
+    return kind === "few" && words[many + " #few"] ? many + " #few" : many;
+  };
+})();
+"""
 _INLINE = {"b", "strong", "i", "em", "code", "span", "a", "kbd", "small", "u", "sup", "sub"}
 _OPAQUE = {"code", "kbd"}            # what is inside is not language: a command, a placeholder
 _SKIP = {"script", "style", "pre", "textarea", "svg"}
@@ -113,6 +133,17 @@ def language() -> str:
     if chosen and any(entry["code"] == chosen for entry in available()):
         return chosen
     return _system_language()
+
+
+def audience() -> str:
+    """The language of what viewers read and hear. Needs an app context."""
+    chosen = cfg_get("ui", DEFAULTS)["audience"]
+    return chosen if chosen and any(entry["code"] == chosen for entry in available()) else language()
+
+
+def said(text: str, **values) -> str:
+    """One text in the language of the audience. Needs an app context."""
+    return t(text, audience(), **values)
 
 
 def catalogue(code: str) -> dict:
@@ -361,7 +392,7 @@ def localize_html(page: str, code: str | None = None) -> str:
     translated = _walk(page, catalogue(code), None)
     translated = translated.replace('<html lang="en"', f'<html lang="{code}"', 1)
     with _lock:
-        if len(_pages) > 40:
+        if len(_pages) > 90:
             _pages.clear()
         _pages[key] = translated
     return translated
@@ -371,16 +402,21 @@ def localize_html(page: str, code: str | None = None) -> str:
 
 @app.route("/i18n.js")
 def i18n_script():
-    """The catalogue for the scripts of the page, loaded before them."""
-    code = language()
-    script = f"window.TN_LANG = {json.dumps(code)};\nwindow.TN_I18N = {json.dumps(catalogue(code), ensure_ascii=False)};\n"
+    """The catalogue for the scripts of the page, loaded before them. ``?for=viewers``: in the language of the audience."""
+    viewers = request.args.get("for") == "viewers"
+    code = audience() if viewers else language()
+    script = f"window.TN_LANG = {json.dumps(code)};\nwindow.TN_FOR = {json.dumps('viewers' if viewers else 'streamer')};\nwindow.TN_I18N = {json.dumps(catalogue(code), ensure_ascii=False)};\n{_PLURAL}"
     return Response(script, mimetype="application/javascript", headers={"Cache-Control": "no-store"})
 
 
 @app.route("/api/i18n", methods=["GET", "POST"])
 def api_i18n():
     if request.method == "POST":
-        wanted = str(body().get("language") or "")
-        if wanted == "" or any(entry["code"] == wanted for entry in available()):
-            cfg_update("ui", {"language": wanted}, DEFAULTS)
-    return ok(language=language(), chosen=cfg_get("ui", DEFAULTS)["language"], languages=available(), version=VERSION)
+        data, before = body(), (language(), audience())
+        wanted = {key: str(data[key] or "") for key in DEFAULTS if key in data}
+        known = {"", *(entry["code"] for entry in available())}
+        cfg_update("ui", {key: code for key, code in wanted.items() if code in known}, DEFAULTS)
+        if (language(), audience()) != before:       # docks and overlays in OBS show it without a refresh by hand
+            emit("language_changed", {"language": language(), "audience": audience()})
+    chosen = cfg_get("ui", DEFAULTS)
+    return ok(language=language(), chosen=chosen["language"], audience=audience(), chosen_audience=chosen["audience"], languages=available(), version=VERSION)

@@ -44,7 +44,7 @@ TN.on("coins_changed", function (data) {
     entry = { node: node, number: number, why: why, total: data.delta, timer: 0 };
     open.set(key, entry);
   }
-  entry.why.textContent = data.reason + " · " + TN.short(data.coins) + " " + data.currency;
+  entry.why.textContent = data.why + " · " + TN.short(data.coins) + " " + data.currency;
   entry.number.textContent = (entry.total > 0 ? "+" : "−") + TN.short(Math.abs(entry.total));
   FX.replay(entry.node, "bump");
   clearTimeout(entry.timer);
@@ -53,14 +53,14 @@ TN.on("coins_changed", function (data) {
 TN.on("level_up", function (data) {
   if (!showLevels) return;
   const node = TN.el("div", "level tn-glass"), text = TN.el("div", "text");
-  text.append(TN.el("div", "small", "Level up"), TN.el("div", "name", data.nickname), TN.el("div", "big tn-gradient-text", "Level " + data.level));
+  text.append(TN.el("div", "small", TN.say("Level up")), TN.el("div", "name", data.nickname), TN.el("div", "big tn-gradient-text", TN.say("Level {0}", [data.level])));
   node.append(TN.art("levelup", 62, "badge"), text);
   feed.appendChild(node); trim();
   requestAnimationFrame(function () { const c = FX.centre(node); FX.confetti({ x: c.x, y: c.y, count: 80, power: 640 }); FX.pop(["star", "sparkle"], { x: c.x, y: c.y, count: 10, power: 420, size: 30 }); });
   setTimeout(function () { retire(node); }, 6000);
 });
 if (TN.preview) setTimeout(function () {
-  TN.socket.listeners("coins_changed").forEach(function (run) { run({ username: "luna", nickname: "Luna", avatar_url: "", delta: 120, reason: "gift", coins: 1840, currency: "Coins" }); });
+  TN.socket.listeners("coins_changed").forEach(function (run) { run({ username: "luna", nickname: "Luna", avatar_url: "", delta: 120, why: TN.say("for a gift"), coins: 1840, currency: "Coins" }); });
   TN.socket.listeners("level_up").forEach(function (run) { run({ username: "luna", nickname: "Luna", level: 7 }); });
 }, 500);
 {% endblock %}

@@ -10,8 +10,10 @@ What every such game has: a viewer's first answer counts (chat can read each
 other's answers, so changing one's mind is not allowed), points go to being
 right in time and never to being first (chat arrives with a delay), likes fill
 a meter that helps everybody once it is full, and a gift helps its sender with
-one question. What a question is, how an answer is read and scored and what
-the meter does is the game's own: it fills in the methods marked below.
+one question, two gifts with two. A gift while the game waits starts a round,
+like the start word; one that comes on the podium is for the next round. What
+a question is, how an answer is read and scored and what the meter does is the
+game's own: it fills in the methods marked below.
 
 The server decides everything; a page only shows it. A game lives in memory
 and is written to the settings every few seconds, so a restart of the app or
@@ -20,6 +22,7 @@ of OBS loses nothing.
 import random
 import threading
 import time
+import unicodedata
 from collections import deque
 
 from . import arcade, economy
@@ -43,7 +46,10 @@ STREAK_STEP, STREAK_MOST = 10, 50   # every right answer in a row is worth this 
 FIRST_COST = 30                     # likes that fill the meter before the chat's pace is known
 METER_MINUTES = 0.75                # the meter takes about this long of the chat's liking
 SUPPORT = {"follow": 0.25, "share": 0.15, "subscribe": 1.0}      # share of the meter
+BOOSTS_MOST = 10                    # questions of one viewer that gifts can help with in advance
 CHAMPIONS_KEPT = 30
+TIMES = ("ends_at", "next_at")      # what a game has planned: it waits while the game is paused
+LEFT_OUT_MOST = 1000                # questions the streamer took out of a game
 GAMES: dict = {}                    # every game of this kind, by its key
 
 
@@ -64,14 +70,15 @@ class Rounds:
         self.recent: deque = deque()                      # (time, likes) of the last minute: the pace of this chat
         self.fresh: list[dict] = []                       # who answered since the pages were last told
         self.marks = {"dirty": False, "saved": 0.0, "priced": 0.0}
-        self.actions = {"start": self.act_start, "skip": self.act_skip, "stop": self.act_stop, "reset": self.act_reset}
-        arcade.register(key, name, self.defaults, lambda: self.announce("config"))
+        self.actions = {"start": self.act_start, "skip": self.act_skip, "stop": self.act_stop, "reset": self.act_reset, "drop": self.act_drop, "restore": self.act_restore}
+        arcade.register(key, name, self.defaults, lambda: self.announce("config"), self.go_on)
         GAMES[key] = self
         self._routes()
 
     # ── What a game fills in ────────────────────────────────────────────────
     def make(self, settings: dict, game: dict) -> dict:
-        """The next question: {"kind": …, "show": what the page gets at once, "answer": what stays here until the time is up}."""
+        """The next question: {"kind": …, "show": what the page gets at once, "answer": what stays here until the time is up}. With a "mark"
+        that says which question it is, the streamer can take it out for good: make() leaves out what is in ``left_out``."""
         raise NotImplementedError
 
     def read(self, question: dict, word: str):
@@ -100,7 +107,7 @@ class Rounds:
 
     def gift(self, settings: dict, game: dict, player: dict, event: dict) -> str:
         """A gift helps its sender with one question: the one that is open, or the next. Returns what the help is."""
-        game["boost"][player["username"]] = True
+        game["boost"][player["username"]] = min(BOOSTS_MOST, int(game["boost"].get(player["username"], 0)) + 1)
         given = game["answers"].get(player["username"])
         if given and self.boost == "double" and game["phase"] == "ask":
             given["double"] = True                        # the answer is in already: it counts double all the same
@@ -121,7 +128,7 @@ class Rounds:
     # ── The state ───────────────────────────────────────────────────────────
     def blank(self) -> dict:
         return {"round": 1, "phase": "idle", "number": 0, "count": 0, "question": None, "queue": [], "ends_at": 0.0, "next_at": 0.0, "answers": {}, "players": {},
-                "boost": {}, "meter": 0.0, "cost": FIRST_COST, "silent": 0, "last": None, "champions": {}}
+                "boost": {}, "meter": 0.0, "cost": FIRST_COST, "silent": 0, "stopped": False, "last": None, "champions": {}}
 
     def config(self) -> dict:
         return cfg_get(self.key, self.defaults)
@@ -153,11 +160,12 @@ class Rounds:
     def public(self) -> dict:
         """The game as its page and the dashboard see it: the answer only once the time is up. Needs an app context."""
         with self.lock:
-            settings, game, now = self.config(), self.load(), self.clock()
+            settings, game = self.config(), self.load()
+            now = arcade.moment(settings, game, self.clock())
             phase, question = game["phase"], game["question"]
             asked = None
             if question and phase in ("ask", "show"):
-                asked = {"n": question["n"], "kind": question["kind"], "show": question["show"], "cut": question.get("cut", []), "seconds": question["seconds"],
+                asked = {"n": question["n"], "take": question.get("take", 0), "kind": question["kind"], "show": question["show"], "cut": question.get("cut", []), "seconds": question["seconds"],
                          "result": question.get("result") if phase == "show" else None}
             best = sorted(game["champions"].values(), key=lambda entry: entry["wins"], reverse=True)[:5]
             return {
@@ -167,7 +175,7 @@ class Rounds:
                 "players": [dict(self.person(player), points=player["points"], streak=player["streak"], right=player["right"]) for player in self.ranking(game)[:8]],
                 "player_count": len(game["players"]), "meter": round(min(1.0, game["meter"]), 3), "boosted": [username for username in game["boost"]][:50],
                 "last": game["last"], "champions": [dict(self.person(entry), wins=entry["wins"]) for entry in best],
-                "start_word": str(settings["start_word"]), "reward": as_int(settings["reward"], 0, 0),
+                "left_out": len(self.left_out()), "start_word": str(settings["start_word"]), "reward": as_int(settings["reward"], 0, 0),
                 "currency": economy.config_dict()["currency_name"], "sound": arcade.sound(settings), "server_time": now, **self.extra(settings, game),
             }
 
@@ -188,7 +196,7 @@ class Rounds:
         """A new round: everybody starts at zero."""
         settings, game = self.config(), self.load()
         game.update(phase="ready", number=0, count=len(queue) if queue else as_int(settings["questions"], 10, 1), queue=list(queue or []), question=None,
-                    answers={}, players={}, silent=0, next_at=now + READY_SECONDS)
+                    answers={}, players={}, silent=0, stopped=False, dropped=0, next_at=now + READY_SECONDS)
         self.marks.update(dirty=True)
         self.announce("round", by=by)
 
@@ -196,7 +204,7 @@ class Rounds:
         settings, game = self.config(), self.load()
         question = game["queue"].pop(0) if game["queue"] else self.make(settings, game)
         seconds = question.get("seconds") or as_int(settings["answer_seconds"], 20, 5)
-        question.update(n=game["number"] + 1, seconds=seconds, cut=[], joker=False, result=None)
+        question.update(n=game["number"] + 1, take=game.get("dropped", 0), seconds=seconds, cut=[], joker=False, result=None)
         game.update(phase="ask", number=game["number"] + 1, question=question, answers={}, ends_at=now + seconds)
         self.marks.update(dirty=True)
         self.announce("ask")
@@ -208,6 +216,8 @@ class Rounds:
         settings, game = self.config(), self.load()
         question = game["question"]
         results = self.score(settings, game, question)
+        question["before"] = {"players": {username: [player["points"], player["streak"], player["right"]] for username, player in game["players"].items()},
+                              "used": [username for username in game["boost"] if username in game["answers"]], "silent": game["silent"]}      # what drop() goes back to
         for result in results:
             player = game["players"][result["username"]]
             player["points"] += result["points"]
@@ -220,12 +230,39 @@ class Rounds:
         question["result"] = {**self.shown(question, results), "answered": len(results), "right": sum(1 for result in results if result["right"]),
                               "best": [dict(self.person(game["players"][result["username"]]), points=result["points"], value=result["value"]) for result in best]}
         for username in list(game["boost"]):
-            if username in game["answers"]:
-                del game["boost"][username]               # the gift's help is used up with this question
+            if username in game["answers"]:               # one gift's help is used up with this question
+                game["boost"][username] = int(game["boost"][username]) - 1
+                if game["boost"][username] <= 0:
+                    del game["boost"][username]
         game["silent"] = 0 if results else game["silent"] + 1
         game.update(phase="show", next_at=now + self.seconds_to_show)
         self.marks.update(dirty=True)
         self.announce("show")
+
+    def drop(self, now: float) -> None:
+        """The question that is open, or the one that was just answered, does not count: nobody gets points for it, no row of right
+        answers ends, and the round goes on with another one."""
+        game = self.load()
+        question = game["question"]
+        self.announce("dropped")
+        for username, (points, streak, right) in question.get("before", {}).get("players", {}).items():
+            if username in game["players"]:
+                game["players"][username].update(points=points, streak=streak, right=right)
+        if question.get("before"):
+            game["silent"] = question["before"]["silent"]
+            for username in question["before"]["used"]:   # the gifts that helped with it help with the next one; those that came since are there already
+                game["boost"][username] = int(game["boost"].get(username, 0)) + 1
+        if question.get("joker"):
+            game["meter"] = 1.0                           # likes that helped with it help with the next one
+        game.update(number=game["number"] - 1, dropped=game.get("dropped", 0) + 1)
+        if question.get("live"):
+            game["count"] -= 1                            # a question the streamer asked on the spot was one more than the round has
+        if game["number"] < game["count"]:
+            self.ask(now)
+        elif any(player["points"] for player in game["players"].values()):
+            self.podium(now)
+        else:
+            self.rest("stopped")
 
     def podium(self, now: float) -> None:
         """The round is over: the best three earn coins, the winner goes on the list of champions."""
@@ -253,7 +290,7 @@ class Rounds:
 
     def rest(self, event: str = "idle") -> None:
         game = self.load()
-        game.update(phase="idle", question=None, queue=[], answers={}, number=0, count=0)
+        game.update(phase="idle", question=None, queue=[], answers={}, number=0, count=0, stopped=event == "stopped")
         self.save()
         self.announce(event)
 
@@ -264,6 +301,10 @@ class Rounds:
             now = now or self.clock()
             if not settings["enabled"]:
                 return
+            game["at"] = now
+            gift = arcade.kept(game, now) if game["phase"] != "podium" and not game["stopped"] else None      # one that came on the podium; it does not start a round the streamer has just ended
+            if gift:
+                self.on_gift(gift)
             phase = game["phase"]
             if phase == "ready" and now >= game["next_at"]:
                 self.ask(now)
@@ -310,7 +351,7 @@ class Rounds:
                 return False
             game, now = self.load(), self.clock()
             word = (event.get("message") or "").strip().lower().lstrip("!")
-            if word == str(settings["start_word"]):
+            if str(settings["start_word"]) in (word, plain(word)):
                 if game["phase"] == "idle":
                     self.begin(now, by=event.get("nickname") or event["username"])
                 return True
@@ -372,8 +413,14 @@ class Rounds:
         """A gift helps its sender with the question that is open, or with the next one. Needs an app context."""
         with self.lock:
             settings, game = self.config(), self.load()
-            if not settings["enabled"] or game["phase"] in ("idle", "podium"):
+            if not settings["enabled"]:
                 return
+            if game["phase"] == "podium":
+                arcade.keep(self.key, game, event, self.clock())
+                self.save()
+                return
+            if game["phase"] == "idle":
+                self.begin(self.clock(), by=event.get("nickname") or event["username"])
             player = self.player(game, event)
             what = self.gift(settings, game, player, event)
             self.marks.update(dirty=True)
@@ -381,6 +428,27 @@ class Rounds:
                                          "gift": event["gift"], "count": event["count"], "coins": event["diamonds_total"]})
 
     # ── What the streamer can do ────────────────────────────────────────────
+    def left_out(self) -> list[str]:
+        """The marks of the questions the streamer never wants to see again."""
+        return cfg_get(self.key + "_left_out", {"marks": []})["marks"]
+
+    def act_drop(self, _data: dict) -> str | None:
+        """Not this one: the question is dropped, and if it can come again it is left out from now on."""
+        game = self.load()
+        if game["phase"] not in ("ask", "show", "hold"):
+            return "No question is open."
+        mark = game["question"].get("mark")
+        if mark:
+            cfg_set(self.key + "_left_out", {"marks": [*(one for one in self.left_out() if one != mark), mark][-LEFT_OUT_MOST:]})
+        self.drop(self.clock())
+        return None
+
+    def act_restore(self, _data: dict) -> str | None:
+        """Every question that was taken out may come again."""
+        cfg_set(self.key + "_left_out", {"marks": []})
+        self.announce("config")
+        return None
+
     def act_start(self, _data: dict) -> str | None:
         game = self.load()
         if game["phase"] != "idle":
@@ -405,7 +473,7 @@ class Rounds:
 
     def act_reset(self, _data: dict) -> str | None:
         """A new season: round one and no champions."""
-        self.game = self.blank()
+        self.game = {**self.blank(), "stopped": True, "boost": self.load()["boost"], **arcade.owed(self.load())}
         self.recent.clear()
         self.fresh.clear()
         self.save()
@@ -413,11 +481,20 @@ class Rounds:
         return None
 
     # ── The plumbing ────────────────────────────────────────────────────────
+    def go_on(self) -> None:
+        """The game goes on where it was paused (see arcade.go_on). Needs an app context."""
+        with self.lock:
+            if self.config()["enabled"] and arcade.go_on(self.load(), self.clock(), TIMES):
+                self.announce("config")
+
     def _watch(self) -> None:
         while True:
             time.sleep(0.25)
+            if arcade.waits():
+                continue
             try:
                 with app.app_context():
+                    self.go_on()
                     self.tick()
             except Exception:  # noqa: BLE001
                 logger.exception("%s watcher failed", self.name)
@@ -443,6 +520,7 @@ class Rounds:
             with self.lock:
                 cfg_update(key, changes, self.defaults)
                 stopped = arcade.only(key, changes)
+                self.go_on()
                 self.announce("config")
                 return ok(state=self.public(), config=self.config(), stopped=stopped)
 
@@ -451,7 +529,7 @@ class Rounds:
             if not run:
                 return fail("Unknown action.", 404)
             with self.lock:
-                problem = run(body())
+                problem = arcade.off(self.config(), action) or run(body())
                 if problem:
                     return fail(problem)
                 return ok(state=self.public(), config=self.config())
@@ -459,6 +537,33 @@ class Rounds:
         app.add_url_rule(f"/api/{key}", f"api_{key}", state)
         app.add_url_rule(f"/api/{key}/config", f"api_{key}_config", store, methods=["POST"])
         app.add_url_rule(f"/api/{key}/<action>", f"api_{key}_action", act, methods=["POST"])
+
+
+# ── How people write an answer ───────────────────────────────────────────────
+SIGNS = " .,!?()[]*'\"“”„‘’«»…。、\ufe0f\u20e3"     # what stands around an answer: "B)", "42!", "(a)", the frame of a 3 typed as a picture. No colon or semicolon: ":D" is a laugh and not the letter D
+
+
+def plain(word) -> str:
+    """A chat message without the signs around it, and with letters and digits as every keyboard writes them (Japanese ones have wide ones)."""
+    return unicodedata.normalize("NFKC", str(word or "")).strip(SIGNS)
+
+
+def bare(word) -> str:
+    """The same without capital letters and accents: many keyboards have no "ã" for São Tomé."""
+    return "".join(sign for sign in unicodedata.normalize("NFKD", plain(word).casefold()) if not unicodedata.combining(sign))
+
+
+def chosen(word, picks: list) -> int | None:
+    """Which of the things to choose from a message means: the letter A, B, C or D, or exactly the words of one of them, with or without
+    its letter in front ("B) Paris"). A sentence that only mentions one is chat and no answer."""
+    word = bare(word)
+    if len(word) == 1 and word in "abcd"[:len(picks)]:
+        return "abcd".index(word)
+    for place, pick in enumerate(picks):
+        words = bare(pick)
+        if words and word in (words, *("abcd"[place] + between + words for between in (" ", ") ", ". ", "."))):
+            return place
+    return None
 
 
 @app.route("/api/rounds/start", methods=["POST"])

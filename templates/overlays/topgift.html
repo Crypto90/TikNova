@@ -17,8 +17,8 @@ body { display: flex; align-items: center; padding: 16px; }
 {% block script %}
 // The most valuable gift of the stream, or the longest gift streak.
 const kind = TN.param("kind", "gift") === "streak" ? "streak" : "gift";
-const card = document.getElementById("card"), gift = document.getElementById("gift"), face = document.getElementById("face");
-const heading = kind === "streak" ? ["flame", "Longest streak"] : ["crown", "Top gift"];
+const card = document.getElementById("card"), gift = TN.standIn(document.getElementById("gift")), face = document.getElementById("face");
+const heading = kind === "streak" ? ["flame", TN.say("Longest streak")] : ["crown", TN.say("Top gift")];
 document.getElementById("label").append(TN.art(heading[0], 16), document.createTextNode(" " + TN.param("title", heading[1])));
 let signature = "";
 function show(stats, celebrate) {
@@ -30,7 +30,7 @@ function show(stats, celebrate) {
   if (next === signature) return;
   signature = next;
   document.getElementById("who").textContent = sample.nickname;
-  document.getElementById("what").textContent = kind === "streak" ? sample.count + "× " + sample.gift : sample.gift + " · " + TN.format(sample.coins) + " coins";
+  document.getElementById("what").textContent = kind === "streak" ? sample.count + "× " + sample.gift : sample.gift + " · " + TN.say(TN.plural(sample.coins, "{0} coin", "{0} coins"), [TN.format(sample.coins)]);
   face.replaceChildren(TN.avatar(sample.avatar_url, sample.nickname, 56));
   gift.classList.toggle("tn-hidden", !sample.image_url);
   if (sample.image_url) gift.src = sample.image_url;

@@ -11,11 +11,16 @@ os.environ["TIKNOVA_DATA_DIR"] = _DATA
 os.environ["TIKNOVA_LANGUAGE"] = "en"          # the tests read the app in English, whatever language this computer speaks
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from tiknova import actions, chatbot, clash, comet, drift, economy, games, giveaway, guard, guess, island, lamp, music, paths, pond, quiz, server, shine, skyline, spelling, spotify, sprint, stardrop, titan, translate, treasure, tts, updater, vault, versus  # noqa: E402
+from tiknova import actions, chatbot, clash, comet, drift, economy, games, giveaway, guard, guess, island, lamp, moderation, music, paths, pond, quiz, room, server, shine, skyline, spelling, spotify, sprint, stardrop, tiktok, titan, translate, treasure, tts, updater, vault, versus  # noqa: E402
+from tiknova import goals, state  # noqa: E402
 from tiknova.core import app, db, reset_config_cache, socketio  # noqa: E402
 from tiknova.state import session  # noqa: E402
 
 server.init()
+
+
+def _no_tiktok(_listener):
+    raise ConnectionError("no test reaches TikTok")
 
 
 @pytest.fixture(autouse=True)
@@ -31,10 +36,12 @@ def clean(monkeypatch):
         for name in os.listdir(folder):
             os.unlink(os.path.join(folder, name))
     session.reset()
+    room.forget()
     actions._last_fired.clear(); actions._user_last.clear(); actions._results.clear(); actions._interval_last.clear()
     chatbot._last_used.clear(); tts._user_last.clear(); tts._log.clear()
-    games._likeathon.clear()
+    games.forget()
     giveaway.forget()
+    moderation.forget()
     music.forget()
     spotify.forget()
     titan.forget()
@@ -59,11 +66,19 @@ def clean(monkeypatch):
     while not translate._pending.empty():
         translate._pending.get_nowait()
     economy._board_dirty = False
+    economy._made_up = None; economy.unsaved_likes.clear(); economy._like_buckets.clear()
+    goals._waiting.clear(); goals._earlier.clear(); goals._steps.clear(); goals._celebrated.clear()
+    chatbot._refused.clear()
+    state._lastx = None; state._lastx_unsaved.clear(); state._avatar_tried.clear(); state._avatar_jobs.clear()
+    while not tiktok._events.empty():
+        tiktok._events.get_nowait(); tiktok._events.task_done()
+    monkeypatch.setattr(tiktok, "_build_client", _no_tiktok)   # no test reaches TikTok; tests/fake_tiktok.py stands in for it
     monkeypatch.setattr(spelling, "requests", None)          # nothing typed in a test leaves this computer
     monkeypatch.setattr(spotify, "_system", lambda: None)    # and no test touches the Spotify of whoever runs it
     monkeypatch.setattr(spotify, "cli_path", lambda: "")
     monkeypatch.setattr(spotify, "_process_runs", lambda: False)
     yield
+    tiktok.disconnect()
 
 
 @pytest.fixture()
@@ -114,7 +129,7 @@ def run_now(monkeypatch):
     def immediately(fn, *args, **kwargs):
         with app.app_context():
             return fn(*args, **kwargs)
-    for module in (state, actions, tts, chatbot):
+    for module in (state, actions, tts, chatbot, economy):
         if hasattr(module, "run_async"):
             monkeypatch.setattr(module, "run_async", immediately)
     from tiknova import songs

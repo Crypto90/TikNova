@@ -7,6 +7,9 @@
     <div>
         <h4 class="text-brand-300 font-bold mb-1">How overlays get onto your stream</h4>
         <p>Pick the options you like, copy the link and add it as a <b>Browser Source</b> in OBS (or as a <b>Link</b> source in TikTok LIVE Studio) with the size shown on the card. Every overlay has a transparent background. The Test buttons send a real event through TikNova, so you see exactly what your viewers would see.</p>
+        <p class="mt-2">Is an overlay in OBS already? Paste its link into the link field of its card, and the card takes over its options.</p>
+        <p class="mt-2">Start TikNova before OBS. If OBS was first, an overlay can stay empty: load it again with this button, or in OBS with Properties → Refresh cache of current page. Once OBS is set up under Integrations, TikNova does this by itself at every start.</p>
+        <button type="button" class="tn-btn-ghost tn-btn-sm mt-3" data-action="integrations.reloadOverlays"><i class="fa-solid fa-rotate"></i> Load empty overlays again</button>
     </div>
 </div>
 <div class="grid lg:grid-cols-2 gap-5 mb-8">
@@ -24,4 +27,9 @@
         <div id="docks-list" class="space-y-2"></div>
     </div>
 </div>
+<div class="flex flex-wrap items-center gap-2 mb-6">
+    <input class="tn-input !w-56" id="overlays-search" type="search" data-input="overlays.search" placeholder="Search overlays…" aria-label="Search overlays" autocomplete="off">
+    <div class="flex flex-wrap gap-1.5" id="overlays-groups"></div>
+</div>
 <div id="overlay-gallery" class="space-y-8"></div>
+<p class="tn-empty hidden" id="overlays-none">No overlay has these words.</p>

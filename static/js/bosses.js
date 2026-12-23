@@ -7,7 +7,8 @@
    What a drawing may use (the page animates these classes):
      piece + style="--dx:..;--dy:..;--turn:.."   a part that flies off when the Titan falls
      soft                                        a detail that fades when it falls
-     eye                                         takes the eye colour of the moment (calm, angry, enraged)
+     eye                                         takes the eye colour of the moment (calm, angry, enraged);
+                                                 stands outside the hue group, which turns the colours of later rounds
      core-glow                                   the glowing heart; beats faster before a strike
      sway / sway late, bob, flicker, pulse, spin, spin back, blink   small movements; put a moving
                                                  part inside its piece, never on the piece itself
@@ -28,8 +29,8 @@
     <g class="piece" style="--dx:-80px;--dy:-128px;--turn:-60deg"><polygon points="138,84 168,130 140,136" fill="url(#col-body)" stroke="#f0abfc"/><polygon points="138,84 150,112 140,136" fill="#fff" opacity=".25"/></g>
     <g class="piece" style="--dx:-144px;--dy:-80px;--turn:-90deg"><polygon points="106,120 146,144 120,160" fill="url(#col-body)" stroke="#f0abfc"/></g>
     <g class="piece" style="--dx:-96px;--dy:-32px;--turn:-35deg"><polygon points="180,118 180,248 134,216 126,150" fill="url(#col-body)" stroke="#f0abfc" stroke-width="1.5"/>
-      <polygon points="180,118 126,150 180,178" fill="#fff" opacity=".16"/><polygon points="134,216 180,178 180,248" fill="#000" opacity=".2"/></g>
-    <polygon class="eye soft" points="146,168 173,180 149,188" filter="url(#col-glow)"/>`;
+      <polygon points="180,118 126,150 180,178" fill="#fff" opacity=".16"/><polygon points="134,216 180,178 180,248" fill="#000" opacity=".2"/></g>`;
+  const colossusEye = '<polygon class="eye soft" points="146,168 173,180 149,188" filter="url(#col-glow)"/>';
   const colossus = `<defs>
       <linearGradient id="col-body" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9d5ff"/><stop offset=".45" stop-color="#8b5cf6"/><stop offset="1" stop-color="#312e81"/></linearGradient>
       <linearGradient id="col-rock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#1e1b4b"/></linearGradient>
@@ -43,6 +44,7 @@
       <path class="soft" d="M98 268l82 64 82-64M56 326l124 6 124-6M82 420l98-88 98 88M126 150l54 28 54-28M134 216l46-38 46 38M180 118v130" stroke="#fff" stroke-opacity=".2" fill="none"/>
       <path class="soft" d="M158 215l7-6 7 6 8-6 8 6 7-6 7 6" fill="none" stroke="#f0abfc" stroke-width="2" stroke-linejoin="round"/>
     </g>
+    ${colossusEye}${mirror(colossusEye)}
     <g class="soft" fill="none" stroke="#67e8f9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" filter="url(#col-glow)"><path class="pulse" d="M150 388l30 14 30-14"/><path class="pulse late" d="M160 404l20 9 20-9"/></g>
     <g class="soft"><g fill="#e9d5ff" stroke="#fff" stroke-width=".6" filter="url(#col-glow)">
       <polygon points="0,-9 5,0 0,9 -5,0"><animateMotion dur="11s" repeatCount="indefinite" path="M30 110a150 34 0 1 0 300 0a150 34 0 1 0 -300 0"/></polygon>
@@ -65,9 +67,9 @@
       <path d="M112 150l26-36 34 36-22 14-30 2z" fill="#7a3528"/><path d="M112 150l26-36 10 20z" fill="#fff" opacity=".12"/>
       <path d="M118 204l18 30 12 22M126 190l22 22" stroke="#000" stroke-opacity=".35" stroke-width="1.500" fill="none"/>
       <path class="flicker" d="M150 120l8 20-6 16" stroke="#ff8a2a" stroke-width="1.800" fill="none" stroke-linecap="round" filter="url(#wyr-glow)"/></g>
-    <path class="eye soft" d="M124 172l34-8 6 14-24 10z" filter="url(#wyr-glow)"/><path class="soft" d="M147 167l3 18" stroke="#1a0500" stroke-width="3.200" stroke-linecap="round"/>
     <path class="soft flicker late" d="M166 248q6-7 10 2" stroke="#ffb347" stroke-width="2.400" fill="none" stroke-linecap="round" filter="url(#wyr-glow)"/>
     <path class="soft" d="M156 268l5 17 6-13zM170 274l4 14 5-12z" fill="#f7ead0" stroke="#b9a37c" stroke-width=".6"/>`;
+  const wyrmEye = '<path class="eye soft" d="M124 172l34-8 6 14-24 10z" filter="url(#wyr-glow)"/><path class="soft" d="M147 167l3 18" stroke="#1a0500" stroke-width="3.200" stroke-linecap="round"/>';
   const wyrm = `<defs>
       <linearGradient id="wyr-scale" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b3026"/><stop offset=".55" stop-color="#34150f"/><stop offset="1" stop-color="#160807"/></linearGradient>
       <linearGradient id="wyr-horn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1e0c2"/><stop offset=".5" stop-color="#9a7650"/><stop offset="1" stop-color="#3a2a1e"/></linearGradient>
@@ -91,6 +93,7 @@
         <path d="M152 276l28 14 28-14 6 26-18 22-16 8-16-8-18-22z" fill="#2c110c" stroke="#9c4130" stroke-width="1.500"/>
         <path d="M158 300l5-13 6 12zM196 299l5-12 5 13zM176 306l4-12 4 12z" fill="#f7ead0" stroke="#b9a37c" stroke-width=".6"/></g></g>
     </g>
+    ${wyrmEye}${mirror(wyrmEye)}
     <ellipse class="core-glow maw soft" cx="180" cy="292" rx="30" ry="15" fill="url(#wyr-lava)"/>`;
 
   // ── 3 · Abyss Kraken ────────────────────────────────────────────────────
@@ -150,8 +153,8 @@
       <path d="M180 88l-44 20-16 52 8 52 26 32 26 8z" fill="url(#fro-steel)" stroke="#e0f2fe" stroke-width="1.200"/>
       <path d="M136 108l-16 52 40-26z" fill="#fff" opacity=".2"/><path d="M128 212l26 32 26 8v-30z" fill="#000" opacity=".25"/>
       <circle cx="132" cy="176" r="2.400" fill="#e0f2fe"/><circle cx="142" cy="222" r="2.400" fill="#e0f2fe"/></g>
-    <path class="soft" d="M134 156h46v80h-10v-50l-28-6z" fill="#050b18"/>
-    <path class="eye soft" d="M144 162l26 4-2 10-22-2z" filter="url(#fro-glow)"/>`;
+    <path class="soft" d="M134 156h46v80h-10v-50l-28-6z" fill="#050b18"/>`;
+  const wardenEye = '<path class="eye soft" d="M144 162l26 4-2 10-22-2z" filter="url(#fro-glow)"/>';
   const warden = `<defs>
       <linearGradient id="fro-ice" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4fcff"/><stop offset=".5" stop-color="#93d5ff"/><stop offset="1" stop-color="#2f74b8"/></linearGradient>
       <linearGradient id="fro-steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d4e3f3"/><stop offset=".5" stop-color="#5f7f9f"/><stop offset="1" stop-color="#1c2d45"/></linearGradient>
@@ -166,6 +169,7 @@
       ${wardenSide}${mirror(wardenSide)}
       <path class="soft" d="M180 80l10 30-4 90-6 16-6-16-4-90z" fill="#eaf6ff" opacity=".6"/>
     </g>
+    ${wardenEye}${mirror(wardenEye)}
     <g class="soft" fill="#e0f7ff" opacity=".5"><ellipse class="mist" cx="180" cy="246" rx="16" ry="5"/><ellipse class="mist late" cx="172" cy="250" rx="11" ry="4"/></g>
     <circle class="core-glow soft" cx="180" cy="336" r="46" fill="url(#fro-core)"/>
     <g class="soft" filter="url(#fro-glow)"><g class="spin" fill="none" stroke="#e0f7ff" stroke-width="2.400" stroke-linecap="round">

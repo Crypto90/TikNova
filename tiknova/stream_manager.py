@@ -7,6 +7,7 @@ import glob
 import re
 import platform
 import socket
+import time
 import webbrowser
 from urllib.parse import urlparse, parse_qs
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -145,6 +146,19 @@ class TokenRetriever:
         return token
 
 
+def _reason(answer, fallback: str) -> str:
+    """What Streamlabs says is wrong, in its own words, out of the different shapes it says it in."""
+    if isinstance(answer, dict):
+        inner = answer.get("data") if isinstance(answer.get("data"), dict) else {}
+        for text in (answer.get("message"), inner.get("message"), answer.get("error")):
+            if isinstance(text, str) and text.strip():
+                return text.strip()[:300]
+    return fallback
+
+
+NOT_REACHED = "Streamlabs could not be reached. Check the internet connection."
+
+
 class StreamManager:
     def __init__(self):
         self.running = False
@@ -152,6 +166,19 @@ class StreamManager:
         self.stream_key = ""
         self.stream_id = None
         self.token = None
+        self.since = 0.0          # when the stream was started
+
+    def running_stream(self) -> dict:
+        """What is needed to go on with the running stream after a restart, or {}."""
+        return {"id": self.stream_id, "url": self.rtmp_url, "key": self.stream_key, "token": self.token, "since": self.since} if self.stream_id else {}
+
+    def go_on_with(self, stream: dict) -> None:
+        """Take over a stream that an earlier run of the app started."""
+        self.stream_id, self.rtmp_url, self.stream_key, self.token = stream["id"], stream.get("url") or "", stream.get("key") or "", stream.get("token")
+        self.since, self.running = stream["since"], True
+
+    def forget(self) -> None:
+        self.running, self.stream_id, self.rtmp_url, self.stream_key = False, None, "", ""
 
     def get_local_token(self):
         if platform.system() == 'Windows':
@@ -206,9 +233,9 @@ class StreamManager:
             "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) StreamlabsDesktop/1.17.0 Chrome/122.0.6261.156 Electron/29.3.1 Safari/537.36",
             "authorization": f"Bearer {token}"
         }
-        url = f"https://streamlabs.com/api/v5/slobs/tiktok/info?category={query}"
+        url = "https://streamlabs.com/api/v5/slobs/tiktok/info"
         try:
-            info = requests.get(url, headers=headers, timeout=20).json()
+            info = requests.get(url, params={"category": query}, headers=headers, timeout=20).json()
             cats = info.get("categories", [])
             cats.append({"full_name": "Other", "game_mask_id": ""})
             return cats
@@ -234,30 +261,39 @@ class StreamManager:
                 self.stream_id = response["id"]
                 self.rtmp_url = response.get("rtmp", "")
                 self.stream_key = response.get("key", "")
-                self.running = True
+                self.since, self.running = time.time(), True
                 return {"success": True, "url": self.rtmp_url, "key": self.stream_key, "share_url": ""}
             else:
-                return {"success": False, "error": str(response)}
-        except Exception as e:
-            return {"success": False, "error": str(e)}
+                return {"success": False, "error": _reason(response, "Streamlabs gave no reason.")}
+        except Exception:
+            return {"success": False, "error": NOT_REACHED}
 
-    def stop(self):
-        if not self.stream_id or not self.token:
-            return {"success": False, "error": "No active stream to stop"}
-            
+    def stop(self, token=None):
+        """End the stream. It is only forgotten once it is really over, else nobody could end it any more. ``token``: another
+        login than the one it was started with."""
+        token = token or self.token
+        if not self.stream_id or not token:
+            return {"success": False, "error": "There is no running stream to end."}
+
         headers = {
             "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) StreamlabsDesktop/1.17.0 Chrome/122.0.6261.156 Electron/29.3.1 Safari/537.36",
-            "authorization": f"Bearer {self.token}"
+            "authorization": f"Bearer {token}"
         }
         url = f"https://streamlabs.com/api/v5/slobs/tiktok/stream/{self.stream_id}/end"
         try:
-            response = requests.post(url, headers=headers, timeout=20).json()
-            self.running = False
-            self.stream_id = None
-            self.rtmp_url = ""
-            self.stream_key = ""
-            return {"success": response.get("success", False)}
-        except Exception as e:
-            return {"success": False, "error": str(e)}
+            answer = requests.post(url, headers=headers, timeout=20)
+            try:
+                response = answer.json()
+            except ValueError:
+                response = {}
+        except Exception:
+            return {"success": False, "error": NOT_REACHED}
+        reason = _reason(response, f"Streamlabs answered with status {answer.status_code}.")
+        over = isinstance(response, dict) and bool(response.get("success"))
+        gone = token == self.token and (answer.status_code == 404 or re.search(r"not found|n.t exist|already ended|no (?:active|live) stream", reason, re.I))      # another account knows nothing of it
+        if over or gone:
+            self.forget()
+            return {"success": True}
+        return {"success": False, "error": reason}
 
 stream_mgr = StreamManager()

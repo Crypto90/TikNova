@@ -7,7 +7,7 @@ import zipfile
 
 import pytest
 
-from tiknova import updater
+from tiknova import server, updater
 from tiknova.core import VERSION, app, cfg_get
 
 BASE = "https://github.com/Crypto90/TikNova/releases/download/v9.9.9/"
@@ -142,8 +142,10 @@ def installed(tmp_path, monkeypatch):
     done = []
     monkeypatch.setattr(updater, "install_target", lambda: dict(target))
     monkeypatch.setattr(updater, "_platform", lambda: "linux")
+    monkeypatch.setattr(updater, "_try_out", lambda _target, _new: None)                # its programs are only words
     monkeypatch.setattr(updater, "_relaunch", lambda t: done.append(("relaunch", t["path"])))
     monkeypatch.setattr(updater, "_quit", lambda: done.append(("quit",)))
+    monkeypatch.setattr(server, "save_everything", lambda: None)
     monkeypatch.setattr(updater.threading, "Thread", lambda target, args, **_k: type("Now", (), {"start": staticmethod(lambda: target(*args))})())
     return home, done
 

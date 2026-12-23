@@ -12,8 +12,9 @@ body { display: flex; align-items: center; justify-content: center; }
 {% block body %}<div id="box" class="tn-glass"><span id="icon"></span><div class="texts"><span id="value" class="tn-tabular">0</span><span id="label"></span></div></div>{% endblock %}
 {% block script %}
 // One number of this stream. With a target it counts down ("37 to go").
-const KINDS = { likes: ["thumb", "likes"], followers: ["heart", "new followers"], shares: ["share", "shares"], diamonds: ["gem", "gift coins"],
-  gifts: ["giftbox", "gifts"], subscribers: ["star", "new subscribers"], messages: ["chat", "messages"], viewers: ["eye", "watching"], peak_viewers: ["rocket", "peak viewers"] };
+const KINDS = { likes: ["thumb", TN.say("likes"), TN.say("likes to go")], followers: ["heart", TN.say("new followers"), TN.say("new followers to go")], shares: ["share", TN.say("shares"), TN.say("shares to go")],
+  diamonds: ["gem", TN.say("gift coins"), TN.say("gift coins to go")], gifts: ["giftbox", TN.say("gifts"), TN.say("gifts to go")], subscribers: ["star", TN.say("new subscribers"), TN.say("new subscribers to go")],
+  messages: ["chat", TN.say("messages"), TN.say("messages to go")], viewers: ["eye", TN.say("watching"), TN.say("viewers to go")], peak_viewers: ["rocket", TN.say("peak viewers"), TN.say("viewers to go")] };
 const kind = KINDS[TN.param("kind", "likes")] ? TN.param("kind", "likes") : "likes", target = TN.num("target", 0, 0);
 document.body.classList.add("theme-" + TN.param("theme", "glass"));
 document.getElementById("icon").appendChild(TN.art(KINDS[kind][0], 42));
@@ -21,7 +22,7 @@ const value = document.getElementById("value"), label = document.getElementById(
 let shown = -1;
 function show(stats) {
   const current = stats[kind] || 0, number = target ? Math.max(0, target - current) : current;
-  label.textContent = TN.param("label", target ? (number === 0 ? "goal reached!" : KINDS[kind][1] + " to go") : KINDS[kind][1]);
+  label.textContent = TN.param("label", target ? (number === 0 ? TN.say("goal reached!") : KINDS[kind][2]) : KINDS[kind][1]);
   if (number === shown) return;
   if (shown >= 0) FX.replay(value, "bump");
   if (target && number === 0 && shown > 0) { const c = FX.centre(value); FX.confetti({ x: c.x, y: c.y, count: 100 }); }

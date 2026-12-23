@@ -14,15 +14,21 @@ import time
 
 from .core import app, cfg_get, emit, logger
 
-DEFAULTS = {"enabled": True, "manual_name": "", "manual_image": ""}
+DEFAULTS = {"enabled": True, "manual_name": "", "manual_image": "", "not_games": []}
 SCAN_SECONDS = 5
 
 _STEAM_MARKER = "/steamapps/common/"
-_NOT_GAMES = {"steamworks common redistributables", "steamvr", "steam controller configs", "wallpaper_engine"}
+# What Steam installs or sells besides games and what runs beside a stream. The streamer can add more ("This is not a game").
+_NOT_GAMES = {"steamworks common redistributables", "steamworks shared", "steamvr", "steam controller configs", "wallpaper_engine",
+              "obs studio", "vtube studio", "animaze", "facerig", "prprlive", "warudo", "vroid studio", "soundpad", "voicemod", "voice.ai", "voiceattack",
+              "streamlabs", "streamlabs desktop", "streamelements", "lossless scaling", "borderless gaming", "displayfusion", "crosshair x", "sharex",
+              "ovr toolkit", "ovr advanced settings", "xsoverlay", "fpsvr", "controller companion", "rainmeter", "my dock finder", "mydockfinder"}
+_PROTON = re.compile(r"(?:proton(?: ?-? ?(?:\d|experimental|hotfix|next|battleye|easyanticheat)|$)|steamlinuxruntime)", re.I)      # what runs Windows games on Linux
+_OWN_PROTON = "/compatibilitytools.d/"      # where a Proton lies that people put in themselves, GE-Proton for example
 _ACF = {name: re.compile(r'"%s"\s+"([^"]*)"' % name, re.I) for name in ("appid", "name", "installdir")}
 
 _lock = threading.Lock()
-_current = {"name": "", "image_url": "", "fallback_image_url": "", "source": ""}
+_current = {"name": "", "image_url": "", "fallback_image_url": "", "source": "", "folder": ""}
 _manifest_cache: dict[str, tuple[float, dict]] = {}
 
 
@@ -63,14 +69,30 @@ def steam_game_for(exe_path: str) -> dict | None:
     if index < 0:
         return None
     folder = path[index + len(_STEAM_MARKER):].split("/")[0]
-    if not folder or folder.lower() in _NOT_GAMES:
+    if not folder or folder.lower() in _NOT_GAMES or _PROTON.match(folder):
         return None
     info = steam_manifests(os.path.normpath(path[:index] + "/steamapps")).get(folder.lower())
     if not info:
-        return {"name": folder, "image_url": "", "fallback_image_url": "", "source": "steam"}
+        return {"name": folder, "image_url": "", "fallback_image_url": "", "source": "steam", "folder": folder}
     base = f"https://cdn.cloudflare.steamstatic.com/steam/apps/{info['appid']}"
     return {"name": info["name"], "image_url": base + "/library_600x900.jpg",
-            "fallback_image_url": base + "/header.jpg", "source": "steam"}
+            "fallback_image_url": base + "/header.jpg", "source": "steam", "folder": folder}
+
+
+def proton_game_for(exe_path: str, environment) -> dict | None:
+    """The Windows game that a program of Proton runs on Linux. Its path is Proton's; which game it is stands in its environment."""
+    path = _norm(exe_path)
+    index = path.lower().find(_STEAM_MARKER)
+    if _OWN_PROTON not in path.lower() and (index < 0 or not _PROTON.match(path[index + len(_STEAM_MARKER):])):
+        return None
+    variables = environment()
+    folder = variables.get("STEAM_COMPAT_INSTALL_PATH")
+    if folder:
+        return steam_game_for(_norm(folder).rstrip("/") + "/")
+    for name, info in steam_manifests(os.path.normpath(path[:index] + "/steamapps")).items() if index >= 0 else ():
+        if info["appid"] == variables.get("SteamAppId"):
+            return steam_game_for(path[:index] + _STEAM_MARKER + name + "/")
+    return None
 
 
 def epic_manifest_dir() -> str | None:
@@ -104,26 +126,32 @@ def epic_game_for(exe_path: str, games: list[dict]) -> dict | None:
     path = _norm(exe_path).lower()
     for game in games:
         if path.startswith(game["location"]):
-            return {"name": game["name"], "image_url": "", "fallback_image_url": "", "source": "epic"}
+            return {"name": game["name"], "image_url": "", "fallback_image_url": "", "source": "epic", "folder": game["name"]}
     return None
 
 
-def scan_processes() -> dict | None:
+def not_games() -> list[str]:
+    """What the streamer said is not a game: folders of Steam, names of Epic. Needs an app context."""
+    names = cfg_get("game", DEFAULTS)["not_games"]
+    return [str(name) for name in names] if isinstance(names, list) else []
+
+
+def scan_processes(skip: list | tuple = ()) -> dict | None:
     """Look at running programs and return the newest one that is a known game."""
     try:
         import psutil
     except ImportError:
         return None
-    epic = epic_games()
+    epic, unwanted = epic_games(), {name.lower() for name in skip}
     best, best_started = None, -1.0
     for process in psutil.process_iter(["exe", "create_time"]):
         try:
             exe = process.info.get("exe")
             if not exe:
                 continue
-            game = steam_game_for(exe) or (epic_game_for(exe, epic) if epic else None)
+            game = steam_game_for(exe) or proton_game_for(exe, process.environ) or (epic_game_for(exe, epic) if epic else None)
             started = process.info.get("create_time") or 0
-            if game and started > best_started:
+            if game and game["folder"].lower() not in unwanted and started > best_started:
                 best, best_started = game, started
         except Exception:  # noqa: BLE001 - processes vanish and deny access all the time
             continue
@@ -135,12 +163,12 @@ def detect() -> dict:
     config = cfg_get("game", DEFAULTS)
     manual = (config.get("manual_name") or "").strip()
     if manual:
-        return {"name": manual, "image_url": config.get("manual_image") or "", "fallback_image_url": "", "source": "manual"}
+        return {"name": manual, "image_url": config.get("manual_image") or "", "fallback_image_url": "", "source": "manual", "folder": ""}
     if config.get("enabled"):
-        found = scan_processes()
+        found = scan_processes(not_games())
         if found:
             return found
-    return {"name": "", "image_url": "", "fallback_image_url": "", "source": ""}
+    return {"name": "", "image_url": "", "fallback_image_url": "", "source": "", "folder": ""}
 
 
 def current() -> dict:

@@ -8,8 +8,9 @@
 <div class="grid lg:grid-cols-5 gap-6">
     <div class="lg:col-span-3 space-y-6">
         <div class="tn-card text-center">
-            <div class="text-[11px] font-bold uppercase tracking-[.3em] text-gray-500 mb-1" id="timer-state">Paused</div>
+            <div class="text-[11px] font-bold uppercase tracking-[.3em] text-gray-400 mb-1" id="timer-state">Paused</div>
             <div class="text-6xl font-black tabular-nums text-white" id="timer-display">01:00:00</div>
+            <p class="tn-hint text-amber-300/90 mt-2" id="timer-missed"></p>
             <div class="flex flex-wrap justify-center gap-2 mt-5">
                 <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="timer.add" data-seconds="-300">− 5 min</button>
                 <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="timer.add" data-seconds="-60">− 1 min</button>

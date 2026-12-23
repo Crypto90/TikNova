@@ -73,10 +73,7 @@ def _open(address: str) -> None:
         elif sys.platform == "darwin":
             _run(["/usr/bin/open", address])
         else:
-            clean = {key: value for key, value in os.environ.items() if key != "LD_LIBRARY_PATH"}      # a packed TikNova brings libraries of its own
-            if os.environ.get("LD_LIBRARY_PATH_ORIG"):
-                clean["LD_LIBRARY_PATH"] = os.environ["LD_LIBRARY_PATH_ORIG"]
-            subprocess.Popen(["xdg-open", address], env=clean, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            subprocess.Popen(["xdg-open", address], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except (OSError, subprocess.SubprocessError) as error:
         raise SpotifyError("Spotify could not be opened. Is it installed?") from error
 
@@ -169,7 +166,7 @@ def _rows(items, artist) -> list[dict]:
     except SpotifyError:
         details = {}                                  # a list without covers is better than none
     return [{"video_id": item["uri"], "platform": "spotify", "title": item.get("name") or "Unknown title", "channel": artist(item) or "Unknown",
-             "duration": round(details.get(item["uri"], {}).get("duration") or 0), "thumbnail_url": details.get(item["uri"], {}).get("cover") or "/static/icon.png"} for item in songs]
+             "duration": round(details.get(item["uri"], {}).get("duration") or 0), "thumbnail_url": details.get(item["uri"], {}).get("cover") or "/static/icon-96.png"} for item in songs]
 
 
 def search(text: str, limit: int = 10) -> list[dict]:
@@ -824,7 +821,7 @@ def api_spotify_search():
     try:
         if uri:
             track = songs.spotify_track(query) if uri.startswith("spotify:track:") else None
-            return ok(results=[track or {"video_id": uri, "platform": "spotify", "title": query, "channel": "", "duration": 0, "thumbnail_url": "/static/icon.png"}])
+            return ok(results=[track or {"video_id": uri, "platform": "spotify", "title": query, "channel": "", "duration": 0, "thumbnail_url": "/static/icon-96.png"}])
         return ok(results=search(query))
     except SpotifyError as error:
         return fail(str(error))

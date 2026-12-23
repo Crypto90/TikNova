@@ -6,15 +6,15 @@
   let observer = null;
 
   function field(overlay, option) {
-    const id = "ov-" + overlay.id + "-" + option.key;
+    const id = "ov-" + overlay.id + "-" + option.key, value = option.key in overlay.chosen ? overlay.chosen[option.key] : option.default;
     if (option.type === "checkbox") {
-      return html`<label class="tn-switch"><input type="checkbox" id="${id}" name="${option.key}" data-change="overlays.changed" ${option.default ? raw("checked") : ""}><span></span> ${option.label}</label>`;
+      return html`<label class="tn-switch"><input type="checkbox" id="${id}" name="${option.key}" data-change="overlays.changed" ${value ? raw("checked") : ""}><span></span> ${option.label}</label>`;
     }
     const input = option.type === "select"
       ? html`<select class="tn-input" id="${id}" name="${option.key}" data-change="overlays.changed">${option.choices.map(function (c) {
-          return html`<option value="${c[0]}" ${c[0] === option.default ? raw("selected") : ""}>${c[1]}</option>`; })}</select>`
+          return html`<option value="${c[0]}" ${c[0] === value ? raw("selected") : ""}>${c[1]}</option>`; })}</select>`
       : html`<input class="tn-input" id="${id}" name="${option.key}" data-input="overlays.changed" type="${option.type === "number" ? "number" : "text"}"
-          value="${option.default}" ${option.type === "number" ? raw('min="' + option.min + '" max="' + option.max + '"') : ""}>`;
+          value="${value}" ${option.type === "number" ? raw('min="' + option.min + '" max="' + option.max + '"') : ""}>`;
     return html`<div><label class="tn-label" for="${id}">${option.label}</label>${input}</div>`;
   }
   function card(overlay) {
@@ -30,8 +30,10 @@
       <div class="rounded-lg overflow-hidden border border-gray-800 bg-black" style="height: 230px" data-preview></div>
       ${inputs.length ? html`<div class="grid sm:grid-cols-2 gap-3">${inputs.map(function (o) { return field(overlay, o); })}</div>` : ""}
       ${switches.length ? html`<div class="flex flex-wrap gap-x-5 gap-y-2">${switches.map(function (o) { return field(overlay, o); })}</div>` : ""}
-      <div class="tn-url mt-auto"><input readonly data-url aria-label="Link for OBS">
+      <div class="mt-auto"><div class="tn-url"><input data-url data-change="overlays.paste" aria-label="Link for OBS" title="Paste the link of a source you already have in OBS, and the options above are set to it" autocomplete="off" spellcheck="false">
         <button type="button" class="tn-btn-primary" data-action="overlays.copy"><i class="fa-solid fa-copy"></i> Copy link</button></div>
+        <div class="flex items-center justify-between gap-3 mt-1.5 hidden" data-changed><p class="tn-hint !text-xs">After a change here, put the new link into your source in OBS.</p>
+          <button type="button" class="text-xs font-bold text-gray-400 hover:text-white shrink-0" data-action="overlays.defaults"><i class="fa-solid fa-rotate-left"></i> Back to the defaults</button></div></div>
       ${overlay.tests.length ? html`<div class="flex flex-wrap items-center gap-2"><span class="tn-label mb-0 mr-1">Test</span>${overlay.tests.map(function (t, index) {
         return html`<button type="button" class="tn-btn-ghost tn-btn-sm" data-action="overlays.test" data-index="${index}">${t.label}</button>`; })}</div>` : ""}
     </div>`;
@@ -50,6 +52,7 @@
   function refresh(cardNode, reloadPreview) {
     const current = settings(cardNode);
     $("[data-url]", cardNode).value = overlayUrl(current.overlay.path, current.params);
+    $("[data-changed]", cardNode).classList.toggle("hidden", !Object.keys(current.params).length);
     const frame = $("iframe", cardNode);
     if (frame && reloadPreview) frame.src = overlayUrl(current.overlay.path, Object.assign({ preview: 1 }, current.params));
   }
@@ -67,10 +70,16 @@
     let total = 0;
     $$("[data-overlay]").forEach(function (cardNode) {
       const id = cardNode.dataset.overlay;
-      const live = (counts[id] || 0) > 0;
+      const badge = $("[data-live]", cardNode);
+      // The Alerts overlay for screen 2 to 8 has a name of its own ("alerts-2"). The same screen twice is worth a word.
+      const pages = Object.keys(counts).filter(function (role) { return role === id || role.indexOf(id + "-") === 0; }).map(function (role) { return counts[role]; });
+      const live = pages.length > 0, most = Math.max.apply(null, pages.concat(0));
       if (live) total += 1;
-      $("[data-live]", cardNode).classList.toggle("hidden", !live);
-      if (live) $("[data-live]", cardNode).className = "tn-badge bg-emerald-500/20 text-emerald-300";
+      badge.classList.toggle("hidden", !live);
+      if (!live) return;
+      badge.className = "tn-badge bg-emerald-500/20 text-emerald-300";                 // more than once is nothing wrong: one in each scene
+      badge.textContent = most > 1 ? TN.t("{0} times in OBS", [most]) : TN.t("in OBS");
+      badge.title = most > 1 && id === "alerts" ? TN.t("The same overlay is open more than once. Its sounds and speech play in one of them only.") : "";
     });
     $("#overlays-live").textContent = total ? TN.count(total, "{0} overlay open in OBS", "{0} overlays open in OBS") : "No overlay is open in OBS yet";
   }
@@ -104,18 +113,61 @@
           <button type="button" class="tn-btn-primary" data-action="overlays.copyDock"><i class="fa-solid fa-copy"></i></button></div></div>`; })}`);
   }
 
+  /** The stored options again: a loaded profile, or the app in another window, may have changed them since the last visit. */
+  async function look() {
+    overlays = (await api("/api/overlays")).overlays;
+    overlays.forEach(function (overlay) {
+      const cardNode = $('[data-overlay="' + overlay.id + '"]'), values = {};
+      overlay.options.forEach(function (option) { values[option.key] = option.key in overlay.chosen ? overlay.chosen[option.key] : option.default; });
+      TN.form.fill(cardNode, values);
+      refresh(cardNode, false);
+    });
+  }
+  let only = "";                                                 // the group that is shown, all if empty
+  /** Only the cards of the chosen group that have every word that was typed. */
+  function search() {
+    const words = $("#overlays-search").value.toLowerCase().split(/\s+/).filter(Boolean);
+    let found = 0;
+    $$("#overlay-gallery [data-group]").forEach(function (part) {
+      let here = 0;
+      $$("[data-overlay]", part).forEach(function (cardNode) {
+        const overlay = overlays.find(function (o) { return o.id === cardNode.dataset.overlay; }), text = [overlay.name, overlay.description, overlay.group].join(" ").toLowerCase();
+        const fits = (!only || part.dataset.group === only) && words.every(function (word) { return text.includes(word); });
+        cardNode.classList.toggle("hidden", !fits);
+        here += fits ? 1 : 0;
+      });
+      part.classList.toggle("hidden", !here);
+      found += here;
+    });
+    $("#overlays-none").classList.toggle("hidden", found > 0);
+    $$("#overlays-groups button").forEach(function (button) { const on = button.dataset.only === only; button.classList.toggle("active", on); button.setAttribute("aria-pressed", String(on)); });
+  }
+  TN.on("overlays.search", search);
+  TN.on("overlays.group", function (button) { only = button.dataset.only; search(); });
+  let gallery = null, seen = false;                             // the cards; the first visit of the tab has to wait for them
   TN.tab("overlays", {
-    async init() {
+    async build() {
       overlays = (await api("/api/overlays")).overlays;
       const groups = [];
       overlays.forEach(function (o) { if (!groups.includes(o.group)) groups.push(o.group); });
       setHTML("#overlay-gallery", html`${groups.map(function (group) {
-        return html`<div><h4 class="text-sm font-bold uppercase tracking-widest text-gray-500 mb-3">${group}</h4>
+        return html`<div data-group="${group}"><h4 class="text-sm font-bold uppercase tracking-widest text-gray-400 mb-3">${group}</h4>
           <div class="grid lg:grid-cols-2 gap-5">${overlays.filter(function (o) { return o.group === group; }).map(card)}</div></div>`; })}`);
+      setHTML("#overlays-groups", html`<button type="button" class="mu-tab" data-action="overlays.group" data-only="">All</button>${groups.map(function (group) {
+        return html`<button type="button" class="mu-tab" data-action="overlays.group" data-only="${group}">${group}</button>`; })}`);
+      search();
       $$("[data-overlay]").forEach(function (cardNode) { refresh(cardNode, false); });
+      // At once, not only when the field is left. The pasted text is in the field a moment after the event.
+      $("#overlay-gallery").addEventListener("paste", function (event) { if (event.target.matches("[data-url]")) setTimeout(paste, 0, event.target); });
       TN.socket.on("clients_changed", paintLive);
     },
     async show() {
+      gallery = gallery || this.build();
+      try { await gallery; } catch (error) { gallery = null; throw error; }      // the next visit tries again
+      if (seen) await look();
+      seen = true;
+      if ($("#section-overlays").classList.contains("hidden")) return;      // another tab was opened meanwhile
+      if (observer) observer.disconnect();
       // Previews load only while they are on screen, and are dropped when leaving the tab.
       observer = new IntersectionObserver(function (entries) {
         entries.forEach(function (entry) { if (entry.isIntersecting) mount(entry.target); });
@@ -130,8 +182,50 @@
     },
   });
 
-  const reload = TN.debounce(function (cardNode) { refresh(cardNode, true); }, 400);
-  TN.on("overlays.changed", function (element) { const cardNode = element.closest("[data-overlay]"); refresh(cardNode, false); reload(cardNode); });
+  const waiting = new Map();                                    // card -> timer: two cards may be changed right after each other
+  function changed(cardNode) {
+    refresh(cardNode, false);
+    clearTimeout(waiting.get(cardNode));
+    waiting.set(cardNode, setTimeout(function () {
+      refresh(cardNode, true);
+      const current = settings(cardNode);
+      post("/api/overlays/" + current.overlay.id + "/options", { options: current.params })
+        .then(function () { $$("[data-input]", cardNode).forEach(function (field) { TN.typing(field, false); }); }).catch(function () {});
+    }, 400));
+  }
+  TN.on("overlays.changed", function (element) { if (element.dataset.input) TN.typing(element, true); changed(element.closest("[data-overlay]")); });
+  TN.on("overlays.defaults", function (button) {
+    const cardNode = button.closest("[data-overlay]"), values = {};
+    settings(cardNode).overlay.options.forEach(function (option) { values[option.key] = option.default; });
+    TN.form.fill(cardNode, values);
+    changed(cardNode);
+  });
+  /** What an overlay makes of a value in its link (TN.param, TN.num and TN.flag in overlay.js). */
+  function fromLink(option, value) {
+    if (option.type === "checkbox") return value === null ? option.default : ["1", "true", "on"].includes(value);
+    if (option.type === "number") {
+      const number = parseInt(value, 10);
+      return Number.isNaN(number) ? option.default : Math.min(option.max, Math.max(option.min, number));
+    }
+    return value && (option.type !== "select" || option.choices.some(function (choice) { return choice[0] === value; })) ? value : option.default;
+  }
+  /** A link pasted into the field sets the options it carries, so nobody has to remember what runs in OBS. */
+  function paste(input) {
+    const cardNode = input.closest("[data-overlay]"), overlay = settings(cardNode).overlay, values = {};
+    let link = null;
+    try { link = new URL(input.value.trim()); } catch (error) { /* not a link: the field shows its own again */ }
+    if (link && link.pathname !== overlay.path) TN.toast(TN.t("This is not a link of the overlay {0}.", [overlay.name]), "error");
+    else if (link) {
+      overlay.options.forEach(function (option) {
+        values[option.key] = fromLink(option, link.searchParams.get(option.key));
+      });
+      TN.form.fill(cardNode, values);
+      changed(cardNode);
+      return;
+    }
+    refresh(cardNode, false);
+  }
+  TN.on("overlays.paste", paste);
   TN.on("overlays.copy", function (button) { return TN.copy($("[data-url]", button.closest("[data-overlay]")).value); });
   TN.on("overlays.copyDock", function (button) { return TN.copy($("input", button.closest(".tn-url")).value); });
   TN.on("overlays.starter", async function () { await TN.starterRules(); await paintRules(); });
@@ -144,10 +238,21 @@
     $("#socials-list [data-social]:last-child input").focus();
   });
   TN.on("overlays.dropSocial", function (button) { button.closest("[data-social]").remove(); return saveSocials(); });
+  // Tests that throw away something of the running stream ask first, as the Games and the Arcade tab do, here only while there
+  // is something to lose.
+  const RESET = { title: "Reset this game?", message: "Its score goes back to zero.", confirmText: "Reset" };
+  const LOSES = {
+    "/api/games/wingoal/reset": { ask: RESET, async anything() { return (await api("/api/games/wingoal")).state.wins > 0; } },
+    "/api/games/penalty/reset": { ask: RESET, async anything() { return (await api("/api/games/penalty")).state.ranking.length > 0; } },
+    "/api/overlays/coinjar/empty": { ask: { title: "Empty the jar?", message: "The jar on your stream counts from zero again. The numbers of the stream stay as they are.", confirmText: "Empty" },
+      async anything() { return (await api("/api/overlays/coinjar")).coins > 0; } },
+  };
   TN.on("overlays.test", async function (button) {
     const cardNode = button.closest("[data-overlay]");
     mount(cardNode);
-    const test = settings(cardNode).overlay.tests[Number(button.dataset.index)];
+    const test = settings(cardNode).overlay.tests[Number(button.dataset.index)], loss = LOSES[test.post];
+    const question = loss ? await loss.anything() && loss.ask : test.post && await TN.arcadeQuestion(test.post);
+    if (question && !(await TN.confirm(question))) return;
     if (test.simulate) await post("/api/simulate", test.simulate); else await post(test.post, test.payload);
   });
 })();

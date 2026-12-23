@@ -2,32 +2,40 @@
 
 Runs in its own thread, keeps trying while the streamer is offline, and turns
 TikTok's messages into the app's own events. Nothing else in the app knows
-about the TikTok library.
+about the TikTok library. What has to outlive a connection (which stream it is,
+what was counted already) is kept in ``room``.
 """
 import asyncio
 import queue
 import re
 import threading
+import time
+from collections import deque
 
 from flask import request
 
-from . import chatbot, engine, integrations
-from .core import VERSION, app, body, cfg_get, cfg_update, db, emit, fail, get_settings, logger, ok, role_counts
-from .state import session
+from . import engine, gifts, integrations, room, streams
+from .core import VERSION, app, as_int, body, cfg_get, cfg_update, db, emit, fail, get_settings, logger, ok, role_counts
+from .state import run_async, session
 
-DEFAULTS = {"sign_api_key": ""}
+DEFAULTS = {"sign_api_key": "", "guest_gifts": True}
 RETRY_OFFLINE = 20
 RETRY_ERROR = 30
 RETRY_RATE_LIMIT = 300
+RETRY_MOST = 120               # an error that keeps coming back is asked about less and less often, up to this
+AFTER_DROP = (2, 5, 15, 30)    # a live connection that breaks is taken up again quickly
+STEADY = 60                    # a connection that held this long counts as a good one
+SILENCE = 240                  # a live says something every few seconds; after this the connection is taken for dead …
+SILENCE_PER_HOUR = 3           # … but a very quiet room must not use up the few connections an hour allows
+SIGN_TIMEOUT = 30
+DROPPED = "The connection to TikTok dropped. TikNova connects again."
+LATE = 3.0                     # an event that waited longer than this is worth a line in the log
 
 _status_lock = threading.Lock()
 _status = {"state": "idle", "error": "", "username": "", "room_id": None}
-_generation = 0
-_thread: threading.Thread | None = None
-_loop: asyncio.AbstractEventLoop | None = None
-_client = None
-_last_room = None
-_events: "queue.Queue[dict]" = queue.Queue()
+_switch = threading.RLock()                  # one connect or disconnect at a time
+_listener: "Listener | None" = None
+_events: "queue.Queue[tuple[float, dict]]" = queue.Queue()
 
 
 def status() -> dict:
@@ -35,11 +43,17 @@ def status() -> dict:
         return dict(_status)
 
 
-def _set(state: str, error: str = "", **extra) -> None:
+def _set(state: str, error: str = "", live: bool = False, by: "Listener | None" = None, **extra) -> None:
+    """Say where the connection stands. ``live`` lets timed rules and watch time go on over a short gap. What a listener says
+    that was stopped meanwhile does not count."""
     with _status_lock:
+        if by is not None and by.stopped:
+            return
         _status.update(state=state, error=error, **extra)
         snapshot = dict(_status)
-    engine.set_connected(state == "connected")
+    heard = state in ("connected", "paused")
+    if engine.set_connected(live or heard, heard):
+        _put({"type": "over"})                         # behind the events that still wait: they belong to this stream
     emit("tiktok_status", snapshot, to="dashboard")
 
 
@@ -62,40 +76,57 @@ def listed_viewers(event) -> list[dict]:
     return list(found.values())
 
 
+def _badges(user) -> dict[str, int]:
+    """The badges beside a viewer's name: what each stands for, in the library's words, and its level (0 if it has none)."""
+    found = {}
+    for badge in getattr(user, "badge_list", None) or []:
+        scene = getattr(getattr(badge, "scene_type", None), "name", None)
+        if scene:
+            found[scene] = max(found.get(scene, 0), as_int(getattr(getattr(badge, "privilege_log_extra", None), "level", None)))
+    return found
+
+
+def _roles(user, identity) -> dict:
+    """What a viewer is to this channel. The library's own ``user.is_moderator`` looks at fields that are not in the messages."""
+    badges = _badges(user)
+    return {
+        "follower": bool(getattr(identity, "is_follower_of_anchor", False)
+                         or (getattr(getattr(user, "follow_info", None), "follow_status", 0) or 0) >= 1),
+        "subscriber": bool(getattr(identity, "is_subscriber_of_anchor", False) or getattr(user, "is_subscribe", False)
+                           or getattr(getattr(user, "subscribe_info", None), "is_subscribed_to_anchor", False)
+                           or "SUBSCRIBER" in badges or "NEW_SUBSCRIBER" in badges),
+        "moderator": bool(getattr(identity, "is_moderator_of_anchor", False)
+                          or getattr(getattr(user, "user_attr", None), "is_admin", False) or "ADMIN" in badges),
+        "fan_level": max(as_int(getattr(getattr(user, "fans_club_info", None), "fans_level", None)), badges.get("FANS", 0), int("FANS" in badges)),      # who has the badge is in the club
+    }
+
+
+def _name(user) -> str:
+    """The @name. TikTok calls it display_id; the library adds unique_id to most of its messages."""
+    return getattr(user, "unique_id", None) or getattr(user, "display_id", None) or ""
+
+
 def _user_fields(user, identity=None) -> dict:
     if user is None:
         return {"username": "", "nickname": "", "avatar_url": "", "roles": {}}
-    username = getattr(user, "unique_id", None) or ""
-    follow_info = getattr(user, "follow_info", None)
-    roles = {
-        "follower": bool(getattr(identity, "is_follower_of_anchor", False)
-                         or (getattr(follow_info, "follow_status", 0) or 0) >= 1),
-        "subscriber": bool(getattr(identity, "is_subscriber_of_anchor", False) or getattr(user, "is_subscribe", False)),
-        "moderator": bool(getattr(identity, "is_moderator_of_anchor", False)),
-    }
-    if not roles["moderator"]:
-        try:
-            roles["moderator"] = bool(user.is_moderator)
-        except Exception:  # noqa: BLE001 - badge data is not always present
-            pass
+    username = _name(user)
     return {
         "username": username,
         "nickname": getattr(user, "nickname", "") or username,
         "avatar_url": _first_url(getattr(user, "avatar_thumb", None)),
-        "roles": roles,
+        "roles": _roles(user, identity),
     }
 
 
-def _queue(event_type: str, user=None, identity=None, **data) -> None:
-    _events.put(engine.make_event(event_type, **_user_fields(user, identity), **data))
+def _event(kind: str, source, **data) -> dict:
+    """A message of TikTok as the app's own event. With chat messages and gifts TikTok says who the viewer is to the streamer;
+    ``certain`` tells the pipeline that it did."""
+    identity = getattr(source, "user_identity", None)
+    return engine.make_event(kind, **_user_fields(source.user, identity), certain=identity is not None, **data)
 
 
-def gift_event_data(event) -> dict | None:
-    """What a TikTok gift message is worth, or None while a streak is still
-    running. TikTok sends one message per step of a streak; only the last one
-    carries the final count, so counting the others would count gifts twice."""
-    if getattr(event, "streaking", False):
-        return None
+def gift_event_data(event) -> dict:
+    """What a TikTok gift message is worth."""
     gift = getattr(event, "gift", None)
     return {
         "gift": getattr(gift, "name", "") or "Gift",
@@ -105,156 +136,349 @@ def gift_event_data(event) -> dict | None:
     }
 
 
-def _build_client(username: str):
+def chat_numbers(event) -> dict:
+    """TikTok's own numbers of a chat message and its writer, by which a deletion names them."""
+    return {"tiktok_id": int(getattr(getattr(event, "common", None), "msg_id", 0) or 0), "tiktok_user": int(getattr(event.user, "id", 0) or 0)}
+
+
+def deletion(event) -> dict:
+    """A moderator deleted messages on TikTok, or everything a viewer wrote."""
+    return engine.make_event("chat_deleted", messages=[int(number) for number in getattr(event, "delete_msg_ids", None) or []],
+                             people=[int(number) for number in getattr(event, "delete_user_ids", None) or []])
+
+
+def _guest(event, streamer: str) -> dict | None:
+    """The guest a gift was for, or None if it was for the streamer."""
+    to = getattr(event, "to_user", None)
+    username = _name(to).lower()
+    return {"username": username, "nickname": to.nickname or username} if username and username != streamer else None
+
+
+def _put(*events: dict) -> None:
+    for event in events:
+        _events.put((time.monotonic(), event))
+
+
+# ── Listening to one account ─────────────────────────────────────────────────
+
+
+class Listener:
+    """Listens to one account until it is stopped, over as many connections as that takes, in a thread of its own. Once it is
+    stopped nothing it still hears counts, even if closing the connection takes a while."""
+
+    def __init__(self, username: str):
+        self.username = username
+        self.stopped = False
+        self.client = None
+        self.ended = False                       # TikTok said that the live is over
+        self.connected_at = 0.0                  # when this connection began, 0 while there is none
+        self.lost_at = 0.0                       # when a live connection broke, 0 while nothing is missing
+        self.gap = False                         # that was a moment ago, so the stream counts as going on
+        self.heard_at = 0.0
+        self.drops = self.failures = 0
+        self.renewed: deque[float] = deque()     # when a silent connection was given up
+        self.loop = asyncio.new_event_loop()
+        self.task = self.loop.create_task(self._run())
+        self.leaving = None
+        self.thread = threading.Thread(target=self._main, name="tiknova-tiktok", daemon=True)
+
+    def _main(self) -> None:
+        asyncio.set_event_loop(self.loop)
+        try:
+            self.loop.run_until_complete(self.task)
+        except asyncio.CancelledError:
+            pass
+        except Exception:  # noqa: BLE001
+            logger.exception("TikTok thread stopped unexpectedly")
+        finally:
+            left = asyncio.all_tasks(self.loop)
+            for task in left:
+                task.cancel()
+            self.loop.run_until_complete(asyncio.gather(*left, return_exceptions=True))
+            self.loop.run_until_complete(self.loop.shutdown_asyncgens())
+            self.loop.close()
+
+    def stop(self, wait: float = 4) -> None:
+        with _status_lock:
+            self.stopped = True
+        try:
+            self.loop.call_soon_threadsafe(self._leave)
+        except RuntimeError:                     # it has come to its end by itself
+            pass
+        self.thread.join(timeout=wait)
+
+    def _leave(self) -> None:
+        if self.client is not None and self.client.connected:
+            self.leaving = asyncio.ensure_future(self.client.disconnect())   # an open connection is closed in a proper way,
+        else:
+            self.task.cancel()                                               # one that is still being made is given up
+
+    def tell(self, state: str, error: str = "", **extra) -> None:
+        self.gap = bool(self.lost_at) and state != "offline" and time.time() - self.lost_at < STEADY
+        _set(state, error, live=self.gap, by=self, username=self.username, **extra)
+
+    async def _run(self) -> None:
+        watch = asyncio.ensure_future(self._watch())
+        self.tell("connecting", room_id=None)    # said once: while the streamer is offline the checks in between change nothing
+        while not self.stopped:
+            error, self.client, self.ended, self.connected_at = None, None, False, 0.0
+            try:
+                self.client = _build_client(self)
+                connection = await self.client.start()
+                await connection                 # until it closes
+            except Exception as problem:  # noqa: BLE001 - every failure leads to a retry
+                error = problem
+            finally:
+                await _close(self.client)
+            if self.stopped:
+                break
+            state, message, wait = self._what_now(error)
+            self.tell(state, message, room_id=None)
+            await asyncio.sleep(wait)
+        watch.cancel()
+
+    def _what_now(self, error: Exception | None) -> tuple[str, str, float]:
+        """After a connection is over or did not come about: (state, message for the streamer, seconds until the next try)."""
+        if self.ended:
+            self.connected_at, self.lost_at, self.drops, self.failures = 0.0, 0.0, 0, 0
+            return "offline", "The stream ended.", RETRY_OFFLINE
+        if self.connected_at:
+            now = time.time()
+            logger.info("The connection to TikTok dropped: %s", error or "closed by TikTok")
+            if now - self.connected_at >= STEADY:
+                self.drops = 0
+            self.lost_at, self.connected_at = now, 0.0
+            return "connecting", DROPPED, self._soon()
+        state, message, wait = _describe(error)
+        if state == "offline":
+            self.lost_at, self.drops, self.failures = 0.0, 0, 0
+            return state, message, wait
+        logger.warning("TikTok connection failed: %s: %s%s", error.__class__.__name__, error, f" ({error.__cause__!r})" if error.__cause__ else "")
+        if self.lost_at and self.drops < len(AFTER_DROP) and wait <= RETRY_ERROR * 2:
+            return "connecting", message if _is_network(error) else DROPPED, self._soon()      # a name that was found a moment ago is not misspelt
+        self.failures += 1
+        if _is_network(error):
+            return state, message, wait
+        return state, message, max(wait, min(wait * 2 ** (self.failures - 1), RETRY_MOST))
+
+    def _soon(self) -> float:
+        wait = AFTER_DROP[min(self.drops, len(AFTER_DROP) - 1)]
+        self.drops += 1
+        return wait
+
+    async def _watch(self) -> None:
+        """Once a second: count gift combos whose last message did not come, end a gap that is not short any more, and give up a
+        connection that went silent."""
+        while True:
+            await asyncio.sleep(1)
+            _put(*room.late_combos())
+            now = time.time()
+            if self.gap and now - self.lost_at >= STEADY:        # the next try may be many minutes away
+                last = status()
+                self.tell(last["state"], last["error"])
+            while self.renewed and now - self.renewed[0] > 3600:
+                self.renewed.popleft()
+            if self.connected_at and now - self.heard_at > SILENCE and len(self.renewed) < SILENCE_PER_HOUR:
+                logger.info("Nothing came from TikTok for %d seconds. Connecting again.", now - self.heard_at)
+                self.renewed.append(now)
+                self.heard_at = now
+                self.leaving = asyncio.ensure_future(self.client.disconnect())
+
+    # ── What TikTok says ─────────────────────────────────────────────────────
+
+    def on_connect(self, message) -> None:
+        logger.info("Connected to TikTok LIVE: @%s (room %s)", self.username, message.room_id)
+        self.connected_at = self.heard_at = time.time()
+        self.lost_at, self.failures = 0.0, 0
+        _put({"type": "room", "room": message.room_id, "streamer": self.username})      # in line with the events, so none is counted for the wrong stream
+        self.tell("connected", room_id=message.room_id)
+        if gifts.list_is_due():
+            asyncio.ensure_future(self._learn_gifts())
+
+    async def _learn_gifts(self) -> None:
+        """TikTok's own list of gifts, so there can be a rule for one that nobody has sent yet. Nothing depends on it."""
+        try:
+            run_async(gifts.learn, await self.client.web.fetch_gift_list())
+        except Exception as error:  # noqa: BLE001
+            logger.info("TikTok's gift list did not come: %r", error.__cause__ or error)
+
+    def on_gift(self, message) -> None:
+        event = _event("gift", message, **gift_event_data(message))
+        guest = _guest(message, self.username)
+        if guest:
+            event["to_guest"] = guest
+        if getattr(message.gift, "type", 0) != 1:          # only this type is sent in combos, see GiftEvent.streaking
+            _put(event)
+            return
+        combo = "|".join(str(part) for part in (event["username"], message.gift_id, guest and guest["username"], message.group_id))
+        _put(*room.combos.step(combo, bool(message.group_id), event["count"], message.streaking, event))
+
+    def on_support(self, kind: str, message, **roles) -> None:
+        """A join, a follow or a share. The library tells a follow or a share by the text that comes with a message; one without
+        a viewer is something else."""
+        if _name(message.user):
+            event = _event(kind, message)
+            event["roles"].update(roles)
+            _put(event)
+
+    def on_end(self, _message) -> None:
+        logger.info("The TikTok stream ended")
+        self.ended = True
+        _put(*room.late_combos(everything=True))
+        self.tell("offline", "The stream ended.")
+
+
+def _build_client(listener: Listener):
+    import httpx
     from TikTokLive import TikTokLiveClient
     from TikTokLive.client.web.web_settings import WebDefaults
-    from TikTokLive.events import (CommentEvent, ConnectEvent, EmoteChatEvent, FollowEvent, GiftEvent, JoinEvent, LikeEvent,
-                                   LiveEndEvent, RoomUserSeqEvent, ShareEvent, SubNotifyEvent)
+    from TikTokLive.events import (CommentEvent, ConnectEvent, EmoteChatEvent, FollowEvent, GiftEvent, ImDeleteEvent, JoinEvent, LikeEvent, LiveEndEvent,
+                                   LivePauseEvent, LiveUnpauseEvent, RoomUserSeqEvent, ShareEvent, SubNotifyEvent, WebsocketResponseEvent)
 
     with app.app_context():
         key = (cfg_get("tiktok", DEFAULTS).get("sign_api_key") or "").strip()
-    if key:
-        WebDefaults.tiktok_sign_api_key = key
-    client = TikTokLiveClient(unique_id=username)
+    WebDefaults.tiktok_sign_api_key = key or None          # none as well: a key that was removed is not used any longer
+    client = TikTokLiveClient(unique_id=listener.username)
+    signing = client.web.signer.sdk_client                 # both have to be set before its first request
+    signing._verify_ssl = True                             # the key goes there, and the gifts come from there
+    signing._timeout = httpx.Timeout(SIGN_TIMEOUT)
 
-    @client.on(ConnectEvent)
-    async def on_connect(event):
-        global _last_room
-        room = getattr(event, "room_id", None)
-        logger.info("Connected to TikTok LIVE: @%s (room %s)", username, room)
-        if room != _last_room:
-            _last_room = room
-            session.reset()
-            emit("stats", session.snapshot())
-            with app.app_context():
-                integrations.announce_live(username)
-        _set("connected", room_id=room)
+    def emote(message) -> None:
+        emotes = message.emote_list or []
+        _put(_event("emote", message, emote_image=_first_url(getattr(emotes[0], "image", None)) if emotes else ""))
 
-    @client.on(CommentEvent)
-    async def on_comment(event):
-        _queue("chat", event.user, getattr(event, "user_identity", None), message=event.comment or "")
+    def subscribe(message) -> None:
+        event = _event("subscribe", message)
+        event["roles"]["subscriber"] = True
+        _put(event)
 
-    @client.on(GiftEvent)
-    async def on_gift(event):
-        data = gift_event_data(event)
-        if data:
-            _queue("gift", event.user, getattr(event, "user_identity", None), **data)
+    hears = {
+        ConnectEvent: listener.on_connect,
+        CommentEvent: lambda message: _put(_event("chat", message, message=message.comment or "", **chat_numbers(message))),
+        ImDeleteEvent: lambda message: _put(deletion(message)),
+        GiftEvent: listener.on_gift,
+        LikeEvent: lambda message: _put(_event("like", message, count=int(message.count or 1), total=int(message.total or 0))),
+        FollowEvent: lambda message: listener.on_support("follow", message, follower=True),
+        ShareEvent: lambda message: listener.on_support("share", message),
+        JoinEvent: lambda message: listener.on_support("join", message),
+        SubNotifyEvent: subscribe,
+        EmoteChatEvent: emote,
+        RoomUserSeqEvent: lambda message: _put(engine.make_event("viewer_count", count=int(message.total or 0), listed=listed_viewers(message))),
+        LivePauseEvent: lambda message: listener.tell("paused", room_id=client.room_id),
+        LiveUnpauseEvent: lambda message: listener.tell("connected", room_id=client.room_id),
+        LiveEndEvent: listener.on_end,
+    }
 
-    @client.on(FollowEvent)
-    async def on_follow(event):
-        _queue("follow", event.user)
+    states = (LivePauseEvent, LiveUnpauseEvent, LiveEndEvent)      # repeated, they still say how it stands: paused before the drop is paused after it
 
-    @client.on(ShareEvent)
-    async def on_share(event):
-        _queue("share", event.user)
+    def hearing(kind, take):
+        def heard(message) -> None:          # not a coroutine: so everything is taken in the order it came
+            if listener.stopped:
+                return
+            try:
+                number = getattr(getattr(message, "common", None), "msg_id", 0)
+                if number and kind not in states and room.seen(f"{kind.__name__} {number}"):
+                    return                   # after a new connection TikTok repeats the latest messages
+                take(message)
+            except Exception:  # noqa: BLE001 - one message that cannot be read must not end the connection
+                logger.exception("A %s of TikTok could not be read", kind.__name__)
+        return heard
 
-    @client.on(SubNotifyEvent)
-    async def on_subscribe(event):
-        _queue("subscribe", event.user)
+    def anything(_message) -> None:
+        listener.heard_at = time.time()
 
-    @client.on(EmoteChatEvent)
-    async def on_emote(event):
-        emotes = getattr(event, "emote_list", None) or []
-        image = _first_url(getattr(emotes[0], "image", None)) if emotes else ""
-        _queue("emote", event.user, getattr(event, "user_identity", None), emote_image=image)
-
-    @client.on(LikeEvent)
-    async def on_like(event):
-        _queue("like", event.user, count=int(getattr(event, "count", 1) or 1), total=int(getattr(event, "total", 0) or 0))
-
-    @client.on(JoinEvent)
-    async def on_join(event):
-        _queue("join", event.user)
-
-    @client.on(RoomUserSeqEvent)
-    async def on_viewers(event):
-        _events.put(engine.make_event("viewer_count", count=int(getattr(event, "total", 0) or 0), listed=listed_viewers(event)))
-
-    @client.on(LiveEndEvent)
-    async def on_end(_event):
-        logger.info("The TikTok stream ended")
-        _set("offline", "The stream ended.")
-
+    client.add_listener(WebsocketResponseEvent, anything)
+    for kind, take in hears.items():
+        client.add_listener(kind, hearing(kind, take))
     return client
 
 
-def _describe(error: Exception) -> tuple[str, str, int]:
-    """Map a library error to (state, message for the streamer, seconds until retry)."""
-    name = error.__class__.__name__
-    if name == "UserOfflineError":
-        return "offline", "", RETRY_OFFLINE
-    if name == "UserNotFoundError":
-        return "error", "This TikTok username was not found. Check the spelling under Settings.", RETRY_ERROR * 2
-    if name == "SignatureRateLimitError":
-        return "error", "Too many connection attempts. Trying again in a few minutes.", RETRY_RATE_LIMIT
-    if name == "AgeRestrictedError":
-        return "error", "This stream is age-restricted, so TikTok does not allow reading it without a login.", RETRY_ERROR * 4
-    if name == "WebcastBlockedError":
-        return "error", "TikTok blocked the connection from this network. Trying again shortly.", RETRY_ERROR * 2
-    if name in ("SignAPIError", "PremiumEndpointError", "UnexpectedSignatureError", "SignatureMissingTokensError"):
-        return "error", "The signing service did not answer. Trying again shortly.", RETRY_ERROR * 2
-    text = str(error).split("->")[-1].strip() or name
-    return "error", text[:200], RETRY_ERROR
-
-
-async def _session_loop(username: str, generation: int) -> None:
-    global _client
-    while generation == _generation:
-        _set("connecting", username=username, room_id=None)
-        wait = RETRY_OFFLINE
-        client = None
-        try:
-            client = _build_client(username)
-            _client = client
-            await client.connect()
-            if generation == _generation and status()["state"] == "connected":
-                _set("offline", "The connection to TikTok was closed.")
-        except Exception as error:  # noqa: BLE001 - every failure leads to a retry
-            state, message, wait = _describe(error)
-            if state == "error":
-                logger.warning("TikTok connection failed: %s: %s", error.__class__.__name__, error)
-            if generation == _generation:
-                _set(state, message)
-        finally:
-            _client = None
-            if client is not None:
-                try:
-                    await client.disconnect(close_client=True)
-                except Exception:  # noqa: BLE001
-                    pass
-        waited = 0.0
-        while waited < wait and generation == _generation:
-            await asyncio.sleep(0.5)
-            waited += 0.5
-
-
-def _thread_main(username: str, generation: int) -> None:
-    global _loop
-    loop = asyncio.new_event_loop()
-    asyncio.set_event_loop(loop)
-    _loop = loop
+async def _close(client) -> None:
+    """Let go of a client: the connection and both of its web clients."""
+    if client is None:
+        return
     try:
-        loop.run_until_complete(_session_loop(username, generation))
+        await asyncio.wait_for(client.disconnect(), 15)
+    except (Exception, asyncio.CancelledError):  # noqa: BLE001 - also raised by the client itself when it was given up half-way
+        pass
+    try:
+        await client.web.close()
+        if client.web.signer.sdk_client._async_client is not None:
+            await client.web.signer.client.aclose()
     except Exception:  # noqa: BLE001
-        logger.exception("TikTok thread stopped unexpectedly")
-    finally:
-        loop.close()
+        pass
+
+
+# ── What went wrong, in words ────────────────────────────────────────────────
+
+
+def _is_network(error: Exception | None) -> bool:
+    import httpx
+    return isinstance(error, (httpx.TransportError, OSError, asyncio.TimeoutError))
+
+
+def _rate_limit_wait(error) -> int:
+    """How long the signing service asks to wait. The library documents RateLimit-Reset as a moment; elsewhere it is a number of
+    seconds, so both are understood."""
+    headers = getattr(getattr(error, "response", None), "headers", None) or {}
+    for name in ("Retry-After", "RateLimit-Reset"):
+        seconds = as_int(headers.get(name))
+        if seconds > 1_000_000_000:
+            seconds -= int(time.time())
+        if 0 < seconds <= 3600:
+            return max(5, seconds + 1)
+    return RETRY_RATE_LIMIT
+
+
+def _describe(error: Exception) -> tuple[str, str, float]:
+    """Map a library error to (state, message for the streamer, seconds until retry). What it does not know gets one general
+    sentence; the log has the rest."""
+    from TikTokLive.client import errors
+
+    name = error.__class__.__name__
+    if isinstance(error, errors.UserOfflineError):
+        return "offline", "", RETRY_OFFLINE
+    if isinstance(error, errors.UserNotFoundError):
+        return "error", "This TikTok username was not found. Check the spelling under Settings.", RETRY_ERROR * 2
+    if isinstance(error, errors.SignatureRateLimitError):
+        wait = _rate_limit_wait(error)
+        return "error", f"Too many connection attempts. Trying again in {max(1, round(wait / 60))} min.", wait
+    if isinstance(error, errors.AgeRestrictedError):
+        return "error", "This stream is age-restricted, so TikTok does not allow reading it without a login.", RETRY_ERROR * 4
+    if isinstance(error, errors.WebcastBlockedError):
+        return "error", "TikTok blocked the connection from this network. Trying again shortly.", RETRY_ERROR * 2
+    if isinstance(error, errors.SignAPIError):
+        refused = getattr(error.response, "status_code", 0) in (401, 403) or isinstance(error, errors.PremiumEndpointError)
+        with app.app_context():
+            key = cfg_get("tiktok", DEFAULTS).get("sign_api_key")
+        if refused and key:
+            return "error", "The signing service did not accept your EulerStream key. Correct or remove it under Settings.", RETRY_ERROR * 2
+        if refused:
+            return "error", "The signing service refused the connection. Trying again shortly.", RETRY_ERROR * 2
+        return "error", "The signing service did not answer. Trying again shortly.", RETRY_ERROR * 2
+    if _is_network(error):
+        return "error", "TikTok cannot be reached. Check your internet connection; TikNova keeps trying.", RETRY_ERROR
+    if isinstance(error, (ValueError, KeyError)) or name in ("FailedParseRoomIdError", "MissingRoomIdInResponse"):
+        return "error", "TikTok sent an answer TikNova cannot read. This mostly passes by itself; TikNova keeps trying.", RETRY_ERROR
+    return "error", "TikNova could not connect to TikTok and keeps trying. The details are under App Logs.", RETRY_ERROR
+
+
+# ── Connect and disconnect ───────────────────────────────────────────────────
+
+
+def _stop(wait: float = 4) -> None:
+    global _listener
+    listener, _listener = _listener, None
+    if listener is not None:
+        listener.stop(wait)
+    _put(*room.late_combos(everything=True))
 
 
 def disconnect() -> None:
     """Stop listening. Safe to call when nothing is connected."""
-    global _generation, _thread
-    _generation += 1
-    client, loop, thread = _client, _loop, _thread
-    if client is not None and loop is not None and not loop.is_closed():
-        try:
-            asyncio.run_coroutine_threadsafe(client.disconnect(), loop)
-        except RuntimeError:
-            pass
-    if thread is not None and thread.is_alive() and thread is not threading.current_thread():
-        thread.join(timeout=4)
-    _thread = None
-    _set("idle", username="", room_id=None)
+    with _switch:
+        _stop()
+        _set("idle", username="", room_id=None)
 
 
 _PROFILE_LINK = re.compile(r"tiktok\.com/@([^/?#\s]+)", re.IGNORECASE)
@@ -273,44 +497,73 @@ def clean_username(text: str) -> str:
 
 def connect(username: str) -> None:
     """(Re)start listening to ``username``."""
-    global _generation, _thread
+    global _listener
     username = clean_username(username)
-    disconnect()
-    if not username:
-        return
-    _generation += 1
-    _thread = threading.Thread(target=_thread_main, args=(username, _generation), name="tiknova-tiktok", daemon=True)
-    _thread.start()
+    with _switch:
+        disconnect()
+        if username:
+            _listener = Listener(username)
+            _listener.thread.start()
 
 
-def send_chat(text: str) -> None:
-    """Post a message into the TikTok chat as the streamer. Needs a connected
-    stream and the TikTok session from the chatbot settings."""
-    client, loop = _client, _loop
-    if client is None or loop is None or status()["state"] != "connected":
-        raise RuntimeError("Not connected to a TikTok stream.")
-    with app.app_context():
-        config = chatbot.config()
-    if not config.get("session_id"):
-        raise RuntimeError("No TikTok session is set up.")
-    client.web.set_session(config["session_id"], config.get("tt_target_idc") or None)
-    future = asyncio.run_coroutine_threadsafe(client.send_room_chat(text[:150]), loop)
-    result = future.result(timeout=15)
-    code = result.get("code") if isinstance(result, dict) else None
-    if code not in (None, 0, 200):
-        raise RuntimeError(f"TikTok refused the message (code {code}).")
+def shut_down(wait: float = 3) -> None:
+    """TikNova closes: what was heard is still counted, and where the stream stands is written down."""
+    try:
+        if _switch.acquire(timeout=1):
+            try:
+                _stop(wait=1)
+            finally:
+                _switch.release()
+        until = time.monotonic() + wait
+        while _events.unfinished_tasks and time.monotonic() < until:
+            time.sleep(0.02)
+        room.save()
+    except Exception:  # noqa: BLE001 - whatever it is, TikNova has to close
+        logger.exception("The stream could not be written down")
 
 
-chatbot.set_sender(send_chat)
+# ── From the connection into the pipeline ────────────────────────────────────
+
+_delay = {"told": 0.0, "slowest": 0.0, "kind": ""}
+
+
+def _watch_delay(waited: float, took: float, kind: str) -> None:
+    """When events have to wait, say so in the log, once a minute, with the one that held the others up longest."""
+    if took > _delay["slowest"]:
+        _delay.update(slowest=took, kind=kind)
+    now = time.monotonic()
+    if waited > LATE and now - _delay["told"] > 60:
+        logger.warning("TikNova is behind: an event from TikTok waited %.1f seconds, %d more are in line. The slowest one lately was a %s with %.1f seconds.",
+                       waited, _events.qsize(), _delay["kind"], _delay["slowest"])
+        _delay.update(told=now, slowest=0.0)
+
+
+def _enter(event: dict) -> None:
+    if engine.enter_stream(event["room"]):
+        run_async(integrations.announce_live, event["streamer"])
 
 
 def _event_worker() -> None:
     while True:
-        event = _events.get()
-        engine.dispatch(event)
+        queued, event = _events.get()
+        started = time.monotonic()
+        try:
+            if event["type"] == "room":
+                _enter(event)
+            elif event["type"] == "over":
+                with app.app_context():
+                    streams.finish()
+            else:
+                engine.dispatch(event)
+        except Exception:  # noqa: BLE001
+            logger.exception("An event of TikTok could not be taken in")
+        finally:
+            _watch_delay(started - queued, time.monotonic() - started, event["type"])
+            _events.task_done()
 
 
 def start_background() -> None:
+    room.load()
     threading.Thread(target=_event_worker, name="tiknova-events", daemon=True).start()
     with app.app_context():
         settings = get_settings()
@@ -332,8 +585,9 @@ def api_status():
         version=VERSION,
         username=get_settings().tiktok_username or "",
         state=current["state"],
-        connected=current["state"] == "connected",
+        connected=current["state"] in ("connected", "paused"),
         error=current["error"],
+        waiting=_events.qsize(),
         stats=session.snapshot(),
         clients=role_counts(),
     )
@@ -347,7 +601,9 @@ def api_settings():
         if "theme" in data:
             settings.theme = str(data["theme"])[:50]
         if "sign_api_key" in data:
-            cfg_update("tiktok", {"sign_api_key": str(data["sign_api_key"]).strip()[:200]}, DEFAULTS)
+            cfg_update("tiktok", {"sign_api_key": str(data["sign_api_key"]).strip()[:200]}, DEFAULTS)          # an empty one removes it
+        if "guest_gifts" in data:
+            cfg_update("tiktok", {"guest_gifts": bool(data["guest_gifts"])}, DEFAULTS)
         reconnect = False
         if "tiktok_username" in data:
             username = clean_username(data["tiktok_username"])
@@ -358,10 +614,12 @@ def api_settings():
         db.session.commit()
         if reconnect or data.get("reconnect"):
             connect(settings.tiktok_username or "")
+    config = cfg_get("tiktok", DEFAULTS)
     return ok(
         tiktok_username=settings.tiktok_username or "",
         theme=settings.theme or "modern",
-        has_sign_api_key=bool(cfg_get("tiktok", DEFAULTS).get("sign_api_key")),
+        has_sign_api_key=bool(config["sign_api_key"]),
+        guest_gifts=bool(config["guest_gifts"]),
     )
 
 

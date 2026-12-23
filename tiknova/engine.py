@@ -6,12 +6,13 @@ import itertools
 import json
 import threading
 import time
+from datetime import timedelta
 
 from flask import request
 
-from . import actions, chatbot, clash, comet, drift, economy, eventfeed, games, gifts, giveaway, goals, guard, guess, island, lamp, pond, quiz, shine, skyline, songs, sprint, stardrop, timer, titan, translate, treasure, tts, vault, versus
-from .core import ChatMessage, LiveEvent, Viewer, app, as_int, body, cfg_get, cfg_update, db, emit, fail, iso, logger, ok
-from .state import TOP_KINDS, avatar_for, lastx_all, lastx_set, session
+from . import actions, arcade, chatbot, clash, comet, drift, economy, eventfeed, games, gifts, giveaway, goals, guard, guess, island, lamp, logbook, moderation, pond, quiz, room, shine, skyline, songs, sprint, standstill, stardrop, streams, timer, titan, translate, treasure, tts, vault, versus
+from .core import ChatMessage, LiveEvent, Viewer, app, as_int, body, cfg_get, cfg_update, db, emit, fail, iso, logger, now, ok
+from .state import AVATAR_KEEP, TOP_KINDS, avatar_for, lastx_all, lastx_save, lastx_set, run_async, session, tidy_avatars
 
 ARCADE = (titan, clash, comet, treasure, skyline, sprint, quiz, guess, vault, versus, island, drift, guard, stardrop, pond, lamp, shine.game)      # the full-page games: each gets every like, gift, follow and chat message
 
@@ -32,7 +33,8 @@ def make_event(event_type: str, username: str = "", nickname: str = "", avatar_u
         "username": username,
         "nickname": (nickname or username)[:80],
         "avatar_remote": avatar_url or "",
-        "roles": {key: bool((roles or {}).get(key)) for key in ("follower", "subscriber", "moderator")},
+        "roles": {**{key: bool((roles or {}).get(key)) for key in ("follower", "subscriber", "moderator")},
+                  "fan_level": as_int((roles or {}).get("fan_level"), 0, 0, 1000)},      # in the streamer's Fan Club, 0 = not a member
     }
     event.update(data)
     return event
@@ -40,7 +42,7 @@ def make_event(event_type: str, username: str = "", nickname: str = "", avatar_u
 
 def _public(event: dict) -> dict:
     """The event as overlays and the dashboard receive it."""
-    public = {key: value for key, value in event.items() if key not in ("avatar_remote", "user_likes_before", "number")}
+    public = {key: value for key, value in event.items() if key not in ("avatar_remote", "user_likes_before", "number", "certain")}
     public["at"] = time.time()
     return public
 
@@ -53,16 +55,44 @@ def dispatch(event: dict) -> None:
         except Exception:  # noqa: BLE001 - one bad event must not stop the stream of events
             logger.exception("Event %s could not be processed", event.get("type"))
             db.session.rollback()
+        room.touch()
+
+
+def enter_stream(number) -> bool:
+    """TikNova is connected to this stream. If it is another one than before, its numbers start from zero. Returns whether TikNova
+    is in it for the first time, so whether it is news to anybody."""
+    with _lock, app.app_context():
+        streams.entered()
+        other, first = room.enter(number)
+        if other:
+            goals.new_stream()
+        emit("stats", session.snapshot())
+        emit("gift_stats", session.gift_stats())
+        economy.mark_board_dirty()
+        return first
+
+
+def _let(feature, *args):
+    """Let one feature see an event. When it fails, the others still get theirs, above all the alerts and the streamer's rules."""
+    try:
+        return feature(*args)
+    except Exception:  # noqa: BLE001
+        logger.exception("%s failed on an event", getattr(feature, "__module__", feature))
+        db.session.rollback()
+        return None
 
 
 def _store(event: dict, data: dict | None = None) -> None:
     db.session.add(LiveEvent(event_type=event["type"], username=event["username"],
-                             avatar_url=event["avatar_remote"], data_json=json.dumps(data or {})))
+                             data_json=json.dumps(data or {})))
 
 
 def _handle(event: dict) -> None:
     kind = event.get("type")
-    if kind not in EVENT_TYPES:
+    if kind == "chat_deleted":                       # TikTok took messages back; it waits its turn behind the messages themselves
+        moderation.deleted_on_tiktok(event.get("messages") or [], event.get("people") or [])
+        return
+    if kind not in EVENT_TYPES or moderation.is_ignored(event.get("username")):
         return
     if kind == "viewer_count":
         with session.lock:
@@ -70,11 +100,12 @@ def _handle(event: dict) -> None:
             session.peak_viewers = max(session.peak_viewers, session.viewers)
         session.note_listed(event.get("listed") or [])
         emit("viewer_update", {"viewer_count": session.viewers})
-        goals.set_value("viewers", session.viewers)
+        _let(goals.set_value, "viewers", session.viewers)
         eventfeed.publish("viewers", {"count": session.viewers})
         _stats_dirty.set()
         return
 
+    _let(arcade.awake)
     event["number"] = next(_event_numbers)
     username = event["username"] or "viewer"
     event["username"] = username
@@ -82,37 +113,56 @@ def _handle(event: dict) -> None:
     if first_time and Viewer.query.filter_by(username=username).first() is None:
         with session.lock:
             session.newcomers.add(username)         # nobody this channel knows from an earlier stream
+        if event.get("simulated"):
+            economy.note_test(username)
+    if not event.get("simulated") and username in economy.made_up():
+        economy.note_real(username)
+        db.session.commit()
+    if kind == "subscribe" or (event.get("roles") or {}).get("subscriber"):
+        session.subscribers_seen.add(username)
     session.remember(username, event.get("nickname"), event.get("avatar_remote"))
     session.last_sign[username] = kind
-    event["avatar_url"] = avatar_for(username, event.get("avatar_remote"))
+    if not event.get("simulated"):                  # a test event is what its switches say
+        event["roles"] = session.roles_of(username, event["roles"], bool(event.get("certain")))
+    event["avatar_url"] = avatar_for(username, event.get("avatar_remote"), keep=kind != "join")      # most who come in never do anything
     nickname = event.get("nickname") or username
     spoken = False
+    aside = kind == "gift" and bool(event.get("to_guest")) and not cfg_get("tiktok", {"guest_gifts": True})["guest_gifts"]      # a gift for a guest, if those are not to count
 
     if kind == "chat":
         message = (event.get("message") or "").strip()[:500]
         event["message"] = message
         is_command = message.startswith("!")
-        row = ChatMessage(username=username, nickname=nickname, avatar_url=event["avatar_remote"], message=message, is_command=is_command)
+        row = ChatMessage(username=username, nickname=nickname, message=message, is_command=is_command)      # the picture is in Viewer
         db.session.add(row)
         viewer = economy.viewer(username, nickname, event["avatar_remote"])
         viewer.total_messages = (viewer.total_messages or 0) + 1
-        economy.on_event(event)
+        db.session.commit()
+        _let(economy.on_event, event)
         db.session.commit()
         with session.lock:
             session.messages += 1
             session.user_messages[username] = session.user_messages.get(username, 0) + 1
+        moderation.wrote(event.pop("tiktok_id", 0), event.pop("tiktok_user", 0), row.id, username)
         event.update(id=row.id, is_command=is_command, created_at=iso(row.created_at))
         emit("chat_message", _public(event))
-        translate.on_chat(event)           # the translation follows by itself, as "chat_translated"
-        lastx_set("commenter", username, nickname, message[:60])
-        timer.on_event("chat", 1)
-        games.on_message(event)
-        cast = any([game.on_chat(event) for game in ARCADE])     # a word of a full-page game is neither read aloud nor answered
-        cast = giveaway.on_chat(event) or cast                   # nor is the word that enters a giveaway
-        if is_command and not (cast or songs.handle_chat(event) or games.on_chat(event)):
-            spoken = tts.handle_chat(event) or chatbot.handle_chat(event)
+        _let(translate.on_chat, event)     # the translation follows by itself, as "chat_translated"
+        _let(lastx_set, "commenter", username, nickname, message[:60])
+        _let(timer.on_event, "chat", 1)
+        cast = _let(games.on_message, event)                           # neither is a vote in the Chat Poll
+        cast = any([_let(game.on_chat, event) for game in ARCADE]) or cast     # a word of a full-page game is neither read aloud nor answered
+        cast = _let(giveaway.on_chat, event) or cast                   # nor is the word that enters a giveaway
+        if is_command and not (cast or _let(songs.handle_chat, event) or _let(games.on_chat, event)):
+            spoken = bool(_let(tts.handle_chat, event) or _let(chatbot.handle_chat, event))
         elif not is_command and not cast:
-            spoken = tts.handle_chat(event)
+            spoken = bool(_let(tts.handle_chat, event))
+
+    elif aside:
+        count, diamonds = max(1, as_int(event.get("count"), 1)), max(0, as_int(event.get("diamonds"), 0))
+        event.update(count=count, diamonds=diamonds, diamonds_total=count * diamonds, gift=str(event.get("gift") or "Gift")[:60])
+        _store(event, {"gift": event["gift"], "diamonds": diamonds, "repeat_count": count, "gift_image": event.get("gift_image") or "", "to_guest": event["to_guest"]})
+        db.session.commit()                         # shown in the list, and that is all
+        gifts.remember(event["gift"], event.get("gift_image") or "", diamonds)
 
     elif kind == "gift":
         count = max(1, as_int(event.get("count"), 1))
@@ -123,102 +173,129 @@ def _handle(event: dict) -> None:
             session.gifts += count
             session.diamonds += total
             session.user_diamonds[username] = session.user_diamonds.get(username, 0) + total
-        _store(event, {"gift": event["gift"], "diamonds": diamonds, "repeat_count": count, "gift_image": event.get("gift_image") or ""})
-        economy.on_gift(event)
+        _let(economy.on_gift, event)
+        _store(event, {"gift": event["gift"], "diamonds": diamonds, "repeat_count": count, "gift_image": event.get("gift_image") or "",
+                       "to_guest": event.get("to_guest")})
         db.session.commit()
         session.record_gift(event)
-        gifts.remember(event["gift"], event.get("gift_image") or "", diamonds)
+        if not event.get("simulated"):         # a made-up gift with a made-up price does not belong into the catalogue
+            _let(gifts.remember, event["gift"], event.get("gift_image") or "", diamonds)
         emit("gift_stats", session.gift_stats())
-        goals.add("gift", total)
-        timer.on_event("gift", total, gift=event["gift"], count=count)
-        games.on_gift(event)
-        giveaway.on_gift(event)
+        _let(goals.add, "gift", total)
+        _let(timer.on_event, "gift", total, event["gift"], count)
+        _let(games.on_gift, event)
+        _let(giveaway.on_gift, event)
         for game in ARCADE:
-            game.on_gift(event)
-        lastx_set("gifter", username, nickname, f"{count}x {event['gift']}")
+            _let(game.on_gift, event)
+        _let(lastx_set, "gifter", username, nickname, f"{count}x {event['gift']}")
         emit("gift_drop", {"gift": event["gift"], "image_url": event.get("gift_image") or "", "count": count,
                            "diamonds": diamonds, "diamonds_total": total, "username": username, "nickname": nickname,
                            "avatar_url": event["avatar_url"]})
+
+    elif kind == "follow" and not event.get("simulated") and username in session.follows:
+        _store(event)                               # the button was pressed again: shown, and rules run with their pause per viewer, but no new follower
+        db.session.commit()
 
     elif kind in ("follow", "share", "subscribe"):
         with session.lock:
             if kind == "follow":
                 session.followers += 1
+                if not event.get("simulated"):
+                    session.follows.add(username)
             elif kind == "share":
                 session.shares += 1
                 session.user_shares[username] = session.user_shares.get(username, 0) + 1
             else:
                 session.subscribers += 1
-        _store(event)
         economy.viewer(username, nickname, event["avatar_remote"])
-        economy.on_event(event)
+        _store(event)
         db.session.commit()
-        goals.add(kind, 1)
-        timer.on_event(kind, 1)
+        _let(economy.on_event, event)
+        db.session.commit()
+        _let(goals.add, kind, 1)
+        _let(timer.on_event, kind, 1)
         for game in ARCADE:
-            game.on_support(event)
-        lastx_set({"follow": "follower", "share": "sharer", "subscribe": "subscriber"}[kind], username, nickname)
+            _let(game.on_support, event)
+        _let(lastx_set, {"follow": "follower", "share": "sharer", "subscribe": "subscriber"}[kind], username, nickname)
 
     elif kind == "like":
         count = max(1, as_int(event.get("count"), 1))
         with session.lock:
             before = session.user_likes.get(username, 0)
             session.user_likes[username] = before + count
-            session.likes = max(session.likes + count, as_int(event.get("total"), 0))
-            _pending_likes[username] = _pending_likes.get(username, 0) + count
+            economy.unsaved_likes[username] = economy.unsaved_likes.get(username, 0) + count
         event.update(count=count, user_likes_before=before, user_likes_after=before + count)
-        goals.add("like", count)
-        timer.on_event("like", count)
-        games.on_like(event)
-        giveaway.on_like(event)
-        for game in ARCADE:
-            game.on_like(event)
-        economy.on_event(event)
+        grown, earlier = session.add_likes(count, as_int(event.get("total"), 0, 0), made_up=bool(event.get("simulated")))
+        _let(economy.on_event, event)
         db.session.commit()
+        _let(goals.add, "like", grown, earlier)
+        _let(timer.on_event, "like", count)
+        _let(games.on_like, event)
+        _let(giveaway.on_like, event)
+        for game in ARCADE:
+            _let(game.on_like, event)
         economy.mark_board_dirty()
 
     if kind != "chat":
-        emit("live_event", _public(event))
+        for page in ("dashboard", "dock") if aside else (None,):      # None: every page, so the overlays in OBS react as well
+            emit("live_event", _public(event), to=page)
     if kind in ("gift", "like"):
         economy.mark_board_dirty()
     event["spoken"] = spoken
     eventfeed.publish(kind, _public(event))
-    actions.run(event)
+    if not aside:
+        _let(actions.run, event)
     if first_time:
-        actions.run(dict(event, type="first_activity"))
+        _let(actions.run, dict(event, type="first_activity"))
     _stats_dirty.set()
 
 
 # ── Housekeeping ─────────────────────────────────────────────────────────────
 
-_pending_likes: dict[str, int] = {}
 _connected = threading.Event()  # set while a TikTok stream is connected
 
 
-def set_connected(value: bool) -> None:
+def set_connected(value: bool, heard: bool | None = None) -> bool:
+    """A stream goes on, or it is over. ``heard``: whether TikTok is connected at this moment. In a short gap the stream goes on,
+    but the clocks of everything that viewers take part in wait. Returns whether a stream is over and has to be written down."""
     if value:
         _connected.set()
     else:
         _connected.clear()
     actions.set_live(value)
     games.set_live(value)
+    heard = value if heard is None else heard
+    standstill.set_live(heard)
+    arcade.wait(value and not heard)
+    return streams.set_live(value)
 
 
-def _flush_likes() -> None:
-    """Likes arrive far too often to write each one; store them in batches."""
+def save_likes() -> None:
+    """Likes arrive far too often to write each one; store them in batches. Events go on meanwhile: the sum is done by the
+    database, and between two batches others may write."""
     with session.lock:
-        pending = dict(_pending_likes)
-        _pending_likes.clear()
-    if not pending:
-        return
-    for username, count in pending.items():
-        profile = session.profiles.get(username, {})
-        viewer = economy.viewer(username, profile.get("nickname"), profile.get("avatar_url"))
-        viewer.total_likes = (viewer.total_likes or 0) + count
-    db.session.commit()
+        pending = list(economy.unsaved_likes.items())
+        economy.unsaved_likes.clear()
+        people = {username: dict(session.profiles.get(username) or {}) for username, _count in pending}
+    for start in range(0, len(pending), 400):
+        economy.add_likes([(username, people[username].get("nickname"), people[username].get("avatar_url"), count)
+                           for username, count in pending[start:start + 400]])
+        db.session.commit()
+
+
+def _tidy_avatars() -> None:
+    """Pictures of viewers who were not here for a long time go, except of those who still stand in a list of the best."""
+    recent = now() - timedelta(seconds=AVATAR_KEEP)
+    known = {name for (name,) in db.session.query(Viewer.username).filter(Viewer.last_seen >= recent) if name}
+    for column in (Viewer.total_gifts_coins, Viewer.coins, Viewer.total_earned):
+        known.update(name for (name,) in db.session.query(Viewer.username).order_by(column.desc()).limit(100) if name)
+    gone = tidy_avatars(known)
+    if gone:
+        logger.info("%d old profile pictures deleted", gone)
 
 
 def _housekeeping() -> None:
+    next_tidy = time.time() + 180
     last_minute = time.time()
     last_flush = time.time()
     last_interval = time.time()
@@ -230,19 +307,24 @@ def _housekeeping() -> None:
                     _stats_dirty.clear()
                     emit("stats", session.snapshot())
                 economy.flush_board()
+                goals.settle()
+                room.save(due=True)
+                streams.note(due=True)
+                if time.time() >= next_tidy:
+                    next_tidy = time.time() + 86400
+                    run_async(_tidy_avatars)
                 if time.time() - last_interval >= 5:
                     last_interval = time.time()
                     actions.tick_intervals()
+                    lastx_save()
                 if time.time() - last_flush >= 10:
                     last_flush = time.time()
-                    with _lock:
-                        _flush_likes()
+                    save_likes()
                 if time.time() - last_minute >= 60:
                     last_minute = time.time()
                     economy.prune_transactions()
                     if _connected.is_set():
-                        with _lock:
-                            economy.tick_watch_time()
+                        economy.tick_watch_time()
         except Exception:  # noqa: BLE001
             logger.exception("Housekeeping failed")
             time.sleep(3)
@@ -273,9 +355,8 @@ def api_stats_top():
 
 @app.route("/api/stats/reset", methods=["POST"])
 def api_stats_reset():
-    newcomers = set(session.newcomers)
-    session.reset()
-    session.newcomers.update(newcomers)              # whoever was new a minute ago has not become a regular by this
+    room.let_go()
+    session.start_over()
     emit("stats", session.snapshot())
     emit("gift_stats", session.gift_stats())
     economy.mark_board_dirty()
@@ -294,7 +375,8 @@ def api_events():
     if request.args.get("live"):                    # the Live page, which starts empty after "Clear"
         query = query.filter(LiveEvent.id > (cfg_get("live_view").get("activity") or 0))
     rows = query.order_by(LiveEvent.id.desc()).limit(limit).all()
-    names = dict(db.session.query(Viewer.username, Viewer.nickname).filter(Viewer.username.in_({row.username for row in rows if row.username})).all())
+    known = db.session.query(Viewer.username, Viewer.nickname, Viewer.avatar_url).filter(Viewer.username.in_({row.username for row in rows if row.username})).all()
+    names, pictures = {row.username: row.nickname for row in known}, {row.username: row.avatar_url for row in known}
     names.update({username: profile["nickname"] for username, profile in list(session.profiles.items()) if profile.get("nickname")})
     result = []
     for row in rows:
@@ -303,7 +385,7 @@ def api_events():
         except ValueError:
             data = {}
         result.append({"id": row.id, "type": row.event_type, "username": row.username, "nickname": names.get(row.username) or row.username,
-                       "avatar_url": avatar_for(row.username, row.avatar_url), "data": data, "created_at": iso(row.created_at)})
+                       "avatar_url": avatar_for(row.username, pictures.get(row.username) or row.avatar_url), "data": data, "created_at": iso(row.created_at)})
     return ok(events=result)
 
 
@@ -312,6 +394,7 @@ def api_events_clear():
     LiveEvent.query.delete()
     db.session.commit()
     cfg_update("live_view", {"activity": 0})
+    logbook.shrink_soon()
     return ok()
 
 
@@ -330,7 +413,7 @@ def api_simulate():
         return fail("Unknown event type.")
     _sim_counter += 1
     username = str(data.get("username") or _SIM_NAMES[_sim_counter % len(_SIM_NAMES)])
-    roles = {key: bool(data.get(key)) for key in ("follower", "subscriber", "moderator")}
+    roles = {key: data.get(key) for key in ("follower", "subscriber", "moderator", "fan_level")}
     extra = {}
     if kind == "chat":
         extra["message"] = str(data.get("message") or "Hello from the simulator!")

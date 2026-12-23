@@ -15,30 +15,148 @@ volume and a quiet background).
 One game runs at a time. The games share the chat: a like, a gift and a typed
 word would reach all of them, and the same word means different things in
 different games. So switching a game on switches the others off.
+
+Two things can come at a bad moment, and every game treats them the same way.
+Time: a game that was switched off, or whose app was closed, goes on where it
+stopped (``go_on``). A gift: one that arrives while a round is celebrated is
+thanked at once, kept, and played as soon as the game can use it (``keep`` and
+``kept``).
 """
-from .core import as_int, cfg_get, cfg_update
+import time
+
+from .core import app, as_int, cfg_get, cfg_update, emit, ok
 
 SWITCHES = {"enabled": False, "sound": True, "volume": 70, "ambience": True}
-_GAMES: dict = {}                   # key -> (name, defaults, announce): every full-page game there is
+STILL_SECONDS = 3                   # a running game ticks four times a second: after a longer gap it stood still
+GONE_SECONDS = 600                  # after this long, whoever had lined up for a game is not waiting for it any more
+GIFTS_KEPT = 40                     # gifts one game keeps for its next chance
+GIFT_SECONDS = 1.5                  # kept gifts are played one after the other, so everybody sees their own
+GIFT_AGE = 1800                     # a gift that found no chance for this long (the game was switched off) is not played any more
+AT_ANY_TIME = ("reset", "empty", "new", "next", "stop", "hide", "questions", "restore")       # what the streamer may do while a game is switched off
+_GAMES: dict = {}                   # key -> (name, defaults, announce, carry_on): every full-page game there is
+_marks = {"beat": 0.0, "waits": False}      # beat: when the game that is switched on last looked at the time; waits: see wait()
+clock = time.time                   # tests put their own clock here
 
 
-def register(key: str, name: str, defaults: dict, announce) -> None:
-    """A game makes itself known, so the others can be switched off when it is switched on."""
-    _GAMES[key] = (name, defaults, announce)
+def register(key: str, name: str, defaults: dict, announce, carry_on=None) -> None:
+    """A game makes itself known, so the others can be switched off when it is switched on. ``carry_on`` is what it does
+    before a tick to go on where it stopped, if it plans ahead (see go_on)."""
+    _GAMES[key] = (name, defaults, announce, carry_on)
 
 
 def only(key: str, changes: dict) -> list[str]:
     """Called when a game's settings were stored: if it was just switched on, every other game is switched off.
     Returns the names of the games that were running. Needs an app context."""
+    if "enabled" in changes:
+        emit("arcade_changed", {"game": key, "enabled": bool(changes["enabled"])})
     if not changes.get("enabled"):
         return []
     stopped = []
-    for other, (name, defaults, announce) in _GAMES.items():
+    for other, (name, defaults, announce, _carry_on) in _GAMES.items():
         if other != key and cfg_get(other, defaults)["enabled"]:
             cfg_update(other, {"enabled": False}, defaults)
             announce()                                # its page and its panel show that it is paused
             stopped.append(name)
     return stopped
+
+
+def off(settings: dict, action: str) -> str | None:
+    """Why the streamer cannot do this right now: most of it happens on the scene, so the game has to be on."""
+    return None if settings["enabled"] or action in AT_ANY_TIME else "Switch the game on first."
+
+
+# ── A game that stood still goes on where it stopped ─────────────────────────
+
+def shift(part, times: tuple, seconds: float) -> None:
+    """Move stored times by so many seconds. A time is named by its way through the game: "ends_at", or
+    "racers.*.stun_until" for one that every racer has. One that is 0 is not planned and stays 0."""
+    for way in times:
+        name, _, rest = way.partition(".")
+        for key in (list(part) if name == "*" else [name] if name in part else []):
+            if rest:
+                shift(part[key], (rest,), seconds)
+            elif part[key]:
+                part[key] += seconds
+
+
+def go_on(game: dict, now: float, times: tuple) -> float:
+    """Called before a tick of a game that is switched on. ``game["at"]`` is when it ticked last; if that is longer ago
+    than a moment, the game was switched off, the app was closed or the computer slept. Then everything the game has
+    planned moves by that time. Whoever plans something anew while the game is off (the streamer may start a new game
+    then) sets ``game["at"]`` as well. Returns the seconds it stood still, 0 if it did not."""
+    gap = now - (game.get("at") or now)
+    game["at"] = _marks["beat"] = now
+    if gap <= STILL_SECONDS:
+        return 0.0
+    shift(game, times, gap)
+    return gap
+
+
+def awake() -> None:
+    """Called before an event reaches the games. When the computer has just slept, an event can be quicker than the next
+    tick; the game goes on first, or what this event plans would be moved along with the old plans. Needs an app context."""
+    now = clock()
+    if now - _marks["beat"] <= STILL_SECONDS:
+        return
+    _marks["beat"] = now
+    for key, (_name, defaults, _announce, carry_on) in _GAMES.items():
+        if carry_on and cfg_get(key, defaults)["enabled"]:
+            carry_on()
+
+
+def wait(yes: bool) -> None:
+    """In the middle of a stream TikTok does not answer for a moment: nobody can take part, so the games do not tick (each asks
+    ``waits`` before it does). When it is back they go on where they stopped, as after a pause."""
+    _marks["waits"] = yes
+
+
+def waits() -> bool:
+    return _marks["waits"]
+
+
+def moment(settings: dict, game: dict, now: float) -> float:
+    """The time for the clocks a page shows: it stands still while the game is paused."""
+    return now if settings["enabled"] else min(now, game.get("at") or now)
+
+
+# ── A gift that comes at the wrong moment is kept for the next chance ────────
+
+def thank(key: str, event: dict) -> None:
+    """A line on the scene for a gift that counts in the next round: the page shows it above the winners' card."""
+    emit("arcade_gift", {"game": key, "username": event["username"], "nickname": event.get("nickname") or event["username"], "avatar_url": event.get("avatar_url") or "",
+                         "gift": event["gift"], "count": event["count"]})
+
+
+def keep(key: str, game: dict, event: dict, now: float) -> None:
+    """Thank for a gift the game has no use for right now, and keep it for when it has. The game saves itself right
+    after this: somebody paid for it."""
+    gifts = game.setdefault("gifts", [])
+    if event.get("kept_at"):
+        gifts.insert(0, event)                        # it was kept already, and its chance passed: back in front, without a second thank-you
+        return
+    gifts.append({**{name: event.get(name) for name in ("username", "nickname", "avatar_remote", "avatar_url", "gift", "gift_image", "count", "diamonds_total")}, "kept_at": now})
+    if len(gifts) > GIFTS_KEPT:
+        gifts.remove(min(gifts, key=lambda gift: gift["diamonds_total"]))
+    thank(key, event)
+
+
+def kept(game: dict, now: float, fits=None) -> dict | None:
+    """The next kept gift the game can use now (``fits`` says so, if not every gift does), or None. It is handed out
+    once; a game calls this in every tick in which it takes gifts and gives the gift to its own on_gift."""
+    gifts = game.get("gifts")
+    if not gifts or 0 < game.get("next_gift", 0.0) - now <= GIFT_SECONDS:
+        return None
+    gifts[:] = [gift for gift in gifts if now - gift["kept_at"] <= GIFT_AGE]
+    for index, gift in enumerate(gifts):
+        if fits is None or fits(gift):
+            game["next_gift"] = now + GIFT_SECONDS
+            return gifts.pop(index)
+    return None
+
+
+def owed(game: dict) -> dict:
+    """What a game that is started over takes along: the gifts it thanked for and has not played yet."""
+    return {"gifts": game.get("gifts", [])}
 
 
 def sound(settings: dict) -> dict:
@@ -62,3 +180,12 @@ def numbers(data: dict, current: dict, limits: dict) -> dict:
 def word(value, fallback: str) -> str:
     """A word viewers type in chat: one word, small letters, no exclamation mark."""
     return "".join(str(value).strip().lower().lstrip("!").split())[:20] or fallback
+
+
+@app.route("/api/arcade")
+def api_arcade():
+    """The game that runs now, for the Controls dock."""
+    for key, (name, defaults, *_rest) in _GAMES.items():
+        if cfg_get(key, defaults)["enabled"]:
+            return ok(running={"key": key, "name": name})
+    return ok(running=None)

@@ -12,8 +12,8 @@ canvas { display: block; width: 100vw; height: 100vh; }
 const target = TN.num("target", 0, 0), maxBodies = TN.num("max", 160, 20, 400);
 const canvas = document.getElementById("scene"), ctx = canvas.getContext("2d");
 const Engine = Matter.Engine, Bodies = Matter.Bodies, Composite = Matter.Composite, Body = Matter.Body;
-const engine = Engine.create();
-let glass = [], drops = [], jar = null;
+const engine = Engine.create({ enableSleeping: true });      // what has come to rest is not calculated any more
+let glass = [], drops = [], jar = null, running = false, last = 0;
 function layout() {
   canvas.width = window.innerWidth; canvas.height = window.innerHeight;
   const w = canvas.width, h = canvas.height;
@@ -25,18 +25,43 @@ function layout() {
            Bodies.rectangle(jar.left - t / 2, bottom - jh / 2, t, jh, { isStatic: true }),
            Bodies.rectangle(jar.right + t / 2, bottom - jh / 2, t, jh, { isStatic: true })];
   Composite.add(engine.world, glass);
+  wake();
+}
+/** The picture is drawn while something moves, and stands still at no cost when everything lies. */
+function wake() {
+  drops.forEach(function (body) { Matter.Sleeping.set(body, false); });
+  if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
 }
 window.addEventListener("resize", layout);
 layout();
-function drop(data, index) {
-  const big = (data.diamonds || 0) >= 100;
-  const radius = Math.max(12, jar.width * (big ? 0.085 : 0.05));
-  const body = Bodies.circle(jar.left + radius + Math.random() * (jar.width - radius * 2), jar.top - 60 - index * 26, radius, { restitution: 0.35, friction: 0.4, density: 0.002 });
+function put(x, y, radius, url) {
+  const body = Bodies.circle(x, y, radius, { restitution: 0.35, friction: 0.4, density: 0.002 }), img = url ? FX.image(url) : null;
+  if (img && !img.complete) img.addEventListener("load", wake, { once: true });
   Body.setAngularVelocity(body, (Math.random() - 0.5) * 0.25);
-  body.tn = { img: data.image_url ? FX.image(data.image_url) : null, radius: radius };
+  body.tn = { img: img, radius: radius };
   Composite.add(engine.world, body);
   drops.push(body);
+}
+function drop(data, index) {
+  const radius = Math.max(12, jar.width * ((data.diamonds || 0) >= 100 ? 0.085 : 0.05));
+  put(jar.left + radius + Math.random() * (jar.width - radius * 2), jar.top - 60 - index * 26, radius, data.image_url);
+  const full = drops.length > maxBodies;
   while (drops.length > maxBodies) Composite.remove(engine.world, drops.shift());
+  if (full || !running) wake();                              // one was taken away from under the others
+}
+function empty() { Composite.remove(engine.world, drops); drops = []; wake(); }
+/** The jar as it was, without anything falling: after a reload, or when gifts came while the scene was away. Coins lie in rows
+    from the bottom up, one for every gift as they had dropped in, and at least as high as the target says. */
+function refill(coins, gifts) {
+  const radius = Math.max(12, jar.width * 0.05), across = Math.floor(jar.width / (radius * 2)), step = radius * 1.75;
+  const brim = Math.floor((jar.height * 0.96 - radius) / step) * (across - 0.5);
+  const wanted = Math.min(maxBodies, Math.round(Math.max(1, Math.min(gifts, brim), target ? brim * Math.min(1, coins / target) : 0)));
+  empty();
+  for (let row = 0, left = wanted; left > 0; row++) {
+    const count = Math.min(left, across - row % 2), gap = (jar.width - radius * 2 * across) / across;
+    for (let i = 0; i < count; i++) put(jar.left + radius + (row % 2) * (radius + gap / 2) + i * (radius * 2 + gap), jar.bottom - radius - row * step, radius, "");
+    left -= count;
+  }
 }
 function coin(r) {
   const g = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
@@ -55,36 +80,50 @@ function drawJar(front) {
   ctx.beginPath(); ctx.moveTo(j.left + j.width * 0.12, j.top + j.height * 0.08); ctx.lineTo(j.left + j.width * 0.12, j.bottom - j.height * 0.2);
   ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.strokeStyle = "rgba(255,255,255,.28)"; ctx.stroke();  // a highlight on the glass
 }
-let last = performance.now();
 function frame(now) {
   Engine.update(engine, Math.min(32, now - last)); last = now;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawJar(false);
-  drops.forEach(function (body) {
+  drops = drops.filter(function (body) {
+    if (body.position.y > canvas.height + 200) { Composite.remove(engine.world, body); return false; }      // it fell past the jar
     ctx.save(); ctx.translate(body.position.x, body.position.y); ctx.rotate(body.angle);
     const r = body.tn.radius, img = body.tn.img;
     if (img && img.complete && img.naturalWidth) ctx.drawImage(img, -r, -r, r * 2, r * 2); else coin(r);
     ctx.restore();
+    return true;
   });
   drawJar(true);
-  requestAnimationFrame(frame);
+  running = drops.some(function (body) { return !body.isSleeping; });
+  if (running) requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
 const amount = document.getElementById("amount"), goal = document.getElementById("goal");
-let shown = -1;
+let shown = -1, emptied = {}, missed = false, gifts = 0;
 function showAmount(stats) {
-  const coins = stats.diamonds || 0;
-  if (coins < shown) { Composite.remove(engine.world, drops); drops = []; }  // the counters were reset: empty the jar
+  const since = stats.started_at === emptied.started_at ? emptied : {};      // "Empty the jar": it counts from there
+  const coins = Math.max(0, (stats.diamonds || 0) - (since.diamonds || 0));
+  gifts = Math.max(0, (stats.gifts || 0) - (since.gifts || 0));
+  if (coins < shown) empty();                                // the counters were reset
   if (coins !== shown) FX.countTo(amount, coins, 700);
   if (target) {
     goal.classList.remove("tn-hidden");
-    goal.textContent = coins >= target ? "The jar is full!" : TN.format(target - coins) + " coins to fill the jar";
+    goal.textContent = coins >= target ? TN.say("The jar is full!") : TN.say(TN.plural(target - coins, "{0} coin to fill the jar", "{0} coins to fill the jar"), [TN.format(target - coins)]);
     if (shown >= 0 && shown < target && coins >= target) FX.cannons({ colors: "gold", count: 120 });
   }
   shown = coins;
 }
-TN.sync(async function () { showAmount((await TN.get("/api/stats")).stats); });
+TN.sync(async function () {
+  const [data, own] = await Promise.all([TN.get("/api/stats"), TN.get("/api/overlays/coinjar")]);
+  emptied = own.emptied;
+  showAmount(data.stats);
+  if (!drops.length && shown > 0 && !TN.preview) refill(shown, gifts);
+});
 TN.on("stats", showAmount);
-TN.on("gift_drop", function (data) { const n = Math.min(25, Math.max(1, data.count || 1)); for (let i = 0; i < n; i++) drop(data, i); });
+TN.on("jar_emptied", function (data) { emptied = data.emptied; empty(); showAmount(data.stats); });
+TN.onReturn(function () { if (missed) refill(shown, Math.max(gifts, drops.length)); missed = false; });
+TN.on("gift_drop", function (data) {
+  if (TN.hidden()) { missed = true; return; }
+  const n = Math.min(25, Math.max(1, data.count || 1));
+  for (let i = 0; i < n; i++) drop(data, i);
+});
 if (TN.preview) setTimeout(function () { for (let i = 0; i < 18; i++) drop({ diamonds: i % 5 === 0 ? 200 : 1 }, i); }, 300);
 {% endblock %}

@@ -5,7 +5,9 @@ are spells (fire, heal, shield). The Titan hits back: it knocks viewers out
 until they type again, unless somebody raised the shield in time. When it
 falls, the helpers share a reward and a stronger Titan appears. Its health
 follows what this chat really deals, so a raid lasts about as long as the
-streamer asked for, with three viewers or three thousand.
+streamer asked for, with three viewers or three thousand. No single gift fells
+a Titan, however big it is, and one that comes while a fall is celebrated
+strikes the next Titan.
 
 The server decides everything; the page (templates/overlays/titan.html) only
 shows it. The raid lives in memory and is written to the settings every few
@@ -20,6 +22,7 @@ from collections import deque
 
 from . import arcade, economy
 from .core import app, as_int, body, cfg_get, cfg_set, cfg_update, db, emit, fail, logger, ok
+from .rounds import plain
 from .state import avatar_for
 
 DEFAULTS = {
@@ -33,8 +36,13 @@ DEFAULTS = {
     "reward": 500,                  # coins the helpers share when a Titan falls
 }
 FIRST_HEALTH = 3000                 # the first Titan is small: it shows the whole loop within minutes
-FRESH = {"level": 1, "health": FIRST_HEALTH, "max_health": FIRST_HEALTH, "dealt": 0, "paced": 0, "fought": 0.0, "helpers": {}, "out": {}, "fallen": 0, "last": None}
+FRESH = {"level": 1, "health": FIRST_HEALTH, "max_health": FIRST_HEALTH, "dealt": 0, "paced": 0, "fought": 0.0, "early": 0, "helpers": {}, "out": {}, "fallen": 0, "last": None}
 PACED_SHARE = 0.05                  # one hit counts at most this part of the Titan when the next one is sized: one huge gift is no measure of a chat
+GIFT_SHARE = 0.3                    # the most one gift takes from a Titan: the raid is a fight together, not one blow
+KEPT_SHARE = 0.5                    # the most all the gifts from the last celebration together take from the next one
+GROWTH_MOST = 3.0                   # the next Titan is at most this many times as strong as the last: a minute of gifts is no measure of an evening
+MEASURED_SECONDS = 60               # a Titan the streamer skips is only a measure of the chat after this long a fight
+PAID_MOST = 300                     # helpers paid for one Titan
 SUPPORT_DAMAGE = {"follow": 100, "share": 50, "subscribe": 500}
 SPELLS = ("fire", "heal", "shield")
 CHARGE_SECONDS = 6                  # the warning before the Titan strikes
@@ -50,6 +58,8 @@ BLOCK_BONUS, HEAL_BONUS = 50, 10    # what raising the shield in time and healin
 _lock = threading.RLock()
 _rng = random.SystemRandom()
 _raid: dict | None = None           # what is stored: see FRESH
+TIMES = ("out.*.at",)               # what is planned in the stored raid …
+SOON = ("rally_until", "shield_until", "charge_at", "next_attack", "fallen_until")      # … and in memory: it waits while the raid is paused
 _soon = {"rally_until": 0.0, "shield_until": 0.0, "shield_by": "", "shield_user": "", "charge_at": 0.0, "next_attack": 0.0, "fallen_until": 0.0}
 _seen: dict[str, float] = {}        # when each viewer last hit: who is in the raid right now
 _spells: dict[str, float] = {}      # when each viewer may cast again
@@ -102,7 +112,8 @@ def _ranking(raid: dict) -> list[dict]:
 def public() -> dict:
     """The raid as the game page and the dashboard see it. Needs an app context."""
     with _lock:
-        settings, raid, now = config(), _load(), time.time()
+        settings, raid = config(), _load()
+        now = arcade.moment(settings, raid, time.time())
         while _recent and now - _recent[0][0] > 60:
             _recent.popleft()
         per_second = sum(damage for _at, damage in _recent) / 60
@@ -154,18 +165,18 @@ def _back(raid: dict, username: str) -> None:
         _marks.update(changed=True, dirty=True)
 
 
-def _hit(event: dict, kind: str, damage: int, **extra) -> None:
-    """One blow against the Titan. Needs an app context."""
+def _hit(event: dict, kind: str, damage: int, most: int = 0, **extra) -> int:
+    """One blow against the Titan, of at most ``most`` if that is given. Returns what it took. Needs an app context."""
     settings, raid, now = config(), _load(), time.time()
     if not settings["enabled"] or _soon["fallen_until"] or damage <= 0:
-        return
+        return 0
     username = event["username"]
     if username in raid["out"]:
         if kind == "like":
-            return                                    # knocked out: taps do not count until this viewer types again
+            return 0                                  # knocked out: taps do not count until this viewer types again
         _back(raid, username)                         # a gift, a follow or a spell brings its sender back
     rally = _soon["rally_until"] > now
-    damage = min(raid["health"], damage * (2 if rally else 1))
+    damage = min(raid["health"], damage * (2 if rally else 1), most or raid["health"])
     raid["health"] -= damage
     raid["dealt"] += damage
     raid["paced"] += min(damage, int(raid["max_health"] * PACED_SHARE))
@@ -182,6 +193,7 @@ def _hit(event: dict, kind: str, damage: int, **extra) -> None:
         _announce("stagger", by=helper["nickname"])
     if raid["health"] <= 0:
         _fall(settings, raid, now)
+    return damage
 
 
 def on_like(event: dict) -> None:
@@ -191,10 +203,21 @@ def on_like(event: dict) -> None:
 
 
 def on_gift(event: dict) -> None:
+    """A gift is a big attack. While a fall is celebrated it is kept for the next Titan. Needs an app context."""
     with _lock:
-        coins = event["diamonds_total"]
-        _hit(event, "gift", max(1, coins) * as_int(config()["coin_damage"], 10, 1), gift=event["gift"], gift_image=event.get("gift_image") or "",
-             count=event["count"], coins=coins)
+        settings, raid, coins = config(), _load(), event["diamonds_total"]
+        if settings["enabled"] and (_soon["fallen_until"] or raid["health"] <= 0):
+            arcade.keep("titan", raid, event, time.time())
+            _save()
+            return
+        most = max(1, int(raid["max_health"] * GIFT_SHARE))
+        if event.get("kept_at"):
+            left = int(raid["max_health"] * KEPT_SHARE) - raid["early"]
+            most = max(1, min(most, left // (1 + len(raid.get("gifts", [])))))      # an equal part for this one and each that still waits, so all of them are a hit
+        dealt = _hit(event, "gift", max(1, coins) * as_int(settings["coin_damage"], 10, 1), most=most, gift=event["gift"], gift_image=event.get("gift_image") or "",
+                     count=event["count"], coins=coins)
+        if event.get("kept_at"):
+            raid["early"] += dealt
 
 
 def on_support(event: dict) -> None:
@@ -211,7 +234,7 @@ def on_chat(event: dict) -> bool:
         if not settings["enabled"]:
             return False
         username, word = event["username"], (event.get("message") or "").strip().lower().lstrip("!")
-        spell = next((name for name in SPELLS if word and word == str(settings[name + "_word"]).lower()), None)
+        spell = next((name for name in SPELLS if word and str(settings[name + "_word"]).lower() in (word, plain(word))), None)
         _back(raid, username)
         if not spell or _soon["fallen_until"]:
             return bool(spell)
@@ -310,7 +333,7 @@ def _strike(settings: dict, raid: dict, now: float) -> None:
 def _fall(settings: dict, raid: dict, now: float) -> None:
     """The Titan is down: pay the helpers, celebrate, and let the next one come."""
     ranking, pool = _ranking(raid), as_int(settings["reward"], 0, 0)
-    paid = ranking[:10]
+    paid = ranking[:PAID_MOST]                        # everybody who helped, as the page promises
     total = sum(helper["damage"] for helper in paid) or 1
     winners = []
     for helper in paid:
@@ -329,15 +352,15 @@ def _fall(settings: dict, raid: dict, now: float) -> None:
 
 def _spawn(settings: dict, raid: dict, now: float) -> None:
     """The next Titan. It is as strong as this chat needs it to be for the time the streamer set."""
-    if raid["dealt"] and raid["health"] <= 0:
+    if raid["dealt"] and (raid["health"] <= 0 or raid["fought"] >= MEASURED_SECONDS):
         per_second = raid["paced"] / max(30.0, raid["fought"])
-        wanted = per_second * as_int(settings["minutes"], 30, 1) * 60 * min(2.0, 1 + 0.05 * raid["level"])
+        wanted = min(raid["max_health"] * GROWTH_MOST, per_second * as_int(settings["minutes"], 30, 1) * 60 * min(2.0, 1 + 0.05 * raid["level"]))
     else:
-        wanted = raid["max_health"] * 1.25            # skipped by the streamer: a little stronger than the last
+        wanted = raid["max_health"] * 1.25            # skipped by the streamer before anybody fought: a little stronger than the last
     health = max(FIRST_HEALTH, int(wanted))
     step = 10 ** max(0, len(str(health)) - 2)         # two leading digits: 128,431 becomes 120,000
     health = health // step * step
-    raid.update(level=raid["level"] + 1, health=health, max_health=health, dealt=0, paced=0, fought=0.0, helpers={}, out={})
+    raid.update(level=raid["level"] + 1, health=health, max_health=health, dealt=0, paced=0, fought=0.0, early=0, helpers={}, out={})
     _soon.update(fallen_until=0.0, charge_at=0.0, next_attack=0.0)
     _recent.clear()
     _save()
@@ -350,6 +373,12 @@ def tick(now: float | None = None) -> None:
         settings, raid = config(), _load()
         now = now or time.time()
         passed, _marks["ticked"] = min(1.0, now - _marks["ticked"]) if _marks["ticked"] else 0.0, now
+        if not settings["enabled"]:                   # paused: nothing strikes, falls or runs out
+            _flush()
+            if _marks["dirty"] and now - _marks["saved"] >= 8:
+                _save()
+            return
+        raid["at"] = now
         if _soon["fallen_until"]:
             if now >= _soon["fallen_until"]:
                 _spawn(settings, raid, now)
@@ -357,6 +386,11 @@ def tick(now: float | None = None) -> None:
         if raid["health"] <= 0:                       # the app was closed during the celebration
             _spawn(settings, raid, now)
             return
+        gift = arcade.kept(raid, now)                 # one that came while the last fall was celebrated
+        if gift:
+            on_gift(gift)
+            if _soon["fallen_until"]:
+                return
         if now - _marks["last_hit"] <= 20:
             raid["fought"] += passed                  # only time somebody fought counts for the next Titan's strength
         for username in [name for name, entry in raid["out"].items() if now - entry["at"] > OUT_SECONDS]:
@@ -364,7 +398,7 @@ def tick(now: float | None = None) -> None:
         if _soon["charge_at"]:
             if now >= _soon["charge_at"]:
                 _strike(settings, raid, now)
-        elif settings["enabled"] and as_int(settings["attack_every"], 45, 0) and _active(raid, now):
+        elif as_int(settings["attack_every"], 45, 0) and _active(raid, now):
             if not _soon["next_attack"]:
                 _soon["next_attack"] = now + _pause(settings, raid)
             elif now >= _soon["next_attack"]:
@@ -382,11 +416,23 @@ def tick(now: float | None = None) -> None:
                     del book[username]
 
 
+def _go_on() -> None:
+    """The raid goes on where it was paused (see arcade.go_on). Needs an app context."""
+    with _lock:
+        gap = arcade.go_on(_load(), time.time(), TIMES) if config()["enabled"] else 0
+        if gap:
+            arcade.shift(_soon, SOON, gap)
+            _announce("config")
+
+
 def _watch() -> None:
     while True:
         time.sleep(0.25)
+        if arcade.waits():
+            continue
         try:
             with app.app_context():
+                _go_on()
                 tick()
         except Exception:  # noqa: BLE001
             logger.exception("Titan Raid watcher failed")
@@ -427,7 +473,7 @@ def next_titan() -> str | None:
 def reset() -> str | None:
     """Back to the first Titan."""
     global _raid
-    _raid = copy.deepcopy(FRESH)
+    _raid = {**copy.deepcopy(FRESH), **arcade.owed(_load())}
     _soon.update(rally_until=0.0, shield_until=0.0, shield_by="", shield_user="", charge_at=0.0, next_attack=0.0, fallen_until=0.0)
     _seen.clear(); _spells.clear(); _recent.clear(); _pending.clear()
     _save()
@@ -459,6 +505,7 @@ def api_titan_config():
     with _lock:
         cfg_update("titan", changes, DEFAULTS)
         stopped = arcade.only("titan", changes)
+        _go_on()
         _announce("config")
         return ok(state=public(), config=config(), stopped=stopped)
 
@@ -468,10 +515,10 @@ def api_titan_action(action):
     if action not in _ACTIONS:
         return fail("Unknown action.", 404)
     with _lock:
-        problem = _ACTIONS[action]()
+        problem = arcade.off(config(), action) or _ACTIONS[action]()
         if problem:
             return fail(problem)
         return ok(state=public(), config=config())
 
 
-arcade.register("titan", "Titan Raid", DEFAULTS, lambda: _announce("config"))
+arcade.register("titan", "Titan Raid", DEFAULTS, lambda: _announce("config"), _go_on)

@@ -17,7 +17,7 @@ function show(data) {
   for (let i = 0; i < rockets; i++) setTimeout(function () { FX.firework({ size: size }); }, i * 260 + Math.random() * 120);
   if (!showNames) return;
   const tag = TN.el("div", "name tn-glass");
-  if (data.image_url) { const img = document.createElement("img"); img.src = data.image_url; img.alt = ""; tag.appendChild(img); }
+  if (data.image_url) tag.appendChild(TN.picture(data.image_url));
   tag.appendChild(TN.el("span", "tn-gradient-text", (data.nickname || data.username) + (data.count > 1 ? " · " + data.count + "× " : " · ") + data.gift));
   names.appendChild(tag);
   while (names.children.length > 3) names.firstChild.remove();

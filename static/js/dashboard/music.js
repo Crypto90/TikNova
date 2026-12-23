@@ -7,7 +7,7 @@
   const quiet = { quiet: true };
   let queue = [], paused = false, where = "", settings = {}, spotify = { running: false, can: [] };
   let at = { song: 0, position: 0, duration: 0, blocked: false, since: 0 }, spotifySince = 0;
-  let source = "requests", wanted = "requests", view = "next", rows = [], player = null, left = 0;
+  let source = "requests", wanted = "requests", view = "next", rows = [], player = null, left = 0, stuck = false;
   const held = {};                                            // a slider the streamer has in hand is not moved by news from the server
   try { wanted = localStorage.getItem("tiknova_music") || "requests"; } catch (error) { /* private mode */ }
 
@@ -56,7 +56,7 @@
   function title(id, text) { const node = $("#music-" + id); node.title = text; node.setAttribute("aria-label", text); }
 
   let pictured = "";
-  function picture(address) { const next = address || "/static/icon.png"; if (pictured !== next) { pictured = next; $("#music-cover").src = next; } }
+  function picture(address) { const next = address || "/static/icon-96.png"; if (pictured !== next) { pictured = next; $("#music-cover").src = next; } }
   function paintNow() {
     const song = current(), playing = isSpotify() ? spotify.playing : !!song && !paused;
     if (isSpotify()) {
@@ -97,18 +97,26 @@
   }
 
   // ── What the streamer should know or do ──────────────────────────────────
+  /** Why no requested song is heard although one waits, with the way out; nothing if all is well. The Songs tab shows the same. */
+  function whyQuiet() {
+    const song = current(), next = song || waiting()[0];
+    if (song && at.blocked && where === "here") return html`The browser wants a click before it plays sound. <button type="button" class="tn-btn-primary tn-btn-sm mt-2" data-action="music.unblock"><i class="fa-solid fa-volume-high"></i> Start the sound</button>`;
+    if (!song && waiting().some(old)) return html`Songs are left from last time. <button type="button" class="tn-btn-primary tn-btn-sm mt-2" data-action="music.rest"><i class="fa-solid fa-play"></i> Play them</button> <button type="button" class="tn-btn-ghost tn-btn-sm mt-2" data-action="songs.clear"><i class="fa-solid fa-trash"></i> Clear queue</button>`;
+    if (paused && next && spotify.playing) return html`Requests wait while you listen to Spotify. Press play to go on with them.`;
+    if (next && next.platform === "spotify" && !spotify.running) return html`The next song waits for the Spotify app. Open Spotify, or remove the song.`;
+    if (next && next.platform !== "spotify" && !where && stuck) return html`The song player does not reach YouTube. It tries again by itself. Is this computer online?`;
+    if (next && next.platform !== "spotify" && !where && !settings.here) return html`Songs wait: no player is open in OBS. <button type="button" class="tn-btn-primary tn-btn-sm mt-2" data-action="music.playHere"><i class="fa-solid fa-volume-high"></i> Play them on this computer</button>`;
+    return null;
+  }
+  TN.whyQuiet = whyQuiet;
+  function tell() { document.dispatchEvent(new CustomEvent("tn:music")); }
   function paintNote() {
     let note = null;
-    const song = current(), next = song || waiting()[0];
     if (isSpotify()) {
       if (spotify.ask) note = html`macOS asks once whether TikNova may show and control Spotify. <button type="button" class="tn-btn-primary tn-btn-sm mt-2" data-action="music.allow"><i class="fa-solid fa-check"></i> Ask now</button>`;
       else if (spotify.problem === "not_allowed") note = html`macOS does not let TikNova control Spotify. Allow it under System Settings, Privacy & Security, Automation.`;
       else if (!spotify.title && !spotify.ad) note = spotify.system === "win32" ? html`Press play in Spotify once. If the song still does not show here, switch on “Show desktop overlay when using media keys” in Spotify's settings.` : html`Press play in Spotify once, then the song shows here.`;
-    } else if (song && at.blocked && where === "here") note = html`The browser wants a click before it plays sound. <button type="button" class="tn-btn-primary tn-btn-sm mt-2" data-action="music.unblock"><i class="fa-solid fa-volume-high"></i> Start the sound</button>`;
-    else if (!song && waiting().some(old)) note = html`Songs are left from last time. <button type="button" class="tn-btn-primary tn-btn-sm mt-2" data-action="music.rest"><i class="fa-solid fa-play"></i> Play them</button> <button type="button" class="tn-btn-ghost tn-btn-sm mt-2" data-action="songs.clear"><i class="fa-solid fa-trash"></i> Clear queue</button>`;
-    else if (paused && next && spotify.playing) note = html`Requests wait while you listen to Spotify. Press play to go on with them.`;
-    else if (next && next.platform === "spotify" && !spotify.running) note = html`The next song waits for the Spotify app. Open Spotify, or remove the song.`;
-    else if (next && next.platform !== "spotify" && !where && !settings.here) note = html`Songs wait: no player is open in OBS. <button type="button" class="tn-btn-primary tn-btn-sm mt-2" data-action="music.playHere"><i class="fa-solid fa-volume-high"></i> Play them on this computer</button>`;
+    } else note = whyQuiet();
     $("#music-note").classList.toggle("hidden", !note);
     if (note) put("note", note);
   }
@@ -118,7 +126,7 @@
 
   // ── The lists ────────────────────────────────────────────────────────────
   function row(song, under, buttons) {
-    return html`<div class="mu-row" data-id="${song.id || ""}"><img src="${song.thumbnail_url || "/static/icon.png"}" alt="" loading="lazy">
+    return html`<div class="mu-row" data-id="${song.id || ""}"><img src="${song.thumbnail_url || "/static/icon-96.png"}" alt="" loading="lazy">
       <div class="min-w-0 flex-1"><div class="mu-title" title="${song.title}" data-own-title data-notranslate dir="auto">${song.title}</div><div class="mu-artist">${under}</div></div>${buttons}</div>`;
   }
   function act(name, index, icon, label) {
@@ -188,6 +196,7 @@
     if (field.dataset.words !== words) { field.dataset.words = words; field.placeholder = TN.t(words); field.setAttribute("aria-label", TN.t(words)); }
     paintNow();
     paintNote();
+    tell();
     needPlayer();
   }
   /** The unseen player. It is only loaded when there is something for it to play. */
@@ -215,7 +224,7 @@
     if (!isSpotify()) { if (view === "next") paintList(); else if (view === "played") openView("played"); else paintHeads(); }
     wake();
   }
-  function takePosition(data) { at = Object.assign({}, data, { since: Date.now() }); if (!isSpotify()) { paintNow(); paintNote(); } }
+  function takePosition(data) { at = Object.assign({}, data, { since: Date.now() }); if (!isSpotify()) { paintNow(); paintNote(); } tell(); }
   function takeSpotify(state) {
     const before = spotify.title + "|" + spotify.artist;
     spotify = state; spotifySince = Date.now();
@@ -224,7 +233,7 @@
   }
   async function load() {
     const data = await api("/api/music", quiet);
-    settings = data.settings; where = data.where; left = data.left; spotify = data.spotify; spotifySince = Date.now();
+    settings = data.settings; where = data.where; stuck = data.stuck; left = data.left; spotify = data.spotify; spotifySince = Date.now();
     at = Object.assign({}, data.position, { since: Date.now() });
     takeQueue(data);
   }
@@ -233,6 +242,7 @@
   TN.socket.on("music_position", takePosition);
   TN.socket.on("spotify_state", takeSpotify);
   TN.socket.on("music_player", function (data) { where = data.where; paint(); wake(); });
+  TN.socket.on("music_stuck", function (data) { stuck = data.stuck; paint(); });
   TN.socket.on("music_ask", wake);                            // a page in the background asks once a minute only: now is the moment
   TN.socket.on("music_left", function (data) { left = data.id; paint(); wake(); });
   TN.socket.on("music_settings", function (next) { settings = next; fillSettings(); paint(); wake(); });

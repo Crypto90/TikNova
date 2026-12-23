@@ -22,6 +22,8 @@
 .foe svg { width: 100%; height: 100%; } .foe.chief { width: 5rem; height: 5rem; margin: -2.5rem 0 0 -2.5rem; } .foe.imp { width: 2.6rem; height: 2.6rem; margin: -1.3rem 0 0 -1.3rem; }
 .foe i { position: absolute; left: 12%; right: 12%; top: -.3rem; height: .22rem; border-radius: .2rem; background: #2a1830; overflow: hidden; } .foe i b { display: block; height: 100%; background: #f43f5e; }
 .foe.hit svg { animation: hit .2s ease; } @keyframes hit { 50% { filter: brightness(2.4); transform: scale(.9); } }
+.bomb { position: absolute; left: 50%; top: 43.4%; width: 2.4rem; height: 2.4rem; margin: -1.2rem 0 0 -1.2rem; line-height: 0; display: none; } .bomb.there { display: block; animation: tn-pop .4s ease both; } .bomb svg { width: 100%; height: 100%; }
+.bomb b { position: absolute; right: -.7rem; bottom: -.2rem; font-size: .7rem; line-height: 1; font-weight: 900; color: #fde68a; text-shadow: 0 .1rem .3rem #000; }
 .beam { position: absolute; left: 50%; bottom: 0; width: .16rem; margin-left: -.08rem; border-radius: .1rem; background: linear-gradient(#fde047, rgba(253, 224, 71, 0)); animation: beam .28s ease-out both; }
 @keyframes beam { from { opacity: 1; } to { opacity: 0; } }
 #wall { display: grid; grid-template-columns: repeat(5, 1fr); gap: .3rem; padding: .5rem .2rem .45rem; border-radius: 0 0 .9rem .9rem; background: linear-gradient(#57534e, #292524); box-shadow: inset 0 .25rem 0 #78716c, inset 0 0 0 1px #1c1917; }
@@ -31,10 +33,10 @@
 .post .crew > * { width: 1.2rem !important; height: 1.2rem !important; font-size: .5rem !important; box-shadow: 0 0 0 .08rem #fde68a; border-radius: 50%; }
 .post .count { font-size: .56rem; font-weight: 800; color: #e7e5e4; min-height: .7rem; }
 .post .champ { position: absolute; left: 50%; top: -3.7rem; width: 3.2rem; height: 3.2rem; margin-left: -1.6rem; line-height: 0; display: none; filter: drop-shadow(0 0 .6rem rgba(251, 191, 36, .9)); } .post.hero .champ { display: block; animation: glow 1s ease-in-out infinite; }
-#best { display: grid; gap: .2rem; min-height: 2.6rem; }
+#best { display: grid; grid-template-columns: minmax(0, 1fr); gap: .2rem; min-height: 2.6rem; }
 #best div { display: flex; align-items: center; gap: .45rem; font-size: .64rem; font-weight: 700; } #best .who { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #best div > .tn-avatar, #best div > .tn-avatar-fallback { width: 1.15rem !important; height: 1.15rem !important; font-size: .5rem !important; } #best span:last-child { color: #fde68a; font-weight: 800; }
-#line { top: 1.05rem; left: 9rem; right: 9rem; font-size: .8rem; }
+#line { position: static; flex: 1; min-width: 0; max-height: 1.75rem; margin: -.6rem 0; font-size: .8rem; white-space: nowrap; }      /* what lies between the title and the chip, however long they are */
 #card h1 { color: #fda4af; text-shadow: 0 0 1.4rem rgba(244, 63, 94, .5); } #stage.record #card h1 { color: #fde68a; text-shadow: 0 0 1.4rem rgba(251, 191, 36, .6); }
 #card .big { margin: .5rem 0 .2rem; font-size: 3rem; font-weight: 900; color: #fff; }
 @media (orientation: landscape) {
@@ -45,15 +47,16 @@
   #field { grid-column: 1; grid-row: 1 / span 2; } #wall { grid-column: 1; grid-row: 3; }
   #hud, #best-box { grid-column: 2; zoom: 1.45; } #hud { grid-row: 1; } #best-box { grid-row: 2; align-self: start; }
   .foe { width: 5rem; height: 5rem; margin: -2.5rem 0 0 -2.5rem; } .foe.chief { width: 7rem; height: 7rem; margin: -3.5rem 0 0 -3.5rem; } .foe.imp { width: 3.8rem; height: 3.8rem; margin: -1.9rem 0 0 -1.9rem; }
+  .bomb { width: 3.4rem; height: 3.4rem; margin: -1.7rem 0 0 -1.7rem; } .bomb b { font-size: 1.05rem; }
   .post b { width: 3rem; height: 3rem; font-size: 1.7rem; } .post .crew > * { width: 1.9rem !important; height: 1.9rem !important; font-size: .8rem !important; }
-  #line { top: 1.7rem; left: 30rem; right: 30rem; font-size: 1.2rem; }
+  #line { max-height: 2.6rem; font-size: 1.2rem; }
 }
 {% endblock %}
 {% block body %}
 <div id="stage">
   <div id="world">
     <div id="sky"></div><i id="moon"></i>
-    <header id="top"><span id="title">Gate Guard</span><span id="chip" class="tn-tabular"></span></header>
+    <header id="top"><span id="title" lang="en">Gate Guard</span><div id="line"></div><span id="chip" class="tn-tabular"></span></header>
     <div id="column">
       <section class="panel" id="hud"><div class="row"><span id="word"></span><span id="side-word" class="tn-tabular"></span></div>
         <div id="gate-bar"><i id="gate-fill"></i></div><div id="gate-word"><span id="gate-name"></span><span id="gate-number" class="tn-tabular"></span></div></section>
@@ -61,7 +64,6 @@
       <div id="wall"></div>
       <section class="panel" id="best-box"><span class="caps" id="best-title"></span><div id="best"></div></section>
     </div>
-    <div id="line"></div>
     <div id="howto"></div>
   </div>
   <div id="veil"><div id="card" class="tn-glass"><h1 id="won"></h1><div class="big tn-tabular" id="won-held"></div><div class="sub" id="won-sub"></div><ol id="winners"></ol><div class="next tn-tabular" id="next"></div></div></div>
@@ -69,26 +71,31 @@
 </div>
 {% endblock %}
 {% block game_script %}
-const LANES = 5, lanes = [], posts = [], foes = new Map();
+const LANES = 5, lanes = [], posts = [], bombs = [], foes = new Map();
 let state = null, ends = 0, mood = 0;
 stars(30);
+TN.fitLine($("line"));
 $("paused").textContent = say("The game is paused");
 $("howto").textContent = say("Type 1 to 5 to stand on a lane · tap = your defender shoots · a gift is a bomb on your lane");
 $("gate-name").textContent = say("The gate");
 $("best-title").textContent = say("Best defenders");
-// Our own drawings: the four creatures, and the hero.
+// Our own drawings: the four creatures, the hero, and a bomb that waits.
 const DRAWN = {
   imp: '<svg viewBox="0 0 64 64"><path d="M14 18l8 10M50 18l-8 10" stroke="#7f1d1d" stroke-width="5" stroke-linecap="round"/><ellipse cx="32" cy="38" rx="18" ry="17" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.500"/><circle cx="25" cy="34" r="4.500" fill="#fde047"/><circle cx="39" cy="34" r="4.500" fill="#fde047"/><circle cx="25" cy="35" r="2" fill="#111"/><circle cx="39" cy="35" r="2" fill="#111"/><path d="M24 46c5 4 11 4 16 0" fill="none" stroke="#7f1d1d" stroke-width="3" stroke-linecap="round"/></svg>',
   goblin: '<svg viewBox="0 0 64 64"><path d="M8 30l12 2M56 30l-12 2" stroke="#3f6212" stroke-width="7" stroke-linecap="round"/><path d="M16 22c0-10 32-10 32 0v22c0 12-32 12-32 0z" fill="#84cc16" stroke="#3f6212" stroke-width="2.500"/><path d="M20 26l9 3M44 26l-9 3" stroke="#1a2e05" stroke-width="3" stroke-linecap="round"/><circle cx="26" cy="33" r="3.500" fill="#fff"/><circle cx="38" cy="33" r="3.500" fill="#fff"/><circle cx="26" cy="34" r="1.600" fill="#111"/><circle cx="38" cy="34" r="1.600" fill="#111"/><path d="M24 45h16M27 45v4M37 45v4" stroke="#1a2e05" stroke-width="2.500" stroke-linecap="round"/></svg>',
   ogre: '<svg viewBox="0 0 64 64"><path d="M6 40c-2-12 6-18 12-14M58 40c2-12-6-18-12-14" fill="none" stroke="#1e3a8a" stroke-width="7" stroke-linecap="round"/><path d="M12 26c0-14 40-14 40 0v20c0 14-40 14-40 0z" fill="#60a5fa" stroke="#1e3a8a" stroke-width="2.500"/><path d="M18 24h12M34 24h12" stroke="#0b1b4a" stroke-width="4" stroke-linecap="round"/><circle cx="25" cy="32" r="3.500" fill="#fde047"/><circle cx="39" cy="32" r="3.500" fill="#fde047"/><path d="M22 46h20" stroke="#0b1b4a" stroke-width="3" stroke-linecap="round"/><path d="M26 46v-5M38 46v-5" stroke="#f8fafc" stroke-width="3.500" stroke-linecap="round"/></svg>',
   chief: '<svg viewBox="0 0 64 64"><path d="M14 20C8 12 8 6 12 2c2 8 6 12 12 14M50 20c6-8 6-14 2-18-2 8-6 12-12 14" fill="#fde68a" stroke="#92400e" stroke-width="2"/><path d="M10 26c0-14 44-14 44 0v20c0 16-44 16-44 0z" fill="#a855f7" stroke="#4c1d95" stroke-width="2.500"/><path d="M16 26l12 4M48 26l-12 4" stroke="#2e1065" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="35" r="4" fill="#f43f5e"/><circle cx="40" cy="35" r="4" fill="#f43f5e"/><path d="M20 48h24" stroke="#2e1065" stroke-width="3.500" stroke-linecap="round"/><path d="M24 48v-6M32 48v-4M40 48v-6" stroke="#f8fafc" stroke-width="3.500" stroke-linecap="round"/><path d="M26 14l6-6 6 6-6 3z" fill="#fbbf24" stroke="#92400e" stroke-width="1.500"/></svg>',
   hero: '<svg viewBox="0 0 64 64"><circle cx="32" cy="20" r="11" fill="#fde68a" stroke="#92400e" stroke-width="2.500"/><path d="M14 58c0-16 6-24 18-24s18 8 18 24z" fill="#fbbf24" stroke="#92400e" stroke-width="2.500"/><path d="M32 2l3 6 6 1-4.500 4 1 6-5.500-3-5.500 3 1-6L23 9l6-1z" fill="#fff" stroke="#b45309" stroke-width="1.500" stroke-linejoin="round"/><path d="M50 30l8-14" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round"/></svg>',
+  bomb: '<svg viewBox="0 0 64 64"><circle cx="29" cy="38" r="21" fill="#1e293b" stroke="#64748b" stroke-width="2.500"/><path d="M17 32c2-6 7-9 12-9" fill="none" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round"/><path d="M41 15l8 8-6 6-8-8z" fill="#475569" stroke="#64748b" stroke-width="2"/><path d="M46 18c3-6 7-8 11-7" fill="none" stroke="#d6b98c" stroke-width="3" stroke-linecap="round"/><path d="M57 4v6M57 12v5M50 10h5M59 10h5" stroke="#fde047" stroke-width="2.500" stroke-linecap="round"/></svg>',
 };
 for (let lane = 0; lane < LANES; lane++) {
-  const road = TN.el("div", "lane"), post = TN.el("div", "post"), champ = TN.el("span", "champ tn-art");
+  const road = TN.el("div", "lane"), post = TN.el("div", "post"), champ = TN.el("span", "champ tn-art"), bomb = TN.el("span", "bomb tn-art");
   champ.innerHTML = DRAWN.hero;                                      // our own drawing
   post.append(champ, TN.el("b", "", String(lane + 1)), TN.el("div", "crew"), TN.el("span", "count tn-tabular", ""));
-  lanes.push(road); posts.push(post);
+  bomb.innerHTML = DRAWN.bomb;                                       // our own drawing
+  bomb.appendChild(TN.el("b", "tn-tabular", ""));
+  road.appendChild(bomb);
+  lanes.push(road); posts.push(post); bombs.push(bomb);
   $("field").appendChild(road); $("wall").appendChild(post);
 }
 function place(foe, at) { foe.style.top = ((1 - at) * 92 + 2).toFixed(1) + "%"; }
@@ -110,10 +117,21 @@ function creature(one) {                                           // [id, kind,
   foe.dataset.hp = one.hp;
   foe.querySelector("i b").style.width = Math.max(0, one.hp / Number(foe.dataset.most) * 100).toFixed(0) + "%";
 }
+function lying(lane, count) {                                      // bombs that wait on a lane for a creature
+  bombs[lane].classList.toggle("there", count > 0);
+  bombs[lane].querySelector("b").textContent = count > 1 ? "×" + count : "";
+}
+function boom(lane, nickname) {
+  const box = lanes[lane].getBoundingClientRect();
+  SFX.play("blast", { size: 0.7 });
+  FX.replay(world, "shake");
+  FX.sparks({ x: box.left + box.width / 2, y: box.top + box.height * 0.45, count: 60, power: 520, colors: ["#fb923c", "#fde047", "#ffffff"] });
+  line(say("{0} bombs lane {1}", [nickname, lane + 1]), "#fcd34d");
+}
 function sweep(alive) { foes.forEach(function (foe, id) { if (!alive.has(id)) { foe.remove(); foes.delete(id); } }); }
 function paint(next) {
   state = next;
-  const now = performance.now(), size = Math.round(1.2 * rem());
+  const now = moment(next.enabled), size = Math.round(1.2 * rem());
   ends = next.left ? now + next.left * 1000 : 0;
   stage.dataset.phase = next.phase;
   stage.classList.toggle("paused", !next.enabled);
@@ -122,7 +140,7 @@ function paint(next) {
   $("chip").textContent = next.wave ? say("Game {0} · wave {1}", [next.game, next.wave]) : say("Game {0}", [next.game]);
   $("gate-fill").style.width = (next.gate / next.gate_most * 100).toFixed(1) + "%";
   $("gate-number").textContent = next.gate + " / " + next.gate_most;
-  $("side-word").textContent = next.phase === "idle" ? "" : say(next.defenders === 1 ? "{0} defender" : "{0} defenders", [next.defenders]) + (next.record ? " · " + say("record: {0}", [next.record]) : "");
+  $("side-word").textContent = next.phase === "idle" ? "" : say(TN.plural(next.defenders, "{0} defender", "{0} defenders"), [next.defenders]) + (next.record ? " · " + say("record: {0}", [next.record]) : "");
   next.creatures.forEach(creature);
   sweep(new Set(next.creatures.map(function (one) { return one.id; })));
   posts.forEach(function (post, lane) {
@@ -131,6 +149,7 @@ function paint(next) {
     post.querySelector(".count").textContent = wall.count > 6 ? "+" + (wall.count - 6) : "";
     post.classList.toggle("hero", hero);
     lanes[lane].classList.toggle("hero", hero);
+    lying(lane, next.bombs[lane]);
   });
   $("best").replaceChildren.apply($("best"), next.best.slice(0, 3).map(function (one) {
     const row = document.createElement("div");
@@ -140,7 +159,7 @@ function paint(next) {
   if (next.phase === "over" && next.last) {
     $("won").textContent = next.last.record ? say("A new record!") : say("The gate has fallen");
     $("won-held").textContent = TN.format(next.last.held);
-    $("won-sub").textContent = say(next.last.held === 1 ? "wave held" : "waves held") + " · " + say(next.last.kills === 1 ? "{0} creature beaten" : "{0} creatures beaten", [TN.format(next.last.kills)]);
+    $("won-sub").textContent = say(TN.plural(next.last.held, "wave held", "waves held")) + " · " + say(TN.plural(next.last.kills, "{0} creature beaten", "{0} creatures beaten"), [TN.format(next.last.kills)]);
     podium($("winners"), next.last.best.map(function (one) { return Object.assign({ coins: 0 }, one); }), next.currency);
   }
   SFX.setup({ on: next.sound.on && audible, volume: next.sound.volume, ambience: next.sound.ambience });
@@ -148,10 +167,10 @@ function paint(next) {
 }
 function beat() {
   if (!state) return;
-  const left = ends ? Math.max(0, Math.ceil((ends - performance.now()) / 1000)) : 0;
+  const left = ends ? Math.max(0, Math.ceil((ends - moment(state.enabled)) / 1000)) : 0;
   $("word").textContent = state.phase === "idle" ? say("Type 1 to 5 to man the wall") : state.phase === "rest" ? say("Wave {0} comes in {1}", [state.wave + 1, left])
     : state.phase === "wave" ? say("Wave {0} · hold the gate", [state.wave]) : say("The gate has fallen");
-  $("next").textContent = state.phase === "over" && left ? say("The wall can be manned again in {0}", [left]) : "";
+  $("next").textContent = state.phase === "over" && left ? say("The next game starts in {0}", [left]) : "";
   const level = !state.enabled || state.phase === "idle" ? 0 : state.phase === "wave" ? (state.gate < 35 ? 3 : 2) : 1;
   if (level !== mood) { mood = level; SFX.mood(level, 41.2); }
 }
@@ -174,6 +193,12 @@ TN.on("guard_moves", function (batch) {
   });
   if (batch.shots.some(Boolean)) SFX.play("tap");
   batch.events.forEach(function (event) {
+    if (event.what === "boom") {                                     // a bomb that waited has gone off
+      state.bombs[event.lane] = Math.max(0, state.bombs[event.lane] - 1);
+      lying(event.lane, state.bombs[event.lane]);
+      boom(event.lane, event.nickname);
+      return;
+    }
     const foe = foes.get(event.id), box = (foe || lanes[event.lane]).getBoundingClientRect(), at = { x: box.left + box.width / 2, y: event.what === "gate" ? lanes[event.lane].getBoundingClientRect().bottom : box.top + box.height / 2 };
     if (event.what === "fell") { FX.sparks({ x: at.x, y: at.y, count: event.kind === "chief" ? 40 : 12, power: 240, colors: ["#fde047", "#fb923c", "#ffffff"] }); SFX.play(event.kind === "chief" ? "blast" : "capture", { size: 0.5 }); }
     else { FX.replay(world, "shake"); FX.sparks({ x: at.x, y: at.y, count: 18, power: 260, colors: ["#f43f5e", "#fecdd3"] }); SFX.play("blocked"); }
@@ -191,8 +216,8 @@ TN.on("guard_updated", function (data) {
   else if (event === "wave") { SFX.play(data.chief ? "roar" : "warning"); line(data.chief ? say("Wave {0} · the chief is coming", [data.state.wave]) : say("Wave {0}", [data.state.wave]), "#fda4af"); }
   else if (event === "beaten") { SFX.play("held"); line(data.paid ? say("Wave beaten · {0} {1} for every defender who hit", [TN.format(data.coins), data.state.currency]) : say("Wave beaten"), "#86efac"); }
   else if (event === "gift") {
-    const box = lanes[data.lane].getBoundingClientRect();
-    if (data.what === "bomb") { SFX.play("blast", { size: 0.7 }); FX.replay(world, "shake"); FX.sparks({ x: box.left + box.width / 2, y: box.top + box.height * 0.6, count: 60, power: 520, colors: ["#fb923c", "#fde047", "#ffffff"] }); line(say("{0} bombs lane {1}", [data.nickname, data.lane + 1]), "#fcd34d"); }
+    if (data.what === "bomb") boom(data.lane, data.nickname);
+    else if (data.what === "laid") { SFX.play("whistle"); line(say("{0} lays a bomb on lane {1}", [data.nickname, data.lane + 1]), "#fcd34d"); }
     else { SFX.play("rally"); line(say("A hero holds lane {1} for {0}", [data.nickname, data.lane + 1]), "#fde68a"); }
   } else if (event === "repair") { SFX.play("heal"); line(say("The gate is repaired"), "#86efac"); }
   else if (event === "fallen") { SFX.play(data.state.last.record ? "fanfare" : "fallen"); FX.replay(world, "shake"); if (data.state.last.record) FX.cannons({ count: 90, colors: ["#fbbf24", "#fde68a", "#ffffff"] }); }

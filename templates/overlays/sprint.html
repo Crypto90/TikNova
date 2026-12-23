@@ -43,6 +43,7 @@ svg.pie { width: 3.7rem; height: 3.7rem; }
 .lamp { width: 3.5rem; height: 3.5rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: .8rem; font-weight: 900; color: #050917;
   background: color-mix(in srgb, var(--tint) 16%, #0b1026); box-shadow: inset 0 0 0 .14rem color-mix(in srgb, var(--tint) 55%, #0b1026); transition: background .12s, box-shadow .12s; }
 .lamp.on { background: var(--tint); box-shadow: inset 0 0 0 .14rem #fff, 0 0 1.4rem var(--tint); }
+@supports not (color: color-mix(in srgb, red, blue)) { .lamp:not(.on) { background: #131a38; box-shadow: inset 0 0 0 .14rem var(--tint); } }     /* OBS 30 and older, see overlay.css */
 .view.tight .lamp { width: 2.5rem; height: 2.5rem; }
 .sums { display: grid; gap: .3rem; }
 .sums > div { display: flex; align-items: center; justify-content: center; gap: .45rem; font-size: 1.6rem; font-weight: 900; line-height: 1; white-space: nowrap; }
@@ -266,7 +267,7 @@ const GAME = {
     const letter = body.querySelector('.pick[data-letter="' + found.answer + '"]');
     if (letter) letter.classList.add("right");
     else body.querySelectorAll(".ask").forEach(function (blank) { blank.textContent = found.answer; });
-    return found.right ? say(found.right === 1 ? "{0} is right · {1} viewer had it" : "{0} is right · {1} viewers had it", [found.answer, found.right])
+    return found.right ? say(TN.plural(found.right, "{0} is right · {1} viewer had it", "{0} is right · {1} viewers had it"), [found.answer, found.right])
       : found.answered ? say("{0} is right · nobody had it", [found.answer]) : say("{0} is right · nobody answered", [found.answer]);
   },
   joker: function (data) { return say("{0} more seconds for everybody", [data.seconds]); },

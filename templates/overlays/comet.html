@@ -44,7 +44,7 @@
 .panel { position: absolute; top: 3.6rem; padding: .6rem .7rem .65rem; border-radius: .9rem; background: rgba(13, 20, 43, .9); box-shadow: inset 0 0 0 1px #2a3658; }
 .panel h2 { margin-bottom: .4rem; font-size: .52rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #94a3c4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #ranks { left: 1.25rem; width: 10.4rem; }
-#rank-list, #champions { list-style: none; display: grid; gap: .28rem; }
+#rank-list, #champions { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: .28rem; }
 #rank-list li, #champions li { display: flex; align-items: center; gap: .4rem; font-size: .64rem; font-weight: 700; }
 #rank-list .place { width: .8rem; font-weight: 900; text-align: center; color: #94a3c4; }
 #rank-list li:first-child .place { color: #fcd34d; }
@@ -100,7 +100,7 @@
     <div id="sky"></div>
     <i class="haze" style="left:-8rem;top:14rem;background:#2f84ff"></i><i class="haze" style="right:-9rem;top:34rem;background:#a855f7"></i>
     <div id="track-box"><svg id="track" viewBox="0 0 360 640" aria-hidden="true"></svg><div id="comets"></div><div id="marks"></div></div>
-    <header id="top"><span id="title">Comet Run</span><span id="chip" class="tn-tabular"></span></header>
+    <header id="top"><span id="title" lang="en">Comet Run</span><span id="chip" class="tn-tabular"></span></header>
     <section id="ranks" class="panel"><h2 id="ranks-title"></h2><ol id="rank-list"></ol><p id="rank-empty"></p></section>
     <section id="lobby" class="panel"><h2 id="lobby-title"></h2><div id="faces"></div><div id="prize"></div><div id="join"></div>
       <div id="champs"><h2 id="champs-title"></h2><ol id="champions"></ol></div></section>
@@ -122,13 +122,14 @@ const MINE = '<svg viewBox="0 0 28 28"><polygon points="14,1 17,9 25,5 20,12 27,
 const SHIELD = '<svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.500" fill="none" stroke="#67e8f9" stroke-width="1.600" stroke-dasharray="3.400 2.200"/></svg>';
 const FLAG = '<svg viewBox="0 0 14 14"><path d="M3 1v12" stroke="#fff" stroke-width="1.600" stroke-linecap="round"/><path d="M3 2h8l-2 3 2 3H3z" fill="#fcd34d"/></svg>';
 let state = null, drawn = 0, view = TALL, samples = [], comets = new Map(), traps = new Map(), ahead = 0, tuned = false, plain = 1 / 120, mood = 0, counted = "", lights = [], sparked = [];
+let still = 0;                                                   // the server's time at which everything stands still while the game is paused
 let anchors = { lobby: 0, started: 0, closes: 0, pause: 0 }, lastFrame = 0, listed = 0, lastSecond = -1;
 stars(80);
 $("paused").textContent = say("The game is paused");
 $("howto").textContent = say("Tap = boost for your comet · a gift = a shield · a big gift = a trap for the leader");
 $("ranks-title").textContent = say("Positions");
 $("champs-title").textContent = say("Champions");
-const serverNow = function () { return Date.now() / 1000 + ahead; };
+const serverNow = function () { return still || Date.now() / 1000 + ahead; };
 function tune(serverTime) {                                      // how far the server's clock is ahead of this page's: the least delayed message tells
   const guess = serverTime - Date.now() / 1000;
   ahead = !tuned || guess > ahead ? guess : ahead + (guess - ahead) * 0.05;
@@ -267,7 +268,7 @@ function frame(time) {
     comet.node.style.transform = "translate(" + (at.x * scale).toFixed(1) + "px, " + (at.y * scale).toFixed(1) + "px)";
     comet.tail.style.transform = "rotate(" + at.angle.toFixed(1) + "deg)";
     comet.node.classList.toggle("fast", racing && !stunned && comet.speed >= 1.4);
-    comet.node.classList.toggle("still", !racing || comet.speed === 0);
+    comet.node.classList.toggle("still", !racing || !state.enabled || comet.speed === 0);
     comet.node.classList.toggle("grid", !racing);
     comet.node.classList.toggle("shield", comet.shield > now);
     comet.node.classList.toggle("stun", stunned && state.phase === "race");
@@ -289,7 +290,7 @@ function lobby(next) {
   const waiting = next.phase === "lobby" ? next.racers : [], size = Math.round((wide() ? 2.4 : 1.5) * rem()), faces = $("faces");
   faces.replaceChildren.apply(faces, waiting.slice(0, 6).map(function (racer) { const pic = document.createElement("span"); pic.appendChild(TN.avatar(racer.avatar_url, racer.nickname, size)); return pic; }));
   if (waiting.length > 6) faces.appendChild(TN.el("b", "", "+" + (waiting.length - 6)));
-  if (next.phase !== "lobby") faces.appendChild(TN.el("em", "", !next.waiting ? say("Nobody is lined up yet") : say(next.waiting === 1 ? "{0} comet is lined up" : "{0} comets are lined up", [next.waiting])));
+  if (next.phase !== "lobby") faces.appendChild(TN.el("em", "", !next.waiting ? say("Nobody is lined up yet") : say(TN.plural(next.waiting, "{0} comet is lined up", "{0} comets are lined up"), [next.waiting])));
   else if (!waiting.length) faces.appendChild(TN.el("em", "", say("The grid is empty")));
   $("prize").textContent = next.reward ? say("The winner gets {0} {1}", [TN.format(next.reward), next.currency]) : "";
   const words = say("Type {0} to race", ["\u0001"]).split("\u0001");      // the word viewers type stands out, wherever the sentence puts it
@@ -307,7 +308,7 @@ function result(last) {
   card.style.setProperty("--tint", tint);
   card.style.setProperty("--a", tint);
   $("won").textContent = say("{0} wins race {1}!", [winner.nickname, last.race]);
-  $("won-sub").textContent = say(last.comets === 1 ? "{0} comet" : "{0} comets", [last.comets]) + (winner.time ? " · " + say("{0} seconds", [winner.time.toFixed(1)]) : "");
+  $("won-sub").textContent = say(TN.plural(last.comets, "{0} comet", "{0} comets"), [last.comets]) + (winner.time ? " · " + say("{0} seconds", [winner.time.toFixed(1)]) : "");
   podium($("winners"), last.results, state.currency);
 }
 function show(text, go) {
@@ -318,7 +319,8 @@ function show(text, go) {
 }
 function countdown(next) {                                       // three, two, one, go: once for every race
   const key = next.race + ":" + next.phase;
-  if (next.phase !== "race" || next.starts_in <= 0 || counted === key) return;
+  if (!next.enabled) { lights.forEach(clearTimeout); counted = ""; }      // paused: what is left of the countdown comes when the game goes on
+  if (!next.enabled || next.phase !== "race" || next.starts_in <= 0 || counted === key) return;
   counted = key;
   lights.forEach(clearTimeout);
   lights = [3, 2, 1].filter(function (n) { return next.starts_in >= n; }).map(function (n) {
@@ -327,9 +329,10 @@ function countdown(next) {                                       // three, two, 
   lights.push(setTimeout(function () { show(say("GO!"), true); SFX.play("go"); }, next.starts_in * 1000));
 }
 function paint(next) {
-  const fresh = !state || drawn !== next.seed, local = performance.now();
+  const fresh = !state || drawn !== next.seed, local = moment(next.enabled);
   state = next;
   tune(next.server_time);
+  still = next.enabled ? 0 : next.server_time;
   plain = 1 / next.seconds;
   if (fresh) { build(next); traps.forEach(function (trap) { trap.node.remove(); }); traps.clear(); }
   anchors = { lobby: next.lobby_left === null ? 0 : local + next.lobby_left * 1000, started: next.server_time + next.starts_in - next.elapsed,
@@ -349,7 +352,7 @@ function paint(next) {
 }
 function beat() {                                                // the clocks, four times a second
   if (!state) return;
-  const local = performance.now(), left = function (until) { return until ? Math.max(0, (until - local) / 1000) : 0; }, now = serverNow();
+  const local = moment(state.enabled), left = function (until) { return until ? Math.max(0, (until - local) / 1000) : 0; }, now = serverNow();
   const racing = state.enabled && state.phase === "race" && now >= anchors.started, lead = racing ? Math.max.apply(null, [0].concat(Array.from(comets.values()).map(function (comet) { return comet.shown; }))) : 0;
   let chip = say("Race {0}", [state.race]), title = say("Next race");
   if (state.phase === "lobby" && anchors.lobby) title = say("Next race in {0}", [clock(left(anchors.lobby))]);

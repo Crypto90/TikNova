@@ -114,7 +114,7 @@ const GAME = {
       chip.append(TN.avatar(person.avatar_url, person.nickname, Math.round(1.15 * rem())), document.createTextNode(person.nickname), TN.el("b", "", written(person.value, plain)));
       return chip;
     }));
-    return !found.answered ? say("Nobody guessed") : found.right ? say(found.right === 1 ? "{0} viewer was near · the middle of all guesses: {1}" : "{0} viewers were near · the middle of all guesses: {1}", [found.right, written(found.middle, plain)])
+    return !found.answered ? say("Nobody guessed") : found.right ? say(TN.plural(found.right, "{0} viewer was near · the middle of all guesses: {1}", "{0} viewers were near · the middle of all guesses: {1}"), [found.right, written(found.middle, plain)])
       : say("Nobody was near · the middle of all guesses: {0}", [written(found.middle, plain)]);
   },
   joker: function (data) { const plain = state.question && state.question.show.plain; return say("A hint: between {0} and {1}", [written(data.cut[0], plain), written(data.cut[1], plain)]); },

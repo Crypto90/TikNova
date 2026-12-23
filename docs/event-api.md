@@ -10,32 +10,35 @@ The address below uses port 5000. If that port was taken, TikNova chose the next
 
 ```json
 {"event": "gift", "time": 1796959434.79, "data": {"type": "gift", "username": "luna", "nickname": "Luna",
- "gift": "Rose", "count": 5, "diamonds": 1, "diamonds_total": 5, "gift_image": "https://…", "avatar_url": "/avatars/luna.jpg",
- "roles": {"follower": false, "subscriber": false, "moderator": false}, "simulated": false}}
+ "gift": "Rose", "count": 5, "diamonds": 1, "diamonds_total": 5, "gift_image": "https://…", "avatar_url": "/avatars/luna.jpg?v=1796900000",
+ "roles": {"follower": false, "subscriber": false, "moderator": false, "fan_level": 0}, "simulated": false, "spoken": false,
+ "at": 1796959434.79}}
 ```
 
-| `event` | When | Fields in `data` besides `username`, `nickname`, `avatar_url` and `roles` |
+| `event` | When | Fields in `data` besides the ones every event has |
 |---|---|---|
-| `chat` | A chat message | `message`, `is_command` |
-| `gift` | A gift, once its streak has ended | `gift`, `count`, `diamonds` (price of one), `diamonds_total`, `gift_image` |
+| `chat` | A chat message | `message`, `is_command`, `id`, `created_at` |
+| `gift` | A gift, once its streak has ended | `gift`, `count`, `diamonds` (price of one), `diamonds_total`, `gift_image`, and `to_guest` (`username`, `nickname`) if it was for a guest of the live |
 | `follow`, `share`, `subscribe`, `join` | A viewer follows, shares, subscribes or joins | |
-| `like` | Likes from one viewer | `count` |
+| `like` | Likes from one viewer | `count`, `user_likes_after` (all likes of this viewer in the stream so far) |
 | `emote` | A subscriber emote | `emote_image` |
 | `viewers` | The viewer count changed | only `count` |
 
-`simulated` is `true` for test events sent from the dashboard. Up to 20 programs can listen at the same time. A program that stops reading is dropped and can connect again.
+Every event about a viewer has `type`, `username`, `nickname`, `avatar_url`, `roles`, `simulated` (`true` for test events sent from the dashboard), `spoken` (`true` if TikNova reads the message aloud) and `at` (when TikNova handled it, in seconds since 1970). `fan_level` in `roles` is the viewer's level in the streamer's Fan Club, 0 for somebody who is not in it. Up to 20 programs can listen at the same time. A program that stops reading is dropped and can connect again.
 
-JavaScript (browser or Node 18+ with an EventSource package):
+JavaScript, in a web page of your own (an overlay you wrote yourself, for example):
 
 ```js
-const feed = new EventSource("http://127.0.0.1:5000/events");
+const feed = new EventSource("http://127.0.0.1:5000/events?key=YOUR_KEY");
 feed.onmessage = (message) => {
   const { event, data } = JSON.parse(message.data);
   if (event === "gift") console.log(`${data.nickname} sent ${data.count}x ${data.gift}`);
 };
 ```
 
-Python:
+A browser only lets your page read the feed with your key in the address, so that no website you happen to visit can listen in. You find the whole address under **Integrations > For developers: the event feed**. It is the same key as in the remote control links below: keep it to yourself, and after "Make a new key" change it in your page as well. A wrong key is answered with status 403.
+
+Programs that are not a web page (Node with an EventSource package, Python, any other language) need no key:
 
 ```python
 import json, urllib.request
@@ -66,8 +69,10 @@ Opening one of these links does the thing. They are meant for a Stream Deck (act
 | `/remote/<key>/timer/start`, `pause`, `toggle`, `reset` | Controls the subathon timer |
 | `/remote/<key>/timer/add?seconds=60` | Adds time (negative numbers take time away) |
 | `/remote/<key>/wheel/spin` | Spins the Wheel of Fortune |
-| `/remote/<key>/game/<game>/start`, `stop`, `reset` | Controls a game: `battle`, `coinmatch`, `pointsdrop`, `penalty`, `poll` |
+| `/remote/<key>/game/<game>/start`, `stop`, `reset` | Controls a game: `battle`, `coinmatch`, `pointsdrop`, `penalty`, `poll`. While a round runs, `start` answers with an error instead of wiping it; use `reset` first |
 | `/remote/<key>/game/wingoal/add?amount=1` | Moves the win counter |
+
+A link that plays a sound carries the name of the file: after renaming the sound, change the link too. Links to rules keep working after switching to another profile and back.
 
 ## Send test events
 

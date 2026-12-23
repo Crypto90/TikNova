@@ -5,19 +5,48 @@ Starts the local server and opens the dashboard in its own window. Run with
 browser), which is also how the app runs where no window toolkit exists.
 """
 import argparse
+import logging
 import os
 import sys
 import threading
 import time
+import traceback
 import webbrowser
 
 WINDOW_TITLE = "TikNova"
 
 
-def _single_instance(wait_seconds: float = 0):
+def _give_libraries_back() -> None:
+    """A packed TikNova on Linux runs with the folder of its own libraries in LD_LIBRARY_PATH. Every program it starts (the
+    browser, Spotify, ffmpeg) would get that folder too, and may not start with libraries that are older or newer than the ones it
+    was built for. TikNova itself needs the setting only while it starts, so put back what was there before."""
+    if not (getattr(sys, "frozen", False) and sys.platform.startswith("linux")):
+        return
+    mine = getattr(sys, "_MEIPASS", os.path.dirname(sys.executable))
+    now = [folder for folder in os.environ.get("LD_LIBRARY_PATH", "").split(":") if folder and folder != mine]
+    before = os.environ.pop("LD_LIBRARY_PATH_ORIG", None) or ":".join(now)
+    if before:
+        os.environ["LD_LIBRARY_PATH"] = before
+    else:
+        os.environ.pop("LD_LIBRARY_PATH", None)
+
+
+def _bring_belongings_along() -> None:
+    """The first start after an update on Linux: what the streamer kept in the program's folder still lies in the folder that was
+    moved aside, if the version before this one made the update. Fetch it before anything asks for the data folder."""
+    if not (getattr(sys, "frozen", False) and sys.platform.startswith("linux")):
+        return
+    from tiknova.install import take_along
+    folder = os.path.dirname(os.path.realpath(sys.executable))
+    if os.path.isdir(folder + ".previous"):
+        take_along(folder + ".previous", folder)
+
+
+def _single_instance(wait_seconds: float = 0, show: bool = True):
     """Only one copy of the packaged app may run. Returns a handle to keep alive.
     After an update the new copy starts while the old one is still closing, so it
-    waits up to ``wait_seconds`` for its turn."""
+    waits up to ``wait_seconds`` for its turn. Where TikNova has no window of its own,
+    a second start opens the running copy in the browser (``show``)."""
     if not getattr(sys, "frozen", False):
         return None
     deadline = time.time() + wait_seconds
@@ -36,17 +65,30 @@ def _single_instance(wait_seconds: float = 0):
         os._exit(0)
     import fcntl
     from tiknova import paths
-    handle = open(os.path.join(paths.DATA_DIR, "tiknova.lock"), "w")  # noqa: SIM115 - held for the app's lifetime
+    handle = open(os.path.join(paths.DATA_DIR, "tiknova.lock"), "a+")  # noqa: SIM115 - held for the app's lifetime
     while True:
         try:
             fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            handle.truncate(0)
             return handle
         except OSError:
             if time.time() >= deadline:
                 break
             time.sleep(0.4)
-    print("TikNova is already running.")
+    handle.seek(0)
+    port = handle.read().strip()
+    address = f"http://127.0.0.1:{port}" if port.isdigit() else ""
+    print("TikNova is already running.", address, flush=True)
+    if address and show:
+        webbrowser.open(address)
     os._exit(0)
+
+
+def _remember_port(lock, port: int) -> None:
+    """Write into the lock file where this copy answers, for a second start (see ``_single_instance``)."""
+    if hasattr(lock, "write"):                      # Windows holds a system object instead of a file
+        lock.write(str(port))
+        lock.flush()
 
 
 class _NoSplash:
@@ -79,11 +121,66 @@ def _usable_output() -> None:
             setattr(sys, name, open(os.devnull, "w", encoding="utf-8"))  # noqa: SIM115 - for the app's lifetime
 
 
+def _tell(message: str) -> None:
+    """Say something before there is a dashboard to say it in. Without this a start that fails looks as if nothing happened."""
+    print(message)
+    try:
+        if sys.platform == "win32":
+            import ctypes
+            ctypes.windll.user32.MessageBoxW(0, message, WINDOW_TITLE, 0x10 | 0x1000)
+        elif sys.platform == "darwin":
+            import subprocess
+            subprocess.run(["/usr/bin/osascript", "-e", "on run texts", "-e", "display alert (item 1 of texts) message (item 2 of texts)", "-e", "end run",
+                            WINDOW_TITLE, message], capture_output=True, timeout=600, check=False)
+        else:
+            import tkinter
+            from tkinter import messagebox
+            root = tkinter.Tk()
+            root.withdraw()
+            messagebox.showerror(WINDOW_TITLE, message)
+            root.destroy()
+    except Exception as error:  # noqa: BLE001 - no screen: it is in the log
+        print(f"No message can be shown here: {error}")
+
+
+def _start_failed(error: BaseException, show: bool) -> None:
+    """TikNova could not start: the reason goes into the app log, and the streamer hears where that is."""
+    details, where = "".join(traceback.format_exception(error)), ""
+    try:
+        from tiknova import paths
+        logger = logging.getLogger("tiknova")
+        if logger.handlers:
+            logger.critical("TikNova could not start: %r", error, exc_info=error)
+        else:                                       # it failed before the log was opened
+            with open(paths.LOG_FILE, "a", encoding="utf-8") as log:
+                log.write(time.strftime("%Y-%m-%d %H:%M:%S") + " [CRITICAL] TikNova could not start:\n" + details)
+        where = f"\n\nThe details are at the end of this file:\n{paths.LOG_FILE}"
+    except OSError:                                 # there is no data folder: a full disk, a drive that is not there, a folder that may not be written
+        print(details)
+        where = "\n\nTikNova keeps its data in a folder it cannot use right now. Is the disk full, or is a drive missing?"
+    message = f"TikNova could not start.\n\n{getattr(error, 'orig', None) or error or error.__class__.__name__}{where}"      # .orig: the database's own words
+    if show:
+        _tell(message)
+    else:
+        print(message)
+
+
 def _serve(server, listener, logger) -> None:
     try:
         server.serve(listener)
     except BaseException as error:  # noqa: BLE001 - the reason has to reach the log
         logger.exception("The server stopped: %r", error)
+
+
+def _in_words(text: str) -> str:
+    """A text of the start screen in the app's language, as soon as that much is running."""
+    try:
+        from tiknova import i18n
+        from tiknova.core import app
+        with app.app_context():
+            return i18n.t(text)
+    except Exception:  # noqa: BLE001 - the first start: there is no database yet
+        return text
 
 
 def _on_a_screen(webview, x, y, width) -> bool:
@@ -96,12 +193,20 @@ def _on_a_screen(webview, x, y, width) -> bool:
         return False
 
 
+def _stream_would_notice() -> bool:
+    """Whether TikNova ending now would take something off a stream: TikTok is connected, or an overlay or a dock is open."""
+    from tiknova import tiktok
+    from tiknova.core import role_counts
+    return tiktok.status()["state"] in ("connected", "paused") or any(role not in ("dashboard", "preview") for role in role_counts())
+
+
 def _open_window(url: str, splash) -> bool:
     """Show the dashboard in a native window. Returns False if that is not possible here."""
     try:
         import webview
     except Exception:  # noqa: BLE001 - pywebview missing or no GUI backend
         return False
+    from tiknova import i18n, paths, server
     from tiknova.core import app, db, get_settings, logger
 
     with app.app_context():
@@ -132,7 +237,18 @@ def _open_window(url: str, splash) -> bool:
         except Exception:  # noqa: BLE001
             pass
 
+    def words():                                    # the ones of "Quit TikNova" in the Settings
+        with app.app_context():
+            window.localization.update({"global.quit": i18n.t("Quit"), "global.cancel": i18n.t("Cancel"), "global.quitConfirmation":
+                                        i18n.t("Quit TikNova?") + "\n\n" + i18n.t("Alerts, overlays and everything else stop until you start TikNova again.")})
+
     def on_closing():
+        try:                                        # the window asks by itself after this, on every system, if it is told to
+            window.confirm_close = _stream_would_notice()
+            words()                                 # the language may have been changed since
+        except Exception as error:  # noqa: BLE001 - closing must always work
+            logger.error("Could not ask before closing: %s", error)
+        server.save_everything()                    # here as well: Cmd+Q on a Mac ends the process without coming back to main()
         try:
             with app.app_context():
                 width, height, x, y = window.width, window.height, window.x, window.y
@@ -144,14 +260,25 @@ def _open_window(url: str, splash) -> bool:
         except Exception as error:  # noqa: BLE001
             logger.error("Could not save the window position: %s", error)
 
+    try:
+        words()                                     # on a Mac the window reads them before it calls on_closing
+    except Exception as error:  # noqa: BLE001
+        logger.error("The window keeps its own words: %s", error)
+
+    def on_closed():                                # a game in a window of its own would keep the app running, without a dashboard to stop it from
+        for other in list(webview.windows):
+            other.destroy()
+
     window.events.shown += on_shown
     window.events.closing += on_closing
-    splash.update(100, "Ready!")
+    window.events.closed += on_closed
+    splash.update(100, _in_words("Ready!"))
     time.sleep(0.3)
     splash.close()
-    try:
-        webview.start()
+    try:                                            # not private: the dashboard remembers its last tab, the translator's language and more
+        webview.start(private_mode=False, storage_path=os.path.join(paths.DATA_DIR, "webview"))
     except Exception as error:  # noqa: BLE001 - e.g. Linux without GTK or Qt for Python
+        webview.windows.clear()                     # what never opened must not be taken for a window (tiknova/play.py)
         if shown.is_set():
             logger.error("The window closed with an error: %s", error)
             return True
@@ -160,43 +287,128 @@ def _open_window(url: str, splash) -> bool:
     return True
 
 
+def _self_test(report: str) -> int:
+    """Whether this copy can run on this computer: everything is loaded and one page is made, with an empty data folder that is
+    thrown away. No window, no port, no question whether another copy runs. The updater asks a new version this before it takes
+    the place of the old one, and the release build asks every download. Writes one line per part into the file ``report``."""
+    import importlib
+    import shutil
+    import tempfile
+    folder = tempfile.mkdtemp(prefix="tiknova-self-test-")
+    os.environ["TIKNOVA_DATA_DIR"] = folder
+    lines, failed = [], False
+
+    def start():
+        from tiknova import server
+        from tiknova.core import app
+        server.init()
+        with app.test_client() as page:
+            for path in ("/", "/overlay/alerts", "/static/css/output.css"):
+                if page.get(path).status_code != 200:
+                    raise RuntimeError(f"{path} is missing")
+
+    def tiktok():
+        from types import SimpleNamespace
+
+        from tiknova import tiktok
+        tiktok._build_client(SimpleNamespace(username="tiknova", on_connect=None, on_gift=None, on_end=None))      # connects to nothing yet
+
+    def spotify():
+        if sys.platform == "win32":                 # the first one is only asked for while the others work, so PyInstaller would not find it by itself
+            import winrt.windows.foundation.collections
+            import winrt.windows.media.control
+            import winrt.windows.storage.streams  # noqa: F401
+        elif sys.platform != "darwin":              # macOS brings what it takes
+            import jeepney  # noqa: F401
+
+    window = {"win32": "webview.platforms.winforms", "darwin": "webview.platforms.cocoa"}.get(sys.platform, "webview")
+    parts = [("server", True, start), ("TikTok", True, tiktok), ("songs", True, lambda: importlib.import_module("yt_dlp")),
+             ("speech", True, lambda: importlib.import_module("edge_tts")), ("OBS", True, lambda: importlib.import_module("obsws_python")),
+             ("window", False, lambda: importlib.import_module(window)),       # the app works without these: it uses the browser, has no hotkeys ...
+             ("keys", False, lambda: importlib.import_module("pynput.keyboard")), ("Spotify", False, spotify),
+             ("programs", False, lambda: importlib.import_module("psutil")), ("pictures", False, lambda: importlib.import_module("PIL.Image"))]
+    for name, needed, test in parts:
+        try:
+            test()
+            lines.append(f"ok {name}")
+        except BaseException as error:  # noqa: BLE001 - whatever it is, it is the answer
+            failed = failed or needed
+            lines.append(f"{'failed' if needed else 'missing'} {name}: {error!r}")
+            lines += traceback.format_exc().splitlines() if needed else []
+    text = "\n".join(lines) + "\n"
+    print(text)
+    if report:
+        with open(report, "w", encoding="utf-8") as handle:
+            handle.write(text)
+    logging.shutdown()
+    try:                                            # Windows does not delete a folder with an open file in it
+        from tiknova.core import app, db
+        with app.app_context():
+            db.engine.dispose()
+    except Exception as error:  # noqa: BLE001 - this copy does not run at all, as the report says
+        print(f"Not everything of the trial could be deleted: {error!r}")
+    shutil.rmtree(folder, ignore_errors=True)
+    return 1 if failed else 0
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="TikNova - TikTok LIVE companion")
     parser.add_argument("--no-window", action="store_true", help="run the server only and use the browser")
     parser.add_argument("--port", type=int, default=None, help="port to serve on (default: 5000 or the next free one)")
     parser.add_argument("--data-dir", default=None, help="folder for the database and files (default: the user's app data folder)")
     parser.add_argument("--after-update", action="store_true", help=argparse.SUPPRESS)  # set by the updater when it restarts the app
+    parser.add_argument("--self-test", nargs="?", const="", default=None, metavar="FILE", help="only check whether TikNova can run on this computer")
     args, _unknown = parser.parse_known_args()
+    _usable_output()
+    _give_libraries_back()
+    if args.self_test is not None:
+        code = _self_test(args.self_test)
+        sys.stdout.flush()
+        os._exit(code)                              # whatever a library left running
     if args.data_dir:
         os.environ["TIKNOVA_DATA_DIR"] = args.data_dir
+    if args.after_update:
+        _bring_belongings_along()
+    splash = _NoSplash()
+    try:
+        lock = _single_instance(wait_seconds=40 if args.after_update else 0, show=not args.no_window)
+        splash = _splash(not args.no_window)
+        _run(args, lock, splash)
+    except Exception as error:  # noqa: BLE001
+        splash.close()
+        _start_failed(error, show=not args.no_window)
+        sys.exit(1)
 
-    _usable_output()
-    lock = _single_instance(wait_seconds=40 if args.after_update else 0)  # noqa: F841 - must stay referenced
-    splash = _splash(not args.no_window)
+
+def _run(args, lock, splash) -> None:
     splash.update(10, "Starting...")
 
-    from tiknova import server
+    from tiknova import misc, server, state, updater
     from tiknova.core import logger
 
-    splash.update(35, "Preparing the database...")
+    logger.info("%s", misc.about_this_copy())
+    threading.excepthook = lambda failure: logger.error("A background task stopped: %s", failure.exc_value, exc_info=(failure.exc_type, failure.exc_value, failure.exc_traceback))
+    splash.update(35, _in_words("Preparing the database..."))
     server.init()
     port = server.choose_port(args.port)
     url = f"http://127.0.0.1:{port}"
 
-    splash.update(60, "Starting the server...")
-    threading.excepthook = lambda failure: logger.error("A background task stopped: %s", failure.exc_value, exc_info=(failure.exc_type, failure.exc_value, failure.exc_traceback))
+    splash.update(60, _in_words("Starting the server..."))
     try:  # after an update the previous copy may still be letting go of the port
         listener = server.listen(port, wait_seconds=40 if args.after_update else 3)
     except OSError as error:
         splash.close()
         logger.error("Port %s cannot be opened (%s). Is another program using it?", port, error)
+        if not args.no_window:
+            _tell(f"TikNova cannot open port {port}. Is another program using it?")
         sys.exit(1)
+    _remember_port(lock, port)
     threading.Thread(target=_serve, args=(server, listener, logger), name="tiknova-server", daemon=True).start()
 
-    splash.update(85, "Connecting to TikTok...")
+    splash.update(85, _in_words("Connecting to TikTok..."))
     server.start_background()
 
-    splash.update(95, "Opening TikNova...")
+    splash.update(95, _in_words("Opening TikNova..."))
     if args.no_window or not _open_window(url, splash):
         splash.close()
         print(f"TikNova is running: {url}  (press Ctrl+C to stop)")
@@ -207,6 +419,10 @@ def main() -> None:
                 time.sleep(3600)
         except KeyboardInterrupt:
             pass
+    server.tiktok.shut_down()
+    state.finish()                                  # a song that is being looked up may have to be given back
+    server.save_everything()
+    updater.let_it_finish()
     logger.info("TikNova shut down.")
 
 

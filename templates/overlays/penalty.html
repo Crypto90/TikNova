@@ -74,7 +74,7 @@ const pitch = document.getElementById("pitch"), ball = document.getElementById("
       shooter = document.getElementById("shooter"), stamp = document.getElementById("stamp"), tag = document.getElementById("tag"), ranking = document.getElementById("ranking");
 ball.appendChild(TN.art("soccer", 54));
 const queue = [];
-let playing = false, state = null;
+let playing = false, state = null, newest = null, round = 0;        // state: what is painted; newest: what is true on the server
 function spot() { return { x: pitch.clientWidth / 2, y: pitch.clientHeight - 44 }; }
 function aim(corner) { return { x: pitch.clientWidth * (corner === "left" ? 0.3 : corner === "right" ? 0.7 : 0.5), y: 128 }; }
 function at(p, scale, turn) { return "translate(" + p.x + "px, " + p.y + "px) scale(" + scale + ") rotate(" + turn + "deg)"; }
@@ -87,11 +87,11 @@ function board(next, event) {
     if (node.textContent !== String(pair[1])) { node.textContent = pair[1]; if (event === "shot") FX.replay(document.getElementById(pair[0] + "-box"), "bump"); }
   });
   keeper.classList.toggle("empty", false);
-  if (next.keeper) tag.replaceChildren(TN.art("glove", 24), document.createTextNode("In goal: "), TN.el("b", "", next.keeper.nickname), document.createTextNode(" · " + next.keeper.saves + (next.keeper.saves === 1 ? " save" : " saves")));
-  else tag.replaceChildren(TN.art("glove", 24), document.createTextNode("Type "), TN.el("b", "", "!keeper"), document.createTextNode(" to stand in goal"));
+  if (next.keeper) tag.replaceChildren(TN.art("glove", 24), ...TN.sayWith("In goal: {0}", [TN.el("b", "", next.keeper.nickname)]), " · " + TN.say(TN.plural(next.keeper.saves, "{0} save", "{0} saves"), [next.keeper.saves]));
+  else tag.replaceChildren(TN.art("glove", 24), ...TN.sayWith("Type {0} to stand in goal", [TN.el("b", "", "!keeper")]));
   tag.classList.toggle("claimed", Boolean(next.keeper));
-  document.getElementById("hint").textContent = next.running ? "Every gift is a penalty kick" : "The battle has not started yet";
-  if (!next.ranking.length) { const none = TN.el("div", "", "No kicks yet. Who takes the first shot?"); none.id = "nobody"; ranking.replaceChildren(none); return; }
+  document.getElementById("hint").textContent = next.running ? TN.say("Every gift is a penalty kick") : TN.say("The battle has not started yet");
+  if (!next.ranking.length) { const none = TN.el("div", "", TN.say("No kicks yet. Who takes the first shot?")); none.id = "nobody"; ranking.replaceChildren(none); return; }
   ranking.replaceChildren.apply(ranking, next.ranking.slice(0, 3).map(function (row, index) {
     const node = TN.el("div", "scorer" + (index === 0 ? " first" : "")), medal = TN.el("span"), tally = TN.el("span", "tally tn-tabular", String(row.goals));
     medal.innerHTML = ART.medal(index + 1, 26);
@@ -100,23 +100,26 @@ function board(next, event) {
     return node;
   }));
 }
+// A waiting kick carries the state of its own moment. Only its score is taken from there, so the score rises kick by kick;
+// who stands in goal and whether the battle runs is always the newest.
+function scored(from) { return Object.assign({}, newest, { goals: from.goals, saves: from.saves, ranking: from.ranking }); }
 function play() {
   const item = queue.shift();
-  if (!item) { playing = false; keeper.className = "idle"; return; }
+  if (!item) { playing = false; keeper.className = "idle"; board(newest, ""); return; }
   playing = true;
   const fast = queue.length > 2, shot = item.shot, pace = fast ? 0.55 : 1;
   rest();
   keeper.className = "idle";
   shooter.replaceChildren(TN.avatar(shot.avatar_url, shot.nickname, 38), TN.el("span", "name", shot.nickname));
-  if (shot.gift_image) { const picture = document.createElement("img"); picture.className = "gift"; picture.alt = ""; picture.src = shot.gift_image; shooter.appendChild(picture); }
+  if (shot.gift_image) shooter.appendChild(TN.picture(shot.gift_image, "gift"));
   shooter.classList.add("show");
   setTimeout(function () {                                           // the kick
     const target = aim(shot.corner);
     ball.animate([{ transform: at(spot(), 1, 0) }, { transform: at(target, 0.56, 540) }], { duration: 460 * pace, easing: "cubic-bezier(.25, .7, .3, 1)", fill: "forwards" });
     setTimeout(function () { keeper.className = shot.dive; }, 120 * pace);
     setTimeout(function () {                                         // the result
-      board(item.state, "shot");
-      stamp.textContent = shot.goal ? "GOAL!" : "SAVED!";
+      if (item.round === round) board(scored(item.state), "shot");   // not after a reset
+      stamp.textContent = shot.goal ? TN.say("GOAL!") : TN.say("SAVED!");
       stamp.className = shot.goal ? "goal" : "save";
       FX.replay(stamp, "show");
       const r = pitch.getBoundingClientRect(), x = r.left + target.x, y = r.top + target.y;
@@ -136,17 +139,20 @@ function play() {
   setTimeout(play, 2300 * pace);
 }
 function update(data) {
+  newest = data.state;
   if (data.event === "shot" && data.shot && !TN.flag("still", false)) {
-    queue.push({ state: data.state, shot: data.shot });
+    queue.push({ state: data.state, shot: data.shot, round: round });
     while (queue.length > 12) queue.shift();                         // under heavy gift spam the oldest kicks are skipped
     if (!playing) play();
     return;
   }
-  board(data.state, data.event);
+  if (data.event === "reset") { queue.length = 0; round++; }
+  board(playing && state && data.event !== "reset" ? scored(state) : newest, data.event);
   if (data.event === "keeper") { FX.replay(tag, "bump"); const c = FX.centre(keeper); FX.sparks({ x: c.x, y: c.y, count: 30, colors: "ice" }); }
-  if (data.event === "reset") { queue.length = 0; rest(); }
+  if (data.event === "reset") rest();
 }
-TN.sync(async function () { board((await TN.get("/api/games/penalty")).state, ""); if (!playing) { rest(); keeper.className = "idle"; } });
+TN.sync(async function () { newest = (await TN.get("/api/games/penalty")).state; board(playing && state ? scored(state) : newest, ""); if (!playing) { rest(); keeper.className = "idle"; } });
 TN.on("game_updated", function (data) { if (data.game === "penalty") update(data); });
+TN.onReturn(function () { const last = queue.pop(); queue.length = 0; if (last) board(last.state, ""); });       // kicks nobody saw are not played later, only their result is shown
 window.addEventListener("resize", function () { if (!playing) rest(); });
 {% endblock %}

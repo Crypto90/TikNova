@@ -1,0 +1,2 @@
+# The same files on every computer: the tests read pages and scripts line by line, and the Windows build packs what is checked out.
+* text=auto eol=lf

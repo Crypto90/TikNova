@@ -1,6 +1,7 @@
 <div class="tn-head">
     <h3 class="tn-title"><i class="fa-solid fa-bolt text-yellow-400"></i> Actions &amp; Events</h3>
-    <div class="flex gap-2">
+    <div class="flex flex-wrap gap-2">
+        <input class="tn-input !w-56 hidden" id="actions-search" type="search" data-input="actions.search" placeholder="Search rules…" aria-label="Search rules" autocomplete="off">
         <button type="button" class="tn-btn-ghost" data-action="actions.gallery"><i class="fa-solid fa-wand-magic-sparkles text-fuchsia-400"></i> Gift animations</button>
         <button type="button" class="tn-btn-primary" data-action="actions.create"><i class="fa-solid fa-plus"></i> New rule</button>
     </div>
@@ -17,6 +18,7 @@
         <thead><tr><th>On</th><th>Name</th><th>When</th><th>Then</th><th>Last run</th><th class="text-right">Options</th></tr></thead>
         <tbody id="actions-body"></tbody>
     </table>
+    <p id="actions-nothing" class="tn-empty hidden">No rule has these words.</p>
     <div id="actions-empty" class="tn-empty hidden">
         <i class="fa-solid fa-bolt text-4xl opacity-20 mb-3 block"></i>
         <p class="font-bold text-gray-400">No rules yet</p>

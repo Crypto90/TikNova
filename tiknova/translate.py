@@ -21,7 +21,7 @@ import time
 import requests
 from flask import request
 
-from . import spelling, tts
+from . import i18n, spelling, tts
 from .core import ChatMessage, app, as_int, body, cfg_get, cfg_update, db, emit, fail, logger, notify, ok
 from .state import session
 
@@ -38,13 +38,12 @@ _ALIASES = {"iw": "he", "zh": "zh-CN", "zh-cn": "zh-CN", "zh-tw": "zh-TW", "zh-h
 _VOICE_LOCALE = {"zh-CN": "zh-CN", "zh-TW": "zh-TW", "no": "nb", "tl": "fil"}
 
 DEFAULTS = {
-    "my_language": "en",     # the language the streamer reads and writes
+    "my_language": "",       # the language the streamer reads and writes; "" = the one the app is shown in
     "chat": False,           # translate what viewers write into my language
     "min_letters": 3,        # shorter messages are not worth a translation
     "per_minute": 60,        # most chat messages translated in a minute
     "reply_speak": True,     # an answer is spoken on stream in the viewer's language
     "reply_show": True,      # ... and shown in the Subtitles overlay
-    "reply_chat": False,     # ... and posted into the TikTok chat (needs the session from the Chatbot tab)
     "reply_seconds": 8,      # how long a subtitle stays
     "autocorrect": True,     # typing mistakes are put right before an answer is translated and spoken
     "voices": {},            # {"es": voice id}: the voice for reading a language aloud
@@ -61,7 +60,11 @@ class TranslationError(RuntimeError):
 
 
 def config() -> dict:
-    return cfg_get("translation", DEFAULTS)
+    settings = cfg_get("translation", DEFAULTS)
+    if not settings["my_language"]:
+        shown = code_of(i18n.language())
+        settings["my_language"] = shown if shown in LANGUAGES else "en"
+    return settings
 
 
 def code_of(language: str) -> str:
@@ -173,13 +176,22 @@ _languages: dict[str, str] = {}          # the language each viewer last wrote i
 _pause = {"until": 0.0, "failures": 0}
 
 
+def _tells_the_language(message: str) -> bool:
+    """A "lol" or a single word says little about the language somebody speaks. Writing without gaps between the words tells by its letters."""
+    letters = [ch for ch in message if ch.isalpha()]
+    if tts.NO_GAPS.search(message):
+        return len(letters) >= 3
+    return len(letters) >= 8 and len(message.split()) >= 2
+
+
 def language_of(username: str) -> str:
     """The language a viewer last wrote in, or "". Needs an app context."""
     known = _languages.get(username)
     if known:
         return known
-    row = (ChatMessage.query.filter(ChatMessage.username == username, ChatMessage.language.isnot(None), ChatMessage.language != "")
-           .order_by(ChatMessage.id.desc()).first()) if username else None
+    rows = (ChatMessage.query.filter(ChatMessage.username == username, ChatMessage.language.isnot(None), ChatMessage.language != "")
+            .order_by(ChatMessage.id.desc()).limit(30).all()) if username else []
+    row = next((row for row in rows if _tells_the_language(row.message or "")), rows[0] if rows else None)
     return row.language if row else ""
 
 
@@ -222,7 +234,7 @@ def _translate_chat(item: dict) -> None:
         return
     _pause["failures"] = 0
     foreign = bool(translated) and not same_language(language, mine) and translated.casefold() != item["message"].strip().casefold()
-    if language:
+    if language and (_tells_the_language(item["message"]) or not language_of(item["username"])):
         _languages[item["username"]] = language
     row = db.session.get(ChatMessage, item["id"]) if item["id"] else None
     if row:
@@ -299,7 +311,7 @@ def reply(text: str, username: str = "", language: str = "") -> dict:
         nickname = last.nickname if last else ""
     nickname = nickname or username
     result = {"translated": translated, "original": text, "corrected": text if text != typed else "", "language": language, "language_name": name_of(language), "to": nickname,
-              "spoken": False, "shown": bool(settings["reply_show"]), "posted": False, "note": ""}
+              "spoken": False, "shown": bool(settings["reply_show"]), "note": ""}
     if settings["reply_show"]:
         emit("subtitle", {"text": translated, "original": text, "language": language, "language_name": result["language_name"], "to": nickname,
                           "seconds": settings["reply_seconds"]})
@@ -310,13 +322,6 @@ def reply(text: str, username: str = "", language: str = "") -> dict:
             result["spoken"] = True
         else:
             result["note"] = f"There is no voice for {result['language_name']}, so the answer was not spoken."
-    if settings["reply_chat"]:
-        try:
-            from . import tiktok
-            tiktok.send_chat((f"@{username} " if username else "") + translated)
-            result["posted"] = True
-        except Exception as error:  # noqa: BLE001 - the answer was still spoken and shown
-            result["note"] = (result["note"] + " " if result["note"] else "") + f"Not posted into the TikTok chat: {error}"
     return result
 
 
@@ -334,7 +339,7 @@ def api_translate_config():
         changes = {}
         if code_of(data.get("my_language")) in LANGUAGES:
             changes["my_language"] = code_of(data["my_language"])
-        for key in ("chat", "reply_speak", "reply_show", "reply_chat", "autocorrect"):
+        for key in ("chat", "reply_speak", "reply_show", "autocorrect"):
             if key in data:
                 changes[key] = bool(data[key])
         for key, low, high in (("min_letters", 1, 50), ("per_minute", 1, 600), ("reply_seconds", 2, 60)):
@@ -367,8 +372,12 @@ def api_translate():
 
 @app.route("/api/translate/language")
 def api_translate_language():
-    """The language a viewer last wrote in, for the answer dialog. Empty if TikNova has not seen one yet."""
+    """The language to answer a viewer in: that of the message with this ``id``, or for a short "lol" the one the viewer
+    last wrote a sentence in. Empty if TikNova has not seen one yet."""
     language = language_of(str(request.args.get("username") or "")[:80])
+    row = db.session.get(ChatMessage, as_int(request.args.get("id"), 0))
+    if row and row.language and (not language or _tells_the_language(row.message or "")):
+        language = row.language
     return ok(language=language, language_name=name_of(language) if language else "")
 
 

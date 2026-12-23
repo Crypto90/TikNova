@@ -207,7 +207,7 @@ class Window:
 
     def create_window(self, _title, _url, **asked):
         self.asked = asked
-        self.window = types.SimpleNamespace(events=types.SimpleNamespace(shown=_Hook(), closing=_Hook()))
+        self.window = types.SimpleNamespace(events=types.SimpleNamespace(shown=_Hook(), closing=_Hook(), closed=_Hook()))
         return self.window
 
     def start(self, *_args, **_kwargs):
@@ -248,15 +248,14 @@ def test_the_four_audiences_have_four_names_in_every_language():
     """In French and Russian, followers and subscribers were the same word, so a giveaway could go to the wrong ones."""
     for path in sorted((ROOT / "static" / "i18n").glob("[a-z]*.json")):
         words = json.loads(path.read_text(encoding="utf-8"))
-        for pair in (("Followers", "Subscribers"), ("Followers only", "Subscribers only"), ("New followers", "New subscribers")):
-            assert words[pair[0]] != words[pair[1]], f"{path.stem}: {pair}"
+        for pair in (("Followers", "Super Fans (subscribers)"), ("followers only", "Super Fans only"), ("New followers", "New subscribers")):
+            assert words.get(pair[0], pair[0]) != words.get(pair[1], pair[1]), f"{path.stem}: {pair}"
 
 
-def test_the_first_alerts_speak_the_language_of_the_app():
-    source = (ROOT / "static" / "js" / "dashboard" / "actions.js").read_text(encoding="utf-8")
-    pack = re.search(r"TN\.starterRules = .*?\n  \};", source, re.S).group(0)
-    texts = re.findall(r'\btext: "([^"]+)"', pack)
-    assert len(texts) == 5 and "TN.t(rule.action.text)" in pack
+def test_the_first_alerts_speak_the_language_of_the_audience():
+    from tiknova.actions import STARTER
+    texts = [rule["action"]["text"] for rule in STARTER]
+    assert len(texts) == 5
     for path in sorted((ROOT / "static" / "i18n").glob("[a-z]*.json")):
         words = json.loads(path.read_text(encoding="utf-8"))
         for text in texts:

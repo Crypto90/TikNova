@@ -1,6 +1,9 @@
 <div class="tn-head">
     <h3 class="tn-title"><i class="fa-solid fa-trophy text-amber-400"></i> Goals</h3>
-    <button type="button" class="tn-btn-primary" data-action="goals.create"><i class="fa-solid fa-plus"></i> New goal</button>
+    <div class="flex flex-wrap gap-2">
+        <button type="button" class="tn-btn-ghost hidden" id="goals-reset-all" data-action="goals.resetAll"><i class="fa-solid fa-rotate-left"></i> Set all back to zero</button>
+        <button type="button" class="tn-btn-primary" data-action="goals.create"><i class="fa-solid fa-plus"></i> New goal</button>
+    </div>
 </div>
 <div class="tn-info">
     <div class="tn-info-icon"><i class="fa-solid fa-bars-progress"></i></div>

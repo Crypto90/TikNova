@@ -33,19 +33,19 @@ const $ = function (id) { return document.getElementById(id); };
 let previous = { left: 0, right: 0 };
 $("winner").prepend(TN.art("trophy", 60));
 function show(game, event) {
-  $("title").textContent = game.title + (game.running ? "" : game.winner ? " · finished" : " · waiting");
+  $("title").textContent = game.title + (game.running ? "" : " · " + (game.winner ? TN.say("finished") : TN.say("waiting")));
   ["left", "right"].forEach(function (side) {
     $(side + "-label").textContent = game[side + "_label"]; $(side + "-label").style.color = game[side + "_color"];
-    $(side + "-gift").textContent = "send " + game[side + "_gift"];
+    $(side + "-gift").replaceChildren(...TN.sayWith("send {0}", [Object.assign(TN.el("span", "", game[side + "_gift"]), { lang: "en" })]));      // or Turkish capitals make TİKTOK of it
     $(side).style.background = game[side + "_color"];
     if (game[side] !== previous[side]) { FX.replay($(side + "-score"), "bump"); FX.countTo($(side + "-score"), game[side], 500); }
   });
   const total = game.left + game.right, share = total ? game.left / total * 100 : 50;
   $("left").style.width = share + "%"; $("right").style.width = 100 - share + "%"; $("clash").style.left = share + "%";
-  $("target").textContent = "First to " + TN.format(game.target) + (game.count === "coins" ? " coins" : " gifts") + " wins";
+  $("target").textContent = TN.say(game.count === "coins" ? "The first to reach {0} coins wins" : "The first to reach {0} gifts wins", [TN.format(game.target)]);
   $("box").style.setProperty("--a", game.left_color); $("box").style.setProperty("--c", game.right_color);
   if (game.winner) {
-    $("winner-text").textContent = game[game.winner + "_label"] + " wins!";
+    $("winner-text").textContent = TN.say("{0} wins!", [game[game.winner + "_label"]]);
     $("winner").classList.add("show");
     if (event === "won") { FX.cannons({ count: 130 }); const c = FX.centre($("box")); FX.sparks({ x: c.x, y: c.y, count: 80, power: 800 }); }
   } else $("winner").classList.remove("show");

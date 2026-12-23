@@ -11,7 +11,8 @@ import time
 from flask import abort, redirect, render_template, request, send_from_directory, url_for
 
 from . import i18n, paths
-from .core import VERSION, app, as_int, body, emit, get_settings, ok
+from .core import VERSION, app, as_int, body, cfg_get, cfg_set, emit, fail, get_settings, ok
+from .state import session
 
 _GIFT = {"type": "gift", "gift": "Rose", "diamonds": 1, "count": 5}
 _BIG_GIFT = {"type": "gift", "gift": "Lion", "diamonds": 29999, "count": 1}
@@ -87,8 +88,10 @@ OVERLAYS = [
             _number("hide_after", "Hide after seconds of silence (0 = never)", 0, 0, 600),
             _check("bot", "Show chatbot answers", True),
             _check("translations", "Show the translation under a message (chat translation under Translator)", False),
+            _check("fan_club", "Show the Fan Club level beside the name", False),
         ],
-        "tests": [_sim("Send a message", _CHAT), _sim("A message in Spanish", {"type": "chat", "message": "Hola a todos, saludos desde México"})],
+        "tests": [_sim("Send a message", _CHAT), _sim("A message in Spanish", {"type": "chat", "message": "Hola a todos, saludos desde México"}),
+                  _post("Clear the overlay", "/api/chat/remove", {"all": True})],
     },
     {
         "id": "events", "name": "Activity Feed", "group": "Essentials", "width": 480, "height": 500,
@@ -134,7 +137,7 @@ OVERLAYS = [
         "tests": [_sim("Gift", _GIFT), _sim("Big gift", _BIG_GIFT), _sim("25 likes", _LIKE)],
     },
     {
-        "id": "viewers", "name": "Viewer Count", "group": "Labels", "width": 260, "height": 100,
+        "id": "viewers", "name": "Viewer Count", "group": "Labels", "width": 360, "height": 100,
         "description": "The number of people watching right now.",
         "options": [_select("theme", "Look", [["glass", "Glass"], ["neon", "Neon"], ["plain", "Plain text"]]),
                     _text("label", "Label", "watching")],
@@ -209,7 +212,7 @@ OVERLAYS = [
     {
         "id": "giftcounter", "name": "Gift Counter", "group": "Labels", "width": 340, "height": 120,
         "description": "Counts how often one gift was sent in this stream, with an optional target. Leave the gift empty to count all gifts. Use it as many times as you like.",
-        "options": [_text("gift", "Gift to count (empty = all)", "Rose"), _number("target", "Target (0 = none)", 0, 0, 100000000),
+        "options": [_text("gift", "Gift to count (empty = all)", ""), _number("target", "Target (0 = none)", 0, 0, 100000000),
                     _select("count", "Counts", [["gifts", "Number of gifts"], ["coins", "Their coin value"]]), _text("label", "Own label", "")],
         "tests": [_sim("5 roses", _GIFT), _sim("Big gift", _BIG_GIFT)],
     },
@@ -253,7 +256,7 @@ OVERLAYS = [
         "id": "coinjar", "name": "Coin Jar", "group": "Interactive", "width": 600, "height": 800,
         "description": "Gifts drop into a glass jar and pile up. Shows this stream's gift coins, with an optional target for a full jar.",
         "options": [_number("target", "Coins that fill the jar (0 = no target)", 0, 0, 100000000), _number("max", "Most objects in the jar", 160, 20, 400)],
-        "tests": [_sim("5 roses", _GIFT), _sim("Big gift", _BIG_GIFT), _post("Empty the jar", "/api/stats/reset")],
+        "tests": [_sim("5 roses", _GIFT), _sim("Big gift", _BIG_GIFT), _post("Empty the jar", "/api/overlays/coinjar/empty")],
     },
     {
         "id": "battle", "name": "Gift Battle", "group": "Games", "width": 920, "height": 240,
@@ -414,7 +417,7 @@ OVERLAYS = [
     },
     {
         "id": "lamp", "name": "Lamplighter", "group": "Full-page games", "width": 540, "height": 960,
-        "description": "The game you play yourself: you fly a little ship through a dark sky and light its stars, with the arrow keys or a click, and it flies by itself while you talk. "
+        "description": "The game you play yourself: you fly a little ship through a dark sky and light its stars, with the arrow keys or a click. With auto mode on it flies by itself while you talk. "
                        "Gifts help with sparks, meteor showers and a supernova, or make trouble with dark clouds, frost and a black hole; you choose which gift does what. "
                        "It fills a portrait or a landscape scene. Set it up in the Arcade tab.",
         "options": [],
@@ -501,8 +504,10 @@ def page_dashboard():
 @app.route("/api/overlays")
 def api_overlays():
     # The names, descriptions and option labels are shown in the app's language; ids, keys and values stay as they are.
+    chosen = cfg_get("overlay_options")
+
     def shown(overlay: dict) -> dict:
-        return {**overlay, "path": overlay_path(overlay), "name": i18n.t(overlay["name"]), "group": i18n.t(overlay["group"]),
+        return {**overlay, "path": overlay_path(overlay), "chosen": _options(overlay, chosen.get(overlay["id"])), "name": i18n.t(overlay["name"]), "group": i18n.t(overlay["group"]),
                 "description": i18n.t(overlay["description"]),
                 "options": [{**option, "label": i18n.t(option["label"]),
                              **({"choices": [[choice[0], i18n.t(choice[1])] for choice in option["choices"]]} if "choices" in option else {})}
@@ -511,12 +516,78 @@ def api_overlays():
     return ok(overlays=[shown(overlay) for overlay in OVERLAYS])
 
 
+def _options(overlay: dict, values) -> dict:
+    """The options that differ from their defaults, each in a form the overlay understands."""
+    result = {}
+    for option in overlay["options"]:
+        key, default = option["key"], option["default"]
+        if not isinstance(values, dict) or key not in values:
+            continue
+        value = values[key]
+        if option["type"] == "checkbox":
+            value = bool(value)
+        elif option["type"] == "number":
+            value = as_int(value, default, option["min"], option["max"])
+        elif option["type"] == "select":
+            value = value if value in [choice[0] for choice in option["choices"]] else default
+        else:
+            value = str(value or "")[:500]
+        if value != default:
+            result[key] = value
+    return result
+
+
+@app.route("/api/overlays/<overlay_id>/options", methods=["POST"])
+def api_overlay_options(overlay_id):
+    """Keep the options of an overlay's card, so it shows the next time what the copied link holds. The link itself
+    carries its options as before; what runs in OBS does not change by this."""
+    overlay = _BY_ID.get(overlay_id)
+    if not overlay:
+        return fail("Unknown overlay.", 404)
+    stored = cfg_get("overlay_options")
+    stored[overlay_id] = _options(overlay, body().get("options"))
+    cfg_set("overlay_options", {key: value for key, value in stored.items() if value})
+    return ok(chosen=stored[overlay_id])
+
+
+# ── The coin jar ─────────────────────────────────────────────────────────────
+# It shows this stream's gift coins. Emptying it touches only the jar: it counts on from there, and the counters of the
+# stream, its rankings and the other overlays stay as they are.
+
+
+def _jar() -> dict:
+    """What the stream's counters stood at when the jar was emptied, or {} if that was in another stream."""
+    emptied = cfg_get("coinjar")
+    return emptied if emptied.get("started_at") == session.started_at else {}
+
+
+@app.route("/api/overlays/coinjar")
+def api_coinjar():
+    emptied = _jar()
+    return ok(emptied=emptied, coins=max(0, session.diamonds - emptied.get("diamonds", 0)))
+
+
+@app.route("/api/overlays/coinjar/empty", methods=["POST"])
+def api_coinjar_empty():
+    with session.lock:
+        emptied = {"started_at": session.started_at, "diamonds": session.diamonds, "gifts": session.gifts}
+    cfg_set("coinjar", emptied)
+    emit("jar_emptied", {"emptied": emptied, "stats": session.snapshot()})
+    return ok()
+
+
 @app.route("/api/overlays/alerts/test", methods=["POST"])
 def api_overlay_alert_test():
     """Show a sample alert. The body may name a gift (to see its theme), a style or another event type.
     ``burst`` sends that many small gifts from a few viewers in quick succession, like real gift spam."""
     data = body()
     burst = as_int(data.get("burst"), 0, 0, 60)
+    usual = i18n.said("{user} sent {count}x {gift}!")
+
+    def sentence(text: str, **values) -> str:
+        for name, value in values.items():
+            text = text.replace("{" + name + "}", str(value))
+        return text
     if burst:
         def spam():
             people = (("luna", "Luna"), ("max", "Max"), ("pixel_pete", "Pixel Pete"))
@@ -526,7 +597,7 @@ def api_overlay_alert_test():
                 gift_name = gifts[0] if step % 4 else random.choice(gifts)
                 count = random.randint(1, 5)
                 emit("show_alert", {"event_type": "gift", "style": "auto", "gift": gift_name, "gift_image": "", "coins": count, "count": count,
-                                    "text": f"{nickname} sent {count}x {gift_name}!", "media_url": "", "duration_ms": 4500,
+                                    "text": sentence(usual, user=nickname, count=count, gift=gift_name), "media_url": "", "duration_ms": 4500,
                                     "username": username, "nickname": nickname, "avatar_url": ""})
                 time.sleep(0.2)
         threading.Thread(target=spam, name="tiknova-alert-test", daemon=True).start()
@@ -535,10 +606,10 @@ def api_overlay_alert_test():
     event_type = "gift" if gift or not data.get("event_type") else str(data["event_type"])[:20]
     if event_type == "gift":
         gift = gift or "Rose"
-        text = f"Test Viewer sent {gift}!"
+        text = sentence(usual, user="Test Viewer", count=as_int(data.get("count"), 1, 1), gift=gift)
     else:
-        text = {"follow": "Test Viewer just followed!", "share": "Test Viewer shared the stream!",
-                "subscribe": "Test Viewer subscribed!"}.get(event_type, "Test Viewer says hello!")
+        text = sentence({"follow": i18n.said("{user} just followed!"), "share": i18n.said("{user} shared the stream!"),
+                         "subscribe": i18n.said("{user} subscribed!")}.get(event_type) or i18n.said("{user} says hello!"), user="Test Viewer")
     emit("show_alert", {"event_type": event_type, "style": str(data.get("style") or "auto")[:20], "gift": gift, "gift_image": "",
                         "coins": as_int(data.get("coins"), 0, 0), "count": as_int(data.get("count"), 1, 1),
                         "text": text, "media_url": "", "duration_ms": 4500,
@@ -553,7 +624,7 @@ def page_overlay(overlay_id):
     overlay = _BY_ID.get(overlay_id)
     if not overlay or overlay.get("path"):
         abort(404)
-    return render_template(f"overlays/{overlay_id}.html", overlay=overlay)
+    return i18n.localize_html(render_template(f"overlays/{overlay_id}.html", overlay=overlay, version=VERSION), i18n.audience())
 
 
 @app.route("/overlay/goals/<int:goal_id>")
@@ -579,13 +650,13 @@ def page_dock(dock_id):
     dock = next((d for d in DOCKS if d["id"] == dock_id), None)
     if not dock:
         abort(404)
-    return i18n.localize_html(render_template("dock.html", dock=dock))
+    return i18n.localize_html(render_template("dock.html", dock=dock, version=VERSION))
 
 
 @app.route("/widget")
 def page_widget():
     theme = request.args.get("theme") or get_settings().theme or "modern"
-    return render_template("widget.html", theme=theme)
+    return i18n.localize_html(render_template("widget.html", theme=theme, version=VERSION), i18n.audience())
 
 
 @app.route("/avatars/<path:filename>")
