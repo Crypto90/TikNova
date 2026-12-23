@@ -102,6 +102,15 @@ function wrapped(angle) { return Math.atan2(Math.sin(angle), Math.cos(angle)); }
   check("every dusty place can be brushed from somewhere the pod fits", lost === 0, lost + " of " + tried + " places not");
 }
 
+// 5b. On which side there is more to clean, whichever way it looks: a controller is felt in that hand.
+{
+  const floor = P3.Floor(THREE, { width: 12, depth: 12, cell: 0.125, looks: [{}, {}] }), looks = [0, 0.7, Math.PI / 2, 2.5, Math.PI, -1.9], wrong = [];
+  floor.shape((x, z) => Math.hypot(x, z) < 5.5); const right = (heading) => (x, z) => (-(x * Math.cos(heading) - z * Math.sin(heading)) > 0 ? 0.9 : 0);      // the same right hand as PAD.side
+  for (const heading of looks) { floor.fill(right(heading)); const one = floor.uneven(0, 0, heading, 1); floor.fill(right(heading + Math.PI)); const two = floor.uneven(0, 0, heading, 1); if (one < 0.95 || two > -0.95) wrong.push([heading, one, two]); }
+  floor.fill(() => 0.9); const all = looks.map((heading) => floor.uneven(0, 0, heading, 1)); floor.fill(() => 0); const none = floor.uneven(0, 0, 0.4, 1);
+  check("the floor says on which side there is more to clean, and nothing where it is the same", !wrong.length && all.every((one) => Math.abs(one) < 0.01) && none === 0, JSON.stringify([wrong, all, none]));
+}
+
 // 6. The floor: what is taken and thrown lies somewhere else afterwards; nothing is lost and nothing appears.
 {
   const floor = P3.Floor(THREE, { width: 12, depth: 12, cell: 0.125, most: 1.6, bump: 2, looks: [{}, {}] });

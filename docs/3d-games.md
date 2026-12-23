@@ -33,9 +33,13 @@ In the workshop the D-pad or the stick goes from one thing to the next, × or A 
 
 **What you feel.** Every level feels different, in both games. You feel the joints between planks, tiles and cobbles as the wheels go over them, but not while you drive along them; snow is soft, sand and syrup hold the wheels back, ice slides. Fine dust is hardly there, so everything bigger stands out: a crisp cracks, a coin rings on, a shard is sharp, a wad of cotton is a soft push. What falls beside the robot is felt on that side, what falls at the other end of the place is not.
 
-**Running into something** is a jolt of its own: how hard it was, on which side, and what it is made of. A window rings on, a hedge rustles, a sofa swallows it, and along a wall you feel it scrape. A light tap is a light tap.
+**Dirty or clean.** On every ground your hands know whether the robot is taking something: uncut grass flutters against the blades, snow and earth push back, dust only whispers, and it stops at once where it is clean. In the living room a carpet is felt at its hem, once when you drive onto it and in another way when you come down again.
 
-**The triggers.** On a DualSense the trigger you drive with gets a little heavier as the bin fills and is light again for a moment when it is pressed out; the brake always has the same light spring; cobbles, a bump and whatever is caught in the brushes make them shiver, and the light of the controller has the colour of the robot's ring. On an Xbox controller, the Elite Series 2 too, the ground, bumps and what is caught are in the motors of the triggers. Those triggers cannot be made heavier by a program, and most other controllers have nothing in theirs: there a soft knock says that the bin is getting full.
+**Left and right.** Both hands always get the same strength. Only what happens on one side is stronger there: a wall the robot strikes or scrapes with its right, a carpet under the left wheel, a lane where only one half is still dirty.
+
+**Running into something** is a jolt of its own that goes through the whole controller, and then briefly through both triggers: how hard it was, on which side, and what it is made of. Straight ahead both hands get the same; the farther out it was hit, the more it moves over to that side. A window rings on, a hedge rustles, a sofa swallows it, and along a wall you feel it scrape. A light tap is a light tap.
+
+**The triggers.** On a DualSense the trigger you drive with has a light spring, gets a little heavier as the bin fills and lets go for a moment when it is pressed out; the brake always has the same light spring. They shiver only for a moment, after a bump for instance: as long as they do, the handles of a DualSense are silent, so everything that lasts is felt in the handles. The light of the controller has the colour of the robot's ring. On an Xbox controller, the Elite Series 2 too, the ground, bumps and what is caught are in the motors of the triggers. Those triggers cannot be made heavier by a program, and most other controllers have nothing in theirs: there a soft knock says that the bin is getting full.
 
 **Calm, until your viewers send something.** Then it rains through your hands, every kind of weather in its own way, a party has the beat of the place, a tornado goes round from one hand to the other, and thunder and the last wave over the place go through both.
 
@@ -47,7 +51,7 @@ In the workshop the D-pad or the stick goes from one thing to the next, × or A 
 
 | Controller | Vibration | Triggers | Tried with a real one |
 |---|---|---|---|
-| DualSense, DualSense Edge | yes | get heavier, shiver | DualSense, wireless on a Mac: found, driven in the game, vibration and heavier triggers felt; what each level feels like now, and shivering triggers, not yet |
+| DualSense, DualSense Edge | yes | get heavier, shiver | DualSense, wireless on a Mac, strength soft: driven in the game and tuned by hand in the garden and the living room of VacuumAdventure (the grounds, bumps, left and right, the triggers). The other levels and Station Shine were made after them and not yet tried |
 | DualShock 4 | yes | – | not yet |
 | Xbox One, Series, Elite 2 | yes | vibrate; on Windows only through the game's window (WebView2, Edge or Chrome) | not yet |
 | Steam Controller (2026) | yes | – | not yet |

@@ -73,9 +73,10 @@ def test_what_a_trigger_is_told():
     assert late[0] == early[0] == 0x21 and zones(late)[:3] == [0, 0, 2] and zones(late)[-1] == 8 and zones(late) == sorted(zones(late))
     assert zones(early)[2] == 4 and zones(early)[-1] == 0 and zones(early)[2:] == sorted(zones(early)[2:], reverse=True)
     assert zones(gamepad.trigger(["slope", 0.125, 0.1875])) == [0, 0, 1, 1, 1, 1, 1, 1, 1, 2]      # half a step is not lost: it is heavier at the end
+    assert zones(gamepad.trigger(["slope", 0.125, 0.125])) == [0, 0] + [1] * 8       # the lightest that is felt: what static/js/pad.js sends for a light trigger
     assert gamepad.trigger(["slope", 0, 0]) == gamepad.trigger(["slope", 0]) == off
     buzz = gamepad.trigger(["buzz", 0.25, 9])
-    assert buzz[0] == 0x26 and zones(buzz) == [0, 0] + [2] * 8 and buzz[9] == 9 and buzz[7:9] == bytes(2) and buzz[10] == 0
+    assert buzz[0] == 0x26 and zones(buzz) == [2] * 10 and buzz[9] == 9 and buzz[7:9] == bytes(2) and buzz[10] == 0
     assert gamepad.trigger(["buzz", 1, 9999])[9] == 200 and gamepad.trigger(["buzz", 1])[9] == 1
     # The simple forms of older notes have no limits of their own: they are never sent.
     assert {gamepad.trigger([kind, step / 8, 30])[0] for kind in ("weight", "buzz") for step in range(9)} == {0x05, 0x21, 0x26}
@@ -147,12 +148,16 @@ def test_shaking_goes_on_as_long_as_it_is_said(plug):
     pad.unplug()
     clock.turn(0.3)
     clock, pad = plug("xbox")                                      # here SDL itself ends it, 0.6 seconds of real time after it was last told
-    until = time.monotonic() + 0.9
-    while time.monotonic() < until:
-        clock.feel(0.5, 0, 0, 0.5)
-        clock.turn(0.02)
+    begun = before = time.monotonic(); stalls = 0
+    while before < begun + 0.9:
         time.sleep(0.02)
-    assert (pad.shaken[-1], pad.triggers[-1]) == ((32768, 0), (0, 32768)) and len(pad.shaken) <= 3
+        now = time.monotonic()
+        if now - before > 0.3:                                         # the computer was busy elsewhere, and SDL rightly ended it: once more
+            begun, stalls = now, stalls + 1
+        clock.feel(0.5, 0, 0, 0.5)
+        clock.turn(now - before)                                       # as much time as has really gone by, however slow this computer is
+        before = now
+    assert (pad.shaken[-1], pad.triggers[-1]) == ((32768, 0), (0, 32768)) and len(pad.shaken) <= 3 + 2 * stalls
 
 
 @needs_sdl

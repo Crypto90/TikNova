@@ -14,9 +14,9 @@
   const fine = { at: 1, grain: [0.55, 0, 0.09, 9, "work"] };
   SHINE.FEEL = {
     runs: {
-      deck: fine, dust: fine,
-      heap: { at: 1, grain: [0.30, 0.20, 0.10, 30], weight: 0.08 },                                    // it digs into a heap
-      slime: { at: 1, moves: [0.05, 0], wave: [0.7, 0.8], grain: [0.55, 0.30, 0.03, 70], weight: 0.22, shape: "late" },      // slime holds it, lets go, holds it
+      deck: fine, dust: fine, cleaning: { at: 1, work: [0.05, 0.06], wave: [0.40, 0.7], grain: [0.38, 0.05, 0.14, 9, "work"], weight: 0.10 },      // cleaning: the brushes take something, on every deck; where it is clean they only turn
+      heap: { at: 1, always: true, grain: [0.30, 0.20, 0.10, 30], weight: 0.08 },                                    // it digs into a heap
+      slime: { at: 1, always: true, moves: [0.05, 0], wave: [0.7, 0.8], grain: [0.55, 0.30, 0.03, 70], weight: 0.22, shape: "late" },      // slime holds it, lets go, holds it
     },
     hits: {
       crank: [[0.70, 0.60, 44], [0.14, 0.24, 26, 60]], free: [[0.24, 0.80, 40], [0.05, 0.30, 90, 50]], load: [[0.75, 0.30, 150], [0.10, 0.34, 60, 170], [0.40, 0.10, 120, 420]], slam: [[1, 0.45, 520], [0.40, 0.10, 400, 460]], pop: [0.10, 0.36, 24], part: [[0.05, 0.42, 30], [0.02, 0.26, 24, 90]],
@@ -46,16 +46,17 @@
       observatory: { deck: { at: 1, joint: { x: 2.7, z: 2.7, hit: [0.04, 0.17, 11] } }, dust: fine, wall: "plate", stuff: "plate", post: "soft", dark: [2600, [0.14, 0.02, 1200, 0, "swells"]], storm: [0.10, 0.10, 90, [0, 0.16, 8]] },
       lagoon: { deck: { at: 1, moves: [0.04, 0], wave: [2.4, 0.9], grain: [2.2, 0.03, 0.10, 20] }, dust: { at: 1, moves: [0.01, 0], grain: [0.7, 0.05, 0.07, 22, "work"] }, wall: "plate", stuff: "coral", post: "coral", dark: [3200, [0.20, 0, 1500, 0, "swells"]], storm: [0.16, 0.04, 140, [0.06, 0.10, 20]] },
       cargo: { deck: { at: 1, joint: { x: 0.74, z: 2.9, hit: [0.15, 0.13, 14] } }, dust: { at: 1, grain: [[0.5, 0.02, 0.14, 10, "work"], [1.8, 0.14, 0.22, 20, "work"]] }, wall: "plate", stuff: "steel", post: "plate", dark: [1100, [[0.26, 0.14, 24], [0.12, 0.06, 24, 160]]], storm: [0.14, 0.12, 80, [0.05, 0.24, 11]] },      // tread plates, and rust that flakes
-      candy: { deck: { at: 1, joint: { x: 1.15, z: 1.15, hit: [0.17, 0.02, 34] } }, dust: { at: 1, grain: [0.30, 0, 0.13, 8, "work"] }, wall: "sugar", stuff: "cake", post: "sugar", dark: [1500, [[0.14, 0.02, 60], [0.14, 0.02, 60, 200]]], storm: [0.05, 0.14, 60, [0, 0.20, 8]] },
+      candy: { deck: { at: 1, joint: { x: 1.15, z: 1.15, hit: [0.13, 0.02, 34] } }, dust: { at: 1, grain: [0.30, 0, 0.13, 8, "work"] }, wall: "sugar", stuff: "cake", post: "sugar", dark: [1500, [[0.14, 0.02, 60], [0.14, 0.02, 60, 200]]], storm: [0.05, 0.14, 60, [0, 0.20, 8]] },
       reactor: { deck: { at: 1, moves: [0, 0.03], wave: [0.4, 0.6], joint: { x: 1.9, z: 1.9, hit: [0.06, 0.20, 12] } }, dust: { at: 1, grain: [0.8, 0.04, 0.05, 26, "work"] }, wall: "plate", stuff: "steel", post: "pylon", dark: [760, [[0.30, 0.10, 40], [0.05, 0.20, 16, 120]]], storm: [0.16, 0.08, 110, [0.04, 0.28, 10]] },
       biodome: { deck: { at: 1, moves: [0.05, 0.01], wave: [0.8, 0.8], grain: [0.9, 0.09, 0.03, 34] }, dust: { at: 1, grain: [1.0, 0, 0.06, 26, "work"] }, wall: "plate", stuff: "planter", post: "wood", dark: [2100, [[0.03, 0.12, 20], [0.02, 0.10, 20, 90], [0.02, 0.08, 20, 190]]], storm: [0.08, 0.08, 150, [0, 0.14, 26]] },
       ice: { deck: { at: 1, moves: [0, 0.02], wave: [3.4, 0.8], grain: [1.3, 0.02, 0.22, 11] }, dust: { at: 1, moves: [0.02, 0], grain: [0.6, 0.10, 0.01, 44, "work"] }, wall: "ice", stuff: "ice", post: "ice", slides: [0.02, 0.20], dark: [2900, [[0.03, 0.30, 12], [0, 0.14, 300, 14]]], storm: [0.20, 0.05, 120, [0.05, 0.14, 18]] },
       music: { deck: { at: 1, joint: { x: 0.98, hit: [[0.10, 0.12, 18], [0, 0.10, 12, 70]] } }, dust: fine, wall: "wood", stuff: "speaker", post: "speaker", dark: [480, [0.24, 0.04, 40]], storm: [0.12, 0.12, 125, [0.12, 0.16, 18]] },
       zen: { deck: { at: 1, moves: [0.01, 0.03], wave: [0.26, 0.8], grain: [0.45, 0.03, 0.10, 12] }, dust: { at: 1, grain: [1.2, 0, 0.07, 30, "work"] }, wall: "wood", stuff: "wood", post: "stone", dark: [4200, [[0.18, 0.10, 40], [0.12, 0.04, 1500, 40]]], storm: [0.05, 0.08, 170, [0, 0.12, 30]] },
       mine: { deck: { at: 1, joint: { x: 1.3, hit: [0.26, 0.08, 26] }, grain: [0.55, 0.12, 0.12, 16], tremble: [0.14, 2.2] }, dust: { at: 1, grain: [[0.4, 0.06, 0.16, 12, "work"], [1.5, 0.24, 0.24, 24, "work"]], weight: 0.05 }, wall: "rock", stuff: "wood", post: "crystal", dark: [1700, [[0.14, 0.20, 14], [0.03, 0.10, 40, 90]]], storm: [0.24, 0.10, 70, [0.18, 0.20, 16]] },
-      arcade: { deck: { at: 1, joint: { x: 1.5, z: 1.5, hit: [[0, 0.18, 10], [0, 0.14, 10, 55]] } }, dust: { at: 1, grain: [0.42, 0, 0.11, 7, "work"] }, wall: "rubber", stuff: "plate", post: "rubber", dark: [380, [0.02, 0.22, 12]], storm: [0.04, 0.18, 70, [0, 0.26, 9]] },
+      arcade: { deck: { at: 1, joint: { x: 1.5, z: 1.5, hit: [[0, 0.14, 10], [0, 0.11, 10, 55]] } }, dust: { at: 1, grain: [0.42, 0, 0.11, 7, "work"] }, wall: "rubber", stuff: "plate", post: "rubber", dark: [380, [0.02, 0.22, 12]], storm: [0.04, 0.18, 70, [0, 0.26, 9]] },
     },
   };
+  Object.keys(SHINE.FEEL.bumps).forEach(function (name) { SHINE.FEEL.bumps[name].scrape.always = true; });
   SHINE.feel = function (pad) {
     const FEEL = SHINE.FEEL, feel = pad ? pad.feel : window.PAD.Feel(FEEL), at = { x: 0, z: 0 };
     let pushed = 0, freed = -1e9, here = FEEL.decks.observatory, heading = 0, waited = [], last = null, slid = 0, darkest = 0, blown = 0, clinked = -1e9, loudest = 0, rattles = 0, rattled = 0, stood = true;
@@ -63,7 +64,7 @@
     const close = function (x, z, reach) { return Math.pow(Math.max(0, 1 - Math.max(0, Math.hypot(x - at.x, z - at.z) - 1.6) / reach), 1.5); };
     const material = function (what) { return here[!what ? "wall" : what.r !== undefined ? "post" : "stuff"]; };
     return {
-      place: function (name) { here = FEEL.decks[name] || FEEL.decks.observatory; feel.place({ runs: { deck: here.deck, dust: here.dust }, near: here.near }); last = null; },
+      place: function (name) { here = FEEL.decks[name] || FEEL.decks.observatory; feel.place({ runs: Object.assign({ deck: here.deck, dust: here.dust }, here.cleaning ? { cleaning: here.cleaning } : null), near: here.near }); last = null; },
       hit: function (name, force, x, z) { feel.hit(name, (force === undefined ? 1 : force) * (x === undefined ? 1 : close(x, z, 9)), x === undefined ? 0 : 0.7 * window.PAD.side(x - at.x, z - at.z, heading)); },
       ring: function (what, much, x, z) { feel.hit(what, much * close(x, z, what === "gong" ? 16 : 6), 0.7 * window.PAD.side(x - at.x, z - at.z, heading)); },
       bump: function (blow, turned) { heading = turned; feel.bump(blow.soft ? { hit: [[0.45, 0.25, 50]], kick: [0.25, 40, 45] } : FEEL.bumps[material(blow.what)], blow, turned); },
@@ -84,14 +85,14 @@
         else if (what === "drone") feel.hit("drone"); else if (what === "dust") later(560, function () { feel.hit("heart", 0.6); }); else feel.hit("pop");
       },
       finale: function () { feel.swell(0.40, 0.35, 2000); for (let n = 0; n < 5; n++) later(300 + n * 260, function () { feel.hit("part", 0.6 + 0.1 * n); }); later(2100, function () { feel.hit("heart", 1.2); }); },
-      /** how: { playing, x, z, heading, speed, work, heap: how thick it lies before the brushes, slimy: how much of it is slime, full: of the pod, jam, turbo, floats, dark: the power is cut, storm, along: what it scrapes along, beat: of the heart, wild, light } */
+      /** how: { playing, x, z, heading, speed, work, uneven: on which side there is more to clean (-1 to 1), heap: how thick it lies before the brushes, slimy: how much of it is slime, full: of the pod, jam, turbo, floats, dark: the power is cut, storm, along: what it scrapes along, beat: of the heart, wild, light } */
       step: function (now, dt, how) {
         feel.light(how.light); const due = waited.filter(function (one) { return now >= one[0]; }); if (due.length) { waited = waited.filter(function (one) { return now < one[0]; }); due.forEach(function (one) { one[1](); }); }      // first taken out, then run: one of them may put new ones in
         if (!how.playing) { pushed = 0; stood = true; return; }
         const x = how.x || 0, z = how.z || 0, mx = last ? x - last[0] : 0, mz = last ? z - last[1] : 0; last = [x, z]; at.x = x; at.z = z; if (how.heading !== undefined) heading = how.heading;
         const moves = Math.min(1, Math.abs(how.speed) / 5.4), s = now / 1000, lively = 1 + 0.35 * how.wild, slimy = how.slimy || 0;
-        if (!how.floats) { feel.run("deck", 1); feel.run("dust", 1 - slimy); feel.run("heap", (how.heap || 0) * (1 - slimy)); feel.run("slime", slimy); }
-        const along = how.along && !how.floats && moves > 0.12 && feel.since > 120 ? material(how.along.what) : null; if (along) { FEEL.runs["along " + along] = FEEL.bumps[along].scrape; feel.run("along " + along, 1); }
+        if (!how.floats) { feel.run("deck", 1); feel.run("dust", 1 - slimy); if (how.work > 0.1 && !how.jam) feel.run("cleaning", how.work * (1 - 0.6 * slimy), Math.abs(how.uneven || 0) > 0.15 ? how.uneven : 0); feel.run("heap", (how.heap || 0) * (1 - slimy)); feel.run("slime", slimy); }
+        const along = how.along && !how.floats && moves > 0.12 && feel.since > 120 ? material(how.along.what) : null; if (along) { FEEL.runs["along " + along] = FEEL.bumps[along].scrape; feel.run("along " + along, 1, how.along.nx === undefined ? 0 : window.PAD.side(-how.along.nx, -how.along.nz, heading)); }
         feel.drive({ moves: moves * lively, metres: Math.abs(how.speed) * dt, work: how.jam ? 0 : Math.min(1, how.work * lively), back: how.speed < 0, x: x, z: z });
         if (moves > 0.10 && stood) { stood = false; feel.strike([0.10, 0.12, 60], 0.9); } else if (moves < 0.03) stood = true;
         const across = Math.abs(mx * Math.cos(heading) - mz * Math.sin(heading)) / Math.max(0.001, dt); slid += (Math.min(1, across / 1.6) - slid) * Math.min(1, dt * 10); if (here.slides && slid > 0.12 && !how.floats) feel.hold(here.slides[0] * slid, here.slides[1] * slid);
@@ -100,10 +101,10 @@
         if (how.dark && now > darkest) { darkest = now + here.dark[0]; feel.strike(here.dark[1], 0.9); }
         if (how.storm) { const gust = 0.5 + 0.5 * Math.sin(s * 2.1) * Math.sin(s * 0.9 + 1), it = here.storm; feel.hold(it[0] * gust, it[1] * gust); if (now > blown) { blown = now + it[2] * (0.4 + 1.2 * Math.random()); feel.strike(it[3], 0.5 + 0.5 * Math.random(), Math.random() * 1.6 - 0.8); } }
         feel.full(how.jam || how.floats ? 0 : how.full);
-        if (how.jam) { const knock = Math.sin(s * 41) > 0.2 ? 1 : 0; feel.hold(0.20 * knock * (0.4 + 0.6 * moves), 0.14 * knock); feel.weigh(["buzz", 0.35, 9], ["buzz", 0.5, 9]); return; }
+        if (how.jam) { const knock = Math.sin(s * 41) > 0.2 ? 1 : 0; feel.hold(0.20 * knock * (0.4 + 0.6 * moves), 0.14 * knock); feel.weigh(["buzz", 0.35, 9, ["slope", 0.30, 0.47]], ["buzz", 0.5, 9, ["slope", pushed * 0.8, pushed * 1.15]]); return; }
         const ground = feel.ground, goal = how.floats || now - freed < 350 ? 0 : 0.06 + 0.42 * how.full + 0.05 * how.work + ground.weight; pushed += (goal - pushed) * (1 - Math.exp(-dt * (goal < pushed ? 14 : 4)));
-        const brake = how.floats ? null : ["slope", 0.42, 0.65], push = ground.shape === "late" ? ["slope", pushed * 0.5, pushed * 1.2] : ["slope", pushed * 0.8, pushed * 1.15];      // the brake has a light spring of its own, always the same
-        if (ground.tremble && now - freed >= 350) { const shiver = ["buzz", ground.tremble[0] * (0.7 + 0.9 * how.full), 2 * Math.round(Math.min(40, Math.max(4, ground.tremble[1] * Math.abs(how.speed))) / 2)]; feel.weigh(how.speed < 0 ? shiver : brake, how.speed < 0 ? push : shiver); } else feel.weigh(brake, how.floats ? null : push);
+        const brake = how.floats ? null : ["slope", 0.30, 0.47], push = ground.shape === "late" ? ["slope", pushed * 0.5, pushed * 1.2] : ["slope", pushed * 0.8, pushed * 1.15];      // the brake has a light spring of its own, always the same
+        if (ground.tremble && now - freed >= 350) { const shiver = ["buzz", ground.tremble[0] * (0.7 + 0.9 * how.full), 2 * Math.round(Math.min(40, Math.max(4, ground.tremble[1] * Math.abs(how.speed))) / 2), how.speed < 0 ? brake : push]; feel.weigh(how.speed < 0 ? shiver : brake, how.speed < 0 ? push : shiver); } else feel.weigh(brake, how.floats ? null : push);
       },
     };
   };

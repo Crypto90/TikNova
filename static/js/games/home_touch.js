@@ -10,13 +10,15 @@
    HOME.FEEL.jams[name]     what is caught in the brushes: [knocks a second, low, high, force and knocks a second in the triggers]
    HOME.FEEL.weather[name]  what takes the sight (HOME.MURK): { kind: "gusts" | "beats" | "drops", low, high, hz or every and hit }
    HOME.FEEL.engines[mode]  what the robot is there: { start, turn, hum: [low, high, times a second], back: it beeps when it drives backwards, steady: it does not feel steps }
+   HOME.FEEL.hems[ground]   what is felt once where the hard floor turns into that ground (on), and where it ends again (off), in the hands only
+   HOME.FEEL.cleaning[mode] what it is like when the machine takes something, as a ground: the difference between dirty and clean, in every place, in the hands and never in the triggers
    HOME.FEEL.places[name]   one entry for every place (HOME.ORDER):
      floor       the floor its "home-floor" is                       under    a floor that is there all the time, though nothing is heard of it
      wall, stuff, post   what it runs into: what stands around the place, what is square in it, what is round
      runs, near, hits    what a sound is here, where it is something else than everywhere
      slides      [low, high] it skids in bends                       beat     what a party sounds like: [milliseconds, slow motor, quick motor], x: a stroke, X: a hard one
      dark        what is felt while the lights are out: "heart", "breath", "clock" or "drip"
-     whirl       how often a second a tornado goes round in the hands
+     whirl       how often a second a tornado goes round in the hands  cleaning  where the dirt is another than its machine is used to
    A level that is sold may bring its own: what its place returns as "feel" is laid over the entry. */
 (function () {
   "use strict";
@@ -47,25 +49,25 @@
     court: { at: 0.24, joint: { x: 3.4, z: 3.4, hit: [0.20, 0.14, 20] }, grain: [2.0, 0.03, 0.06, 12] },
     gravepath: { at: 0.24, joint: { x: 2.0, z: 2.6, skew: 0.5, hit: [0.28, 0.08, 34] }, grain: [0.6, 0.12, 0.06, 26] },
     paving: { at: 0.24, joint: { x: 1.7, z: 1.7, skew: 0.5, hit: [0.24, 0.14, 24], covered: 0.95 }, grain: speck },
-    cobbles: { at: 0.24, grain: [0.52, 0.30, 0.16, 30], tremble: [0.16, 2.0], weight: 0.02 },
-    setts: { at: 0.24, grain: [0.34, 0.17, 0.20, 20], tremble: [0.12, 3.0], weight: 0.02 },
-    regolith: { at: 0.24, moves: [0.05, 0], wave: [3.4, 0.9], grain: [1.7, 0.22, 0.02, 90] },
+    cobbles: { at: 0.24, grain: [0.52, 0.24, 0.128, 30], tremble: [0.16, 2.0], weight: 0.02 },
+    setts: { at: 0.24, grain: [0.34, 0.136, 0.16, 20], tremble: [0.12, 3.0], weight: 0.02 },
+    regolith: { at: 0.24, moves: [0.03, 0], wave: [3.4, 0.9], grain: [2.55, 0.143, 0.013, 90] },
     chocolate: { at: 0.20, joint: { x: 1.8, z: 1.2, skew: 0.5, hit: [0.16, 0.02, 40] } },
     pooltile: { at: 0.24, joint: { x: 0.9, z: 0.9, hit: [0.10, 0.03, 26] }, grain: [2.2, 0.06, 0, 60] },
-    beach: { at: 0.16, moves: [0.03, 0.01], wave: [1.5, 0.8], grain: [0.8, 0.05, 0.07, 18] },
-    lawn: { at: 0.5, moves: [0.05, 0.02], wave: [0.9, 0.8], grain: [0.7, 0.12, 0.04, 30] },
-    turf: { at: 0.5, moves: [0.02, 0.02], joint: { z: 5.5, hit: [0.05, 0.10, 60] }, grain: [0.42, 0.03, 0.10, 14] },      // short, thick, and lane by lane it leans the other way
-    ramps: { at: 0.5, moves: [0.04, 0.02], wave: [7, 0.9], grain: [0.6, 0.14, 0.03, 34] },
-    stubble: { at: 0.5, moves: [0.04, 0.01], joint: { x: 0.62, hit: [0.17, 0.08, 20], covered: 0.3 }, grain: [0.30, 0.05, 0.20, 12] },
-    leafy: { at: 0.5, moves: [0.04, 0.01], wave: [1.3, 0.8], grain: [0.45, 0.06, 0.16, 22] },
-    frozen: { at: 0.5, moves: [0.02, 0.01], joint: { z: 5, hit: [0.14, 0.06, 60] }, grain: [0.36, 0.11, 0.09, 16] },      // a pitch in winter: hard, and line by line
+    beach: { at: 0.16, moves: [0.018, 0.006], wave: [1.5, 0.8], grain: [1.2, 0.033, 0.046, 18] },
+    lawn: { at: 0.5, moves: [0.03, 0.02], wave: [0.9, 0.8], grain: [1.4, 0.07, 0.03, 30] },
+    turf: { at: 0.5, moves: [0.012, 0.012], joint: { z: 5.5, hit: [0.05, 0.10, 60] }, grain: [0.63, 0.019, 0.065, 14] },      // short, thick, and lane by lane it leans the other way
+    ramps: { at: 0.5, moves: [0.024, 0.012], wave: [7, 0.9], grain: [0.9, 0.091, 0.019, 34] },
+    stubble: { at: 0.5, moves: [0.024, 0.006], joint: { x: 0.62, hit: [0.17, 0.08, 20], covered: 0.3 }, grain: [0.45, 0.033, 0.13, 12] },
+    leafy: { at: 0.5, moves: [0.024, 0.006], wave: [1.3, 0.8], grain: [0.68, 0.039, 0.104, 22] },
+    frozen: { at: 0.5, moves: [0.012, 0.006], joint: { z: 5, hit: [0.14, 0.06, 60] }, grain: [0.54, 0.072, 0.058, 16] },      // a pitch in winter: hard, and line by line
     matting: { at: 0.24, moves: [0.01, 0], joint: { x: 3, z: 3, hit: [0.16, 0.01, 50] }, grain: [4, 0, 0.05, 10, "work"] },
     toyboards: { at: 0.24, joint: { z: 1.3, hit: [[0.12, 0.15, 16], [0.02, 0.08, 12, 60]] }, grain: speck },
     rink: { at: 0.24, moves: [0, 0.015], wave: [3.8, 0.8], grain: [2.2, 0.01, 0.14, 9] },
     swell: { at: 0.24, moves: [0.05, 0], wave: [5.5, 1] },
     air: { at: 0.24, moves: [0.01, 0.02], wave: [4.2, 1] },
     aisle: { at: 0.24, moves: [0.03, 0], wave: [0.8, 0.8], grain: [2.6, 0.05, 0.02, 40, "work"] },
-    earth: { at: 0.5, moves: [0.06, 0], wave: [2.1, 0.8], grain: [0.7, 0.20, 0.02, 40] },
+    earth: { at: 0.5, moves: [0.036, 0], wave: [2.1, 0.8], grain: [1.05, 0.13, 0.013, 40] },
   };
 
   // ── What it runs into ──────────────────────────────────────────────────
@@ -84,7 +86,7 @@
     velvet: { hit: [[0.60, 0, 230]], kick: [0.22, 10, 130], scrape: { at: 1, moves: [0.03, 0.02], wave: [0.5, 0.7] } },
     foam: { hit: [[0.65, 0.05, 120], [0.32, 0, 120, 170]], kick: [0.30, 12, 200], scrape: { at: 1, moves: [0.06, 0], wave: [0.7, 0.6] } },      // it springs back
     hedge: { hit: [[0.45, 0.40, 130], [0.05, 0.30, 20, 90], [0.05, 0.24, 20, 150]], kick: [0.35, 60, 140], scrape: { at: 1, moves: [0.02, 0.10], grain: [0.13, 0.06, 0.34, 18] } },
-    straw: { hit: [[0.55, 0.22, 170], [0, 0.20, 24, 110]], kick: [0.28, 50, 140], scrape: { at: 1, moves: [0.02, 0.08], grain: [0.16, 0.02, 0.24, 16] } },
+    straw: { hit: [[0.55, 0.22, 140], [0, 0.20, 24, 110]], kick: [0.28, 50, 140], scrape: { at: 1, moves: [0.02, 0.08], grain: [0.16, 0.02, 0.24, 16] } },
     tree: { hit: [[1, 0.45, 120], [0.06, 0.24, 24, 170], [0.03, 0.18, 24, 250], [0.03, 0.14, 24, 360]], kick: [0.70, 32, 100], scrape: { at: 1, moves: [0.06, 0.06], grain: [0.22, 0.24, 0.24, 20] } },      // and something comes down from its crown
     paper: { hit: [[0.40, 0.50, 60], [0.10, 0.35, 90, 40]], kick: [0.35, 70, 80], scrape: { at: 1, moves: [0, 0.09], grain: [0.5, 0.06, 0.26, 16] } },      // a wall of paper on a thin frame
     snowbank: { hit: [[0.85, 0.02, 260]], kick: [0.45, 12, 160], scrape: { at: 1, moves: [0.12, 0.02], grain: [0.5, 0.24, 0.03, 60] } },
@@ -138,6 +140,9 @@
     flour: { kind: "gusts", low: 0.13, high: 0.01 }, powder: { kind: "beats", low: 0.18, high: 0.05, hz: 0.5, every: 700, hit: [0.42, 0.10, 120] }, swarm: { kind: "beats", low: 0.03, high: 0.30, hz: 19 }, soot: { kind: "gusts", low: 0.16, high: 0.04, every: 380, hit: [0.02, 0.20, 10] }, flare: { kind: "beats", low: 0.03, high: 0.16, hz: 6, every: 420, hit: [0, 0.34, 12] },
   };
   FEEL.darks = { heart: [1050, [[0.42, 0.03, 70], [0.28, 0.02, 60, 210]]], breath: [3600, [[0.16, 0.02, 1500, 0, "swells"]]], clock: [1000, [[0.02, 0.26, 10], [0, 0.10, 10, 500]]], drip: [1700, [[0.14, 0.20, 14], [0.03, 0.10, 40, 90]]] };
+  // Over the hem of a carpet: onto it the wheels sink in, soft and dull; down from it they tick onto the hard floor, one after the other.
+  FEEL.hems = { "home-rug": { on: [[0.46, 0.46, 60], [0.24, 0.24, 130, 70]], off: [[0.50, 0.50, 20], [0.36, 0.36, 18, 85]] } };
+
   FEEL.engines = {
     vacuum: { start: [0.10, 0.10, 60], turn: [0.08, 0.12, 24] }, mower: { start: [[0.30, 0.10, 60], [0.20, 0.06, 60, 110]], turn: [0.24, 0.12, 40], hum: [0.035, 0.015, 9] }, diver: { start: [0.18, 0, 260], turn: [0.12, 0, 120], hum: [0.03, 0, 2.2], steady: true }, snow: { start: [[0.34, 0.08, 80], [0.22, 0.05, 80, 130]], turn: [0.30, 0.10, 60], hum: [0.05, 0.01, 7] }, icer: { start: [0.20, 0.08, 160], turn: [0.16, 0.06, 80], hum: [0.03, 0.01, 4], back: [1100, [0, 0.16, 110]] },
     sand: { start: [0.18, 0.02, 160], turn: [0.14, 0.02, 90], hum: [0.02, 0, 3] }, rover: { start: [0.05, 0.22, 220], turn: [0.06, 0.18, 60], hum: [0, 0.02, 16] }, boat: { start: [0.24, 0.04, 380], turn: [0.22, 0.02, 260], hum: [0.05, 0.01, 6], steady: true }, flyer: { start: [0.10, 0.18, 320], turn: [0.10, 0.10, 140], hum: [0.02, 0.05, 14], steady: true }, candy: { start: [0.22, 0, 260], turn: [0.18, 0, 160], hum: [0.03, 0, 2.4] },
@@ -147,6 +152,22 @@
 
   // ── The places ─────────────────────────────────────────────────────────
   const flour = { at: 0.28, moves: [0.02, 0], work: [0.03, 0], wave: [1.2, 0.9], grain: [1.3, 0.12, 0, 70, "work"], weight: 0.04, shape: "early" }, still = { at: 0.3 };
+  // What the machine does to the dirt of its place, on top of what lies there: felt as long as it takes something, gone where it is clean. Dust is only a
+  // whisper, whatever is cut, scraped or shoved is strong, and begins and ends at once (edge: from how much on, and when it is all of it). In the hands only:
+  // a trigger that shivers or gets heavy with every tuft is a nuisance.
+  const edge = [0.06, 0.34], dust = { at: 1, work: [0.026, 0.034], wave: [0.42, 0.5], grain: [0.42, 0.03, 0.12, 9, "work"], weight: 0.06 };
+  FEEL.cleaning = {
+    vacuum: dust, flyer: { at: 1, work: [0.05, 0.12], wave: [0.7, 0.7], grain: [0.6, 0, 0.18, 26, "work"], edge: edge }, rover: { at: 1, work: [0.14, 0.12], wave: [0.5, 0.6], grain: [0.28, 0.12, 0.18, 16, "work"], edge: edge },
+    mower: { at: 1, work: [0.23, 0.23], wave: [0.12, 0.5], grain: [0.12, 0.26, 0.38, 15, "work"], edge: edge },      // the blades: a fast flutter, and stalk after stalk
+    harvester: { at: 1, work: [0.30, 0.20], wave: [0.34, 0.8], grain: [0.18, 0.36, 0.34, 22, "work"], edge: edge },      // the reel, beat by beat
+    snow: { at: 1, work: [0.25, 0.08], wave: [0.55, 0.5], grain: [0.30, 0.36, 0.10, 46, "work"], edge: edge }, icer: { at: 1, work: [0.09, 0.21], wave: [0.20, 0.4], grain: [0.19, 0.05, 0.32, 9, "work"], edge: edge },
+    sand: { at: 1, work: [0.18, 0.13], wave: [0.9, 0.6], grain: [0.20, 0.15, 0.24, 16, "work"], edge: edge }, sweeper: { at: 1, work: [0.12, 0.19], wave: [0.10, 0.55], grain: [0.14, 0.09, 0.32, 12, "work"], edge: edge },
+    leaves: { at: 1, work: [0.09, 0.17], wave: [0.8, 0.65], grain: [0.16, 0.06, 0.34, 22, "work"], edge: edge }, diver: { at: 1, work: [0.18, 0.07], wave: [0.6, 0.7], grain: [0.36, 0.24, 0.09, 42, "work"], edge: edge },
+    boat: { at: 1, work: [0.18, 0.06], wave: [0.9, 0.75], grain: [0.48, 0.28, 0.11, 50, "work"], edge: edge }, candy: { at: 1, work: [0.20, 0.05], wave: [0.7, 0.75], grain: [0.34, 0.30, 0.06, 54, "work"], edge: edge },
+    dozer: { at: 1, work: [0.32, 0.16], wave: [0.45, 0.6], grain: [0.24, 0.42, 0.20, 36, "work"], edge: edge },
+  };
+  Object.keys(FEEL.bumps).forEach(function (name) { if (FEEL.bumps[name].scrape) FEEL.bumps[name].scrape.always = true; }); ["home-syrup", "home-goo", "home-slurp", "home-under", "home-water", "home-boat"].forEach(function (name) { FEEL.runs[name].always = true; });
+
   FEEL.places = {
     living: { floor: "parquet", wall: "plaster", stuff: "wood", post: "stone", dark: "clock", beat: [250, "X.x.X.x.", "..x...xx"], whirl: 1.5 },
     garden: { floor: "lawn", under: "lawn", wall: "wood", stuff: "wood", post: "tree", dark: "breath", beat: [300, "X..x..X.", "..x..x.x"], whirl: 1.2 },

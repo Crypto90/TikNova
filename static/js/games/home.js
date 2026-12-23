@@ -215,7 +215,7 @@
     // ── The round ─────────────────────────────────────────────────────────
     const input = P3.input(o.pad), view = P3.view(o.canvas, o.pad), cheers = [], named = new Map(), carried = [], told = { cut: 0, party: 0, wild: 0, storm: 0, share: 0, rider: null, up: 0, moves: 0, work: 0, fast: 0 };
     let waiting = true, playing = false, elapsed = 0, meter = state.meter, ready = state.ready, turbo = 0, jam = 0, dark = 0, party = 0, twist = 0, twister = null, flood = null, mode = 0, before = 0, last = performance.now(), paced = last, pacedAt = null, shown = -1, written = "", hour = 12, cast = 0;
-    let surveyed = 0, mapped = 0, reports = 0, cranked = 0, knocked = 0, finishing = false, finale = 0, shake = 0, tapGoal = 0, tapPower = 0, tappedAt = 0, heat = state.heat || 0, wild = 0, turn = 0, swing = 0, handled = -1e9, work = 0, wet = 0, up = 0, tilt = 0, lean = 0, steps = 0, lit = 0, probed = 0, storm = 0, happy = 0, orbit = 0, arrive = 0, blow = 0, quake = 0, veil = 0, gloomy = null, humming = "", gust = 0, struck = 0, settled = 0, jolted = 0;
+    let surveyed = 0, mapped = 0, reports = 0, cranked = 0, knocked = 0, finishing = false, finale = 0, shake = 0, tapGoal = 0, tapPower = 0, tappedAt = 0, heat = state.heat || 0, wild = 0, turn = 0, swing = 0, handled = -1e9, work = 0, uneven = 0, wet = 0, up = 0, tilt = 0, lean = 0, steps = 0, lit = 0, probed = 0, storm = 0, happy = 0, orbit = 0, arrive = 0, blow = 0, quake = 0, veil = 0, gloomy = null, humming = "", gust = 0, struck = 0, settled = 0, jolted = 0;
     const seat = { at: new THREE.Vector3(), way: new THREE.Vector3() };
     function cheer(who, count, now) {                             // a viewer who taps: their name rises from the robot
       const colour = new THREE.Color().setHSL(hue(who.username) / 360, 0.9, 0.66), a = Math.random() * TAU;
@@ -287,6 +287,7 @@
       if (hands && (state.autopilot || input.busy())) handled = now;
       const force = (fast ? 1.35 : 1) * (1 + 0.15 * tapPower) * (1 + 0.2 * wild), r = HOME.BRUSH.r * (fast ? 1.35 : 1) * (1 + 0.22 * wild), bx = rider.x + sin * HOME.BRUSH.z, bz = rider.z + cos * HOME.BRUSH.z;
       let took = 0, drank = 0;
+      uneven += (floor.uneven(bx, bz, rider.heading, r) - uneven) * (1 - Math.exp(-dt * 9));      // the hands feel on which side there is more
       if (!jam) {
         const got = clean(bx, bz, rider.heading, r, 15600 * dt * force * Math.max(1, (place.speed || 4.2) / 4.5), null, rider); took = got.dust; drank = got.wet;
         if (took > 0.05) bin(place.colour || DIRT.dust, took / full * (place.lawn ? 20 : 6)); if (drank > 0.02) bin((POUR[place.wet] || POUR.cola).bin, drank * 0.0004);
@@ -437,7 +438,7 @@
       if (place.probe && kit.fine && Math.abs(hour - probed) > 0.25) { probed = hour; place.probe.take(1, hiddenFromProbe()); }
       show(now, dt, steer); whirl.group.position.set(rider.x, 0, rider.z); whirl.step(seconds, storm); bubbles.step(dt, seconds); sparks.step(dt); grains.light = 1 - 0.7 * told.cut; grains.step(dt);
       const lit_ = robot.light.emissive.getHex(), bright = jam ? 0.55 + 0.45 * Math.sin(now / 120) : 0.8;
-      feel.step(now, dt, { playing: playing && state.enabled && !garage, x: rider.x, z: rider.z, heading: rider.heading, up: up, along: rider.along, murk: murk.kind, dark: now < dark, moves: told.moves, throttle: rider.speed, work: work, wet: wet, held: robot.held, jam: jam > 0, turbo: now < turbo, twist: now < twist, quake: now < quake, veil: veil, gust: gust, party: told.party, wild: wild,
+      feel.step(now, dt, { playing: playing && state.enabled && !garage, x: rider.x, z: rider.z, heading: rider.heading, up: up, along: rider.along, murk: murk.kind, dark: now < dark, moves: told.moves, throttle: rider.speed, work: work, uneven: uneven, rug: place.rug, wet: wet, held: robot.held, jam: jam > 0, turbo: now < turbo, twist: now < twist, quake: now < quake, veil: veil, gust: gust, party: told.party, wild: wild,
         light: [(lit_ >> 16) / 255 * bright, (lit_ >> 8 & 255) / 255 * bright, (lit_ & 255) / 255 * bright] });      // the lamp of a controller that has one shines like the ring of the robot
       floor.tick(seconds); floor.flush(); look(now, dt); read();
       sound.ear(camera); if (playing && state.enabled && !garage) place.listen(told); else place.listen(Object.assign({}, told, { moves: 0, work: 0, fast: 0 })); if (music) music.step({ share: share(), power: wild > 0.25 || told.party > 0.1 ? Math.max((wild - 0.25) / 0.75, told.party * 0.6) : 0, muffled: jam > 0 || told.cut > 0.4 });

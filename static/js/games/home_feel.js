@@ -84,8 +84,8 @@
   const REACH = { "home-thunder": 200, "home-cannon": 60, "home-toll": 60, "home-cheer": 200, "home-gate": 40, "home-stone": 40, "home-roar": 50, "home-wake": 60, "home-shipbell": 26, "home-bell": 20, "home-moan": 30, "home-ghost": 24, "home-clang": 14 };
 
   HOME.feel = function (pad) {
-    const FEEL = HOME.FEEL, feel = pad ? pad.feel : window.PAD.Feel(FEEL), at = { x: 0, z: 0 }, TAU = Math.PI * 2, BRAKE = [0.42, 0.65];
-    let pushed = 0, freed = -1e9, last = null, waited = [], here = {}, gifts = {}, engine = {}, awake = false, stood = true, backed = false, stepped = 0, beeped = 0, lately = 0, bitten = 0, stroke = -1, whirled = 0, blown = 0, darkest = 0, slid = 0;
+    const FEEL = HOME.FEEL, feel = pad ? pad.feel : window.PAD.Feel(FEEL), at = { x: 0, z: 0 }, TAU = Math.PI * 2, BRAKE = [0.30, 0.47];
+    let pushed = 0, freed = -1e9, last = null, waited = [], here = {}, gifts = {}, engine = {}, awake = false, stood = true, backed = false, stepped = 0, beeped = 0, lately = 0, bitten = 0, stroke = -1, whirled = 0, blown = 0, darkest = 0, slid = 0, job = {}, lies = {}, over = "", hemmed = 0, wheels = ["", ""], rolled = [0, 0];
     const ease = function (from, to, by) { return from + (to - from) * by; }, any = function (list) { return list && list.length ? list[Math.floor(Math.random() * list.length)] : null; };
     const later = function (ms, run) { waited.push([performance.now() + ms, run]); };
     /** A few pieces of what the place is full of, one after the other. */
@@ -97,9 +97,10 @@
       place: function (name, what) {
         const its = what || {}; here = Object.assign({}, (FEEL.places || {})[name], its.feel); gifts = its.gifts || {}; engine = (FEEL.engines || {})[its.mode] || (FEEL.engines || {}).vacuum || {};
         const floors = FEEL.floors || {}, runs = Object.assign({}, here.runs); if (floors[here.floor] && !runs["home-floor"]) runs["home-floor"] = floors[here.floor]; if (floors[here.under]) runs["its own"] = Object.assign({}, floors[here.under], { at: 1 });
-        feel.place({ runs: runs, near: here.near, hits: here.hits }); last = null; stood = true; stroke = -1;
+        job = runs.cleaning = here.cleaning || (FEEL.cleaning || {})[its.mode] || (FEEL.cleaning || {}).vacuum || {};
+        feel.place({ runs: runs, near: here.near, hits: here.hits }); last = null; stood = true; stroke = -1; lies = {}; over = ""; wheels = ["", ""];
       },
-      run: function (name, level) { feel.run(name, level); if (awake) feel.near(name, level); },
+      run: function (name, level) { feel.run(name, level); lies[name] = level; if (awake) feel.near(name, level); },
       /** Something that sounds from a place of its own: only close by. */
       near: function (name, level, from) { if (awake) feel.near(name, level * Math.pow(Math.max(0, 1 - Math.max(0, Math.hypot(from.x - at.x, from.z - at.z) - 3) / 11), 1.4)); },
       /** A sound of the place. What falls beside the robot is felt, on its side; what falls at the other end is not. */
@@ -112,7 +113,7 @@
         const spec = (FEEL.bits || {})[kind]; if (!spec) return false;
         const now = performance.now(), first = Array.isArray(spec[0]) ? spec[0] : spec, big = Math.max(first[0], first[1]); lately *= Math.exp(-(now - bitten) / 260);
         const much = Math.min(1, big > 0.45 ? 1.15 - 0.12 * lately : 1 / (1 + 0.9 * lately)) * (own ? 1 : 0.25) * (0.75 + 0.35 * Math.random()); lately = Math.min(5, lately + 0.4 + 0.5 * big);
-        if (big > 0.45 || now - bitten > 40) feel.strike(spec, Math.max(big > 0.45 ? 0.55 : 0, much) * (own ? 1 : 0.4), 0.5 * side(one.x - at.x, one.z - at.z, heading)); bitten = now; return true;
+        if (big > 0.45 || now - bitten > 40) feel.strike(spec, Math.max(big > 0.45 ? 0.55 : 0, much) * (own ? 1 : 0.4), 0.9 * side(one.x - at.x, one.z - at.z, heading)); bitten = now; return true;
       },
       /** It ran into something. blow: { hard: 0 to 1, nx, nz: which way it was pushed, what: the thing, soft: it gives way } (P3.Rider) */
       bump: function (blow, turned) {
@@ -140,17 +141,31 @@
       },
       /** The last wave over the whole place. */
       finale: function () { feel.swell(0.40, 0.35, 2300); patter(18, 110, 0.7); },
-      /** how: { x, z, heading, up, speed, moves, work, wet, held, jam, turbo, twist, quake, shake, veil, gust, murk: what takes the sight, dark: the lights are out, along: what it scrapes along, party, wild, throttle, light, playing } */
+      /** how: { x, z, heading, up, speed, moves, work, uneven: on which side there is more to clean (-1 to 1), rug: the carpet of the place, wet, held, jam, turbo, twist, quake, shake, veil, gust, murk: what takes the sight, dark: the lights are out, along: what it scrapes along, party, wild, throttle, light, playing } */
       step: function (now, dt, how) {
         const mx = last ? how.x - last.x : 0, mz = last ? how.z - last.z : 0, metres = Math.min(0.5, Math.hypot(mx, mz)), speed = metres / Math.max(0.001, dt), back = how.throttle < 0, s = now / 1000, up = how.up || 0, rose = last ? Math.abs(up - last.up) / Math.max(0.001, dt) : 0; last = { x: how.x, z: how.z, up: up };
         at.x = how.x; at.z = how.z; if (how.heading !== undefined) heading = how.heading;
         const due = waited.filter(function (one) { return now >= one[0]; }); if (due.length) { waited = waited.filter(function (one) { return now < one[0]; }); due.forEach(function (one) { one[1](); }); }      // first taken out, then run: one of them may put new ones in
         awake = how.playing;
         if (!how.playing) { pushed *= Math.exp(-dt * 6); stood = true; feel.light(how.light); return; }
-        const lively = 1 + 0.35 * how.wild;
+        const lively = 1 + 0.35 * how.wild, edge = job.edge, busy = how.jam ? 0 : Math.min(1, (edge ? Math.max(0, how.work - edge[0]) / (edge[1] - edge[0]) : Math.sqrt(1.5 * Math.max(0, how.work))) * lively);      // a little is soon felt: either it takes something or it does not. With an edge it begins and ends at once
+        if (busy > 0.1) feel.run("cleaning", busy, Math.abs(how.uneven || 0) > 0.15 ? how.uneven : 0);
         if (here.under && FEEL.floors[here.under]) feel.run("its own", 1);
-        const along = how.along && how.moves > 0.12 && feel.since > 120 ? (FEEL.bumps || {})[material(how.along)] : null; if (along) { FEEL.runs["along " + material(how.along)] = along.scrape; feel.run("along " + material(how.along), 1); }
-        feel.drive({ moves: how.moves * lively, metres: metres * (how.jam ? 0 : 1), work: Math.min(1, how.work * lively), back: back, x: how.x, z: how.z });
+        const along = how.along && how.moves > 0.12 && feel.since > 120 ? (FEEL.bumps || {})[material(how.along)] : null; if (along) { FEEL.runs["along " + material(how.along)] = along.scrape; feel.run("along " + material(how.along), 1, how.along.nx === undefined ? 0 : side(-how.along.nx, -how.along.nz, heading)); }
+        feel.drive({ moves: how.moves * lively, metres: metres * (how.jam ? 0 : 1), work: busy, back: back, x: how.x, z: how.z });
+
+        // From the hard floor onto a carpet, and down again. Right on the hem it is neither: it has to be clearly on one side. Where the place shows its
+        // carpet, each wheel is felt in its own hand.
+        const hem = (FEEL.hems || {})["home-rug"], c = Math.cos(heading), n_ = Math.sin(heading);
+        if (how.rug && how.rug.on && hem) [-1, 1].forEach(function (one, n) {
+          const share = how.rug.on(how.x - c * one * 0.7, how.z + n_ * one * 0.7), is = share > 0.6 ? "on" : share < 0.4 ? "off" : wheels[n]; if (is === wheels[n]) return;
+          const first = !wheels[n]; wheels[n] = is; if (!first && how.moves > 0.1 && now - rolled[n] > 250) { rolled[n] = now; feel.strike(hem[is], 0.7 + 0.3 * how.moves, 0.9 * one); }
+        }); else
+        Object.keys(FEEL.hems || {}).forEach(function (name) {
+          const soft = lies[name] || 0, hard = lies["home-floor"] || 0; if (soft + hard < 0.02) return;
+          const share = soft / (soft + hard), is = share > 0.6 ? "on" : share < 0.4 ? "off" : over; if (is === over) return;
+          const first = !over; over = is; if (!first && how.moves > 0.1 && now - hemmed > 250) { hemmed = now; feel.strike(FEEL.hems[name][is], 0.7 + 0.3 * how.moves); }
+        });
 
         // How it drives: it sets off, changes its mind, goes over an edge, skids.
         if (how.moves > 0.10 && stood) { stood = false; if (engine.start) feel.strike(engine.start, 0.8); } else if (how.moves < 0.03) stood = true;
@@ -174,18 +189,18 @@
         }
         if (how.quake) { const rough = Math.abs(Math.sin(s * 27) * Math.sin(s * 16.3 + 1)); feel.hold(0.42 + 0.45 * rough, 0.22 * rough, 0.3 * rough, 0.3 * rough); }
         const round = s * TAU * (here.whirl || 1.5);              // the tornado goes round in the hands, from the slow motor on one side to the quick one on the other, with what it carries
-        if (how.twist) { feel.hold(0.26 + 0.22 * Math.sin(round), 0.22 + 0.20 * Math.sin(round + Math.PI), 0.25 + 0.25 * Math.sin(round + 0.8), 0.25 + 0.25 * Math.sin(round + 0.8 + Math.PI)); if (now > whirled) { whirled = now + 90 + 110 * Math.random(); feel.strike((FEEL.bits || {})[any(gifts.rain)], 0.7, Math.sin(round)); } }
+        if (how.twist) { feel.swing(0.32 + 0.28 * Math.sin(round), 0.32 + 0.28 * Math.sin(round + Math.PI), 0.25 + 0.25 * Math.sin(round + 0.8), 0.25 + 0.25 * Math.sin(round + 0.8 + Math.PI)); if (now > whirled) { whirled = now + 90 + 110 * Math.random(); feel.strike((FEEL.bits || {})[any(gifts.rain)], 0.7, Math.sin(round)); } }
 
         // The triggers. The brake has a light spring of its own, always the same. The one that drives gets heavier as the bin fills, in what is deep, wet or
         // sticky, and is light for a moment when it has been pressed out; on what is rough it shivers.
-        feel.full(how.jam ? 0 : how.held);
+        const spring = ["slope", BRAKE[0], BRAKE[1]], pull = ["slope", pushed * 0.8, pushed * 1.15]; feel.full(how.jam ? 0 : how.held);
         if (how.jam) {
-          const jam = (FEEL.jams || {})[gifts.jam] || [6.5, 0.20, 0.14, 0.5, 9], knock = Math.sin(s * TAU * jam[0]) > 0.2 ? 1 : 0; feel.hold(jam[1] * knock * (0.4 + 0.6 * how.moves), jam[2] * knock); feel.weigh(["buzz", jam[3] * 0.7, jam[4]], ["buzz", jam[3], jam[4]]);
-        } else if (how.twist) feel.weigh(["buzz", 0.30, 26], ["buzz", 0.42, 26]);
+          const jam = (FEEL.jams || {})[gifts.jam] || [6.5, 0.20, 0.14, 0.5, 9], knock = Math.sin(s * TAU * jam[0]) > 0.2 ? 1 : 0; feel.hold(jam[1] * knock * (0.4 + 0.6 * how.moves), jam[2] * knock); feel.weigh(["buzz", jam[3] * 0.7, jam[4], spring], ["buzz", jam[3], jam[4], pull]);
+        } else if (how.twist) feel.weigh(["buzz", 0.30, 26, spring], ["buzz", 0.42, 26, pull]);
         else {
           const ground = feel.ground, goal = now - freed < 350 ? 0 : 0.06 + 0.42 * how.held + 0.12 * how.wet + 0.05 * how.work + ground.weight, brake = ["slope", BRAKE[0], BRAKE[1]]; pushed = ease(pushed, goal, 1 - Math.exp(-dt * (goal < pushed ? 14 : 4)));
           if (now - freed < 350) feel.weigh(brake, null);
-          else if (ground.tremble) { const shiver = ["buzz", ground.tremble[0] * (0.7 + 0.9 * how.held), 2 * Math.round(Math.min(40, Math.max(4, ground.tremble[1] * speed)) / 2)]; feel.weigh(back ? shiver : brake, back ? ["slope", pushed * 0.8, pushed * 1.15] : shiver); }
+          else if (ground.tremble) { const shiver = ["buzz", ground.tremble[0] * (0.7 + 0.9 * how.held), 2 * Math.round(Math.min(40, Math.max(4, ground.tremble[1] * speed)) / 2), back ? spring : pull]; feel.weigh(back ? shiver : brake, back ? ["slope", pushed * 0.8, pushed * 1.15] : shiver); }
           else feel.weigh(brake, ground.shape === "late" ? ["slope", pushed * 0.5, pushed * 1.2] : ground.shape === "early" ? ["slope", pushed * 1.2, pushed * 0.5] : ["slope", pushed * 0.8, pushed * 1.15]);
         }
         feel.light(how.light);

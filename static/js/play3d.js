@@ -831,6 +831,11 @@
       const c = column(x), r = row(z);
       return c < 0 || r < 0 || c >= cols || r >= rows ? 0 : dust[r * cols + c] + slime[r * cols + c];
     };
+    /** On which side of something that drives along heading there is more to clean, right before it: -1 only on the left, 1 only on the right, 0 the same on both. */
+    floor.uneven = function (x, z, heading, radius) {
+      const s = Math.sin(heading), c = Math.cos(heading), lies = [-1, 1].map(function (side) { let sum = 0; [0.35, 0.75].forEach(function (wide) { [0.55, 0.95].forEach(function (far) { sum += Math.min(1, floor.at(x + (s * far - c * side * wide) * radius, z + (c * far + s * side * wide) * radius)); }); }); return sum; }), all = lies[0] + lies[1];
+      return all < 0.15 ? 0 : (lies[1] - lies[0]) / all;
+    };
     /** The floor as text, for the server to keep, and back. Two signs for a square: the dust (a plain layer in a hundred
         steps, what is heaped on it in 155 more up to `most`) and the slime (the same way, up to `thick`). */
     floor.pack = function () {
@@ -1106,7 +1111,7 @@
     const shape = o.shape || [{ x: 0, z: 0, r: o.radius }];
     const rider = { x: 0, z: 0, heading: 0, speed: 0, vx: 0, vz: 0, radius: o.radius, shape: shape, boost: 1, grip: o.grip || 7, bumped: 0, jolt: 0, touching: 0, held: 0, ticks: 0, blow: null, along: null };
     // blow: the hardest it has run into something since somebody last looked (and set it to null): { hard: 0 to 1, nx, nz: which way it was pushed, what: the round or the box, null for a wall, soft: it gives way }.
-    // along: what it touches right now, or null
+    // along: what it touches right now ({ what, nx, nz: which way it pushes }), or null
     const struck = function (hard, nx, nz, what, soft) { if (hard > 0.03 && (!rider.blow || hard > rider.blow.hard)) rider.blow = { hard: hard, nx: nx, nz: nz, what: what, soft: soft }; };
     rider.step = function (dt, throttle, steer, world) {
       const top = o.speed * rider.boost, wanted = throttle >= 0 ? throttle * top : throttle * top * 0.5;
@@ -1133,7 +1138,7 @@
         }
         rider.speed *= 1 - against * against * share * Math.min(1, dt * 7);      // what stands in its way takes its speed; what it slides along takes little
         rider.heading += Math.max(-0.06, Math.min(0.06, turned));
-        rider.touching = Math.max(rider.touching, share); rider.held = Math.max(rider.held, share); if (share > 0.9) rider.along = { what: what || null };
+        rider.touching = Math.max(rider.touching, share); rider.held = Math.max(rider.held, share); if (share > 0.9) rider.along = { what: what || null, nx: nx, nz: nz };
       };
       const soft = world.soft || [];
       rider.ticks += 1;

@@ -125,12 +125,12 @@ class Sdl:
 # controller and are left alone. The packet around them is SDL's DS5EffectsState_t (SDL_hidapi_ps5.c).
 
 OFF = bytes([0x05]) + bytes(10)
-STARTS = 2                         # the first two zones stay light: a finger may rest on the trigger
+STARTS = 2                         # the first two zones do not get heavier: a finger may rest on the trigger. Shaking is felt there, too
 
 
-def _zones(forces: list) -> tuple[bytes, bytes]:
+def _zones(forces: list, starts: int) -> tuple[bytes, bytes]:
     """Which zones do something, and how hard each does it (0 to 8)."""
-    active = [(zone, force) for zone, force in enumerate(forces, STARTS) if force]
+    active = [(zone, force) for zone, force in enumerate(forces, starts) if force]
     return sum(1 << zone for zone, _force in active).to_bytes(2, "little"), sum(force - 1 << 3 * zone for zone, force in active).to_bytes(4, "little")
 
 
@@ -138,12 +138,13 @@ def trigger(what) -> bytes:
     """The eleven bytes for null, ["weight", force], ["slope", force where it begins, force at its end] or
     ["buzz", force, times a second]."""
     kind, force, more = (list(what or [""]) + [0, 0])[:3]
-    first, zones = _share(force), 10 - STARTS
+    starts = 0 if kind == "buzz" else STARTS
+    first, zones = _share(force), 10 - starts
     last = _share(more) if kind == "slope" else first
     steps = [round(8 * (first + (last - first) * zone / (zones - 1))) for zone in range(zones)]
     if kind not in ("weight", "slope", "buzz") or not any(steps):
         return OFF
-    active, forces = _zones(steps)
+    active, forces = _zones(steps, starts)
     if kind != "buzz":
         return bytes([0x21]) + active + forces + bytes(4)
     return bytes([0x26]) + active + forces + bytes(2) + bytes([max(1, min(200, int(_number(more))))]) + bytes(1)

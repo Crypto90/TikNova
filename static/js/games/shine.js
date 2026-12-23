@@ -764,7 +764,7 @@
     let before = 0;                                               // which camera the streamer had before the celebration
     let waiting = true;                                           // until the loading screen opens: the scene is drawn behind it, but nothing moves and no time runs
     let state = o.state, playing = false, elapsed = state.elapsed || 0, meter = state.meter, ready = state.ready, turbo = 0, jam = 0, dark = 0, mode = 0, last = performance.now(), shown = -1, written = "";
-    let surveyed = 0, mapped = 0, reports = 0, cranked = 0, tapped = 0, bumped = 0, cleaned = 0, sliced = 0, sweeping = 0, sticky = 0, brush = null, hum = null, finishing = false, orbit = 0, shake = 0, load = 0, flow = 0, hover = 0, sway = { x: 0, vx: 0, y: 0, vy: 0, z: 0, vz: 0, speed: 0, gain: 0, jolt: 0 }, step = 2, way = 1, float = 0, lifted = false, lifter = null, music = null, finale = 0, tapGoal = 0, tapPower = 0, tappedAt = 0;
+    let surveyed = 0, mapped = 0, reports = 0, cranked = 0, tapped = 0, bumped = 0, cleaned = 0, sliced = 0, sweeping = 0, uneven = 0, sticky = 0, brush = null, hum = null, finishing = false, orbit = 0, shake = 0, load = 0, flow = 0, hover = 0, sway = { x: 0, vx: 0, y: 0, vy: 0, z: 0, vz: 0, speed: 0, gain: 0, jolt: 0 }, step = 2, way = 1, float = 0, lifted = false, lifter = null, music = null, finale = 0, tapGoal = 0, tapPower = 0, tappedAt = 0;
     // Viewers who tap: their names rise from the pod, and their tapping powers the brushes for as long as it goes on.
     const cheers = [], named = new Map(), carried = [];
     function cheer(who, count, now) {
@@ -953,6 +953,7 @@
         const fast = now < turbo, fx = Math.sin(rider.heading), fz = Math.cos(rider.heading);
         intake.x = rider.x + fx * 0.78; intake.z = rider.z + fz * 0.78;
         if (!jam) {                                               // the brushes: most of what they loosen is sucked into the pod; a little they throw ahead, and it lands again
+          uneven += (floor.uneven(rider.x + fx * 1.02, rider.z + fz * 1.02, rider.heading, 1.22) - uneven) * Math.min(1, dt * 9);      // the hands feel on which side there is more
           const bx = rider.x + fx * 1.02, bz = rider.z + fz * 1.02, removed = floor.clean(bx, bz, fast || lifted ? 1.6 : 1.22, power * (fast ? 2.2 : 1) * (lifted ? 2 : 1) * (1 + 0.5 * tapPower) * (1 + 0.5 * wild) * dt / (floor.cell * floor.cell));      // tapping gives the brushes up to half as much again, and so do the gifts
           const dust = floor.took[0], slime = floor.took[1], thrown = dust * Math.min(0.25, 0.08 + 0.02 * Math.abs(rider.speed)), flung = slime * 0.15, rx = fz, rz = -fx;
           if (dust + slime > 0) sticky += (slime / (dust + slime) - sticky) * Math.min(1, dt * 8); else sticky *= Math.exp(-dt * 6);
@@ -1141,7 +1142,7 @@
         hum.set(busy ? 0.05 + pace * 0.16 : 0, 0.82 + pace * 0.45);
       }
       const tone = brushLook.emissive.getHex();
-      feel.step(now, dt, { playing: playing && state.enabled && !waiting, x: rider.x, z: rider.z, heading: rider.heading, along: rider.along, heap: Math.min(1, Math.max(0, load - 1) / 5), slimy: sticky, dark: now < dark, storm: now < storm, speed: rider.speed, work: jam ? 0 : Math.min(1, Math.sqrt(Math.max(0, sweeping) / (power * 2.2 / (floor.cell * floor.cell)))), full: Math.min(1, tank / (full * 0.045)), jam: jam > 0, turbo: now < turbo, floats: !!lifted, wild: wild,
+      feel.step(now, dt, { playing: playing && state.enabled && !waiting, x: rider.x, z: rider.z, heading: rider.heading, along: rider.along, heap: Math.min(1, Math.max(0, load - 1) / 5), slimy: sticky, dark: now < dark, storm: now < storm, speed: rider.speed, uneven: uneven, work: jam ? 0 : Math.min(1, Math.sqrt(Math.max(0, sweeping) / (power * 2.2 / (floor.cell * floor.cell)))), full: Math.min(1, tank / (full * 0.045)), jam: jam > 0, turbo: now < turbo, floats: !!lifted, wild: wild,
         light: [(tone >> 16) / 255, (tone >> 8 & 255) / 255, (tone & 255) / 255] });
       floor.flush();
       sparks.step(dt);
