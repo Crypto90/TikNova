@@ -52,7 +52,7 @@ jobs:
             backend: _win32
             icon: static/icon.ico
             mode: --onefile
-          - os: macos-latest
+          - os: macos-15                # Macs with an Apple chip; "macos-latest" had no machine free for hours on 23 Dec 2026
             name: TikNova-macOS
             data_sep: ":"
             backend: _darwin
