@@ -1,8 +1,13 @@
 # Tests on every push. A tag like v2.0.0 also builds the app for Windows,
 # macOS and Linux. Each build is started, checked and made to update itself
-# once (scripts/rehearse_update.py). Only if all three pass are the downloads,
+# once (scripts/rehearse_update.py). Only if all of them pass are the downloads,
 # with their checksums, published as a release.
 # "Run workflow" on the Actions page does the same without publishing anything.
+#
+# Everything that runs here is named exactly: the packages with version and
+# checksum (requirements-dev.txt), the actions with their commit. Only the last
+# job may write to the repository, and it runs none of the packages. Dependabot
+# keeps the versions fresh (.github/dependabot.yml).
 name: Build
 
 on:
@@ -11,9 +16,31 @@ on:
   workflow_dispatch:   # "Run workflow" on the Actions page: a trial build that publishes nothing
 
 permissions:
-  contents: write
+  contents: read       # the release job at the end is the only one that may write
 
 jobs:
+  # Opens every tab and every overlay in a real browser and checks the 3D games. One system is enough for that.
+  pages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: |
+          python -m pip install -r requirements-dev.txt
+          npm ci
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Every page in a browser, and the 3D games
+        env:
+          TIKNOVA_BROWSER_TESTS: required       # without this the tests skip themselves where no browser is installed
+        run: python -m pytest tests/test_browser.py tests/test_play3d.py -q
+
   build:
     strategy:
       fail-fast: false
@@ -45,8 +72,10 @@ jobs:
             mode: --onedir
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
           cache: pip
@@ -66,7 +95,7 @@ jobs:
           python -m PyInstaller --noconfirm --clean ${{ matrix.mode }} --windowed --name "TikNova" --icon "${{ matrix.icon }}" \
             --add-data "templates${{ matrix.data_sep }}templates" --add-data "static${{ matrix.data_sep }}static" \
             --add-data "LICENSE${{ matrix.data_sep }}." --add-data "NOTICE.md${{ matrix.data_sep }}." \
-            --collect-submodules tiknova \
+            --collect-submodules tiknova --copy-metadata TikTokLive --copy-metadata yt-dlp --copy-metadata edge-tts --copy-metadata pywebview \
             --hidden-import "pynput.keyboard.${{ matrix.backend }}" --hidden-import "pynput.mouse.${{ matrix.backend }}" \
             app.py
           if [ "$RUNNER_OS" = "macOS" ]; then sh scripts/mac_permissions.sh dist/TikNova.app; fi
@@ -93,7 +122,7 @@ jobs:
           python scripts/rehearse_update.py --version "$EXPECTED" --archive "$ARCHIVE"
       - name: Keep the download for the release
         if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ${{ matrix.name }}
           path: |
@@ -101,26 +130,32 @@ jobs:
             ${{ env.ARCHIVE }}.sha256
           if-no-files-found: error
 
-  # Only when all three builds passed their checks is anything published.
+  # Only when every build passed its checks is anything published.
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [pages, build]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           path: downloads
           merge-multiple: true
       - name: Release notes
-        id: notes
         shell: bash
         run: |
-          # What is written in docs/releases/<tag>.md is shown on the release page and in the app's update dialog.
-          if [ -f "docs/releases/$GITHUB_REF_NAME.md" ]; then echo "file=docs/releases/$GITHUB_REF_NAME.md" >> "$GITHUB_OUTPUT"; fi
+          # What is written in docs/releases/<tag>.md is shown on the release page and in the app's update dialog. The page
+          # also says how to start an unsigned download; the dialog leaves that part out (tiknova/updater.py).
+          touch notes.md
+          if [ -f "docs/releases/$GITHUB_REF_NAME.md" ]; then cat "docs/releases/$GITHUB_REF_NAME.md" > notes.md; echo >> notes.md; fi
+          cat docs/first-start.md >> notes.md
       - name: Publish the release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           files: downloads/*
-          body_path: ${{ steps.notes.outputs.file }}
+          body_path: notes.md
           fail_on_unmatched_files: true

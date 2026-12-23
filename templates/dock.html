@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" data-role="dock">
+<html lang="en" data-role="dock" data-version="{{ version|e }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>TikNova - {{ dock.name }}</title>
+    <title data-notranslate>TikNova - {{ dock.name }}</title>
     <style>
     /* A dock for OBS (Docks > Custom Browser Docks). Solid and compact, to sit next to OBS's own panels. */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -25,7 +25,10 @@
     .row.gift { box-shadow: inset 2px 0 0 #fbbf24; } .row.follow { box-shadow: inset 2px 0 0 #fb7185; } .row.subscribe { box-shadow: inset 2px 0 0 #a78bfa; } .row.share { box-shadow: inset 2px 0 0 #22d3ee; }
     .row img.gift { width: 26px; height: 26px; object-fit: contain; }
     .empty { padding: 18px 8px; text-align: center; }
-    .row.chat { align-items: flex-start; cursor: pointer; }
+    .row.chat { align-items: flex-start; cursor: pointer; position: relative; }
+    .row.gone .text { opacity: .4; text-decoration: line-through; }
+    .tools { position: absolute; top: 3px; right: 4px; display: flex; gap: 4px; opacity: 0; } .row:hover .tools, .tools:focus-within { opacity: 1; }
+    .tools button { padding: 3px 8px; font-size: 11px; }
     .row.chat.picked { box-shadow: inset 2px 0 0 #2f84ff; background: #1c2540; }
     .translation { color: #8fc0ff; margin-top: 2px; }
     .translation .lang { display: inline-block; margin-right: 6px; padding: 0 5px; border-radius: 4px; background: rgba(47, 132, 255, .18); font-size: 10px; font-weight: 800; text-transform: uppercase; }
@@ -34,22 +37,26 @@
     #answer span { color: #8791ad; white-space: nowrap; max-width: 40%; overflow: hidden; text-overflow: ellipsis; }
     #answer input { flex: 1; min-width: 0; font: inherit; color: #e8ecf5; background: #0d142b; border: 1px solid #343a52; border-radius: 8px; padding: 7px 9px; outline: none; }
     #answer input:focus { border-color: #2f84ff; }
+    #trouble { display: none; padding: 8px 10px; background: #3b1620; border-top: 1px solid #f87171; color: #fecaca; font-weight: 600; } #trouble.show { display: block; }
     @keyframes in { from { opacity: 0; transform: translateY(-6px); } }
     section { margin-bottom: 12px; }
     h2 { font-size: 10.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #8791ad; margin: 2px 2px 6px; display: flex; align-items: center; gap: 6px; }
     h2 .value { margin-left: auto; color: #e8ecf5; font-size: 13px; letter-spacing: 0; font-variant-numeric: tabular-nums; }
     .buttons { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
-    button { font: inherit; font-weight: 700; color: #e8ecf5; background: #252a3d; border: 1px solid #343a52; border-radius: 8px; padding: 8px 6px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background .15s, border-color .15s, transform .05s; }
+    button { font: inherit; font-weight: 700; color: #e8ecf5; background: #252a3d; border: 1px solid #343a52; border-radius: 8px; padding: 8px 6px; cursor: pointer; overflow-wrap: anywhere; line-height: 1.2; min-height: 34px; transition: background .15s, border-color .15s, transform .05s; }
     button:hover { background: #2e3450; border-color: #4b5373; }
     button:active { transform: translateY(1px); }
     button.primary { background: #1b68ee; border-color: #2f84ff; } button.primary:hover { background: #2f84ff; }
     button.done { border-color: #4ade80; color: #bbf7d0; } button.failed { border-color: #f87171; color: #fecaca; }
+    button.ask { background: #7f1d1d; border-color: #f87171; color: #fee2e2; white-space: normal; font-size: .85em; line-height: 1.15; padding: 2px 6px; }      /* a question has to be readable, also in a longer language */
     .rules button { text-align: left; padding-left: 10px; }
+    .buttons .empty { grid-column: 1 / -1; }
     </style>
 </head>
 <body>
 <header><span id="mark"></span>{{ dock.name }}<span class="dot" id="dot" title="Connection to TikNova"></span></header>
 <main id="main"></main>
+<div id="trouble" role="status"></div>
 <form id="answer"><span id="answer-to"></span><input id="answer-text" maxlength="500" autocomplete="off" placeholder="Type your answer and press Enter"><button type="submit" class="primary">Say it</button></form>
 <script src="/static/js/socket.io.min.js"></script>
 <script src="/static/js/overlay.js"></script>
@@ -58,10 +65,7 @@
 <script>
 "use strict";
 // The dock's own words in the language chosen in Settings; names and chat messages are never looked up.
-const WORDS = window.TN_I18N || {};
-function say(text, values) {
-  return (WORDS[text] || text || "").replace(/\{(\d+)\}/g, function (all, index) { return values && values[index] !== undefined ? values[index] : all; });
-}
+const say = TN.say;
 const kind = {{ dock.id|tojson }}, main = document.getElementById("main"), dot = document.getElementById("dot");
 document.getElementById("mark").appendChild(TN.art({ activity: "bolt", chat: "chat", controls: "gamepad" }[kind], 16));
 TN.socket.on("connect", function () { dot.classList.add("on"); });
@@ -70,7 +74,7 @@ function empty(text) { const node = TN.el("div", "empty", say(text)); node.id = 
 function clearEmpty() { const node = document.getElementById("empty"); if (node) node.remove(); }
 async function post(url, payload) {
   const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload || {}) });
-  return response.json();
+  return response.json().catch(function () { return { success: false, error: "Something went wrong. Details are in the app log." }; });
 }
 
 // ── Activity ────────────────────────────────────────────────────────────────
@@ -81,9 +85,9 @@ function activityRow(type, name, avatar, gift, atTop) {
   const row = TN.el("div", "row " + type), text = TN.el("div", "text");
   text.appendChild(TN.el("b", "", name));
   if (type === "gift") {
-    text.appendChild(document.createTextNode(" " + say("sent {0}", [(gift.count > 1 ? gift.count + "× " : "") + gift.name])));
+    text.appendChild(document.createTextNode(" " + say(gift.guest ? "sent {0} to {1}" : "sent {0}", [(gift.count > 1 ? gift.count + "× " : "") + gift.name, gift.guest ? gift.guest.nickname : ""])));
     row.append(TN.avatar(avatar, name, 26), text);
-    if (gift.image) { const picture = document.createElement("img"); picture.className = "gift"; picture.alt = ""; picture.src = gift.image; row.appendChild(picture); }
+    if (gift.image) row.appendChild(TN.picture(gift.image, "gift"));
     row.appendChild(TN.el("span", "coins", TN.short(gift.coins)));
   } else {
     text.appendChild(document.createTextNode(" " + say(ACTS[type][1])));
@@ -97,12 +101,12 @@ async function startActivity() {
     const data = await TN.get("/api/events?limit=40");
     main.replaceChildren();
     (data.events || []).forEach(function (e) {
-      activityRow(e.type, e.username, e.avatar_url, { name: e.data.gift || say("a gift"), count: e.data.repeat_count || 1, coins: (e.data.diamonds || 0) * (e.data.repeat_count || 1), image: e.data.gift_image || "" }, false);
+      activityRow(e.type, e.username, e.avatar_url, { name: e.data.gift || say("a gift"), count: e.data.repeat_count || 1, coins: (e.data.diamonds || 0) * (e.data.repeat_count || 1), image: e.data.gift_image || "", guest: e.data.to_guest }, false);
     });
     if (!main.children.length) empty("Follows, gifts, shares and subscribers will show up here.");
   });
   TN.on("live_event", function (e) {
-    activityRow(e.type, e.nickname || e.username, e.avatar_url, { name: e.gift || say("a gift"), count: e.count || 1, coins: e.diamonds_total || 0, image: e.gift_image || "" }, true);
+    activityRow(e.type, e.nickname || e.username, e.avatar_url, { name: e.gift || say("a gift"), count: e.count || 1, coins: e.diamonds_total || 0, image: e.gift_image || "", guest: e.to_guest }, true);
   });
 }
 
@@ -122,8 +126,11 @@ function chatRow(message) {
   clearEmpty();
   const stick = main.scrollHeight - main.scrollTop - main.clientHeight < 60;
   const row = TN.el("div", "row chat"), text = TN.el("div", "text");
-  text.append(TN.el("b", "", message.nickname || message.username), document.createTextNode("  " + message.message));
+  const said = TN.el("span", "", message.message);
+  said.dir = "auto";                                 // Arabic and Hebrew run from the right
+  text.append(TN.el("b", "", message.nickname || message.username), document.createTextNode("  "), said);
   row.append(TN.avatar(message.avatar_url, message.nickname, 24), text);
+  if (message.id && message.username !== "TikNova") row.appendChild(tools(message));
   const entry = { row: row, text: text, username: message.username, nickname: message.nickname || message.username, language: message.language || "", translation: null };
   if (message.translated) addTranslation(entry, message.translated, message.language);
   // A click on a message picks it for an answer in that viewer's language.
@@ -133,6 +140,22 @@ function chatRow(message) {
   main.appendChild(row);
   while (main.children.length > 150) main.firstElementChild.remove();
   if (stick) main.scrollTop = main.scrollHeight;
+}
+/** Off the stream at once, or never again anything of this viewer; the second asks for a second press. */
+function tools(message) {
+  const box = TN.el("span", "tools"), hide = TN.el("button", "", say("Off the stream")), ban = TN.el("button", "", say("Ignore"));
+  hide.type = ban.type = "button";
+  hide.title = say("Take this message off the stream");
+  ban.title = say("Ignore this viewer");
+  let sure = 0;
+  hide.addEventListener("click", function (event) { event.stopPropagation(); post("/api/chat/remove", { id: message.id }); });
+  ban.addEventListener("click", function (event) {
+    event.stopPropagation();
+    if (Date.now() - sure > 4000) { sure = Date.now(); ban.textContent = say("Press again to ignore"); setTimeout(function () { ban.textContent = say("Ignore"); }, 4000); return; }
+    post("/api/ignored", { username: message.username, nickname: message.nickname });
+  });
+  box.append(hide, ban);
+  return box;
 }
 function pickForAnswer(entry) {
   if (answering) answering.row.classList.remove("picked");
@@ -145,11 +168,19 @@ function pickForAnswer(entry) {
 }
 document.getElementById("answer").addEventListener("submit", async function (event) {
   event.preventDefault();
-  const input = document.getElementById("answer-text"), label = document.getElementById("answer-to");
-  if (!answering || !input.value.trim()) return;
-  const result = await post("/api/translate/reply", { text: input.value, username: answering.username, language: answering.language });
-  if (result.success) { input.value = ""; label.textContent = say("Said in {0}", [say(result.reply.language_name)]) + (result.reply.corrected ? " · " + say("Corrected: {0}", [result.reply.corrected]) : ""); }
-  else label.textContent = say(result.error);
+  const input = document.getElementById("answer-text"), to = answering, text = input.value;
+  if (!to || !text.trim()) return;
+  input.value = "";                                     // at once: a second Enter must not say it twice
+  let result;
+  try { result = await post("/api/translate/reply", { text: text, username: to.username, language: to.language }); }
+  catch (error) { result = { error: "TikNova is not answering." }; }
+  if (!result.success) {
+    problem(say(result.error || "That did not work.") + (input.value ? " " + say("Not said: {0}", [text]) : ""));      // the next answer is being typed already
+    if (!input.value) input.value = text;
+  } else {
+    allRight();
+    if (answering === to) document.getElementById("answer-to").textContent = say("Said in {0}", [say(result.reply.language_name)]) + (result.reply.corrected ? " · " + say("Corrected: {0}", [result.reply.corrected]) : "");
+  }
 });
 function startChat() {
   TN.sync(async function () {
@@ -160,6 +191,10 @@ function startChat() {
     main.scrollTop = main.scrollHeight;
   });
   TN.on("chat_message", chatRow);
+  TN.on("chat_removed", function (off) {             // the line stays here, struck out: it is gone from the stream
+    chatRows.forEach(function (entry, id) { if (off.ids.includes(id) || off.usernames.includes(entry.username)) entry.row.classList.add("gone"); });
+  });
+  TN.busy = async function () { return Boolean(document.getElementById("answer-text").value.trim()); };       // an answer is being typed: no new page now
   TN.on("chat_translated", function (t) {
     const entry = chatRows.get(t.id);
     if (!entry) return;
@@ -171,13 +206,23 @@ function startChat() {
 
 // ── Controls ────────────────────────────────────────────────────────────────
 function fixed(label, run, className) { return button(say(label), run, className); }      // a button of the app; rules keep their own names
+const trouble = document.getElementById("trouble");
+let troubleTimer = null;
+/** Why a button did nothing, in words, for a few seconds. */
+function problem(text) {
+  trouble.textContent = say(text || "That did not work.");
+  trouble.classList.add("show");
+  clearTimeout(troubleTimer);
+  troubleTimer = setTimeout(allRight, 6000);
+}
+function allRight() { trouble.classList.remove("show"); }
 function button(label, run, className) {
   const node = TN.el("button", className || "", label);
   node.type = "button";
   node.title = label;
   node.addEventListener("click", async function () {
     let fine = false;
-    try { const result = await run(); fine = !result || result.success !== false; } catch (error) { fine = false; }
+    try { const result = await run(); fine = !result || result.success !== false; if (fine) allRight(); else problem(result.error); } catch (error) { problem("TikNova is not answering."); }
     node.classList.add(fine ? "done" : "failed");
     setTimeout(function () { node.classList.remove("done", "failed"); }, 900);
   });
@@ -191,32 +236,73 @@ function group(title, art, buttons, extraClass) {
   main.appendChild(section);
   return head;
 }
+/** A button that throws something away. The first press only asks; a second one within three seconds does it. A double click counts as one press. */
+function careful(label, run) {
+  let asked = 0, timer = null;
+  const ask = function (yes) { node.textContent = say(yes ? "Are you sure?" : label); node.classList.toggle("ask", yes); };
+  const node = fixed(label, function () {
+    const waited = Date.now() - asked, sure = asked && waited > 400;
+    if (asked && !sure) return new Promise(function () {});        // nothing happened, so the button shows neither "done" nor "failed"
+    clearTimeout(timer);
+    asked = sure ? 0 : Date.now();
+    ask(!sure);
+    if (sure) return run();
+    timer = setTimeout(function () { asked = 0; ask(false); }, 3000);
+    return new Promise(function () {});
+  });
+  return node;
+}
 function startControls() {
   let timer = { running: false, remaining: 0, ends_at: 0 }, offset = 0;
   const clock = TN.el("span", "value", "00:00:00");
   const toggle = fixed("Start", function () { return post("/api/timer/" + (timer.running ? "pause" : "start")); }, "primary");
   group("Timer", "clock", [toggle,
     fixed("+1 min", function () { return post("/api/timer/add", { seconds: 60 }); }), fixed("+5 min", function () { return post("/api/timer/add", { seconds: 300 }); }),
-    fixed("−1 min", function () { return post("/api/timer/add", { seconds: -60 }); }), fixed("Reset", function () { return post("/api/timer/reset"); })]).appendChild(clock);
+    fixed("−1 min", function () { return post("/api/timer/add", { seconds: -60 }); }), careful("Reset", function () { return post("/api/timer/reset"); })]).appendChild(clock);
+  const rulesHead = group("Your rules", "bolt", [], "rules"), rulesBox = rulesHead.nextElementSibling;
   group("Wheel and songs", "wheel", [fixed("Spin the wheel", function () { return post("/api/wheel/spin"); }, "primary"),
     fixed("Skip song", function () { return post("/api/action", { action: "skip" }); }), fixed("Pause / play", function () { return post("/api/action", { action: "toggle_playback" }); })]);
+  group("Sounds and chat", "mic", [fixed("Skip sound", function () { return post("/api/audio/skip"); }), fixed("Stop speech", function () { return post("/api/audio/clear"); }),
+    fixed("Clear chat", function () { return post("/api/chat/remove", { all: true }); })]);
   group("Giveaway", "giftbox", [fixed("Open giveaway", function () { return post("/api/giveaway/open"); }, "primary"),
     fixed("Close entries", function () { return post("/api/giveaway/close"); }), fixed("Draw winners", function () { return post("/api/giveaway/draw"); })]);
   group("Games", "gamepad", [fixed("Points drop", function () { return post("/api/games/pointsdrop/start"); }, "primary"),
     fixed("Start poll", function () { return post("/api/games/poll/start"); }), fixed("End poll", function () { return post("/api/games/poll/stop"); }),
     fixed("Start penalty", function () { return post("/api/games/penalty/start"); }), fixed("Stop penalty", function () { return post("/api/games/penalty/stop"); }),
     fixed("Start coin match", function () { return post("/api/games/coinmatch/start"); }), fixed("End coin match", function () { return post("/api/games/coinmatch/stop"); }),
-    fixed("Start battle", function () { return post("/api/games/battle/start"); }), fixed("+1 win", function () { return post("/api/games/wingoal/add", { amount: 1 }); }),
-    fixed("Titan rally", function () { return post("/api/titan/rally"); }), fixed("Start comet race", function () { return post("/api/comet/start"); }),
-    fixed("Boost my comet", function () { return post("/api/comet/boost"); }), fixed("Fill dig energy", function () { return post("/api/treasure/refill"); }), fixed("Send a storm", function () { return post("/api/skyline/storm"); }),
-    fixed("Start a quiz round", function () { return post("/api/rounds/start"); }), fixed("Send the island wave", function () { return post("/api/island/wave"); }),
-    fixed("Steer left", function () { return post("/api/drift/wheel", { side: "left" }); }), fixed("Steer right", function () { return post("/api/drift/wheel", { side: "right" }); }),
-    fixed("Call the next wave", function () { return post("/api/guard/wave"); }), fixed("Repair the gate", function () { return post("/api/guard/repair"); }),
-    fixed("Star Drop bonus round", function () { return post("/api/stardrop/bonus"); }),
-    fixed("Feeding frenzy", function () { return post("/api/pond/frenzy"); }), fixed("Change the pond's weather", function () { return post("/api/pond/weather"); }),
-    fixed("Fire the flare", function () { return post("/api/lamp/flare"); }), fixed("Break the ice", function () { return post("/api/lamp/crack"); })]);
-  group("Chat versus you: your column", "gamepad", [1, 2, 3, 4, 5, 6, 7].map(function (column) { return button(String(column), function () { return post("/api/versus/move", { column: column }); }); }));
-  const rulesHead = group("Your rules", "bolt", [], "rules"), rulesBox = rulesHead.nextElementSibling;
+    fixed("Start battle", function () { return post("/api/games/battle/start"); }), fixed("+1 win", function () { return post("/api/games/wingoal/add", { amount: 1 }); })]);
+  // Only the buttons of the Arcade game that runs: the others would do nothing. One runs at a time.
+  const act = function (label, url, payload) { return fixed(label, function () { return post(url, payload); }); };
+  const rounds = function () { return [act("Start a quiz round", "/api/rounds/start")]; };
+  const ARCADE = {
+    titan: function () { return [act("Titan rally", "/api/titan/rally")]; },
+    comet: function () { return [act("Start comet race", "/api/comet/start"), act("Boost my comet", "/api/comet/boost")]; },
+    treasure: function () { return [act("Fill dig energy", "/api/treasure/refill")]; },
+    skyline: function () { return [act("Send a storm", "/api/skyline/storm")]; },
+    sprint: rounds, quiz: rounds, guess: rounds,
+    island: function () { return [act("Send the island wave", "/api/island/wave")]; },
+    drift: function () { return [act("Steer left", "/api/drift/wheel", { side: "left" }), act("Steer right", "/api/drift/wheel", { side: "right" })]; },
+    guard: function () { return [act("Call the next wave", "/api/guard/wave"), act("Repair the gate", "/api/guard/repair")]; },
+    stardrop: function () { return [act("Star Drop bonus round", "/api/stardrop/bonus")]; },
+    pond: function () { return [act("Feeding frenzy", "/api/pond/frenzy"), act("Change the pond's weather", "/api/pond/weather")]; },
+    lamp: function () { return [act("Fire the flare", "/api/lamp/flare"), act("Break the ice", "/api/lamp/crack")]; },
+    versus: function () { return [1, 2, 3, 4, 5, 6, 7].map(function (column) { return button(String(column), function () { return post("/api/versus/move", { column: column }); }); }); },
+  };
+  const arcadeHead = group("Arcade game", "gamepad", []), arcadeName = TN.el("span", "value"), arcadeBox = arcadeHead.nextElementSibling;
+  arcadeName.style.cssText = "font-size:11px;text-align:right";
+  arcadeHead.appendChild(arcadeName);
+  arcadeHead.parentElement.style.display = "none";
+  let playing = null;
+  async function loadArcade() {
+    const game = (await TN.get("/api/arcade")).running;
+    if (playing === (game ? game.key : "")) return;
+    playing = game ? game.key : "";
+    arcadeName.textContent = playing === "versus" ? say("Chat versus you: your column") : game ? game.name : "";
+    const buttons = game && ARCADE[game.key] ? ARCADE[game.key]() : [];
+    arcadeBox.replaceChildren.apply(arcadeBox, buttons);
+    arcadeHead.parentElement.style.display = buttons.length ? "" : "none";
+  }
+  TN.on("arcade_changed", loadArcade);
   async function loadRules() {
     const data = await TN.get("/api/actions");
     rulesBox.replaceChildren.apply(rulesBox, (data.rules || []).map(function (rule) {
@@ -232,8 +318,10 @@ function startControls() {
   }
   function apply(next) { timer = next; offset = next.server_time - Date.now() / 1000; draw(); }
   setInterval(draw, 250);
-  TN.sync(async function () { apply((await TN.get("/api/timer")).timer); loadRules(); });
+  TN.sync(async function () { apply((await TN.get("/api/timer")).timer); loadRules(); loadArcade(); });
   TN.on("timer_updated", apply);
+  TN.on("setup_loaded", loadArcade);        // and another Arcade game may run
+  TN.on("setup_loaded", loadRules);         // under the same numbers there may be other rules now
   setInterval(loadRules, 30000);
 }
 ({ activity: startActivity, chat: startChat, controls: startControls })[kind]();

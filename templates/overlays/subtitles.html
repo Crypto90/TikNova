@@ -34,7 +34,7 @@ document.getElementById("head").classList.toggle("tn-hidden", !showHead);
 let timer = 0;
 function show(data) {
   const seconds = Math.max(2, data.seconds || 8);
-  document.getElementById("to").textContent = (data.to ? "To " + data.to + " · " : "") + (data.language_name || "");
+  document.getElementById("to").textContent = [data.to ? TN.say("To {0}", [data.to]) : "", TN.say(data.language_name || "")].filter(Boolean).join(" · ");
   text.textContent = data.text;
   FX.replay(text, "swap");
   original.textContent = showOriginal && data.original && data.original !== data.text ? data.original : "";

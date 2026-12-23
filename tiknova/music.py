@@ -13,8 +13,8 @@ import time
 
 from flask import request
 
-from . import songs, spotify
-from .core import PlaybackState, Song, app, as_int, body, db, emit, fail, logger, notify, ok
+from . import i18n, songs, spotify
+from .core import VERSION, PlaybackState, Song, app, as_int, body, db, emit, fail, logger, notify, ok, page_here
 from .core import now as utc
 
 SILENT_AFTER = 8       # seconds without a word from the player in OBS: it is closed
@@ -32,13 +32,18 @@ _app = {"song": 0, "since": 0.0, "before": "", "mark": "", "left": None, "was_pl
 _quiet_since = 0.0
 _left = {"id": 0}      # songs up to this number were waiting when TikNova was started: on this computer they wait for the streamer
 _own = {"mark": "", "since": None, "heard": 0.0, "at": 0.0, "listed": False}      # the streamer's own music in Spotify
-LISTED_AFTER = 20      # seconds a song has to be heard before it counts as played
+LISTED_AFTER = 20      # seconds a song has to be heard before it counts as played, and before the viewer who paid for it had something from it
+STUCK_AFTER = 12       # seconds: a player that does not get to YouTube says so every five
+_stuck: dict[str, float] = {}      # pages that wait for YouTube, and when they said so
+_told = {"stuck": False}
 
 
 def forget() -> None:
     """Back to the start (used by the tests)."""
     global _seat, _quiet_since
     with _lock:
+        for name in _pages:
+            page_here("songs " + name, "")
         _pages.clear()
         _seat, _quiet_since = "", 0.0
         _left["id"] = 0
@@ -46,6 +51,8 @@ def forget() -> None:
         _seek.update(n=0, to=0.0)
         _app.update(song=0, since=0.0, before="", mark="", left=None, was_playing=False, seen=0.0, wait=0.0, tries=0)
         _own.update(mark="", since=None, heard=0.0, at=0.0, listed=False)
+        _stuck.clear()
+        _told["stuck"] = False
 
 
 # ── The seat ─────────────────────────────────────────────────────────────────
@@ -61,6 +68,7 @@ def _drop_silent(now: float) -> None:
     global _seat
     for name in [name for name, page in _pages.items() if now - page["seen"] > (HERE_SILENT_AFTER if page["here"] else SILENT_AFTER)]:
         del _pages[name]
+        page_here("songs " + name, "")
     if _seat not in _pages:
         _seat = next((name for name, page in _pages.items() if not page["here"]), "")
 
@@ -70,13 +78,28 @@ def _sit_down(name: str, here: bool, now: float) -> bool:
     global _seat
     before = where()
     _pages[name] = {"here": here, "seen": now}
+    _stuck.pop(name, None)
+    if not here:
+        page_here("songs " + name, "songs")           # the Overlays tab says that it is open
     _drop_silent(now)
     holder = _pages.get(_seat)
     if holder is None or (holder["here"] and (not here or now - holder["seen"] > SILENT_AFTER)):
         _seat = name
     if where() != before:
         emit("music_player", {"where": where()}, to="dashboard")
+        _tell_stuck(now)
     return _seat == name
+
+
+def stuck(now: float) -> bool:
+    """A player is open but does not get to YouTube, and no other one plays."""
+    return not where() and any(now - said <= STUCK_AFTER for said in _stuck.values())
+
+
+def _tell_stuck(now: float) -> None:
+    if stuck(now) != _told["stuck"]:
+        _told["stuck"] = not _told["stuck"]
+        emit("music_stuck", {"stuck": _told["stuck"]}, to="dashboard")
 
 
 # ── The queue ────────────────────────────────────────────────────────────────
@@ -125,6 +148,54 @@ def _finish(song: Song) -> None:
     songs.broadcast()
 
 
+def _heard(song: Song) -> bool:
+    """Whether enough of it was heard to be worth a viewer's coins."""
+    if _now["song"] == song.id and _now["duration"]:
+        return _now["position"] >= LISTED_AFTER
+    return bool(where()) and _seconds_since(song) >= LISTED_AFTER      # a page from before an update does not say how far it is
+
+
+def _seconds_since(song: Song) -> float:
+    return (utc() - song.played_at).total_seconds() if song.played_at else 0.0
+
+
+def cut_short(song: Song) -> None:
+    """Somebody ends the song that plays. Whoever paid for it and heard next to nothing gets the coins back. Not committed."""
+    if not _heard(song):
+        songs.give_back(song)
+    song.is_played, song.is_playing = True, False
+
+
+def _cut(song: Song) -> None:
+    cut_short(song)
+    _finish(song)
+
+
+def _drop(song: Song, reason: str = "") -> None:
+    """It could not be played at all."""
+    requester, paid = song.requester, song.paid
+    songs.take_out(song)
+    db.session.commit()
+    _now.update(_FRESH)
+    songs.broadcast()
+    if requester and requester != songs._host_name():
+        songs.tell(requester, (reason or i18n.said("Your song cannot be played here.")) + (" " + i18n.said("Your coins are back.") if paid else ""))
+
+
+def could_not_play(song: Song) -> None:
+    """YouTube refuses to play it outside its own page, or it is gone."""
+    if _heard(song):
+        _finish(song)
+        return
+    notify(f"“{song.title}” cannot be played outside YouTube, so it was skipped.", "info")
+    _drop(song)
+
+
+def _goes_on_too_long(song: Song, limit: int) -> bool:
+    """Its length was not known when a viewer asked for it (a live stream has none), and now it passes the limit."""
+    return bool(limit) and max(_now["position"], _now["duration"]) > max(limit, song.duration or 0) + 5 and song.requester != songs._host_name()
+
+
 def paused() -> bool:
     state = PlaybackState.query.first()
     return bool(state and state.state == "paused")
@@ -152,6 +223,11 @@ def api_widget_sync():
     settings = songs.config()
     here = request.args.get("here") == "1"
     with _lock:
+        if request.args.get("waiting"):                # it is open but YouTube is out of reach, so it cannot ask for a song yet
+            if not here or settings["here"]:
+                _stuck[str(request.args.get("page") or "obs")[:40]] = now
+                _tell_stuck(now)
+            return ok()
         if request.args.get("bye"):                    # the dashboard is closed or loaded again: the next page need not wait for it
             name = str(request.args.get("page") or "")[:40]
             if name in _pages and _pages[name]["here"]:      # a player in OBS says goodbye at every change of scene; its pause is short
@@ -163,7 +239,7 @@ def api_widget_sync():
         else:
             seated = _sit_down(str(request.args.get("page") or "obs")[:40], here, now)
             mine = seated or not here                # every player in OBS shows and plays the song, so there can be one in each scene
-        answer = {"command": "stop", "playback_state": "paused" if paused() else "playing", "volume": settings["volume"], "seek": dict(_seek)}
+        answer = {"version": VERSION, "language": i18n.audience(), "command": "stop", "playback_state": "paused" if paused() else "playing", "volume": settings["volume"], "seek": dict(_seek)}
         if not mine:
             return ok(**answer)
         song = playing()
@@ -186,6 +262,13 @@ def api_widget_sync():
         if seated and as_int(request.args.get("song"), 0) == song.id and jumped:
             _now.update(position=float(as_int(request.args.get("position"), 0, 0, 86400)), duration=float(as_int(request.args.get("duration"), 0, 0, 86400)),
                         at=now, blocked=request.args.get("blocked") == "1")
+            if _goes_on_too_long(song, settings["max_duration"]):
+                notify(f"“{song.title}” is longer than you allow, so it was ended.", "info")
+                if _seconds_since(song) < LISTED_AFTER:
+                    _drop(song, i18n.said("That song is too long."))
+                else:
+                    _finish(song)
+                return ok(**answer)
             if _now["duration"] and not song.duration:
                 song.duration = int(_now["duration"])
                 db.session.commit()
@@ -214,15 +297,18 @@ def _begin_in_app(song: Song, follows: bool = False) -> None:
             return
         notify("Spotify did not start the requested song, so it was skipped.", "error")
         _app.update(song=0, was_playing=False, tries=0, wait=clock() + 5)
-        _finish(song)
+        _drop(song)
         return
     _app["tries"] = 0
 
 
-def _end_in_app(song: Song) -> None:
+def _end_in_app(song: Song, never_began: bool = False) -> None:
     """The song is over. The app would go on with something of its own choice, so it is stopped unless music was playing there before."""
     _app.update(song=0, mark="")
-    _finish(song)
+    if never_began:
+        _drop(song)
+    else:
+        _finish(song)
     follower = _next()
     if follower is not None and follower.platform == "spotify":
         _begin_in_app(follower, follows=True)
@@ -245,7 +331,7 @@ def _leave_app() -> None:
 def _watch_app(song: Song, now: float) -> float:
     """Follow a request in the Spotify app. Returns when to look again."""
     if _app["song"] != song.id:                        # TikNova was restarted in the middle of it: never start music unasked
-        _put_back(song) if _unasked(song) else _finish(song)
+        _put_back(song) if _unasked(song) else _cut(song)
         return 1.0
     state = spotify.refresh()
     mark = spotify.mark(state)
@@ -262,7 +348,7 @@ def _watch_app(song: Song, now: float) -> float:
         elif now - _app["since"] > START_WITHIN:
             logger.warning("The Spotify app did not start %r", song.title)
             notify("Spotify did not start the requested song, so it was skipped.", "error")
-            _end_in_app(song)
+            _end_in_app(song, never_began=True)
             return 0.3
         else:
             return 0.4
@@ -270,7 +356,7 @@ def _watch_app(song: Song, now: float) -> float:
     # Some versions play the same song again at its end, or stop at its beginning. Both mean: it is over.
     if mark != _app["mark"] and not state["ad"] and (_app["left"] or 0) > 15:      # not its end (a crossfade takes 12 s at most): the streamer chose something else
         _app.update(song=0, mark="", was_playing=False)
-        _finish(song)
+        _cut(song)
         _set_paused(True)
         return 1.0
     again = _app["left"] is not None and _app["left"] < 4 and state["position"] < 4 and state["duration"] > 8
@@ -311,6 +397,7 @@ def tick(now: float | None = None) -> float:
         _drop_silent(now)
         if where() != before:
             emit("music_player", {"where": where()}, to="dashboard")
+        _tell_stuck(now)
         song = playing()
         if _app["song"] and (song is None or song.id != _app["song"]):
             _leave_app()                               # ended by the Songs tab, the dock or !skip
@@ -380,7 +467,7 @@ def control(action: str, value=None) -> str | None:
             _set_paused(stop)
         elif action == "skip":
             if song is not None:
-                _finish(song)
+                _cut(song)
                 if song.platform == "spotify":
                     _leave_app()
         elif action == "seek":
@@ -396,7 +483,7 @@ def control(action: str, value=None) -> str | None:
             _play_the_rest()
             ours = song is not None and song.platform == "spotify"
             if song is not None and song.id != chosen.id:
-                song.is_played, song.is_playing = True, False
+                cut_short(song)
                 db.session.commit()
             if chosen.platform == "spotify":
                 _begin_in_app(chosen, follows=ours)
@@ -419,8 +506,9 @@ def api_music():
     with _lock:
         song = playing()
         current = dict(_now) if song is not None and _now["song"] == song.id else dict(_FRESH, song=song.id if song else 0)
+        waits = stuck(clock())
     current.pop("at")
-    return ok(queue=songs.queue(), playback_state="paused" if paused() else "playing", where=where(), position=current, settings=songs.config(), left=_left["id"], spotify=spotify.public())
+    return ok(queue=songs.queue(), playback_state="paused" if paused() else "playing", where=where(), stuck=waits, position=current, settings=songs.config(), left=_left["id"], spotify=spotify.public())
 
 
 @app.route("/api/music/<action>", methods=["POST"])

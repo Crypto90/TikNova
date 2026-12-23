@@ -68,6 +68,8 @@ function build(next, bitmap) {                                   // a new night,
   shown = -1;
   layout();
 }
+const thanks = $("card").appendChild(TN.el("div", "", ""));        // for a gift that comes while the lit sky is shown
+thanks.style.cssText = "margin-top:.4rem;min-height:1.1rem;font-size:.78rem;font-weight:800;color:#fcd34d";
 const toX = function (x, y) { return tall ? ox + y * cw : ox + x * cw; };
 const toY = function (x, y) { return tall ? oy + x * ch : oy + y * ch; };
 function glow(colour, radius) {
@@ -322,7 +324,7 @@ function paint(next, whole) {
   stage.classList.toggle("paused", !next.enabled);
   stage.classList.toggle("over", next.phase === "lit");
   $("chip").textContent = say("Night {0}", [next.night]);
-  ends = next.phase === "lit" ? performance.now() + next.left * 1000 : 0;
+  ends = next.phase === "lit" ? moment(next.enabled) + next.left * 1000 : 0;
   auto(next.autopilot);
   legend(next.legend, EFFECT);
   best(next.top, "lit");
@@ -332,14 +334,14 @@ function paint(next, whole) {
     $("won-sub").textContent = say("Night {0} · {1} stars · {2}", [next.last.night, TN.format(next.last.total), clock(next.last.seconds)]);
     podium($("podium"), next.last.winners, next.currency);
     const worst = next.last.darkest[0];
-    $("won-worst").textContent = worst ? say(worst.dark === 1 ? "{0} put out {1} star" : "{0} put out {1} stars", [worst.nickname, TN.format(worst.dark)]) : "";
+    $("won-worst").textContent = worst ? say(TN.plural(worst.dark, "{0} put out {1} star", "{0} put out {1} stars"), [worst.nickname, TN.format(worst.dark)]) : "";
   }
   SFX.setup({ on: next.sound.on && audible, volume: next.sound.volume, ambience: next.sound.ambience });
   beat();
 }
 function beat() {
   if (!state) return;
-  const left = ends ? Math.max(0, (ends - performance.now()) / 1000) : 0;
+  const left = ends ? Math.max(0, (ends - moment(state.enabled)) / 1000) : 0;
   $("next").textContent = state.phase === "lit" ? say("The next night starts in {0}", [Math.ceil(left)]) : "";
   const level = !state.enabled ? 0 : state.phase === "lit" ? 1 : ship.frozen || clouds.size || waves.some(function (item) { return !item.lit; }) ? 3 : 2;
   if (level !== mood) { mood = level; SFX.bed("bed", [0, 0.35, 0.5, 0.65][level]); }
@@ -418,7 +420,8 @@ TN.on("lamp_updated", function (data) {
   } else if (event === "charged") { SFX.sample("charged"); line(say("The flare is charged"), "#a5f3fc"); }
   else if (event === "free") { SFX.sample("free"); line(say("The ship is free"), "#a5f3fc"); }
   else if (event === "lit" && before !== "lit") { SFX.sample("win"); FX.cannons({ count: 110, colors: ["#fbbf24", "#fde68a", "#ffffff", "#a5f3fc"] }); }
-  else if (event === "night") { SFX.sample("shift"); line(say("A new night · the sky is dark"), "#c7d2fe"); }
+  else if (event === "kept") { SFX.sample("badge"); thanks.textContent = say("{0}, your gift counts in the next night", [data.nickname]); }
+  else if (event === "night") { thanks.textContent = ""; SFX.sample("shift"); line(say("A new night · the sky is dark"), "#c7d2fe"); }
 });
 TN.sync(async function () { paint((await TN.get("/api/lamp")).state, true); });
 window.addEventListener("resize", function () { if (state) { layout(); best(state.top, "lit"); } });

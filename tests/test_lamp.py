@@ -24,7 +24,7 @@ def game(api, monkeypatch):
     clock = Clock()
     monkeypatch.setattr(lamp, "clock", clock)
     monkeypatch.setattr(lamp, "_rng", random.Random(11))
-    api.post("/api/lamp/config", {"enabled": True, "sky": "small", "lantern": 10, "coins": 40})
+    api.post("/api/lamp/config", {"enabled": True, "sky": "small", "lantern": 10, "coins": 40, "autopilot": True})
     api.post("/api/lamp/reset")
     return clock
 

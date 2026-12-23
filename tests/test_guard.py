@@ -108,10 +108,10 @@ def test_a_beaten_wave_pays_the_defenders_who_hit_and_the_next_one_follows(api, 
 
 
 def test_the_waves_grow_with_what_the_wall_shoots(api, game):
-    quiet = {"wave": 3, "power": 0.0, "defenders": {"a": {}, "b": {}}}
+    quiet = {"wave": 4, "power": 0.0, "defenders": {"a": {}, "b": {}}}
     loud = {"wave": 3, "power": 4000.0, "defenders": {"a": {}, "b": {}}}
     strength = lambda game_: sum(one["hp"] for one in guard._muster(game_))  # noqa: E731
-    assert 35 <= strength(quiet) <= 45                      # two quiet defenders: (8 + 4 × 3) × 2
+    assert 43 <= strength(quiet) <= 53                      # two quiet defenders: (8 + 4 × 4) × 2
     assert 3300 <= strength(loud) <= 3700                   # a chat that shot 4,000 in twenty seconds gets nine tenths of that
     assert any(one["kind"] == "chief" for one in guard._muster({"wave": 5, "power": 0.0, "defenders": {}}))
     assert not any(one["kind"] == "chief" for one in guard._muster({"wave": 4, "power": 0.0, "defenders": {}}))
@@ -146,7 +146,7 @@ def test_the_gate_falls_and_the_waves_held_are_the_record(api, game):
     assert state(api)["phase"] == "over"
     run(game, guard.PAUSE_SECONDS)
     now = state(api)
-    assert (now["phase"], now["game"], now["defenders"], now["gate"], now["record"]) == ("idle", 2, 0, 100, 3)
+    assert (now["phase"], now["game"], now["defenders"], now["gate"], now["record"]) == ("rest", 2, 1, 100, 3)      # mia is still there: the next game starts by itself
 
 
 def test_the_streamer_calls_a_wave_and_repairs_the_gate(api, game):
@@ -171,8 +171,9 @@ def test_the_page_is_told_where_everything_is(api, game, monkeypatch):
     post_on(api, "mia", 1)
     run(game, 4 + 3)
     moves = [payload for event, payload in told if event == "guard_moves"]
-    assert len(moves) >= 4 and all(len(row) == 6 for row in moves[-1]["creatures"]) and len(moves[-1]["shots"]) == 5
-    assert moves[-1]["creatures"][0][4] in guard.KINDS
+    assert len(moves) >= 4 and all(len(row) == 6 for move in moves for row in move["creatures"]) and len(moves[-1]["shots"]) == 5
+    seen = [row for move in moves for row in move["creatures"]]
+    assert seen and all(row[4] in guard.KINDS for row in seen)
 
 
 def test_a_restart_loses_nothing(api, game):

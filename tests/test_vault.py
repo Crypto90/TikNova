@@ -133,10 +133,10 @@ def test_the_vault_takes_one_code_at_a_time_and_a_viewer_waits_between_two(api, 
     right = code()
     first, second, third = another(right, 5), another(another(right, 5), 5), another(another(another(right, 5), 5), 5)
     chat(api, game, "mia", first)
-    api.sim(type="chat", username="max", nickname="Max", message=typed(second))       # at once: the vault is still showing its answer
-    assert state(api)["tried"] == 1
-    chat(api, game, "max", second)
-    assert state(api)["tried"] == 2
+    api.sim(type="chat", username="max", nickname="Max", message=typed(second))       # at once: the vault is still showing its answer, so this code waits
+    assert state(api)["tried"] == 1 and [one["nickname"] for one in state(api)["waiting"]] == ["Max"]
+    run(game, vault.STEP_SECONDS)
+    assert state(api)["tried"] == 2 and state(api)["waiting"] == []
     api.post("/api/vault/config", {"cooldown": 30})
     chat(api, game, "max", third)                           # max had his turn a moment ago
     assert state(api)["tried"] == 2

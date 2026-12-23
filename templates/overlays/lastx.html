@@ -10,17 +10,18 @@ body { display: flex; flex-direction: column; justify-content: flex-end; gap: 10
 .texts { display: flex; flex-direction: column; min-width: 0; }
 .theme-glass .banner { background: rgba(15,23,42,.82); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 6px 24px rgba(0,0,0,.45); }
 .theme-neon .banner { background: rgba(0,0,0,.86); border: 1px solid var(--c); box-shadow: 0 0 16px color-mix(in srgb, var(--c) 45%, transparent); }
+@supports not (color: color-mix(in srgb, red, blue)) { .theme-neon .banner { box-shadow: 0 0 11px var(--c); } }      /* OBS 30 and older, see overlay.css */
 .theme-strip .banner { background: rgba(0,0,0,.72); border-radius: 0; border-left: 4px solid var(--c); padding: 8px 16px; }
 {% endblock %}
 {% block body %}{% endblock %}
 {% block script %}
 document.body.classList.add("theme-" + TN.param("theme", "glass"));
 const SLOTS = {
-  follower:   { icon: "heart", label: "Last Follower", color: "#22d3ee", on: true },
-  gifter:     { icon: "giftbox", label: "Last Gifter", color: "#f59e0b", on: true },
-  commenter:  { icon: "chat", label: "Last Comment", color: "#a78bfa", on: true },
-  sharer:     { icon: "share", label: "Last Share", color: "#34d399", on: false },
-  subscriber: { icon: "star", label: "Last Subscriber", color: "#fbbf24", on: false },
+  follower:   { icon: "heart", label: TN.say("Last Follower"), color: "#22d3ee", on: true },
+  gifter:     { icon: "giftbox", label: TN.say("Last Gifter"), color: "#f59e0b", on: true },
+  commenter:  { icon: "chat", label: TN.say("Last Comment"), color: "#a78bfa", on: true },
+  sharer:     { icon: "share", label: TN.say("Last Share"), color: "#34d399", on: false },
+  subscriber: { icon: "star", label: TN.say("Last Subscriber"), color: "#fbbf24", on: false },
 };
 // Links from older versions listed the slots as ?slots=follower,gifter
 const legacy = TN.param("slots", "");
@@ -32,6 +33,7 @@ Object.keys(SLOTS).forEach(function (slot) {
   const banner = TN.el("div", "banner");
   banner.style.setProperty("--c", cfg.color);
   const texts = TN.el("div", "texts"), name = TN.el("span", "name", "—"), detail = TN.el("span", "detail", "");
+  detail.dir = "auto";                                                // a comment in Arabic or Hebrew
   texts.append(TN.el("span", "label", cfg.label), name, detail);
   banner.append(TN.art(cfg.icon, 32, "icon"), texts);
   document.body.appendChild(banner);

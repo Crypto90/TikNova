@@ -7,7 +7,9 @@
   const { $, $$, html, raw, setHTML, api, post, fmt, overlayUrl, avatar } = TN;
   const VIEWERS = [["luna", "Luna"], ["max", "Max"], ["mia", "Mia"], ["yuki", "Yuki"], ["sunny", "Sunny"], ["jonas", "Jonas"], ["amira", "Amira"], ["pixel_pete", "Pixel Pete"]];
   const known = {};                                             // per game: its settings as stored
-  let current = "titan", listening = false, turn = 0, timer = 0;
+  let current = "titan", listening = false, turn = 0, timer = 0, beats = 0, asking = false, applied = 0;
+  let halted = 0;                                               // the clocks of a game that is paused stand still, like those on its page
+  const moment = function () { return halted || performance.now(); };
   const panel = function (id) { return $('[data-arcade="' + id + '"]'); };
   const gameOf = function (element) { return element.closest("[data-arcade]").dataset.arcade; };
 
@@ -44,7 +46,7 @@
     },
     ask: {
       reset: { title: "Start the raid over?", message: "The raid goes back to the first Titan. Coins that viewers earned stay with them.", confirmText: "Start over" },
-      next: { title: "Bring the next Titan?", message: "This Titan leaves without a reward and a stronger one appears.", confirmText: "Next Titan", danger: false },
+      next: { title: "Bring the next Titan?", message: "This Titan leaves without a reward and the next one appears.", confirmText: "Next Titan", danger: false },
     },
   };
 
@@ -53,7 +55,7 @@
   const clash = {
     mood(state) { return state.pause_left ? ["fallen", TN.t("round over")] : !state.enabled ? ["off", TN.t("paused")] : state.left !== null ? ["live", TN.t("running")] : ["idle", TN.t("waiting")]; },
     paint(state) {
-      clashEnds = state.left === null || state.pause_left ? 0 : performance.now() + state.left * 1000;
+      clashEnds = state.left === null || state.pause_left ? 0 : moment() + state.left * 1000;
       $("#clash-round").textContent = fmt.num(state.round);
       $("#clash-pilots").textContent = fmt.num(state.pilot_count);
       $("#clash-left").textContent = state.left === null ? "–" : fmt.duration(state.left);
@@ -61,8 +63,8 @@
         return html`<div class="flex items-center gap-3 px-2 py-1 rounded-lg"><span class="w-3 h-3 rounded-full shrink-0" style="background:${fleet.colour}"></span>
           <span class="font-bold text-white capitalize flex-1 truncate" data-notranslate>${fleet.word}</span>
           <span class="tabular-nums font-bold" style="color:${fleet.colour}">${TN.t("{0} fields", [fleet.cells])}</span>
-          <span class="tabular-nums text-gray-400 w-24 text-right whitespace-nowrap">${TN.t(fleet.members === 1 ? "{0} pilot" : "{0} pilots", [fmt.num(fleet.members)])}</span>
-          <span class="tabular-nums text-amber-300 w-40 text-right whitespace-nowrap">${TN.t(fleet.wins === 1 ? "{0} round won" : "{0} rounds won", [fleet.wins])}</span></div>`; })}`);
+          <span class="tabular-nums text-gray-400 w-24 text-right whitespace-nowrap">${TN.count(fleet.members, "{0} pilot", "{0} pilots")}</span>
+          <span class="tabular-nums text-amber-300 w-40 text-right whitespace-nowrap">${TN.count(fleet.wins, "{0} round won", "{0} rounds won")}</span></div>`; })}`);
     },
     test(kind, who, config) {
       const word = config["word_" + (turn % 4 + 1)], joined = Object.assign({ type: "chat", message: word }, who);      // a made-up viewer joins a fleet before doing anything in it
@@ -80,7 +82,7 @@
   // ── Comet Run ───────────────────────────────────────────────────────────
   let cometUntil = 0, cometSince = 0;
   function cometClock() {
-    const now = performance.now();
+    const now = moment();
     $("#comet-time").textContent = cometSince ? fmt.duration(Math.max(0, (now - cometSince) / 1000)) : cometUntil ? fmt.duration(Math.max(0, (cometUntil - now) / 1000)) : "–";
   }
   const comet = {
@@ -89,7 +91,7 @@
         : state.racers.length ? ["live", TN.t("lining up")] : ["idle", TN.t("waiting")];
     },
     paint(state) {
-      const now = performance.now();
+      const now = moment();
       cometSince = state.phase === "race" ? now - (state.elapsed - state.starts_in) * 1000 : 0;
       cometUntil = state.phase === "results" ? now + state.pause_left * 1000 : state.phase === "lobby" && state.lobby_left !== null ? now + state.lobby_left * 1000 : 0;
       $("#comet-race").textContent = fmt.num(state.race);
@@ -151,11 +153,11 @@
 
   // ── Skyline ─────────────────────────────────────────────────────────────
   let stormUntil = 0;
-  function stormClock() { $("#skyline-storm").textContent = stormUntil ? fmt.duration(Math.max(0, (stormUntil - performance.now()) / 1000)) : "–"; }
+  function stormClock() { $("#skyline-storm").textContent = stormUntil ? fmt.duration(Math.max(0, (stormUntil - moment()) / 1000)) : "–"; }
   const skyline = {
     mood(state) { return !state.enabled ? ["off", TN.t("paused")] : state.storm.warn ? ["fallen", TN.t("storm coming")] : state.builders ? ["live", TN.t("building")] : ["idle", TN.t("waiting")]; },
     paint(state) {
-      stormUntil = state.storm.in === null ? 0 : performance.now() + state.storm.in * 1000;
+      stormUntil = state.storm.in === null ? 0 : moment() + state.storm.in * 1000;
       $("#skyline-height").textContent = TN.t("{0} m", [fmt.num(state.height * state.metres)]);
       $("#skyline-record").textContent = TN.t("{0} m", [fmt.num(state.record * state.metres)]);
       $("#skyline-builders").textContent = fmt.num(state.builders);
@@ -183,7 +185,7 @@
   const asked = {};                                            // per game: when the open question's time is up
   function roundClock(id) {
     const box = panel(id);
-    if (box) $("[data-round-clock]", box).textContent = asked[id] ? fmt.duration(Math.max(0, (asked[id] - performance.now()) / 1000)) : "–";
+    if (box) $("[data-round-clock]", box).textContent = asked[id] ? fmt.duration(Math.max(0, (asked[id] - moment()) / 1000)) : "–";
   }
   function roundGame(id, more) {
     return Object.assign({
@@ -191,10 +193,12 @@
       paint(state) {
         const box = panel(id), running = state.phase !== "idle", list = running ? state.players : state.champions;
         this.state = state;
-        asked[id] = state.phase === "ask" ? performance.now() + state.left * 1000 : 0;
+        asked[id] = state.phase === "ask" ? moment() + state.left * 1000 : 0;
         $("[data-round-number]", box).textContent = fmt.num(state.round);
         $("[data-round-question]", box).textContent = running && state.number ? state.number + " / " + state.questions : "–";
         $("[data-round-players]", box).textContent = fmt.num(state.player_count);
+        $("[data-round-out]", box).classList.toggle("hidden", !state.left_out);
+        $("[data-round-out-count]", box).textContent = TN.count(state.left_out, "You took {0} question out of the game.", "You took {0} questions out of the game.");
         roundClock(id);
         $("[data-round-note]", box).textContent = (running ? TN.t("The standings of this round:") : TN.t("The game waits. A viewer types {0}, or you start a round. Champions so far:", [state.start_word]))
           + (this.note ? " " + this.note(state) : "");
@@ -221,13 +225,15 @@
     note(state) { return TN.t("The tasks are at level {0}.", [state.level]); },
     guess(state) { return state.question && state.question.show.picks ? "ABCD"[Math.floor(Math.random() * 4)] : String(1 + Math.floor(Math.random() * 40)); },
   });
+  let ownStored = "";                                          // the streamer's own questions as they are stored
   const quiz = roundGame("quiz", {
     note(state) { return TN.t("The library holds about {0} things to ask about in this language.", [fmt.num(state.size)]); },
     guess() { return "ABCD"[Math.floor(Math.random() * 4)]; },
     async opened() {                                             // the streamer's own questions, as they typed them
-      const own = await api("/api/quiz/own");
-      $("#quiz-own").value = own.text;
-      $("#quiz-own-count").textContent = TN.count(own.count, "{0} question is complete.", "{0} questions are complete.")
+      const own = await api("/api/quiz/own"), box = $("#quiz-own"), saved = box.value === ownStored;
+      if (saved) box.value = own.text;                          // what was typed and not saved yet stays
+      ownStored = saved ? box.value : own.text;                 // as the box writes it: it has its own line ends
+      $("#quiz-own-count").textContent = box.value !== ownStored ? TN.t("Not saved yet.") : TN.count(own.count, "{0} question is complete.", "{0} questions are complete.")
         + (own.problems.length ? " " + TN.t("Something is missing in the question that starts in line {0}.", [own.problems[0]]) : "");
     },
   });
@@ -235,6 +241,9 @@
     note(state) { return state.open ? TN.t("A question of yours is open: type its answer below when you have it.") : ""; },
     guess() { return String(1 + Math.floor(Math.random() * 120)); },
   });
+  guess.ask.skip = function (state) {                           // on a question that waits for the streamer's answer there is none to show
+    return state.phase === "hold" ? { title: "Drop this question?", message: "It waits for your answer. Without one, the guesses for it are thrown away and the round goes on with the next question.", confirmText: "Drop it" } : null;
+  };
   // ── Vault ───────────────────────────────────────────────────────────────
   const vault = {
     mood(state) { return !state.enabled ? ["off", TN.t("paused")] : state.phase === "cracked" ? ["fallen", TN.t("cracked")] : state.phase === "shut" ? ["idle", TN.t("stayed shut")] : state.tried ? ["live", TN.t("chat is cracking it")] : ["idle", TN.t("waiting")]; },
@@ -267,12 +276,12 @@
   };
   // ── Chat versus you ─────────────────────────────────────────────────────
   let versusUntil = 0;
-  function versusClock() { $("#versus-clock").textContent = versusUntil ? fmt.duration(Math.max(0, (versusUntil - performance.now()) / 1000)) : "–"; }
+  function versusClock() { $("#versus-clock").textContent = versusUntil ? fmt.duration(Math.max(0, (versusUntil - moment()) / 1000)) : "–"; }
   const versus = {
     mood(state) { return !state.enabled ? ["off", TN.t("paused")] : state.phase === "over" ? ["fallen", TN.t("game over")] : state.phase === "you" && state.opponent === "streamer" ? ["live", TN.t("your move")] : ["live", TN.t("playing")]; },
     paint(state) {
       this.state = state;
-      versusUntil = state.running && state.phase !== "over" ? performance.now() + state.left * 1000 : 0;
+      versusUntil = state.running && state.phase !== "over" ? moment() + state.left * 1000 : 0;
       $("#versus-score").textContent = state.score.chat + " : " + state.score.you;
       $("#versus-game").textContent = fmt.num(state.game);
       $("#versus-voters").textContent = fmt.num(state.players);
@@ -297,19 +306,19 @@
   };
   // ── Last Island ─────────────────────────────────────────────────────────
   let islandUntil = 0;
-  function islandClock() { $("#island-clock").textContent = islandUntil ? fmt.duration(Math.max(0, (islandUntil - performance.now()) / 1000)) : "–"; }
+  function islandClock() { $("#island-clock").textContent = islandUntil ? fmt.duration(Math.max(0, (islandUntil - moment()) / 1000)) : "–"; }
   const island = {
     mood(state) { return !state.enabled ? ["off", TN.t("paused")] : state.phase === "idle" ? ["idle", TN.t("waiting")] : state.phase === "lobby" ? ["live", TN.t("line-up")] : state.phase === "podium" ? ["fallen", TN.t("podium")] : ["live", TN.t("waves are coming")]; },
     paint(state) {
       this.state = state;
-      islandUntil = state.left && state.phase !== "idle" ? performance.now() + state.left * 1000 : 0;
+      islandUntil = state.left && state.phase !== "idle" ? moment() + state.left * 1000 : 0;
       $("#island-game").textContent = fmt.num(state.game);
       $("#island-wave").textContent = state.wave ? fmt.num(state.wave) : "–";
       $("#island-alive").textContent = state.phase === "idle" ? "0" : state.alive + " / " + state.joined;
       islandClock();
       $("#island-note").textContent = state.phase === "idle" ? TN.t("The game waits. A viewer types {0}, or you open the line-up.", [state.join_word])
         : state.phase === "lobby" ? TN.t("Castaways are joining. The first wave is announced when the time is up.")
-        : state.phase === "pick" ? TN.t("{0} of {1} have picked an island.", [state.picked, state.alive]) : state.phase === "wave" ? TN.t("The wave is here.") : TN.t("The game is over. A new one can start in a moment.");
+        : state.phase === "pick" ? TN.t("{0} of {1} viewers have picked an island.", [state.picked, state.viewers]) : state.phase === "wave" ? TN.t("The wave is here.") : TN.t("The game is over. A new one can start in a moment.");
       setHTML("#island-champions", state.champions.length ? html`${state.champions.map(function (player, index) {
         return html`<div class="flex items-center gap-3 px-2 py-1 rounded-lg ${index ? "" : "bg-amber-500/10"}"><span class="w-5 text-gray-500 font-bold">${index + 1}</span>${avatar(player.avatar_url, player.nickname, 24)}
           <span class="font-bold text-white truncate flex-1" data-notranslate>${player.nickname}</span><span class="text-amber-300 font-bold tabular-nums whitespace-nowrap">${TN.count(player.wins, "{0} game won", "{0} games won")}</span></div>`; })}`
@@ -361,7 +370,7 @@
       $("#guard-record").textContent = fmt.num(state.record);
       $("#guard-note").textContent = state.phase === "idle" ? TN.t("The wall is empty. The first viewer who types a number from 1 to 5 starts a game.")
         : state.phase === "wave" ? TN.t("{0} creatures are on the lanes, {1} more are coming.", [state.creatures.length, state.coming])
-        : state.phase === "rest" ? TN.t("The wall rests before the next wave.") : TN.t("The gate has fallen. The wall can be manned again in a moment.");
+        : state.phase === "rest" ? TN.t("The wall rests before the next wave.") : TN.t("The gate has fallen. A new game starts in a moment.");
     },
     test(kind, who) {
       if (kind === "post") return [Object.assign({ type: "chat", message: String(1 + Math.floor(Math.random() * 5)) }, who)];
@@ -452,11 +461,26 @@
   function apply(id, result) {
     const box = panel(id), state = result.state, mood = GAMES[id].mood(state), badge = $("[data-game-state]", box);
     known[id] = result.config;
+    applied++;
+    if (id === current) halted = state.enabled ? 0 : performance.now();
+    const auto = $('[name="autopilot"]', box);                  // the game's own window switches it too, with the Q key
+    if (auto) known[id].autopilot = auto.checked = state.autopilot;
     badge.textContent = mood[1];
     badge.className = "tn-badge " + ({ live: "bg-emerald-500/20 text-emerald-300", fallen: "bg-amber-500/20 text-amber-300" }[mood[0]] || "");
     $("[data-game-enabled]", box).checked = state.enabled;
     $("[data-game-off]", box).classList.toggle("hidden", state.enabled);
     GAMES[id].paint(state);
+  }
+  /** The numbers of the game on show, asked for quietly: between two full states a game only sends small messages to its page. */
+  async function refresh() {
+    if (asking || document.hidden || !known[current]) return;
+    const id = current, before = applied;
+    asking = true;
+    try {
+      const result = await api("/api/" + id, { quiet: true });
+      if (id === current && before === applied) apply(id, result);        // nothing newer came meanwhile
+    } catch (error) { /* the next beat asks again */ }
+    finally { asking = false; }
   }
   function preview(id, on) {
     const box = $("[data-game-preview]", panel(id)), frame = $("iframe", box);
@@ -515,12 +539,13 @@
     show() {
       clearInterval(timer);
       timer = setInterval(function () {
-        if (clashEnds) $("#clash-left").textContent = fmt.duration(Math.max(0, (clashEnds - performance.now()) / 1000));
+        if (clashEnds) $("#clash-left").textContent = fmt.duration(Math.max(0, (clashEnds - moment()) / 1000));
         cometClock();
         stormClock();
         ROUNDS.forEach(roundClock);
         versusClock();
         islandClock();
+        if (++beats % 2 === 0) refresh();
       }, 1000);
       return pick(current);
     },
@@ -528,9 +553,10 @@
   });
   TN.on("arcade.pick", function (button) { return pick(button.dataset.game); });
   TN.on("arcade.config", async function (input) {
-    const id = gameOf(input);
+    const id = gameOf(input), changed = {};                     // only this one: the rest of the form may be older than what the game does by now
     if (!known[id]) return;
-    try { apply(id, await post("/api/" + id + "/config", TN.form.read($("[data-game-form]", panel(id))))); }
+    changed[input.name] = TN.form.read($("[data-game-form]", panel(id)))[input.name];
+    try { apply(id, await post("/api/" + id + "/config", changed)); }
     finally { fill(id); }                                        // shows what was stored: a refused word goes back to the old one
   });
   TN.on("arcade.volume", function (input) { $("[data-game-volume]", panel(gameOf(input))).textContent = input.value; });
@@ -543,8 +569,14 @@
     listening = input.checked;
     preview(gameOf(input), true);
   });
+  /** What is asked before "/api/<game>/<action>", if anything. The test buttons of the Overlays tab ask the same. */
+  TN.arcadeQuestion = async function (path) {
+    const parts = path.split("/"), asks = GAMES[parts[2]] && GAMES[parts[2]].ask[parts[3]];
+    return typeof asks === "function" ? asks((await api("/api/" + parts[2])).state) : asks;      // this tab may never have been open
+  };
   TN.on("arcade.do", async function (button) {
-    const id = gameOf(button), action = button.dataset.do, question = GAMES[id].ask[action];
+    const id = gameOf(button), action = button.dataset.do, asks = GAMES[id].ask[action];
+    const question = typeof asks === "function" ? asks(GAMES[id].state || {}) : asks;
     if (question && !(await TN.confirm(question))) return;
     apply(id, await post("/api/" + id + "/" + action));
   });
@@ -561,8 +593,12 @@
     input.value = "";
     TN.toast("The treasure is buried. A new game has started.", "success");
   });
+  TN.on("arcade.typing", function (box) { TN.typing(box, box.value !== ownStored); $("#quiz-own-count").textContent = box.value !== ownStored ? TN.t("Not saved yet.") : ""; });
   TN.on("arcade.questions", async function () {
-    apply("quiz", await post("/api/quiz/questions", { text: $("#quiz-own").value }));
+    const text = $("#quiz-own").value;
+    apply("quiz", await post("/api/quiz/questions", { text: text }));
+    ownStored = text;
+    TN.typing($("#quiz-own"), $("#quiz-own").value !== text);
     await quiz.opened();
     TN.toast("Your questions are saved.", "success");
   });

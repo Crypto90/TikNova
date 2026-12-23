@@ -85,6 +85,9 @@ class FakeObs:
             raise RuntimeError("not found")
         return type("R", (), {"scene_item_id": self.items[(scene, source)][0]})()
 
+    def get_scene_item_list(self, _scene):
+        return type("L", (), {"scene_items": []})()      # no groups
+
     def get_scene_item_enabled(self, scene, item_id):
         return type("E", (), {"scene_item_enabled": next(v[1] for v in self.items.values() if v[0] == item_id)})()
 

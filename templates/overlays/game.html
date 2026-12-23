@@ -20,7 +20,7 @@ const card = document.getElementById("card"), cover = document.getElementById("c
 let config = { style: "cover_text", prefix: "Currently Playing:", autohide: true }, game = { name: "" };
 function render() {
   document.body.className = "style-" + config.style;
-  const name = game.name || (TN.preview ? "Your Game" : config.autohide ? "" : "Just Chatting");
+  const name = game.name || (TN.preview ? TN.say("Your Game") : config.autohide ? "" : "Just Chatting");
   card.classList.toggle("away", !name);
   document.getElementById("prefix").textContent = config.prefix || "";
   document.getElementById("name").textContent = name;

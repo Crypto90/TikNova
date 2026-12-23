@@ -1,15 +1,17 @@
 """Star Clash, the second full-page game: four fleets fight over a galaxy map.
 
-A viewer joins a fleet by typing its colour. From then on their likes give
-the fleet power, a gift launches ships, and typing another fleet's colour is a
+A viewer joins a fleet by typing its colour. From then on their likes give the
+fleet power, a gift launches ships, and typing another fleet's colour is a
 vote to attack that fleet. Power takes fields: free ones first, an enemy's
 field costs twice as much. A round lasts as long as the streamer set; the
 fleet with the most fields wins it, its best pilots share a reward, and the
-map starts fresh. A table counts the rounds each fleet has won.
+map starts fresh. A table counts the rounds each fleet has won. A round in
+which nobody did anything has no winner: its clock stops until somebody plays.
 
 What a field costs follows how much power this chat really produces, so the
 map moves at the same pace with three viewers or three thousand. A small
-fleet gets more out of every like, so no fleet is out of the game by its size.
+fleet gets more out of every like, so no fleet is out of the game by its size;
+its size is how many of its pilots are playing, not how many ever joined.
 
 The server decides everything; the page (templates/overlays/clash.html) only
 shows it. The game lives in memory and is written to the settings every few
@@ -22,6 +24,7 @@ from collections import Counter, deque
 
 from . import arcade, economy
 from .core import app, as_int, body, cfg_get, cfg_set, cfg_update, db, emit, fail, logger, ok
+from .rounds import plain
 from .state import avatar_for
 
 SIZE = 11                           # the map is 11 x 11 fields, every second row half a field to the right
@@ -44,12 +47,15 @@ UNDERDOG = 3.0                      # a like of the smallest fleet counts at mos
 STORM_SHARE = 0.14                  # the part of the taken fields a storm sets free
 BIGGEST = 15                        # the most fields one like, gift or follow can pay for: a huge gift is a big strike, not the whole map
 SHOWN_PUSHES = 30
+ACTIVE_SECONDS = 900                # a pilot who did something within this time is playing
+PILOTS_MOST = 2000                  # pilots the game remembers; the one not seen for the longest time makes room
 STEP_SECONDS = 1.8                  # a fleet takes at most one field in this time, so the map is always something to watch, never a flood
 
 _lock = threading.RLock()
 _rng = random.SystemRandom()
 _game: dict | None = None
 _soon = {"pause_until": 0.0, "next_storm": 0.0}
+TIMES = ("ends_at",)                # what the game has planned: it waits while the game is paused
 _steps = [0.0] * FLEETS             # when each fleet may take its next field
 _recent: deque = deque()            # (time, power) of the last minute: the pace of this chat
 _pending: list[dict] = []           # what viewers did since the pages were last told
@@ -78,7 +84,7 @@ def _fresh_cells() -> list[int]:
 
 def _fresh() -> dict:
     return {"round": 1, "cells": _fresh_cells(), "ends_at": 0.0, "fleets": [{"energy": 0, "spent": 0, "wins": 0} for _ in COLOURS],
-            "pilots": {}, "votes": {}, "cost": FIRST_COST, "last": None}
+            "pilots": {}, "votes": {}, "cost": FIRST_COST, "last": None, "over": False}
 
 
 def config() -> dict:
@@ -93,7 +99,9 @@ def _load() -> dict:
 
 
 def _save() -> None:
-    cfg_set("clash_game", _load())
+    game = _load()
+    pilots = {name: {key: value for key, value in pilot.items() if key != "avatar"} for name, pilot in game["pilots"].items()}      # a picture's address is long, and the picture itself is on this computer
+    cfg_set("clash_game", {**game, "pilots": pilots})
     _marks.update(dirty=False, saved=time.time())
 
 
@@ -118,7 +126,9 @@ def _counts(game: dict) -> list[int]:
 
 
 def _members(game: dict) -> list[int]:
-    crews = Counter(pilot["team"] for pilot in game["pilots"].values())
+    """How many pilots of each fleet are playing: whoever joined in an earlier stream and is not here does not count."""
+    now = time.time()
+    crews = Counter(pilot["team"] for pilot in game["pilots"].values() if now - pilot.get("seen", 0) <= ACTIVE_SECONDS)
     return [crews[fleet] for fleet in range(FLEETS)]
 
 
@@ -135,14 +145,15 @@ def _person(pilot: dict) -> dict:
 def public() -> dict:
     """The game as its page and the dashboard see it. Needs an app context."""
     with _lock:
-        settings, game, now = config(), _load(), time.time()
+        settings, game = config(), _load()
+        now = arcade.moment(settings, game, time.time())
         counts, members, words = _counts(game), _members(game), _words(settings)
         fleets = [{"word": words[fleet], "colour": COLOURS[fleet], "cells": counts[fleet], "members": members[fleet], "wins": game["fleets"][fleet]["wins"],
                    "ready": round(min(1.0, game["fleets"][fleet]["energy"] / max(1, game["cost"])), 2), "target": _wanted(game, fleet)} for fleet in range(FLEETS)]
         best = sorted(game["pilots"].values(), key=lambda pilot: pilot["power"], reverse=True)[:8]
         return {
             "enabled": bool(settings["enabled"]), "round": game["round"], "size": SIZE, "cells": list(game["cells"]), "homes": list(HOMES), "fleets": fleets,
-            "pilots": [dict(_person(pilot), power=pilot["power"]) for pilot in best if pilot["power"]], "pilot_count": len(game["pilots"]),
+            "pilots": [dict(_person(pilot), power=pilot["power"]) for pilot in best if pilot["power"]], "pilot_count": sum(members),
             "left": round(max(0.0, game["ends_at"] - now), 1) if game["ends_at"] else None, "seconds": as_int(settings["minutes"], 10, 1) * 60,
             "pause_left": round(max(0.0, _soon["pause_until"] - now), 1) if _soon["pause_until"] else 0, "last": game["last"],
             "currency": economy.config_dict()["currency_name"], "sound": arcade.sound(settings), "server_time": now,
@@ -173,10 +184,13 @@ def _begin(settings: dict, game: dict, now: float) -> None:
 
 
 def _join(settings: dict, game: dict, event: dict, fleet: int) -> dict:
-    username = event["username"]
-    pilot = game["pilots"][username] = {"username": username, "nickname": event.get("nickname") or username, "avatar": event.get("avatar_remote") or "", "team": fleet, "power": 0}
+    username, now = event["username"], time.time()
+    if len(game["pilots"]) >= PILOTS_MOST:
+        longest = sorted(game["pilots"].values(), key=lambda one: one.get("seen", 0))
+        game["pilots"] = {one["username"]: one for one in longest[len(longest) - PILOTS_MOST + 1:]}
+    pilot = game["pilots"][username] = {"username": username, "nickname": event.get("nickname") or username, "avatar": event.get("avatar_remote") or "", "team": fleet, "power": 0, "seen": now}
     if not game["ends_at"]:
-        _begin(settings, game, time.time())              # the round starts with its first pilot
+        _begin(settings, game, now)                      # the round starts with its first pilot
     _marks.update(dirty=True)
     _announce("join", by=pilot["nickname"], team=fleet)
     return pilot
@@ -185,7 +199,7 @@ def _join(settings: dict, game: dict, event: dict, fleet: int) -> dict:
 def _push(event: dict, power: int, kind: str, **extra) -> None:
     """A viewer gives their fleet power. Needs an app context."""
     settings, game, now = config(), _load(), time.time()
-    if not settings["enabled"] or _soon["pause_until"] or power <= 0:
+    if not settings["enabled"] or game["over"] or power <= 0:
         return
     pilot = game["pilots"].get(event["username"])
     if not pilot:
@@ -193,10 +207,14 @@ def _push(event: dict, power: int, kind: str, **extra) -> None:
             return                                    # only pilots fight; a like before joining is just a like
         members = _members(game)
         pilot = _join(settings, game, event, members.index(min(members)))     # a gift signs its sender up, with the smallest fleet
+    pilot["seen"] = now
+    if not game["ends_at"]:
+        _begin(settings, game, now)                   # the round was waiting for somebody who plays
+        _announce("config")
     if kind == "like":
         members = _members(game)
         power = int(power * min(UNDERDOG, max(1.0, sum(members) / FLEETS / max(1, members[pilot["team"]]))))
-    pilot.update(nickname=event.get("nickname") or pilot["nickname"], avatar=event.get("avatar_remote") or pilot["avatar"])
+    pilot.update(nickname=event.get("nickname") or pilot["nickname"], avatar=event.get("avatar_remote") or pilot.get("avatar", ""))
     pilot["power"] += power                           # what counts for the reward
     gain = min(power, game["cost"] * BIGGEST)
     game["fleets"][pilot["team"]]["energy"] += gain
@@ -213,7 +231,12 @@ def on_like(event: dict) -> None:
 
 
 def on_gift(event: dict) -> None:
+    """A gift launches ships. While a winner is celebrated it is kept for the next round. Needs an app context."""
     with _lock:
+        if config()["enabled"] and _load()["over"]:
+            arcade.keep("clash", _load(), event, time.time())
+            _save()
+            return
         coins = event["diamonds_total"]
         _push(event, max(1, coins) * as_int(config()["coin_power"], 10, 1), "gift", gift=event["gift"], gift_image=event.get("gift_image") or "", count=event["count"], coins=coins)
 
@@ -231,10 +254,13 @@ def on_chat(event: dict) -> bool:
         if not settings["enabled"]:
             return False
         word, words = (event.get("message") or "").strip().lower().lstrip("!"), _words(settings)
+        word = word if word in words else plain(word)      # "cyan!" is the word too
         if word not in words:
             return False
         fleet, username = words.index(word), event["username"]
         pilot = game["pilots"].get(username)
+        if pilot:
+            pilot["seen"] = time.time()
         if _soon["pause_until"]:
             return True
         if not pilot:
@@ -283,6 +309,11 @@ def _advance(game: dict, fleet: int) -> bool:
     return True
 
 
+def _played(game: dict) -> bool:
+    """Whether anybody did something in this round."""
+    return any(pilot["power"] for pilot in game["pilots"].values())
+
+
 def _storm(game: dict) -> None:
     """Asteroids cross the map: some taken fields are free again."""
     taken = [cell for cell, owner in enumerate(game["cells"]) if owner >= 0 and cell not in HOMES]
@@ -295,20 +326,23 @@ def _storm(game: dict) -> None:
 
 def _finish(settings: dict, game: dict, now: float) -> None:
     """The round is over: the fleet with the most fields wins, and its best pilots share the reward."""
-    counts = _counts(game)
-    winner = max(range(FLEETS), key=lambda fleet: (counts[fleet], game["fleets"][fleet]["spent"], -fleet))
-    crew = sorted((pilot for pilot in game["pilots"].values() if pilot["team"] == winner), key=lambda pilot: pilot["power"], reverse=True)
+    counts, power = _counts(game), Counter()
+    for pilot in game["pilots"].values():
+        power[pilot["team"]] += pilot["power"]
+    winner = max(range(FLEETS), key=lambda fleet: (power[fleet] > 0, counts[fleet], game["fleets"][fleet]["spent"], power[fleet], -fleet))      # equal fields: the fleet that did more; one in which nobody did anything never wins
+    crew = sorted((pilot for pilot in game["pilots"].values() if pilot["team"] == winner and pilot["power"] > 0), key=lambda pilot: pilot["power"], reverse=True)
     paid, pool = crew[:10], as_int(settings["reward"], 0, 0)
     total = sum(pilot["power"] for pilot in paid)
     winners = []
     for pilot in paid:
-        coins = max(1, round(pool * (pilot["power"] / total if total else 1 / len(paid)))) if pool else 0
+        coins = max(1, round(pool * pilot["power"] / total)) if pool else 0
         if coins:
-            economy.earn(pilot["username"], coins, "Star Clash", pilot["nickname"], pilot["avatar"] or None)
+            economy.earn(pilot["username"], coins, "Star Clash", pilot["nickname"], pilot.get("avatar") or None)
         winners.append(dict(_person(pilot), power=pilot["power"], coins=coins))
     db.session.commit()
     game["fleets"][winner]["wins"] += 1
     game["last"] = {"round": game["round"], "winner": winner, "counts": counts, "crew": len(crew), "winners": winners[:5]}
+    game["over"] = True                               # so a restart during the celebration does not end, and pay, the same round again
     _soon.update(pause_until=now + PAUSE_SECONDS, next_storm=0.0)
     _save()
     _announce("finished")
@@ -317,7 +351,7 @@ def _finish(settings: dict, game: dict, now: float) -> None:
 
 def _next_round(settings: dict, game: dict, now: float) -> None:
     """A fresh map. Pilots stay with their fleet."""
-    game.update(round=game["round"] + 1, cells=_fresh_cells(), ends_at=0.0, votes={})
+    game.update(round=game["round"] + 1, cells=_fresh_cells(), ends_at=0.0, votes={}, over=False)
     for side in game["fleets"]:
         side.update(energy=0, spent=0)
     for pilot in game["pilots"].values():
@@ -334,15 +368,23 @@ def tick(now: float | None = None) -> None:
     with _lock:
         settings, game = config(), _load()
         now = now or time.time()
-        if _soon["pause_until"]:
+        if not settings["enabled"]:
+            return
+        game["at"] = now
+        if _soon["pause_until"] or game["over"]:
             if now >= _soon["pause_until"]:
                 _next_round(settings, game, now)
             return
-        if not settings["enabled"]:
-            return
         if game["ends_at"] and now >= game["ends_at"]:
-            _finish(settings, game, now)
-            return
+            if _played(game):
+                _finish(settings, game, now)
+                return
+            game.update(ends_at=0.0, cells=_fresh_cells())      # nobody did anything: there is nothing to win, and the round waits for its first move, on a map no storm has touched
+            _marks.update(dirty=True)
+            _announce("config")
+        gift = arcade.kept(game, now)                 # one that came while the last winner was celebrated
+        if gift:
+            on_gift(gift)
         order = list(range(FLEETS))
         _rng.shuffle(order)                           # no fleet always moves first
         for fleet in order:
@@ -364,15 +406,27 @@ def tick(now: float | None = None) -> None:
         _flush(game)
         if _marks["table"] and now - _marks["told"] >= 2:
             _announce("tick")
-        if _marks["dirty"] and now - _marks["saved"] >= 8:
+        if now - _marks["saved"] >= (8 if _marks["dirty"] else 60):      # also in a quiet round, so that after a restart it goes on with the time it had left
             _save()
+
+
+def _go_on() -> None:
+    """The game goes on where it was paused (see arcade.go_on). Needs an app context."""
+    with _lock:
+        gap = arcade.go_on(_load(), time.time(), TIMES) if config()["enabled"] else 0
+        if gap:
+            arcade.shift(_soon, ("pause_until", "next_storm"), gap)
+            _announce("config")
 
 
 def _watch() -> None:
     while True:
         time.sleep(0.25)
+        if arcade.waits():
+            continue
         try:
             with app.app_context():
+                _go_on()
                 tick()
         except Exception:  # noqa: BLE001
             logger.exception("Star Clash watcher failed")
@@ -398,6 +452,8 @@ def finish() -> str | None:
         return "The round is over. The next one starts in a moment."
     if not game["ends_at"]:
         return "No round is running yet. It starts with the first pilot."
+    if not _played(game):
+        return "Nobody has played in this round yet, so there is no winner."
     _finish(config(), game, time.time())
     return None
 
@@ -405,7 +461,7 @@ def finish() -> str | None:
 def reset() -> str | None:
     """A new season: empty fleets, no rounds won."""
     global _game
-    _game = _fresh()
+    _game = {**_fresh(), **arcade.owed(_load())}
     _soon.update(pause_until=0.0, next_storm=0.0)
     _recent.clear(); _pending.clear(); _moves.clear()
     _save()
@@ -436,6 +492,7 @@ def api_clash_config():
     with _lock:
         cfg_update("clash", changes, DEFAULTS)
         stopped = arcade.only("clash", changes)
+        _go_on()
         _announce("config")
         return ok(state=public(), config=config(), stopped=stopped)
 
@@ -445,10 +502,10 @@ def api_clash_action(action):
     if action not in _ACTIONS:
         return fail("Unknown action.", 404)
     with _lock:
-        problem = _ACTIONS[action]()
+        problem = arcade.off(config(), action) or _ACTIONS[action]()
         if problem:
             return fail(problem)
         return ok(state=public(), config=config())
 
 
-arcade.register("clash", "Star Clash", DEFAULTS, lambda: _announce("config"))
+arcade.register("clash", "Star Clash", DEFAULTS, lambda: _announce("config"), _go_on)

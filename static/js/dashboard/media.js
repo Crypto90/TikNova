@@ -34,7 +34,8 @@
     const old = fileOf(element);
     const wanted = await TN.prompt({ title: "Rename file", label: "New name", value: old.replace(/\.[^.]+$/, "") });
     if (!wanted || !wanted.trim()) return;
-    await post("/api/media/rename", { old_name: old, new_name: wanted.trim() });
+    const used = (await post("/api/media/rename", { old_name: old, new_name: wanted.trim() })).rules;
+    if (used) TN.toast(TN.count(used, "Renamed. {0} rule uses the new name.", "Renamed. {0} rules use the new name."), "success");
     await load();
   });
   TN.on("media.remove", async function (element) {

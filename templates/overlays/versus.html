@@ -11,7 +11,7 @@
 .caps { font-size: .52rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #94a3c4; white-space: nowrap; }
 #score { display: flex; align-items: center; justify-content: center; gap: .9rem; }
 #score .side { flex: 1; display: flex; align-items: center; gap: .5rem; font-size: .8rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; min-width: 0; }
-#score .side span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#score .side span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #score .side span:not(.disc) { padding: .8rem; margin: -.8rem; }      /* room for the glow of the side whose turn it is */
 #score .side.you { flex-direction: row-reverse; }
 #score .disc { width: 1.5rem; height: 1.5rem; flex: none; }
 #score .side.turn { text-shadow: 0 0 .8rem currentColor; } #score .side.chat { color: #a5f3fc; } #score .side.you { color: #fde68a; }
@@ -48,7 +48,7 @@
 #meter-note { margin-top: .4rem; font-size: .58rem; color: #c3cfe8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #meter.used { animation: tn-pop .45s ease; }
 #spacer { flex: 1; }
-#line { top: 1.05rem; left: 11rem; right: 8rem; font-size: .8rem; }
+#line { position: static; flex: 1; min-width: 0; max-height: 1.75rem; margin: -.6rem 0; font-size: .8rem; white-space: nowrap; }      /* what lies between the title and the chip, however long they are */
 #card h1 { color: #a5f3fc; text-shadow: 0 0 1.4rem rgba(34, 211, 238, .6); } #stage[data-winner="2"] #card h1 { color: #fde68a; text-shadow: 0 0 1.4rem rgba(251, 191, 36, .6); } #stage[data-winner="0"] #card h1 { color: #e5ecff; text-shadow: none; }
 #card .big { margin: .2rem 0 .1rem; font-size: 2rem; font-weight: 900; }
 /* The result stands under the board, so the four in a row stays in sight. */
@@ -63,7 +63,7 @@
   #meter { grid-column: 2; grid-row: 2; zoom: 1.55; }
   #spacer { display: none; }
   #veil { align-items: flex-end; justify-content: flex-end; padding: 0 5rem 6rem 0; } #card { zoom: 1.3; width: 26rem; }
-  #line { top: 1.7rem; left: 32rem; right: 26rem; font-size: 1.2rem; }
+  #line { max-height: 2.6rem; font-size: 1.2rem; }
 }
 #side { display: flex; flex-direction: column; gap: .7rem; }
 {% endblock %}
@@ -71,7 +71,7 @@
 <div id="stage">
   <div id="world">
     <div id="sky"></div>
-    <header id="top"><span id="title">Chat versus you</span><span id="chip" class="tn-tabular"></span></header>
+    <header id="top"><span id="title" lang="en">Chat versus you</span><div id="line"></div><span id="chip" class="tn-tabular"></span></header>
     <div id="column">
       <div id="side">
         <section class="panel" id="score">
@@ -86,7 +86,6 @@
       <section id="meter" class="panel"><div class="row"><span id="meter-word" class="caps"></span><span id="meter-share" class="tn-tabular"></span></div>
         <div id="meter-bar"><i id="meter-fill"></i></div><p id="meter-note"></p></section>
     </div>
-    <div id="line"></div>
     <div id="howto"></div>
     <div id="marks"></div>
   </div>
@@ -98,6 +97,7 @@
 const COLS = 7, ROWS = 6, marks = $("marks"), heads = [], holes = [];
 let state = null, ends = 0, span = 0, later = 0, mood = 0, drawn = "", lastSecond = -1;
 stars(40);
+TN.fitLine($("line"));
 // Our own drawing: a disc of one side, with a ring pressed into it.
 function disc(side) {
   const tone = side === 1 ? ["#a5f3fc", "#22d3ee", "#0e7490"] : ["#fef3c7", "#fbbf24", "#b45309"];
@@ -132,7 +132,7 @@ function votes(counts, free) {
 }
 function paint(next) {
   state = next;
-  const now = performance.now(), key = next.game + ":" + next.moves, computer = next.opponent === "computer";
+  const now = moment(next.enabled), key = next.game + ":" + next.moves, computer = next.opponent === "computer";
   ends = next.running ? now + next.left * 1000 : 0;
   span = next.seconds;
   later = next.pause_left ? now + next.pause_left * 1000 : 0;
@@ -143,7 +143,7 @@ function paint(next) {
   $("chip").textContent = say("Game {0}", [next.game]);
   $("name-you").textContent = computer ? say("Computer") : say("Streamer");
   $("points-word").textContent = next.score.chat + " : " + next.score.you;
-  $("draws").textContent = next.score.draw ? say(next.score.draw === 1 ? "{0} draw" : "{0} draws", [next.score.draw]) : "";
+  $("draws").textContent = next.score.draw ? say(TN.plural(next.score.draw, "{0} draw", "{0} draws"), [next.score.draw]) : "";
   $("side-chat").classList.toggle("turn", next.phase === "chat");
   $("side-you").classList.toggle("turn", next.phase === "you");
   $("turn-word").textContent = next.phase === "chat" ? (next.running ? say("Chat votes · type 1 to 7") : say("Chat's turn · the first vote starts the clock"))
@@ -165,15 +165,15 @@ function paint(next) {
     const result = next.result;
     $("won").textContent = result.winner === 1 ? say("Chat wins!") : result.winner === 2 ? (computer ? say("The computer wins") : say("The streamer wins")) : say("A draw");
     $("won-score").textContent = next.score.chat + " : " + next.score.you;
-    $("won-sub").textContent = result.paid ? say(result.paid === 1 ? "{0} viewer who voted gets {1} {2}" : "{0} viewers who voted get {1} {2} each", [TN.format(result.paid), TN.format(result.coins), next.currency])
-      : say(result.moves === 1 ? "After {0} move" : "After {0} moves", [result.moves]);
+    $("won-sub").textContent = result.paid ? say(TN.plural(result.paid, "{0} viewer who voted gets {1} {2}", "{0} viewers who voted get {1} {2} each"), [TN.format(result.paid), TN.format(result.coins), next.currency])
+      : say(TN.plural(result.moves, "After {0} move", "After {0} moves"), [result.moves]);
   }
   SFX.setup({ on: next.sound.on && audible, volume: next.sound.volume, ambience: next.sound.ambience });
   beat();
 }
 function beat() {
   if (!state) return;
-  const now = performance.now(), left = ends ? Math.max(0, (ends - now) / 1000) : 0, wait = later ? Math.max(0, Math.ceil((later - now) / 1000)) : 0, voting = state.phase === "chat" && state.running;
+  const now = moment(state.enabled), left = ends ? Math.max(0, (ends - now) / 1000) : 0, wait = later ? Math.max(0, Math.ceil((later - now) / 1000)) : 0, voting = state.phase === "chat" && state.running;
   $("turn-fill").style.width = ends && span && state.phase !== "over" && !(state.phase === "you" && state.opponent === "computer") ? Math.min(100, left / span * 100).toFixed(1) + "%" : "0";
   $("next").textContent = state.phase === "over" && wait ? say("The next game starts in {0}", [wait]) : "";
   const level = !state.enabled ? 0 : state.phase === "over" ? 1 : voting && left <= 5 ? 3 : 2;

@@ -6,7 +6,8 @@ time the streamer set for the track; likes are its boost, a small gift is a
 shield, and a big gift lays a trap in front of the leader. The first three
 earn coins, the winner goes on the list of champions, and the next race lines
 up. Whoever did something in a race stays lined up for the next one; whoever
-only watched types the word again.
+only watched types the word again. A gift that comes too late for a race is a
+shield for the next one.
 
 However many likes arrive, a comet has one top speed; a trapped comet is safe
 for a while; the comets at the back are pulled along. So a race stays a race
@@ -23,6 +24,7 @@ import time
 
 from . import arcade, economy
 from .core import app, as_int, body, cfg_get, cfg_set, cfg_update, db, emit, fail, logger, ok
+from .rounds import plain
 from .state import avatar_for
 
 DEFAULTS = {
@@ -47,7 +49,7 @@ GIFT_TURBO_SECONDS = 1.5
 STUN_SECONDS = 2.6                  # how long a trapped comet tumbles
 SAFE_SECONDS = 7.0                  # after that no trap can stop it for this long
 SHIELD_LEAST, SHIELD_MOST = 8, 20   # a shield lasts 8 seconds plus one per coin, at most 20
-HEAD_START_SECONDS = 10             # a gift before the start: the comet starts with a shield
+HEAD_START_SECONDS = 10             # a gift before the start: the comet starts with a shield, and a second gift makes it last twice as long
 DRAFT, DRAFT_REACH = 0.12, 0.25     # the comets at the back are pulled along: up to this much faster, a quarter of the track behind
 COUNTDOWN = 4.0                     # three, two, one, go
 FINISH_SECONDS = 8                  # the race closes this long after the winner crossed the line
@@ -60,6 +62,8 @@ RIVALS = ("Vega", "Orion", "Lyra", "Altair", "Rigel", "Sirius", "Castor", "Mira"
 HOST = "@host"                      # no viewer can have a name with an @ in it
 CHAMPIONS_KEPT = 30
 
+# What the game has planned: it waits while the game is paused.
+TIMES = ("lobby_until", "starts_at", "won_at", "pause_until", *("racers.*." + name for name in ("turbo_until", "shield_until", "stun_until", "safe_until", "pace_until")))
 clock = time.time                   # tests put their own clock here
 _lock = threading.RLock()
 _rng = random.SystemRandom()
@@ -141,7 +145,8 @@ def _speed(racer: dict, front: float, now: float) -> float:
 def public() -> dict:
     """The game as its page and the dashboard see it. Needs an app context."""
     with _lock:
-        settings, game, now = config(), _load(), clock()
+        settings, game = config(), _load()
+        now = arcade.moment(settings, game, clock())
         phase, front = game["phase"], _front(game)
         racers = [dict(_person(racer), lane=racer["lane"], p=round(racer["p"], 4), speed=round(_speed(racer, front, now), 3) if phase == "race" and now >= game["starts_at"] else 0,
                        place=place + 1, done=racer["done"], shield=round(max(0.0, racer["shield_until"] - now), 1), stun=round(max(0.0, racer["stun_until"] - now), 1),
@@ -158,7 +163,7 @@ def public() -> dict:
             "pause_left": round(max(0.0, game["pause_until"] - now), 1) if phase == "results" else 0,
             "reward": as_int(settings["reward"], 0, 0), "join_word": str(settings["join_word"]), "host": str(settings["host"]), "last": game["last"],
             "champions": [{"nickname": entry["nickname"], "avatar_url": "" if entry.get("host") else avatar_for(entry["username"], entry.get("avatar") or None), "wins": entry["wins"]} for entry in best],
-            "currency": economy.config_dict()["currency_name"], "sound": arcade.sound(settings), "server_time": now,
+            "currency": economy.config_dict()["currency_name"], "sound": arcade.sound(settings), "server_time": clock(),
         }
 
 
@@ -191,6 +196,14 @@ def _limit(settings: dict) -> int:
     return as_int(settings["max_racers"], 20, 2, 40)
 
 
+def _here(settings: dict, game: dict, racer: dict) -> None:
+    """The viewer of a comet did something. If only a gift had kept their place in the line-up (see _go_on), its time runs from now."""
+    racer["active"] = True
+    if game["phase"] == "lobby" and not game["lobby_until"]:
+        game["lobby_until"] = clock() + as_int(settings["lobby_seconds"], 45, 5)
+        _announce("join", by=racer["nickname"], colour=racer["colour"])
+
+
 def _sign_up(settings: dict, game: dict, event: dict) -> dict | None:
     """A viewer wants to race: onto the grid while a race lines up and there is room, otherwise into the next race.
     Returns their comet if they are on the grid."""
@@ -198,7 +211,8 @@ def _sign_up(settings: dict, game: dict, event: dict) -> dict | None:
     nickname, avatar = event.get("nickname") or username, event.get("avatar_remote") or ""
     racer = game["racers"].get(username)
     if racer:
-        racer.update(nickname=nickname, avatar=avatar or racer["avatar"], active=True)     # asking again keeps the place for the next race
+        racer.update(nickname=nickname, avatar=avatar or racer["avatar"])
+        _here(settings, game, racer)                      # asking again keeps the place for the next race
         return racer
     if username in game["waiting"]:
         return None
@@ -219,7 +233,8 @@ def on_chat(event: dict) -> bool:
     Needs an app context."""
     with _lock:
         settings = config()
-        if not settings["enabled"] or (event.get("message") or "").strip().lower().lstrip("!") != str(settings["join_word"]):
+        word = (event.get("message") or "").strip().lower().lstrip("!")
+        if not settings["enabled"] or str(settings["join_word"]) not in (word, plain(word)):
             return False
         _sign_up(settings, _load(), event)
         return True
@@ -232,7 +247,7 @@ def on_like(event: dict) -> None:
         racer = game["racers"].get(event["username"])
         if not settings["enabled"] or not racer or racer["done"] is not None:
             return
-        racer["active"] = True
+        _here(settings, game, racer)
         _marks.update(dirty=True)
         if game["phase"] != "race":
             return
@@ -240,11 +255,11 @@ def on_like(event: dict) -> None:
         _events.append({"kind": "boost", "username": racer["username"]})
 
 
-def _lay_trap(game: dict, event: dict, gift: dict) -> None:
-    """A trap in front of the comet that leads, the sender's own comet aside."""
+def _lay_trap(game: dict, event: dict, gift: dict) -> bool:
+    """A trap in front of the comet that leads, the sender's own comet aside. False if there is nobody left to trap."""
     rivals = [racer for racer in game["racers"].values() if racer["done"] is None and racer["username"] != event["username"]]
     if not rivals:
-        return
+        return False
     leader = max(rivals, key=lambda racer: racer["p"])
     game["trap_id"] += 1
     trap = {"id": game["trap_id"], "at": round(min(0.992, leader["p"] + TRAP_AHEAD), 4), "by": event["username"], "by_name": event.get("nickname") or event["username"]}
@@ -253,6 +268,13 @@ def _lay_trap(game: dict, event: dict, gift: dict) -> None:
     del game["traps"][:-TRAPS_MOST]
     _events.append({"kind": "trap", "id": trap["id"], "at": trap["at"], "gone": gone, "username": event["username"], "nickname": trap["by_name"],
                     "avatar_url": avatar_for(event["username"], event.get("avatar_remote") or None), "target": leader["nickname"], **gift})
+    return True
+
+
+def _head_start(place: dict, event: dict, gift: dict) -> None:
+    """A gift that is too early or too late for a race: this comet starts the next one with a shield."""
+    place["head_start"] = int(place["head_start"]) + 1
+    _announce("ready", by=event.get("nickname") or event["username"], **gift)
 
 
 def on_gift(event: dict) -> None:
@@ -267,26 +289,21 @@ def on_gift(event: dict) -> None:
         gift = {"gift": event["gift"], "gift_image": event.get("gift_image") or "", "count": event["count"], "coins": coins}
         _marks.update(dirty=True)
         if racer:
-            racer["active"] = True
+            _here(settings, game, racer)
         if game["phase"] != "race":
-            place = racer or game["waiting"].get(username)
-            if place is not None and not place["head_start"]:
-                place["head_start"] = True                # a gift before the start: this comet starts with a shield
-                _announce("ready", by=event.get("nickname") or username, **gift)
+            _head_start(racer or game["waiting"][username], event, gift)
+            if game["phase"] == "results":
+                arcade.thank("comet", event)
+            _save()
             return
-        big = coins >= as_int(settings["trap_coins"], 20, 1)
-        if big:
-            _lay_trap(game, event, gift)
+        big = coins >= as_int(settings["trap_coins"], 20, 1) and _lay_trap(game, event, gift)
         if racer and racer["done"] is None:
             seconds = min(SHIELD_MOST, SHIELD_LEAST + coins)
             racer["shield_until"] = max(racer["shield_until"], now + seconds)
             racer["turbo_until"] = max(racer["turbo_until"], now + GIFT_TURBO_SECONDS)
             _events.append(dict(_person(racer), kind="shield", seconds=seconds, quiet=big, **gift))
-        elif not racer:
-            waiting = game["waiting"].get(username)
-            if waiting is not None and not waiting["head_start"]:
-                waiting["head_start"] = True              # they race next time, and start with a shield
-                _announce("ready", by=event.get("nickname") or username, **gift)
+        else:
+            _head_start(racer or game["waiting"][username], event, gift)      # through the finish already, or not in this race: next time
 
 
 def on_support(event: dict) -> None:
@@ -296,7 +313,7 @@ def on_support(event: dict) -> None:
         racer = game["racers"].get(event["username"])
         if not settings["enabled"] or not racer or racer["done"] is not None:
             return
-        racer["active"] = True
+        _here(settings, game, racer)
         _marks.update(dirty=True)
         if game["phase"] != "race":
             return
@@ -320,7 +337,7 @@ def _start(settings: dict, game: dict, now: float) -> None:
     game.update(phase="race", starts_at=now + COUNTDOWN, won_at=0.0, lobby_until=0.0, order=[], traps=[])
     for racer in racers.values():
         racer.update(p=0.0, fuel=0.0, done=None, turbo_until=0.0, stun_until=0.0, safe_until=0.0)
-        racer["shield_until"] = game["starts_at"] + HEAD_START_SECONDS if racer["head_start"] else 0.0
+        racer["shield_until"] = game["starts_at"] + min(SHIELD_MOST, HEAD_START_SECONDS * int(racer["head_start"])) if racer["head_start"] else 0.0
         racer["head_start"] = False
     _marks.update(ticked=now)
     _save()
@@ -400,12 +417,12 @@ def _finish(settings: dict, game: dict, now: float) -> None:
 def _line_up(settings: dict, game: dict, now: float) -> None:
     """The next race lines up on a new track: first whoever waited, then whoever did something in the last race."""
     stayed = [racer for racer in game["racers"].values() if racer["active"] and not racer["bot"] and not racer["host"]]
-    queue = list(game["waiting"].values()) + [{"username": racer["username"], "nickname": racer["nickname"], "avatar": racer["avatar"], "head_start": False} for racer in stayed]
+    queue = list(game["waiting"].values()) + [{"username": racer["username"], "nickname": racer["nickname"], "avatar": racer["avatar"], "head_start": racer["head_start"]} for racer in stayed]
     limit = _limit(settings)
     game.update(race=game["race"] + 1, phase="lobby", **_track(), starts_at=0.0, won_at=0.0, pause_until=0.0, lobby_until=0.0, traps=[], order=[], racers={})
     game["waiting"] = {person["username"]: person for person in queue[limit:]}
     for person in queue[:limit]:
-        _comet(game, person["username"], person["nickname"], person["avatar"], head_start=bool(person.get("head_start")), active=person["username"] not in {racer["username"] for racer in stayed})
+        _comet(game, person["username"], person["nickname"], person["avatar"], head_start=person.get("head_start") or False, active=person["username"] not in {racer["username"] for racer in stayed})
     if game["racers"]:
         game["lobby_until"] = now + as_int(settings["lobby_seconds"], 45, 5)
     _save()
@@ -419,12 +436,12 @@ def tick(now: float | None = None) -> None:
         now = now or clock()
         passed = min(0.5, max(0.0, now - _marks["ticked"])) if _marks["ticked"] else 0.25     # after a pause of the app the race goes on, it does not jump
         _marks["ticked"] = now
-        phase = game["phase"]
+        if not settings["enabled"]:
+            return
+        phase, game["at"] = game["phase"], now
         if phase == "results":
             if now >= game["pause_until"]:
                 _line_up(settings, game, now)
-            return
-        if not settings["enabled"]:
             return
         if phase == "lobby":
             if game["racers"] and game["lobby_until"] and now >= game["lobby_until"]:
@@ -442,11 +459,32 @@ def tick(now: float | None = None) -> None:
             _save()
 
 
+def _go_on() -> None:
+    """The game goes on where it was paused (see arcade.go_on). After a long time whoever was racing is not here any
+    more: then a new race lines up, and only whoever sent a gift for it keeps a place. Needs an app context."""
+    with _lock:
+        game = _load()
+        gap = arcade.go_on(game, clock(), TIMES) if config()["enabled"] else 0
+        if not gap:
+            return
+        if gap >= arcade.GONE_SECONDS:
+            paid, limit = [person for person in (*game["racers"].values(), *game["waiting"].values()) if person["head_start"]], _limit(config())
+            game.update(race=game["race"] + (game["phase"] == "results"), phase="lobby", **_track(), lobby_until=0.0, starts_at=0.0, won_at=0.0, pause_until=0.0, traps=[], order=[], racers={}, waiting={})
+            for person in paid[:limit]:
+                _comet(game, person["username"], person["nickname"], person["avatar"], head_start=person["head_start"])
+            game["waiting"] = {person["username"]: {key: person[key] for key in ("username", "nickname", "avatar", "head_start")} for person in paid[limit:]}
+            _save()
+        _announce("config")
+
+
 def _watch() -> None:
     while True:
         time.sleep(0.25)
+        if arcade.waits():
+            continue
         try:
             with app.app_context():
+                _go_on()
                 tick()
         except Exception:  # noqa: BLE001
             logger.exception("Comet Run watcher failed")
@@ -484,7 +522,7 @@ def boost() -> str | None:
     game = _load()
     racer = game["racers"].get(HOST)
     if game["phase"] != "race" or not racer or racer["done"] is not None:
-        return "Your comet is not in a race right now. Give it a name in the rules below and it lines up for the next race."
+        return "Your comet is not in a race right now. Give it a name in the Arcade tab and it lines up for the next race."
     racer["fuel"] = min(FUEL_MOST, racer["fuel"] + 1.5)
     _events.append({"kind": "boost", "username": HOST})
     return None
@@ -493,7 +531,11 @@ def boost() -> str | None:
 def reset() -> str | None:
     """A new season: an empty grid and no champions."""
     global _game
+    before = _load()
+    paid = [person for person in (*before["racers"].values(), *before["waiting"].values()) if person["head_start"]]
     _game = _fresh()
+    for person in paid[:_limit(config())]:                # whoever sent a gift for the next race keeps the shield it promised
+        _comet(_game, person["username"], person["nickname"], person["avatar"], head_start=person["head_start"])
     _events.clear()
     _save()
     _announce("reset")
@@ -521,6 +563,7 @@ def api_comet_config():
     with _lock:
         cfg_update("comet", changes, DEFAULTS)
         stopped = arcade.only("comet", changes)
+        _go_on()
         _announce("config")
         return ok(state=public(), config=config(), stopped=stopped)
 
@@ -530,10 +573,10 @@ def api_comet_action(action):
     if action not in _ACTIONS:
         return fail("Unknown action.", 404)
     with _lock:
-        problem = _ACTIONS[action]()
+        problem = arcade.off(config(), action) or _ACTIONS[action]()
         if problem:
             return fail(problem)
         return ok(state=public(), config=config())
 
 
-arcade.register("comet", "Comet Run", DEFAULTS, lambda: _announce("config"))
+arcade.register("comet", "Comet Run", DEFAULTS, lambda: _announce("config"), _go_on)

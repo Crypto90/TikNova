@@ -4,6 +4,7 @@
         <span id="live-state" class="tn-badge"></span>
         <button type="button" class="tn-btn-ghost tn-btn-sm" id="live-test" data-action="live.test" aria-expanded="false" aria-controls="live-test-panel"><i class="fa-solid fa-flask text-cyan-400"></i> Test events</button>
         <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="live.resetStats" title="Set this stream's counters back to zero"><i class="fa-solid fa-rotate-left"></i> Reset counters</button>
+        <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="streams.open" title="When you were live, what came of it, and who gave the most"><i class="fa-solid fa-calendar-days text-brand-300"></i> Past streams</button>
         <button type="button" class="tn-btn-primary tn-btn-sm" id="live-connect" data-action="live.connect"><i class="fa-solid fa-plug"></i> Connect</button>
         <button type="button" class="tn-btn-ghost tn-btn-sm hidden" id="live-disconnect" data-action="live.disconnect"><i class="fa-solid fa-plug-circle-xmark"></i> Disconnect</button>
     </div>
@@ -24,8 +25,9 @@
     </div>
     <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
         <label class="tn-switch"><input type="checkbox" id="sim-follower"><span></span> Is a follower</label>
-        <label class="tn-switch"><input type="checkbox" id="sim-subscriber"><span></span> Is a subscriber</label>
+        <label class="tn-switch"><input type="checkbox" id="sim-subscriber"><span></span> Is a Super Fan (subscriber)</label>
         <label class="tn-switch"><input type="checkbox" id="sim-moderator"><span></span> Is a moderator</label>
+        <label class="flex items-center gap-2 text-sm text-gray-300">Fan Club level <input class="tn-input !w-16 !py-1" id="sim-fan" aria-label="Fan Club level" type="number" min="0" max="1000" value="0"></label>
         <span class="flex-1"></span>
         <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="live.sim" data-type="follow"><i class="fa-solid fa-heart text-cyan-400"></i> Follow</button>
         <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="live.sim" data-type="gift"><i class="fa-solid fa-gift text-amber-400"></i> Gift</button>

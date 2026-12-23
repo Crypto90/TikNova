@@ -53,7 +53,7 @@ html, body, html.tn-preview body { background: #050917; }
 #titan .piece { transform-box: fill-box; transform-origin: center; transition: transform 1.4s cubic-bezier(.15, .7, .3, 1), opacity 1.4s ease-in; }
 #titan .soft { transition: opacity .35s; }
 #stage.fallen #titan .piece { transform: translate(var(--dx), var(--dy)) rotate(var(--turn)); opacity: 0; }
-#stage.fallen #titan .soft { opacity: 0; }
+#stage.fallen #titan .soft { opacity: 0; animation: none; }      /* a pulse would win over the fading and keep the heart glowing */
 #titan .eye { fill: var(--eye); transition: fill .4s; }
 #stage.charging #titan .eye { fill: var(--rage); }
 #titan .core-glow { animation: stare 2s ease-in-out infinite; }
@@ -107,7 +107,7 @@ html, body, html.tn-preview body { background: #050917; }
 #sub { margin-top: .35rem; font-size: .6rem; color: #94a3c4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #helpers { position: absolute; left: 1.25rem; top: 5.5rem; width: 10.5rem; }
 #helpers h2 { font-size: .55rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #94a3c4; margin-bottom: .3rem; }
-#helper-list { list-style: none; display: grid; gap: .3rem; }
+#helper-list { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: .3rem; }      /* a long name is cut, it does not push its row out of the list */
 #helper-list li { display: flex; align-items: center; gap: .4rem; font-size: .66rem; font-weight: 700; }
 #helper-list .rank { width: .7rem; color: #94a3c4; font-weight: 900; text-align: center; }
 #helper-list li:first-child .rank { color: #fcd34d; }
@@ -122,7 +122,7 @@ html, body, html.tn-preview body { background: #050917; }
 #b-rally { --tint: #fbbf24; --ink: #fde68a; }
 #b-charge { --tint: #f43f5e; --ink: #fecdd3; animation: tn-pop .35s ease both, stare .5s ease-in-out infinite; }
 #b-shield { --tint: #22d3ee; --ink: #a5f3fc; }
-#line { position: absolute; left: 0; right: 0; top: 44.2rem; text-align: center; font-size: .95rem; font-weight: 900; letter-spacing: .02em; opacity: 0; pointer-events: none; text-shadow: 0 .15rem .5rem rgba(0, 0, 0, .7); }
+#line { position: absolute; left: 1rem; right: 1rem; top: 44.2rem; text-align: center; white-space: nowrap; font-size: .95rem; font-weight: 900; letter-spacing: .02em; opacity: 0; pointer-events: none; text-shadow: 0 .15rem .5rem rgba(0, 0, 0, .7); }
 #line.show { animation: line 2.6s ease both; }
 #line.good { color: #67e8f9; } #line.bad { color: #fda4af; } #line.gold { color: #fcd34d; }
 @keyframes line { 0% { opacity: 0; transform: translateY(.8rem) scale(.9); } 12%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-.5rem); } }
@@ -179,7 +179,7 @@ html, body, html.tn-preview body { background: #050917; }
 #fallen-card { width: 26rem; padding: 1.6rem 1.6rem 1.3rem; text-align: center; --a: #fbbf24; --b: #f472b6; --c: #a78bfa; animation: tn-pop .5s ease both; }
 #fallen-title { font-size: 1.9rem; line-height: 1.15; font-weight: 900; letter-spacing: .03em; text-transform: uppercase; background: linear-gradient(90deg, #fde68a, #f472b6); -webkit-background-clip: text; background-clip: text; color: transparent; }
 #fallen-sub { margin-top: .3rem; font-size: .78rem; color: #c3cfe8; }
-#winners { list-style: none; margin: 1.1rem 0 1rem; display: grid; gap: .5rem; }
+#winners { list-style: none; margin: 1.1rem 0 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
 #winners li { display: flex; align-items: center; gap: .6rem; padding: .4rem .8rem .4rem .5rem; border-radius: .9rem; background: rgba(255, 255, 255, .06); font-weight: 800; font-size: .86rem; animation: tn-fade-up .45s ease both; }
 #winners li:first-child { background: linear-gradient(90deg, rgba(251, 191, 36, .3), rgba(251, 191, 36, .05)); box-shadow: inset 0 0 0 1px rgba(251, 191, 36, .5); }
 #winners li > .tn-avatar, #winners li > .tn-avatar-fallback { width: 2rem !important; height: 2rem !important; font-size: .9rem !important; }
@@ -238,15 +238,11 @@ html, body, html.tn-preview body { background: #050917; }
   <div id="paused"></div>
 </div>
 {% endblock %}
-{% block libs %}<script src="/i18n.js"></script>
-<script src="/static/js/sfx.js"></script>
+{% block libs %}<script src="/static/js/sfx.js"></script>
 <script src="/static/js/bosses.js"></script>{% endblock %}
 {% block script %}
 // The game's own words in the language chosen in Settings. Names and what viewers type are never looked up.
-const WORDS = window.TN_I18N || {};
-function say(text, values) {
-  return (WORDS[text] || text || "").replace(/\{(\d+)\}/g, function (all, index) { return values && values[index] !== undefined ? values[index] : all; });
-}
+const say = TN.say;
 const $ = function (id) { return document.getElementById(id); };
 const stage = $("stage"), world = $("world"), box = $("titan-box"), reel = $("titan-hit"), marks = $("marks"), raidersBox = $("raiders");
 const FIRE = ["#fb923c", "#fde047", "#f97316", "#fff7d6"], COLD = ["#a5f3fc", "#ffffff", "#67e8f9"], TIERS = ["", "", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
@@ -254,6 +250,9 @@ const rem = function () { return parseFloat(getComputedStyle(document.documentEl
 const wide = function () { return window.innerWidth > window.innerHeight; };
 // In the dashboard's preview the game stays silent unless the streamer asks to hear it there: it may be running in OBS at the same time.
 const audible = !TN.preview || TN.flag("listen", false);
+// The time for the clocks on the page. It stands still while the game is paused: nothing runs out or ticks behind the streamer's back.
+let halted = 0;
+function moment(enabled) { halted = enabled ? 0 : halted || performance.now(); return halted || performance.now(); }
 let state = null, until = { rally: 0, shield: 0, charge: 0, fallen: 0 }, roster = [], boss = window.BOSSES[0], title = "", shown = "", phase = 0, charging = null;
 
 (function air() {
@@ -273,6 +272,7 @@ $("rage").textContent = say("Enraged");
 $("paused").textContent = say("The raid is paused");
 $("nobody").textContent = say("Tap the screen to wake the Titan");
 TN.fitLine($("howto"));
+TN.fitLine($("line"));
 $("howto").textContent = say("Tap = a hit · a gift = a big attack · every helper shares the reward");
 
 // ── The Titan of this level ─────────────────────────────────────────────────
@@ -348,7 +348,7 @@ function banner(id, on, headline, detail) {
 }
 function clock() {
   if (!state) return;
-  const now = performance.now(), left = function (key) { return until[key] ? Math.max(0, Math.ceil((until[key] - now) / 1000)) : 0; };
+  const now = moment(state.enabled), left = function (key) { return until[key] ? Math.max(0, Math.ceil((until[key] - now) / 1000)) : 0; };
   const rally = left("rally"), shield = left("shield"), charge = left("charge"), gone = left("fallen");
   banner("b-rally", rally, say("Rally! Double hits"), say("{0} s left", [rally]));
   banner("b-charge", charge, say("{0} strikes in {1}", [title, charge]), say("Type {0} to block it!", [state.words.shield]));
@@ -360,7 +360,7 @@ function clock() {
 }
 function hush() { if (charging) { charging.stop(); charging = null; } }
 function paint(next) {
-  const now = performance.now();
+  const now = moment(next.enabled);
   state = next;
   until = { rally: next.rally_left ? now + next.rally_left * 1000 : 0, shield: next.shield_left ? now + next.shield_left * 1000 : 0,
             charge: next.charge_left ? now + next.charge_left * 1000 : 0, fallen: next.fallen_left ? now + next.fallen_left * 1000 : 0 };
@@ -435,7 +435,7 @@ function blow(entry, hit, kind, delay) {
 function gift(entry, hit) {
   const from = FX.centre(entry.node.firstChild), to = aim(true), size = Math.round(Math.min(5.4, 2.6 + Math.log10(hit.coins + 1)) * rem());
   const shot = TN.el("div", "shot"), key = String(hit.gift || "").toLowerCase().replace(/[^a-z0-9]/g, ""), half = size / 2;
-  if (hit.gift_image) { const picture = document.createElement("img"); picture.alt = ""; picture.width = picture.height = size; picture.src = hit.gift_image; shot.appendChild(picture); }
+  if (hit.gift_image) { const picture = TN.picture(hit.gift_image); picture.width = picture.height = size; shot.appendChild(picture); }
   else shot.appendChild(window.ART.el(window.ART.has(key) ? key : "giftbox", size));
   marks.appendChild(shot);
   // A thrown gift tumbles. One of our own drawings that has a front does not: a car looks where it flies, a rocket points along its arc.
@@ -488,7 +488,7 @@ function line(text, kind) {
 }
 function winners(last) {
   $("fallen-title").textContent = say("{0} has fallen!", [title]);
-  $("fallen-sub").textContent = say("Level {0}", [last.level]) + " · " + say(last.helpers === 1 ? "{0} helper" : "{0} helpers", [TN.format(last.helpers)]);
+  $("fallen-sub").textContent = say("Level {0}", [last.level]) + " · " + say(TN.plural(last.helpers, "{0} helper", "{0} helpers"), [TN.format(last.helpers)]);
   const size = Math.round(2 * rem());
   $("winners").replaceChildren.apply($("winners"), last.winners.slice(0, 3).map(function (winner, index) {
     const row = document.createElement("li"), medal = TN.el("span", "tn-art");
@@ -513,7 +513,7 @@ TN.on("titan_updated", function (data) {
     hush(); SFX.play("strike");
     FX.replay($("flash"), "show");
     FX.replay(world, "shake");
-    line(data.count ? say(data.count === 1 ? "{0} viewer knocked out" : "{0} viewers knocked out", [data.count]) : say("The Titan missed"), "bad");
+    line(data.count ? say(TN.plural(data.count, "{0} viewer knocked out", "{0} viewers knocked out"), [data.count]) : say("The Titan missed"), "bad");
   } else if (event === "blocked") {
     hush(); SFX.play("blocked");
     FX.replay($("dome"), "pop");
@@ -526,6 +526,11 @@ TN.on("titan_updated", function (data) {
   else if (event === "rally") { SFX.play("rally"); FX.cannons({ count: 40, colors: "gold" }); line(say("Rally! Every hit counts double"), "gold"); }
   else if (event === "fallen") { hush(); SFX.play("fallen"); celebrate(); }
   else if (event === "spawn" || event === "reset") entrance(data.state.level);
+});
+TN.on("arcade_gift", function (gift) {                                // it came while the fall was celebrated
+  if (gift.game !== "titan") return;
+  SFX.play("coin");
+  TN.thank(gift, say("{0}, your gift counts in the next round", [gift.nickname]));
 });
 TN.sync(async function () { paint((await TN.get("/api/titan")).state); });
 window.addEventListener("resize", function () {

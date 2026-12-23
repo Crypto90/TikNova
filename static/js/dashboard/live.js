@@ -5,7 +5,10 @@
   const FEED_LIMIT = 80;
   const KINDS = {
     follow: ["fa-heart", "text-cyan-400", function () { return TN.t("followed"); }],
-    gift: ["fa-gift", "text-amber-400", function (e) { return TN.t(e.diamonds_total ? "sent {0} · {1} coins" : "sent {0}", [(e.count > 1 ? e.count + "× " : "") + e.gift, fmt.num(e.diamonds_total)]); }],
+    gift: ["fa-gift", "text-amber-400", function (e) {
+      const gift = (e.count > 1 ? e.count + "× " : "") + e.gift, coins = fmt.num(e.diamonds_total);
+      if (e.to_guest) return TN.t(e.diamonds_total ? "sent {0} to {1} · {2} coins" : "sent {0} to {1}", [gift, e.to_guest.nickname, coins]);
+      return TN.t(e.diamonds_total ? "sent {0} · {1} coins" : "sent {0}", [gift, coins]); }],
     share: ["fa-share", "text-violet-400", function () { return TN.t("shared the stream"); }],
     subscribe: ["fa-star", "text-yellow-300", function () { return TN.t("subscribed"); }],
     like: ["fa-thumbs-up", "text-rose-400", function (e) { return TN.t("sent {0} likes", [fmt.num(e.count)]); }],
@@ -51,6 +54,15 @@
     return did(who.sign) + " · " + (who.ago < 60 ? TN.t("just now") : TN.t("{0} min ago", [Math.floor(who.ago / 60)]));
   }
 
+  /** The names of the numbers are longer in some languages: a little smaller instead of cut off. */
+  function fitLabels() {
+    $$("#live-stats .tn-stat-label").forEach(function (label) {
+      label.style.fontSize = "";
+      if (label.clientWidth && label.scrollWidth > label.clientWidth) label.style.fontSize = Math.max(9, 11.4 * label.clientWidth / label.scrollWidth) + "px";
+    });
+  }
+  window.addEventListener("resize", TN.debounce(fitLabels, 150));
+
   // ── The ranking behind a number ──────────────────────────────────────────
   let rank = "";
   async function loadRank() {
@@ -66,7 +78,7 @@
       const cell = function (kind) { return html`<td class="text-right tabular-nums ${kind === rank ? "font-bold text-white" : "text-gray-400"}" data-notranslate>${kind === "time" ? span(who.time) : fmt.num(who[kind])}</td>`; };
       return html`<tr><td class="w-10 text-gray-500 font-bold">${index === null ? "" : index + 1}</td><td><div class="flex items-center gap-2 min-w-0">${avatar(who.avatar_url, who.nickname, 28)}<b class="text-white truncate max-w-[180px]" data-notranslate dir="auto">${who.nickname}</b>
         <span class="tn-badge shrink-0 ${who.new ? "bg-brand-500/20 text-brand-300" : ""}">${who.new ? TN.t("new") : TN.t("regular")}</span></div>
-        ${under ? html`<div class="text-xs text-gray-500 mt-0.5 pl-9">${under}</div>` : ""}</td>${RANKS.map(cell)}</tr>`;
+        ${under ? html`<div class="text-xs text-gray-400 mt-0.5 pl-9">${under}</div>` : ""}</td>${RANKS.map(cell)}</tr>`;
     };
     setHTML("#top-rows", html`${data.viewers.map(function (who, index) { return row(who, index, now ? lastSign(who) : ""); })}`);
     // Who went quiet, folded away: they may have left or just watch.
@@ -87,46 +99,49 @@
     $("#top-recent-rows").classList.toggle("hidden", !open);
   });
   TN.on("live.top", function (tile) { rank = tile.dataset.by; TN.modal.open("top-modal"); return loadRank(); });
-  function push(container, row) {
-    const box = $(container);
-    const stick = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
-    const wrapper = document.createElement("div");
-    wrapper.innerHTML = row.value;
-    box.appendChild(wrapper.firstElementChild);
-    while (box.children.length > FEED_LIMIT) box.firstElementChild.remove();
-    if (stick) box.scrollTop = box.scrollHeight;
-    paintEmpty();
-  }
+  const feed = TN.gather("#live-feed", { keep: FEED_LIMIT, added: paintEmpty }), said = TN.gather("#live-chat", { keep: FEED_LIMIT, added: paintEmpty });
   function paintEmpty() { ["#live-feed", "#live-chat"].forEach(function (id) { $(id + "-empty").classList.toggle("hidden", $(id).children.length > 0); }); }
   function feedRow(e) {
     const kind = KINDS[e.type];
     if (!kind) return null;
     const name = e.nickname || e.username || "TikNova";
     const time = fmt.clock(e.created_at || new Date().toISOString());
-    return html`<div class="flex items-center gap-3 px-2 py-1.5 rounded-lg hover:bg-gray-800/60 tn-fade" title="${time}">
+    return html`<div class="flex items-center gap-3 px-2 py-1.5 rounded-lg hover:bg-gray-800/60 tn-fade" title="${time}" data-key="${[e.type, e.username, e.gift || e.label, e.gift && e.count, time].join("|")}">
       <i class="fa-solid ${kind[0]} ${kind[1]} w-4 text-center"></i>${avatar(e.avatar_url, name, 26)}
-      <span class="text-sm min-w-0 truncate"><b class="text-white"><bdi>${name}</bdi></b> <span class="text-gray-400">${kind[2](e)}</span></span>
-      <span class="ml-auto text-[11px] text-gray-600 shrink-0">${time}</span></div>`;
+      <span class="text-sm min-w-0 truncate" title="${name + " " + kind[2](e)}"><b class="text-white"><bdi>${name}</bdi></b> <span class="text-gray-400">${kind[2](e)}</span></span>
+      <span class="ml-auto text-[11px] text-gray-400 shrink-0">${time}</span></div>`;
   }
   function chatRow(m) {
     const name = m.nickname || m.username;
     const badge = m.bot ? "bot" : m.roles && m.roles.moderator ? "shield" : m.roles && m.roles.subscriber ? "star" : "";
-    return html`<div class="flex items-start gap-3 px-2 py-1.5 rounded-lg hover:bg-gray-800/60 tn-fade" data-chat-id="${m.bot ? "" : m.id || ""}" data-user="${m.bot ? "" : m.username || ""}" data-name="${name}" data-language="${m.language || ""}">
+    return html`<div class="relative flex items-start gap-3 px-2 py-1.5 rounded-lg hover:bg-gray-800/60 tn-fade" data-key="${m.id || ""}" data-chat-id="${m.bot ? "" : m.id || ""}" data-user="${m.bot ? "" : m.username || ""}" data-name="${name}" data-language="${m.language || ""}">
       ${avatar(m.avatar_url, name, 26)}
       <div class="text-sm min-w-0 flex-1 break-words" data-chat-body><b class="${m.bot ? "text-brand-300" : m.is_command ? "text-pink-400" : "text-white"} inline-flex items-center gap-1 align-middle max-w-full [overflow-wrap:anywhere]">${badge ? raw(ART.svg(badge, 14)) : ""}<bdi>${name}</bdi></b>
-      <span class="text-gray-300" data-chat-text>${m.message}</span>${m.translated ? TN.translation.line(m.translated, m.language) : ""}</div>
-      ${m.bot || m.is_command ? "" : TN.translation.arrow()}</div>`;
+      <span class="text-gray-300" dir="auto" data-chat-text>${m.message}</span>${m.translated ? TN.translation.line(m.translated, m.language) : ""}</div>
+      ${m.bot ? "" : TN.moderation.tools()}${m.bot || m.is_command ? "" : TN.translation.arrow()}</div>`;
   }
   function paintState() {
     const status = TN.status;
-    const labels = { connected: "Connected", connecting: "Connecting…", offline: "Offline", error: "Problem", idle: "Not connected" };
+    const labels = { connected: "Connected", paused: "Paused", connecting: "Connecting…", offline: "Offline", error: "Problem", idle: "Not connected" };
     const badge = $("#live-state");
     badge.textContent = labels[status.state] || status.state;
-    badge.className = "tn-badge " + (status.state === "connected" ? "bg-emerald-500/20 text-emerald-300" : status.state === "error" ? "bg-red-500/20 text-red-300" : "");
-    const active = status.state === "connected" || status.state === "connecting" || status.state === "offline";
+    badge.className = "tn-badge " + (status.state === "connected" ? "bg-emerald-500/20 text-emerald-300" : status.state === "error" ? "bg-red-500/20 text-red-300" : status.state === "paused" ? "bg-amber-500/20 text-amber-300" : "");
+    const active = status.state === "connected" || status.state === "paused" || status.state === "connecting" || status.state === "offline";
     $("#live-connect").classList.toggle("hidden", active || !status.username);
     $("#live-disconnect").classList.toggle("hidden", !active);
     $("#live-setup").classList.toggle("hidden", !!status.username);
+  }
+
+  async function fill() {
+    feed.mark(); said.mark();
+    const [stats, events, chat] = await Promise.all([api("/api/stats"), api("/api/events?limit=40&live=1"), api("/api/chat?limit=40&live=1")]);
+    paintStats(stats.stats); paintGift(stats.gifts); paintFollower(stats.lastx);
+    feed.fill(html`${events.events.reverse().map(function (e) {
+      return feedRow({ type: e.type, username: e.username, nickname: e.nickname, avatar_url: e.avatar_url, created_at: e.created_at,
+        gift: e.data.gift, count: e.data.repeat_count, diamonds_total: (e.data.diamonds || 0) * (e.data.repeat_count || 1), to_guest: e.data.to_guest, label: e.data.label });
+    })}`);
+    said.fill(html`${chat.messages.reverse().map(function (m) { return chatRow(Object.assign({ bot: m.username === "TikNova" }, m)); })}`);
+    paintEmpty();
   }
 
   TN.tab("live", {
@@ -141,26 +156,20 @@
       });
       TN.socket.on("stats", paintStats);
       TN.socket.on("gift_stats", paintGift);
-      TN.socket.on("last_x_update", function (entry) { if (entry.slot === "follower") { followers = followers || 1; paintFollower({ follower: entry }); } });
-      TN.socket.on("live_cleared", function (data) { $(data.what === "chat" ? "#live-chat" : "#live-feed").textContent = ""; paintEmpty(); });
-      TN.socket.on("live_event", function (e) { const row = feedRow(e); if (row) push("#live-feed", row); });
-      TN.socket.on("chat_message", function (m) { push("#live-chat", chatRow(m)); });
-      TN.socket.on("chatbot_message", function (m) { push("#live-chat", chatRow({ nickname: "TikNova", avatar_url: "/static/icon.png", message: m.text, bot: true })); });
+      TN.socket.on("last_x_update", function (entry) { if (entry.slot !== "follower") return; if (entry.username) followers = followers || 1; paintFollower({ follower: entry.username ? entry : null }); });      // nobody: that viewer was removed
+      TN.socket.on("live_cleared", function (data) { (data.what === "chat" ? said : feed).clear(); paintEmpty(); });
+      TN.socket.on("live_event", function (e) { const row = feedRow(e); if (row) feed.add(row); });
+      TN.socket.on("chat_message", function (m) { said.add(chatRow(m)); });
+      TN.socket.on("chatbot_message", function (m) { said.add(chatRow({ id: m.id, nickname: "TikNova", avatar_url: "/static/icon-96.png", message: m.text, bot: true })); });
+      const again = function () { return fill().catch(function () {}); };      // the reason was shown
+      document.addEventListener("tn:back", again);             // what happened while the app was away
       paintState();
-      const [stats, events, chat] = await Promise.all([api("/api/stats"), api("/api/events?limit=40&live=1"), api("/api/chat?limit=40&live=1")]);
-      paintStats(stats.stats); paintGift(stats.gifts); paintFollower(stats.lastx);
-      setHTML("#live-feed", html`${events.events.reverse().map(function (e) {
-        return feedRow(Object.assign({ type: e.type, username: e.username, nickname: e.nickname, avatar_url: e.avatar_url, created_at: e.created_at,
-          gift: e.data.gift, count: e.data.repeat_count, diamonds_total: (e.data.diamonds || 0) * (e.data.repeat_count || 1), label: e.data.label }));
-      })}`);
-      setHTML("#live-chat", html`${chat.messages.reverse().map(function (m) { return chatRow(Object.assign({ bot: m.username === "TikNova" }, m)); })}`);
-      ["#live-feed", "#live-chat"].forEach(function (id) { $(id).scrollTop = $(id).scrollHeight; });
-      paintEmpty();
       setInterval(async function () {                          // the time people have been here goes on without any event
         if (!document.hidden && !$("#section-live").classList.contains("hidden")) try { paintStats((await api("/api/stats", { quiet: true })).stats); } catch (error) { /* the app is restarting */ }
       }, 30000);
+      await again();
     },
-    show() { ["#live-feed", "#live-chat"].forEach(function (id) { $(id).scrollTop = $(id).scrollHeight; }); },
+    show() { fitLabels(); ["#live-feed", "#live-chat"].forEach(function (id) { $(id).scrollTop = $(id).scrollHeight; }); },
   });
 
   TN.on("live.connect", async function () { await post("/api/tiktok/connect"); TN.toast("Connecting to TikTok…"); });
@@ -182,7 +191,7 @@
   TN.on("live.sim", async function (button) {
     const fields = TN.form.read("#sim-fields");
     const payload = { type: button.dataset.type, username: fields.username.trim(), follower: $("#sim-follower").checked,
-      subscriber: $("#sim-subscriber").checked, moderator: $("#sim-moderator").checked };
+      subscriber: $("#sim-subscriber").checked, moderator: $("#sim-moderator").checked, fan_level: Number($("#sim-fan").value) || 0 };
     if (payload.type === "gift") Object.assign(payload, { gift: fields.gift || "Rose", diamonds: fields.diamonds || 0, count: fields.count || 1 });
     if (payload.type === "like") payload.count = (fields.count || 1) * 5;
     if (payload.type === "chat") payload.message = fields.message || "Hello!";

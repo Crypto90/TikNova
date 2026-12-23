@@ -17,23 +17,26 @@ then has a while to write something in chat; if they do not, somebody else is dr
 are settled, a prize in viewer coins is paid out, a rule of the streamer's can run, and the giveaway goes into
 the history, where the streamer ticks off what was handed over.
 
-The giveaway lives in memory and is written to the settings every few seconds, so a restart loses nothing.
+The giveaway lives in memory and is written to the settings every few seconds, an entry that was paid for at once, so a
+restart loses nothing. While nobody can answer (TikTok not connected, TikNova closed) its clocks stand still, see standstill.py.
 """
 import csv
 import io
 import random
+import re
 import threading
 import time
 
-from . import chatbot, economy, i18n
-from .core import Viewer, app, as_int, body, cfg_get, cfg_set, cfg_update, db, emit, fail, get_settings, iso, logger, now, ok
+from . import chatbot, economy, i18n, standstill
+from .core import Viewer, app, as_int, body, cfg_get, cfg_set, cfg_update, db, emit, fail, get_settings, iso, logger, notify, now, ok
 from .state import avatar_for
 
 DEFAULTS = {
     "prize": "",                    # what there is to win, in the streamer's words
     "prize_coins": 0,               # viewer coins each winner gets by themselves; 0 = the streamer hands the prize over
     "word": "!win",                 # what a viewer types to enter
-    "who": "everyone",              # everyone | followers | subscribers
+    "who": "everyone",              # everyone | followers | subscribers | fan_club
+    "fan_level": 1,                 # for "fan_club": from which level
     "min_level": 0,                 # viewer level needed, 0 = any
     "min_minutes": 0,               # minutes watched needed, 0 = any
     "skip_moderators": True,
@@ -59,19 +62,23 @@ DEFAULTS = {
     "sound": True,
     "volume": 70,
 }
-WHO = ("everyone", "followers", "subscribers")
+WHO = ("everyone", "followers", "subscribers", "fan_club")
 REEL_SECONDS = 6                    # how long the page takes to show one winner
 POOL_MOST = 2000                    # stars the page draws; a bigger giveaway shows this many of its entrants
 NAMED_MOST = 40                     # up to this many entrants, every star carries its viewer's name
 LATEST = 12                         # entrants the page shows by name
 HISTORY_MOST = 200
 SETTLED = ("confirmed", "missed", "replaced")
+EMPTY_SECONDS = 15                  # an automatic giveaway nobody entered leaves the screen after this
+LINE_MOST = 150                     # a longer message is cut off in TikTok's chat (tiktok.send_chat)
 
 clock = time.time                   # tests put their own clock here
 _lock = threading.RLock()
 _rng = random.SystemRandom()
 _game: dict | None = None
 _marks = {"dirty": False, "saved": 0.0}
+_paid: dict = {}                     # whoever paid to enter since the last save
+_watched = standstill.Watch()
 
 
 def config() -> dict:
@@ -80,19 +87,60 @@ def config() -> dict:
 
 def _fresh() -> dict:
     return {"number": 0, "phase": "idle", "prize": "", "prize_coins": 0, "word": "", "opened_at": 0.0, "ends_at": 0.0, "paused": 0.0,
-            "entrants": {}, "support": {}, "refused": {}, "winners": [], "called": False, "reminded": 0.0}
+            "entrants": {}, "support": {}, "refused": {}, "turned": {}, "winners": [], "called": False, "reminded": 0.0, "closed_at": 0.0,
+            **standstill.fresh()}
 
 
 def _load() -> dict:
     global _game
     if _game is None:
         _game = cfg_get("giveaway_game", _fresh())
+        late = cfg_get("giveaway_paid")                # TikNova ended without a chance to save: whoever paid in the last seconds is in
+        if late:
+            if late["number"] == _game["number"] and _game["phase"] in ("open", "closed"):
+                _game["entrants"].update({name: entrant for name, entrant in late["entrants"].items() if name not in _game["entrants"]})
+            _paid.update(late["entrants"])             # the next save takes them off this list
+            _marks["dirty"] = True
+        _give_places(_game)
     return _game
+
+
+def _give_places(game: dict) -> None:
+    """Every winner stands for one prize: its ``place``. A giveaway stored by an older version does not say so; there the winners
+    drawn later stood in for the ones who were out, in this order."""
+    if all("place" in winner for winner in game["winners"]):
+        return
+    first = min(config()["winners"], len(game["winners"]))
+    out = [place for place, winner in enumerate(game["winners"][:first]) if winner["status"] in ("missed", "replaced")]
+    for index, winner in enumerate(game["winners"]):
+        if index < first:
+            winner["place"] = index
+            continue
+        winner["place"] = out.pop(0) if out else index
+        if winner["status"] in ("missed", "replaced"):
+            out.append(winner["place"])
 
 
 def _save() -> None:
     cfg_set("giveaway_game", _load())
     _marks.update(dirty=False, saved=clock())
+    if _paid:
+        _paid.clear()
+        cfg_set("giveaway_paid", {})
+
+
+def _note_paid(game: dict, entrant: dict) -> None:
+    """Whoever has paid is in, whatever happens to the app in the next seconds. Only the latest ones are written: with thousands
+    of entrants the whole giveaway takes too long to be written for each of them."""
+    _paid[entrant["username"]] = entrant
+    cfg_set("giveaway_paid", {"number": game["number"], "entrants": _paid})
+
+
+def save_changes() -> None:
+    """Write down what has changed since the last time. Needs an app context."""
+    with _lock:
+        if _marks["dirty"]:
+            _save()
 
 
 def forget() -> None:
@@ -101,6 +149,9 @@ def forget() -> None:
     with _lock:
         _game = None
         _marks.update(dirty=False, saved=0.0)
+        _paid.clear()
+        _watched.forget()
+        standstill.forget()
 
 
 def history() -> list[dict]:
@@ -152,6 +203,8 @@ def _why_not(settings: dict, game: dict, event: dict, level: int, minutes: int) 
         return "moderator"
     if settings["who"] == "subscribers" and not roles.get("subscriber"):
         return "subscribers"
+    if settings["who"] == "fan_club" and as_int(roles.get("fan_level")) < settings["fan_level"]:
+        return "fan_club"
     if settings["who"] == "followers" and not (roles.get("follower") or roles.get("subscriber")):
         return "followers"
     if level < settings["min_level"]:
@@ -179,9 +232,47 @@ def _odds(settings: dict, game: dict) -> dict:
 
 # ── What the pages are told ─────────────────────────────────────────────────
 
+def terms(settings: dict) -> dict:
+    """What an entry costs and whom the giveaway is for, for everybody to see before they type the word."""
+    return {"price": settings["price"], "currency": economy.config_dict()["currency_name"], "who": settings["who"], "level": settings["min_level"] if settings["min_level"] > 1 else 0,
+            "minutes": settings["min_minutes"]}
+
+
+def _terms_said(settings: dict) -> str:
+    """The same for the chatbot, one short sentence each. The price comes first."""
+    given = terms(settings)
+    said = []
+    if given["price"]:
+        said.append(i18n.said("Entering costs {price} {currency}.", price=given["price"], currency=given["currency"]))
+    if given["who"] == "followers":
+        said.append(i18n.said("Only followers can enter."))
+    elif given["who"] == "subscribers":
+        said.append(i18n.said("Only subscribers can enter."))
+    elif given["who"] == "fan_club":
+        said.append(i18n.said("Only members of the Fan Club can enter."))
+    if given["level"]:
+        said.append(i18n.said("You need level {level}.", level=given["level"]))
+    if given["minutes"]:
+        said.append(i18n.said("You need {minutes} min of watch time.", minutes=given["minutes"]))
+    return " ".join(said)
+
+
+def _stand_in(game: dict, winner: dict) -> dict | None:
+    """Whoever was drawn in place of this winner and is still in."""
+    return next((other for other in game["winners"] if other is not winner and other["place"] == winner["place"] and other["status"] not in ("missed", "replaced")), None)
+
+
+def _choices(game: dict, winner: dict) -> dict:
+    """What the streamer can do about a winner: say they are here, draw somebody else. One prize never gets two winners."""
+    stand_in = _stand_in(game, winner)
+    return {"here": winner["status"] == "waiting" or (winner["status"] == "missed" and not (stand_in and stand_in["status"] == "confirmed")),
+            "again": winner["status"] != "replaced" and not stand_in}
+
+
 def public() -> dict:
     with _lock:
-        settings, game, at = config(), _load(), clock()
+        settings, game, real = config(), _load(), clock()
+        at = standstill.now_of(game, real)
         latest = sorted(game["entrants"].values(), key=lambda entrant: entrant["at"])[-LATEST:]
         left = None
         if game["phase"] == "open" and game["ends_at"]:
@@ -189,10 +280,11 @@ def public() -> dict:
         return {
             "phase": game["phase"], "number": game["number"], "prize": game["prize"], "prize_coins": game["prize_coins"], "word": game["word"] or word_of(settings["word"]),
             "count": len(game["entrants"]), "latest": [_person(entrant) for entrant in reversed(latest)], "left": left, "paused": bool(game["paused"]),
-            "refused": dict(game["refused"]), "claim_seconds": settings["claim_seconds"],
+            "refused": dict(game["refused"]), "claim_seconds": settings["claim_seconds"], "held": bool(game["still"]),
+            "terms": terms(settings), "paid_out": bool(game["prize_coins"]) and any(winner["paid"] for winner in game["winners"]),
             "span": max(0.0, game["ends_at"] - game["opened_at"]) if game["ends_at"] else 0.0, "sound": {"on": settings["sound"], "volume": settings["volume"]},
             "winners": [{**_person(winner), "status": winner["status"], "left": max(0.0, winner["until"] - at) if winner["status"] == "waiting" else 0,
-                         "shows_in": max(0.0, winner["reveal_at"] - at), "chance": winner["chance"]} for winner in game["winners"]],
+                         "shows_in": max(0.0, winner["reveal_at"] - real), "chance": winner["chance"], **_choices(game, winner)} for winner in game["winners"]],
         }
 
 
@@ -201,20 +293,28 @@ def _announce(event: str, **extra) -> None:
 
 
 def _say(kind: str, game: dict, settings: dict, winner: dict | None = None) -> None:
-    """What the chatbot tells chat, in the app's language."""
+    """What the chatbot tells chat, in the language of the audience."""
     if not settings["announce"]:
         return
     values = {"prize": game["prize"], "word": game["word"], "count": len(game["entrants"]), "winner": (winner or {}).get("nickname", ""), "seconds": settings["claim_seconds"]}
     text = {
-        "open": i18n.t("A giveaway has started: {prize}. Type {word} to enter.", **values),
-        "remind": i18n.t("Type {word} to win: {prize}. {count} are in so far.", **values),
-        "last": i18n.t("Last call: type {word} now to enter.", **values),
-        "closed": i18n.t("The entries are closed. {count} viewers are in.", **values),
-        "drawn": i18n.t("{winner} was drawn. Write something in chat within {seconds} seconds to win.", **values),
-        "won": i18n.t("{winner} wins: {prize}", **values),
-        "missed": i18n.t("{winner} did not answer in time. Somebody else is drawn.", **values),
-        "cancelled": i18n.t("The giveaway was cancelled.", **values),
+        "open": i18n.said("A giveaway has started: {prize}. Type {word} to enter.", **values),
+        "remind": i18n.said("Type {word} to win: {prize}. {count} are in so far.", **values),
+        "last": i18n.said("Last call: type {word} now to enter.", **values),
+        "closed": i18n.said("The entries are closed. {count} viewers are in.", **values),
+        "drawn": i18n.said("{winner} was drawn. Write something in chat within {seconds} seconds to win.", **values),
+        "won": i18n.said("{winner} wins: {prize}", **values),
+        "missed": i18n.said("{winner} did not answer in time. Somebody else is drawn.", **values),
+        "cancelled": i18n.said("The giveaway was cancelled.", **values),
     }[kind]
+    rules = _terms_said(settings) if kind in ("open", "remind") else ""
+    if rules and len(text) + 1 + len(rules) <= LINE_MOST:
+        text, rules = text + " " + rules, ""
+    for line in filter(None, (text, rules)):           # what does not fit into one message is a message of its own
+        _tell_chat(line, settings)
+
+
+def _tell_chat(text: str, settings: dict) -> None:
     try:
         chatbot.say(text, speak=settings["speak"])
     except Exception:  # noqa: BLE001 - a giveaway goes on when a line cannot be said
@@ -231,14 +331,19 @@ def on_chat(event: dict) -> bool:
         first = message.lower().split()[:1]
         if settings["mod_commands"] and first == ["!giveaway"] and (event.get("roles") or {}).get("moderator"):
             action = (message.lower().split()[1:2] or [""])[0]
-            if action in ("open", "close", "draw"):
-                _ACTIONS[action]({})
+            problem = _ACTIONS[action]({}) if action in BY_RULE else None
+            if problem:                                # said where the moderator and the streamer look
+                notify(problem, "error")
+                if settings["announce"]:
+                    _tell_chat(i18n.said(problem), settings)
             return True
         if game["phase"] in ("draw", "claim"):
             for winner in game["winners"]:
                 if winner["username"] == username and winner["status"] == "waiting":
                     _confirm(game, settings, winner)
-            return False
+                    break
+        if game["phase"] in ("closed", "draw", "claim"):       # typed too late; a word that is ordinary speech counts only when it stands alone
+            return first == [game["word"]] and (game["word"].startswith("!") or message.lower() == game["word"])
         if game["phase"] != "open" or first != [game["word"]]:
             return False
         if username in game["entrants"]:
@@ -246,8 +351,10 @@ def on_chat(event: dict) -> bool:
         level, minutes = _standing(username)
         reason = _why_not(settings, game, event, level, minutes)
         if reason:
-            game["refused"][reason] = game["refused"].get(reason, 0) + 1
-            _marks["dirty"] = True
+            if reason not in game["turned"].setdefault(username, []):          # viewers are counted, not how often they tried
+                game["turned"][username].append(reason)
+                game["refused"][reason] = game["refused"].get(reason, 0) + 1
+                _marks["dirty"] = True
             emit("giveaway_refused", {"username": username, "nickname": event.get("nickname") or username, "reason": reason, "refused": dict(game["refused"])})
             return True
         paid = 0
@@ -261,6 +368,8 @@ def on_chat(event: dict) -> bool:
                    "follower": bool(roles.get("follower") or roles.get("subscriber")), "subscriber": bool(roles.get("subscriber")), "level": level, "paid": paid}
         game["entrants"][username] = entrant
         _marks["dirty"] = True
+        if paid:
+            _note_paid(game, entrant)
         emit("giveaway_entered", {"entrant": _person(entrant), "count": len(game["entrants"])})
         if settings["most"] and len(game["entrants"]) >= settings["most"]:
             _close(game, settings)
@@ -286,7 +395,7 @@ def on_gift(event: dict) -> None:
 # ── Closing, drawing, settling ──────────────────────────────────────────────
 
 def _close(game: dict, settings: dict, tell: bool = True) -> None:
-    game.update(phase="closed", ends_at=0.0, paused=0.0)
+    game.update(phase="closed", ends_at=0.0, paused=0.0, closed_at=clock())
     _save()
     if tell:
         _say("closed", game, settings)
@@ -295,8 +404,8 @@ def _close(game: dict, settings: dict, tell: bool = True) -> None:
         draw({})
 
 
-def _pick(game: dict, settings: dict) -> dict | None:
-    """Draw one entrant who is not a winner yet; more tickets, more chance."""
+def _pick(game: dict, settings: dict, place: int = 0) -> dict | None:
+    """Draw one entrant who is not a winner yet, for one of the prizes; more tickets, more chance."""
     taken = {winner["username"] for winner in game["winners"]}
     odds = _odds(settings, game)
     pool = [(name, held) for name, held in odds["held"].items() if name not in taken]
@@ -310,7 +419,7 @@ def _pick(game: dict, settings: dict) -> dict | None:
             chosen = name
             break
     entrant = game["entrants"][chosen]
-    return {"username": chosen, "nickname": entrant["nickname"], "avatar": entrant.get("avatar") or "", "status": "drawn", "reveal_at": 0.0, "until": 0.0,
+    return {"username": chosen, "nickname": entrant["nickname"], "avatar": entrant.get("avatar") or "", "status": "drawn", "reveal_at": 0.0, "until": 0.0, "place": place,
             "tickets": odds["held"][chosen], "chance": round(odds["held"][chosen] / max(1, odds["all"]) * 100, 2), "paid": False}
 
 
@@ -330,7 +439,7 @@ def draw(_data: dict) -> str | None:
     game.update(phase="draw", ends_at=0.0, paused=0.0, winners=[])
     at = clock()
     for index in range(min(settings["winners"], len(game["entrants"]))):
-        winner = _pick(game, settings)
+        winner = _pick(game, settings, index)
         winner["reveal_at"] = at + REEL_SECONDS * (index + 1)
         game["winners"].append(winner)
     _save()
@@ -346,9 +455,9 @@ def _confirm(game: dict, settings: dict, winner: dict) -> None:
     _settle(game, settings)
 
 
-def _replace(game: dict, settings: dict) -> bool:
+def _replace(game: dict, settings: dict, out: dict) -> bool:
     """Somebody else is drawn in place of a winner who is out. False if nobody is left."""
-    winner = _pick(game, settings)
+    winner = _pick(game, settings, out["place"])
     if not winner:
         return False
     winner["reveal_at"] = clock() + REEL_SECONDS
@@ -383,12 +492,32 @@ def _settle(game: dict, settings: dict) -> None:
     _announce("done")
 
 
+def _move_on(game: dict, seconds: float) -> None:
+    """The moments of a giveaway that has stood still. When a winner is shown is not one of them: that needs no answer."""
+    for key in ("opened_at", "ends_at", "reminded"):
+        if game[key]:
+            game[key] += seconds
+    for winner in game["winners"]:
+        if winner["until"]:
+            winner["until"] += seconds
+
+
 def tick(at: float | None = None) -> None:
     """Half a second passes. Needs an app context."""
     with _lock:
         settings, game = config(), _load()
         at = at or clock()
-        if game["phase"] == "open" and not game["paused"]:
+        _watched.look(at, running=game["phase"] in ("open", "draw", "claim"))
+        moved = _watched.move(game) if game["phase"] != "idle" else None
+        if moved is not None:
+            _move_on(game, moved)
+            _save()
+            _announce("clock")
+        if game["phase"] == "closed" and settings["draw_itself"] and not game["entrants"] and at - game["closed_at"] >= EMPTY_SECONDS:
+            game["phase"] = "idle"                     # nobody entered and nobody has to decide anything: the empty card leaves the stream
+            _save()
+            _announce("cleared")
+        elif game["phase"] == "open" and not game["paused"] and not game["still"]:
             left = game["ends_at"] - at if game["ends_at"] else None
             if left is not None and left <= 0:
                 _close(game, settings)
@@ -407,16 +536,16 @@ def tick(at: float | None = None) -> None:
                 if winner["status"] == "drawn" and at >= winner["reveal_at"]:
                     changed = True
                     if settings["claim_seconds"] > 0:
-                        winner.update(status="waiting", until=at + settings["claim_seconds"])
+                        winner.update(status="waiting", until=standstill.now_of(game, at) + settings["claim_seconds"])
                         _say("drawn", game, settings, winner)
                     else:
                         winner["status"] = "confirmed"
                         _say("won", game, settings, winner)
-                elif winner["status"] == "waiting" and at >= winner["until"]:
+                elif winner["status"] == "waiting" and not game["still"] and at >= winner["until"]:
                     changed = True
                     winner["status"] = "missed"
                     _say("missed", game, settings, winner)
-                    _replace(game, settings)
+                    _replace(game, settings, winner)
             if changed:
                 if any(winner["status"] == "waiting" for winner in game["winners"]) and not any(winner["status"] == "drawn" for winner in game["winners"]):
                     game["phase"] = "claim"
@@ -449,11 +578,12 @@ def open_(_data: dict) -> str | None:
     settings, game = config(), _load()
     if game["phase"] in ("open", "draw", "claim"):
         return "A giveaway is running already."
-    if game["phase"] == "closed":
+    if game["phase"] == "closed" and game["entrants"]:
         return "Draw the winners or cancel this giveaway first."
     at = clock()
+    _watched.look(at)
     fresh = _fresh()
-    fresh.update(number=game["number"] + 1, phase="open", prize=settings["prize"].strip() or i18n.t("A surprise"), prize_coins=settings["prize_coins"],
+    fresh.update(number=game["number"] + 1, phase="open", prize=settings["prize"].strip() or i18n.said("A surprise"), prize_coins=settings["prize_coins"],
                  word=word_of(settings["word"]), opened_at=at, ends_at=at + settings["minutes"] * 60 if settings["minutes"] else 0.0, reminded=at)
     game.clear()
     game.update(fresh)
@@ -477,7 +607,7 @@ def more(data: dict) -> str | None:
     game = _load()
     seconds = as_int(data.get("seconds"), 60, 10, 3600)
     if game["phase"] == "closed":
-        game.update(phase="open", ends_at=clock() + seconds, called=False)
+        game.update(phase="open", ends_at=standstill.now_of(game, clock()) + seconds, called=False)
     elif game["phase"] == "open" and game["paused"]:
         game["paused"] += seconds
     elif game["phase"] == "open" and game["ends_at"]:
@@ -495,9 +625,9 @@ def pause(_data: dict) -> str | None:
     if game["phase"] != "open" or not (game["ends_at"] or game["paused"]):
         return "There is no countdown to pause."
     if game["paused"]:
-        game.update(ends_at=clock() + game["paused"], paused=0.0)
+        game.update(ends_at=standstill.now_of(game, clock()) + game["paused"], paused=0.0)
     else:
-        game.update(paused=max(1.0, game["ends_at"] - clock()))
+        game.update(paused=max(1.0, game["ends_at"] - standstill.now_of(game, clock())))
     _save()
     _announce("pause")
     return None
@@ -509,13 +639,24 @@ def redraw(data: dict) -> str | None:
     winner = next((entry for entry in game["winners"] if entry["username"] == str(data.get("username") or "") and entry["status"] != "replaced"), None)
     if game["phase"] not in ("draw", "claim", "done") or not winner:
         return "That winner cannot be drawn again."
-    before = winner["status"]
+    if _stand_in(game, winner):
+        return "Somebody else was drawn in their place already."
+    before = dict(winner)
     winner.update(status="replaced", until=0.0)
-    if not _replace(game, settings):
-        winner["status"] = before
+    if not _replace(game, settings, winner):
+        winner.update(before)
         return "Nobody else has entered."
+    _take_back(game, winner)
+    db.session.commit()
     _save()
     return None
+
+
+def _take_back(game: dict, winner: dict) -> None:
+    """A winner who is out after all gives back the coins they were paid, as far as they still have them. Not committed."""
+    if winner["paid"] and game["prize_coins"]:
+        economy.spend(winner["username"], min(game["prize_coins"], economy.balance(winner["username"])), "giveaway")
+    winner["paid"] = False
 
 
 def confirm(data: dict) -> str | None:
@@ -524,6 +665,13 @@ def confirm(data: dict) -> str | None:
     winner = next((entry for entry in game["winners"] if entry["username"] == str(data.get("username") or "") and entry["status"] in ("waiting", "missed")), None)
     if game["phase"] not in ("draw", "claim", "done") or not winner:
         return "That winner cannot be confirmed."
+    stand_in = _stand_in(game, winner)
+    if stand_in and stand_in["status"] == "confirmed":
+        return "Somebody else has won in their place already."
+    if stand_in:                                       # one prize, one winner: whoever was drawn in the meantime steps back
+        game["winners"].remove(stand_in)
+        if not any(entry["status"] == "drawn" for entry in game["winners"]):
+            game["phase"] = "claim"                    # the draw on show was theirs: the others who have to answer are to be seen again
     _confirm(game, settings, winner)
     return None
 
@@ -548,11 +696,25 @@ def remove(data: dict) -> str | None:
     return None
 
 
+def leave(usernames) -> None:
+    """These viewers are ignored from now on. One who entered is taken out while nobody is drawn yet; a winner cannot answer any more."""
+    with _lock:
+        for username in usernames:
+            remove({"username": username})
+
+
 def cancel(_data: dict) -> str | None:
-    """End the giveaway without winners. What viewers paid to enter goes back to them."""
+    """End the giveaway without winners. What viewers paid to enter goes back to them, and so do prizes that were paid out
+    before a winner was drawn again."""
     settings, game = config(), _load()
     if game["phase"] in ("idle", "done"):
         return "No giveaway is running."
+    earlier = [entry for entry in history() if entry["number"] != game["number"]]
+    if len(earlier) < len(history()):                  # it was over once, and a winner was being drawn again
+        for winner in game["winners"]:
+            _take_back(game, winner)
+        db.session.commit()
+        cfg_set("giveaway_history", {"list": earlier})
     for entrant in game["entrants"].values():
         _refund(entrant)
     db.session.commit()
@@ -588,7 +750,7 @@ def by_rule(action: str) -> str:
     return {"open": "Giveaway opened", "close": "Entries closed", "draw": "Winners drawn"}[action]
 
 
-_NUMBERS = {"prize_coins": (0, 1_000_000_000), "min_level": (0, 999), "min_minutes": (0, 100_000), "skip_winners": (0, 50), "price": (0, 1_000_000_000),
+_NUMBERS = {"prize_coins": (0, 1_000_000_000), "fan_level": (1, 1000), "min_level": (0, 999), "min_minutes": (0, 100_000), "skip_winners": (0, 50), "price": (0, 1_000_000_000),
             "most": (0, 100_000), "extra_subscriber": (0, 50), "extra_follower": (0, 50), "extra_level": (0, 10), "likes_ticket": (0, 1_000_000),
             "gift_ticket": (0, 1_000_000), "tickets_most": (1, 1000), "minutes": (0, 240), "winners": (1, 50), "claim_seconds": (0, 600),
             "remind_minutes": (0, 60), "rule_id": (0, 2_000_000_000), "volume": (0, 100)}
@@ -666,6 +828,12 @@ def api_giveaway_handed(number):
         return ok(history=entries)
 
 
+def _cell(text) -> str:
+    """A name or a prize as a cell of a spreadsheet: always read as text, also when it starts like a formula. Some spreadsheets
+    begin a new cell at a semicolon, and pass over blanks and quotation marks in front."""
+    return re.sub(r"(^|[;\t\r\n\"])( *[=+\-@])", r"\1'\2", str(text))
+
+
 @app.route("/api/giveaway/history.csv")
 def api_giveaway_export():
     sheet = io.StringIO()
@@ -673,9 +841,10 @@ def api_giveaway_export():
     rows.writerow(["giveaway", "date", "prize", "entrants", "winner", "username", "status", "handed over"])
     for entry in history():
         for winner in entry["winners"]:
-            rows.writerow([entry["number"], entry["at"], entry["prize"], entry["entrants"], winner["nickname"], winner["username"], winner["status"],
+            rows.writerow([entry["number"], entry["at"], _cell(entry["prize"]), entry["entrants"], _cell(winner["nickname"]), _cell(winner["username"]), winner["status"],
                            "yes" if entry.get("handed") else "no"])
-    return app.response_class(sheet.getvalue(), mimetype="text/csv", headers={"Content-Disposition": "attachment; filename=tiknova-giveaways.csv"})
+    text = sheet.getvalue().encode("utf-8-sig")        # the mark in front makes spreadsheets read names with accents right
+    return app.response_class(text, mimetype="text/csv", headers={"Content-Disposition": "attachment; filename=tiknova-giveaways.csv"})
 
 
 @app.route("/api/giveaway/presets", methods=["GET", "POST"])

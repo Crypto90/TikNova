@@ -186,6 +186,7 @@ def test_the_next_round_starts_fresh_and_pilots_stay_with_their_fleet(api):
 def test_a_round_ends_by_itself_when_its_time_is_up(api):
     api.post("/api/clash/config", {"minutes": 1})
     chat(api, "luna", "cyan")
+    like(api, "luna", 5)
     run(61, step=1)
     assert state(api)["pause_left"] > 0 and state(api)["last"]["round"] == 1
 

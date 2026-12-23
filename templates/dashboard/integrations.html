@@ -1,7 +1,7 @@
 <div class="tn-head">
     <h3 class="tn-title"><i class="fa-solid fa-plug text-lime-400"></i> Integrations</h3>
 </div>
-<div class="grid lg:grid-cols-2 gap-6">
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
     <form class="tn-card space-y-3" id="obs-form" data-submit="integrations.saveObs">
         <div class="flex items-center justify-between"><h4 class="tn-card-title mb-0"><i class="fa-solid fa-clapperboard text-lime-400"></i> OBS Studio</h4><span class="tn-badge" id="obs-state">Checking…</span></div>
         <p class="tn-hint">Lets rules switch scenes and show or hide sources. In OBS open Tools → WebSocket Server Settings, enable the server and copy the password.</p>
@@ -20,12 +20,16 @@
         <label class="tn-switch"><input type="checkbox" name="live_alert" data-change="integrations.saveDiscord"><span></span> Announce when my stream starts</label>
         <div><label class="tn-label" for="discord-message">Announcement text</label><input class="tn-input" id="discord-message" name="live_message" maxlength="500" data-change="integrations.saveDiscord">
             <p class="tn-hint mt-1"><code class="text-brand-300">{streamer}</code> is your username, <code class="text-brand-300">{url}</code> the link to your LIVE.</p></div>
+        <p class="text-sm text-amber-300 hidden" id="discord-last" data-notranslate></p>
         <button type="button" class="tn-btn-ghost" data-action="integrations.testDiscord"><i class="fa-solid fa-paper-plane"></i> Send a test message</button>
     </div>
 
     <div class="tn-card space-y-3" id="game-form">
         <div class="flex items-center justify-between"><h4 class="tn-card-title mb-0"><i class="fa-solid fa-gamepad text-lime-400"></i> Now playing (game)</h4><span class="tn-badge" id="game-state"></span></div>
         <p class="tn-hint">The “Now Playing (Game)” overlay shows your game. Steam and Epic games are found automatically while they run. For anything else, type the name yourself.</p>
+        <div class="flex flex-wrap items-center gap-2">
+            <button type="button" class="tn-btn-ghost tn-btn-sm hidden" id="game-wrong" data-action="integrations.notAGame"><i class="fa-solid fa-ban"></i> This is not a game</button>
+            <span class="flex flex-wrap items-center gap-2" id="game-hidden"></span></div>
         <label class="tn-switch"><input type="checkbox" name="enabled" data-change="integrations.saveGame"><span></span> Detect Steam and Epic games automatically</label>
         <div class="grid sm:grid-cols-2 gap-3">
             <div><label class="tn-label" for="game-manual">Set the game by hand</label><input class="tn-input" id="game-manual" name="manual_name" maxlength="80" placeholder="empty = automatic" data-change="integrations.saveGame"></div>
@@ -78,15 +82,23 @@
         <h4 class="tn-card-title"><i class="fa-solid fa-table-cells text-lime-400"></i> Stream Deck and other buttons</h4>
         <p class="tn-hint">Every rule has a link that runs it when it is opened. On a Stream Deck use the action <b>System → Website</b> with “Access in background” ticked; macro pads and other tools work the same way. The links only work on this computer and carry a secret key.</p>
         <div><label class="tn-label" for="remote-rule">Link for</label><select class="tn-input" id="remote-rule" data-change="integrations.remoteLink"></select></div>
-        <div class="tn-url"><input id="remote-url" readonly aria-label="Remote control link"><button type="button" class="tn-btn-primary" data-action="app.copy" data-source="#remote-url"><i class="fa-solid fa-copy"></i></button></div>
+        <div class="tn-url"><input id="remote-url" type="password" readonly aria-label="Remote control link">
+            <button type="button" class="tn-btn-ghost" data-action="stream.reveal" data-target="#remote-url" title="Show or hide"><i class="fa-solid fa-eye"></i></button><button type="button" class="tn-btn-primary" data-action="app.copy" data-source="#remote-url"><i class="fa-solid fa-copy"></i></button></div>
         <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="integrations.newRemoteKey"><i class="fa-solid fa-rotate"></i> Make a new key (old links stop working)</button>
     </div>
 
     <div class="tn-card space-y-3 lg:col-span-2">
         <h4 class="tn-card-title"><i class="fa-solid fa-code text-lime-400"></i> For developers: the event feed</h4>
-        <p class="tn-hint">Your own tools can read everything that happens on the stream (chat, gifts, follows, likes, shares, subscribers, viewer count) as a plain stream of JSON lines (Server-Sent Events). It is free, needs no key and is only reachable from this computer. To react the other way round, use a rule with the action “Call a webhook”.</p>
-        <div class="tn-url"><input id="events-url" readonly aria-label="Event feed address"><button type="button" class="tn-btn-primary" data-action="app.copy" data-source="#events-url"><i class="fa-solid fa-copy"></i></button></div>
-        <pre class="text-xs text-gray-300 bg-black border border-gray-800 rounded-lg p-3 overflow-x-auto"><code>const feed = new EventSource("<span id="events-url-code"></span>");
+        <p class="tn-hint">Your own tools can read everything that happens on the stream (chat, gifts, follows, likes, shares, subscribers, viewer count) as a plain stream of JSON lines (Server-Sent Events). It is free and only reachable from this computer. To react the other way round, use a rule with the action “Call a webhook”.</p>
+        <div class="grid lg:grid-cols-2 gap-4">
+            <div><label class="tn-label" for="events-url">For programs and scripts</label>
+                <div class="tn-url"><input id="events-url" readonly><button type="button" class="tn-btn-primary" data-action="app.copy" data-source="#events-url"><i class="fa-solid fa-copy"></i></button></div></div>
+            <div><label class="tn-label" for="events-page">For a web page of your own (with your secret key)</label>
+                <div class="tn-url"><input id="events-page" type="password" readonly>
+                    <button type="button" class="tn-btn-ghost" data-action="stream.reveal" data-target="#events-page" title="Show or hide"><i class="fa-solid fa-eye"></i></button>
+                    <button type="button" class="tn-btn-primary" data-action="app.copy" data-source="#events-page"><i class="fa-solid fa-copy"></i></button></div></div>
+        </div>
+        <pre class="text-xs text-gray-300 bg-black border border-gray-800 rounded-lg p-3 overflow-x-auto"><code>const feed = new EventSource("…");      // the address from above
 feed.onmessage = (message) =&gt; { const { event, data } = JSON.parse(message.data); console.log(event, data.nickname, data.gift); };</code></pre>
     </div>
 </div>

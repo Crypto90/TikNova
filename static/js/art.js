@@ -165,6 +165,12 @@
     "bubble", "orb", "gem", "ring", "wheel", "puff", "feather", "banknote", "pizza", "planet", "sun", "globe", "leaf2"];
   const ART = {
     names: Object.keys(A),
+    /** What stands in the circle of a viewer without a picture: the first letter or digit of the name, whatever signs stand
+        before it, or its first sign if it has none. Taken as a whole character, never half of one. */
+    letter(name) {
+      const signs = Array.from(String(name || "").normalize("NFKC").replace(/[\p{Cf}\p{Mn}\s]/gu, ""));
+      return (signs.find(function (sign) { return /[\p{L}\p{N}]/u.test(sign); }) || signs[0] || "?").toUpperCase();
+    },
     /** A side view that looks to the right: mirror it when it travels to the left. */
     sideways(name) { return SIDEWAYS.includes(name); },
     /** Where a pointed drawing points, in degrees clockwise from pointing right; null if it points nowhere. */

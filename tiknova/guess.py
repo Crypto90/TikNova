@@ -32,8 +32,14 @@ ASKED, KINDS_KEPT = 1200, 24
 EXACT, NEAR, STEPS = 150, 100, ((2, 70), (4, 40), (8, 20))       # points for a guess that is so many times "near" away
 CLOSEST = 50                                             # on top for the closest guess of all
 TEXT_MOST = 180
-THOUSANDS = re.compile(r"^\d{1,3}([.,' ]\d{3})+$")
+HOLD_SECONDS = 600                                       # so long a question of the streamer's waits for its answer
+THOUSANDS = re.compile(r"^\d{1,3}([.,' ]\d{2,3})*[.,' ]\d{3}$")                    # in Hindi 142,984 is written 1,42,984
 NUMBER = re.compile(r"^\d{1,12}([.,]\d{1,2})?$")
+ABOUT = re.compile(r"^(?:~|≈|ca\.?|circa|=)\s*(?=\d)|^[$€£¥]\s*(?=\d)")            # what people write in front of an estimate …
+UNIT = re.compile(r"(?<=\d)\s*(?:(?:km|км)(?:\^?2)?|m|м|[$€£¥])$")                # … and behind it
+MILLION = re.compile(r"(?<=\d)\s*(?:m|mio|mln|mill|mil(?:h|i|j|y|li|lo)\w*|млн|мил\w*|міл\w*|εκατ\w*|juta|triệu|ล้าน)\.?$")      # the word of the question, said once more …
+THOUSAND = re.compile(r"(?<=\d)\s*(?:k|tsd|thousand|tausend|mil|mille|mila|duizend|tusen|tys\w*|tis\w*|тыс\w*|тис\w*|bin|ribu|nghìn)\.?(?:\s*(?:km|км)\^?2)?$")
+ASKED_IN = {"people": MILLION, "city_people": MILLION, "area": THOUSAND}      # … where it asks for millions, or for thousands of square kilometres
 TINTS = ("#22d3ee", "#f472b6", "#fbbf24", "#34d399", "#a78bfa", "#fb923c")
 
 
@@ -46,6 +52,18 @@ def number(word: str) -> int | float | None:
         return None
     value = float(word.replace(",", "."))
     return int(value) if value == int(value) else value
+
+
+def estimate(word: str, ask: str = "") -> int | float | None:
+    """A guess as people write it in chat: "~50", "8848 m", "357 km²", "$20", "83%", and "83 million" where the question asks for
+    millions. The per cent sign only where the question is about per cent or is the streamer's own: "100%" is also what people
+    write when they agree."""
+    word = rounds.plain(word).casefold()
+    if ask in ("filled", ""):
+        word = re.sub(r"(?<=\d)\s*%$", "", word)
+    bare = UNIT.sub("", ABOUT.sub("", word))
+    value = number(ASKED_IN[ask].sub("", bare) if ask in ASKED_IN else bare)
+    return value * 1000 if value is not None and ask == "height" and word.endswith("km") else value       # a mountain is asked in metres
 
 
 def made(mark: str, ask: str, answer: float, near: float, subject: str | None = None, view: dict | None = None, plain: bool = False) -> dict:
@@ -150,7 +168,7 @@ class Guess(rounds.Rounds):
 
     def make(self, settings: dict, game: dict) -> dict:
         lib, sources = quiz.library(), self.sources(settings)
-        asked, kinds = game.setdefault("asked", []), game.setdefault("kinds", [])
+        asked, kinds, left_out = game.setdefault("asked", []), game.setdefault("kinds", []), set(self.left_out())
         question, name = None, ""
         for attempt in range(60):
             source = self.rng.choices(sources, [WEIGHTS[one] for one in sources])[0] if attempt < 40 else "pictures"
@@ -159,7 +177,7 @@ class Guess(rounds.Rounds):
             names.sort(key=lambda one: max((at for at, kind in enumerate(kinds) if kind == one), default=-1))      # the kind that was longest ago first
             name = self.rng.choice(names[:(len(names) + 1) // 2])
             question = SOURCES[source][name](lib, self.rng)
-            if question and zlib.crc32(question["mark"].encode()) not in asked:
+            if question and question["mark"] not in left_out and zlib.crc32(question["mark"].encode()) not in asked:
                 break
             question = None
         if question is None:                              # a picture can always be drawn
@@ -171,11 +189,11 @@ class Guess(rounds.Rounds):
 
     @staticmethod
     def asked(question: dict) -> dict:
-        return {"kind": "number", "near": question["near"], "answer": question["answer"],
+        return {"kind": "number", "mark": question["mark"], "near": question["near"], "answer": question["answer"],
                 "show": {"ask": question["ask"], "subject": question.get("subject"), "text": question.get("text", ""), "view": question.get("view"), "plain": bool(question.get("plain"))}}
 
     def read(self, question: dict, word: str):
-        return number(word)
+        return estimate(word, question["show"].get("ask") or "")
 
     def score(self, settings: dict, game: dict, question: dict) -> list[dict]:
         """Points for how close a guess is. A question whose answer the streamer has not given yet scores nothing."""
@@ -222,10 +240,10 @@ class Guess(rounds.Rounds):
 
     # ── The streamer's own question ─────────────────────────────────────────
     def reveal(self, now: float) -> None:
-        """The time is up. A question of the streamer's that has no answer yet waits for it: nothing is shown or scored."""
+        """The time is up. A question of the streamer's that has no answer yet waits ten minutes for it: nothing is shown or scored."""
         game = self.load()
         if game["question"]["answer"] is None:
-            game.update(phase="hold", next_at=now + 600)  # ten minutes for the streamer to say the answer
+            game.update(phase="hold", next_at=now + HOLD_SECONDS)
             self.marks.update(dirty=True)
             self.announce("hold")
             return
@@ -235,7 +253,7 @@ class Guess(rounds.Rounds):
         with self.lock:
             game, at = self.load(), now or self.clock()
             if game["phase"] == "hold" and at >= game["next_at"] and self.config()["enabled"]:
-                self.rest()                               # the streamer never said it: the round ends
+                self.drop(at)                             # the streamer never said it: the round goes on without this question
                 return
         super().tick(now)
 
@@ -244,21 +262,21 @@ class Guess(rounds.Rounds):
         game = self.load()
         if game["phase"] == "hold" and game["question"]:    # the question stays on the screen while everybody waits for the answer
             question = game["question"]
-            state["question"] = {"n": question["n"], "kind": question["kind"], "show": question["show"], "cut": question.get("cut", []), "seconds": question["seconds"], "result": None}
+            state["question"] = {"n": question["n"], "take": question.get("take", 0), "kind": question["kind"], "show": question["show"], "cut": question.get("cut", []), "seconds": question["seconds"], "result": None}
             state["answered"] = len(game["answers"])
         return state
 
     def act_ask(self, data: dict) -> str | None:
         """One question from the streamer, asked now. With ``answer`` it is solved when the time is up, without it when the streamer says the answer."""
         text = str(data.get("text") or "").strip()[:TEXT_MOST]
-        answer = number(str(data.get("answer") or "")) if str(data.get("answer") or "").strip() else None
+        answer = estimate(str(data.get("answer") or "")) if str(data.get("answer") or "").strip() else None
         if not text or (answer is None and str(data.get("answer") or "").strip()):
             return "A question needs its text. The answer is a number, or you leave it open and give it afterwards."
         if not self.config()["enabled"]:
             return "Switch the game on first."
         game = self.load()
         near = max(1, round(abs(answer) * 0.05)) if answer is not None else 1
-        asked = self.asked({"mark": "live", "ask": "", "text": text, "answer": answer, "near": near})
+        asked = {**self.asked({"mark": None, "ask": "", "text": text, "answer": answer, "near": near}), "live": True}
         if game["phase"] == "idle":
             self.begin(self.clock(), queue=[asked])
         elif game["phase"] in ("ready", "ask", "show"):
@@ -273,7 +291,7 @@ class Guess(rounds.Rounds):
     def act_solve(self, data: dict) -> str | None:
         """The streamer says the answer of a question that was left open."""
         game = self.load()
-        question, answer = game["question"], number(str(data.get("answer") or ""))
+        question, answer = game["question"], estimate(str(data.get("answer") or ""))
         if not question or question["answer"] is not None or game["phase"] not in ("ask", "hold"):
             return "No question is waiting for its answer."
         if answer is None:
@@ -286,7 +304,7 @@ class Guess(rounds.Rounds):
     def act_skip(self, data: dict) -> str | None:
         game = self.load()
         if game["phase"] == "hold":
-            self.rest("stopped")                          # no answer comes: the question is dropped
+            self.drop(self.clock())                       # no answer comes: only this question is dropped, not the points of the round
             return None
         return super().act_skip(data)
 

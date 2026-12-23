@@ -25,6 +25,7 @@
   }
   // A translation arrives a moment after its message: put it under the original wherever that is on screen.
   TN.socket.on("chat_translated", function (t) {
+    TN.flushRows();                                         // the message may still wait to be added
     $$('[data-chat-id="' + t.id + '"]').forEach(function (row) {
       row.dataset.language = t.language;
       const body = $("[data-chat-body]", row);
@@ -140,8 +141,8 @@
 
   // What happens to an answer, in words, from the switches under Translator.
   function whatHappens() {
-    return [config.reply_speak ? "spoken on stream" : "", config.reply_show ? "shown as a subtitle" : "", config.reply_chat ? "posted into the TikTok chat" : ""]
-      .filter(Boolean).join(", ") || "only translated";
+    return [config.reply_speak ? "spoken on stream" : "", config.reply_show ? "shown as a subtitle" : ""]
+      .filter(Boolean).map(function (what) { return TN.t(what); }).join(", ") || TN.t("only translated");
   }
 
   // ── The answer bar under a chat list (Live tab, Chat Log) ────────────────
@@ -172,6 +173,12 @@
     bars.set(bar, { username: "", nickname: "", row: null });
     paintBar(bar);
   }
+  /** The language to answer in: that of the message, or for a short "lol" the one this viewer writes in otherwise. */
+  async function languageFor(row, username) {
+    const known = row.dataset.language || "";
+    if (!username) return known;
+    return (await api("/api/translate/language?username=" + encodeURIComponent(username) + "&id=" + encodeURIComponent(row.dataset.chatId || ""), { quiet: true })).language || known;
+  }
   /** The arrow of a message: the bar under that chat now answers this viewer, in their language. */
   async function pick(row, bar) {
     await ready;
@@ -181,31 +188,34 @@
     const to = { username: row.dataset.user || "", nickname: row.dataset.name || row.dataset.user || "", row: row };
     bars.set(bar, to);
     PICKED.forEach(function (name) { row.classList.toggle(name, true); });
-    let language = row.dataset.language || "";
-    if (!language && to.username) language = (await api("/api/translate/language?username=" + encodeURIComponent(to.username), { quiet: true })).language;
+    const language = await languageFor(row, to.username);
     if (language && languages.some(function (l) { return l.code === language; })) part(bar, "language").value = language;
     paintBar(bar);
     part(bar, "text").focus();
   }
+  /** Say what stands in the field, to one viewer or to everyone. Resolves to what was said. */
+  async function reply(field, username, language) {
+    return (await TN.sendOnce(field, function (text) { return post("/api/translate/reply", { text: text, username: username, language: language }); })).reply;
+  }
+  /** Nothing to say. A second Enter while the first is on its way is no mistake. */
+  function nothing(field) { if (!TN.sending.has(field)) TN.toast("Type your answer first.", "error"); }
   async function barSay(element, preview) {
     const bar = element.closest("[data-answer-bar]"), input = part(bar, "text");
     const text = input.value.trim(), language = part(bar, "language").value;
-    if (!text) { TN.toast("Type your answer first.", "error"); return; }
+    if (!text) { nothing(input); return; }
     if (!language) { TN.toast("Choose the language to answer in.", "error"); part(bar, "language").focus(); return; }
     store.set("tiknova_answer_language", language);
-    const result = preview ? await post("/api/translate", { text: text, target: language, mine: true })
-      : (await post("/api/translate/reply", { text: text, username: stateOf(bar).username, language: language })).reply;
+    const result = preview ? await post("/api/translate", { text: text, target: language, mine: true }) : await reply(input, stateOf(bar).username, language);
     const said = result.translated, note = result.note || "";
-    if (input.value.trim() !== text) { /* the streamer typed on meanwhile */ }
-    else if (!preview) input.value = "";
-    else if (result.corrected) input.value = result.corrected;        // what will be said is what stands there
+    if (preview && result.corrected && input.value.trim() === text) input.value = result.corrected;        // what will be said is what stands there
     part(bar, "fixed-text").textContent = result.corrected;
     part(bar, "fixed").classList.toggle("hidden", !result.corrected);
     part(bar, "said-label").textContent = TN.t(preview ? "In {0} that is:" : "Said in {0}:", [TN.t(nameOf(language))]) + " ";
     part(bar, "said-text").textContent = said;
     part(bar, "note").textContent = note;
     part(bar, "said").classList.toggle("hidden", false);
-    input.focus();
+    const now = document.activeElement;                     // back into the field, unless the streamer went on to something else meanwhile
+    if (bar.contains(now) || !now || now === document.body || now.id === "main-content") input.focus();
   }
   TN.on("translator.barSay", function (element) { return barSay(element, false); });
   TN.on("translator.barPreview", function (element) { return barSay(element, true); });
@@ -234,8 +244,7 @@
     answerTo = row && !button.dataset.free ? { username: row.dataset.user || "", nickname: row.dataset.name || row.dataset.user || "" } : { username: "", nickname: "" };
     const original = row && !button.dataset.free ? ($("[data-chat-text]", row) || {}).textContent || "" : "";
     const translation = row && !button.dataset.free && $("[data-translation]", row) ? $("[data-translation]", row).lastChild.textContent : "";
-    let language = (row && !button.dataset.free && row.dataset.language) || "";
-    if (!language && answerTo.username) language = (await api("/api/translate/language?username=" + encodeURIComponent(answerTo.username), { quiet: true })).language;
+    const language = row && !button.dataset.free ? await languageFor(row, answerTo.username) : "";
     $("#reply-title").textContent = answerTo.nickname ? TN.t("Answer {0}", [answerTo.nickname]) : "Say something to your viewers";
     $("#reply-message").classList.toggle("hidden", !original);
     $("#reply-original").textContent = original;
@@ -253,11 +262,10 @@
   });
   async function answer(preview) {
     const text = $("#reply-text").value.trim(), language = $("#reply-language").value;
-    if (!text) { TN.toast("Type your answer first.", "error"); return; }
+    if (!text) { nothing($("#reply-text")); return; }
     if (!language) { TN.toast("Choose the language to answer in.", "error"); return; }
     const box = $("#reply-result");
-    const result = preview ? await post("/api/translate", { text: text, target: language, mine: true })
-      : (await post("/api/translate/reply", { text: text, username: answerTo.username, language: language })).reply;
+    const result = preview ? await post("/api/translate", { text: text, target: language, mine: true }) : await reply($("#reply-text"), answerTo.username, language);
     const untouched = $("#reply-text").value.trim() === text;           // or did the streamer type on meanwhile?
     if (preview && result.corrected && untouched) $("#reply-text").value = result.corrected;
     $("#reply-fixed-text").textContent = result.corrected;
@@ -266,12 +274,12 @@
     $("#reply-said").textContent = result.translated;
     $("#reply-note").textContent = result.note || "";
     box.classList.remove("hidden");
-    if (!preview) { if (untouched) $("#reply-text").value = ""; $("#reply-text").focus(); }
+    if (!preview) $("#reply-text").focus();
   }
   TN.on("translator.answer", function () { return answer(false); });
   TN.on("translator.preview", function () { return answer(true); });
   // Enter says it, Shift+Enter makes a new line.
   $("#reply-text").addEventListener("keydown", function (event) {
-    if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); answer(false).catch(function () {}); }
+    if (event.key === "Enter" && !event.shiftKey && !event.isComposing && event.keyCode !== 229) { event.preventDefault(); answer(false).catch(function () {}); }      // while Japanese or Chinese is typed, Enter only picks a word
   });
 })();

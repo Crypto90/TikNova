@@ -26,6 +26,7 @@ from collections import deque
 
 from . import arcade, economy
 from .core import app, as_int, body, cfg_get, cfg_set, cfg_update, db, emit, fail, logger, ok
+from .rounds import plain
 from .state import avatar_for
 
 DEFAULTS = {
@@ -55,6 +56,7 @@ THEMES = ("Greenhouse", "Cinema", "Observatory", "Library", "Arcade hall", "Aqua
           "Rooftop bar", "Bakery", "Radio station", "Dance hall")
 BUILDERS_KEPT = 3000
 
+TIMES = ("storm_at",)               # what the game has planned: it waits while the game is paused
 clock = time.time                   # tests put their own clock here
 _lock = threading.RLock()
 _rng = random.SystemRandom()
@@ -124,7 +126,8 @@ def _until_vote(settings: dict, game: dict) -> int:
 def public() -> dict:
     """The game as its page and the dashboard see it. Needs an app context."""
     with _lock:
-        settings, game, now = config(), _load(), clock()
+        settings, game = config(), _load()
+        now = arcade.moment(settings, game, clock())
         best = sorted(game["builders"].values(), key=lambda builder: builder["bricks"], reverse=True)[:5]
         return {
             "enabled": bool(settings["enabled"]), "name": str(settings["name"]), "height": game["height"], "metres": FLOOR_METRES, "floors": game["top"][-24:], "anchor": game["anchor"],
@@ -266,14 +269,15 @@ def on_chat(event: dict) -> bool:
             return False
         word = (event.get("message") or "").strip().lower().lstrip("!")
         game = _load()
-        if word in ("1", "2", "3"):
+        if plain(word) in ("1", "2", "3"):
+            word = plain(word)
             builder = _builder(game, event)
             if game["vote"]["votes"].get(builder["username"]) != int(word) - 1:
                 game["vote"]["votes"][builder["username"]] = int(word) - 1
                 _events.append(dict(_person(builder), kind="vote", option=int(word) - 1))
                 _marks.update(dirty=True)
             return True
-        if word == str(settings["hold_word"]):
+        if str(settings["hold_word"]) in (word, plain(word)):
             builder = _builder(game, event)
             fresh = clock() - game["braces"].get(builder["username"], 0.0) > BRACE_SECONDS
             game["braces"][builder["username"]] = clock()
@@ -319,6 +323,7 @@ def tick(now: float | None = None) -> None:
         now = now or clock()
         if not settings["enabled"]:
             return
+        game["at"] = now
         every = as_int(settings["storm_minutes"], 10, 0) * 60
         if not game["storm_at"] and every and game["height"] - game["anchor"] >= 1:
             _plan(settings, game, now)                    # a tower with something to lose gets weather
@@ -347,11 +352,28 @@ def tick(now: float | None = None) -> None:
             _save()
 
 
+def _go_on() -> None:
+    """The game goes on where it was paused (see arcade.go_on); after a long time the storm that was on its way has
+    passed, and the next one is planned. Needs an app context."""
+    with _lock:
+        settings, game = config(), _load()
+        gap = arcade.go_on(game, clock(), TIMES) if settings["enabled"] else 0
+        if gap >= arcade.GONE_SECONDS and game["storm_at"]:
+            _plan(settings, game, clock())
+        elif gap:
+            arcade.shift(game, ("seen.*", "braces.*"), gap)      # whoever holds the tower still does
+        if gap:
+            _announce("config")
+
+
 def _watch() -> None:
     while True:
         time.sleep(0.25)
+        if arcade.waits():
+            continue
         try:
             with app.app_context():
+                _go_on()
                 tick()
         except Exception:  # noqa: BLE001
             logger.exception("Skyline watcher failed")
@@ -430,8 +452,10 @@ def api_skyline_config():
     with _lock:
         cfg_update("skyline", changes, DEFAULTS)
         stopped = arcade.only("skyline", changes)
+        _go_on()
         if "storm_minutes" in changes and changes["storm_minutes"] != current["storm_minutes"]:
-            _plan(config(), _load(), clock())             # the weather follows the new setting at once
+            _plan(config(), _load(), clock())             # the weather follows the new setting at once …
+            _load()["at"] = clock()                       # … counted from now, also while the game is switched off
         _announce("config")
         return ok(state=public(), config=config(), stopped=stopped)
 
@@ -441,10 +465,10 @@ def api_skyline_action(action):
     if action not in _ACTIONS:
         return fail("Unknown action.", 404)
     with _lock:
-        problem = _ACTIONS[action]()
+        problem = arcade.off(config(), action) or _ACTIONS[action]()
         if problem:
             return fail(problem)
         return ok(state=public(), config=config())
 
 
-arcade.register("skyline", "Skyline", DEFAULTS, lambda: _announce("config"))
+arcade.register("skyline", "Skyline", DEFAULTS, lambda: _announce("config"), _go_on)

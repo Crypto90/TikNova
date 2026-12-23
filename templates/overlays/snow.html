@@ -6,4 +6,5 @@ const kind = KINDS[TN.param("kind", "snow")] || KINDS.snow, amount = TN.num("amo
 function fall() { FX.drift({ count: amount, art: kind[0], colors: kind[1], seconds: 9 }); }
 fall();
 setInterval(fall, 5000);
+TN.onReturn(fall);                                                  // the scene was away, and so was the snow
 {% endblock %}

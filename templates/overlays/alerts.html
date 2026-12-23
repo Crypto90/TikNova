@@ -93,7 +93,7 @@ body.side-right .lane.out { transform: translateX(36px) scale(.96); }
 .lane .ring > .tn-avatar-fallback { font-size: 1em !important; }
 .l-texts { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.2; }
 .l-name { font-weight: 900; font-size: 1em; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.l-what { font-size: .8em; font-weight: 700; color: color-mix(in srgb, var(--a) 55%, #e2e8f0); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.l-what { font-size: .8em; font-weight: 700; color: color-mix(in srgb, var(--a) 55%, #e2e8f0); overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }     /* a longer text of the streamer gets a second row */
 .l-pic { display: flex; flex-shrink: 0; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .5)); }
 .l-pic img, .l-pic svg { width: 2.9em; height: 2.9em; object-fit: contain; }
 .l-pic.pop { animation: tn-pop .4s both; }
@@ -105,7 +105,17 @@ body.side-right .lane.out { transform: translateX(36px) scale(.96); }
 @keyframes lane-in-right { from { opacity: 0; transform: translateX(60px) scale(.9); } to { opacity: 1; transform: none; } }
 @keyframes count-bump { 0% { transform: scale(1); } 40% { transform: scale(1.32) rotate(-4deg); } 100% { transform: scale(1); } }
 @keyframes lane-life { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+/* The same show in OBS 30 and older (see overlay.css): the whole layer is made lighter instead of its colours. */
+@supports not (color: color-mix(in srgb, red, blue)) {
+  .s-vignette { background: radial-gradient(ellipse at center, transparent 30%, var(--a) 78%, var(--b)); opacity: .32; }
+  .s-rays { background: repeating-conic-gradient(from 0deg, var(--a) 0 7deg, transparent 7deg 18deg); opacity: .34; }
+  .s-speed { background: repeating-linear-gradient(100deg, transparent 0 46px, var(--a) 46px 49px, transparent 49px 120px); background-size: 240px 100%; opacity: .38; }
+  #halo { background: radial-gradient(closest-side, var(--a), var(--c) 55%, transparent); filter: blur(46px) opacity(.5); }
+  #media img, #media video { filter: drop-shadow(0 12px 30px rgba(0, 0, 0, .6)); }
+  #stamp { filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .55)); }
+}
 {% endblock %}
+{% block libs %}<script src="/static/js/speaker.js"></script>{% endblock %}
 {% block body %}
 <div id="scene"></div>
 <div id="lanes"></div>
@@ -253,10 +263,27 @@ function paintStage(layers, colors) {
   scene.classList.toggle("on", layers.length > 0);
 }
 
-const alerts = []; let showing = false;
+// ── The words ───────────────────────────────────────────────────────────────
+// The rule sends its text as the streamer wrote it, and what its gaps stand for. The page fills them, because a card or a
+// joined show goes on counting. All gaps in one go: a viewer called "{message}" stays a viewer called "{message}".
+const USUAL = "{user} sent {count}x {gift}!";                          // the text every new gift rule starts with, here and in the language of the starter pack
+function usual(text) { return text === USUAL || text === TN.say(USUAL); }
+const GAPS = /\{(user|username|gift|count|coins|likes|message)\}/g;
+function words(data, template, count, coins) {
+  const values = { user: data.nickname || data.username || TN.say("Someone"), username: data.username || "", gift: data.gift || "", count: count, coins: coins, likes: count, message: data.message || "" };
+  return template.replace(GAPS, function (_all, gap) { return values[gap]; });
+}
+/** Which way a text runs: that of the streamer's own words, whatever alphabet a viewer's name has. */
+function runs(node, template) {
+  const own = String(template || "").replace(GAPS, "").match(/\p{L}/u);
+  node.dir = !own ? "auto" : /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/.test(own[0]) ? "rtl" : "ltr";
+}
+
+let speaker = true;                                                     // the same overlay in two scenes: only one of them is heard
+TN.on("speaker", function (data) { speaker = data.on; media.querySelectorAll("video").forEach(function (clip) { clip.muted = TN.preview || !speaker; }); });
+const alerts = []; let showing = null;                                  // showing: the big show on the screen, and how to end it
 function nextAlert() {
   if (showing || !alerts.length) return;
-  showing = true;
   const data = alerts.shift();
   const hurry = alerts.length >= 2;   // others are waiting: a shorter, lighter show
   const coins = data.coins || 0, full = data.event_type === "gift" || data.style ? (coins >= 1000 ? 2 : coins >= 100 ? 1 : 0) : 0;
@@ -268,22 +295,28 @@ function nextAlert() {
   ["--a", "--b", "--c"].forEach(function (name, i) { box.style.setProperty(name, look[i]); });
   media.replaceChildren(); who.replaceChildren(); media.className = "";
   const picture = data.media_url || data.gift_image;
+  const drawn = function () {                                          // no picture, or one that does not load: the theme's own drawing
+    media.className = "";
+    if (!theme) { media.replaceChildren(); return; }
+    const stamp = TN.art(stampOf(theme, data), 170, "move-" + theme.move); stamp.id = "stamp"; media.replaceChildren(stamp);
+  };
   if (picture) {
     const isVideo = /\.(mp4|webm)$/i.test(picture);
     const node = document.createElement(isVideo ? "video" : "img");
-    node.src = picture;
-    if (isVideo) { node.autoplay = true; node.playsInline = true; }
+    if (isVideo) { node.autoplay = true; node.playsInline = true; node.muted = TN.preview || !speaker; node.volume = Math.min(1, Math.max(0, data.volume === undefined ? 1 : data.volume)); }
     if (!data.media_url) media.className = "gift";
+    node.addEventListener("error", function () { if (node.parentNode === media) drawn(); });
+    node.src = picture;
     media.appendChild(node);
-  } else if (theme) {
-    const stamp = TN.art(stampOf(theme, data), 170, "move-" + theme.move); stamp.id = "stamp"; media.appendChild(stamp);   // no picture: the theme's own drawing
-  }
+  } else drawn();
   if (data.nickname) {
     const ring = TN.el("span", "ring"); ring.appendChild(TN.avatar(data.avatar_url, data.nickname, 56));
     who.append(ring, TN.el("span", "", data.nickname));
   }
-  text.textContent = data.merged ? data.nickname + " sent " + data.count + "x " + data.gift + "!" : data.text || "";
-  meta.textContent = coins ? TN.format(coins) + (coins === 1 ? " coin" : " coins") : "";
+  const template = data.template || (data.merged ? TN.say(USUAL) : "");
+  text.textContent = template ? words(data, template, data.count || 1, coins) : data.text || "";
+  runs(text, template || data.text);
+  meta.textContent = coins ? TN.say(TN.plural(coins, "{0} coin", "{0} coins"), [TN.format(coins)]) : "";
   paintStage(theme ? theme.stage : tier === 2 ? ["rays", "vignette"] : [], look);
   box.className = "show tier-" + tier + (theme ? " t-" + theme.title + (theme.card ? " t-" + theme.card : "") : "");
   setTimeout(function () {
@@ -297,17 +330,21 @@ function nextAlert() {
     else if (tier === 1) FX.confetti({ x: c.x, y: c.y, count: 90, power: 820 });
     else FX.confetti({ x: c.x, y: c.y, count: 34, power: 520, colors: look });
   }, 260);
-  setTimeout(function () {
+  const show = showing = { data: data, timer: 0, end: function () {
+    clearTimeout(show.timer);
+    show.end = function () {};
     box.className = box.className.replace("show", "hide");
     scene.classList.remove("on");
-    setTimeout(function () { box.className = "tn-hidden"; showing = false; nextAlert(); }, 460);
-  }, hurry ? Math.min(2200, Math.max(1500, data.duration_ms || 5000)) : Math.max(1500, data.duration_ms || 5000));
+    media.querySelectorAll("video").forEach(function (clip) { clip.pause(); });       // its sound ends with it
+    setTimeout(function () { box.className = "tn-hidden"; media.replaceChildren(); showing = null; nextAlert(); }, 460);
+  } };
+  show.timer = setTimeout(show.end, hurry ? Math.min(2200, Math.max(1500, data.duration_ms || 5000)) : Math.max(1500, data.duration_ms || 5000));
 }
 // ── Routing: small card or big show ─────────────────────────────────────────
 // smart (default): small cards; the big show only for big gifts and for rules
 // that ask for one. compact: small cards only. full: the big show for everything.
 const mode = ["smart", "compact", "full"].includes(TN.param("mode", "smart")) ? TN.param("mode", "smart") : "smart";
-const bigFrom = TN.num("big", 1000, 1), maxLanes = TN.num("lanes", 4, 1, 6), laneStay = TN.num("stay", 4, 2, 15) * 1000;
+const bigFrom = TN.num("big", 1000, 1), maxLanes = TN.num("lanes", 4, 1, 6), fixedStay = TN.param("stay", "") ? TN.num("stay", 4, 2, 15) * 1000 : 0;      // a link may say "stay", otherwise the rule's "Show for" counts
 document.body.style.setProperty("--size", TN.num("size", 100, 50, 250) / 100);      // of the small cards
 document.body.classList.add("side-" + (TN.param("side", "left") === "right" ? "right" : "left"));
 const lanesBox = document.getElementById("lanes");
@@ -322,21 +359,24 @@ function wantsBigShow(data) {
   return (data.coins || 0) >= bigFrom;
 }
 function laneLine(lane) {
-  const d = lane.data;
-  if (d.event_type !== "gift") {
-    const own = String(d.text || "");
-    return own.toLowerCase().startsWith(String(d.nickname || "").toLowerCase()) ? own.slice(String(d.nickname || "").length).trim() : own;
-  }
-  return "sent " + (d.gift || "a gift") + (lane.coins >= 100 ? " · " + TN.format(lane.coins) + " coins" : "");
+  const d = lane.data, gift = d.event_type === "gift";
+  // The usual text needs no sentence here: the name stands above it and the number beside it.
+  if (gift && (!d.template || d.usual || usual(d.template))) return TN.say("sent {0}", [d.gift || TN.say("a gift")]) + (lane.coins >= 100 ? " · " + TN.say(TN.plural(lane.coins, "{0} coin", "{0} coins"), [TN.format(lane.coins)]) : "");
+  // The name stands above the line already, so a text that begins with it goes on without it.
+  if (d.template) return words(d, d.template.replace(/^\s*\{user\}[\s,.:;!?\u2013\u2014-]+(?=\S)/, ""), gift ? lane.count : d.count || 1, gift ? lane.coins : d.coins || 0);
+  const own = String(d.text || ""), name = String(d.nickname || "");
+  return own.toLowerCase().startsWith(name.toLowerCase()) ? own.slice(name.length).trim() : own;
 }
 function paintLane(lane, bumped) {
+  const stay = fixedStay || Math.max(1500, lane.data.duration_ms || 4000);
   lane.what.textContent = laneLine(lane);
+  runs(lane.what, lane.data.template);
   lane.number.textContent = TN.format(lane.count);
   lane.counter.classList.toggle("on", lane.count > 1);
-  lane.life.style.animationDuration = laneStay + "ms";
+  lane.life.style.animationDuration = stay + "ms";
   lane.life.style.animationName = "none"; void lane.life.offsetWidth; lane.life.style.animationName = "";
   clearTimeout(lane.timer);
-  lane.timer = setTimeout(function () { closeLane(lane); }, laneStay);
+  lane.timer = setTimeout(function () { closeLane(lane); }, stay);
   if (bumped) { FX.replay(lane.counter, "bump"); FX.replay(lane.pic, "pop"); }
   const c = FX.centre(lane.pic);
   FX.sparks({ x: c.x, y: c.y, count: bumped ? 8 : 12, power: bumped ? 200 : 260, size: 2.2, colors: lane.colors });
@@ -352,7 +392,12 @@ function addLane(data) {
   const key = alertKey(data), amount = data.event_type === "gift" ? Math.max(1, data.count || 1) : 1;
   const known = lanes.get(key), event = data.event_number || 0;
   if (known && event && known.events.has(event)) return;                 // another rule for the same gift: it is counted already
-  if (known) { known.events.add(event); known.count += amount; known.coins += data.coins || 0; paintLane(known, true); return; }
+  if (known) {
+    known.events.add(event); known.count += amount; known.coins += data.coins || 0;
+    if (data.event_type !== "gift") known.data = data;                    // what the viewer wrote or did last
+    paintLane(known, true);
+    return;
+  }
   while (lanes.size >= maxLanes) closeLane(lanes.values().next().value);   // the oldest card makes room; nothing ever queues up
   const themeId = themeFor(data);
   let colors = themeId ? THEMES[themeId].colors : LOOKS[data.event_type] || LOOKS.gift0;
@@ -362,9 +407,9 @@ function addLane(data) {
   ["--a", "--b", "--c"].forEach(function (name, i) { root.style.setProperty(name, colors[i]); });
   const ring = TN.el("span", "ring"); ring.appendChild(TN.avatar(data.avatar_url, data.nickname, 40));
   const texts = TN.el("div", "l-texts"), what = TN.el("span", "l-what");
-  texts.append(TN.el("span", "l-name", data.nickname || data.username || "Someone"), what);
+  texts.append(TN.el("span", "l-name", data.nickname || data.username || TN.say("Someone")), what);
   const pic = TN.el("span", "l-pic");
-  if (data.gift_image) { const img = document.createElement("img"); img.alt = ""; img.src = data.gift_image; pic.appendChild(img); }
+  if (data.gift_image) pic.appendChild(TN.picture(data.gift_image));
   else pic.innerHTML = ART.svg(data.event_type === "gift" && themeId ? stampOf(THEMES[themeId], data) : EVENT_ART[data.event_type] || "sparkle", 46);
   const counter = TN.el("span", "l-count tn-gradient-text"), number = TN.el("b");
   counter.append(document.createTextNode("×"), number);
@@ -398,7 +443,7 @@ if (demo === "lanes") {
     const who = people[step % 3 === 2 ? 1 + Math.floor(Math.random() * 3) : 0], gift = gifts[step % 4 === 3 ? Math.floor(Math.random() * gifts.length) : 0];
     step += 1;
     addLane({ event_type: "gift", gift: gift, coins: 1 + Math.floor(Math.random() * 9), count: 1 + Math.floor(Math.random() * 5), username: who[0], nickname: who[1] });
-    if (step % 9 === 0) addLane({ event_type: "follow", username: "new_fan_" + step, nickname: "New Fan", text: "New Fan just followed!" });
+    if (step % 9 === 0) addLane({ event_type: "follow", username: "new_fan_" + step, nickname: "New Fan", text: TN.say("{user} just followed!").replace("{user}", "New Fan") });
   };
   spam();
   setInterval(spam, 520);
@@ -407,24 +452,46 @@ if (demo === "lanes") {
     cosmic: "Galaxy", roar: "Lion", speed: "Sports Car", feathers: "Swan", launch: "Rocket", royal: "Crown", ocean: "Whale Diving", fire: "Dragon Flame",
     music: "Mic", sport: "Soccer Ball", feast: "Cheers", magic: "Unicorn Fantasy", bling: "Diamond Ring", spooky: "Ghost", winter: "Snowman", nature: "Rainbow", showcase: "Mystery Gift" };
   const play = function () { alerts.push({ event_type: "gift", style: demo, gift: names[demo] || "Rose", coins: TN.num("coins", 1000, 0), nickname: "Luna",
-    text: "Luna sent " + (names[demo] || "a gift") + "!", duration_ms: 4200 }); nextAlert(); };
+    text: TN.say(USUAL).replace("{user}", "Luna").replace("{count}", 1).replace("{gift}", names[demo] || TN.say("a gift")), duration_ms: 4200 }); nextAlert(); };
   play();
   setInterval(play, 6200);
 }
 
-// Sounds and speech share one queue so they never talk over each other.
-const audioQueue = []; let playing = false;
-function nextAudio() {
-  if (playing || !audioQueue.length) return;
-  playing = true;
-  const item = audioQueue.shift();
-  const audio = new Audio(item.url);
-  audio.volume = Math.min(1, Math.max(0, item.volume === undefined ? 1 : item.volume));
-  const done = function () { playing = false; nextAudio(); };
-  audio.addEventListener("ended", done);
-  audio.addEventListener("error", done);
-  audio.play().catch(done);
+// The scene was away: alerts that wait and cards that stand there belong to moments nobody saw.
+TN.onReturn(function () {
+  alerts.length = 0;
+  lanes.forEach(function (lane) { clearTimeout(lane.timer); lane.root.remove(); });
+  lanes.clear();
+});
+// A chat message or a viewer had to go from the stream: the alerts about them go too.
+TN.on("chat_removed", function (off) {
+  const theirs = function (data) { return off.ids.includes(data.message_id) || off.usernames.includes(data.username); };
+  alerts.splice(0, alerts.length, ...alerts.filter(function (data) { return !theirs(data); }));
+  Array.from(lanes.values()).forEach(function (lane) { if (theirs(lane.data)) closeLane(lane); });
+  if (showing && theirs(showing.data)) showing.end();
+});
+
+if (!TN.preview) {
+  // How well this copy can be heard; the server lets the best one play (_choose_speaker in core.py). One in OBS goes before one
+  // that is open in a browser, and one that is on stream before one whose scene is away. A browser that has not been clicked may
+  // refuse to play anything: such a page plays nothing until somebody clicks in it.
+  const base = window.obsstudio ? 4 : 1;
+  let onStream = true, refused = false;
+  const report = function () { TN.socket.emit("stage", refused ? 0 : base + (TN.hidden() ? 0 : onStream ? 2 : 1)); };
+  window.addEventListener("obsSourceActiveChanged", function (event) { onStream = (event.detail || {}).active !== false; report(); });
+  TN.onSight(report);
+  TN.on("connect", report);
+  ["pointerdown", "keydown"].forEach(function (name) { document.addEventListener(name, function () { if (refused) { refused = false; report(); } }); });
+  if (screen === 1) {
+    const player = makeSpeaker(function () { refused = true; report(); });      // sounds and speech never talk over each other
+    TN.on("play_sound", player.sound);
+    TN.on("play_tts", player.speech);
+    TN.on("audio_control", function (data) { player.control(data.do); });
+    TN.on("chat_removed", player.forget);
+    TN.on("speaker", function (data) {                 // the scene was changed, and the copy in the other one goes on
+      const waiting = data.on ? [] : player.leave();
+      if (waiting.length) TN.socket.emit("pass_on", waiting);
+    });
+  }
 }
-function enqueue(data) { if (data && data.url && audioQueue.length < 40) { audioQueue.push(data); nextAudio(); } }
-if (!TN.preview && screen === 1) { TN.on("play_sound", enqueue); TN.on("play_tts", enqueue); }
 {% endblock %}

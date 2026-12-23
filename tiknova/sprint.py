@@ -531,8 +531,11 @@ class Sprint(rounds.Rounds):
 
     # ── Answers ─────────────────────────────────────────────────────────────
     def read(self, question: dict, word: str):
-        if question["show"].get("picks"):
-            return word.upper() if len(word) == 1 and word.upper() in LETTERS else None
+        picks = question["show"].get("picks")
+        if picks:
+            place = rounds.chosen(word, [pick.get("text", "") if isinstance(pick, dict) else "" for pick in picks])
+            return None if place is None else LETTERS[place]
+        word = rounds.plain(word).removeprefix("=").lstrip()
         return str(int(word)) if NUMBER.match(word) else None
 
     def shown(self, question: dict, results: list[dict]) -> dict:
@@ -564,7 +567,7 @@ class Sprint(rounds.Rounds):
                 changes[family] = bool(data[family])
         if not any(changes.get(family, current[family]) for family in FAMILIES):
             return "Choose at least one family of tasks."
-        if "level" in changes:
+        if "level" in changes and changes["level"] != as_int(current["level"], 1, 1, 10):
             with self.lock:
                 self.load()["level"] = float(changes["level"])            # a new starting level counts at once
         return None

@@ -263,7 +263,7 @@ def test_a_restored_backup_reaches_the_music_panel(api, client, sockets):
     backup = client.get("/api/backup/export").get_json()
     api.post("/api/songs/config", {"panel": True, "volume": 90})
     page = sockets("dashboard")
-    assert api.post("/api/backup/import", {"backup": backup, "data": backup})["success"]
+    assert api.post("/api/backup/import", {"data": backup, "settings": True})["success"]
     assert [data["volume"] for name, data in page.events() if name == "music_settings"] == [40]
 
 

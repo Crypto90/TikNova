@@ -42,7 +42,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TikNova</title>
-    <link rel="icon" href="/static/icon.png">
+    <link rel="icon" href="/static/icon-96.png">
     <link rel="stylesheet" href="/static/css/output.css">
     <link rel="stylesheet" href="/static/vendor/fontawesome/css/all.min.css">
 </head>
@@ -51,10 +51,10 @@
 
     <aside class="w-full md:w-60 bg-black border-r border-gray-800 flex flex-col shrink-0 max-h-[45vh] md:max-h-none">
         <div class="px-5 py-4 border-b border-gray-800 flex items-center gap-3">
-            <img src="/static/icon.png" class="w-10 h-10 rounded-xl object-cover border border-brand-500/40" alt="">
+            <img src="/static/icon-96.png" class="w-10 h-10 rounded-xl object-cover border border-brand-500/40" alt="">
             <div>
                 <h1 class="font-bold text-lg text-transparent bg-clip-text bg-gradient-to-r from-sky-300 via-brand-400 to-indigo-400 leading-tight">TikNova</h1>
-                <p class="text-[10px] text-gray-500"><span data-notranslate>v{{ version }}</span> · by <a href="https://gamernova.net" data-action="app.open" data-url="https://gamernova.net" class="text-gray-400 hover:text-brand-300 underline-offset-2 hover:underline">gamernova.net</a></p>
+                <p class="text-[10px] text-gray-400"><span data-notranslate>v{{ version }}</span> · by <a href="https://gamernova.net" data-action="app.open" data-url="https://gamernova.net" class="text-gray-400 hover:text-brand-300 underline-offset-2 hover:underline">gamernova.net</a></p>
             </div>
         </div>
 
@@ -85,7 +85,7 @@
         </div>
     </aside>
 
-    <main class="flex-1 overflow-y-auto tn-scroll p-4 md:p-8" id="main-content">
+    <main class="flex-1 overflow-y-auto tn-scroll p-4 md:p-8 focus:outline-none" id="main-content" tabindex="-1">
         {% for group, items in nav %}{% for id, label, icon, color in items %}
         <section id="section-{{ id }}" class="tn-page hidden" data-section="{{ id }}">
             {% include "dashboard/" ~ id ~ ".html" %}
@@ -93,11 +93,14 @@
         {% endfor %}{% endfor %}
     </main>
 
+    {# The app is gone: above everything, also above an open dialog #}
+    <div id="gone" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-50 w-max max-w-[calc(100vw-2rem)] px-4 py-3 rounded-xl border border-red-500/50 bg-gray-900 shadow-2xl text-sm text-red-200 pointer-events-none" role="status"><i class="fa-solid fa-plug-circle-xmark mr-2"></i> TikNova is not answering. This page connects again by itself as soon as the app runs.</div>
+
     {# Toasts #}
     <div id="toasts" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 items-end pointer-events-none" aria-live="polite"></div>
 
     {# Yes/no dialog used by TN.confirm() #}
-    <div id="confirm-modal" class="tn-modal hidden" role="dialog" aria-modal="true">
+    <div id="confirm-modal" class="tn-modal hidden" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
         <div class="tn-modal-box max-w-md">
             <div class="tn-modal-body text-center">
                 <div id="confirm-icon" class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-500/20 text-red-400 text-xl"><i class="fa-solid fa-triangle-exclamation"></i></div>
@@ -116,6 +119,7 @@
     <script src="/static/js/socket.io.min.js"></script>
     <script src="/static/js/wavesurfer.min.js"></script>
     <script src="/static/js/art.js"></script>
+    <script src="/static/js/speaker.js"></script>
     <script src="/static/js/bosses.js"></script>
     <script src="/i18n.js"></script>
     <script src="/static/js/dashboard/core.js"></script>
@@ -123,6 +127,8 @@
     <script src="/static/js/dashboard/{{ id }}.js"></script>
     {% endfor %}{% endfor %}
     <script src="/static/js/dashboard/music.js"></script>
+    <script src="/static/js/dashboard/moderation.js"></script>
+    <script src="/static/js/dashboard/streams.js"></script>
     <script>TN.start();</script>
 </body>
 </html>

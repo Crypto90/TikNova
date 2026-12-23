@@ -4,8 +4,9 @@ A board of seven columns and six rows. Chat and the streamer take turns dropping
 gets four of their own in a row (across, up or diagonally) wins. Chat moves by vote: while it is chat's turn,
 every viewer types the number of a column, and when the time is up the column with the most votes is played. The
 clock only starts with the first vote, so the game never plays against an empty chat. A gift makes its sender's
-vote count three times; likes fill a meter that gives chat more time to agree. The streamer moves from the
-dashboard or the dock; if they take too long, or if they would rather watch, the computer plays for them.
+vote count three times, two gifts two of their votes; one that comes when a game is over is for the next game.
+Likes fill a meter that gives chat more time to agree. The streamer moves from the dashboard or the dock; if they
+take too long, or if they would rather watch, the computer plays for them.
 
 The score (chat : streamer) is kept from stream to stream. When chat wins, everybody who voted in that game gets
 coins. Who begins changes with every game.
@@ -20,6 +21,7 @@ from collections import deque
 
 from . import arcade, economy
 from .core import app, as_int, body, cfg_get, cfg_set, cfg_update, db, emit, fail, logger, ok
+from .rounds import plain
 from .state import avatar_for
 
 COLS, ROWS = 7, 6
@@ -34,6 +36,7 @@ DEFAULTS = {
 }
 MORE_SECONDS = 6                    # what a full meter adds to chat's clock, once a turn
 GIFT_WEIGHT = 3                     # a gift makes its sender's vote count so many times
+BOOSTS_MOST = 10                    # votes of one viewer that gifts can have made stronger in advance
 THINK_SECONDS = 2.2                 # the computer waits a moment before it moves: a move that comes at once looks like a glitch
 PAUSE_SECONDS = 13                  # a finished game is shown before the next one starts
 FIRST_COST = 30                     # likes that fill the meter before the chat's pace is known
@@ -45,6 +48,7 @@ DEPTHS = {1: 1, 2: 3, 3: 5}         # how many moves ahead the computer looks at
 LINES = [tuple((col + step * across) * ROWS + row + step * down for step in range(4)) for col in range(COLS) for row in range(ROWS) for across, down in ((1, 0), (0, 1), (1, 1), (1, -1))
          if 0 <= col + 3 * across < COLS and 0 <= row + 3 * down < ROWS]
 
+TIMES = ("ends_at", "pause_until")      # what the game has planned: it waits while the game is paused
 clock = time.time                   # tests put their own clock here
 _lock = threading.RLock()
 _rng = random.SystemRandom()
@@ -192,7 +196,8 @@ def _counts(game: dict) -> list[int]:
 def public() -> dict:
     """The game as its page and the dashboard see it. Needs an app context."""
     with _lock:
-        settings, game, now = config(), _load(), clock()
+        settings, game = config(), _load()
+        now = arcade.moment(settings, game, clock())
         voting = game["phase"] == "chat"
         return {
             "enabled": bool(settings["enabled"]), "game": game["game"], "phase": game["phase"], "board": list(game["board"]), "cols": COLS, "rows": ROWS, "turn": game["turn"],
@@ -232,7 +237,8 @@ def _finish(settings: dict, game: dict, winner: int, line: list[int]) -> None:
 def _play(settings: dict, game: dict, col: int, side: int, by: str) -> None:
     """A disc goes into a column, and the turn passes on."""
     row = drop(game["board"], col, side)
-    boost = {name: True for name in game["boost"] if side == YOU or name not in game["votes"]}      # a gift counts for the next vote of its sender
+    boost = {name: int(left) - (side == CHAT and name in game["votes"]) for name, left in game["boost"].items()}      # a gift counts for one vote of its sender
+    boost = {name: left for name, left in boost.items() if left > 0}
     game.update(last={"col": col, "row": row, "side": side, "by": by}, moves=game["moves"] + 1, votes={}, boost=boost, extended=False, ends_at=0.0)
     winner, line = four(game["board"])
     if winner or not free(game["board"]):
@@ -248,7 +254,7 @@ def _play(settings: dict, game: dict, col: int, side: int, by: str) -> None:
 def _next_game(game: dict) -> None:
     first = 3 - game["first"]                             # who begins changes with every game
     game["game"] += 1
-    game.update(_table(first))
+    game.update({**_table(first), "boost": game["boost"]})      # a gift nobody has voted with yet counts in this game
     if first == YOU:
         settings = config()
         if settings["opponent"] == "computer" or as_int(settings["move_seconds"], 40, 0):
@@ -272,7 +278,7 @@ def on_chat(event: dict) -> bool:
         settings = config()
         if not settings["enabled"]:
             return False
-        word = (event.get("message") or "").strip().lstrip("!")
+        word = plain(event.get("message"))
         if len(word) != 1 or word not in "1234567":
             return False
         game, now, col = _load(), clock(), int(word) - 1
@@ -317,10 +323,14 @@ def on_gift(event: dict) -> None:
     """A gift makes its sender's vote count three times: the vote that is in already, or the next one. Needs an app context."""
     with _lock:
         game = _load()
-        if not config()["enabled"] or game["phase"] == "over":
+        if not config()["enabled"]:
+            return
+        if game["phase"] == "over":
+            arcade.keep("versus", game, event, clock())
+            _save()
             return
         voter = _voter(game, event)
-        game["boost"][voter["username"]] = True
+        game["boost"][voter["username"]] = min(BOOSTS_MOST, int(game["boost"].get(voter["username"], 0)) + 1)
         if voter["username"] in game["votes"]:
             game["votes"][voter["username"]]["weight"] = GIFT_WEIGHT
         _marks.update(dirty=True)
@@ -332,12 +342,16 @@ def tick(now: float | None = None) -> None:
     with _lock:
         settings, game = config(), _load()
         now = now or clock()
-        if game["phase"] == "over":
-            if now >= game["pause_until"] and settings["enabled"]:
-                _next_game(game)
-            return
         if not settings["enabled"]:
             return
+        game["at"] = now
+        if game["phase"] == "over":
+            if now >= game["pause_until"]:
+                _next_game(game)
+            return
+        gift = arcade.kept(game, now)                     # one that came when the last game was over
+        if gift:
+            on_gift(gift)
         if game["phase"] == "chat" and game["ends_at"] and now >= game["ends_at"]:
             counts = _counts(game)
             most = max(counts)
@@ -353,11 +367,21 @@ def tick(now: float | None = None) -> None:
             _save()
 
 
+def _go_on() -> None:
+    """The game goes on where it was paused (see arcade.go_on). Needs an app context."""
+    with _lock:
+        if config()["enabled"] and arcade.go_on(_load(), clock(), TIMES):
+            _announce("config")
+
+
 def _watch() -> None:
     while True:
         time.sleep(0.25)
+        if arcade.waits():
+            continue
         try:
             with app.app_context():
+                _go_on()
                 tick()
         except Exception:  # noqa: BLE001
             logger.exception("Chat versus you watcher failed")
@@ -388,7 +412,7 @@ def new(_data: dict) -> str | None:
     """Clear the board and start a new game; the one that was running does not count."""
     game = _load()
     game["game"] += 1
-    game.update(_table(3 - game["first"]))
+    game.update({**_table(3 - game["first"]), "boost": game["boost"], "at": clock()})      # the first move is planned from now, also while the game is switched off
     settings = config()
     if game["turn"] == YOU and (settings["opponent"] == "computer" or as_int(settings["move_seconds"], 40, 0)):
         game["ends_at"] = clock() + (THINK_SECONDS if settings["opponent"] == "computer" else as_int(settings["move_seconds"], 40, 0))
@@ -400,7 +424,7 @@ def new(_data: dict) -> str | None:
 def reset(_data: dict) -> str | None:
     """The score back to 0 : 0 and an empty board."""
     global _game
-    _game = _fresh()
+    _game = {**_fresh(), "boost": _load()["boost"], **arcade.owed(_load())}
     _recent.clear()
     _save()
     _announce("reset")
@@ -427,10 +451,11 @@ def api_versus_config():
     with _lock:
         cfg_update("versus", changes, DEFAULTS)
         stopped = arcade.only("versus", changes)
+        _go_on()
         settings, game = config(), _load()
-        if game["phase"] == "you" and "opponent" in changes:      # the computer takes over at once, or hands the move back
+        if game["phase"] == "you" and changes.get("opponent", current["opponent"]) != current["opponent"]:      # the computer takes over at once, or hands the move back
             wait = THINK_SECONDS if settings["opponent"] == "computer" else as_int(settings["move_seconds"], 40, 0)
-            game["ends_at"] = clock() + wait if wait else 0.0
+            game.update(ends_at=clock() + wait if wait else 0.0, at=clock())      # from now, also while the game is switched off
         _announce("config")
         return ok(state=public(), config=config(), stopped=stopped)
 
@@ -440,10 +465,10 @@ def api_versus_action(action):
     if action not in _ACTIONS:
         return fail("Unknown action.", 404)
     with _lock:
-        problem = _ACTIONS[action](body())
+        problem = arcade.off(config(), action) or _ACTIONS[action](body())
         if problem:
             return fail(problem)
         return ok(state=public(), config=config())
 
 
-arcade.register("versus", "Chat versus you", DEFAULTS, lambda: _announce("config"))
+arcade.register("versus", "Chat versus you", DEFAULTS, lambda: _announce("config"), _go_on)

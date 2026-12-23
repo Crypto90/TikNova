@@ -2,8 +2,8 @@
 
 This is the first game the streamer plays: the others are played by chat. The sky starts dark, a few thousand
 stars that nobody has lit. The streamer's ship carries a lantern and lights the stars around it. It is flown
-with the arrow keys (or W A S D) or by clicking where it should go; left alone, it finds the dark by itself, so
-the scene is alive while the streamer talks to chat. A big number counts the stars that are still dark. When it
+with the arrow keys (or W A S D) or by clicking where it should go. With auto mode on, a switch the streamer
+flips, it finds the dark by itself while nobody steers, so the scene is alive while the streamer talks to chat. A big number counts the stars that are still dark. When it
 reaches zero the night is lit: the best helpers earn coins, and the next night starts dark again.
 
 Gifts decide how it goes, and the streamer chooses which gift does what. Four of them help: a spark with the
@@ -11,7 +11,8 @@ sender's name that lights stars for a while, a bright lantern, a meteor shower a
 trouble: a dark cloud that drifts across and puts stars out, frost that freezes the ship until the streamer has
 hammered it free, a black hole, an eclipse and the new moon, which puts out the whole sky. Free for everybody:
 the first message of a viewer names a star after them, and the ship comes to light it; likes charge a flare the
-streamer fires; a follow or a share sends a short spark.
+streamer fires; a follow or a share sends a short spark. A gift that comes while a lit sky is shown is thanked and
+does its work in the next night.
 
 The server decides everything; the page (templates/overlays/lamp.html) only shows it. The ship, the sparks and
 the clouds are moved here ten times a second, and the page is told five times a second where they are and how
@@ -45,7 +46,7 @@ DEFAULTS = {
     **arcade.SWITCHES,
     "sky": "medium",                # how many stars a night has
     "lantern": 10,                  # stars the ship lights in a second
-    "autopilot": True,              # the ship finds the dark by itself while nobody steers
+    "autopilot": False,             # the ship finds the dark by itself while nobody steers: only when the streamer switches it on
     "others": True,                 # a gift that is not in the list helps, by its worth
     "coins": 50,                    # coins for the best helper of a night; the second gets half, the third a quarter
     **hosted.defaults(GIFTS),
@@ -56,6 +57,8 @@ TELL = 0.2                          # seconds between two messages to the pages
 IDLE_SECONDS = 3.0                  # after this long without steering the ship flies by itself again
 STEER_SECONDS = 1.2                 # a held key has to be confirmed this often, so a closed page cannot leave the ship flying
 PAUSE_SECONDS = 20                  # a lit sky is shown before the next night starts
+OWED_MOST, OWED_SECONDS = 20, 1.5   # gifts kept for the next night, and the time between two of them there
+NEEDS_LIGHT, LIGHT_FIRST = ("hole", "eclipse", "newmoon"), 0.25     # what only puts stars out waits there until this share of them is lit
 SPARK_SECONDS, SPARK_RATE, SPARKS_MOST = 25.0, 6.0, 24
 SUPPORT_SECONDS = 15.0              # the spark of a follow or a share
 BOOST_SECONDS, BOOST_RATE, BOOST_WIDE = 15.0, 3.0, 1.5
@@ -66,6 +69,7 @@ ECLIPSE_SHARE = 1 / 3               # of the stars that are lit
 FIRST_COST, FLARE_MINUTES, FLARE_WAIT = 40, 0.75, 5.0
 NAMED_MOST, PEOPLE_MOST = 14, 600
 
+TIMES = ("ends_at",)                 # what the game has planned: it waits while the game is paused
 clock = time.time                   # tests put their own clock here
 _lock = threading.RLock()
 _rng = random.Random()              # tests seed it
@@ -78,12 +82,15 @@ _sparks: list[dict] = []
 _clouds: list[dict] = []
 _out = {"lit": [], "dark": []}      # stars that changed since the pages were told
 _recent: deque = deque()            # (time, likes) of the last minute: the pace of this chat
-_marks = {"dirty": False, "saved": 0.0, "priced": 0.0, "told": 0.0, "ticked": 0.0, "full": 0.0, "wave_until": 0.0, "beat": 0.0}
+_marks = {"dirty": False, "saved": 0.0, "priced": 0.0, "told": 0.0, "ticked": 0.0, "full": 0.0, "wave_until": 0.0, "beat": 0.0, "owed": 0.0}
 _OFFSETS = sorted(((dx, dy, math.hypot(dx, dy)) for dx in range(-10, 11) for dy in range(-10, 11) if math.hypot(dx, dy) <= 10), key=lambda offset: offset[2])
 
 
 def config() -> dict:
-    return cfg_get("lamp", DEFAULTS)
+    stored, settings = cfg_get("lamp"), cfg_get("lamp", DEFAULTS)
+    if stored and "autopilot" not in stored:
+        settings["autopilot"] = True                      # set up with a version where auto mode was on from the start: it stays as it was
+    return settings
 
 
 # ── The sky ──────────────────────────────────────────────────────────────────
@@ -117,7 +124,7 @@ def _night(settings: dict, night: int) -> dict:
 
 
 def _fresh(settings: dict) -> dict:
-    return {**_night(settings, 1), "meter": 0.0, "cost": FIRST_COST, "flare": False, "record": 0, "nights": 0, "last": None}
+    return {**_night(settings, 1), "meter": 0.0, "cost": FIRST_COST, "flare": False, "record": 0, "nights": 0, "last": None, "owed": []}
 
 
 def _wake(game: dict) -> None:
@@ -166,7 +173,7 @@ def forget() -> None:
         _recent.clear()
         _out["lit"].clear()
         _out["dark"].clear()
-        _marks.update(dirty=False, saved=0.0, priced=0.0, told=0.0, ticked=0.0, full=0.0, wave_until=0.0, beat=0.0)
+        _marks.update(dirty=False, saved=0.0, priced=0.0, told=0.0, ticked=0.0, full=0.0, wave_until=0.0, beat=0.0, owed=0.0)
 
 
 def _scale(game: dict) -> float:
@@ -294,7 +301,8 @@ def _best(game: dict, what: str, most: int = 3) -> list[dict]:
 def public(full: bool = True) -> dict:
     """The night as its page and the dashboard see it. The sky itself is only sent when a page asks for everything. Needs an app context."""
     with _lock:
-        settings, game, now = config(), _load(), clock()
+        settings, game = config(), _load()
+        now = arcade.moment(settings, game, clock())
         state = {
             "enabled": bool(settings["enabled"]), "night": game["night"], "phase": game["phase"], "cols": game["cols"], "rows": game["rows"], "seed": game["seed"],
             "dark": game["dark"], "total": game["cols"] * game["rows"], "elapsed": round(game["elapsed"], 1), "left": round(max(0.0, game["ends_at"] - now), 1) if game["phase"] == "lit" else 0,
@@ -456,17 +464,38 @@ def _other(coins: int) -> tuple[str, int]:
     return "spark", max(1, coins)
 
 
+def _wanted(settings: dict, event: dict) -> tuple[str | None, int]:
+    """Which effect a gift has and how many times: the one the streamer chose for it, or one by its worth; None if it does nothing here."""
+    effect = hosted.effect_of(settings, EFFECTS, event.get("gift"))
+    if effect:
+        return effect, event["count"]
+    return _other(event["diamonds_total"]) if settings["others"] else (None, 0)
+
+
+def _settle(settings: dict, game: dict, now: float) -> None:
+    """Gifts that came while the last sky was lit do their work, one after another so that each is seen."""
+    lit = 1 - game["dark"] / (game["cols"] * game["rows"])
+    for index, one in enumerate(game["owed"]):
+        if lit >= LIGHT_FIRST or _wanted(settings, one)[0] not in NEEDS_LIGHT:
+            _marks["owed"] = now + OWED_SECONDS
+            on_gift(game["owed"].pop(index))
+            return
+
+
 def on_gift(event: dict) -> None:
-    """The gift does what the streamer set for it. Needs an app context."""
+    """The gift does what the streamer set for it; while a lit sky is shown it waits for the next night. Needs an app context."""
     with _lock:
         settings, game = config(), _load()
-        if not settings["enabled"] or game["phase"] != "play":
+        if not settings["enabled"]:
             return
-        effect, times = hosted.effect_of(settings, EFFECTS, event.get("gift")), event["count"]
+        effect, times = _wanted(settings, event)
         if effect is None:
-            if not settings["others"]:
-                return
-            effect, times = _other(event["diamonds_total"])
+            return
+        if game["phase"] != "play":
+            game["owed"] = (game["owed"] + [{key: event.get(key) for key in ("username", "nickname", "avatar_remote", "gift", "count", "diamonds_total")}])[:OWED_MOST]
+            _save()                                   # somebody paid for it
+            _announce("kept", nickname=event.get("nickname") or event["username"])
+            return
         _apply(game, effect, _person(game, event), times)
 
 
@@ -552,6 +581,7 @@ def _dawn(settings: dict, game: dict) -> None:
 def _begin(settings: dict, game: dict, night: int) -> None:
     """A dark sky. The record, the nights that were lit and the flare stay."""
     game.update(_night(settings, night))
+    _marks["owed"] = clock() + OWED_SECONDS               # first everybody sees that the sky is dark
     _wake(game)
     _save()
     _announce("night")
@@ -586,7 +616,7 @@ def _crack(game: dict, now: float) -> None:
     _ship["frozen"] = max(0, _ship["frozen"] - 1)
     _ship["thaw_at"] = now + THAW_SECONDS
     if not _ship["frozen"]:
-        _ship.update(manual_until=0.0, mode="auto")
+        _ship.update(manual_until=0.0, mode="auto" if config()["autopilot"] else "hand")
         _announce("free")
 
 
@@ -598,11 +628,14 @@ def tick(now: float | None = None) -> None:
         dt, _marks["ticked"] = min(0.5, max(0.0, now - _marks["ticked"])) if _marks["ticked"] else TICK, now
         if not settings["enabled"]:
             return
+        game["at"] = now
         if game["phase"] == "lit":
             if now >= game["ends_at"]:
                 _begin(settings, game, game["night"] + 1)
             return
         game["elapsed"] += dt
+        if game["owed"] and now >= _marks["owed"]:
+            _settle(settings, game, now)
         scale = _scale(game)
         _move_ship(settings, game, now, dt)
         taken = {spark["target"][2] for spark in _sparks if spark["target"]}
@@ -637,13 +670,28 @@ def tick(now: float | None = None) -> None:
             _save()
 
 
+def _go_on() -> None:
+    """The game goes on where it was paused (see arcade.go_on), with the sparks, the bright lantern and the ice it had. Needs an app context."""
+    with _lock:
+        gap = arcade.go_on(_load(), clock(), TIMES) if config()["enabled"] else 0
+        if gap:
+            arcade.shift(_ship, ("boost_until", "thaw_at", "manual_until"), gap)
+            arcade.shift(_marks, ("owed", "wave_until", "full"), gap)
+            for spark in _sparks:
+                spark["until"] += gap
+            _announce("config")
+
+
 def _watch() -> None:
     while True:
         time.sleep(TICK)
+        if arcade.waits():
+            continue
         try:
             with app.app_context():
                 if not config()["enabled"]:
                     time.sleep(0.4)                       # a game that is off does not have to be looked at ten times a second
+                _go_on()
                 tick()
         except Exception:  # noqa: BLE001
             logger.exception("Lamplighter watcher failed")
@@ -748,7 +796,7 @@ def night(_data: dict) -> str | None:
 def reset(_data: dict) -> str | None:
     """A new season: night one, no record."""
     global _game
-    _game = _fresh(config())
+    _game = {**_fresh(config()), "owed": _load()["owed"]}
     _wake(_game)
     _recent.clear()
     _save()
@@ -770,7 +818,9 @@ def api_lamp():
 def api_lamp_config():
     data, current = body(), config()
     changes = {**arcade.switches(data), **arcade.numbers(data, current, _LIMITS)}
-    changes.update({key: bool(data[key]) for key in ("autopilot", "others") if key in data})
+    changes["autopilot"] = bool(data.get("autopilot", current["autopilot"]))       # always written, so settings without it are those of an older version
+    if "others" in data:
+        changes["others"] = bool(data["others"])
     if data.get("sky") in SKIES:
         changes["sky"] = data["sky"]
     chosen, problem, about = hosted.chosen(data, current, EFFECTS, NAMES)
@@ -780,6 +830,7 @@ def api_lamp_config():
     with _lock:
         cfg_update("lamp", changes, DEFAULTS)
         stopped = arcade.only("lamp", changes)
+        _go_on()
         _announce("config")
         return ok(state=public(), config=config(), stopped=stopped)
 
@@ -795,4 +846,4 @@ def api_lamp_action(action):
         return ok() if action in _QUIET else ok(state=public(), config=config())
 
 
-arcade.register("lamp", "Lamplighter", DEFAULTS, lambda: _announce("config"))
+arcade.register("lamp", "Lamplighter", DEFAULTS, lambda: _announce("config"), _go_on)

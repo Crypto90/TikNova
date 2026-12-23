@@ -11,6 +11,7 @@ body.bottom { justify-content: flex-end; }
 .symbol { margin-left: auto; }
 .theme-glass .item { background: rgba(15,23,42,.78); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 4px 20px rgba(0,0,0,.4); }
 .theme-neon .item { background: rgba(0,0,0,.82); border: 1px solid var(--c); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 50%, transparent); }
+@supports not (color: color-mix(in srgb, red, blue)) { .theme-neon .item { box-shadow: 0 0 8px var(--c); } }      /* OBS 30 and older, see overlay.css */
 .theme-minimal .item { background: rgba(0,0,0,.55); border-left: 3px solid var(--c); border-radius: 0 8px 8px 0; }
 .theme-card .item { background: linear-gradient(135deg, rgba(30,41,59,.95), rgba(15,23,42,.95)); border: 1px solid rgba(99,102,241,.3); box-shadow: 0 8px 25px rgba(0,0,0,.5); }
 {% endblock %}
@@ -21,13 +22,13 @@ const list = document.getElementById("list");
 document.body.classList.add("theme-" + TN.param("theme", "glass"));
 if (bottom) document.body.classList.add("bottom");
 const TYPES = {
-  follow:    { art: "heart", color: "#22d3ee", text: function () { return "just followed!"; } },
-  gift:      { art: "giftbox", color: "#f59e0b", text: function (e) { return "sent " + (e.count > 1 ? e.count + "× " : "") + e.gift + (e.diamonds_total ? " (" + TN.format(e.diamonds_total) + " coins)" : ""); } },
-  share:     { art: "share", color: "#a78bfa", text: function () { return "shared the stream!"; } },
-  subscribe: { art: "star", color: "#fbbf24", text: function () { return "subscribed!"; } },
-  like:      { art: "thumb", color: "#f43f5e", text: function (e) { return "sent " + TN.format(e.count) + " likes"; } },
-  join:      { art: "join", color: "#34d399", text: function () { return "joined the stream"; } },
-  wheel:     { art: "wheel", color: "#06b6d4", text: function (e) { return "The wheel landed on " + e.label; } },
+  follow:    { art: "heart", color: "#22d3ee", text: function () { return TN.say("just followed!"); } },
+  gift:      { art: "giftbox", color: "#f59e0b", text: function (e) { return TN.say("sent {0}", [(e.count > 1 ? e.count + "× " : "") + e.gift]) + (e.diamonds_total ? " · " + TN.say(TN.plural(e.diamonds_total, "{0} coin", "{0} coins"), [TN.format(e.diamonds_total)]) : ""); } },
+  share:     { art: "share", color: "#a78bfa", text: function () { return TN.say("shared the stream!"); } },
+  subscribe: { art: "star", color: "#fbbf24", text: function () { return TN.say("subscribed!"); } },
+  like:      { art: "thumb", color: "#f43f5e", text: function (e) { return TN.say(TN.plural(e.count, "sent {0} like", "sent {0} likes"), [TN.format(e.count)]); } },
+  join:      { art: "join", color: "#34d399", text: function () { return TN.say("joined the stream"); } },
+  wheel:     { art: "wheel", color: "#06b6d4", text: function (e) { return TN.say("The wheel landed on {0}", [e.label]); } },
 };
 const enabled = { follow: true, gift: true, share: true, subscribe: true, wheel: true, like: TN.flag("likes", false), join: TN.flag("joins", false) };
 function add(e) {

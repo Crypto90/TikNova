@@ -24,7 +24,15 @@
     window.addEventListener("resize", resize);
     resize();
   }
+  // Nothing is drawn while the page is hidden (its scene is not shown), so nothing new is started either: it would all wait
+  // and break loose at once when the scene comes back.
+  window.TN.onSight(function (away) {
+    if (!away || !canvas) return;
+    particles = [];
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  });
   function add(p) {
+    if (window.TN.hidden()) return;
     ensure();
     if (particles.length >= MAX) particles.shift();
     particles.push(p);
@@ -95,9 +103,16 @@
     return { mirror: false, rot: 0, vr: 0, tilt: rand(-0.1, 0.1), rock: rock || 0.13 };
   }
   const images = new Map();
-  function image(url) {
+  /** A picture from a link as an Image. One that does not load is drawn as ``spare``, one of our own drawings; without it nothing is drawn. */
+  function image(url, spare) {
     if (!url) return null;
-    if (!images.has(url)) { const img = new Image(); img.crossOrigin = "anonymous"; img.src = url; images.set(url, img); }
+    if (!images.has(url)) {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      if (spare) img.onerror = function () { img.onerror = null; img.src = window.ART.image(spare).src; };
+      img.src = url;
+      images.set(url, img);
+    }
     return images.get(url);
   }
 
@@ -167,7 +182,7 @@
       const fromLeft = o && o.fromLeft !== undefined ? o.fromLeft : Math.random() < 0.5;
       const opts = Object.assign({ size: 90, round: false, power: rand(0.85, 1.15), delay: 0 }, o);
       const w = window.innerWidth, h = window.innerHeight;
-      add(base({ shape: "img", img: image(url), round: opts.round, x: fromLeft ? -opts.size : w + opts.size, y: h * rand(0.55, 0.85),
+      add(base({ shape: "img", img: image(url, opts.round ? "" : "giftbox"), round: opts.round, x: fromLeft ? -opts.size : w + opts.size, y: h * rand(0.55, 0.85),
         vx: (fromLeft ? 1 : -1) * w * 0.62 * opts.power, vy: -h * rand(0.85, 1.1) * opts.power, g: h * 1.5, drag: 0, vr: (fromLeft ? 1 : -1) * rand(2, 5),
         size: opts.size, max: 2.4, fade: 0.9, delay: opts.delay }));
     },
@@ -183,7 +198,7 @@
     /** Copies of a picture bursting out of a point (e.g. the gift's own picture). */
     burstImage(url, o) {
       const opts = Object.assign({ x: window.innerWidth / 2, y: window.innerHeight / 2, count: 12, power: 820, size: 64 }, o);
-      const img = image(url);
+      const img = image(url, "giftbox");
       if (!img) return;
       for (let i = 0; i < opts.count; i++) {
         const angle = rand(0, TAU), speed = rand(0.4, 1) * opts.power;
@@ -215,7 +230,7 @@
     /** Animate a number in an element from its current value to ``to``. */
     countTo(element, to, ms, format) {
       const from = Number(element.dataset.fxValue || 0), start = performance.now(), duration = ms || 700;
-      const show = format || function (v) { return Math.round(v).toLocaleString("en-US"); };
+      const show = format || function (v) { return Math.round(v).toLocaleString(window.TN_LANG || "en-US"); };
       element.dataset.fxValue = to;
       cancelAnimationFrame(element._fxFrame || 0);
       const step = function (now) {
