@@ -255,7 +255,7 @@ def test_the_live_page_shows_what_comes_after_removed_viewers(api, run_now):
     assert len(api.get("/api/chat?live=1")["messages"]) == 3 and len(api.get("/api/events?live=1")["events"]) == 3
     numbers = [row["id"] for row in api.get("/api/chat?live=1")["messages"]]
     with app.app_context():
-        assert all(moderation.may_speak({"id": number, "turn": moderation.turn(), "since": time.monotonic(), "username": "luna"}) for number in numbers)
+        assert all(moderation.may_speak({"id": number, "username": "luna", **moderation.moment()}) for number in numbers)
 
 
 # ── Setups ───────────────────────────────────────────────────────────────────

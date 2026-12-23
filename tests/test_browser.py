@@ -48,7 +48,7 @@ def running(tmp_path_factory):
 def test_no_page_reports_an_error(running, part):
     address, log = running
     before = log.stat().st_size
-    result = subprocess.run(["node", str(ROOT / "tests" / "browser_check.js"), address, part], capture_output=True, text=True, timeout=400, check=False)
+    result = subprocess.run(["node", str(ROOT / "tests" / "browser_check.js"), address, part], capture_output=True, encoding="utf-8", timeout=400, check=False)
     assert result.returncode == 0, result.stdout[-6000:] + result.stderr[-2000:]
     with open(log, encoding="utf-8") as handle:
         handle.seek(before)

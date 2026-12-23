@@ -921,5 +921,5 @@ def test_the_eyes_of_every_titan_keep_their_colour_in_later_rounds():
         return start < 0 || end <= start || /class="[^"]*\\beye\\b/.test(boss.svg.slice(start, end)) || !/class="[^"]*\\beye\\b/.test(boss.svg);
       });
       console.log(JSON.stringify(inside.map(function (boss) { return boss.id; })));"""
-    result = subprocess.run(["node", "-e", script, str(ROOT / "static" / "js" / "bosses.js")], capture_output=True, text=True, timeout=60)
+    result = subprocess.run(["node", "-e", script, str(ROOT / "static" / "js" / "bosses.js")], capture_output=True, encoding="utf-8", timeout=60)
     assert result.stdout.strip() == "[]", result.stdout + result.stderr

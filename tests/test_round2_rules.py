@@ -173,7 +173,7 @@ def test_a_picture_that_cannot_be_fetched_is_left_alone_for_a_while(monkeypatch)
     for _ in range(5):
         assert state.avatar_for("nobody_here", "https://example.test/a.jpg", keep=True) == "https://example.test/a.jpg"
     assert len(asked) == 1
-    monkeypatch.setattr(state, "AVATAR_RETRY", 0)
+    monkeypatch.setattr(state, "AVATAR_RETRY", -1)
     state.avatar_for("nobody_here", "https://example.test/a.jpg", keep=True)
     assert len(asked) == 2
 
@@ -832,5 +832,5 @@ def test_what_a_mac_streamer_is_told_can_be_translated():
 @pytest.mark.skipif(not shutil.which("node"), reason="needs Node")
 def test_the_pages_of_goals_dock_and_saving():
     """The Goals table under a rush of likes, the goal editor, the dock's Reset, and fields whose value was refused."""
-    result = subprocess.run(["node", str(ROOT / "tests" / "round2_rules_check.js")], capture_output=True, text=True, timeout=60)
+    result = subprocess.run(["node", str(ROOT / "tests" / "round2_rules_check.js")], capture_output=True, encoding="utf-8", timeout=60)
     assert result.returncode == 0, result.stdout + result.stderr

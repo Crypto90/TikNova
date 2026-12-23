@@ -6,8 +6,8 @@ everything: the Chat overlay, Stream Buddies and the chat lists of the dashboard
 start of the event pipeline (``engine._handle``), so nothing of theirs is shown, read aloud, answered or counted
 anywhere. The list is kept from stream to stream.
 """
+import itertools
 import threading
-import time
 from collections import OrderedDict, deque
 from contextlib import contextmanager
 
@@ -22,7 +22,8 @@ _lock = threading.Lock()
 _written: "OrderedDict[int, int]" = OrderedDict()   # TikTok's number of a chat message -> ours
 _people: "OrderedDict[int, str]" = OrderedDict()    # TikTok's number of a viewer -> username
 _off: "deque[int]" = deque(maxlen=200)              # the lines taken off last
-_silenced: dict[str, float] = {}                    # viewers whose lines all went, and when
+_silenced: dict[str, int] = {}                      # viewers whose lines all went, and when (a number of _order)
+_order = itertools.count(1)                         # what came first. A clock is too coarse for it: on Windows it stands still for 16 ms
 _turns = {"now": 0}                                 # how often all speech was stopped
 _asking = threading.local()                         # .event: whom the speech that is asked for at this moment is about
 
@@ -50,7 +51,7 @@ def take_off(ids: list[int] | None = None, usernames: list[str] | None = None, e
         _off.extend(ids)
         if len(_silenced) > REMEMBERED:
             _silenced.clear()
-        _silenced.update(dict.fromkeys(usernames, time.monotonic()))
+        _silenced.update(dict.fromkeys(usernames, next(_order)))
     emit("chat_removed", {"ids": ids, "usernames": usernames, "all": everything})
     last = lastx_all().get("commenter") or {}       # the label with the last comment
     said = [db.session.get(ChatMessage, number) for number in ids]
@@ -149,7 +150,7 @@ def turn() -> int:
 
 def moment() -> dict:
     """What an event has to carry if speech about it is asked for later, in another thread."""
-    return {"turn": turn(), "since": time.monotonic()}
+    return {"turn": turn(), "since": next(_order)}
 
 
 @contextmanager

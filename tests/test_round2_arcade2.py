@@ -667,7 +667,7 @@ def in_the_tab(game, steps):
     if not node:
         pytest.skip("Node is not installed")
     done = subprocess.run([node, "-e", FAKE_PAGE.replace("/*STEPS*/", steps), os.path.join(ROOT, "static", "js", "dashboard", "arcade.js"), game],
-                          capture_output=True, text=True, timeout=30)
+                          capture_output=True, encoding="utf-8", timeout=30)
     assert done.returncode == 0, done.stderr
     return json.loads(done.stdout)
 

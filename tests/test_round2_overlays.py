@@ -34,7 +34,7 @@ def last(page, event):
 @pytest.mark.skipif(not NODE, reason="needs Node")
 @pytest.mark.parametrize("case", CASES)
 def test_page(case):
-    result = subprocess.run([NODE, str(CHECK), case], capture_output=True, text=True, timeout=120)
+    result = subprocess.run([NODE, str(CHECK), case], capture_output=True, encoding="utf-8", timeout=120)
     assert result.returncode == 0, result.stderr
 
 

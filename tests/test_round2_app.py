@@ -454,7 +454,7 @@ setTimeout(() => {
 
 @pytest.mark.skipif(not __import__("shutil").which("node"), reason="needs Node")
 def test_an_overlay_says_what_it_listens_for_again_after_every_reconnect():
-    result = subprocess.run(["node", "-e", OVERLAY_PAGE, str(ROOT / "static" / "js" / "overlay.js")], capture_output=True, text=True, timeout=30)
+    result = subprocess.run(["node", "-e", OVERLAY_PAGE, str(ROOT / "static" / "js" / "overlay.js")], capture_output=True, encoding="utf-8", timeout=30)
     assert result.returncode == 0, result.stderr
     page = json.loads(result.stdout)
     assert page["got"] == 1
@@ -486,7 +486,7 @@ const visit = async () => { const work = [tab.init && tab.init(), tab.show()]; c
 @pytest.mark.skipif(not __import__("shutil").which("node"), reason="needs Node")
 def test_the_overlays_tab_waits_for_its_cards_and_tries_again_after_a_failure():
     """The first visit looked for the previews before the cards were there; and after one failed answer the tab stayed empty for good."""
-    result = subprocess.run(["node", "-e", OVERLAYS_TAB, str(ROOT / "static" / "js" / "dashboard" / "overlays.js")], capture_output=True, text=True, timeout=30)
+    result = subprocess.run(["node", "-e", OVERLAYS_TAB, str(ROOT / "static" / "js" / "dashboard" / "overlays.js")], capture_output=True, encoding="utf-8", timeout=30)
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout) == {"first": "Error: no answer", "second": "shown", "seen": 1, "watching": 1}
 

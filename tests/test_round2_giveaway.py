@@ -95,7 +95,7 @@ def drawn(api, clock, *viewers, **settings):
 @pytest.mark.skipif(not shutil.which("node"), reason="needs Node")
 @pytest.mark.parametrize("what", ["wheel", "penalty", "clocks", "late", "chances", "missed", "fields"])
 def test_the_pages_show_what_the_server_says(what):
-    result = subprocess.run(["node", str(ROOT / "tests" / "round2_giveaway_check.js"), what], capture_output=True, text=True, timeout=60)
+    result = subprocess.run(["node", str(ROOT / "tests" / "round2_giveaway_check.js"), what], capture_output=True, encoding="utf-8", timeout=60)
     assert result.returncode == 0 and result.stdout.strip() == "ok", result.stderr
 
 

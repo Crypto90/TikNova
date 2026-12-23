@@ -13,5 +13,5 @@ ROOT = Path(__file__).resolve().parent.parent
 @pytest.mark.skipif(not shutil.which("node") or not (ROOT / "node_modules" / "three").is_dir(), reason="needs Node and npm install")
 @pytest.mark.parametrize("script", ["play3d_check.mjs", "shine_decks_check.mjs"])
 def test_nothing_is_driven_through_no_dust_is_lost_and_every_deck_can_be_played(script):
-    result = subprocess.run(["node", str(ROOT / "tests" / script)], capture_output=True, text=True, timeout=600)
+    result = subprocess.run(["node", str(ROOT / "tests" / script)], capture_output=True, encoding="utf-8", timeout=600)
     assert result.returncode == 0, result.stdout[-3000:] + result.stderr[-2000:]

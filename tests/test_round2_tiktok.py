@@ -907,7 +907,7 @@ setTimeout(function () {
   console.log(JSON.stringify([said, inGrid.nextElementSibling, button.nextElementSibling.style.gridColumn]));
 }, 20);
 """, encoding="utf-8")
-    done = subprocess.run([node, str(script), str(ROOT / "static/js/dashboard/gifts.js")], capture_output=True, text=True, timeout=30, check=False)
+    done = subprocess.run([node, str(script), str(ROOT / "static/js/dashboard/gifts.js")], capture_output=True, encoding="utf-8", timeout=30, check=False)
     assert done.returncode == 0, done.stderr
     hint = "TikNova has not seen this gift yet. Check the spelling."
     assert json.loads(done.stdout) == [[hint, hint, "", hint, "", ""], None, "1 / -1"]
