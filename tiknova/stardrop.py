@@ -78,7 +78,7 @@ def _fresh(settings: dict | None = None) -> dict:
 
 
 def config() -> dict:
-    return cfg_get("stardrop", DEFAULTS)
+    return arcade.config("stardrop", DEFAULTS)
 
 
 def _load() -> dict:

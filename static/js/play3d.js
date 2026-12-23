@@ -12,12 +12,14 @@
    P3.Loading(node)               the loading screen: how far it is, and the way it opens
    P3.build(work, told)           builds a game step by step, so that the loading screen moves while it does
    P3.input()                     the keys that are held, as steering and throttle
+   P3.view(canvas)                the camera is the streamer's: dragging turns it, the wheel or two fingers go nearer and further
    P3.label(THREE, text, colour)  a name that floats in the scene and always faces the camera
    P3.tag(THREE, who, colour)     a viewer in the scene: the profile picture in a ring, and the name under it
    P3.Stars(THREE, count, far)    stars that are points of light and twinkle, not dots in a picture
    P3.Mirror(THREE, extras, …)    what a polished floor reflects, and P3.polish(material, …): a floor that shows it
    P3.Spring(stiff, damp)         a value that swings to where it should be, as a thing on a spring does
    P3.box(x, z, hx, hz, turn)     a box that stands firm, and P3.gap(world, x, z): how far a place is from what stands firm
+   P3.outline(points, smooth)     a room of any shape: world.edge
    P3.Floor(THREE, options)       a floor with a layer of dirt that can be cleaned, thrown, pushed into heaps, and counted
    P3.Rider(options)              something that drives on the floor: speed, steering, grip, a shape that bumps into things
    P3.Reach(world, shape, …)      where the brushes of a rider can get to, so that no dirt lies where nothing can take it
@@ -48,7 +50,7 @@
     renderer.toneMappingExposure = 1.2;
     renderer.shadowMap.enabled = fine;
     renderer.shadowMap.type = THREE.PCFShadowMap;
-    const kit = { THREE: THREE, renderer: renderer, scene: scene, camera: camera, fine: fine, tall: false, picture: null, bloom: null, mirror: null, share: 1 };
+    const kit = { THREE: THREE, renderer: renderer, scene: scene, camera: camera, fine: fine, tall: false, picture: null, bloom: null, mirror: null, share: 1, dots: 0 };      // dots: a scene that costs a lot may say how many dots it draws at most, also where the window has more
     /** The fine picture: the scene is drawn once, smooth and with more light than a screen can show; what is brighter than `threshold` gets a
         soft glow (made from smaller and smaller copies, so it costs little), and both go to the window in one last step. The glow is there
         to make lamps look lit, not to put a haze over the picture: keep `strength` low. */
@@ -92,12 +94,13 @@
     };
     let turns = 0;
     kit.draw = function () {
-      if (kit.mirror && (!kit.dull || ++turns % 2)) { scene.updateMatrixWorld(); camera.updateMatrixWorld(); kit.mirror.render(renderer, scene, camera); }      // dull: hardly anything can be seen in the floor right now, so every second picture is enough
+      // dull: hardly anything can be seen in the floor right now, so every second picture is enough. beat: a game that counts its pictures has the floor mirror in the even ones and draws its shadows in the odd ones
+      if (kit.mirror && (kit.beat === undefined ? !kit.dull || ++turns % 2 : kit.beat % 2 === 0)) { scene.updateMatrixWorld(); camera.updateMatrixWorld(); if (kit.reflecting) kit.reflecting(true); kit.mirror.render(renderer, scene, camera); if (kit.reflecting) kit.reflecting(false); }
       if (kit.picture) kit.picture.render(); else renderer.render(scene, camera);
     };
     kit.fit = function () {
       const width = canvas.clientWidth || window.innerWidth, height = canvas.clientHeight || window.innerHeight;
-      const most = Math.min(fine ? 2 : 1, window.devicePixelRatio || 1, Math.max(1, Math.sqrt((fine ? 2.6e6 : 1.4e6) / (width * height))));      // a stream is 1920 x 1080 at most: much more than that nobody sees
+      const most = Math.min(fine ? 2 : 1, window.devicePixelRatio || 1, kit.dots ? Math.sqrt(kit.dots / (width * height)) : Math.max(1, Math.sqrt((fine ? 2.6e6 : 1.4e6) / (width * height))));      // a stream is 1920 x 1080 at most: much more than that nobody sees
       renderer.setPixelRatio(Math.max(0.6, most * kit.share));
       renderer.setSize(width, height, false);
       if (kit.picture) { const size = renderer.getDrawingBufferSize(new THREE.Vector2()); kit.picture.size(size.x, size.y); }
@@ -116,7 +119,7 @@
       renderer.setRenderTarget(null);
       return Promise.race([ready, new Promise(function (done) { setTimeout(done, 10000); })]).then(function () { return null; });
     };
-    const beats = [], pace = { before: 0, from: 1, tries: 0, wait: 1, easy: 0, top: 1 };      // top: sharper than this has already been too much here
+    const beats = [], pace = { before: 0, from: 1, tries: 0, wait: 1, easy: 0, calm: 0, top: 1 };      // top: sharper than this has already been too much here
     kit.pace = function (ms) {
       if (ms > 250) { beats.length = 0; return; }                 // the window was covered, or something was loaded
       beats.push(ms);
@@ -125,7 +128,7 @@
       beats.length = 0;
       if (pace.wait > 0) { pace.wait -= 1; return; }
       if (usual > 17.7) {
-        pace.easy = 0;
+        pace.easy = pace.calm = 0;
         if (pace.tries && usual > pace.before * 0.98) {           // it was not the dots
           if (pace.tries >= 2) { kit.share = pace.from; pace.tries = 0; pace.wait = 120; kit.fit(); return; }
         } else pace.tries = 0;
@@ -136,12 +139,12 @@
         kit.share = Math.max(0.45, kit.share * Math.max(0.78, Math.sqrt(16.4 / usual)));
         kit.fit();
       } else {
-        pace.tries = 0;
+        pace.tries = 0; pace.calm += 1; if (pace.calm % 24 === 0) pace.top = Math.min(1, pace.top * 1.08);      // what was too much a while ago (a crowd of helpers, a first look round) need not be too much for ever
         if (usual < 17.1 && kit.share < pace.top) { pace.easy += 1; if (pace.easy >= 6) { pace.easy = 0; kit.share = Math.min(pace.top, kit.share * 1.06); pace.wait = 1; kit.fit(); } }      // it has been easy for a while: a little sharper
       }
     };
     /** Something new is on the screen: it may cost less than what was there before, so it may try to be sharper again. */
-    kit.afresh = function () { beats.length = 0; Object.assign(pace, { tries: 0, wait: 1, easy: 0, top: Math.min(1, pace.top * 1.12) }); };
+    kit.afresh = function (elsewhere) { beats.length = 0; Object.assign(pace, { tries: 0, wait: elsewhere ? 3 : 1, easy: 0, calm: 0, top: elsewhere ? 1 : Math.min(1, pace.top * 1.12) }); if (elsewhere && kit.share < 0.8) { kit.share = 0.8; kit.fit(); } };      // elsewhere: another place altogether, so nothing learnt before counts
     window.addEventListener("resize", kit.fit);
     kit.fit();
     return kit;
@@ -151,10 +154,10 @@
   const shown = function () { return new Promise(function (done) { let gone = false; const go = function () { if (!gone) { gone = true; done(); } }; requestAnimationFrame(function () { setTimeout(go, 0); }); setTimeout(go, 100); }); };
   /** A big scene takes a few seconds to build, and nothing on the page moves while it is being built in one go. So a game builds itself
       in a generator (function* start) and pauses between two steps with `yield [share, word]`: how far it is (0 to 1) and what comes
-      next, which is told to told(share, word). `yield` with a promise waits for it. Resolves with what the generator returns. */
+      next, which is told to told(share, word). `yield` with a promise waits for it and gives what it brought. Resolves with what the generator returns. */
   P3.build = function (work, told) {
-    const on = function () {
-      const step = work.next();
+    const on = function (got) {
+      const step = work.next(got);
       if (step.done) return step.value;
       if (step.value && step.value.then) return step.value.then(on);
       told(step.value[0], step.value[1]);
@@ -283,6 +286,41 @@
     return input;
   };
 
+  /** The camera is the streamer's: dragging turns it (yaw, pitch), the wheel (or two fingers) goes nearer and further (zoom), a double click puts it
+      back. at: when they last turned it; free(): are they turning it right now? back(): as at the start. Bringing it back behind what drives is the game's part. */
+  P3.view = function (canvas) {
+    const held = new Map(), view = { yaw: 0, pitch: 0, zoom: 1, at: 0, held: held }, reach = function (by) { view.zoom = Math.max(0.42, Math.min(1.9, view.zoom * by)); };
+    let pinch = 0;
+    view.free = function () { return Array.from(held.values()).some(function (one) { return one[2]; }); };
+    view.back = function () { Object.assign(view, { yaw: 0, pitch: 0, zoom: 1, at: 0 }); };
+    const drop = function (event) { held.delete(event.pointerId); pinch = 0; if (!held.size) canvas.style.cursor = "grab"; };
+    canvas.style.touchAction = "none"; canvas.style.cursor = "grab";
+    canvas.addEventListener("pointerdown", function (event) { held.set(event.pointerId, [event.clientX, event.clientY, false]); pinch = 0; if (canvas.setPointerCapture) try { canvas.setPointerCapture(event.pointerId); } catch (error) { /* the pointer is gone again already */ } canvas.style.cursor = "grabbing"; });
+    canvas.addEventListener("pointermove", function (event) {
+      const from = held.get(event.pointerId);
+      if (!from) return;
+      if (event.pointerType === "mouse" && !event.buttons) { drop(event); return; }      // the button was let go somewhere else
+      const dx = event.clientX - from[0], dy = event.clientY - from[1], span = Math.min(window.innerWidth, window.innerHeight);
+      if (!from[2] && Math.hypot(dx, dy) < 6) return;            // a click is not a drag
+      held.set(event.pointerId, [event.clientX, event.clientY, true]);
+      view.at = performance.now();
+      if (held.size > 1) {
+        const two = Array.from(held.values()), wide = Math.hypot(two[0][0] - two[1][0], two[0][1] - two[1][1]);
+        if (pinch) reach(pinch / Math.max(20, wide));
+        pinch = wide;
+        return;
+      }
+      const yaw = view.yaw - dx / span * 3.4;
+      view.yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); view.pitch = Math.max(-1.2, Math.min(1.2, view.pitch + dy / span * 2.2));
+    });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (name) { canvas.addEventListener(name, drop); });
+    window.addEventListener("blur", function () { held.clear(); pinch = 0; });
+    canvas.addEventListener("wheel", function (event) { event.preventDefault(); reach(Math.exp(Math.max(-60, Math.min(60, event.deltaY)) * 0.0022)); }, { passive: false });
+    canvas.addEventListener("dblclick", view.back);
+    canvas.addEventListener("contextmenu", function (event) { event.preventDefault(); });
+    return view;
+  };
+
   P3.label = function (THREE, text, colour) {
     const canvas = document.createElement("canvas"), g = canvas.getContext("2d"), font = "800 44px " + getComputedStyle(document.body).fontFamily;
     g.font = font;
@@ -364,10 +402,15 @@
   P3.Mirror = function (THREE, extras, floor, size) {
     const plane = new extras.Reflector(floor.geometry, { clipBias: 0.003, textureWidth: size || 1024, textureHeight: size || 1024, multisample: 2 }), target = plane.getRenderTarget();
     target.texture.generateMipmaps = true; target.texture.minFilter = THREE.LinearMipmapLinearFilter;      // smaller copies of itself: what is far from the floor is reflected softly
+    const view = new THREE.Frustum(), box = new THREE.Box3(), m4 = new THREE.Matrix4();
     return {
+      /** Whether any of the floor is in the picture at all. */
+      seen: function (camera) { if (!floor.geometry.boundingBox) floor.geometry.computeBoundingBox(); return view.setFromProjectionMatrix(m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)).intersectsBox(box.copy(floor.geometry.boundingBox).applyMatrix4(floor.matrixWorld)); },
+      dispose: function () { plane.dispose(); },
       texture: target.texture, matrix: plane.material.uniforms.textureMatrix.value, hidden: [],
       /** hidden: what is not worth drawing twice */
       render: function (renderer, scene, camera) {
+        if (!this.seen(camera)) return;
         const hidden = this.hidden.filter(function (thing) { return thing.visible; });
         hidden.forEach(function (thing) { thing.visible = false; });
         floor.visible = false;
@@ -449,10 +492,39 @@
   /** A box that stands on the floor, turned about the upright the way a model is (group.rotation.y = turn). */
   P3.box = function (x, z, hx, hz, turn) { return { x: x, z: z, hx: hx, hz: hz, turn: turn || 0, cos: Math.cos(turn || 0), sin: Math.sin(turn || 0) }; };
 
-  /** How far a place is from the nearest thing that stands firm in a world: the round wall of the room (radius), what is
+  /** The wall of a room that is neither round nor square: its corners in order, [x, z] each; smooth: into how many pieces every side is cut
+      so that the line runs round its corners (0: straight sides). Gives edge(x, z): how far a place is from the wall, below zero outside; it is
+      worked out once, on a fine net, and only looked up afterwards. edge.line: the corners it really has. */
+  P3.outline = function (points, smooth) {
+    const many = points.length, line = [];
+    for (let i = 0; i < many; i++) {
+      const a = points[(i + many - 1) % many], b = points[i], c = points[(i + 1) % many], d = points[(i + 2) % many];
+      if (!smooth) { line.push([b[0], b[1]]); continue; }
+      for (let n = 0; n < smooth; n++) { const t = n / smooth, u = t * t, w = u * t; line.push([0, 1].map(function (k) { return 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * u + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * w); })); }
+    }
+    const exact = function (x, z) {
+      let best = 1e9, inside = false;
+      for (let i = 0, j = line.length - 1; i < line.length; j = i++) {
+        const a = line[j], b = line[i], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))), ox = x - a[0] - dx * t, oz = z - a[1] - dz * t, far = ox * ox + oz * oz;
+        if (far < best) best = far;
+        if (a[1] > z !== b[1] > z && x < dx * (z - a[1]) / dz + a[0]) inside = !inside;
+      }
+      return (inside ? 1 : -1) * Math.sqrt(best);
+    };
+    const xs = line.map(function (p) { return p[0]; }), zs = line.map(function (p) { return p[1]; }), cell = 0.25, x0 = Math.min.apply(null, xs) - 4, z0 = Math.min.apply(null, zs) - 4, cols = Math.ceil((Math.max.apply(null, xs) + 4 - x0) / cell) + 1, rows = Math.ceil((Math.max.apply(null, zs) + 4 - z0) / cell) + 1, net = new Float32Array(cols * rows);
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) net[r * cols + c] = exact(x0 + c * cell, z0 + r * cell);
+    const edge = function (x, z) {
+      const fx = Math.max(0, Math.min(cols - 1.001, (x - x0) / cell)), fz = Math.max(0, Math.min(rows - 1.001, (z - z0) / cell)), c = Math.floor(fx), r = Math.floor(fz), a = fx - c, b = fz - r, at = r * cols + c;
+      return (net[at] * (1 - a) + net[at + 1] * a) * (1 - b) + (net[at + cols] * (1 - a) + net[at + cols + 1] * a) * b;
+    };
+    edge.line = line; return edge;
+  };
+
+  /** How far a place is from the nearest thing that stands firm in a world: the round wall of the room (radius) or its outline (edge: P3.outline), what is
       round (rounds: x, z, r) and what is square (boxes: P3.box). Below zero: the place is inside it. */
   P3.gap = function (world, x, z) {
     let gap = world.radius - Math.hypot(x, z);
+    if (world.edge) { const far = world.edge(x, z); if (far < gap) gap = far; }
     for (let i = 0; i < world.rounds.length; i++) { const thing = world.rounds[i], far = Math.hypot(x - thing.x, z - thing.z) - thing.r; if (far < gap) gap = far; }
     for (let i = 0; i < world.boxes.length; i++) {
       const box = world.boxes[i], dx = x - box.x, dz = z - box.z, lx = Math.abs(dx * box.cos - dz * box.sin) - box.hx, lz = Math.abs(dx * box.sin + dz * box.cos) - box.hz;
@@ -561,7 +633,9 @@
       layers[1].bytes[index * 4] = Math.round(Math.min(1, (0.012 * Math.min(1, slime[index]) + 0.014 * Math.max(0, slime[index] - 1)) / pool) * 255);
       if (slime[index] > 1.02 && !pooled[index]) { pooled[index] = 1; deep.push(index); }
       layers[0].dirty = layers[1].dirty = true;
+      if (floor.fresh) floor.fresh.push(index);
     }
+    floor.show = show;                                            // for whoever moves the dust about by itself (HOME.grain): afterwards every square it touched has to be shown; floor.fresh: a list, if somebody wants to know which squares have changed
     /** Send what changed to the graphics card; once a frame. */
     floor.flush = function () { layers[1].mesh.visible = gooed > 0; layers.forEach(function (layer) { if (layer.dirty) { layer.texture.needsUpdate = true; layer.dirty = false; } }); };
     /** Which squares are floor at all: not under furniture, not outside the room, not where nothing could ever clean.
@@ -609,17 +683,18 @@
     /** Brushes that pass over a place: they remove no more than `budget` squares' worth, shared between the dirty squares
         in reach. Afterwards floor.took says how much of it was dust and how much slime. */
     floor.clean = function (x, z, radius, budget) {
-      const found = [], weights = [];
+      const found = [], weights = [], stays = [];
       let weight = 0, removed = 0, spent = 0;
       floor.took[0] = floor.took[1] = 0;
-      around(x, z, radius, function (index, far) { if (dust[index] + slime[index] > 0.001) { found.push(index); weights.push(1 - 0.75 * far * far); } });      // they press hardest in the middle of their reach
+      around(x, z, radius, function (index, far) { const left = floor.stays ? floor.stays(index, far * radius, radius) : 0; if (dust[index] + slime[index] > left + 0.001) { found.push(index); weights.push(1 - 0.75 * far * far); stays.push(left); } });      // they press hardest in the middle of their reach; floor.stays: how much they leave at its rim
       for (let round = 0; round < 3 && budget - spent > 0.01; round++) {      // what one square does not need goes to the others: brushes that could take more do
         const left = budget - spent;
         weight = 0;
-        for (let i = 0; i < found.length; i++) if (dust[found[i]] + slime[found[i]] > 0.0005) weight += weights[i];
+        for (let i = 0; i < found.length; i++) if (dust[found[i]] + slime[found[i]] > stays[i] + 0.0005) weight += weights[i];
         if (!weight) break;
-        for (let i = 0; i < found.length; i++) if (dust[found[i]] + slime[found[i]] > 0.0005) { removed += take(found[i], left * weights[i] / weight); spent += cost; }
+        for (let i = 0; i < found.length; i++) if (dust[found[i]] + slime[found[i]] > stays[i] + 0.0005) { removed += take(found[i], Math.min(left * weights[i] / weight, stays[i] ? (dust[found[i]] - stays[i]) + slime[found[i]] * sticky : 9)); spent += cost; }
       }
+      if (floor.film && budget > 0) around(x, z, radius * floor.film.reach, function (index) { if (dust[index] > 0 && dust[index] < floor.film.below && !slime[index]) removed += take(index, 9); });      // a last thin film round the brushes flies in by itself
       return removed;
     };
     /** Everything within a radius is clean at once (a wave, a pulse); with a limit, no more than so many layers are taken
@@ -848,8 +923,172 @@
       },
     };
   };
+  /** Drives by itself in straight lanes, side by side, as a robot does in a room and a careful gardener on a lawn: one lane there, the
+      next one back, around what stands in the way, then along the two edges where the lanes end, then (round: true) close round
+      everything that stands there and along every wall, wherever something is left, as a robot does with its side brush, and last straight to every spot that is left over, the nearest first (only what it cannot get at that way is P3.Auto's work). For a rider that turns on the spot (pivot). The same options as P3.Auto, and
+      along ("x" or "z": which way the lanes run; without it, the long way of the room), room (how much space it keeps beside it).
+      step() returns { steer, throttle }, and lanes.what says what it is doing: "lane", "way" (to the next lane) "spot" "round" or "rest". */
+  P3.Lanes = function (floor, world, nav, o) {
+    const rest = P3.Auto(floor, world, nav, o), along = o.along || (o.width >= o.depth ? "x" : "z"), wide = o.brush.r * 2 * 0.9, body = Math.max.apply(null, o.shape.map(function (part) { return Math.hypot(part.x, part.z) + part.r; })), room = body + (o.room === undefined ? 0.06 : o.room), STEP = 0.25, all = [];
+    const free = function (x, z) { return Math.abs(x) <= o.width / 2 && Math.abs(z) <= o.depth / 2 && P3.gap(world, x, z) >= room; };
+    /** The parts of a line across the room on which it can drive. */
+    const cut = function (dir, at, row) {
+      const long = (dir === "x" ? o.width : o.depth) / 2, list = [];
+      let from = null;
+      for (let s = -long; s <= long + STEP; s += STEP) {
+        const ok = s <= long && (dir === "x" ? free(s, at) : free(at, s));
+        if (ok && from === null) from = s;
+        if (!ok && from !== null) { if (s - STEP - from >= 0.5) list.push({ dir: dir, at: at, row: row, a: from, b: s - STEP, done: false, tries: 0 }); from = null; }
+      }
+      return list;
+    };
+    const spread = function (dir) {                               // from the first place where it can drive to the last, evenly
+      const half = (dir === "x" ? o.depth : o.width) / 2, long = (dir === "x" ? o.width : o.depth) / 2;
+      let low = null, high = null;
+      for (let t = -half; t <= half; t += 0.1) { let any = false; for (let s = -long; s <= long && !any; s += 0.5) any = dir === "x" ? free(s, t) : free(t, s); if (any) { if (low === null) low = t; high = t; } }
+      return low === null ? [] : [low, high];
+    };
+    const ends = spread(along), count = ends.length ? Math.max(1, Math.ceil((ends[1] - ends[0]) / wide)) : 0, rows = [];
+    for (let row = 0; row <= count && ends.length; row++) { rows.push(cut(along, ends[0] + (ends[1] - ends[0]) * row / count, row)); rows[row].forEach(function (lane) { all.push(lane); }); }
+    const other = along === "x" ? "z" : "x", edges = spread(other), rims = [];
+    edges.forEach(function (at) { cut(other, at, -9).forEach(function (lane) { lane.rim = true; rims.push(lane); }); });
+    const point = function (lane, s) { return lane.dir === "x" ? { x: s, z: lane.at } : { x: lane.at, z: s }; };
+    /** How much of a lane is still to be cleaned, 0 to 1. */
+    const left = function (lane) {
+      let sum = 0, many = 0;
+      for (let s = lane.a; s <= lane.b; s += 0.5) for (let k = -1; k <= 1; k++) { const p = point(lane, s), w = k * o.brush.r * 0.6; if (lane.dir === "x") p.z += w; else p.x += w; many += 1; sum += Math.min(1, floor.at(p.x, p.z)); }
+      return many ? sum / many : 0;
+    };
+    const lanes = { what: "way", all: all, rims: rims }, round_ = []; let turns = 0, heaped = 1e9, runs = [];
+    /** The lines close round everything that stands there: where the robot just fits by. Each is a list of points, a step apart. */
+    function around() {
+      const nx = Math.ceil(o.width / STEP) + 1, nz = Math.ceil(o.depth / STEP) + 1, v = new Float32Array(nx * nz), X = function (i) { return -o.width / 2 + i * STEP; }, Z = function (j) { return -o.depth / 2 + j * STEP; }, links = new Map();
+      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) v[j * nx + i] = i && j && i < nx - 1 && j < nz - 1 ? Math.max(-1, Math.min(1, P3.gap(world, X(i), Z(j)) - room - 0.02)) : -0.02;
+      const cross = function (i, j, down) { const a = v[j * nx + i], b = v[(down ? j + 1 : j) * nx + (down ? i : i + 1)], t = a / (a - b); return { key: (j * nx + i) * 2 + (down ? 1 : 0), x: X(i) + (down ? 0 : t * STEP), z: Z(j) + (down ? t * STEP : 0) }; };
+      const tie = function (p, q) { [[p, q], [q, p]].forEach(function (e) { if (!links.has(e[0].key)) links.set(e[0].key, { p: e[0], to: [] }); links.get(e[0].key).to.push(e[1].key); }); };
+      for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
+        const a = v[j * nx + i] > 0, b = v[j * nx + i + 1] > 0, c = v[(j + 1) * nx + i + 1] > 0, d = v[(j + 1) * nx + i] > 0, on = [];
+        if (a !== b) on.push(cross(i, j, false)); if (b !== c) on.push(cross(i + 1, j, true)); if (c !== d) on.push(cross(i, j + 1, false)); if (d !== a) on.push(cross(i, j, true));
+        for (let n = 0; n + 1 < on.length; n += 2) tie(on[n], on[n + 1]);
+      }
+      const walk = function (key) { const line = []; let at = key; while (at !== undefined && links.has(at)) { const one = links.get(at); links.delete(at); line.push(one.p); at = one.to.find(function (k) { return links.has(k); }); } return line; };
+      Array.from(links.keys()).forEach(function (key) { if (!links.has(key)) return; const line = walk(key); if (line.length > 5) round_.push(line); });
+    }
+    /** The parts of those lines beside which something still lies. */
+    function dirty() {
+      if (!round_.length) around();
+      const list = [], R = o.brush.r * 0.72;
+      round_.forEach(function (line) {
+        let from = -1, seen = 0, sum = 0;
+        for (let n = 0; n <= line.length + 12; n++) {
+          let much = 0; if (n < line.length) { const p = line[n], q = line[Math.min(line.length - 1, n + 1)], w = line[Math.max(0, n - 1)], l = Math.hypot(q.x - w.x, q.z - w.z) || 1, ax = (q.z - w.z) / l, az = -(q.x - w.x) / l; for (let k = -1; k <= 1; k++) much = Math.max(much, floor.at(p.x + ax * R * k, p.z + az * R * k)); }
+          if (much > 0.08) { if (from < 0) { from = n; sum = 0; } seen = n; sum += Math.min(1, much) * STEP; } else if (from >= 0 && (n - seen > 12 || n >= line.length)) { if (sum > 0.6) list.push({ points: line.slice(Math.max(0, from - 1), seen + 2), much: sum, done: false }); from = -1; }
+        }
+      });
+      return list;
+    }
+    let now_ = null, way = null, last = { x: 0, z: 0, at: 0 }, back = 0, side = 1, idle = 0;
+    function route(rider, to) {                                   // the way to a place: straight there if nothing stands between, otherwise around it
+      const far = Math.hypot(to.x - rider.x, to.z - rider.z);
+      let clear = true;
+      for (let s = 0.3; s < far && clear; s += 0.3) clear = P3.gap(world, rider.x + (to.x - rider.x) * s / far, rider.z + (to.z - rider.z) * s / far) >= body - 0.02;
+      if (clear) return [to];
+      nav.worth.fill(0); nav.worth[nav.index(to.x, to.z)] = 1;
+      const path = nav.path(rider.x, rider.z, [0.5]);
+      if (!path) return null;
+      path.pop(); path.push(to);
+      return path;
+    }
+    function choose(rider) {
+      let best = null, least = 1e9;
+      const look = function (list) {
+        list.forEach(function (lane) {
+          if (lane.done) return;
+          const much = left(lane);
+          if (much < 0.06 || lane.tries > 2) { lane.done = true; return; }
+          const beside = lane.rim ? 0 : [-1, 1].filter(function (n) { return (rows[lane.row + n] || []).some(function (next) { return !next.done && next.a < lane.b && next.b > lane.a; }); }).length;
+          [[lane.a, 1], [lane.b, -1]].forEach(function (end) {
+            const p = point(lane, end[0]), cost = Math.hypot(p.x - rider.x, p.z - rider.z) + (beside > 1 ? 9 : 0) - 3 * much + 4 * lane.tries;      // a lane in the middle of tall grass comes later: it begins at an edge and works its way across
+            if (cost < least) { least = cost; best = { lane: lane, way: end[1], from: p }; }
+          });
+        });
+      };
+      look(all); if (!best) look(rims);
+      if (best || !o.round) return best;
+      if (floor.sum > heaped * 1.1 + 40) turns = 0;                 // somebody has made new dirt meanwhile
+      heaped = Math.min(heaped, floor.sum);
+      for (;;) {
+        runs.forEach(function (run) { if (run.done) return; [[0, 1], [run.points.length - 1, -1]].forEach(function (end) { const p = run.points[end[0]], cost = (Math.hypot(p.x - rider.x, p.z - rider.z) + 2 + 0.5 * run.points.length * STEP) / (run.much + 0.3);      // the most of it for the least of its way
+          if (cost < least) { least = cost; best = { run: run, way: end[1], from: p, next: end[0] }; } }); });
+        if (best || turns > 1) break;
+        turns += 1; runs = dirty();
+      }
+      if (!best) heaped = floor.sum;
+      return best;
+    }
+    // What is left over: the nearest square with dirt, and there the middle of what lies in it
+    const skip = new Map(); let spot = null, idle_ = 0;
+    function crumbs(x, z) {
+      let sum = 0, sx = 0, sz = 0;
+      const c0 = Math.floor(x + o.width / 2), r0 = Math.floor(o.depth / 2 - z);
+      for (let px = c0 - o.width / 2 + floor.cell / 2; px < c0 + 1 - o.width / 2; px += floor.cell) for (let pz = o.depth / 2 - r0 - floor.cell / 2; pz > o.depth / 2 - r0 - 1; pz -= floor.cell) { const much = floor.at(px, pz); sum += much; sx += px * much; sz += pz * much; }
+      return sum > 0 ? { x: sx / sum, z: sz / sum, much: sum } : { x: x, z: z, much: 0 };
+    }
+    function pick(now, dt, rider) {
+      if (spot && spot.path.length === 1) { const lies = crumbs(spot.x, spot.z); if (lies.much < 0.004) spot = null; else { spot.path[0] = lies; if (lies.much < (spot.least || 1e9) * 0.97) { spot.least = lies.much; spot.near = now; spot.wait = 0; } else if (Math.abs(aim(rider, lies.x, lies.z)) < 0.6) spot.wait = (spot.wait || 0) + dt; if (now - spot.near > 1700 || spot.wait > 0.5) {      // it faces it and gets no more of it: it lies too deep in a corner
+           const times = (skip.get(spot.index) || { times: 0 }).times + 1; skip.set(spot.index, { until: now + 12000 * times, times: times }); spot = null; back = now + 350; return { steer: 0, throttle: -0.7 }; } } }
+      if (!spot) {
+        nav.survey(); skip.forEach(function (one, index) { if (now < one.until) nav.worth[index] = 0; });
+        const path = nav.path(rider.x, rider.z, [2.5, 0.3, 0.004], [0, 14, 44]);      // crumbs beside its way are taken along: nobody likes to come back for them
+        if (!path) { lanes.what = "rest"; return rest.step(now, dt, rider); }
+        const goal = path[path.length - 1]; spot = { path: path, x: goal.x, z: goal.z, index: nav.index(goal.x, goal.z), near: now };
+      }
+      lanes.what = "spot";
+      while (spot.path.length > 1 && Math.hypot(spot.path[0].x - rider.x, spot.path[0].z - rider.z) < 0.6) spot.path.shift();
+      if (spot.path.length > 1) spot.near = now;
+      if (now - idle_ > 700 || Math.hypot(rider.x - last.x, rider.z - last.z) > 0.3 || spot.path.length < 2) last = { x: rider.x, z: rider.z, at: now };
+      idle_ = now;
+      if (now - last.at > 2600) { const times = (skip.get(spot.index) || { times: 0 }).times + 1; skip.set(spot.index, { until: now + 12000 * times, times: times }); spot = null; back = now + 600; side = -side; last.at = now; return { steer: side * 0.6, throttle: -0.7 }; }      // something stands in the way that cannot be pushed: back, and first somewhere else
+      const p = spot.path[0];
+      return go(aim(rider, p.x, p.z), spot.path.length > 1 ? 1 : 0.55);
+    }
+    const aim = function (rider, x, z) { const turn = Math.atan2(x - rider.x, z - rider.z) - rider.heading; return Math.atan2(Math.sin(turn), Math.cos(turn)); };
+    const go = function (off, throttle) { return { steer: Math.max(-1, Math.min(1, -off * 3.2)), throttle: Math.abs(off) > 0.9 ? 0 : throttle * Math.max(0.25, Math.cos(off)) }; };      // first turn, then drive
+    lanes.step = function (now, dt, rider) {
+      if (now < back) { last.at = now; return { steer: side * 0.6, throttle: -0.7 }; }
+      if (now - idle > 700) { now_ = way = null; last.at = now; }  // somebody else was driving: it looks around anew
+      idle = now;
+      if (!now_) {
+        now_ = choose(rider); way = null;
+        if (!now_) return pick(now, dt, rider);
+        way = route(rider, now_.from); if (now_.run) now_.run.done = true; else now_.lane.tries += 1;
+        if (!way) { if (now_.lane) now_.lane.done = true; now_ = null; return { steer: 0, throttle: 0 }; }
+      }
+      if (Math.hypot(rider.x - last.x, rider.z - last.z) > 0.3) last = { x: rider.x, z: rider.z, at: now };
+      if (now - last.at > 2600) { back = now + 600; side = -side; last.at = now; now_ = null; return { steer: side * 0.6, throttle: -0.7 }; }      // something holds it: back, and another lane
+      const lane = now_.lane;
+      if (way) {
+        lanes.what = "way";
+        while (way.length > 1 && Math.hypot(way[0].x - rider.x, way[0].z - rider.z) < 0.7) way.shift();
+        const p = way[0], far = Math.hypot(p.x - rider.x, p.z - rider.z);
+        if (way.length > 1 || far > 0.22) return go(aim(rider, p.x, p.z), way.length > 1 ? 1 : Math.min(1, 0.3 + far * 0.5));
+        way = null;
+      }
+      if (now_.run) {
+        lanes.what = "round"; const line = now_.run.points; while (now_.next >= 0 && now_.next < line.length && Math.hypot(line[now_.next].x - rider.x, line[now_.next].z - rider.z) < 0.62) now_.next += now_.way;
+        const p = line[now_.next]; if (!p) { now_ = null; return { steer: 0, throttle: 0.3 }; } return go(aim(rider, p.x, p.z), 1);
+      }
+      lanes.what = "lane";
+      const s = lane.dir === "x" ? rider.x : rider.z, end = now_.way > 0 ? lane.b : lane.a, to = (end - s) * now_.way;
+      if (to < 0.12) { lane.done = left(lane) < 0.12; now_ = null; return { steer: 0, throttle: 0.2 }; }
+      const p = point(lane, s + now_.way * 1.7);
+      return go(aim(rider, p.x, p.z), Math.min(1, 0.35 + to * 0.45));
+    };
+    return lanes;
+  };
   /** Something that drives: a pod, a robot. heading 0 looks along +z; steering to the right turns towards -x.
-      options: speed (metres a second at full throttle), turn (radians a second), grip, and its shape seen from above:
+      options: speed (metres a second at full throttle), turn (radians a second), grip, pivot (true: it has a wheel on either side
+      and turns on the spot, as a robot does; otherwise it only turns as it drives), and its shape seen from above:
       a few circles (x to its left, z ahead, r) that together cover it, so that its
       nose and its corners bump into things and not only its middle. Without a shape it is one circle (radius).
       The world it drives in: radius (a round wall), rounds and boxes (what stands firm, see P3.gap), and soft (loose
@@ -863,6 +1102,7 @@
       rider.speed += (wanted - rider.speed) * Math.min(1, dt * (throttle ? 2.6 : 1.8));
       let bite = Math.max(-1, Math.min(1, rider.speed / (o.speed * 0.3)));      // it turns as it drives; but where it is held fast, in front and behind, it can turn on the spot, or it would never get out of a niche
       if (throttle && rider.held > 0.99 && Math.abs(bite) < 0.4) bite = throttle > 0 ? 0.4 : -0.4;
+      if (o.pivot) bite = 1;
       rider.heading -= steer * o.turn * dt * bite;
       const hold = Math.min(1, dt * rider.grip);
       rider.vx += (Math.sin(rider.heading) * rider.speed - rider.vx) * hold;
@@ -908,8 +1148,16 @@
         const part = shape[k];
         sin = Math.sin(rider.heading); cos = Math.cos(rider.heading);
         ox = part.x * cos + part.z * sin; oz = part.z * cos - part.x * sin;
+        for (let i = 0; i < soft.length; i++) {                   // the loose things first: what is squeezed between it and a wall may not press it into the wall
+          const thing = soft[i], dx = rider.x + ox - thing.x, dz = rider.z + oz - thing.z, gap = Math.hypot(dx, dz) || 0.001, deep = thing.r + part.r - gap;
+          if (deep > 0) shove(thing, dx / gap, dz / gap, deep);
+        }
         const far = Math.hypot(rider.x + ox, rider.z + oz), out = far + part.r - world.radius;      // the round wall of the room
         if (out > 0 && far > 0) push(-(rider.x + ox) / far, -(rider.z + oz) / far, out, 1);
+        if (world.edge) {                                         // a wall of any shape
+          const px = rider.x + ox, pz = rider.z + oz, near = world.edge(px, pz);
+          if (near < part.r) { const h = 0.2, gx = world.edge(px + h, pz) - world.edge(px - h, pz), gz = world.edge(px, pz + h) - world.edge(px, pz - h), long = Math.hypot(gx, gz) || 1; push(gx / long, gz / long, part.r - near, 1); }
+        }
         for (let i = 0; i < world.rounds.length; i++) {
           const thing = world.rounds[i], dx = rider.x + ox - thing.x, dz = rider.z + oz - thing.z, gap = Math.hypot(dx, dz) || 0.001, deep = thing.r + part.r - gap;
           if (deep > 0) push(dx / gap, dz / gap, deep, 1);
@@ -925,10 +1173,6 @@
             if (sx < sz) { nx = lx < 0 ? -1 : 1; deep = sx + part.r; } else { nz = lz < 0 ? -1 : 1; deep = sz + part.r; }
           }
           push(nx * box.cos + nz * box.sin, nz * box.cos - nx * box.sin, deep, 1);
-        }
-        for (let i = 0; i < soft.length; i++) {
-          const thing = soft[i], dx = rider.x + ox - thing.x, dz = rider.z + oz - thing.z, gap = Math.hypot(dx, dz) || 0.001, deep = thing.r + part.r - gap;
-          if (deep > 0) shove(thing, dx / gap, dz / gap, deep);
         }
       }
       if (hit) { rider.speed *= 1 - 0.55 * blocked; rider.bumped = performance.now(); }      // a blow head-on takes more than half its speed, a glancing one little
@@ -1019,7 +1263,7 @@
         if (dirt > 0) worth[Math.min(rows - 1, Math.floor(r / per)) * cols + Math.min(cols - 1, Math.floor(c / per))] += dirt;
       }
     };
-    nav.path = function (x, z, leasts) {
+    nav.path = function (x, z, leasts, detours) {                // detours: how much farther than to a crumb it may be to much dirt (4 for every unit): then the whole list is weighed at once
       const start = Math.max(0, Math.min(high - 1, Math.floor((depth / 2 - z) * 2))) * wide + Math.max(0, Math.min(wide - 1, Math.floor((x + width / 2) * 2))), waves = [[start]];
       cost.fill(1e9); cost[start] = 0; from[start] = start;
       for (let far = 0; far < waves.length; far++) for (let head = 0; waves[far] && head < waves[far].length; head++) {      // the nearest squares first, wave by wave; a step straight on counts two, across a corner three
@@ -1035,15 +1279,17 @@
           (waves[long] = waves[long] || []).push(next);
         }
       }
-      for (let n = 0; n < leasts.length; n++) {
+      const last = leasts.length - 1;
+      for (let n = detours ? last : 0; n <= last; n++) {
         let goal = -1, stand = -1, least = 1e9;
         for (let index = 0; index < size; index++) {
           if (worth[index] < leasts[n]) continue;
+          let more = 0; if (detours) { let k = 0; while (worth[index] < leasts[k]) k++; more = detours[k]; }
           const c = (index % cols) * 2, r = Math.floor(index / cols) * 2;
           for (let dr = -3; dr <= 4; dr++) for (let dc = -3; dc <= 4; dc++) {      // from where can it be reached, and which of these places is the nearest?
             if (c + dc < 0 || r + dr < 0 || c + dc >= wide || r + dr >= high) continue;
             const node = (r + dr) * wide + c + dc, off = Math.hypot(dc - 0.5, dr - 0.5) / 2;
-            if (off < NEAR && cost[node] + off < least) { least = cost[node] + off; goal = index; stand = node; }
+            if (off < NEAR && cost[node] + off + more < least) { least = cost[node] + off + more; goal = index; stand = node; }
           }
         }
         if (goal < 0) continue;

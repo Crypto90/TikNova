@@ -157,7 +157,7 @@ function paint(next) {
     $("won-far").textContent = TN.format(next.last.far);
     $("won-sub").textContent = say(next.last.far === 1 ? "light-year" : "light-years") + (next.last.paid ? " · " + say(next.last.paid === 1 ? "{0} pilot gets {1} {2}" : "{0} pilots get {1} {2} each", [TN.format(next.last.paid), TN.format(next.last.coins), next.currency]) : "");
   }
-  SFX.setup({ on: next.sound.on && audible, volume: next.sound.volume, ambience: next.sound.ambience });
+  SFX.hear(next.sound, audible);
   beat();
 }
 function beat() {

@@ -2,41 +2,40 @@
 
 Copyright (C) 2026 gamernova.net (Crypto90)
 
-This program is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public License, version 3, as published by the Free Software Foundation.
+TikNova is free of charge. It is licensed under the [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0) with an additional permission for creators. What counts is written in the file [LICENSE](LICENSE). The source code is at <https://github.com/Crypto90/TikNova>.
 
-This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License for more details.
-
-The full text of the licence is in the file [LICENSE](LICENSE) and at <https://www.gnu.org/licenses/agpl-3.0.html>. The source code is at <https://github.com/Crypto90/TikNova>.
+TikNova is given to you as it is, without any warranty.
 
 ## In plain words
 
-- You may use TikNova for anything, including streams you earn money with.
-- You may study the code, change it and pass it on.
-- If you pass on a changed version, or let other people use a changed version over a network, you have to offer them your source code under this same licence.
-- Using TikNova for your own stream, changed or not, obliges you to nothing: your viewers do not connect to it.
+- You may use TikNova for your streams and videos, including the ones you earn money with.
+- You may study the code, change it and pass it on, changed or not, as long as nobody pays for it.
+- You may not sell or rent out TikNova, its code, its overlays, its games or parts of them, and you may not put them into something that is sold.
+- Whoever gets a copy from you, changed or not, also has to get the licence and the lines in it that begin with "Required Notice:". They name the original.
+- Versions up to and including 2.2.6 were published under the GNU AGPL 3.0 and stay available under it.
+- You would like to do something that is not allowed here? Ask: <https://gamernova.net>.
 
 ## The name and the icon
 
-The licence covers the code, the overlays and the artwork drawn for them. It does not give anyone the right to use the name "TikNova", the name "gamernova.net" or the TikNova app icon (`static/icon.png`, `static/icon.ico`) for a product of their own (section 7(e) of the licence).
-
-A changed version that you pass on or offer to others must carry another name and another icon, and must say clearly that it is based on TikNova and has been changed (section 7(c) of the licence). Writing "based on TikNova" and linking to this project is welcome.
+Nobody gets the right to use the name "TikNova", the name "gamernova.net" or the TikNova app icon (`static/icon.png`, `static/icon.ico`) for a product of their own. A changed version that you pass on must carry another name and another icon, and must say clearly that it is based on TikNova and has been changed.
 
 ## Components by others
 
-TikNova is built on the work of others. Each component stays under its own licence:
+TikNova is built on the work of others. Each component stays under its own licence, and TikNova's licence takes away nothing that it allows. The long texts are in the folder [licences](licences):
 
 | Component | Licence |
 |---|---|
-| TikTokLive | AGPL-3.0 with additional permissions for overlay tools, games and bots |
-| obsws-python | GPL-3.0-only |
+| TikTokLive, TikTokLiveProto | AGPL-3.0 with an additional permission (section 18) for overlay tools, games and bots, which TikNova uses |
 | pynput | LGPL-3.0 |
 | edge-tts | LGPL-3.0-only and MIT |
 | Flask, Flask-SQLAlchemy | BSD-3-Clause |
-| Flask-SocketIO, SQLAlchemy, simple-websocket | MIT |
+| Flask-SocketIO, SQLAlchemy, simple-websocket, wsproto | MIT |
 | requests | Apache-2.0 |
 | psutil, pywebview | BSD-3-Clause |
 | yt-dlp | Unlicense |
 | Pillow | MIT-CMU |
+| Qt, Qt WebEngine and PySide6 (in the Linux download only) | LGPL-3.0; Qt WebEngine contains Chromium (BSD-3-Clause and [others](https://doc.qt.io/qt-6/qtwebengine-licensing.html)). They lie as separate files in the folder `_internal/PySide6` and may be replaced there |
+| QtPy (in the Linux download only) | MIT |
 | Socket.IO client, Matter.js, three.js, cannon-es | MIT |
 | wavesurfer.js | BSD-3-Clause |
 | Font Awesome Free | Icons CC BY 4.0, fonts SIL OFL 1.1, code MIT |
@@ -44,6 +43,8 @@ TikNova is built on the work of others. Each component stays under its own licen
 
 The models of the 3D games (`static/models/`) are copied by `scripts/game_models.py` from kits in the public domain (CC0 1.0): for Station Shine, which was furnished with them before it had furniture of its own, from Kenney's "Space Station Kit" and "Space Kit" (kenney.nl). CC0 asks for no credit; the kits are named here so everybody can find them.
 
-The recorded sounds of the games the streamer plays (`static/sounds/play/`) are made by `scripts/game_sounds.py` from recordings in the public domain (CC0 1.0): instruments of Versilian Studios' VSCO 2 Community Edition and VCSL, and the Freesound recordings #726317 "wind 6" by ZIP.Creates, #611669 "RATTLING CHAIN" by genel, #319418 "Small Water Spill" by Braleven, #470164 "33_Splash" by Atrius1, #353233 "Ship Bell Single Ring" by Sojan, #850556 "Aspiradora en alfombra" by Mariayolanda511, #482753 "R16-46-Vacuum Running" by craigsmith and #168861 "Bubble bursting, popping" by ianslattery. CC0 asks for no credit; they are named here so everybody can find them.
+The furniture, the plants, the surfaces and the light of VacuumAdventure (`static/models/home/`) are made by `scripts/game_places.py` from scans and models by Poly Haven (polyhaven.com), public domain (CC0 1.0). The names of the files are Poly Haven's own names, so each original can be found there. What is not in that folder (the robot, the sofa, the rug, the television, the grass, the dirt and more) is TikNova's own work.
+
+The recorded sounds of the games the streamer plays (`static/sounds/play/`) are made by `scripts/game_sounds.py` from recordings in the public domain (CC0 1.0): instruments of Versilian Studios' VSCO 2 Community Edition and VCSL, and the Freesound recordings #726317 "wind 6" by ZIP.Creates, #611669 "RATTLING CHAIN" by genel, #319418 "Small Water Spill" by Braleven, #470164 "33_Splash" by Atrius1, #353233 "Ship Bell Single Ring" by Sojan, #850556 "Aspiradora en alfombra" by Mariayolanda511, #482753 "R16-46-Vacuum Running" by craigsmith, #168861 "Bubble bursting, popping" by ianslattery, #344593 "Slurpping_Straw" by kmyers1316, #380414 "Ding metallic drinking cup (bell)" by Mattwer3, #398734 "owl" by Anthousai, #405136 "Autumn leaves falling on forest floor" by Mjeno, #406646 "Blowing Out Candle_softer" by tlcolbe, #454064 "leaves dry straw brush put down slam" by kyles, #460241 "Tea cup set down 2" by TheHiraHira, #489037 "Coffee bean pour into pan 3" by ajwphotographic, #506526 "JumpIntoPuddle" by wildtofurkey, #513801 "mixing candies in dish and putting dish to table" by lartti, #563021 "Water Puddle Splash" by cookies+policy, #569286 "Stainless steel clatter" by EntoClash, #578792 "squish 1" by nomiqbomi, #594381 "Crumbling dry leaves" by Elandre01, #669621 "Rain on window" by Nickisawsome74, #679755 "Sitting on a sofa" by Froey_, #746365 "Southern Summer Evening Ambience with Crickets 4" by RyanKingArt, #764604 "Popcorn" by elricadavis, #822614 "BIRDSong_Garden Warbler" by JW_Audio and #856170 "Ominous Grandfather Clock Pendulum Ticking" by brktkrgll, and from OpenGameArt "Ambient Bird Sounds" by isaiah658, "Fireplace Sound loop" by PagDev and "40 CC0 water / splash / slime SFX" by rubberduck. CC0 asks for no credit; they are named here so everybody can find them.
 
 Gift pictures and profile pictures shown by the app come from TikTok at run time and belong to their owners. TikNova is not affiliated with TikTok or ByteDance.

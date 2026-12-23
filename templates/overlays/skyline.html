@@ -280,7 +280,7 @@ function paint(next, fresh) {
   $("next-fill").style.width = (next.progress * 100) + "%";
   vote(next.vote, next.vote.counts);
   stage.classList.toggle("paused", !next.enabled);
-  SFX.setup({ on: next.sound.on && audible, volume: next.sound.volume, ambience: next.sound.ambience });
+  SFX.hear(next.sound, audible);
   weather();
 }
 

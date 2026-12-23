@@ -82,7 +82,7 @@ def _fresh() -> dict:
 
 
 def config() -> dict:
-    return cfg_get("clash", DEFAULTS)
+    return arcade.config("clash", DEFAULTS)
 
 
 def _load() -> dict:

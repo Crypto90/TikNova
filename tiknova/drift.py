@@ -91,7 +91,7 @@ def _fresh() -> dict:
 
 
 def config() -> dict:
-    return cfg_get("drift", DEFAULTS)
+    return arcade.config("drift", DEFAULTS)
 
 
 def _load() -> dict:

@@ -220,10 +220,10 @@ def test_the_streamer_can_skip_a_titan_and_start_over(api, client):
 
 
 def test_a_game_has_sound_unless_the_streamer_switches_it_off(api):
-    assert state(api)["sound"] == {"on": True, "volume": 70, "ambience": True}      # the rule for every full-page game
-    quieter = api.post("/api/titan/config", {"volume": 250, "ambience": False})["state"]["sound"]
-    assert quieter == {"on": True, "volume": 100, "ambience": False}
-    assert api.post("/api/titan/config", {"sound": False, "volume": 35})["state"]["sound"] == {"on": False, "volume": 35, "ambience": False}
+    assert state(api)["sound"] == {"on": True, "volume": 70, "music": True, "music_volume": 70}      # the rule for every full-page game
+    quieter = api.post("/api/titan/config", {"volume": 250, "ambience": False, "music_volume": -4})["state"]["sound"]
+    assert quieter == {"on": True, "volume": 100, "music": False, "music_volume": 0}
+    assert api.post("/api/titan/config", {"sound": False, "volume": 35})["state"]["sound"] == {"on": False, "volume": 35, "music": False, "music_volume": 0}
 
 
 def soon(check):

@@ -213,6 +213,20 @@ def test_the_window_reports_and_the_dashboard_sees_it(api, game, sockets):
     assert api.post("/api/shine/seat", {"page": "one"})["state"]["snapshot"] == "AAEC"      # a window that is opened again finds the deck as it was
 
 
+def test_a_window_that_is_loaded_again_costs_nobody_what_they_have_done(api, game):
+    gift(api, "mia", "Rose")
+    for cleaned in (900, 1800):
+        api.post("/api/shine/report", {"page": "one", "dirt": 60000, "total": 100000, "elapsed": 40, "credits": {"mia": [cleaned, 0]}})
+    api.post("/api/shine/leave", {"page": "one"})
+    assert api.post("/api/shine/seat", {"page": "two"})["granted"]                  # the page counts from nothing again
+    gift(api, "mia", "Rose")
+    for cleaned in (100, 250):
+        api.post("/api/shine/report", {"page": "two", "dirt": 50000, "total": 100000, "elapsed": 50, "credits": {"mia": [cleaned, 30]}})
+    best = state(api)["top"][0]
+    assert (best["nickname"], best["cleaned"], best["dirtied"]) == ("Mia", 2050, 30)
+    assert api.post("/api/shine/won", {"page": "two", "seconds": 60, "credits": {"mia": [300, 30]}})["state"]["last"]["winners"][0]["cleaned"] == 2100
+
+
 def test_a_clean_deck_is_a_round_won_the_best_helpers_earn_coins_and_the_window_starts_the_next_shift(api, game, sockets):
     for user, name in (("mia", "Galaxy"), ("max", "Doughnut"), ("luna", "Rose"), ("jonas", "TikTok")):
         gift(api, user, name)

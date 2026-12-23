@@ -160,7 +160,7 @@ def api_obs_config():
         obs.disconnect()
         status = obs.status()
         if not status["connected"]:
-            return fail(status.get("error", "Could not connect to OBS."), 200, saved=True, status=status)
+            return fail(status.get("error", "Could not connect to OBS."), 200, saved=True)
         return ok(status=status)
     return ok(host=settings.obs_ws_host or "localhost", port=settings.obs_ws_port or 4455,
               password=settings.obs_ws_password or "")

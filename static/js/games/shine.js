@@ -8,7 +8,9 @@
   "use strict";
   const TAU = Math.PI * 2, RADII = { small: 15, medium: 19, large: 24 }, POWER = { small: 7.6, medium: 7.0, large: 6.4 };      // metres, and square metres the brushes clean in a second
   const TOTAL = 100000;                                          // what a dusty deck counts as, whatever its size
-  const SOUND = { drone: "helper", turbo: "turbo", crew: "crew", wave: "wave", pulse: "pulse", dust: "dust", slime: "slime", jam: "jam", blackout: "dark", storm: "storm", airlock: "blast", zero: "zero" };      // the recorded sound of every effect (scripts/game_sounds.py)
+  // The recorded sound of every effect (scripts/game_sounds.py), and the signal the band of the deck plays for it (static/js/music.js). While the music is off, a plain sound stands in for a tune.
+  const SOUND = { drone: "pop-1", turbo: "pop-3", crew: "pop-2", wave: "pop-2", pulse: "pop-1", dust: "dust", slime: "slime", jam: "jam", blackout: "bump-1", storm: "storm", airlock: "blast", zero: "storm" };
+  const TUNED = { drone: "helper", turbo: "turbo", crew: "crew", wave: "bubbles", pulse: "pulse", blackout: "dark", zero: "tornado" };
   // The pod seen from above, for what it bumps into: its hull behind, its middle, the two brushes that stand out ahead and to the sides,
   // and one more between the brushes, so that no corner and no pin gets caught in the gap between them.
   const SHAPE = [{ x: 0, z: -0.42, r: 0.74 }, { x: 0, z: 0.34, r: 0.78 }, { x: -0.62, z: 1.02, r: 0.58 }, { x: 0.62, z: 1.02, r: 0.58 }, { x: 0, z: 1.08, r: 0.5 }];
@@ -761,7 +763,7 @@
     let before = 0;                                               // which camera the streamer had before the celebration
     let waiting = true;                                           // until the loading screen opens: the scene is drawn behind it, but nothing moves and no time runs
     let state = o.state, playing = false, elapsed = state.elapsed || 0, meter = state.meter, ready = state.ready, turbo = 0, jam = 0, dark = 0, mode = 0, last = performance.now(), shown = -1, written = "";
-    let surveyed = 0, mapped = 0, reports = 0, cranked = 0, tapped = 0, bumped = 0, cleaned = 0, sliced = 0, sweeping = 0, brush = null, hum = null, finishing = false, orbit = 0, shake = 0, load = 0, flow = 0, hover = 0, sway = { x: 0, vx: 0, y: 0, vy: 0, z: 0, vz: 0, speed: 0, gain: 0, jolt: 0 }, step = 2, way = 1, float = 0, lifted = false, lifter = null, surge = null, finale = 0, tapGoal = 0, tapPower = 0, tappedAt = 0;
+    let surveyed = 0, mapped = 0, reports = 0, cranked = 0, tapped = 0, bumped = 0, cleaned = 0, sliced = 0, sweeping = 0, brush = null, hum = null, finishing = false, orbit = 0, shake = 0, load = 0, flow = 0, hover = 0, sway = { x: 0, vx: 0, y: 0, vy: 0, z: 0, vz: 0, speed: 0, gain: 0, jolt: 0 }, step = 2, way = 1, float = 0, lifted = false, lifter = null, music = null, finale = 0, tapGoal = 0, tapPower = 0, tappedAt = 0;
     // Viewers who tap: their names rise from the pod, and their tapping powers the brushes for as long as it goes on.
     const cheers = [], named = new Map(), carried = [];
     function cheer(who, count, now) {
@@ -788,6 +790,7 @@
       meteors.forEach(function (item) { scene.remove(item.rock); }); meteors.length = 0;
       grains.clear(); mist.clear(); falling = 0; gale = null; storm = 0; lamp.material.emissive.set(0x37ff8b);
       Object.keys(credits).forEach(function (name) { delete credits[name]; });
+      if (music) { music.stop(); music = null; }
       turbo = jam = dark = 0; finishing = false; tapGoal = tapPower = 0; flow = tank = 0; finale = 0;
       if (lifted) land(false);
       float = 0;
@@ -850,6 +853,8 @@
     function say_(effect, who, trouble) { o.line(T.said[effect].replace("{0}", who ? who.nickname : T.streamer), trouble ? "#fda4af" : effect === "pulse" ? "#a5f3fc" : "#fde68a"); }
 
     /** What the server passes on: a gift's effect, the likes' charge, a name. */
+    /** A signal of the band in the key of the deck, or a plain sound while the music is off. */
+    const chime = function (signal, plain) { if (!music || !music.sting(signal)) SFX.sample(plain, { gain: 0.6 }); };
     function event(data) {
       const who = data.who, times = data.times || 1, now = performance.now();
       if (data.effect === "charge") { meter = data.meter; ready = data.ready; return; }
@@ -861,10 +866,10 @@
       if (data.effect === "heat") { heat = data.heat; return; }   // how high the gifts have driven the station
       if (!playing) return;
       if (finishing) { carried.push(data); return; }              // the last second of a shift: what comes now happens on the next deck
-      if (data.effect === "name") { if (who && badges.length < 12) { badge(who); SFX.sample("badge"); } return; }
+      if (data.effect === "name") { if (who && badges.length < 12) { badge(who); chime("badge", "pop-1"); } return; }
       const trouble = ["dust", "slime", "jam", "blackout", "storm", "airlock"].indexOf(data.effect) >= 0;
       say_(data.effect, who, trouble);
-      SFX.sample(SOUND[data.effect], data.support === "tap" ? { gain: 0.5 } : undefined);
+      if (!TUNED[data.effect] || !music || !music.sting(TUNED[data.effect]) || data.effect === "zero") SFX.sample(SOUND[data.effect], data.support === "tap" ? { gain: 0.5 } : undefined);
       if (!trouble) deckNow.glad(2200);
       if (data.effect === "zero") rise(who);
       else if (data.effect === "drone") { for (let n = 0; n < times; n++) if (data.support !== "tap" || drones.length < 10) drone(who, data.support === "tap" ? 10 : data.support ? 15 : 30); }      // a tapper's own drone is a short visit, and ten at once are enough
@@ -888,37 +893,13 @@
       jam -= 1; cranked = performance.now() + 1000; shake = performance.now() + 160;
       SFX.sample("crank-" + (1 + jam % 3));
       o.hud({ jam: jam });
-      if (!jam) { o.line(T.free, "#a5f3fc"); SFX.sample("free"); }
+      if (!jam) { o.line(T.free, "#a5f3fc"); chime("free", "pop-2"); }
     }
     input.pressed.Space = input.pressed.Enter = function () { if (!playing) return; if (jam) crank(); else if (ready) o.session.post("pulse"); };
-    input.pressed.KeyC = function () { mode = (mode + 1) % 4; Object.assign(view, { yaw: 0, pitch: 0, zoom: 1, at: 0 }); };
-    // The camera is the streamer's: dragging turns it around the pod, the wheel (or two fingers) goes nearer and further, a double click puts it
-    // back. As soon as they have let go of it and drive on, it swings back behind the pod; nearer or further stays.
-    const view = { yaw: 0, pitch: 0, zoom: 1, at: 0, held: new Map(), pinch: 0, turn: null, far: 9, lift: 0.5, x: 0, z: 0 }, reachOut = function (by) { view.zoom = Math.max(0.42, Math.min(1.9, view.zoom * by)); };
-    o.canvas.style.touchAction = "none"; o.canvas.style.cursor = "grab";
-    o.canvas.addEventListener("pointerdown", function (event) { view.held.set(event.pointerId, [event.clientX, event.clientY, false]); view.pinch = 0; if (o.canvas.setPointerCapture) try { o.canvas.setPointerCapture(event.pointerId); } catch (error) { /* the pointer is gone again already */ } o.canvas.style.cursor = "grabbing"; });
-    o.canvas.addEventListener("pointermove", function (event) {
-      const from = view.held.get(event.pointerId);
-      if (!from) return;
-      if (event.pointerType === "mouse" && !event.buttons) { drop(event); return; }      // the button was let go somewhere else
-      const dx = event.clientX - from[0], dy = event.clientY - from[1], span = Math.min(window.innerWidth, window.innerHeight);
-      if (!from[2] && Math.hypot(dx, dy) < 6) return;            // a click is not a drag
-      view.held.set(event.pointerId, [event.clientX, event.clientY, true]);
-      view.at = performance.now();
-      if (view.held.size > 1) {
-        const two = Array.from(view.held.values()), wide = Math.hypot(two[0][0] - two[1][0], two[0][1] - two[1][1]);
-        if (view.pinch) reachOut(view.pinch / Math.max(20, wide));
-        view.pinch = wide;
-        return;
-      }
-      view.yaw = wrap(view.yaw - dx / span * 3.4); view.pitch = Math.max(-1.2, Math.min(1.2, view.pitch + dy / span * 2.2));
-    });
-    function drop(event) { view.held.delete(event.pointerId); view.pinch = 0; if (!view.held.size) o.canvas.style.cursor = "grab"; }
-    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (name) { o.canvas.addEventListener(name, drop); });
-    window.addEventListener("blur", function () { view.held.clear(); view.pinch = 0; });
-    o.canvas.addEventListener("wheel", function (event) { event.preventDefault(); reachOut(Math.exp(Math.max(-60, Math.min(60, event.deltaY)) * 0.0022)); }, { passive: false });
-    o.canvas.addEventListener("dblclick", function () { Object.assign(view, { yaw: 0, pitch: 0, zoom: 1, at: 0 }); });
-    o.canvas.addEventListener("contextmenu", function (event) { event.preventDefault(); });
+    input.pressed.KeyC = function () { mode = (mode + 1) % 4; view.back(); };
+    // The camera is the streamer's (P3.view). As soon as they have let go of it and drive on, it swings back behind the pod; nearer or further stays.
+    const view = Object.assign(P3.view(o.canvas), { turn: null, far: 9, lift: 0.5, x: 0, z: 0 });
+    input.pressed.KeyM = function () { o.music(); };
     input.pressed.KeyQ = function () { o.auto(!state.autopilot); };      // auto mode on and off; the server keeps it, so the tab shows the same
     o.canvas.addEventListener("pointerdown", function () { window.focus(); if (playing && jam) crank(); });
 
@@ -1114,7 +1095,7 @@
         } else if (now < storm) { grains.wind.x = mist.wind.x = Math.cos(now / 2300) * 1.2; grains.wind.z = mist.wind.z = Math.sin(now / 2300) * 1.2; }      // the storm's wind turns slowly
         else grains.wind.x = grains.wind.z = mist.wind.x = mist.wind.z = 0;
         badges.forEach(function (item) {
-          if (!item.found && floor.at(item.x, item.z) < 0.08) { item.found = now; sparks.burst(item.x, 0.3, item.z, 36, [0.65, 0.95, 1], 4, 0.9, 3); o.line(T.found.replace("{0}", item.who.nickname), "#a5f3fc"); SFX.sample("found"); }
+          if (!item.found && floor.at(item.x, item.z) < 0.08) { item.found = now; sparks.burst(item.x, 0.3, item.z, 36, [0.65, 0.95, 1], 4, 0.9, 3); o.line(T.found.replace("{0}", item.who.nickname), "#a5f3fc"); chime("found", "pop-3"); }
           item.name.position.y = item.found ? 0.9 + Math.min(1.2, (now - item.found) / 1500) : 0.9 + 0.08 * Math.sin(now / 400 + item.x);
           item.name.material.opacity = item.found ? Math.max(0, 1 - (now - item.found) / 6000) : 1;
         });
@@ -1135,7 +1116,7 @@
             deckNow.glad(2600);
             const turn = (n + 0.5) / 16 * TAU + 0.196;
             ripple(Math.cos(turn) * R * 0.7, Math.sin(turn) * R * 0.7, 0.7);
-            SFX.sample("chord-" + (1 + (cleaned - 1) % 8), { gain: 0.8, rate: look.colours.key || 1, wet: 0.4 });
+            if (!music || !music.part((cleaned - 1) % 8)) SFX.sample("pop-1", { gain: 0.5, rate: 0.8 + cleaned % 8 * 0.06 });
             for (let step = 1; step <= 6; step++) setTimeout(function () { glint(Math.cos(turn) * R * step / 6.6, Math.sin(turn) * R * step / 6.6, performance.now(), true); }, step * 70);
           });
         }
@@ -1144,16 +1125,16 @@
         if (!finishing && floor.sum + grains.load <= full * 0.015 && !clouds.length && !blobs.length && !meteors.length && !falling && !gale && !lifted) {
           finishing = true; finale = now + 2100; heartBeat = 1;
           waves.push({ x: 0, z: 0, reach: R + 1, age: 0, seconds: 1.9, limit: 0, who: null, done: 0, ring: null });
-          ripple(0, 0, 1.6); SFX.sample("wave", { gain: 0.8 }); deckNow.glad(9000);
+          ripple(0, 0, 1.6); chime("bubbles", "pop-2"); deckNow.glad(9000);
           o.session.post("report", { dirt: Math.round((floor.sum + grains.load) * unit), total: TOTAL, elapsed: elapsed, credits: credits });
         } else if (finishing && finale && now >= finale) { finale = 0; floor.wipe(0, 0, R + 1); o.session.post("won", { seconds: elapsed, credits: credits }).then(function (answer) { if (!answer.success && finishing && state.phase === "play") finale = performance.now() + 2500; }); }      // not heard (the server was started again, say): once more
       }
-      if (!brush && SFX.state() === "running") { brush = SFX.voice("brush"); hum = SFX.voice("hum"); surge = SFX.voice("surge"); }      // the two sounds that run on, once the window may be heard
+      if (!brush && SFX.state() === "running") { brush = SFX.voice("brush"); hum = SFX.voice("hum"); }      // the two sounds that run on, once the window may be heard
       if (brush) {
         const busy = playing && state.enabled, most = power * 2.2 / (floor.cell * floor.cell), pace = Math.abs(rider.speed) / 5.4;
         if (!busy || jam) sweeping *= Math.exp(-dt * 6);
         brush.set(busy ? Math.min(0.5, Math.sqrt(sweeping / most) * 0.62) : 0, 0.92 + pace * 0.2 + (now < turbo ? 0.12 : 0));
-        surge.set(busy && wild > 0.25 ? Math.min(0.55, (wild - 0.25) * 0.75) : 0, 0.94 + 0.10 * wild);      // drums and plucked strings under it all, only while the gifts keep coming
+        if (music) music.step({ share: Math.max(0, Math.min(1, 1 - (floor.sum + grains.load) / Math.max(1, full))), power: busy && wild > 0.25 ? (wild - 0.25) / 0.75 : 0, muffled: !!jam || now < dark });
         hum.set(busy ? 0.05 + pace * 0.16 : 0, 0.82 + pace * 0.45);
       }
       floor.flush();
@@ -1194,9 +1175,8 @@
       // The camera: behind the pod, close to its brushes, above it, or circling the whole deck; turned and moved as the streamer likes (view).
       const tall = kit.tall;
       camera.fov += ((tall ? 62 : 52) + 7 * wild - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix();
-      const fx = Math.sin(rider.heading), fz = Math.cos(rider.heading), held = view.held.size > 0;
-      const free = held && Array.from(view.held.values()).some(function (one) { return one[2]; }), wait = input.busy() ? 700 : 3500;
-      if (!free && now - view.at > wait && Math.abs(rider.speed) > 0.4) { view.yaw *= Math.exp(-dt * 2.6); view.pitch *= Math.exp(-dt * 1.2); }
+      const fx = Math.sin(rider.heading), fz = Math.cos(rider.heading), dragged = view.free(), wait = input.busy() ? 700 : 3500;
+      if (!dragged && now - view.at > wait && Math.abs(rider.speed) > 0.4) { view.yaw *= Math.exp(-dt * 2.6); view.pitch *= Math.exp(-dt * 1.2); }
       const ease = 1 - Math.exp(-dt * 3.2);
       if (mode === 0 || mode === 1) {                             // behind the pod, always: the camera goes round with it, it does not trail after it
         const close = mode === 1, back = close ? (tall ? 5.2 : 4.1) : tall ? 10.5 : 8.2, high = close ? (tall ? 3.4 : 2.5) : tall ? 9 : 4.7, ahead = close ? 1.3 : tall ? 1.5 : 3.2;
@@ -1221,7 +1201,7 @@
         camera.position.x += (rider.x - camera.position.x) * ease; camera.position.y += (Math.max(5, Math.min((tall ? 30 : 21) * view.zoom, Math.sqrt(Math.max(9, R * R - rider.x * rider.x - rider.z * rider.z)) - 1.6)) - camera.position.y) * ease; camera.position.z += (rider.z - camera.position.z) * ease;      // above the pod, but under the dome
         camera.lookAt(camera.position.x, 0, camera.position.z);
       } else {
-        if (!free) orbit += dt * 0.07;
+        if (!dragged) orbit += dt * 0.07;
         const lift = Math.max(0.12, Math.min(1.35, 0.576 + view.pitch)), far = Math.min(R - 1.8, R * 0.954 * view.zoom), turn = orbit + view.yaw;
         camera.up.set(0, 1, 0);
         camera.position.set(Math.cos(turn) * far * Math.cos(lift), Math.max(1.2, far * Math.sin(lift)), Math.sin(turn) * far * Math.cos(lift));      // a slow round under the dome, looking across the whole deck
@@ -1292,12 +1272,12 @@
     return {
       event: event,
       /** The loading screen opens: from here on the time runs. */
-      open: function () { waiting = false; last = paced = performance.now(); kit.afresh(); carried.splice(0).forEach(event); },
+      open: function () { waiting = false; if (music) music.stop(); music = window.MUSIC(window.SHINE_TUNES[state.deck] || window.SHINE_TUNES.observatory); last = paced = performance.now(); kit.afresh(); carried.splice(0).forEach(event); },
       /** A new shift: a generator for P3.build, like the start. */
       round: function (next) { return round(next, ""); },
       /** The server says how it stands: settings, the best helpers, whether the game is switched on. */
       state: function (next) { const size = state.size, quality = state.quality; state = Object.assign(next, { snapshot: undefined }); playing = next.phase === "play"; return size !== next.size || quality !== next.quality; },
-      won: function () { playing = false; for (let n = 0; n < 6; n++) setTimeout(function () { sparks.burst((Math.random() - 0.5) * R, 3 + Math.random() * 4, (Math.random() - 0.5) * R, 60, [1, 0.8 + Math.random() * 0.2, 0.3 + Math.random() * 0.5], 9, 1.4, 5); }, n * 420); before = mode; mode = 3; },
+      won: function () { playing = false; if (!music || !music.won()) SFX.sample("shift", { gain: 0.5 }); for (let n = 0; n < 6; n++) setTimeout(function () { sparks.burst((Math.random() - 0.5) * R, 3 + Math.random() * 4, (Math.random() - 0.5) * R, 60, [1, 0.8 + Math.random() * 0.2, 0.3 + Math.random() * 0.5], 9, 1.4, 5); }, n * 420); before = mode; mode = 3; },
       playing: function () { return playing; },
     };
   }

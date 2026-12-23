@@ -59,7 +59,7 @@ def _fresh() -> dict:
 
 
 def config() -> dict:
-    return cfg_get("guard", DEFAULTS)
+    return arcade.config("guard", DEFAULTS)
 
 
 def _load() -> dict:

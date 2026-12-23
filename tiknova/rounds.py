@@ -124,7 +124,7 @@ class Rounds:
                 "boost": {}, "meter": 0.0, "cost": FIRST_COST, "silent": 0, "last": None, "champions": {}}
 
     def config(self) -> dict:
-        return cfg_get(self.key, self.defaults)
+        return arcade.config(self.key, self.defaults)
 
     def load(self) -> dict:
         if self.game is None:

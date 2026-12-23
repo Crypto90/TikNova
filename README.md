@@ -4,9 +4,9 @@
   <br />
 
   **Alerts, overlays, games, text-to-speech, a chatbot and song requests for your TikTok LIVE.**<br />
-  Everything is free, with no paid tier, and everything runs on your own computer.
+  TikNova is free, and everything runs on your own computer. Only one of its games, VacuumAdventure, has extra levels you can buy.
 
-  [Download](https://github.com/Crypto90/TikNova/releases) · [What it does](#what-it-does) · [Overlays](#38-overlays) · [The Arcade](#the-arcade-fifteen-games-your-chat-plays) · [3D Games](#3d-games-you-play-yourself) · [Run from source](#run-from-source) · [For developers](docs/event-api.md) · [Licence](#licence)
+  [Download](https://github.com/Crypto90/TikNova/releases) · [What it does](#what-it-does) · [Overlays](#39-overlays) · [The Arcade](#the-arcade-fifteen-games-your-chat-plays) · [3D Games](#3d-games-you-play-yourself) · [Run from source](#run-from-source) · [For developers](docs/event-api.md) · [Licence](#licence)
 </div>
 
 <br />
@@ -40,7 +40,7 @@ TikNova connects to your TikTok LIVE with nothing but your username (no TikTok p
 
 Every rule can also be started by a hotkey, from a Stream Deck button and from a dock inside OBS.
 
-## 38 overlays
+## 39 overlays
 
 ![Goals, alerts, the Wheel of Fortune, the timer, top gifters, chat and Stream Buddies together](docs/screenshots/overlays-together.jpg)
 
@@ -131,11 +131,15 @@ One more game in the Arcade is yours to play: in **Lamplighter** you fly a ship 
 
 ## 3D Games you play yourself
 
-Full 3D games where you are the player and your viewers are not: they help you or get in your way, with gifts, and you choose which gift does what. Each game is one place built in detail, runs in a window of its own that you can make as big as you like (or fullscreen), and has an auto mode for when you want to talk to chat. Few games, each of them polished: [the 3D games page](docs/3d-games.md) describes them.
+Full 3D games where you are the player and your viewers are not: they help you or get in your way, with gifts, and you choose which gift does what. Each game is a handful of places built in detail, runs in a window of its own that you can make as big as you like (or fullscreen), and has an auto mode for when you want to talk to chat. Few games, each of them polished: [the 3D games page](docs/3d-games.md) describes them.
 
 ![Station Shine](docs/screenshots/game-shine-deck.jpg)
 
 **Station Shine.** You ride a polisher pod across the glass decks of a space station: eleven of them, from a lagoon and an ice cave to a crystal mine and a disco, another one every shift. Where your brushes pass, the dusty floor turns into a mirror that reflects the stars. Service drones with your viewers' names help; meteor dust, a crawling slime blob, jammed brushes and power cuts make trouble. Dust is real material: gift after gift it heaps up into mounds the pod has to dig through, and slime gathers into sticky puddles. Viewers who tap fill your tap power, and every hundred likes send a drone of their own. It is a calm game with soft, recorded sounds, until the gifts come: they drive the station up until the gravity goes out.
+
+![VacuumAdventure](docs/screenshots/game-home-garden.jpg)
+
+**VacuumAdventure.** You drive a classic round robot through forty real places: a living room on the evening after film night, a garden full of flowers that it mows lane by lane, a supermarket, a pirate ship under gold coins, the moon, a dungeon under slime. Cushions, cans and apples have weight and roll away when you push them; the day goes by while you work, and every place has its own dirt, its own music and its own helpers and troubles. Calm to play and to watch, until enough gifts turn the robot into a small tornado. Living room and garden are free, [the other levels can be bought](docs/3d-games.md#levels).
 
 ## Also inside
 
@@ -172,17 +176,20 @@ cd TikNova
 run.bat           # Windows
 ```
 
-The first start creates a Python environment and installs the requirements. `python app.py --no-window` runs only the local server and shows the dashboard in your browser.
+The first start creates a Python environment and installs the requirements. `python app.py --no-window` runs only the local server; you then open the dashboard in your browser.
+
+On Linux the window comes with Qt WebEngine, which is among the requirements. On some systems Qt wants one more package, on Debian, Ubuntu and Mint it is `sudo apt install libxcb-cursor0`. Where Qt cannot open a window, TikNova uses the window of an installed Chrome, Chromium, Edge or Brave, without tabs and address bar.
 
 | Option | Meaning |
 |---|---|
-| `--no-window` | Do not open the app window; use the browser instead |
+| `--no-window` | Do not open the app window; look at the dashboard in a browser instead |
+| `--check-window` | Only find out whether TikNova can open its own window here (Linux) |
 | `--port 5000` | Port to serve on. Without it TikNova uses 5000, or the next free port, and remembers it |
 | `--data-dir path` | Keep the database and files in this folder instead of the user's app data folder |
 
 ## Where your data lives
 
-Everything you create stays on your computer, in one folder: `%LOCALAPPDATA%\TikNova` on Windows, `~/Library/Application Support/TikNova` on macOS, `~/.local/share/TikNova` on Linux. The app only talks to the services a feature needs: GitHub to look for updates, TikTok LIVE (through the EulerStream signing service), the text-to-speech voice services, the translation services (only when you use the translator or switch chat translation on), YouTube for song requests, and whatever you connect yourself (OBS, Discord, Minecraft, Streamer.bot, webhooks). The local server only answers the computer it runs on.
+Everything you create stays on your computer, in one folder: `%LOCALAPPDATA%\TikNova` on Windows, `~/Library/Application Support/TikNova` on macOS, `~/.local/share/TikNova` on Linux. The app only talks to the services a feature needs: GitHub to look for updates, gamernova.net for the levels of VacuumAdventure (when you look at them in the dashboard or have bought some), TikTok LIVE (through the EulerStream signing service), the text-to-speech voice services, the translation services (only when you use the translator or switch chat translation on), YouTube for song requests, and whatever you connect yourself (OBS, Discord, Minecraft, Streamer.bot, webhooks). The local server only answers the computer it runs on.
 
 ## What comes next
 
@@ -225,11 +232,14 @@ How the code is laid out:
 | `tiknova/lamp.py`, `templates/overlays/lamp.html` | Lamplighter, the Arcade game the streamer plays: the server moves the ship, the sparks and the clouds ten times a second |
 | `tiknova/hosted.py`, `templates/overlays/_play.html`, `static/js/play.js` | What the games the streamer plays share: which gift does what, the panels around the play field, the fullscreen button; and what the server does for a 3D game |
 | `tiknova/shine.py`, `templates/overlays/shine.html`, `static/js/games/shine.js` | Station Shine, the first 3D game: the station, the pod, the dust and all that moves; its eleven decks are in `static/js/games/shine_decks.js` and `shine_decks_more.js` |
+| `tiknova/home.py`, `templates/overlays/home.html`, `static/js/games/home.js` | VacuumAdventure, the second 3D game: the round, the gifts, the camera. A place is a file of its own (`home_living.js`, `home_garden.js`), built from what the other `home_*.js` files hold: floors and rugs, grass, dirt, the sky, the robot |
+| `tiknova/levels.py`, `tiknova/levels_info.py`, `scripts/home_levels.py` | The levels of VacuumAdventure that are sold: codes, membership, downloads, and the script that packs them. The levels themselves are not in this repository |
+| `templates/overlays/_world.html` | The page every 3D game shares: the seat, the loading screen, the panels, the change from one round to the next |
 | `static/js/play3d.js`, `static/vendor/three/` | The 3D games' tool box (a floor of dirt that is real material, driving with collisions, way-finding, grains in the air) and the three.js library it stands on |
 | `tiknova/play.py` | Opens a game the streamer plays in a window of its own, in the app or in the browser |
 | `tiknova/arcade.py`, `templates/overlays/_game.html` | What every full-page game shares: its switches and sound settings, and the base of its page |
 | `static/js/sfx.js`, `static/js/bosses.js` | The games' sound (synthesised for the older games, recorded for the games the streamer plays) and the Titans' drawings |
-| `static/models/`, `scripts/game_models.py` | The models of the 3D games, copied from public-domain kits |
+| `static/models/`, `scripts/game_models.py`, `scripts/game_places.py` | The models, surfaces and light of the 3D games, made small from public-domain originals |
 | `static/sounds/play/`, `scripts/game_sounds.py` | The recorded sounds: real instruments and effects from public-domain recordings, and the script that renders them |
 | `tiknova/translate.py` | Translator, live chat translation, answers in the viewer's language |
 | `tiknova/updater.py` | Looks for a newer release and installs it |
@@ -255,9 +265,13 @@ To release a version: set `VERSION` in `tiknova/core.py`, write the notes into `
 
 ## Licence
 
-TikNova is free software under the [GNU Affero General Public License, version 3](LICENSE). You may use it for anything, study it, change it and pass it on. If you pass on a changed version, or let others use one over a network, you have to offer your source code under the same licence. Using it for your own stream obliges you to nothing.
+TikNova is free of charge, and its source code is open to read. What is sold are extra levels of the game VacuumAdventure; they are not in this repository and have [terms of their own](LICENSE). The [licence](LICENSE) is the [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0) with an additional permission for creators:
 
-The name TikNova and the app icon are not part of that: a changed version needs its own name and icon. The details, and the licences of the components TikNova is built on, are in [NOTICE.md](NOTICE.md).
+- Use it for your streams and videos, also when you earn money with them.
+- Study it, change it and pass it on, and name the original when you do.
+- Don't sell it: not the app, not its code, not its games, and no parts of them.
+
+Versions up to 2.2.6 were published under the GNU AGPL 3.0 and stay available under it. The name TikNova and the app icon belong to this project: a changed version needs its own name and icon. The details, and the licences of the components TikNova is built on, are in [NOTICE.md](NOTICE.md).
 
 ---
 

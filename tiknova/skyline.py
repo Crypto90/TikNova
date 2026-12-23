@@ -75,7 +75,7 @@ def _fresh(record: int = 0) -> dict:
 
 
 def config() -> dict:
-    return cfg_get("skyline", DEFAULTS)
+    return arcade.config("skyline", DEFAULTS)
 
 
 def _load() -> dict:

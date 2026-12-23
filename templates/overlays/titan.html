@@ -365,7 +365,7 @@ function paint(next) {
   until = { rally: next.rally_left ? now + next.rally_left * 1000 : 0, shield: next.shield_left ? now + next.shield_left * 1000 : 0,
             charge: next.charge_left ? now + next.charge_left * 1000 : 0, fallen: next.fallen_left ? now + next.fallen_left * 1000 : 0 };
   mount(next.level);
-  SFX.setup({ on: next.sound.on && audible, volume: next.sound.volume, ambience: next.sound.ambience });
+  SFX.hear(next.sound, audible);
   SFX.mood(next.enabled && !next.fallen_left ? next.phase : 0, boss.note);
   health(next.health, next.max_health, next.phase);
   $("name").textContent = say("{0} · Level {1}", [title, next.level]);

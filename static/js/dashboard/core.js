@@ -218,6 +218,8 @@ const TN = (function () {
     const opts = options || {};
     $("#prompt-title").textContent = opts.title || "Enter a value";
     $("#prompt-label").textContent = opts.label || "";
+    $("#prompt-message").textContent = opts.message || "";
+    $("#prompt-message").classList.toggle("hidden", !opts.message);
     $("#prompt-ok").textContent = opts.confirmText || "Save";
     const input = $("#prompt-input");
     input.type = opts.type || "text";
@@ -270,6 +272,15 @@ const TN = (function () {
       });
     },
   };
+
+  /** The sound rows of a game (templates/dashboard/_sound.html): the number beside each slider, and a faded slider where the switch is off. */
+  function levels(container) {
+    $$("[data-level]", container).forEach(function (row) {
+      const slider = $("input[type=range]", row);
+      $("[data-level-value]", row).textContent = slider.value;
+      slider.classList.toggle("opacity-40", !$("input[type=checkbox]", row).checked);
+    });
+  }
 
   // ── Formatting ──────────────────────────────────────────────────────────
   const fmt = {
@@ -454,7 +465,7 @@ const TN = (function () {
 
   return {
     $: $, $$: $$, esc: esc, html: html, raw: raw, setHTML: setHTML, api: api, post: post, put: put, del: del,
-    toast: toast, confirm: confirm, prompt: prompt, copy: copy, modal: modal, form: form, fmt: fmt, overlayUrl: overlayUrl,
+    toast: toast, confirm: confirm, prompt: prompt, copy: copy, modal: modal, form: form, levels: levels, fmt: fmt, overlayUrl: overlayUrl,
     debounce: debounce, avatar: avatar, tab: tab, show: show, on: on, start: start, socket: socket, play: play,
     fillRules: fillRules, showList: showList, t: t, count: count, lang: LANG,
     status: status, loadStatus: loadStatus, handlers: handlers, tabs: tabs,

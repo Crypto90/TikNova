@@ -1,8 +1,8 @@
 """TikNova launcher.
 
-Starts the local server and opens the dashboard in its own window. Run with
-``--no-window`` to get only the server (the dashboard then opens in the
-browser), which is also how the app runs where no window toolkit exists.
+Starts the local server and opens the dashboard in its own window. With
+``--no-window`` there is only the server, and the dashboard is looked at in a
+browser. How the window comes about on Linux is written in tiknova/window.py.
 """
 import argparse
 import os
@@ -88,12 +88,16 @@ def _serve(server, listener, logger) -> None:
 
 def _open_window(url: str, splash) -> bool:
     """Show the dashboard in a native window. Returns False if that is not possible here."""
+    from tiknova import window as desktop
+    from tiknova.core import VERSION, app, db, get_settings, logger
+
+    if not desktop.ready(VERSION):
+        logger.warning("Qt cannot open a window here")
+        return False
     try:
         import webview
     except Exception:  # noqa: BLE001 - pywebview missing or no GUI backend
         return False
-    from tiknova.core import app, db, get_settings, logger
-
     with app.app_context():
         settings = get_settings()
         width, height = settings.window_width or 1280, settings.window_height or 800
@@ -103,11 +107,12 @@ def _open_window(url: str, splash) -> bool:
         webview.settings["ALLOW_DOWNLOADS"] = True  # for "Save setup to a file"
         window = webview.create_window(WINDOW_TITLE, url, width=width, height=height, x=x, y=y, text_select=True)
     except Exception as error:  # noqa: BLE001
-        logger.warning("No window can be opened here (%s); using the browser", error)
+        logger.warning("No window can be opened here: %s", error)
         return False
 
     def on_shown():
         shown.set()
+        desktop.worked(VERSION)
         if sys.platform != "win32":
             return
         try:
@@ -134,12 +139,13 @@ def _open_window(url: str, splash) -> bool:
     time.sleep(0.3)
     splash.close()
     try:
-        webview.start()
+        webview.start(**desktop.start_options())
     except Exception as error:  # noqa: BLE001 - e.g. Linux without GTK or Qt for Python
         if shown.is_set():
             logger.error("The window closed with an error: %s", error)
             return True
-        logger.warning("No window can be opened here (%s); using the browser", error)
+        logger.warning("No window can be opened here: %s", error)
+        webview.windows.clear()  # there is none, and tiknova/play.py goes by this list
         return False
     return True
 
@@ -150,18 +156,28 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=None, help="port to serve on (default: 5000 or the next free one)")
     parser.add_argument("--data-dir", default=None, help="folder for the database and files (default: the user's app data folder)")
     parser.add_argument("--after-update", action="store_true", help=argparse.SUPPRESS)  # set by the updater when it restarts the app
+    parser.add_argument("--window-probe", action="store_true", help=argparse.SUPPRESS)  # tiknova/window.py tries out whether a window can be opened
+    parser.add_argument("--check-window", action="store_true", help="only find out whether TikNova can open its own window here")
     args, _unknown = parser.parse_known_args()
     if args.data_dir:
         os.environ["TIKNOVA_DATA_DIR"] = args.data_dir
 
     _usable_output()
+    if args.window_probe or args.check_window:
+        from tiknova import window
+        if args.window_probe:
+            window.probe()
+        good = window.ready("")
+        print("TikNova can open its own window here." if good else "TikNova cannot open its own window here.")
+        sys.exit(0 if good else 1)
     lock = _single_instance(wait_seconds=40 if args.after_update else 0)  # noqa: F841 - must stay referenced
     splash = _splash(not args.no_window)
     splash.update(10, "Starting...")
 
-    from tiknova import server
-    from tiknova.core import logger
+    from tiknova import server, window
+    from tiknova.core import app, get_settings, logger
 
+    window.use_system_browser()
     splash.update(35, "Preparing the database...")
     server.init()
     port = server.choose_port(args.port)
@@ -184,14 +200,22 @@ def main() -> None:
     if args.no_window or not _open_window(url, splash):
         splash.close()
         print(f"TikNova is running: {url}  (press Ctrl+C to stop)")
-        if not args.no_window:
-            webbrowser.open(url)
         try:
+            if not args.no_window:
+                with app.app_context():
+                    settings = get_settings()
+                    size = settings.window_width or 1280, settings.window_height or 800
+                if window.show_in_browser_window(url, *size):
+                    logger.info("The window was closed. TikNova shut down.")
+                    os._exit(0)
+                webbrowser.open(url)
             while True:
                 time.sleep(3600)
         except KeyboardInterrupt:
             pass
     logger.info("TikNova shut down.")
+    if window.IS_LINUX:
+        os._exit(0)  # Qt's engine and the server's threads would otherwise get in each other's way while Python ends
 
 
 if __name__ == "__main__":

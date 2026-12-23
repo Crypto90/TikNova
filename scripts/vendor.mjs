@@ -9,9 +9,10 @@ const copies = [
   ["node_modules/three/LICENSE", "static/vendor/three/LICENSE"],
   ["node_modules/cannon-es/dist/cannon-es.js", "static/vendor/cannon-es/cannon-es.js"],      // the 3D games' physics: things that roll, slide and fall
   ["node_modules/cannon-es/LICENSE", "static/vendor/cannon-es/LICENSE"],
-  // The loader for the models of the 3D games (static/models), and what the fine picture adds: a floor that mirrors, and glow around what shines.
+  // The loader for the models of the 3D games (static/models), and what the fine picture adds: a floor that mirrors, glow around what shines, a sky from a photograph, and the light of a window.
   ...["loaders/GLTFLoader.js", "utils/BufferGeometryUtils.js", "utils/SkeletonUtils.js", "objects/Reflector.js", "postprocessing/EffectComposer.js", "postprocessing/RenderPass.js", "postprocessing/UnrealBloomPass.js", "postprocessing/OutputPass.js", "postprocessing/ShaderPass.js",
-      "postprocessing/Pass.js", "postprocessing/MaskPass.js", "shaders/CopyShader.js", "shaders/LuminosityHighPassShader.js", "shaders/OutputShader.js"]
+      "postprocessing/Pass.js", "postprocessing/MaskPass.js", "shaders/CopyShader.js", "shaders/LuminosityHighPassShader.js", "shaders/OutputShader.js",
+      "loaders/HDRLoader.js", "lights/RectAreaLightUniformsLib.js", "lights/RectAreaLightTexturesLib.js"]
     .map((file) => ["node_modules/three/examples/jsm/" + file, "static/vendor/three/addons/" + file]),
   ["node_modules/@fortawesome/fontawesome-free/css/all.min.css", "static/vendor/fontawesome/css/all.min.css"],
   ["node_modules/@fortawesome/fontawesome-free/webfonts", "static/vendor/fontawesome/webfonts"],

@@ -4,7 +4,8 @@
 "use strict";
 (function () {
   const { $, $$, html, raw, setHTML, api, post, fmt, overlayUrl, avatar } = TN;
-  const WORLDS = ["shine"];                                     // a new 3D game is added here and gets a panel in worlds.html
+  const WORLDS = ["shine", "home"];                                // a new 3D game is added here and gets a panel in worlds.html
+  const PULSE = { shine: function (full) { return TN.t("The pulse is {0}.", full); }, home: function (full) { return TN.t("Deep breath: {0}.", full); } };      // what likes charge up
   const VIEWERS = [["luna", "Luna"], ["max", "Max"], ["mia", "Mia"], ["yuki", "Yuki"], ["sunny", "Sunny"], ["jonas", "Jonas"], ["amira", "Amira"], ["pixel_pete", "Pixel Pete"]];
   const ASK = {
     reset: { title: "Start a new season?", message: "The game goes back to round one and forgets its fastest round. Coins that viewers earned stay with them.", confirmText: "New season" },
@@ -19,6 +20,10 @@
     const box = panel(id), state = result.state, badge = $("[data-world-state]", box);
     const mood = state.phase === "won" ? ["won", TN.t("round won")] : !state.enabled ? ["off", TN.t("paused")] : state.open ? ["live", TN.t("playing")] : ["idle", TN.t("not open")];
     if (result.config) known[id] = result.config;
+    else if (known[id]) {                                        // switched somewhere else, like M or Q in the game's own window: the form shows it too
+      const now = { sound: state.sound.on, volume: state.sound.volume, ambience: state.sound.music, music_volume: state.sound.music_volume, autopilot: state.autopilot };
+      if (Object.keys(now).some(function (key) { return known[id][key] !== now[key]; })) { Object.assign(known[id], now); fill(id); }
+    }
     badge.textContent = mood[1];
     badge.className = "tn-badge " + ({ live: "bg-emerald-500/20 text-emerald-300", won: "bg-amber-500/20 text-amber-300" }[mood[0]] || "");
     $("[data-world-enabled]", box).checked = state.enabled;
@@ -29,7 +34,7 @@
     $("[data-world-bar]", box).style.width = (state.total ? Math.max(0, 1 - state.dirt / state.total) * 100 : 0).toFixed(1) + "%";
     $("[data-world-note]", box).textContent = !state.enabled ? TN.t("The game is switched off. Switch it on, then open it with a Play button.")
       : !state.open ? TN.t("The game is not open. Open it with a Play button; gifts only count while it is open.")
-      : TN.t("{0} viewers have helped in this round. The pulse is {1}.", [fmt.num(state.helpers), state.ready ? TN.t("charged") : Math.round(state.meter * 100) + "%"]);
+      : TN.t("{0} viewers have helped in this round.", [fmt.num(state.helpers)]) + " " + PULSE[id]([state.ready ? TN.t("charged") : Math.round(state.meter * 100) + "%"]);
     const worst = state.worst[0];
     setHTML($("[data-world-helpers]", box), html`${state.top.map(function (person, index) {
       return html`<div class="flex items-center gap-3 px-2 py-1 rounded-lg ${index ? "" : "bg-amber-500/10"}"><span class="w-5 text-gray-500 font-bold">${index + 1}</span>${avatar(person.avatar_url, person.nickname, 24)}
@@ -39,7 +44,7 @@
   function fill(id) {
     const box = panel(id);
     TN.form.fill($("[data-world-form]", box), known[id]);
-    $("[data-world-volume]", box).textContent = known[id].volume;
+    TN.levels(box);
   }
   async function pick(id) {
     current = id;
@@ -53,12 +58,74 @@
     $("[data-world-url]", panel(id)).value = overlayUrl("/overlay/" + id);
     apply(id, await api("/api/" + id));
     fill(id);
+    if (id === "home") { levels(await api("/api/home/levels")); post("/api/home/levels/look"); }      // the shop is asked once a day what there is; a change comes as "home_levels_updated"
   }
+
+  // ── The levels of VacuumAdventure: which are open, and the shop for the others (tiknova/levels.py) ──
+  let have = null;
+  const titleOf = function (level) { return $('[data-place="' + level + '"] .tn-level-name').textContent; };
+  const card = function (words, price, url) {
+    return html`<div class="tn-stat text-left space-y-2 flex flex-col"><div class="flex flex-wrap items-center justify-between gap-x-2"><span class="font-bold text-white whitespace-nowrap"><i class="fa-solid ${words[0]} text-amber-300"></i> ${words[1]}</span><span class="font-extrabold text-amber-300 whitespace-nowrap">${price}</span></div>
+      <p class="tn-hint flex-1">${words[2]}</p>
+      <button type="button" class="tn-btn-primary tn-btn-sm w-full justify-center" data-action="app.open" data-url="${url}"><i class="fa-solid fa-mug-hot"></i> ${TN.t("Get it on Ko-fi")}</button></div>`;
+  };
+  function levels(told) {
+    have = told;
+    const open = told.levels.filter(function (level) { return level.state !== "locked"; }), all = told.levels.every(function (level) { return level.state === "free" || level.state === "yours"; }), busy = told.busy, chosen = known.home && known.home.deck;
+    $("#home-levels-count").textContent = TN.t("{0} of {1}", [open.length, told.levels.length]);
+    $("#home-levels-note").textContent = busy.level ? TN.t("Downloading {0} ({1} of {2})…", [titleOf(busy.level), busy.done + 1, busy.of]) : busy.error ? TN.t(busy.error)
+      : told.late ? TN.t("Some of your levels need a newer version of this app. Update it, then they are downloaded.") : told.credits ? (told.credits === 1 ? TN.t("You may still choose one level: click on it.") : TN.t("You may still choose {0} levels: click on them.", [told.credits]))
+      : told.member ? TN.t("Your membership runs until {0}.", [new Date(told.member * 1000).toLocaleDateString()]) : told.ended ? TN.t("Your membership ended on {0}.", [new Date(told.ended * 1000).toLocaleDateString()]) : "";
+    $("#home-shop").classList.toggle("hidden", all);
+    $("#home-levels-refresh").classList.toggle("hidden", !told.redeemed); $("#home-levels-release").classList.toggle("hidden", !told.redeemed);
+    $("#home-app-soon").classList.toggle("hidden", !!told.standalone); $("#home-app-get").classList.toggle("hidden", !told.standalone); $("#home-app-get").dataset.url = told.standalone;
+    setHTML($("#home-offers"), html`${told.offers.map(function (offer) {      // what there is to buy, and for how much: the shop says it (tiknova/levels.py)
+      return card(offer.levels === 0 ? ["fa-crown", TN.t("All levels"), TN.t("Every level there is and every one that is still to come.")] : offer.levels === 1 ? ["fa-map-pin", TN.t("One level"), TN.t("You choose which one after buying.")]
+        : ["fa-layer-group", offer.levels === 5 ? TN.t("Five levels") : TN.t("{0} levels", [offer.levels]), TN.t("You choose them one by one, whenever you like.")], offer.price, offer.url);
+    })}${card(["fa-heart", TN.t("Membership"), TN.t("All levels while it runs, and everything that is sold in ControlTogether and CryptoPad.")], TN.t("{0} a month", [told.price]), told.membership)}`);
+    told.levels.forEach(function (level) {
+      const tile = $('[data-place="' + level.id + '"]'), option = $('#home-deck option[value="' + level.id + '"]'), playable = level.state !== "locked" && level.ready;
+      const word = level.state === "locked" ? (told.credits ? ["fa-hand-pointer", TN.t("Choose this one")] : ["fa-lock", TN.t("Locked")]) : !level.ready ? ["fa-download", busy.level === level.id ? TN.t("Downloading…") : TN.t("Not downloaded yet")]
+        : level.state === "free" ? ["fa-gift", TN.t("Free")] : level.state === "yours" ? ["fa-circle-check", TN.t("Yours")] : ["fa-heart", TN.t("Membership")];
+      tile.dataset.state = level.state;
+      tile.setAttribute("aria-pressed", String(chosen === level.id));
+      setHTML($(".tn-level-state", tile), html`<i class="fa-solid ${word[0]}"></i> ${word[1]}`);
+      if (option) { option.hidden = option.disabled = !playable; }
+    });
+  }
+  TN.on("levels.redeem", async function () {
+    const field = $("#home-code"), told = await post("/api/home/levels/redeem", { code: field.value });
+    field.value = "";
+    levels(told);
+    TN.toast(told.got.credits ? "Thank you! Now choose your levels: click on the ones you want." : "Thank you! Your levels are being downloaded.", "success");
+  });
+  TN.on("levels.pick", async function (tile) {
+    const level = have.levels.find(function (one) { return one.id === tile.dataset.place; }), name = titleOf(level.id);
+    if (level.state === "locked" && !have.credits) { $("#home-shop").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+    if (level.state === "locked") {
+      if (!(await TN.confirm({ title: TN.t("Choose {0}?", [name]), message: "This level is yours for good then. It cannot be exchanged for another one.", confirmText: "Choose this one", danger: false }))) return;
+      levels(await post("/api/home/levels/choose", { level: level.id }));
+      TN.toast(TN.t("{0} is yours now.", [name]), "success");
+    } else if (!level.ready) { levels(await post("/api/home/levels/refresh")); }
+    else { apply("home", await post("/api/home/config", { deck: known.home.deck === level.id ? "tour" : level.id })); fill("home"); levels(have); TN.toast(known.home.deck === "tour" ? "A tour again: another place every round." : TN.t("From the next round on you play in: {0}.", [name]), "info"); }
+  });
+  TN.on("levels.lost", async function () {
+    const address = await TN.prompt({ title: "Code lost?", message: "Enter the e-mail address you used on Ko-fi. New codes for everything it bought are sent there, and the old ones stop working. Computers that have your levels keep them.", label: "E-mail address", confirmText: "Send new codes" });
+    if (!address) return;
+    await post("/api/home/levels/lost", { email: address });
+    TN.toast("If something was bought with this address, new codes are on their way.", "success");
+  });
+  TN.on("levels.refresh", async function () { levels(await post("/api/home/levels/refresh")); });
+  TN.on("levels.release", async function () {
+    if (!(await TN.confirm({ title: "Remove this computer?", message: "The levels you bought are removed from this computer, and its place on your codes is free for another one. You can redeem the codes here again at any time.", confirmText: "Remove" }))) return;
+    levels(await post("/api/home/levels/release"));
+  });
 
   TN.tab("worlds", {
     init() {
       try { current = WORLDS.includes(localStorage.getItem("tiknova_world")) ? localStorage.getItem("tiknova_world") : current; } catch (error) { /* private mode */ }
       WORLDS.forEach(function (id) { TN.socket.on(id + "_updated", function (data) { if (known[id]) apply(id, { state: data.state }); }); });
+      TN.socket.on("home_levels_updated", function (told) { if (have) levels(told); });
     },
     show() { return pick(current); },
   });
@@ -67,9 +134,9 @@
     const id = worldOf(input);
     if (!known[id]) return;
     try { apply(id, await post("/api/" + id + "/config", TN.form.read($("[data-world-form]", panel(id))))); }
-    finally { fill(id); }                                        // shows what was stored: a refused gift goes back to the old one
+    finally { fill(id); if (have) levels(have); }                // shows what was stored: a refused gift goes back to the old one
   });
-  TN.on("worlds.volume", function (input) { $("[data-world-volume]", panel(worldOf(input))).textContent = input.value; });
+  TN.on("worlds.volume", function (input) { TN.levels(panel(worldOf(input))); });
   TN.on("worlds.toggle", async function (input) {
     const id = worldOf(input), result = await post("/api/" + id + "/config", { enabled: input.checked });
     apply(id, result);

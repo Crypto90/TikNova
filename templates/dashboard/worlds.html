@@ -2,7 +2,8 @@
    its own, so there is no preview here: the tab starts the window, shows how the round stands and holds the
    settings. What every game has comes from the macro below and is handled the same way in worlds.js; a game adds
    its description, its test buttons and its list of gifts. #}
-{% macro world(id, name, icon, tint, decks=(), escalates=false) %}
+{% import "dashboard/_sound.html" as sound %}
+{% macro world(id, name, icon, tint, decks=(), escalates=false, pulse="Fire the pulse") %}
 <div class="hidden space-y-6" data-world="{{ id }}">
     <div class="grid xl:grid-cols-3 gap-6 items-start">
         <div class="tn-card space-y-4 xl:col-span-2">
@@ -26,7 +27,7 @@
             <p class="tn-hint" data-world-note></p>
             <div class="space-y-1 text-sm" data-world-helpers></div>
             <div class="flex flex-wrap gap-2">
-                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="worlds.do" data-do="pulse">Fire the pulse</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="worlds.do" data-do="pulse">{{ pulse }}</button>
                 <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="worlds.do" data-do="new">New round</button>
                 <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="worlds.do" data-do="reset">New season</button>
             </div>
@@ -43,13 +44,14 @@
             </div>
         </div>
     </div>
+    {{ caller("levels") }}
     <div class="tn-card space-y-4" data-world-form>
         <h4 class="tn-card-title"><i class="fa-solid fa-sliders text-brand-300"></i> The game</h4>
         <div class="grid sm:grid-cols-3 gap-3">
             <div><label class="tn-label" for="{{ id }}-size">Size of the place</label>
                 <select class="tn-input" id="{{ id }}-size" name="size" data-change="worlds.config"><option value="small">Small: a short round</option><option value="medium">Medium</option><option value="large">Large: a long round</option></select></div>
             {% if decks %}<div><label class="tn-label" for="{{ id }}-deck">Where you play, from the next round on</label>
-                <select class="tn-input" id="{{ id }}-deck" name="deck" data-change="worlds.config"><option value="tour">A tour: another place every round</option>{% for key, word in decks %}<option value="{{ key }}">{{ word }}</option>{% endfor %}</select></div>{% endif %}
+                <select class="tn-input" id="{{ id }}-deck" name="deck" data-change="worlds.config"><option value="tour">A tour: another place every round</option>{% for deck in decks %}<option value="{{ deck[0] }}">{{ deck[1] }}</option>{% endfor %}</select></div>{% endif %}
             <div><label class="tn-label" for="{{ id }}-quality">Picture</label>
                 <select class="tn-input" id="{{ id }}-quality" name="quality" data-change="worlds.config"><option value="high">Fine: shadows and sharp edges</option><option value="low">Fast: for an older computer</option></select></div>
             <div><label class="tn-label" for="{{ id }}-coins">Coins for the best helper</label><input class="tn-input" id="{{ id }}-coins" name="coins" type="number" min="0" data-change="worlds.config"></div>
@@ -62,15 +64,10 @@
         </div>
         <p class="tn-hint">Another size or picture quality builds the place anew: the round starts over in the open window. The second helper of a round gets half of the coins, the third a quarter. With every other gift helping, no gift is wasted.</p>
         <h4 class="tn-card-title pt-2"><i class="fa-solid fa-volume-high text-pink-400"></i> Sound</h4>
-        <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
-            <label class="tn-switch"><input type="checkbox" name="sound" data-change="worlds.config"><span></span> Sound in the game</label>
-            <label class="tn-switch"><input type="checkbox" name="ambience" data-change="worlds.config"><span></span> Quiet background under the game</label>
-        </div>
-        <div><span class="tn-label">Volume: <span data-world-volume>70</span></span>
-            <input type="range" class="w-full accent-brand-500" name="volume" min="0" max="100" value="70" data-input="worlds.volume" data-change="worlds.config" aria-label="Volume"></div>
+        {{ sound.levels("worlds", "A small band plays its own tune for every place. Switch it off if you play music of your own on the stream; M does the same in the game.") }}
         <p class="tn-hint">The game plays its sound in its own window. Capture the window's sound with it (in OBS: "Application Audio Capture", or your desktop sound).</p>
         {{ caller("gifts") }}
-        <p class="tn-hint">Type the name of a gift as TikTok shows it, or pick one that TikNova has already seen. A gift can do one thing only; an effect without a gift is switched off. The game shows the list on stream, so your viewers know what each gift does. The first message of a viewer puts their name into the game, likes charge a pulse you fire with Space, and a follow or a share sends a helper for a short while.</p>
+        <p class="tn-hint">Type the name of a gift as TikTok shows it, or pick one that TikNova has already seen. A gift can do one thing only; an effect without a gift is switched off. The game shows the list on stream, so your viewers know what each gift does. The first message of a viewer puts their name into the game, likes charge up what you set off with Space, and a follow or a share sends a helper for a short while.</p>
     </div>
 </div>
 {% endmacro %}
@@ -91,6 +88,7 @@
 </div>
 <div class="flex flex-wrap gap-2 mb-6" id="worlds-picker">
     <button type="button" class="tn-btn-ghost" data-action="worlds.pick" data-game="shine"><i class="fa-solid fa-satellite text-cyan-300"></i> Station Shine</button>
+    <button type="button" class="tn-btn-ghost" data-action="worlds.pick" data-game="home"><i class="fa-solid fa-house-chimney text-amber-300"></i> VacuumAdventure</button>
 </div>
 
 {% call(part) world("shine", "Station Shine", "fa-satellite", "text-cyan-300", [("observatory", "Observatory: under the stars"), ("lagoon", "Lagoon: a pearl, fish and jellyfish"), ("cargo", "Cargo bay: containers and walls of crates"), ("candy", "Candy kitchen: a cake with sixteen candles"), ("reactor", "Reactor: plasma, pylons and arcs"), ("biodome", "Biodome: a garden with a great tree"), ("ice", "Ice cave: snowmen, penguins and northern lights"), ("music", "Music hall: strings of light that play when you drive through them"), ("zen", "Zen garden: cherry trees and paper lanterns"), ("mine", "Crystal mine: carts that run over your head"), ("arcade", "Game deck: bumpers, pins and dominoes")], true) %}
@@ -115,5 +113,117 @@
             ("blackout", "plug", "Power cut", "The lights of the deck go out for a while."),
             ("storm", "stormcloud", "Dust storm", "Dust comes down all over the deck."),
             ("airlock", "hatch", "Airlock blast", "The whole deck is dusty again: the shift starts over.")]) }}
+{% endif %}
+{% endcall %}
+
+{# The places of VacuumAdventure in the order of the tour: key, name, one line about it. The same names as in templates/overlays/home.html. #}
+{% set HOME_LEVELS = [
+    ("living", "Living room", "The evening after film night"),
+    ("garden", "Garden", "A meadow full of flowers to mow"),
+    ("japan", "Japanese house", "Cherry blossom, tatami and a raked stone garden"),
+    ("market", "Supermarket", "Shelves, tills and a pallet that fell over"),
+    ("corner", "Old corner shop", "Flour, sweets in jars and a brass till"),
+    ("play", "Play centre", "Bricks, a ball pit and sticky juice"),
+    ("pool", "Swimming pool", "Under water, where leaves lie on the tiles"),
+    ("snow", "Christmas Eve in the snow", "A snow blower between the houses"),
+    ("ice", "Ice rink", "The ice machine makes it smooth again"),
+    ("egypt", "Temple in the desert", "Sand, scarabs and a mummy's treasure"),
+    ("moon", "On the moon", "Dust, craters and very little weight"),
+    ("lake", "Lake with lanterns", "A boat among leaves and floating lights"),
+    ("clouds", "Above the clouds", "A garden on an island in the sky"),
+    ("candy", "Candyland", "Hot chocolate, candyfloss and gingerbread"),
+    ("magic", "Magic candy shop", "Flying books, potions and star dust"),
+    ("spooky", "Halloween graveyard", "Suck the fog from between the graves"),
+    ("street", "After the street festival", "A sweeper on cobbles full of paper cups"),
+    ("carnival", "Fasnacht", "Confetti by the shovel after the parade"),
+    ("horror", "Haunted house", "Something moves behind the wallpaper"),
+    ("crypt", "Vampire crypt", "Bones, cobwebs and a coffin that opens"),
+    ("xmas", "Christmas evening", "Wrapping paper, needles and broken baubles"),
+    ("church", "After the wedding", "Rice, rose petals and candle wax"),
+    ("field", "Harvest in the wheat field", "A combine, lane after lane"),
+    ("barn", "The cows' barn", "Hay, straw and a bucket of milk"),
+    ("build", "Building site", "Mud, sawdust and wet concrete"),
+    ("autumn", "Autumn garden", "Real leaves, heap after heap"),
+    ("stadium", "Before the big final", "A football ground with a full stand"),
+    ("football", "Football in the snow", "Clear the lines before the kick-off"),
+    ("cinema", "Picture palace", "Popcorn between velvet seats"),
+    ("drivein", "Starlight Drive-in", "Mow the lawn while the film runs"),
+    ("museum", "Museum of giants", "Dust under a dinosaur"),
+    ("toyshop", "The teddy makers", "Fluff, buttons and a train that runs"),
+    ("saloon", "The Last Crumb Saloon", "Peanut shells, sand and a piano"),
+    ("restaurant", "Trattoria by the bay", "Dining room and kitchen after a long night"),
+    ("joinery", "Workshop at the mill", "Shavings and sawdust that fly"),
+    ("pirate", "The Golden Gull", "A ship's deck full of doubloons"),
+    ("island", "Castaway bay", "Shells, seaweed and warm sand"),
+    ("jungle", "Temple of the feathered serpent", "Vines, moss and an old curse"),
+    ("castle", "After the king's feast", "Bones, rushes and spilled wine"),
+    ("dungeon", "The slime king's dungeon", "Slime, loot and a boss who wakes up"),
+] %}
+{% call(part) world("home", "VacuumAdventure", "fa-house-chimney", "text-amber-300", HOME_LEVELS, true, "Take a deep breath") %}
+{% if part == "about" %}
+            <p class="tn-hint">You drive a classic round robot through real places and leave them clean: popcorn between sofa and table after film night, a meadow full of flowers, a ship's deck under gold coins, a dungeon under slime. The robot fits the place. It mows the garden, clears the snow, dives in the pool and rides a boat on the lake. Things have weight: cushions, cans, apples and the beach ball roll away when you push them, but you never drive through a table. The time of day goes with your work, so the living room is clean when the sun comes up. A big number counts what is still dirty; when everything is clean, the best helpers earn coins and the next place opens. Drive with W A S D or the arrow keys and take a deep breath with Space: it draws in everything around you. The camera is yours: drag to turn it, use the wheel to come closer, and press C for another view. With Q in the game (or the switch below) you turn on auto mode, and the robot takes its lanes by itself whenever your hands are off the keys. It is a calm game to relax with, until the gifts come: every gift drives the gift power up, and when it is full a small tornado takes up everything that lies around. Without gifts it calms down again by itself.</p>
+{% elif part == "tests" %}
+            {% for key, name in [("helper", "Helper robot"), ("turbo", "Turbo suction"), ("crew", "Robot team"), ("bubbles", "Bubble wave"), ("popcorn", "Rain of dirt"), ("spill", "Something tips over"), ("sock", "Caught in the brushes"), ("dark", "Out of sight"), ("pillows", "Things fly about"), ("party", "Everything dirty again"), ("tornado", "Tornado")] %}
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="worlds.effect" data-effect="{{ key }}">{{ name }}</button>
+            {% endfor %}
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="worlds.sim" data-kind="chat">A viewer writes</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="worlds.sim" data-kind="like">25 likes</button>
+{% elif part == "levels" %}
+    <div class="tn-card space-y-4" id="home-levels">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h4 class="tn-card-title mb-0"><i class="fa-solid fa-map text-emerald-300"></i> Levels <span class="tn-badge" id="home-levels-count"></span></h4>
+            <span class="tn-hint" id="home-levels-note"></span>
+        </div>
+        <div id="home-shop" class="space-y-3">
+            <p class="tn-hint">Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.</p>
+            <div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-3" id="home-offers"></div>
+        </div>
+        <div class="flex flex-wrap items-end gap-3">
+            <div class="flex-1 min-w-[16rem] max-w-md"><label class="tn-label" for="home-code">Your code from the e-mail</label><input class="tn-input font-mono uppercase" id="home-code" maxlength="200" autocomplete="off" spellcheck="false" placeholder="ABCD-EFGH-JKLM-NPQR" data-notranslate></div>
+            <button type="button" class="tn-btn-primary" data-action="levels.redeem"><i class="fa-solid fa-key"></i> Redeem</button>
+            <button type="button" class="tn-btn-ghost" data-action="levels.lost">Code lost?</button>
+            <button type="button" class="tn-btn-ghost hidden" data-action="levels.refresh" id="home-levels-refresh">Look for my levels again</button>
+            <button type="button" class="tn-btn-ghost hidden" data-action="levels.release" id="home-levels-release">Remove this computer</button>
+        </div>
+        <p class="tn-hint">A code works in six places. Every app on every computer counts as one; removing a computer frees its place.</p>
+        <div class="space-y-3" id="home-family">
+            <h5 class="font-bold text-white"><i class="fa-solid fa-link text-sky-300"></i> One purchase, more than one app</h5>
+            <p class="tn-hint">Levels you buy work here and in the VacuumAdventure app with the same code. A membership works in all four apps.</p>
+            <div class="grid md:grid-cols-3 gap-3">
+                <div class="tn-stat text-left space-y-2 flex flex-col"><span class="font-bold text-white" data-notranslate>VacuumAdventure</span>
+                    <p class="tn-hint flex-1">The game as an app of its own, without TikNova: the same levels with the same code or membership, calm on your own or with your stream. Station Shine comes with it for free.</p>
+                    <span class="tn-badge self-start" id="home-app-soon">Still in the making</span>
+                    <button type="button" class="tn-btn-ghost tn-btn-sm w-full justify-center hidden" data-action="app.open" id="home-app-get"><i class="fa-solid fa-download"></i> Get the app</button></div>
+                <div class="tn-stat text-left space-y-2 flex flex-col"><span class="font-bold text-white" data-notranslate>ControlTogether</span>
+                    <p class="tn-hint flex-1">Play your PlayStation, Xbox or computer games together with friends, from anywhere. A membership adds every stream look, controller skin, nameplate, emote pack and entrance that is sold, a room link of your own and the project's relay.</p>
+                    <button type="button" class="tn-btn-ghost tn-btn-sm w-full justify-center" data-action="app.open" data-url="https://controltogether.com"><i class="fa-solid fa-arrow-up-right-from-square"></i> Have a look</button></div>
+                <div class="tn-stat text-left space-y-2 flex flex-col"><span class="font-bold text-white" data-notranslate>CryptoPad</span>
+                    <p class="tn-hint flex-1">Shows your controller live in OBS, every button and stick. A membership adds every controller skin that is sold, and each new one on Fridays.</p>
+                    <button type="button" class="tn-btn-ghost tn-btn-sm w-full justify-center" data-action="app.open" data-url="https://github.com/Crypto90/CryptoPad"><i class="fa-solid fa-arrow-up-right-from-square"></i> Have a look</button></div>
+            </div>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3" id="home-gallery">
+            {% for key, name, text in HOME_LEVELS %}
+            <button type="button" class="tn-level" data-place="{{ key }}" data-action="levels.pick">
+                <span class="tn-level-picture" style="background-image: url('/static/img/levels/{{ key }}.webp')"></span>
+                <span class="tn-level-state"></span>
+                <div class="tn-level-name">{{ name }}</div><div class="tn-level-text">{{ text }}</div>
+            </button>
+            {% endfor %}
+        </div>
+    </div>
+{% elif part == "gifts" %}
+        {{ gifts("home", "Gifts that help", "fa-gift", "text-amber-300", [
+            ("helper", "robo", "Helper robot", "A little robot with the sender's name cleans for 30 seconds."),
+            ("turbo", "bolt", "Turbo suction", "Your robot is faster and reaches farther for 20 seconds."),
+            ("crew", "roboteam", "Robot team", "Three robots clean side by side for a while."),
+            ("bubbles", "bubble", "Bubble wave", "A ring of soap bubbles runs out from your robot and cleans almost a quarter of the place.")]) }}
+        {{ gifts("home", "Gifts that make trouble", "fa-cloud-bolt", "text-rose-300", [
+            ("popcorn", "popcorn", "Rain of dirt", "It rains what belongs to the place: popcorn in the living room, maple leaves in the Japanese house, bones in the crypt."),
+            ("spill", "spill", "Something tips over", "A drink, a pot of syrup or an oil drum leaves a puddle. On a lawn it is plant food, and the grass shoots up again."),
+            ("sock", "sock", "Caught in the brushes", "A sock, a garden hose or a mummy bandage: your brushes stop until you have pulled it out."),
+            ("dark", "stormcloud", "Out of sight", "The lights go out, or a sandstorm, a snowstorm, a fog or a swarm of bats takes your sight for a while."),
+            ("pillows", "pillow", "Things fly about", "Cushions, snowballs, pumpkins or skulls fly at you, and what bursts makes more dirt."),
+            ("party", "disco", "Everything dirty again", "A house party, an avalanche or the curse of the pharaoh: the whole place is dirty again.")]) }}
 {% endif %}
 {% endcall %}

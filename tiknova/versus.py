@@ -154,7 +154,7 @@ def _fresh() -> dict:
 
 
 def config() -> dict:
-    return cfg_get("versus", DEFAULTS)
+    return arcade.config("versus", DEFAULTS)
 
 
 def _load() -> dict:

@@ -168,7 +168,7 @@ function paint(next) {
     $("won-sub").textContent = result.paid ? say(result.paid === 1 ? "{0} viewer who voted gets {1} {2}" : "{0} viewers who voted get {1} {2} each", [TN.format(result.paid), TN.format(result.coins), next.currency])
       : say(result.moves === 1 ? "After {0} move" : "After {0} moves", [result.moves]);
   }
-  SFX.setup({ on: next.sound.on && audible, volume: next.sound.volume, ambience: next.sound.ambience });
+  SFX.hear(next.sound, audible);
   beat();
 }
 function beat() {

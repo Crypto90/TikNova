@@ -59,7 +59,7 @@ _marks = {"dirty": False, "saved": 0.0, "told": 0.0, "changed": False, "table": 
 
 
 def config() -> dict:
-    return cfg_get("titan", DEFAULTS)
+    return arcade.config("titan", DEFAULTS)
 
 
 def _load() -> dict:

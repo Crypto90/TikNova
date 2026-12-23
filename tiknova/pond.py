@@ -79,7 +79,7 @@ def _fresh() -> dict:
 
 
 def config() -> dict:
-    return cfg_get("pond", DEFAULTS)
+    return arcade.config("pond", DEFAULTS)
 
 
 def _load() -> dict:

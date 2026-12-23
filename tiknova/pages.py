@@ -429,6 +429,14 @@ OVERLAYS = [
                   _post("A slime blob", "/api/shine/try", {"effect": "slime"}), _post("Jammed brushes", "/api/shine/try", {"effect": "jam"}), _post("A power cut", "/api/shine/try", {"effect": "blackout"})],
     },
     {
+        "id": "home", "name": "VacuumAdventure", "group": "3D games", "width": 540, "height": 960,
+        "description": "A full 3D game you play yourself: you drive a classic round robot through real places, a living room after film night or a garden full of flowers, and leave them clean, while gifts send helper robots or make trouble with popcorn, "
+                       "spilled drinks and a pillow fight. It runs in a window of its own that you capture for the stream; open it with a Play button in the 3D Games tab.",
+        "options": [],
+        "tests": [_post("A helper robot", "/api/home/try", {"effect": "helper"}), _post("A bubble wave", "/api/home/try", {"effect": "bubbles"}), _post("Rain of dirt", "/api/home/try", {"effect": "popcorn"}),
+                  _post("Something tips over", "/api/home/try", {"effect": "spill"}), _post("Caught in the brushes", "/api/home/try", {"effect": "sock"}), _post("Out of sight", "/api/home/try", {"effect": "dark"})],
+    },
+    {
         "id": "buddies", "name": "Stream Buddies", "group": "Interactive", "width": 1920, "height": 360,
         "description": "Every active viewer gets a little creature that walks along the bottom of your stream. "
                        "It talks when they chat, jumps and grows when they gift and wears a crown when they lead.",

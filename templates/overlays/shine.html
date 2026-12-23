@@ -1,30 +1,8 @@
-{% extends "overlays/_play.html" %}
+{% extends "overlays/_world.html" %}
 {# Station Shine: the first full 3D game (tiknova/shine.py). The game itself is static/js/games/shine.js, built on
-   static/js/play3d.js; this page gives it its words and the panels around it. A 3D game runs in one window only:
-   the page asks the server for the seat, and a page that does not get it (or a preview) says where the game is. #}
-{% block play_style %}
+   static/js/play3d.js; this page gives it its words and its loading screen; the rest is in _world.html, as for every 3D game. #}
+{% block world_style %}
 #stage { background: radial-gradient(120% 80% at 50% 100%, #1b1f5c, #080b24 55%, #03040d); }
-#scene3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
-#field { inset: 0; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; }
-#map { position: absolute; right: 1.25rem; top: 10.2rem; width: 6rem; height: 6rem; }
-#badge { position: absolute; left: 1.25rem; top: 10.3rem; display: none; padding: .2rem .7rem; border-radius: 2rem; font-size: .62rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: #1c1005; background: #fb923c; box-shadow: 0 0 1rem rgba(251, 146, 60, .6); }
-#stage.turbo #badge { display: block; }
-#notice { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); display: none; width: 24rem; padding: 1.2rem 1.4rem; border-radius: 1.1rem; text-align: center; background: rgba(9, 11, 38, .94); box-shadow: inset 0 0 0 1px #343a80; }
-#notice b { display: block; font-size: 1.15rem; font-weight: 900; } #notice span { display: block; margin-top: .4rem; font-size: .74rem; line-height: 1.4; color: #c3cfe8; }
-#stage.away #notice { display: block; } #stage.away #hud, #stage.away #legend, #stage.away #best, #stage.away #map, #stage.away #howto { display: none; }
-#line { top: 16.4rem; }
-/* The deck that shines is what everybody has worked for: it is seen on its own for a moment, and the card then leaves it bright. */
-#veil { background: radial-gradient(circle at 50% 45%, rgba(5, 9, 23, .12), rgba(5, 9, 23, .5)); } #stage.over #veil { animation: unveil 2.6s ease both; } @keyframes unveil { 0%, 72% { opacity: 0; } 100% { opacity: 1; } }
-#stage.over #card { animation-delay: 1.9s; }
-.panel { background: rgba(9, 11, 38, .74); }                     /* the deck shows through a little */
-/* In a tall window the picture needs the room: the three meters stand side by side, each under its name, and the switch of auto mode moves up beside the title. */
-@media (orientation: portrait) {
-  #hud { display: flex; flex-wrap: wrap; gap: .5rem .9rem; padding: .55rem .85rem .65rem; } #count, #bar { width: 100%; margin: 0; } #count-number { font-size: 2.15rem; }
-  #meter, #tap:not([hidden]), #heat:not([hidden]) { flex: 1 1 0; min-width: 0; display: block; margin: 0; position: relative; } #meter-bar, #tap-bar, #heat-bar { margin-top: .22rem; }
-  #hud .caps { display: block; overflow: hidden; text-overflow: ellipsis; } #meter-key { position: absolute; right: 0; top: -.2rem; padding: .04rem .4rem; font-size: .48rem; }
-  #auto { position: absolute; right: 0; top: -1.78rem; margin: 0; transform: translateX(-6.4rem); }
-  #legend { background: rgba(9, 11, 38, .66); }
-}
 /* The loading screen: outside, in front of the station's airlock. The pod sweeps a dusty lane, as far as the station is built (--share, 0 to 1,
    set by P3.Loading), and then the airlock opens onto the deck. Only what the browser can move by itself while the page is busy building
    is animated here (transform and opacity), so it runs on where everything else stands still. */
@@ -60,18 +38,12 @@
 #loading .words { transition: opacity .35s; } #loading.open .words, #loading.closing .words { opacity: 0; }
 #loading .deck { margin-top: .5rem; font-size: 1.02rem; font-weight: 800; letter-spacing: .06em; color: #a5e9ff; white-space: nowrap; }
 @keyframes iris { from { --hole: 0px; } to { --hole: 125vmax; } }
-#legend { height: auto; }                                         /* as high as its rows: what tapping and giving do is in it as well */
 @media (orientation: landscape) {
-  #map { right: auto; left: 2rem; top: auto; bottom: 4rem; width: 13rem; height: 13rem; }
-  #badge { left: 26rem; top: 1.8rem; font-size: 1rem; }
-  #line { top: 2.6rem; }
   #loading { --eye: 36%; } #loading .door { width: 25rem; height: 25rem; } #loading .words { width: 38rem; top: calc(var(--eye) + 14.2rem); } #loading h1 { font-size: 3.6rem; }
   #loading .lane { height: 1.25rem; margin-top: 4rem; } #loading .track { border-radius: .7rem; } #loading .ride svg { left: -4.7rem; bottom: .45rem; width: 7rem; height: 4.4rem; } #loading .step { font-size: 1.2rem; margin-top: 1rem; } #loading .deck { font-size: 1.5rem; }
 }
 {% endblock %}
-{% block play_libs %}<script src="/static/js/play3d.js"></script><script src="/static/js/games/shine_decks_more.js"></script><script src="/static/js/games/shine_decks.js"></script><script src="/static/js/games/shine.js"></script>{% endblock %}
-{% block backdrop %}<script type="importmap">{ "imports": { "three": "/static/vendor/three/three.module.js" } }</script><canvas id="scene3d" tabindex="0"></canvas>{% endblock %}
-{% block field %}<canvas id="map" width="560" height="560"></canvas><div id="badge"></div><div id="notice"><b id="notice-word"></b><span id="notice-note"></span></div>{% endblock %}
+{% block world_libs %}<script src="/static/js/games/shine_decks_more.js"></script><script src="/static/js/games/shine_decks.js"></script><script src="/static/js/music.js"></script><script src="/static/js/games/shine_tunes.js"></script><script src="/static/js/games/shine.js"></script>{% endblock %}
 {% block cover %}
 <div id="loading" role="status">
   <div id="sky"></div>
@@ -91,29 +63,20 @@
   </div>
 </div>
 {% endblock %}
-{% block play_script %}
-const loading = P3.Loading($("loading"), { dock: say("Docking at the station"), space: say("Hanging up the stars"), station: say("Building the station"), dust: say("Letting the dust settle"), pod: say("Fitting the brushes"), light: say("Switching on the lights") });
-loading.to(0.02, "dock");
+{% block world_words %}
 stars(120);
-PLAY.setup({ game: "shine", label: say("Fullscreen (F)") });
-const DECK = { observatory: say("Observatory"), biodome: say("Biodome"), cargo: say("Cargo bay"), reactor: say("Reactor"), arcade: say("Game deck"), lagoon: say("Lagoon"), ice: say("Ice cave"), candy: say("Candy kitchen"), zen: say("Zen garden"), music: say("Music hall"), mine: say("Crystal mine") };
-$("howto").textContent = say("W A S D or the arrow keys drive · Space fires the pulse · Drag turns the camera, the wheel zooms, C changes it · Q switches auto mode");
+const WORLD = {
+  key: "shine", first: "dock", bell: "shift", start: function (THREE, options) { return SHINE.start(THREE, options); },
+  loading: { dock: say("Docking at the station"), space: say("Hanging up the stars"), station: say("Building the station"), dust: say("Letting the dust settle"), pod: say("Fitting the brushes"), light: say("Switching on the lights") },
+  places: { observatory: say("Observatory"), biodome: say("Biodome"), cargo: say("Cargo bay"), reactor: say("Reactor"), arcade: say("Game deck"), lagoon: say("Lagoon"), ice: say("Ice cave"), candy: say("Candy kitchen"), zen: say("Zen garden"), music: say("Music hall"), mine: say("Crystal mine") },
+  helper: ["drone", say("Your own drone")], peak: say("Up to zero gravity"), likes: say("Pulse and tap power"), won: say("The deck shines"), busy: say("Station Shine is running in another window"),
+  round: function (number) { return say("Shift {0}", [number]); }, took: function (number, time) { return say("Shift {0} · cleaned in {1}", [number, time]); },
+  next: function (seconds) { return say("The next shift starts in {0}", [seconds]); }, opened: function (place) { return say("The deck is dusty: {0}", [place]); },
+};
+$("howto").textContent = say("W A S D or the arrow keys drive · Space fires the pulse · Drag turns the camera, the wheel zooms, C changes it · Q switches auto mode · M switches the music");
 $("count-word").textContent = say("stardust left");
 $("record-word").textContent = say("Fastest shift");
 $("meter-word").textContent = say("Pulse");
-$("tap-word").textContent = say("Tap power");
-$("heat-word").textContent = say("Gift power");
-$("tap").hidden = false;
-function tapping(next) {                                       // what tapping and giving do, in the list the viewers read
-  const list = $("help-list"), drawn = next.taps + "|" + next.escalate;
-  if (list.querySelector(".tap") && list.dataset.taps === drawn) return;
-  list.dataset.taps = drawn;
-  list.querySelectorAll(".tap").forEach(function (row) { row.remove(); });
-  const row = function (art, name, does) { const item = document.createElement("li"); item.className = "tap"; item.appendChild(TN.art(art, 32)); item.append(TN.el("b", "", name), TN.el("i", "", does)); list.appendChild(item); };
-  row("sparkle", say("Likes"), say("Pulse and tap power"));
-  if (next.taps) row("drone", say("{0} likes", [next.taps]), say("Your own drone"));
-  if (next.escalate) row("nova", say("Every gift"), say("Up to zero gravity"));
-}
 $("prompt-word").textContent = say("The brushes are jammed");
 $("prompt-note").textContent = say("Hammer Space or click to free them");
 $("badge").textContent = say("Power brushes");
@@ -127,120 +90,6 @@ const EFFECT = {
   zero: [say("Zero gravity"), "nova", say("{0} switches the gravity off")],
   pulse: [say("Pulse"), "sparkle", say("The pulse clears the deck around you")],
 };
-const WORDS_OF = { streamer: say("The streamer"), free: say("The brushes are free"), splat: say("Splat! The slime blob is gone"), found: say("{0}'s badge is found"), said: {} };
+const WORDS_OF = { streamer: say("The streamer"), free: say("The brushes turn again"), splat: say("Splat! The slime blob is gone"), found: say("{0}'s badge is found"), said: {} };
 Object.keys(EFFECT).forEach(function (key) { WORDS_OF.said[key] = EFFECT[key][2]; });
-let state = null, game = null, session = null, ends = 0, shift = "", mood = -1, starting = false;
-let late = null;                                                 // while a deck is being built: what the server says meanwhile, so that no gift is lost
-
-function away(title, note) {                                     // this page does not play: it says why
-  stage.classList.add("away");
-  loading.away();
-  $("notice-word").textContent = title;
-  $("notice-note").textContent = note;
-}
-function paint(next) {
-  state = next;
-  stage.classList.toggle("paused", !next.enabled && !!game);
-  stage.classList.toggle("over", next.phase === "won" && !!game);
-  $("chip").textContent = say("Shift {0}", [next.round]);
-  $("record").textContent = next.record ? clock(next.record) : "–";
-  ends = next.phase === "won" ? performance.now() + next.left * 1000 : 0;
-  auto(next.autopilot);
-  $("heat").hidden = !next.escalate;
-  legend(next.legend, EFFECT);
-  tapping(next);
-  best(next.top, "cleaned");
-  if (next.phase === "won" && next.last) {
-    $("won").textContent = next.last.record && next.won > 1 ? say("A new record!") : say("The deck shines");
-    $("won-sub").textContent = say("Shift {0} · cleaned in {1}", [next.last.round, clock(next.last.seconds)]);
-    podium($("podium"), next.last.winners, next.currency);
-    const worst = next.last.worst[0];
-    $("won-worst").textContent = worst ? say("{0} made the most mess", [worst.nickname]) : "";
-  }
-  SFX.setup({ on: next.sound.on && audible, volume: next.sound.volume, ambience: next.sound.ambience });
-}
-function beat() {
-  if (!state || !game) return;
-  const left = ends ? Math.max(0, (ends - performance.now()) / 1000) : 0;
-  $("next").textContent = state.phase === "won" ? say("The next shift starts in {0}", [Math.ceil(left)]) : "";
-  if (state.phase === "won" && ends && left <= 0 && !starting) {  // the celebration is over: this window starts the next shift
-    starting = true;
-    session.post("begin").then(function (answer) { starting = false; if (answer.success) anew(answer.state); });
-  }
-  const level = !state.enabled ? 0 : state.phase === "won" ? 1 : stage.classList.contains("stuck") ? 3 : 2;
-  if (level !== mood) { mood = level; SFX.bed("bed", [0, 0.35, 0.6, 0.6][level]); }
-}
-setInterval(beat, 250);
-function broken(error) { console.error("[TikNova]", error); away(say("3D is not available here"), say("This window cannot draw 3D graphics. Try the game in your browser or update your graphics driver.")); }
-function where(next) {                                           // the round and the place that are being built
-  shift = next.round + ":" + next.seed;
-  $("deck-word").textContent = say("Shift {0}", [next.round]) + " · " + DECK[next.deck];
-}
-function opened() {                                              // the deck is there: the time runs, and what the stream has done meanwhile happens now
-  const waited = late;
-  late = null;
-  game.open();
-  SFX.sample("shift", { gain: 0.6 });
-  line(say("The deck is dusty: {0}", [DECK[state.deck]]), "#c7d2fe");
-  waited.forEach(function (said) { said(); });
-}
-function anew(next) {                                            // a new shift: the airlock closes, the next deck is built behind it, and it opens again
-  if (shift === next.round + ":" + next.seed) return;
-  late = late || [];
-  where(next);
-  loading.close().then(function () { paint(next); return P3.build(game.round(next), loading.to); }).then(function () { return loading.open(); }).then(opened).catch(broken);
-}
-function begin(THREE, answer, extras, cannon) {
-  where(answer.state);
-  paint(answer.state);
-  return P3.build(SHINE.start(THREE, {
-    canvas: $("scene3d"), map: $("map"), state: answer.state, session: session, T: WORDS_OF, line: line, extras: extras, cannon: cannon,
-    auto: function (on) { fetch("/api/shine/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ autopilot: on }) }); },
-    count: function (number) { $("count-number").textContent = number; },
-    hud: function (now) {
-      if (now.share !== undefined) $("bar-fill").style.width = (now.share * 100).toFixed(1) + "%";
-      if (now.elapsed !== undefined) $("time").textContent = clock(now.elapsed);
-      if (now.meter !== undefined) $("meter-fill").style.width = (now.meter * 100).toFixed(1) + "%";
-      if (now.tap !== undefined) $("tap-fill").style.width = (now.tap * 100).toFixed(1) + "%";
-      if (now.heat !== undefined) { $("heat-fill").style.width = (now.heat * 100).toFixed(1) + "%"; stage.classList.toggle("wild", now.heat > 0.75); }
-      if (now.ready !== undefined) stage.classList.toggle("charged", now.ready);
-      if (now.turbo !== undefined) stage.classList.toggle("turbo", now.turbo);
-      stage.classList.toggle("stuck", now.jam > 0);
-      $("prompt-fill").style.width = Math.min(100, (now.jam || 0) * 10) + "%";
-    },
-  }), loading.to).then(function (built) {
-    game = built;
-    paint(answer.state);
-    return loading.open();
-  }).then(function () { opened(); $("scene3d").focus(); });
-}
-function sit(THREE) {                                            // ask for the seat; if another window has it, ask again in a while
-  return session.post("seat").then(function (answer) {
-    if (answer.success && answer.granted) {
-      stage.classList.remove("away");
-      loading.back(); loading.to(0.1, "dock");
-      late = [];
-      const here = setInterval(function () { session.post("report"); }, 2000);      // "I am here" while the place is still being built, so the seat is not given away
-      let loaded = 0;
-      const part = function (what) { return Promise.resolve(what).then(function (it) { loaded += 1; loading.to(0.1 + 0.04 * loaded, "dock"); return it; }); };
-      return Promise.all([part(answer.state.quality === "high" ? P3.extras() : null), part(P3.physics()), part(P3.shapes())]).then(function (parts) { return begin(THREE, answer, parts[0], parts[1]); }).finally(function () { clearInterval(here); });
-    }
-    away(say("Station Shine is running in another window"), say("A 3D game plays in one window at a time. Close the other one, and this one takes over."));
-    return new Promise(function (again) { setTimeout(again, 1500); }).then(function () { return sit(THREE); });
-  });
-}
-if (TN.preview) away("Station Shine", say("A 3D game runs in a window of its own. Open it with a Play button in the 3D Games tab."));
-else {
-  session = P3.session("shine");
-  P3.load().then(function (THREE) { loading.to(0.07, "dock"); return sit(THREE); }).catch(broken);
-}
-TN.on("shine_event", function (data) { if (late) { if (late.length < 200) late.push(function () { game.event(data); }); } else if (game) game.event(data); });
-TN.on("shine_updated", function updated(data) {
-  if (late) { late.push(function () { updated(data); }); return; }
-  if (!game) return;
-  if (data.event === "round") { anew(data.state); return; }
-  if (game.state(data.state)) { window.location.reload(); return; }      // another deck size or picture quality: everything is built anew
-  paint(data.state);
-  if (data.event === "won") { game.won(); SFX.sample("win"); FX.cannons({ count: 110, colors: ["#fbbf24", "#fde68a", "#ffffff", "#a5f3fc"] }); }
-});
 {% endblock %}

@@ -6,7 +6,7 @@ import sys
 import time
 
 from . import (actions, backup, chatbot, clash, comet, drift, economy, engine, eventfeed, gamedetect, games, gifts, giveaway, goals, hotkeys, i18n,  # noqa: F401
-               guard, guess, hosted, integrations, island, lamp, media, misc, pages, play, pond, quiz, remote, shine, skyline, songs, sprint, stardrop, stream, tiktok, timer, titan, translate, treasure, tts, updater, vault, versus, wheel, widgets)
+               guard, guess, home, hosted, integrations, island, lamp, levels, media, misc, pages, play, pond, quiz, remote, shine, skyline, songs, sprint, stardrop, stream, tiktok, timer, titan, translate, treasure, tts, updater, vault, versus, wheel, widgets)
 from .core import app, cfg_get, cfg_update, ensure_schema, logger
 
 DEFAULT_PORT = 5000
@@ -47,6 +47,8 @@ def start_background() -> None:
     pond.start_background()
     lamp.start_background()
     shine.game.start_background()
+    home.game.start_background()
+    levels.start_background()
     gamedetect.start_background()
     hotkeys.start_background()
     translate.start_background()

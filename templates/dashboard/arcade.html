@@ -1,6 +1,7 @@
 {# Arcade tab: one panel per full-page game. What every game has (its switch, the preview, the link for OBS,
    the sound) comes from the macro below and is handled the same way for all of them in arcade.js; a game
    only adds its own state, its test buttons and its rules. #}
+{% import "dashboard/_sound.html" as sound %}
 {% macro panel(id, name, icon, tint) %}
 <div class="hidden" data-arcade="{{ id }}">
 <div class="flex flex-col xl:flex-row gap-6 items-start">
@@ -34,13 +35,8 @@
         </div>
         {{ caller("more") }}
         <div class="tn-card space-y-4" data-game-form>
-            <h4 class="tn-card-title"><i class="fa-solid fa-volume-high text-pink-400"></i> Sound</h4>
-            <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
-                <label class="tn-switch"><input type="checkbox" name="sound" data-change="arcade.config"><span></span> Sound in the game</label>
-                <label class="tn-switch"><input type="checkbox" name="ambience" data-change="arcade.config"><span></span> Quiet background under the game</label>
-            </div>
-            <div><span class="tn-label">Volume: <span data-game-volume>70</span></span>
-                <input type="range" class="w-full accent-brand-500" name="volume" min="0" max="100" value="70" data-input="arcade.volume" data-change="arcade.config" aria-label="Volume"></div>
+            <h4 class="tn-card-title"><i class="fa-solid fa-sliders text-pink-400"></i> Sound</h4>
+            {{ sound.levels("arcade", "The quiet background under the game. Switch it off if you play music of your own on the stream.") }}
             <p class="tn-hint">The game plays its sound through its browser source in OBS. Tick "Control audio via OBS" in the source's properties to get it into your mixer and onto the stream. Every sound is made by TikNova itself; nothing is downloaded.</p>
             {{ caller("rules") }}
         </div>

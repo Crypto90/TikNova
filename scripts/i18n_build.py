@@ -45,8 +45,9 @@ KEEP = {"Twitch", "Telegram", "Instagram", "Facebook", "Snapchat", "Kick", "Micr
         "Chatbot", "Hotkeys", "Overlays", "Overlay", "Likes", "Live", "Chat", "Stream", "Token", "Server", "Port", "Timer", "Banner", "Text-to-Speech",
         "Rose", "Lion", "Corgi", "Galaxy", "Whale", "Rocket", "Dragon", "Crown", "Swan", "Doughnut", "Perfume", "Confetti", "Money Gun", "Sports Car",
         "Heart Me", "Finger Heart", "Hand Hearts", "Ice Cream Cone", "Paper Crane", "Train", "TikTok Universe", "Bling", "Escape", "Enter", "Space", "WhatsApp", "X",
+        "ABCD-EFGH-JKLM-NPQR",       # what a code looks like
         "Subathon", "Gift Battle", "Coin Match", "Stream Buddies", "Webhook", "Segoe UI", "Showcase", "Points Drop",
-        "Arcade", "Titan Raid", "Star Clash", "Comet Run", "Treasure Grid", "Skyline", "Brain Sprint", "Nova Quiz", "Best Guess", "Vault", "Chat versus you", "Last Island", "Nebula Drift", "Gate Guard", "Star Drop", "Moon Pond", "Lamplighter", "Station Shine",  # the games keep their names in every language
+        "Arcade", "Titan Raid", "Star Clash", "Comet Run", "Treasure Grid", "Skyline", "Brain Sprint", "Nova Quiz", "Best Guess", "Vault", "Chat versus you", "Last Island", "Nebula Drift", "Gate Guard", "Star Drop", "Moon Pond", "Lamplighter", "Station Shine", "VacuumAdventure", "ControlTogether", "CryptoPad",  # the games and the sister apps keep their names in every language
         "Luna", "Max", "Mia", "Yuki", "Sunny", "Jonas", "Amira", "Pixel Pete"}       # the made-up viewers of the test buttons
 # Not texts of the app: notes for developers in the browser console and pieces of code.
 NOISE = re.compile(r"console\.\w+\((?:[^()]|\([^()]*\))*\)|\"use strict\"|'use strict'")
@@ -312,7 +313,7 @@ def said_by_server(source: str) -> list[str]:
     return found
 
 
-GAME_PAGES = ("_game", "giveaway", "titan", "clash", "comet", "treasure", "skyline", "_round", "sprint", "quiz", "guess", "vault", "versus", "island", "drift", "guard", "stardrop", "pond", "_play", "lamp", "shine")      # the pages of the full-page games; a new game is added here
+GAME_PAGES = ("_game", "giveaway", "titan", "clash", "comet", "treasure", "skyline", "_round", "sprint", "quiz", "guess", "vault", "versus", "island", "drift", "guard", "stardrop", "pond", "_play", "lamp", "_world", "shine", "home")      # the pages of the full-page games; a new game is added here
 
 
 def scripts() -> list[str]:

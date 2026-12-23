@@ -96,7 +96,7 @@ def _fresh(settings: dict | None = None) -> dict:
 
 
 def config() -> dict:
-    return cfg_get("treasure", DEFAULTS)
+    return arcade.config("treasure", DEFAULTS)
 
 
 def _load() -> dict:

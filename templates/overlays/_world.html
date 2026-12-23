@@ -1,0 +1,186 @@
+{% extends "overlays/_play.html" %}
+{# What the pages of the full 3D games share (Station Shine, VacuumAdventure): the window a 3D game runs in. A 3D game runs in one
+   window only: the page asks the server for the seat, and a page that does not get it (or a preview) says where the game is. While a place is
+   being built, a loading screen covers it, and gifts that come meanwhile are kept and happen when it opens.
+   A game fills in: world_style (its colours and its loading screen), world_libs (its scripts), cover (the loading screen) and
+   world_words, where it says WORLD (its key, its words, how it starts), EFFECT (what every effect is called, its drawing, what the stream is told)
+   and WORDS_OF (the words its script puts on the screen). Its script gives what SHINE.start and HOME.start give (static/js/games/). #}
+{% block play_style %}
+#scene3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+#field { inset: 0; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; }
+#map { position: absolute; right: 1.25rem; top: 10.2rem; width: 6rem; height: 6rem; }
+#badge { position: absolute; left: 0; top: 9.2rem; display: none; white-space: nowrap; padding: .2rem .7rem; border-radius: 2rem; font-size: .62rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: #1c1005; background: #fb923c; box-shadow: 0 0 1rem rgba(251, 146, 60, .6); }
+#stage.turbo #badge { display: block; }
+#auto, #music { cursor: pointer; }
+#notice { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); display: none; width: 24rem; padding: 1.2rem 1.4rem; border-radius: 1.1rem; text-align: center; background: rgba(9, 11, 38, .94); box-shadow: inset 0 0 0 1px #343a80; }
+#notice b { display: block; font-size: 1.15rem; font-weight: 900; } #notice span { display: block; margin-top: .4rem; font-size: .74rem; line-height: 1.4; color: #c3cfe8; }
+#stage.away #notice { display: block; } #stage.away #hud, #stage.away #legend, #stage.away #best, #stage.away #map, #stage.away #howto { display: none; }
+#line { top: 16.4rem; }
+/* The deck that shines is what everybody has worked for: it is seen on its own for a moment, and the card then leaves it bright. */
+#veil { background: radial-gradient(circle at 50% 45%, rgba(5, 9, 23, .12), rgba(5, 9, 23, .5)); } #stage.over #veil { animation: unveil 2.6s ease both; } @keyframes unveil { 0%, 72% { opacity: 0; } 100% { opacity: 1; } }
+#stage.over #card { animation-delay: 1.9s; }
+.panel { background: rgba(9, 11, 38, .74); }                     /* the deck shows through a little */
+/* In a tall window the picture needs the room: the three meters stand side by side, each under its name, and the switch of auto mode moves up beside the title. */
+@media (orientation: portrait) {
+  #hud { display: flex; flex-wrap: wrap; gap: .5rem .9rem; padding: .55rem .85rem .65rem; } #count, #bar { width: 100%; margin: 0; } #count-number { font-size: 2.15rem; }
+  #meter, #tap:not([hidden]), #heat:not([hidden]) { flex: 1 1 0; min-width: 0; display: block; margin: 0; position: relative; } #meter-bar, #tap-bar, #heat-bar { margin-top: .22rem; }
+  #hud .caps { display: block; overflow: hidden; text-overflow: ellipsis; } #meter-key { position: absolute; right: 0; top: -.2rem; padding: .04rem .4rem; font-size: .48rem; }
+  #switches { position: absolute; right: 0; top: -1.78rem; margin: 0; transform: translateX(-6.4rem); flex-wrap: nowrap; }
+  #legend { background: rgba(9, 11, 38, .66); }
+}
+#legend { height: auto; }                                         /* as high as its rows: what tapping and giving do is in it as well */
+@media (orientation: landscape) {
+  #map { right: auto; left: 2rem; top: auto; bottom: 4rem; width: 13rem; height: 13rem; }
+  #top { width: max-content; min-width: 22.5rem; } #title { white-space: nowrap; }
+  #badge { left: calc(100% + .8rem); top: 50%; transform: translateY(-50%); font-size: 1rem; }      /* behind the round, however long the name of the game is */
+  #line { top: 4.4rem; }
+}
+{% block world_style %}{% endblock %}
+{% endblock %}
+{% block play_libs %}<script src="/static/js/play3d.js"></script>{% block world_libs %}{% endblock %}{% endblock %}
+{% block backdrop %}<script type="importmap">{ "imports": { "three": "/static/vendor/three/three.module.js" } }</script><canvas id="scene3d" tabindex="0"></canvas>{% endblock %}
+{% block field %}<canvas id="map" width="560" height="560"></canvas><div id="badge"></div><div id="notice"><b id="notice-word"></b><span id="notice-note"></span></div>{% endblock %}
+{% block play_script %}
+{% block world_words %}{% endblock %}
+$("top").appendChild($("badge"));                              // it stands in the head row, behind the number of the round
+const loading = P3.Loading($("loading"), WORLD.loading);
+loading.to(0.02, WORLD.first);
+PLAY.setup({ game: WORLD.key, label: say("Fullscreen (F)") });
+$("tap-word").textContent = say("Tap power");
+$("heat-word").textContent = say("Gift power");
+$("tap").hidden = false;
+function tapping(next) {                                       // what tapping and giving do, in the list the viewers read
+  const list = $("help-list"), drawn = next.taps + "|" + next.escalate;
+  if (list.querySelector(".tap") && list.dataset.taps === drawn) return;
+  list.dataset.taps = drawn;
+  list.querySelectorAll(".tap").forEach(function (row) { row.remove(); });
+  const row = function (art, name, does) { const item = document.createElement("li"); item.className = "tap"; item.appendChild(TN.art(art, 32)); item.append(TN.el("b", "", name), TN.el("i", "", does)); list.appendChild(item); };
+  row("sparkle", say("Likes"), WORLD.likes);
+  if (next.taps) row(WORLD.helper[0], say("{0} likes", [next.taps]), WORLD.helper[1]);
+  if (next.escalate) row("nova", say("Every gift"), WORLD.peak);
+}
+let state = null, game = null, session = null, ends = 0, shift = "", starting = false;
+let late = null;                                                 // while a place is being built: what the server says meanwhile, so that no gift is lost
+
+/** What the streamer switches in the window itself; the server keeps it, so the tab shows the same. */
+function choose(what) { fetch("/api/" + WORLD.key + "/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(what) }); }
+$("music").hidden = false;
+$("auto").addEventListener("click", function () { if (state) choose({ autopilot: !state.autopilot }); $("scene3d").focus(); });
+const playing = function () { return state.sound.music && state.sound.music_volume > 0; };
+/** The music on or off (M, or a click). With its slider at the very bottom, switching it on also turns it up a little. */
+function tuneIn() { if (state) choose(playing() ? { ambience: false } : Object.assign({ ambience: true }, state.sound.music_volume > 0 ? {} : { music_volume: 40 })); }
+$("music").addEventListener("click", function () { tuneIn(); $("scene3d").focus(); });
+function away(title, note) {                                     // this page does not play: it says why
+  stage.classList.add("away");
+  loading.away();
+  $("notice-word").textContent = title;
+  $("notice-note").textContent = note;
+}
+function paint(next) {
+  state = next;
+  stage.classList.toggle("paused", !next.enabled && !!game);
+  stage.classList.toggle("over", next.phase === "won" && !!game);
+  $("chip").textContent = WORLD.round(next.round);
+  $("record").textContent = next.record ? clock(next.record) : "–";
+  ends = next.phase === "won" ? performance.now() + next.left * 1000 : 0;
+  auto(next.autopilot);
+  stage.classList.toggle("tuned", playing());
+  $("music").textContent = playing() ? say("Music on · {0}", ["M"]) : say("{0}: music", ["M"]);
+  $("heat").hidden = !next.escalate;
+  legend(next.legend, WORLD.effects ? WORLD.effects(next.deck) : EFFECT); if (WORLD.named) WORLD.named(next.deck);
+  if (WORLD.painted) WORLD.painted(next);
+  tapping(next);
+  best(next.top, "cleaned");
+  if (next.phase === "won" && next.last) {
+    $("won").textContent = next.last.record && next.won > 1 ? say("A new record!") : WORLD.won;
+    $("won-sub").textContent = WORLD.took(next.last.round, clock(next.last.seconds));
+    podium($("podium"), next.last.winners, next.currency);
+    const worst = next.last.worst[0];
+    $("won-worst").textContent = worst ? say("{0} made the most mess", [worst.nickname]) : "";
+  }
+  SFX.hear(next.sound, audible);
+}
+function beat() {
+  if (!state || !game) return;
+  const left = ends ? Math.max(0, (ends - performance.now()) / 1000) : 0;
+  $("next").textContent = state.phase === "won" ? WORLD.next(Math.ceil(left)) : "";
+  if (state.phase === "won" && ends && left <= 0 && !starting) {  // the celebration is over: this window starts the next round
+    starting = true;
+    session.post("begin").then(function (answer) { starting = false; if (answer.success) { ends = 0; anew(answer.state); } });
+  }
+}
+setInterval(beat, 250);
+function broken(error) { console.error("[TikNova]", error); away(say("3D is not available here"), say("This window cannot draw 3D graphics. Try the game in your browser or update your graphics driver.")); }
+function where(next) {                                           // the round and the place that are being built
+  shift = next.round + ":" + next.seed;
+  $("deck-word").textContent = WORLD.round(next.round) + " · " + WORLD.places[next.deck];
+}
+function opened() {                                              // the place is there: the time runs, and what the stream has done meanwhile happens now
+  const waited = late;
+  late = null;
+  game.open();
+  if (WORLD.bell) SFX.sample(WORLD.bell, { gain: 0.6 });
+  line(WORLD.opened(WORLD.places[state.deck]), "#c7d2fe");
+  waited.forEach(function (said) { said(); });
+  if (WORLD.opened_) WORLD.opened_(state);
+}
+function anew(next) {                                            // a new round: the loading screen closes, the next place is built behind it, and it opens again
+  if (shift === next.round + ":" + next.seed) return;
+  late = late || [];
+  where(next);
+  loading.close().then(function () { paint(next); return P3.build(game.round(next), loading.to); }).then(function () { return loading.open(); }).then(opened).catch(broken);
+}
+function begin(THREE, answer, extras, cannon) {
+  where(answer.state);
+  paint(answer.state);
+  return P3.build(WORLD.start(THREE, {
+    canvas: $("scene3d"), map: $("map"), state: answer.state, session: session, T: WORDS_OF, line: line, extras: extras, cannon: cannon,
+    auto: function (on) { choose({ autopilot: on }); }, music: tuneIn,
+    count: function (number) { $("count-number").textContent = number; },
+    hud: function (now) {
+      if (now.share !== undefined) $("bar-fill").style.width = (now.share * 100).toFixed(1) + "%";
+      if (now.elapsed !== undefined) $("time").textContent = clock(now.elapsed);
+      if (now.meter !== undefined) $("meter-fill").style.width = (now.meter * 100).toFixed(1) + "%";
+      if (now.tap !== undefined) $("tap-fill").style.width = (now.tap * 100).toFixed(1) + "%";
+      if (now.heat !== undefined) { $("heat-fill").style.width = (now.heat * 100).toFixed(1) + "%"; stage.classList.toggle("wild", now.heat > 0.75); }
+      if (now.ready !== undefined) stage.classList.toggle("charged", now.ready);
+      if (now.turbo !== undefined) stage.classList.toggle("turbo", now.turbo);
+      stage.classList.toggle("stuck", now.jam > 0);
+      $("prompt-fill").style.width = Math.min(100, (now.jam || 0) * 10) + "%";
+    },
+  }), loading.to).then(function (built) {
+    game = built;
+    paint(answer.state);
+    return loading.open();
+  }).then(function () { opened(); $("scene3d").focus(); });
+}
+function sit(THREE) {                                            // ask for the seat; if another window has it, ask again in a while
+  return session.post("seat").then(function (answer) {
+    if (answer.success && answer.granted) {
+      stage.classList.remove("away");
+      loading.back(); loading.to(0.1, WORLD.first);
+      late = [];
+      const here = setInterval(function () { session.post("report"); }, 2000);      // "I am here" while the place is still being built, so the seat is not given away
+      let loaded = 0;
+      const part = function (what) { return Promise.resolve(what).then(function (it) { loaded += 1; loading.to(0.1 + 0.04 * loaded, WORLD.first); return it; }); };
+      return Promise.all([part(answer.state.quality === "high" ? P3.extras() : null), part(P3.physics()), part(P3.shapes())]).then(function (parts) { return begin(THREE, answer, parts[0], parts[1]); }).finally(function () { clearInterval(here); });
+    }
+    away(WORLD.busy, say("A 3D game plays in one window at a time. Close the other one, and this one takes over."));
+    return new Promise(function (again) { setTimeout(again, 1500); }).then(function () { return sit(THREE); });
+  });
+}
+if (TN.preview) away({{ overlay.name | tojson }}, say("A 3D game runs in a window of its own. Open it with a Play button in the 3D Games tab."));
+else {
+  session = P3.session(WORLD.key);
+  P3.load().then(function (THREE) { loading.to(0.07, WORLD.first); return sit(THREE); }).catch(broken);
+}
+TN.on(WORLD.key + "_event", function (data) { if (late) { if (late.length < 200) late.push(function () { game.event(data); }); } else if (game) game.event(data); });
+TN.on(WORLD.key + "_updated", function updated(data) {
+  if (late) { late.push(function () { updated(data); }); return; }
+  if (!game) return;
+  if (data.event === "round") { anew(data.state); return; }
+  if (game.state(data.state)) { window.location.reload(); return; }      // another size or picture quality: everything is built anew
+  paint(data.state);
+  if (data.event === "won") { game.won();  FX.cannons({ count: 110, colors: ["#fbbf24", "#fde68a", "#ffffff", "#a5f3fc"] }); }
+});
+{% endblock %}

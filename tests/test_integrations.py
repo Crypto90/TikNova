@@ -4,10 +4,13 @@ import os
 import sqlite3
 import subprocess
 import sys
+import time
 
 import pytest
 
-from tiknova import gamedetect, integrations, keys, obs, paths
+from pretend_obs import PretendObs
+from tiknova import gamedetect, integrations, keys, obs, obs_socket, paths
+from tiknova.core import app
 
 
 # ── Keystrokes ───────────────────────────────────────────────────────────────
@@ -58,71 +61,87 @@ def test_a_name_typed_by_hand_wins(api, sockets):
 
 # ── OBS ──────────────────────────────────────────────────────────────────────
 
-class FakeObs:
-    """Stands in for obs-websocket: two scenes, the camera lives in the second."""
-    def __init__(self):
-        self.program = "Gameplay"
-        self.items = {("Just Chatting", "Camera"): [7, False]}
-        self.calls = []
-
-    def get_version(self):
-        return type("V", (), {"obs_version": "30.2.0"})()
-
-    def get_scene_list(self):
-        return type("S", (), {"scenes": [{"sceneName": "Just Chatting"}, {"sceneName": "Gameplay"}]})()
-
-    def get_input_list(self):
-        return type("I", (), {"inputs": [{"inputName": "Mic"}, {"inputName": "Camera"}]})()
-
-    def get_current_program_scene(self):
-        return type("C", (), {"current_program_scene_name": self.program})()
-
-    def set_current_program_scene(self, name):
-        self.program = name
-
-    def get_scene_item_id(self, scene, source):
-        if (scene, source) not in self.items:
-            raise RuntimeError("not found")
-        return type("R", (), {"scene_item_id": self.items[(scene, source)][0]})()
-
-    def get_scene_item_enabled(self, scene, item_id):
-        return type("E", (), {"scene_item_enabled": next(v[1] for v in self.items.values() if v[0] == item_id)})()
-
-    def set_scene_item_enabled(self, scene, item_id, enabled):
-        next(v for v in self.items.values() if v[0] == item_id)[1] = enabled
-        self.calls.append((scene, item_id, enabled))
-
-    def disconnect(self):
-        pass
-
-
 @pytest.fixture()
-def fake_obs(monkeypatch):
-    fake = FakeObs()
+def pretend_obs(api):
+    server = PretendObs()
+    yield server
     obs.disconnect()
-    monkeypatch.setattr(obs, "_new_client", lambda key: fake)
-    yield fake
-    obs.disconnect()
+    server.stop()
 
 
-def test_obs_actions(api, fake_obs, run_now):
+def connect(api, server, password=""):
+    return api.post("/api/integrations/obs", {"host": "127.0.0.1", "port": server.port, "password": password})
+
+
+def test_obs_actions(api, pretend_obs, run_now):
+    assert connect(api, pretend_obs)["status"] == {"connected": True, "version": "30.2.0"}
     assert api.get("/api/obs/scenes")["scenes"] == ["Gameplay", "Just Chatting"]
     assert api.get("/api/obs/sources")["sources"] == ["Camera", "Mic"]
     api.post("/api/actions", {"name": "s", "trigger_type": "follow", "trigger": {}, "action_type": "obs_scene", "action": {"scene": "Just Chatting"}})
     api.post("/api/actions", {"name": "c", "trigger_type": "share", "trigger": {}, "action_type": "obs_source", "action": {"source": "Camera", "mode": "toggle"}})
     api.sim(type="follow", username="anna")
-    assert fake_obs.program == "Just Chatting"
+    assert pretend_obs.program == "Just Chatting"
     api.sim(type="share", username="anna")
-    assert fake_obs.calls == [("Just Chatting", 7, True)]            # found in a scene that is not live, and switched on
+    assert pretend_obs.calls == [("Just Chatting", 7, True)]            # found in a scene that is not live, and switched on
 
 
-def test_obs_that_is_not_running_gives_a_clear_message(api, monkeypatch):
-    obs.disconnect()
-    def refuse(key):
-        raise ConnectionRefusedError("[Errno 61] Connection refused")
-    monkeypatch.setattr(obs, "_new_client", refuse)
+def test_obs_that_is_not_running_gives_a_clear_message(api, pretend_obs):
+    pretend_obs.stop()
+    saved = connect(api, pretend_obs)
+    assert saved["saved"] is True and "Start OBS" in saved["error"]
     result = api.get("/api/obs/scenes")
     assert result["success"] is False and "Start OBS" in result["error"]
+
+
+def test_obs_password(api, pretend_obs):
+    pretend_obs.password = "only 4 us: äöü"
+    assert connect(api, pretend_obs, "only 4 us: äöü")["status"]["connected"] is True
+    for wrong in ("something else", ""):
+        assert connect(api, pretend_obs, wrong)["error"] == "OBS refused the password."
+
+
+def test_obs_that_was_restarted_is_found_again(api, pretend_obs):
+    connect(api, pretend_obs)
+    pretend_obs.drop()
+    assert api.get("/api/obs/scenes")["scenes"] == ["Gameplay", "Just Chatting"]
+    assert pretend_obs.visits == 2
+
+
+def test_obs_that_says_no_is_not_asked_again(api, pretend_obs):
+    connect(api, pretend_obs)
+    with app.app_context():
+        with pytest.raises(obs.ObsError, match="No source was found"):
+            obs.set_scene("Nowhere")
+        with pytest.raises(obs.ObsError, match='Source "Lamp" was not found in any scene.'):
+            obs.source_visibility("Lamp", "show")
+    assert pretend_obs.visits == 1 and pretend_obs.asked.count("SetCurrentProgramScene") == 1
+
+
+def test_a_source_is_shown_for_a_while_and_hidden_again(api, pretend_obs):
+    connect(api, pretend_obs)
+    with app.app_context():
+        assert obs.source_visibility("Camera", "show_for", 0.5) is True
+    until = time.monotonic() + 5
+    while len(pretend_obs.calls) < 2 and time.monotonic() < until:
+        time.sleep(0.02)
+    assert pretend_obs.calls == [("Just Chatting", 7, True), ("Just Chatting", 7, False)]
+
+
+@pytest.mark.parametrize("habit", ["in one go", "in pieces", "with pings", "with news"])
+def test_obs_may_send_its_messages_in_any_way(pretend_obs, habit):
+    pretend_obs.habit, pretend_obs.password = habit, "secret"
+    client = obs_socket.ObsSocket("127.0.0.1", pretend_obs.port, "secret", timeout=2)
+    assert client.request("GetVersion")["obsVersion"] == "30.2.0"
+    assert [s["sceneName"] for s in client.request("GetSceneList")["scenes"]] == ["Just Chatting", "Gameplay"]
+    client.close()
+
+
+def test_an_obs_that_never_answers_is_not_waited_for_long(pretend_obs):
+    pretend_obs.habit = "silent"
+    start = time.monotonic()
+    with pytest.raises(TimeoutError):
+        obs_socket.ObsSocket("127.0.0.1", pretend_obs.port, timeout=0.3)
+    assert time.monotonic() - start < 2
 
 
 # ── Discord ──────────────────────────────────────────────────────────────────

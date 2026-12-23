@@ -73,9 +73,9 @@ def api_app_quit():
 
 @app.route("/license")
 def page_license():
-    """The notice and the full licence text, as shipped with this copy of the app."""
+    """The notice, the licence and the long licence texts of components, as shipped with this copy of the app."""
     parts = []
-    for name in ("NOTICE.md", "LICENSE"):
+    for name in ("NOTICE.md", "LICENSE", "licences/LGPL-3.0.txt", "licences/GPL-3.0.txt", "licences/AGPL-3.0.txt"):
         try:
             with open(paths.resource(name), encoding="utf-8") as handle:
                 parts.append(handle.read())

@@ -1,18 +1,19 @@
 """A window of its own for the games the streamer plays: bigger than a preview, and fullscreen if they want.
 
 In the app the game opens in a second window of TikNova itself, in the shape the streamer asks for (landscape
-or portrait, to match the scene it is captured into). Where TikNova runs without a window of its own (in a
-browser on a Linux without a GUI toolkit, or the developer's copy), the game opens in the system's browser, and
-its page goes fullscreen by itself there. The page offers the fullscreen button in both cases; in a preview and
-in OBS it does not show it.
+or portrait, to match the scene it is captured into). Where TikNova runs without a window of its own (with
+--no-window, or on a Linux where Qt does not work: see window.py), the game opens in a browser, and its page goes
+fullscreen by itself there. The page offers the fullscreen button in both cases; in a preview and in OBS it does
+not show it.
 """
 import webbrowser
 
 from flask import request
 
+from . import window as desktop
 from .core import app, body, fail, logger, ok
 
-PLAYABLE = {"lamp": "Lamplighter", "shine": "Station Shine"}                  # the games the streamer plays themselves; a new one is added here
+PLAYABLE = {"lamp": "Lamplighter", "shine": "Station Shine", "home": "VacuumAdventure"}                  # the games the streamer plays themselves; a new one is added here
 SHAPES = {"landscape": (1280, 720), "portrait": (540, 960)}
 _windows: dict = {}                                 # game -> its window in the app
 
@@ -53,6 +54,8 @@ def api_play_open():
             return ok(window="app")
         except Exception as error:  # noqa: BLE001 - a toolkit that cannot open a second window
             logger.warning("The game window could not be opened in the app (%s); using the browser", error)
+    if desktop.open_beside(url, width, height):       # without "?app=1": this page can go fullscreen by itself
+        return ok(window="app")
     webbrowser.open_new(url)
     return ok(window="browser")
 

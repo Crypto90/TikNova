@@ -1,17 +1,18 @@
 # 3D Games
 
-Full 3D games that you play yourself. Your viewers do not play: they help you or get in your way, with gifts. TikNova has few of these on purpose; each one is a single place built in detail.
+Full 3D games that you play yourself. Your viewers do not play: they help you or get in your way, with gifts. TikNova has few of these on purpose; each one is a handful of places built in detail.
 
 ## How a 3D game works
 
-- **You are the player.** Drive with W A S D or the arrow keys. Space fires the pulse that likes have charged, F switches to fullscreen. Drag with the mouse to turn the camera, the wheel zooms, and C changes it (behind you, close to the brushes, from above, or a slow round across the whole place).
+- **You are the player.** Drive with W A S D or the arrow keys. Space sets off what likes have charged (a pulse, or a deep breath), F switches to fullscreen. Drag with the mouse to turn the camera, the wheel zooms, and C changes it (behind you, close to the brushes, from above, or a slow round across the whole place).
 - **Auto mode is a switch.** Press Q in the game, or flip the switch in the 3D Games tab, and the game drives by itself whenever your hands are off the keys. Press Q again and it only moves when you do.
 - **It runs in a window of its own.** Open it with "Play in a wide window" or "Play in a tall window" in the 3D Games tab, drag it to any size, and capture that window in OBS or TikTok LIVE Studio. A tall window fits a portrait stream. A 3D game runs in one window at a time; a second one says where the game is running. Gifts only count while the game is open.
 - **You choose which gift does what.** Every game has effects that help and effects that make trouble. Type the gift for each one in the tab; an effect without a gift is off, and a gift can do one thing only. The game shows the list on stream. A gift that is not in the list helps by its worth, unless you switch that off.
 - **Free for everybody.** The first message of a viewer puts their name into the game, and a follow or a share sends a helper for a short while.
-- **Tapping counts.** Likes charge your pulse. While your viewers keep tapping, **tap power** fills up and the game goes faster for as long as they do; whoever taps sees their name rise in the game. Every hundred likes of one viewer send a helper in that viewer's name, which can earn them coins like any other helper. You set the number in the tab; 0 switches it off.
+- **Tapping counts.** Likes charge up what you set off with Space. While your viewers keep tapping, **tap power** fills up and the game goes faster for as long as they do; whoever taps sees their name rise in the game. Every hundred likes of one viewer send a helper in that viewer's name, which can earn them coins like any other helper. You set the number in the tab; 0 switches it off.
 - **Calm, until the gifts come.** A 3D game is made to relax with. But every gift drives **gift power** up, by what it is worth against what your chat usually gives: the light grows, drums join in, the brushes get stronger. When it is full, the big moment of the game happens. Without gifts it cools down again by itself. A switch in the tab turns gift power off.
 - **A round ends clean.** When nothing is left, the three best helpers earn coins, the fastest round is the record, and the next round starts. A window you close and open again finds the round as it was.
+- **Game sounds and game music are two things.** Each has a switch and a volume of its own in the settings of the game. If you play music of your own on the stream, switch the game's off (or press M in the game): the robot, the dirt and the gifts are still heard.
 - **Picture.** "Fine" has shadows, a floor that really mirrors, and glow around everything that shines; the game adjusts its own sharpness so that it runs smoothly. "Fast" leaves those out for an older computer.
 
 ## Station Shine
@@ -63,3 +64,102 @@ The first message of a viewer hides a name badge under the dust; when your pod u
 **Slime gathers.** Where trails cross and where a blob melts, slime lies thick: a low green puddle that slowly creeps outwards. Slime is sticky, two and a half times the work of dust, so the pod gets slow in a puddle and a thick one takes more than one pass. It does not climb a heap of dust. The map shows puddles in a deeper green.
 
 **Made to be pleasant to watch and to listen to.** The deck is cut into sixteen parts like a cake. When one of them is clean, its lamp on the rim comes on and a note sounds, each a little higher than the last, so a round plays a small tune towards its end. Freshly cleaned floor glints. Balls, crates, pins, dominoes, snowmen and drums stand about for no other reason than that it is nice to knock them: they are real bodies with weight, roll, fall and come to rest, and are put back when a round starts. While your brushes work, a kalimba plays along: the longer you sweep without a break, the quicker and the higher it climbs, on every deck in another key. What you sweep up fills the pod's tank, and a full tank flies up to the heart of the station, which glows brighter the cleaner the deck is. The last crumbs do not have to be hunted for: the heart sends out a wave that takes them, and the shift is won. All sound is recorded, not synthesised: marimba, harp, bells and horns for what happens, and under it the brushes and the quiet motor of the pod, which follow how hard it works and how fast it goes.
+
+## VacuumAdventure
+
+![VacuumAdventure: the garden in the evening, with the fire lit, the lights on in the tree and half of the lawn mown](screenshots/game-home-garden.jpg)
+
+You drive a classic round robot through real places and leave them clean. There are **forty places**, and more will come: every round is in another one, or always in the one you choose. The robot fits the place: it mows, clears snow, dives in the pool, rides a boat, a combine or an ice machine. A big number counts what is still dirty, and the time of day goes with your work.
+
+![VacuumAdventure from behind the robot: popcorn and crisps between the sofa and the table](screenshots/game-home.jpg)
+
+| Place | What is there |
+|---|---|
+| Living room | The evening after film night: popcorn, crisps, sweets and toy bricks between the sofa and the table, a drink that fell over, dust under everything, a deep rug that shows every lane. It is evening when you start and the sun comes up when the room is clean |
+| Garden | High grass full of flowers. Here the robot has big wheels and a mower: it cuts lane by lane, lays the lawn in stripes and leaves little bales behind. Dandelions burst into seeds, apples and a beach ball roll about, and when it gets dark the fire is lit, the lamps in the tree come on and the fireflies come out |
+
+### Levels
+
+Living room and garden are free and part of TikNova. The other places are sold on [Ko-fi](https://ko-fi.com/crypto90): a single one for 3 €, five for 10 €, all of them for 25 €, those that are still to come included. What you bought stays yours for good, and with one or five you pick your levels in the app. Members of the project on Ko-fi (4 € a month) can play all of them for as long as the membership runs.
+
+Ko-fi sends a code by e-mail. Enter it in the tab **3D Games**, under **Levels** of VacuumAdventure: the levels are downloaded then and can be played without a connection. A code works in six places; every app on every computer counts as one, and **Remove this computer** frees its place again. **Code lost?** sends a new one to the address you used on Ko-fi. When a level is improved later, the app fetches the better version by itself, usually within a day; you need no new code for it.
+
+**One purchase, more than one app.** VacuumAdventure is also being made as an app of its own, without TikNova, with Station Shine as a free extra. Levels you bought and a membership work in both, with the same code. A membership also covers the project's other apps:
+
+| App | What a membership adds |
+|---|---|
+| TikNova | Every level of VacuumAdventure |
+| VacuumAdventure as an app of its own (in the making) | Every level, the same ones |
+| [ControlTogether](https://controltogether.com) | Every stream look, controller skin, nameplate, emote pack and entrance that is sold, a room link of your own and the project's relay |
+| [CryptoPad](https://github.com/Crypto90/CryptoPad) | Every controller skin that is sold, each new one included |
+
+| Level | What waits there |
+|---|---|
+| Japanese house | Cherry blossom, tatami and a raked stone garden |
+| Supermarket | Shelves, tills and a pallet that fell over |
+| Old corner shop | Flour, sweets in jars and a brass till |
+| Play centre | Bricks, a ball pit and sticky juice |
+| Swimming pool | Under water, where leaves lie on the tiles |
+| Christmas Eve in the snow | A snow blower between the houses |
+| Ice rink | The ice machine makes it smooth again |
+| Temple in the desert | Sand, scarabs and a mummy's treasure |
+| On the moon | Dust, craters and very little weight |
+| Lake with lanterns | A boat among leaves and floating lights |
+| Above the clouds | A garden on an island in the sky |
+| Candyland | Hot chocolate, candyfloss and gingerbread |
+| Magic candy shop | Flying books, potions and star dust |
+| Halloween graveyard | Suck the fog from between the graves |
+| After the street festival | A sweeper on cobbles full of paper cups |
+| Fasnacht | Confetti by the shovel after the parade |
+| Haunted house | Something moves behind the wallpaper |
+| Vampire crypt | Bones, cobwebs and a coffin that opens |
+| Christmas evening | Wrapping paper, needles and broken baubles |
+| After the wedding | Rice, rose petals and candle wax |
+| Harvest in the wheat field | A combine, lane after lane |
+| The cows' barn | Hay, straw and a bucket of milk |
+| Building site | Mud, sawdust and wet concrete |
+| Autumn garden | Real leaves, heap after heap |
+| Before the big final | A football ground with a full stand |
+| Football in the snow | Clear the lines before the kick-off |
+| Picture palace | Popcorn between velvet seats |
+| Starlight Drive-in | Mow the lawn while the film runs |
+| Museum of giants | Dust under a dinosaur |
+| The teddy makers | Fluff, buttons and a train that runs |
+| The Last Crumb Saloon | Peanut shells, sand and a piano |
+| Trattoria by the bay | Dining room and kitchen after a long night |
+| Workshop at the mill | Shavings and sawdust that fly |
+| The Golden Gull | A ship's deck full of doubloons |
+| Castaway bay | Shells, seaweed and warm sand |
+| Temple of the feathered serpent | Vines, moss and an old curse |
+| After the king's feast | Bones, rushes and spilled wine |
+| The slime king's dungeon | Slime, loot and a boss who wakes up |
+
+### What helps and what makes trouble
+
+| Helps | What it does |
+|---|---|
+| Helper robot | A little robot with the sender's name cleans for 30 seconds |
+| Turbo suction | Your robot is faster and reaches farther for 20 seconds |
+| Robot team | Three robots clean side by side for a while |
+| Bubble wave | A ring of soap bubbles runs out from your robot and cleans almost a quarter of the place |
+
+| Makes trouble | What it does |
+|---|---|
+| Rain of dirt | It rains what belongs to the place: popcorn in the living room, maple leaves in the Japanese house, bones in the crypt |
+| Something tips over | A drink, a pot of syrup or an oil drum leaves a sticky puddle; on a lawn it is plant food, and the grass shoots up again |
+| Caught in the brushes | A sock, a garden hose or a mummy bandage: your brushes stop until you have hammered Space to pull it out |
+| Out of sight | The lights go out and only your robot still shines, or a sandstorm, a snowstorm, a fog or a swarm of bats takes your sight for a while |
+| Things fly about | Cushions, snowballs, pumpkins or skulls fly at you, and what bursts makes more dirt |
+| Everything dirty again | A house party with coloured lights, an avalanche, the curse of the pharaoh: the whole place is dirty again |
+
+What helps and what makes trouble is something else in every place, and it is called by its own name there: the overlay, the messages to the stream and the drawings follow the place.
+
+**Space is a deep breath.** Likes charge it. Then the robot draws in what lies around it, all at once.
+
+**Gift power ends in a tornado.** When the gifts have filled it, a small tornado stands on the robot for a while: crumbs, leaves, cushions and bales go round and round, and what is dirt ends up in the robot. Without gifts it stays calm.
+
+**It behaves like a real room.** Nothing can be driven through, but the robot fits under the sofa, and the camera goes down to the floor and follows it. Cushions, cans, apples, the bucket of popcorn and the ball have weight: they roll, fall over and come to rest, and a cushion that is jammed against the wall gives way slowly. Popcorn hops when you touch it, crisps crunch, toy bricks rattle in the pipe. A puddle slows the robot down and sounds like one. The rug shows which way you drove, the clean floor shines again, and the lamps are seen in it.
+
+**A place opens and ends with a look around.** First you see all of it from above, as dirty as it is, and the camera comes down behind the robot. At the end soap bubbles take the last crumbs, and the camera goes round the clean place while the best helpers are paid.
+
+The first message of a viewer hides a coin with their name somewhere on the floor; when your robot finds it, the stream is told whose it was. Every place comes in three sizes of mess, for a short or a long round.

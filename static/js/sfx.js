@@ -2,13 +2,16 @@
    filters, layered and sent through one hall reverb and one compressor. The games ship no audio
    files, and a sound can follow what happens: a bigger gift lands deeper and rings longer.
 
-   SFX.setup({ on, volume, ambience })   what the streamer chose (sound is on unless switched off)
+   SFX.hear(state.sound, audible)        what the streamer chose, as the server sends it; audible: false in a preview nobody listens to
+   SFX.setup({ on, volume, music, musicVolume })   the same one by one. Game sounds and game music each have a switch and a volume, and neither touches the other:
+                                         a streamer who plays music of their own turns ours off and keeps the sounds
    SFX.play("strike")                    one of the sounds below; some return { stop() }
-   SFX.mood(2, 55)                       the quiet background: 0 = none, 1 to 3 = more tension; the note it sits on
+   SFX.mood(2, 55)                       the quiet background, which counts as music: 0 = none, 1 to 3 = more tension; the note it sits on
    SFX.render("strike", {}, 3)           the same sound into a buffer without speakers (used to check levels)
    SFX.sample("wave")                    a RECORDED sound: real instruments and effects (static/sounds/play, built by scripts/game_sounds.py)
-   SFX.bed("bed", 0.5)                   a recorded bed that plays under a game without an end; 0 lets it fade away
-   SFX.voice("brush")                    a recorded sound that runs on and follows the game: { set(level, rate), stop() }
+   SFX.bed("bed", 0.5)                   a recorded bed (music as well) that plays under a game without an end; 0 lets it fade away
+   SFX.band()                            recorded notes, each at its own moment: what static/js/music.js plays a tune with
+   SFX.voice("brush", 6)                 a recorded sound that runs on and follows the game: { set(level, rate), stop() }; 6: after how many seconds it repeats
 
    The games the streamer plays use the recorded sounds; new games should too (the owner, 15 Dec 2026: real, warm
    sound, no synthesised beeps). The sounds built from oscillators below are what the older games still use.
@@ -18,8 +21,8 @@
 (function () {
   "use strict";
   const Context = window.AudioContext || window.webkitAudioContext;
-  const prefs = { on: true, volume: 70, ambience: true };
-  let live = null, bed = null, taps = [];
+  const prefs = { on: true, volume: 70, music: true, musicVolume: 70 };
+  let live = null, tune = null, bed = null, taps = [], hummed = null, lain = null;             // live: the path of the game's sounds; tune: the path of its music; hummed, lain: the background a game asked for last, so it comes back when the music is switched on again
 
   // ── The signal path ─────────────────────────────────────────────────────
   function hall(ac, seconds) {
@@ -36,18 +39,26 @@
     }
     return buffer;
   }
-  function graph(ac) {
+  /** Where sounds and music meet. Quiet or loud, nothing changes; only what both together drive too high bends instead of breaking. */
+  function roof(ac) {
+    const half = ac.createGain(), bend = ac.createWaveShaper(), curve = new Float32Array(2049);
+    for (let i = 0; i < curve.length; i++) { const x = (i / 1024 - 1) * 2, high = Math.abs(x) - 0.9; curve[i] = high <= 0 ? x : Math.sign(x) * (0.9 + 0.1 * Math.tanh(high / 0.1)); }
+    half.gain.value = 0.5; bend.curve = curve; half.connect(bend); bend.connect(ac.destination);
+    return half;
+  }
+  /** One path: a dry way and a way through the hall, a compressor, a ceiling, a volume. other: a path whose noise and hall it can share; end: where it leads. */
+  function graph(ac, end, other) {
     const dry = ac.createGain(), send = ac.createGain(), room = ac.createConvolver(), wet = ac.createGain(), squeeze = ac.createDynamicsCompressor(), master = ac.createGain();
-    const noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), samples = noise.getChannelData(0);
-    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
-    room.buffer = hall(ac, 2.8);
+    let noise = other && other.noise;
+    if (!noise) { noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const samples = noise.getChannelData(0); for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1; }
+    room.buffer = other ? other.tail : hall(ac, 2.8);
     wet.gain.value = 1.4;
     squeeze.threshold.value = -15; squeeze.knee.value = 14; squeeze.ratio.value = 4; squeeze.attack.value = 0.004; squeeze.release.value = 0.24;
     const ceiling = ac.createWaveShaper(), curve = new Float32Array(2049);     // whatever the compressor lets through bends instead of breaking
     for (let i = 0; i < curve.length; i++) { const x = i / 1024 - 1; curve[i] = Math.tanh(x * 1.25) / Math.tanh(1.25) * 0.92; }     // a little room on top: smoothing the bend can swing past it
     ceiling.curve = curve; ceiling.oversample = "2x";
-    dry.connect(squeeze); send.connect(room); room.connect(wet); wet.connect(squeeze); squeeze.connect(ceiling); ceiling.connect(master); master.connect(ac.destination);
-    return { ac: ac, dry: dry, send: send, master: master, noise: noise };
+    dry.connect(squeeze); send.connect(room); room.connect(wet); wet.connect(squeeze); squeeze.connect(ceiling); ceiling.connect(master); master.connect(end || ac.destination);
+    return { ac: ac, dry: dry, send: send, master: master, noise: noise, tail: room.buffer, end: end };
   }
   /** Connect a voice: where it sits between left and right, and how much of it goes into the hall. */
   function out(g, node, pan, wet) {
@@ -578,7 +589,7 @@
   // ── The quiet background ────────────────────────────────────────────────
   function still() {
     if (!bed) return;
-    const old = bed, now = live.ac.currentTime;
+    const old = bed, now = tune.ac.currentTime;
     bed = null;
     clearInterval(old.pulse);
     old.amp.gain.cancelScheduledValues(now);
@@ -586,8 +597,8 @@
     setTimeout(function () { old.sources.forEach(function (source) { try { source.stop(); } catch (error) { /* already over */ } }); }, 2500);
   }
   function mood(level, note) {
-    if (!live || !prefs.on || !prefs.ambience || !level) { still(); return; }
-    const g = live, now = g.ac.currentTime, root = note || 55;
+    if (!live || !tuneful() || !level) { still(); return; }
+    const g = band(), now = g.ac.currentTime, root = note || 55;
     if (bed && bed.root !== root) still();
     if (!bed) {
       const amp = g.ac.createGain(), filter = g.ac.createBiquadFilter(), drift = g.ac.createOscillator(), reach = g.ac.createGain(), wind = g.ac.createBufferSource(), band = g.ac.createBiquadFilter(), breeze = g.ac.createGain();
@@ -615,7 +626,7 @@
     clearInterval(bed.pulse);
     if (level === 3) {                                                 // the last stretch has a heartbeat
       const beat = function () {
-        if (!bed || !prefs.on) return;
+        if (!bed || !tuneful()) return;
         const at = g.ac.currentTime + 0.02;
         tone(g, at, { freq: 58, to: 40, peak: 0.3, attack: 0.006, decay: 0.16, wet: 0.2 });
         tone(g, at + 0.21, { freq: 52, to: 38, peak: 0.2, attack: 0.006, decay: 0.14, wet: 0.2 });
@@ -625,11 +636,19 @@
   }
 
   // ── What a game calls ───────────────────────────────────────────────────
-  function loudness() { return prefs.on ? Math.pow(Math.max(0, Math.min(100, prefs.volume)) / 100, 1.6) : 0; }
+  function loud(volume) { return Math.pow(Math.max(0, Math.min(100, volume)) / 100, 1.6); }
+  function loudness() { return prefs.on ? loud(prefs.volume) : 0; }
+  function tuneful() { return !!prefs.music && prefs.musicVolume > 0; }     // whether there is music at all
+  /** The path of the music. It is only built once there is any. */
+  function band() {
+    if (!tune) { tune = graph(live.ac, live.end, live); tune.master.gain.value = tuneful() ? loud(prefs.musicVolume) : 0; }
+    return tune;
+  }
   function ready() {
     if (!Context) return null;
     if (!live) {
-      live = graph(new Context());
+      const ac = new Context();
+      live = graph(ac, roof(ac));
       live.master.gain.value = loudness();
       const wake = function () { if (live.ac.state === "suspended") live.ac.resume(); };
       ["pointerdown", "keydown", "touchstart"].forEach(function (name) { window.addEventListener(name, wake, { passive: true }); });   // a browser tab stays silent until it is touched; OBS plays at once
@@ -654,8 +673,10 @@
       Object.assign(prefs, options || {});
       if (!live) return;
       live.master.gain.setTargetAtTime(loudness(), live.ac.currentTime, 0.05);
-      if (!prefs.on || !prefs.ambience) still();
+      if (tune) tune.master.gain.setTargetAtTime(tuneful() ? loud(prefs.musicVolume) : 0, live.ac.currentTime, 0.05);
+      if (!tuneful()) { still(); if (lain) SFX.bed(lain[0], lain[1]); } else { if (hummed && !bed) SFX.mood(hummed[0], hummed[1]); if (lain && !under.level) SFX.bed(lain[0], lain[1]); }
     },
+    hear(sound, audible) { SFX.setup({ on: sound.on && audible, volume: sound.volume, music: sound.music && audible, musicVolume: sound.music_volume }); },
     play(name, options) {
       if (!prefs.on || !SOUNDS[name]) return null;
       const g = ready();
@@ -668,8 +689,8 @@
       }
       return SOUNDS[name](g, g.ac.currentTime + 0.012, options || {}) || null;
     },
-    mood(level, note) { if (prefs.on && prefs.ambience && level) ready(); if (live && live.ac.state === "running") mood(level, note); },
-    /** A recorded sound, through the same hall and the same volume as everything else. options: gain, rate (pitch), pan, wet. */
+    mood(level, note) { hummed = [level, note]; if (tuneful() && level) ready(); if (live && live.ac.state === "running") mood(level, note); },
+    /** A recorded sound, through the same hall and the same volume as the other sounds of the game. options: gain, rate (pitch), pan, wet. */
     sample(name, options) {
       if (!prefs.on) return;
       const g = ready(), o = options || {};
@@ -686,8 +707,8 @@
       });
     },
     /** A recorded sound that runs on and follows what happens: brushes that work harder, a motor that turns faster. The file repeats
-        after exactly six seconds and carries a little more at both ends (scripts/game_sounds.py), so it turns round without a seam. */
-    voice(name) {
+        after exactly six seconds (or as many as are said) and carries a little more at both ends (scripts/game_sounds.py), so it turns round without a seam. */
+    voice(name, seconds) {
       const g = ready(), handle = { set() {}, stop() {} };
       if (!g) return handle;
       const amp = g.ac.createGain();
@@ -697,7 +718,7 @@
       take(g, name).then(function (buffer) {
         if (!buffer) return;
         source = g.ac.createBufferSource();
-        Object.assign(source, { buffer: buffer, loop: true, loopStart: 0.1, loopEnd: 6.1 });
+        Object.assign(source, { buffer: buffer, loop: true, loopStart: 0.1, loopEnd: 0.1 + (seconds || 6) });
         source.connect(amp);
         source.start(0, 0.1);
       });
@@ -710,11 +731,12 @@
     },
     /** The recorded bed under a game. It is played over itself, a new start before the last one ends, so it has no seam. level 0 stops it. */
     bed(name, level) {
-      const wanted = prefs.on && prefs.ambience ? level || 0 : 0;
+      lain = [name, level];
+      const wanted = tuneful() ? level || 0 : 0;
       if (!wanted) { if (under.amp) under.amp.gain.setTargetAtTime(0, under.amp.context.currentTime, 0.8); under.level = 0; return; }
       const g = ready();
       if (!g || g.ac.state !== "running") return;
-      if (!under.amp) { under.amp = g.ac.createGain(); under.amp.gain.value = 0; under.amp.connect(g.dry); }
+      if (!under.amp) { under.amp = g.ac.createGain(); under.amp.gain.value = 0; under.amp.connect(band().dry); }
       under.amp.gain.setTargetAtTime(wanted, g.ac.currentTime, 1.2);
       if (under.level) { under.level = wanted; return; }
       under.level = wanted;
@@ -733,6 +755,47 @@
         again();
       });
     },
+    /** The players of a tune (static/js/music.js): single recorded notes at the moment they are due, through one gentle low pass, so nothing in the music is ever shrill. It is silent
+        while the streamer has switched the music off. A signal (what the band plays for a gift) belongs to the sounds of the game and has their volume. With a graph of its own (render) it
+        plays into a buffer. */
+    band(own) {
+      let g = own || null, door = null, veil = null, amp = null, bell = null;
+      const kept = {}, open = function () {
+        if (!g) g = ready();
+        if (!g) return false;
+        if (door) return true;
+        door = g.ac.createGain(); veil = g.ac.createBiquadFilter(); amp = g.ac.createGain();
+        const send = g.ac.createGain(), far = g.ac.createGain(), way = own || band(), mild = g.ac.createBiquadFilter();
+        veil.type = mild.type = "lowpass"; veil.frequency.value = 3000; mild.frequency.value = 3400; veil.Q.value = mild.Q.value = 0.3; amp.gain.value = own ? 1 : 0; send.gain.value = far.gain.value = 0.30;
+        door.connect(veil); veil.connect(amp); amp.connect(way.dry); amp.connect(send); send.connect(way.send);
+        bell = g.ac.createGain(); bell.connect(mild); mild.connect(g.dry); mild.connect(far); far.connect(g.send);
+        return true;
+      };
+      return {
+        /** Whether music is wanted, and whether it can be heard already (a browser tab waits for the first touch). */
+        on: function () { return !!own || tuneful(); },
+        awake: function () { return !!own || (open() && g.ac.state === "running"); },
+        now: function () { return g ? g.ac.currentTime : 0; },
+        load: function (names) { if (!open()) return Promise.resolve(); return Promise.all(names.map(function (name) { return take(g, name).then(function (buffer) { kept[name] = buffer; }); })); },
+        volume: function (level, seconds) { if (open()) amp.gain.setTargetAtTime(level, g.ac.currentTime, seconds || 0.4); },
+        soft: function (hz, seconds) { if (open()) veil.frequency.setTargetAtTime(hz, g.ac.currentTime, seconds || 0.5); },
+        /** One note: which recording, where in it and how much of it; { at, rate, gain, rise, fall, pan, signal }. */
+        play: function (name, from, long, o) {
+          const buffer = kept[name];
+          if (!buffer || !door) return;
+          const at = Math.max(g.ac.currentTime, o.at), source = g.ac.createBufferSource(), level = g.ac.createGain(), rate = o.rate || 1, last = Math.min(long / rate, o.long || 99), rise = Math.min(o.rise || 0.004, last / 2), fall = Math.min(o.fall || 0.12, last / 2);
+          source.buffer = buffer; source.playbackRate.value = rate;
+          level.gain.setValueAtTime(0, at); level.gain.linearRampToValueAtTime(o.gain, at + rise); level.gain.setValueAtTime(o.gain, at + last - fall); level.gain.linearRampToValueAtTime(0, at + last);
+          source.connect(level);
+          let end = level;
+          if (o.pan && g.ac.createStereoPanner) { end = g.ac.createStereoPanner(); end.pan.value = o.pan; level.connect(end); }
+          end.connect(o.signal ? bell : door);
+          source.start(at, from); source.stop(at + last + 0.02);
+        },
+      };
+    },
+    /** The path of all sounds in a buffer instead of speakers: for checking the music. */
+    studio: function (seconds) { const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext; return graph(new Offline(2, Math.ceil(44100 * seconds), 44100)); },
     /** The sound as a buffer, without speakers: for checking levels. */
     render(name, options, seconds) {
       const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext, ac = new Offline(2, Math.ceil(44100 * (seconds || 3)), 44100);

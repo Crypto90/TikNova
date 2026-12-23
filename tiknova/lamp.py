@@ -83,7 +83,7 @@ _OFFSETS = sorted(((dx, dy, math.hypot(dx, dy)) for dx in range(-10, 11) for dy 
 
 
 def config() -> dict:
-    return cfg_get("lamp", DEFAULTS)
+    return arcade.config("lamp", DEFAULTS)
 
 
 # ── The sky ──────────────────────────────────────────────────────────────────

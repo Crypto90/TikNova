@@ -215,7 +215,7 @@ function paint(next) {
   stage.classList.toggle("paused", !next.enabled);
   stage.classList.toggle("over", Boolean(next.pause_left));
   if (next.pause_left && next.last) result(next.last);
-  SFX.setup({ on: next.sound.on && audible, volume: next.sound.volume, ambience: next.sound.ambience });
+  SFX.hear(next.sound, audible);
   beat();
 }
 function beat() {                                               // the clock of the round, four times a second

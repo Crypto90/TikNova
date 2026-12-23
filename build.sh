@@ -10,7 +10,7 @@ case "$(uname -s)" in
     *)      BACKEND="_xorg" ;;
 esac
 ./venv/bin/python -m PyInstaller --noconfirm --clean --windowed --name "TikNova" --icon "static/icon.png" \
-    --add-data "templates:templates" --add-data "static:static" --add-data "LICENSE:." --add-data "NOTICE.md:." \
+    --add-data "templates:templates" --add-data "static:static" --add-data "LICENSE:." --add-data "NOTICE.md:." --add-data "licences:licences" \
     --collect-submodules tiknova --hidden-import "pynput.keyboard.$BACKEND" --hidden-import "pynput.mouse.$BACKEND" \
     app.py
 echo

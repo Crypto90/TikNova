@@ -80,7 +80,7 @@ def _fresh() -> dict:
 
 
 def config() -> dict:
-    return cfg_get("comet", DEFAULTS)
+    return arcade.config("comet", DEFAULTS)
 
 
 def _load() -> dict:

@@ -1,0 +1,46 @@
+"""What the app knows about the levels of VacuumAdventure that are sold, without asking anybody (tiknova/levels.py does the rest)."""
+import re
+
+FREE = ("living", "garden")     # part of the app, for everybody
+ENGINE = 1                      # goes up when a new version of the game no longer runs the packs made before: each number has packs of its own on the server
+
+GAME = 1                        # goes up with every release that changed the game's own files: a level packed for a newer game waits until the app is updated
+
+SHOP = "https://gamernova.net/api/psrpt_looks.php"                      # the project's shop: the same server, codes and keys as ControlTogether and CryptoPad
+SUPPORTER_KEY = "3T_eRiJiscwiP1dkxhdM6wJTb8vELICk5DXUoJSozdU"          # signs supporter keys (Ed25519, public half)
+PROOF_KEY = "V7VsVnK8372km23so04DALe9uieXZ3P4zrjNAjwaL2w"              # signs what an installation has bought
+PACK_KEY = "-GquU-uuujNvlT2cbA5h3sze6_pO2yU960InJuYVMC0"                   # signs the level packs: "python3 scripts/home_levels.py key <file>" makes the pair and writes this half here
+
+# What the shop says is what counts: the signed list of the levels brings prices, items and the address of the app of its own, so that
+# they can change without a new version (paid/home/shop.json, scripts/home_levels.py shop). This is what is shown until it was asked.
+KOFI = "https://ko-fi.com/crypto90"
+KOFI_MEMBER = KOFI + "/tiers"
+MEMBER_PRICE = "4 €"            # a month
+STANDALONE = ""                 # where VacuumAdventure can be downloaded as an app of its own; empty: still in the making
+OFFERS = (                      # the one-time purchases; "kofi" is the last part of the item's address (ko-fi.com/s/…)
+    {"id": "one", "levels": 1, "price": "3 €", "kofi": "b9bd366492"},
+    {"id": "five", "levels": 5, "price": "10 €", "kofi": "45558a66ed"},
+    {"id": "all", "levels": 0, "price": "25 €", "kofi": "2896297cd5"},
+)
+
+_ITEM = re.compile(r"[A-Za-z0-9]{4,24}\Z")
+_APP = re.compile(r"https://(?:(?:www\.)?vacuumadventure\.(?:com|de|net|app)|github\.com/Crypto90/VacuumAdventure)(?:/[\w./#-]*)?\Z")
+
+
+def _price(text) -> bool:
+    return isinstance(text, str) and 0 < len(text) <= 14 and any(letter.isdigit() for letter in text)
+
+
+def _offer(offer) -> bool:
+    return (isinstance(offer, dict) and bool(re.fullmatch(r"[a-z0-9-]{1,20}", str(offer.get("id")))) and type(offer.get("levels")) is int
+            and 0 <= offer["levels"] <= 1000 and _price(offer.get("price")) and bool(_ITEM.match(str(offer.get("kofi")))))
+
+
+def shop(said) -> dict:
+    """What there is to buy: as the shop's signed list has it ({"member", "standalone", "offers"}), and as it stands here where that says nothing."""
+    said = said if isinstance(said, dict) else {}
+    listed = said.get("offers") if isinstance(said.get("offers"), list) else []
+    offers = [{name: offer[name] for name in ("id", "levels", "price", "kofi")} for offer in listed if _offer(offer)]
+    return {"offers": [{**offer, "url": "https://ko-fi.com/s/" + offer["kofi"] if offer["kofi"] else KOFI + "/shop"} for offer in offers or OFFERS],
+            "price": said["member"] if _price(said.get("member")) else MEMBER_PRICE,
+            "standalone": said["standalone"] if _APP.match(str(said.get("standalone"))) else STANDALONE}

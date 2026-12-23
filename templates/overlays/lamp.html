@@ -334,7 +334,7 @@ function paint(next, whole) {
     const worst = next.last.darkest[0];
     $("won-worst").textContent = worst ? say(worst.dark === 1 ? "{0} put out {1} star" : "{0} put out {1} stars", [worst.nickname, TN.format(worst.dark)]) : "";
   }
-  SFX.setup({ on: next.sound.on && audible, volume: next.sound.volume, ambience: next.sound.ambience });
+  SFX.hear(next.sound, audible);
   beat();
 }
 function beat() {

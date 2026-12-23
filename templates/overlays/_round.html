@@ -178,7 +178,7 @@ function paint(next) {
   if (words.length > 1) $("wait-word").append(TN.el("em", "", next.start_word), document.createTextNode(words[1]));
   $("wait-sub").textContent = next.phase === "idle" && next.reward ? say("The winner of a round gets {0} {1}", [TN.format(next.reward), next.currency]) : "";
   if (next.phase === "podium" && next.last) result(next.last);
-  SFX.setup({ on: next.sound.on && audible, volume: next.sound.volume, ambience: next.sound.ambience });
+  SFX.hear(next.sound, audible);
   beat();
 }
 function beat() {                                                // the clock of the question, four times a second

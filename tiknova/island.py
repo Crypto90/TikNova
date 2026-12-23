@@ -58,7 +58,7 @@ def _fresh() -> dict:
 
 
 def config() -> dict:
-    return cfg_get("island", DEFAULTS)
+    return arcade.config("island", DEFAULTS)
 
 
 def _load() -> dict:

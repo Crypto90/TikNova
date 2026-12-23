@@ -143,7 +143,7 @@ function paint(next) {
     $("won-sub").textContent = say(next.last.held === 1 ? "wave held" : "waves held") + " · " + say(next.last.kills === 1 ? "{0} creature beaten" : "{0} creatures beaten", [TN.format(next.last.kills)]);
     podium($("winners"), next.last.best.map(function (one) { return Object.assign({ coins: 0 }, one); }), next.currency);
   }
-  SFX.setup({ on: next.sound.on && audible, volume: next.sound.volume, ambience: next.sound.ambience });
+  SFX.hear(next.sound, audible);
   beat();
 }
 function beat() {

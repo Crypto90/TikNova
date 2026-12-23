@@ -23,6 +23,11 @@ Thumbs.db
 # Local notes, not part of the app
 .research/
 
+# The levels of VacuumAdventure that are sold (scripts/home_levels.py). This repository is public: never add this folder, not even with -f.
+/paid/
+# Keys that sign something never belong here either.
+*.key
+
 # Development
 .claude/
 .devdata/

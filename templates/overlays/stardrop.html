@@ -147,7 +147,7 @@ function paint(next) {
   prizes(next);
   $("meter-fill").style.width = (next.double_left ? 100 : next.meter * 100).toFixed(1) + "%";
   $("meter-share").textContent = next.double_left ? say("doubled") : Math.round(next.meter * 100) + "%";
-  SFX.setup({ on: next.sound.on && audible, volume: next.sound.volume, ambience: next.sound.ambience });
+  SFX.hear(next.sound, audible);
   const level = !next.enabled ? 0 : next.times > 1 ? 3 : 2;
   if (level !== mood) { mood = level; SFX.mood(level, 65.4); }
 }

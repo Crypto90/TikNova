@@ -88,7 +88,7 @@ def _fresh(settings: dict | None = None) -> dict:
 
 
 def config() -> dict:
-    return cfg_get("vault", DEFAULTS)
+    return arcade.config("vault", DEFAULTS)
 
 
 def _load() -> dict:

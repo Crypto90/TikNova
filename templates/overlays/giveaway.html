@@ -235,7 +235,7 @@ function card(winner) {
 }
 function paint(next, names) {
   state = next;
-  SFX.setup({ on: next.sound.on && audible, volume: next.sound.volume, ambience: false });
+  SFX.setup({ on: next.sound.on && audible, volume: next.sound.volume, music: false });
   const idle = next.phase === "idle", shows = idle && sample ? sample : next;
   ends = performance.now() + (shows.left || 0) * 1000;
   $("show").classList.toggle("on", !idle || !!sample);

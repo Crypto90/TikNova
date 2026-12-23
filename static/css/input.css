@@ -26,6 +26,13 @@
   .tn-table th { @apply px-5 py-3 font-bold bg-gray-800 text-gray-400 uppercase text-xs whitespace-nowrap; }
   .tn-table td { @apply px-5 py-3 align-middle border-t border-gray-800; }
   .tn-empty { @apply text-center text-gray-500 py-12 px-4; }
+  .tn-level { @apply relative flex flex-col text-left rounded-xl overflow-hidden bg-gray-800 border border-gray-700 transition hover:border-gray-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300; }
+  .tn-level-picture { @apply block w-full aspect-video bg-cover bg-center bg-gray-700; }
+  .tn-level[data-state="locked"] .tn-level-picture { filter: saturate(.45) brightness(.62); }
+  .tn-level-state { @apply absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-gray-950/80 text-gray-100; }
+  .tn-level-name { @apply px-3 pt-2 text-sm font-bold leading-snug text-white; }
+  .tn-level-text { @apply px-3 pb-2 text-xs leading-snug text-gray-400; }
+  .tn-level[aria-pressed="true"] { @apply border-emerald-400; box-shadow: 0 0 0 1px theme("colors.emerald.400"); }
   .tn-badge { @apply inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold uppercase bg-gray-800 text-gray-300; }
   .tn-nav-group { @apply px-3 pt-4 pb-1 text-[10px] font-bold uppercase tracking-widest text-gray-600; }
   .tn-nav-btn { @apply w-full px-3 py-2 rounded-lg text-gray-400 hover:bg-gray-800 hover:text-white border border-transparent text-sm font-semibold text-left whitespace-nowrap transition-colors flex items-center gap-2; }

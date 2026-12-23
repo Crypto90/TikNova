@@ -42,7 +42,6 @@ if not logger.handlers:
 # ── App, database, sockets ───────────────────────────────────────────────────
 
 paths.migrate_legacy_database()
-paths.seed_bundled_files()
 
 app = Flask(
     "tiknova",

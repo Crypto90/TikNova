@@ -1,0 +1,18 @@
+{# The sound of a full-page game (Arcade tab) or a 3D game (3D Games tab): what the game sounds like and its music, each with a switch and a volume of its own.
+   tab: whose script listens, "arcade" or "worlds". The names are those of the settings (tiknova/arcade.py; `ambience` is the music). #}
+{% macro levels(tab, music_hint) %}
+            <div class="grid sm:grid-cols-2 gap-x-8 gap-y-5">
+                {% for switch, volume, icon, tint, title, hint in [
+                    ("sound", "volume", "fa-volume-high", "text-pink-400", "Game sounds", "Everything that happens in the game: hits, gifts, winning."),
+                    ("ambience", "music_volume", "fa-music", "text-purple-400", "Game music", music_hint)] %}
+                <div class="space-y-2 min-w-0" data-level>
+                    <div class="flex items-center justify-between gap-3">
+                        <label class="tn-switch"><input type="checkbox" name="{{ switch }}" data-change="{{ tab }}.config"><span></span> <i class="fa-solid {{ icon }} {{ tint }}" aria-hidden="true"></i> {{ title }}</label>
+                        <span class="text-sm font-bold text-gray-300 tabular-nums"><span data-level-value>70</span> %</span>
+                    </div>
+                    <input type="range" class="w-full accent-brand-500" name="{{ volume }}" min="0" max="100" value="70" data-input="{{ tab }}.volume" data-change="{{ tab }}.config" aria-label="{{ title }}">
+                    <p class="tn-hint">{{ hint }}</p>
+                </div>
+                {% endfor %}
+            </div>
+{% endmacro %}

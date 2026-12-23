@@ -158,7 +158,7 @@ function paint(next) {
   $("meter-share").textContent = Math.round(next.meter * 100) + "%";
   $("meter-note").textContent = next.can_add ? say("When it is full, the vault takes one more code.") : say("This vault has all the extra attempts it can get.");
   if (over && next.last) result(next.last);
-  SFX.setup({ on: next.sound.on && audible, volume: next.sound.volume, ambience: next.sound.ambience });
+  SFX.hear(next.sound, audible);
   beat();
 }
 function beat() {

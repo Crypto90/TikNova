@@ -1,0 +1,212 @@
+{% extends "overlays/_world.html" %}
+{# VacuumAdventure: a classic round robot cleans real places (tiknova/home.py). The game itself is static/js/games/home.js with
+   its places beside it; this page gives it its words and its loading screen; the rest is in _world.html, as for every 3D game. #}
+{% block world_style %}
+#stage { background: linear-gradient(#251d3c, #5b3d56 60%, #a86a58); }
+/* Warmer than the station: the panels take the colours of the evening. */
+.panel, #chip { background: rgba(30, 23, 27, .72); box-shadow: inset 0 0 0 1px rgba(255, 222, 184, .18); } #chip { box-shadow: inset 0 0 0 1px rgba(255, 201, 140, .5); }
+#bar, #meter-bar, #tap-bar, #heat-bar { background: rgba(255, 236, 214, .13); }
+.caps, #best h4, #best .none, #legend li i { color: #d6c3b2; } #auto, #music { color: #d6c3b2; box-shadow: inset 0 0 0 1px rgba(255, 222, 184, .28); }
+#howto { background: rgba(26, 19, 22, .62); }
+/* The loading screen: a house in the evening, seen from the garden path. Its windows light up one after the other while the place is
+   being built (--share, 0 to 1, set by P3.Loading), a robot vacuums the lane below, and then one goes in through the door.
+   Only what the browser can move by itself while the page is busy building is animated here (transform and opacity). */
+@property --hole { syntax: "<length>"; inherits: true; initial-value: 0px; }
+#loading { --share: 0; --eye: 43%; position: absolute; inset: 0; z-index: 5; overflow: hidden; background: radial-gradient(85% 34% at 50% 58%, rgba(255, 176, 116, .55), transparent 72%), linear-gradient(#1b1733 0, #33284e 26%, #6d4a66 46%, #c47f66 60%); }
+#loading .ground { --house: 25rem; position: absolute; left: 0; right: 0; bottom: 0; top: calc(var(--eye) + var(--house) * .143); background: radial-gradient(60% 60% at 50% 0, rgba(255, 180, 110, .30), transparent 75%), linear-gradient(#2c3030, #1a201d); }
+#loading.gone { display: none; }
+#loading .moon { position: absolute; left: 74%; top: 9%; width: 3.4rem; height: 3.4rem; border-radius: 50%; background: radial-gradient(circle at 38% 36%, #fffaf0, #f3e3c3 70%); box-shadow: 0 0 2.6rem .4rem rgba(255, 236, 200, .32); }
+#loading .house { position: absolute; left: 50%; top: var(--eye); width: 25rem; height: 25rem; transform: translate(-50%, -66%); }
+#loading .house svg { width: 100%; height: 100%; overflow: visible; }
+#loading .lit { transition: opacity .5s; opacity: clamp(0, (var(--share) - var(--at)) * 14, 1); }
+#loading .smoke circle { animation: smoke 5.2s linear infinite; } #loading .smoke circle:nth-child(2) { animation-delay: -1.7s; } #loading .smoke circle:nth-child(3) { animation-delay: -3.4s; }
+@keyframes smoke { from { transform: translate(0, 0) scale(.6); opacity: 0; } 20% { opacity: .34; } to { transform: translate(18px, -62px) scale(2.1); opacity: 0; } }
+#loading .words { position: absolute; left: 50%; top: calc(var(--eye) + 12.2rem); width: 25rem; transform: translateX(-50%); text-align: center; }
+#loading h1 { font-size: 2.6rem; line-height: 1.1; font-weight: 900; letter-spacing: .02em; color: #fff7ea; text-shadow: 0 .1rem 1.4rem rgba(255, 190, 120, .45); white-space: nowrap; }
+#loading .deck { margin-top: .4rem; font-size: 1.02rem; font-weight: 800; letter-spacing: .02em; color: #ffd9a6; white-space: nowrap; }
+#loading .lane { position: relative; height: 1.05rem; margin-top: 2.9rem; }
+#loading .track { position: absolute; inset: 0; border-radius: .4rem; overflow: hidden; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35), 0 .5rem 1.6rem rgba(0, 0, 0, .4); background: #6d5a49; }
+#loading .track::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 22% 30%, #f3dfaf 0 .13rem, transparent .16rem) 0 0 / 1.9rem .9rem, radial-gradient(circle at 70% 66%, #40332a 0 .07rem, transparent .1rem) 0 0 / .64rem .52rem, radial-gradient(circle at 45% 80%, #cdb99a 0 .06rem, transparent .1rem) 0 0 / .9rem .66rem; }
+#loading .swept, #loading .swept i, #loading .ride { position: absolute; inset: 0; transition: transform .55s cubic-bezier(.3, .1, .3, 1); }
+#loading .swept { overflow: hidden; transform: translateX(calc((var(--share) - 1) * 100%)); }
+#loading .swept i { transform: translateX(calc((1 - var(--share)) * 100%)); background: linear-gradient(180deg, rgba(255, 246, 225, .42), transparent 46%), repeating-linear-gradient(90deg, #b9814f 0 3.4rem, #a87245 3.4rem 3.46rem, #c38a57 3.46rem 6.2rem, #a87245 6.2rem 6.26rem); }
+#loading .ride { transform: translateX(calc(var(--share) * 100%)); }
+#loading .ride svg { position: absolute; left: -2.9rem; bottom: .55rem; width: 4.2rem; height: 1.7rem; overflow: visible; }
+#loading .ride .crumbs circle { animation: crumb .75s ease-in infinite; } #loading .ride .crumbs circle:nth-child(2) { animation-delay: -.25s; } #loading .ride .crumbs circle:nth-child(3) { animation-delay: -.5s; }
+@keyframes crumb { from { transform: translate(17px, -1px); opacity: 0; } 25% { opacity: 1; } to { transform: translate(0, 2px); opacity: 0; } }
+#loading .step { display: flex; justify-content: space-between; gap: 1rem; margin-top: .85rem; font-size: .86rem; font-weight: 700; color: #e9ddd0; white-space: nowrap; } #loading .step b { font-weight: 900; color: #ffd9a6; }
+#loading.open, #loading.closing { -webkit-mask-image: radial-gradient(circle at 50% var(--eye), transparent var(--hole), #000 calc(var(--hole) + 3rem)); mask-image: radial-gradient(circle at 50% var(--eye), transparent var(--hole), #000 calc(var(--hole) + 3rem)); animation: iris 1.3s cubic-bezier(.6, 0, .3, 1) both; }
+#loading.closing { animation: iris .9s cubic-bezier(.5, 0, .4, 1) reverse both; }
+#loading .house, #loading .words { transition: opacity .35s, transform 1.3s cubic-bezier(.6, 0, .3, 1); } #loading.open .house { transform: translate(-50%, -66%) scale(2.6); opacity: 0; } #loading.open .words, #loading.closing .words { opacity: 0; }
+@keyframes iris { from { --hole: -3rem; } to { --hole: 125vmax; } }
+@media (orientation: landscape) {
+  #loading { --eye: 44%; } #loading .house { width: 34rem; height: 34rem; } #loading .ground { --house: 34rem; } #loading .words { width: 38rem; top: calc(var(--eye) + 14.6rem); } #loading h1 { font-size: 3.6rem; } #loading .moon { width: 5rem; height: 5rem; left: 78%; }
+  #loading .lane { height: 1.3rem; margin-top: 3.2rem; } #loading .ride svg { left: -4rem; bottom: .7rem; width: 5.8rem; height: 2.35rem; } #loading .step { font-size: 1.2rem; margin-top: 1rem; } #loading .deck { font-size: 1.4rem; }
+}
+/* The workshop: a panel beside the robot, below it on a phone. */
+#garage { position: absolute; z-index: 4; pointer-events: auto; padding: 1.1rem 1.2rem 1rem; border-radius: 1.2rem; background: rgba(30, 23, 27, .86); box-shadow: inset 0 0 0 1px rgba(255, 222, 184, .2), 0 1rem 3rem rgba(0, 0, 0, .45); color: #fff7ea; left: 4%; right: 4%; bottom: 3.5%; }
+#garage[hidden] { display: none; }
+#garage h2 { font-size: 1.35rem; font-weight: 900; line-height: 1.15; } #garage h3 { margin: .75rem 0 .35rem; font-size: .72rem; font-weight: 800; color: #d6c3b2; }
+#garage .skins { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; margin-top: .75rem; }
+#garage button { cursor: pointer; font: inherit; color: inherit; border: 0; } #garage button:focus-visible { outline: 3px solid #7fe9ff; outline-offset: 2px; }
+#garage .skins button { display: flex; flex-direction: column; align-items: center; gap: .25rem; padding: .4rem .2rem .45rem; border-radius: .7rem; background: rgba(255, 236, 214, .07); font-size: .68rem; font-weight: 700; line-height: 1.1; } #garage .skins canvas { width: 2.5rem; height: 2.5rem; border-radius: 50%; }
+#garage .skins button[aria-pressed="true"] { background: rgba(255, 201, 140, .26); box-shadow: inset 0 0 0 2px #ffc98c; }
+#garage .tones { display: flex; flex-wrap: wrap; gap: .42rem; } #garage .tones button, #garage .tones label { position: relative; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--tone); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); } #garage .tones [aria-pressed="true"], #garage .tones label.on { box-shadow: 0 0 0 2px #1e171b, 0 0 0 4px #ffc98c; }
+#garage .tones .own { background: linear-gradient(135deg, var(--tone) 46%, #1e171b 46% 54%, #f0eeea 54%); } #garage .tones label { background: conic-gradient(#f44, #fd4, #4d6, #4cf, #64f, #f4c, #f44); cursor: pointer; } #garage .tones input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+#garage .go { width: 100%; margin-top: 1rem; padding: .7rem; border-radius: .8rem; background: #ffc46b; color: #2a1a0c; font-size: 1.05rem; font-weight: 900; } #garage p { margin-top: .5rem; font-size: .72rem; line-height: 1.4; color: #d6c3b2; text-align: center; }
+#stage.garage .panel, #stage.garage #chip, #stage.garage #howto, #stage.garage #legend, #stage.garage #best, #stage.garage #map, #stage.garage #line { opacity: 0; }
+@media (orientation: landscape) { #garage { left: auto; right: 4%; bottom: auto; top: 50%; width: 27rem; transform: translateY(-50%); } }
+{% endblock %}
+{% block world_libs %}{% for part in ("thrift", "spare", "still", "robot", "skins", "rides", "sky", "green", "lawn", "litter", "bits", "leaves", "grain", "heap", "murk", "waves", "town", "stalks", "things", "house", "land", "sound", "more", "gifts", "stage", "shop", "site", "living", "garden", "wild", "timber") %}<script src="/static/js/games/home_{{ part }}.js"></script>{% endfor %}<script src="/static/js/music.js"></script><script src="/static/js/games/home_tunes.js"></script><script src="/static/js/games/home.js"></script>{% endblock %}
+{% block cover %}
+{# The workshop: the streamer dresses the robot before the start. Behind it the game shows the robot itself, so every choice is seen at once. #}
+<div id="garage" hidden role="dialog" aria-labelledby="garage-title">
+  <h2 id="garage-title"></h2>
+  <div class="skins" id="garage-skins" role="group"></div>
+  <h3 id="garage-paint-word"></h3><div class="tones" id="garage-paint" role="group"></div>
+  <h3 id="garage-light-word"></h3><div class="tones" id="garage-light" role="group"></div>
+  <button type="button" class="go" id="garage-go"></button>
+  <p id="garage-note"></p>
+</div>
+<div id="loading" role="status">
+  <div id="sky"></div>
+  <div class="moon"></div>
+  <div class="ground"></div>
+  <div class="house">
+    <svg viewBox="0 0 400 400" fill="none">
+      <defs>
+        <linearGradient id="roof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b3a4e"/><stop offset="1" stop-color="#2f2636"/></linearGradient>
+        <linearGradient id="front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d6470"/><stop offset="1" stop-color="#594857"/></linearGradient>
+        <linearGradient id="glow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0c4"/><stop offset="1" stop-color="#ffb45e"/></linearGradient>
+        <radialGradient id="halo"><stop offset="0" stop-color="#ffc77a" stop-opacity=".55"/><stop offset="1" stop-color="#ffc77a" stop-opacity="0"/></radialGradient>
+        <linearGradient id="path" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd08a" stop-opacity=".6"/><stop offset="1" stop-color="#ffd08a" stop-opacity="0"/></linearGradient>
+      </defs>
+      <g class="smoke" fill="#e9d9e0"><circle cx="286" cy="92" r="7"/><circle cx="286" cy="92" r="7"/><circle cx="286" cy="92" r="7"/></g>
+      <path d="M-40 322q30-52 64-18 14-40 46-10l6 28zM440 322q-26-60-62-22-16-30-42-4l-8 26z" fill="#28303a"/>
+      <path d="M273 98h27v66h-27z" fill="#594857"/><path d="M269 92h35v10h-35z" fill="#4b3a4e"/>
+      <path d="M74 188h252v134H74z" fill="url(#front)"/><path d="M200 78L46 192q-6 5 2 7h304q8-2 2-7z" fill="url(#roof)"/><path d="M200 78L46 192q-3 3-1 5l155-112 155 112q2-2-1-5z" fill="#6a5266"/>
+      <g fill="#33293c"><circle cx="200" cy="146" r="19"/><path d="M96 216h52v58H96zM252 216h52v58h-52z"/><path d="M172 322v-86q0-10 10-10h36q10 0 10 10v86z"/></g>
+      <g class="lit" style="--at: .30"><circle cx="122" cy="245" r="66" fill="url(#halo)"/><path d="M96 216h52v58H96z" fill="url(#glow)"/><path d="M96 262q10-16 20-4 4-8 12-2v18H96z" fill="#8a4f2c" opacity=".55"/></g>
+      <g class="lit" style="--at: .52"><circle cx="278" cy="245" r="66" fill="url(#halo)"/><path d="M252 216h52v58h-52z" fill="url(#glow)"/><path d="M268 274v-22h4v-9l-7-1 5-12h10l5 12-7 1v9h4v22z" fill="#8a4f2c" opacity=".55"/></g>
+      <g class="lit" style="--at: .72"><circle cx="200" cy="146" r="44" fill="url(#halo)"/><circle cx="200" cy="146" r="19" fill="url(#glow)"/></g>
+      <g stroke="#f3e6e0" stroke-width="4"><circle cx="200" cy="146" r="19"/><path d="M200 127v38M181 146h38"/><path d="M96 216h52v58H96zM122 216v58M96 243h52M252 216h52v58h-52zM278 216v58M252 243h52"/></g>
+      <path d="M90 274h64v7H90zM246 274h64v7h-64z" fill="#f3e6e0"/>
+      <g class="lit" style="--at: .86"><ellipse cx="200" cy="286" rx="78" ry="74" fill="url(#halo)"/><path d="M172 322v-86q0-10 10-10h36q10 0 10 10v86z" fill="url(#glow)"/><path d="M172 322h56l44 78H128z" fill="url(#path)"/></g>
+      <path d="M172 322v-86q0-10 10-10h36q10 0 10 10v86" stroke="#f3e6e0" stroke-width="5"/><circle cx="219" cy="280" r="3" fill="#f3e6e0"/>
+      <path d="M60 322h280" stroke="#1f2622" stroke-width="7" stroke-linecap="round"/>
+      <g fill="#33443a"><path d="M52 322q-4-30 14-30t14 30zM320 322q-4-30 14-30t14 30z"/><path d="M146 322q-3-20 9-20t9 20zM236 322q-3-20 9-20t9 20z"/></g>
+      <g fill="#ff9e8a"><circle cx="60" cy="304" r="3"/><circle cx="70" cy="300" r="3"/><circle cx="329" cy="302" r="3"/><circle cx="341" cy="306" r="3"/><circle cx="152" cy="310" r="2.4"/><circle cx="247" cy="309" r="2.4"/></g>
+    </svg>
+  </div>
+  <div class="words">
+    <h1>{{ overlay.name }}</h1>
+    <p class="deck" id="deck-word">&nbsp;</p>
+    <div class="lane"><div class="track"><div class="swept"><i></i></div></div>
+      <div class="ride"><svg viewBox="0 0 84 34" fill="none"><g class="crumbs" fill="#f3dfaf"><circle cx="66" cy="30" r="2.2"/><circle cx="66" cy="30" r="1.6"/><circle cx="66" cy="30" r="1.9"/></g><path d="M26 6q0-4 5-4h16q5 0 5 4z" fill="#26282d"/><rect x="6" y="6" width="66" height="19" rx="6" fill="#f4f1ec"/><path d="M6 18h66v2q0 5-6 5H12q-6 0-6-5z" fill="#cfc8c0"/><path d="M58 9h12q2 1 2 3v8q0 3-3 4H58z" fill="#1c1e22"/><path d="M61 15h9" stroke="#7fe9ff" stroke-width="2.6" stroke-linecap="round"/><path d="M12 11h34" stroke="#7fe9ff" stroke-width="1.8" stroke-linecap="round" opacity=".9"/><circle cx="28" cy="27" r="5.4" fill="#26282d"/><circle cx="28" cy="27" r="2" fill="#777d86"/><path d="M62 26l12 5M62 26l3 6M62 26l14 1" stroke="#26282d" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+    </div>
+    <div class="step"><span data-word></span><b data-share class="tn-tabular">0 %</b></div>
+  </div>
+</div>
+{% endblock %}
+{% block world_words %}
+stars(50);
+const WORLD = {
+  key: "home", first: "key", start: function (THREE, options) { return HOME.start(THREE, options); },
+  loading: { key: say("Looking for the key"), house: say("Opening the door"), things: say("Putting everything in its place"), floor: say("Laying out the floor"), dust: say("Making a mess"), light: say("Waiting for the right light") },
+  places: { living: say("Living room"), garden: say("Garden"), japan: say("Japanese house"), market: say("Supermarket"), corner: say("Old corner shop"), play: say("Play centre"), pool: say("Swimming pool"), snow: say("Christmas Eve in the snow"), ice: say("Ice rink"), egypt: say("Temple in the desert"), moon: say("On the moon"), lake: say("Lake with lanterns"), clouds: say("Above the clouds"), candy: say("Candyland"), magic: say("Magic candy shop"), spooky: say("Halloween graveyard"), street: say("After the street festival"), carnival: say("Fasnacht"), horror: say("Haunted house"), crypt: say("Vampire crypt"), xmas: say("Christmas evening"), church: say("After the wedding"), field: say("Harvest in the wheat field"), barn: say("The cows' barn"), build: say("Building site"), autumn: say("Autumn garden"), stadium: say("Before the big final"), football: say("Football in the snow"), cinema: say("Picture palace"), drivein: say("Starlight Drive-in"), museum: say("Museum of giants"), toyshop: say("The teddy makers"), saloon: say("The Last Crumb Saloon"), restaurant: say("Trattoria by the bay"), joinery: say("Workshop at the mill"), pirate: say("The Golden Gull"), island: say("Castaway bay"), jungle: say("Temple of the feathered serpent"), castle: say("After the king's feast"), dungeon: say("The slime king's dungeon") },
+  helper: ["robo", say("Your own helper robot")], peak: say("Up to a tornado"), likes: say("Deep breath and tap power"), won: say("Everything is clean"), busy: say("VacuumAdventure is running in another window"),
+  round: function (number) { return say("Round {0}", [number]); }, took: function (number, time) { return say("Round {0} · everything clean after {1}", [number, time]); },
+  next: function (seconds) { return say("The next place opens in {0}", [seconds]); }, opened: function (place) { return say("There is work to do: {0}", [place]); },
+};
+$("howto").textContent = say("W A S D or the arrow keys drive · Space takes a deep breath · Drag turns the camera, the wheel zooms, C changes it · Q switches auto mode · M switches the music · G: workshop");
+$("count-word").textContent = say("still dirty");
+$("record-word").textContent = say("Fastest round");
+$("meter-word").textContent = say("Deep breath");
+$("prompt-note").textContent = say("Hammer Space or click to pull it out");
+// What an effect is called, the drawing that stands for it, and what the stream is told when a viewer sets it off.
+const EFFECT = {
+  helper: [say("Helper robot"), "robo", say("{0} sends a helper robot")], turbo: [say("Turbo suction"), "bolt", say("{0} switches on turbo suction")],
+  crew: [say("Robot team"), "roboteam", say("{0} sends a team of robots")], bubbles: [say("Bubble wave"), "bubble", say("{0} sets off a bubble wave")],
+  popcorn: [say("Popcorn rain"), "popcorn", say("{0} lets it rain popcorn")], spill: [say("Spilled drink"), "spill", say("{0} knocks over a drink")],
+  sock: [say("Sock in the brushes"), "sock", say("{0} leaves a sock lying around")], dark: [say("Lights out"), "plug", say("{0} turns the lights off")],
+  pillows: [say("Pillow fight"), "pillow", say("{0} starts a pillow fight")], party: [say("House party"), "disco", say("{0} throws a house party")],
+  tornado: [say("Tornado"), "tornado", say("{0} turns the robot into a tornado")],
+  pulse: [say("Deep breath"), "sparkle", say("The robot takes a deep breath")],
+};
+/* What the gifts are called in every place: what helps and what makes trouble belongs there: [name, drawing, what the stream is told (or nothing), what is stuck in the brushes].
+   Where a place says nothing, it is called as in the living room. What really happens then stands in `gifts` of the place (static/js/games/home_….js). */
+const HERE = {
+  garden: { turbo: [say("Turbo blades"), "blades"], bubbles: [say("Dew wave"), "bubble"], popcorn: [say("Blossom shower"), "blossom"], spill: [say("Plant food"), "wateringcan"], sock: [say("Garden hose in the blades"), "hose", null, say("There is a garden hose in the blades")], dark: [say("Thunderstorm"), "stormcloud"], pillows: [say("Footballs over the fence"), "soccer"], party: [say("Garden party"), "lantern"] },
+  japan: { popcorn: [say("Cherry blossom storm"), "blossom"], spill: [say("Spilled green tea"), "teapot"], sock: [say("Silk cord in the brushes"), "ribbon", null, say("There is a silk cord in the brushes")], dark: [say("Mist from the mountains"), "fog"], pillows: [say("Cushion fight"), "pillow"], party: [say("Lantern festival"), "lantern"] },
+  market: { popcorn: [say("Cereal rain"), "cereal"], spill: [say("Burst milk carton"), "milk"], sock: [say("Till receipt in the brushes"), "receipt", null, say("There is a mile-long till receipt in the brushes")], dark: [say("Power cut"), "plug"], pillows: [say("Toilet roll fight"), "paperroll"], party: [say("Clearance sale"), "megaphone"] },
+  corner: { popcorn: [say("Burst sweet jar"), "candy"], spill: [say("Spilled coffee"), "mug"], sock: [say("Wool in the brushes"), "yarn", null, say("There is a ball of wool in the brushes")], dark: [say("Blown fuse"), "plug"], pillows: [say("Flour bag fight"), "flour"], party: [say("Shop anniversary"), "popper"] },
+  play: { popcorn: [say("Building block rain"), "brick"], spill: [say("Spilled lemonade"), "spill"], sock: [say("Skipping rope in the brushes"), "rope", null, say("There is a skipping rope in the brushes")], dark: [say("Time for a nap"), "moon"], pillows: [say("Teddy fight"), "teddy"], party: [say("Children's birthday"), "balloon"] },
+  pool: { turbo: [say("Turbo pump"), "propeller"], popcorn: [say("Leaves from the trees"), "leaf"], spill: [say("Algae bloom"), "algae"], sock: [say("Waterweed in the propeller"), "weed", null, say("There is waterweed in the propeller")], dark: [say("Cloud of ink"), "ink"], pillows: [say("Water ball fight"), "beachball"], party: [say("Pool party"), "disco"] },
+  snow: { turbo: [say("Turbo snow blower"), "blades"], bubbles: [say("Wave of warm light"), "sparkle"], popcorn: [say("Gingerbread shower"), "gingerstar"], spill: [say("Spilled cocoa"), "mug"], sock: [say("Fairy lights in the auger"), "fairylights", null, say("There is a string of fairy lights in the auger")], dark: [say("Snowstorm"), "snowflake"], pillows: [say("Snowball fight"), "snowball"], party: [say("Avalanche"), "snowman"] },
+  ice: { turbo: [say("Turbo ice resurfacer"), "blades"], popcorn: [say("Roasted almonds"), "nut"], spill: [say("Spilled fizzy drink"), "spill"], sock: [say("Scarf in the blade"), "scarf", null, say("There is a scarf in the blade")], dark: [say("Fog machine"), "fog"], pillows: [say("Hail of pucks"), "puck"], party: [say("Ice disco"), "disco"] },
+  egypt: { turbo: [say("Turbo sand shovel"), "blades"], bubbles: [say("Blessing of the sun"), "sun"], popcorn: [say("Crumbling masonry"), "shard"], spill: [say("Broken wine jug"), "jug"], sock: [say("Mummy bandage in the brushes"), "bandage", null, say("There is a mummy bandage in the brushes")], dark: [say("Sandstorm"), "sandstorm"], pillows: [say("Scarabs of blue glaze"), "scarab"], party: [say("Curse of the pharaoh"), "pharaoh"] },
+  moon: { turbo: [say("Rocket boost"), "rocket"], bubbles: [say("Star wave"), "star"], popcorn: [say("Meteor shower"), "comet"], spill: [say("Leaking fuel tank"), "barrel"], sock: [say("Gold foil in the wheels"), "foil", null, say("There is gold foil in the wheels")], dark: [say("Solar eclipse"), "eclipse"], pillows: [say("Rolling moon rocks"), "boulder"], party: [say("Moonquake"), "quake"] },
+  lake: { turbo: [say("Turbo outboard motor"), "propeller"], popcorn: [say("Leaves and bottles"), "leaf"], spill: [say("Leaking oil drum"), "barrel"], sock: [say("Fishing net in the propeller"), "net", null, say("There is a fishing net in the propeller")], dark: [say("Fog on the water"), "fog"], pillows: [say("Leaping fish"), "fish"], party: [say("Lake festival"), "lantern"] },
+  clouds: { turbo: [say("Turbo rotors"), "propeller"], popcorn: [say("Shower of feathers"), "feather"], spill: [say("Tipped rain bucket"), "bucket"], sock: [say("Kite string in the rotor"), "kite", null, say("There is a kite string in the rotor")], dark: [say("Thundercloud"), "stormcloud"], pillows: [say("Cloud fight"), "cloud"], party: [say("Balloon festival"), "balloon"] },
+  candy: { bubbles: [say("Sherbet wave"), "bubble"], popcorn: [say("Shower of sweets"), "candy"], spill: [say("Tipped pot of syrup"), "syruppot"], sock: [say("Chewing gum in the brushes"), "gum", null, say("There is chewing gum in the brushes")], dark: [say("Cocoa storm"), "dustcloud"], pillows: [say("Giant gumballs"), "gumball"], party: [say("Sugar rush"), "doughnut"] },
+  magic: { turbo: [say("Speed spell"), "bolt"], bubbles: [say("Cleaning spell"), "wand"], popcorn: [say("Shower of stars and gems"), "star"], spill: [say("Tipped potion"), "potion"], sock: [say("Enchanted vine in the brushes"), "vine", null, say("An enchanted vine holds the brushes")], dark: [say("Spell of darkness"), "hex"], pillows: [say("Flying spell books"), "spellbook"], party: [say("Spell gone wrong"), "wand"] },
+  spooky: { turbo: [say("Ghost power"), "ghost"], bubbles: [say("Wave of light"), "sparkle"], popcorn: [say("Trick or treat"), "candy"], spill: [say("Tipped witches' brew"), "potion"], sock: [say("Cobwebs in the brushes"), "cobweb", null, say("There are cobwebs in the brushes")], dark: [say("Witching hour"), "newmoon"], pillows: [say("Pumpkin fight"), "pumpkin"], party: [say("Dance of the ghosts"), "ghost"] },
+  street: { turbo: [say("Turbo brooms"), "blades"], popcorn: [say("Flyers and empty bottles"), "flyer"], spill: [say("Spilled drink"), "spill"], sock: [say("Streamers in the brooms"), "streamer", null, say("There are streamers in the brooms")], dark: [say("Cloudburst"), "stormcloud"], pillows: [say("Flying traffic cones"), "cone"], party: [say("The street party goes on"), "disco"] },
+  carnival: { turbo: [say("Turbo brooms"), "blades"], popcorn: [say("Confetti cannon"), "popper"], spill: [say("Spilled punch"), "spill"], sock: [say("Streamers in the brooms"), "streamer", null, say("There are streamers in the brooms")], dark: [say("Street lights out"), "plug"], pillows: [say("Balloon fight"), "balloon"], party: [say("One more parade"), "megaphone"] },
+  horror: { bubbles: [say("Wave of light"), "sparkle"], popcorn: [say("Bones from the attic"), "bone"], spill: [say("Spilled red wine"), "goblet"], sock: [say("Cobwebs in the brushes"), "cobweb", null, say("There are cobwebs in the brushes")], dark: [say("The candles go out"), "newmoon"], pillows: [say("Poltergeist"), "vase"], party: [say("Ball of the ghosts"), "ghost"] },
+  crypt: { bubbles: [say("Wave of holy light"), "sparkle"], popcorn: [say("Shower of bones and fangs"), "fangs"], spill: [say("Spilled goblet"), "goblet"], sock: [say("Rusty chain in the brushes"), "chain", null, say("There is a rusty chain in the brushes")], dark: [say("Swarm of bats"), "bat"], pillows: [say("Rolling skulls"), "skull"], party: [say("The vampires' ball"), "rose"] },
+  xmas: { bubbles: [say("Wave of warm light"), "sparkle"], popcorn: [say("Shower of gingerbread and gift wrap"), "gingerstar"], spill: [say("Spilled cocoa"), "mug"], sock: [say("Tinsel in the brushes"), "tinsel", null, say("There is tinsel in the brushes")], dark: [say("Blown fuse"), "plug"], pillows: [say("Parcel fight"), "giftbox"], party: [say("Christmas party"), "tree"] },
+  church: { bubbles: [say("Wave of light"), "sparkle"], popcorn: [say("Rice shower"), "rice"], spill: [say("Spilled altar wine"), "goblet"], sock: [say("Bridal veil in the brushes"), "veil", null, say("There is a bridal veil in the brushes")], dark: [say("The candles go out"), "newmoon"], pillows: [say("Tossed bouquets"), "bouquet"], party: [say("One more wedding"), "heart"] },
+  field: { turbo: [say("Turbo harvester"), "blades"], bubbles: [say("Dew wave"), "bubble"], popcorn: [say("Shower of corn cobs"), "wheat"], spill: [say("Fertiliser"), "wateringcan"], sock: [say("Baler twine in the harvester"), "rope", null, say("There is baler twine in the harvester")], dark: [say("Summer storm"), "stormcloud"], pillows: [say("Rolling bales"), "strawroll"], party: [say("Harvest festival"), "wheat"] },
+  barn: { turbo: [say("Turbo blower"), "blades"], popcorn: [say("Hay from the loft"), "hay"], spill: [say("Tipped milk churn"), "churn"], sock: [say("Hay in the brushes"), "hay", null, say("There is hay in the brushes")], dark: [say("The lantern goes out"), "lantern"], pillows: [say("Egg fight"), "egg"], party: [say("Barn dance"), "guitar"] },
+  build: { turbo: [say("Turbo caterpillar"), "blades"], popcorn: [say("Gravel and screws"), "screw"], spill: [say("Tipped bucket of mud"), "mudbucket"], sock: [say("Cable in the tracks"), "cable", null, say("There is a cable in the tracks")], dark: [say("Cloud of dust"), "dustcloud"], pillows: [say("Falling hard hats"), "hardhat"], party: [say("Topping-out party"), "crown"] },
+  autumn: { turbo: [say("Turbo leaf blower"), "blades"], popcorn: [say("Shower of leaves and cones"), "leaf2"], spill: [say("Spilled cocoa"), "mug"], sock: [say("Ivy in the brushes"), "vine", null, say("There is ivy in the brushes")], dark: [say("Autumn fog"), "fog"], pillows: [say("Falling apples"), "apple"], party: [say("Autumn storm"), "tornado"] },
+  stadium: { turbo: [say("Turbo blades"), "blades"], bubbles: [say("Lawn sprinklers"), "bubble"], popcorn: [say("Confetti from the stands"), "popper"], spill: [say("Spilled sports drink"), "sportsbottle"], sock: [say("Fan scarf in the blades"), "scarf", null, say("There is a fan scarf in the blades")], dark: [say("Smoke flares"), "flare"], pillows: [say("Footballs from all sides"), "soccer"], party: [say("Golden goal"), "trophy"] },
+  football: { turbo: [say("Turbo snow blower"), "blades"], bubbles: [say("Wave of warm light"), "sparkle"], popcorn: [say("Popcorn from the stands"), "popcorn"], spill: [say("Ice bath for the coach"), "bucket"], sock: [say("Yard chain in the auger"), "chain", null, say("There is a yard chain in the auger")], dark: [say("Blizzard"), "snowflake"], pillows: [say("Hail of footballs"), "pigskin"], party: [say("Touchdown!"), "trophy"] },
+  cinema: { popcorn: [say("Popcorn rain"), "popcorn"], spill: [say("Spilled cola"), "spill"], sock: [say("Film in the brushes"), "filmstrip", null, say("There is film in the brushes")], dark: [say("The film breaks"), "filmreel"], pillows: [say("Popcorn tubs from the balcony"), "popcorn"], party: [say("Premiere party"), "star"] },
+  drivein: { turbo: [say("Turbo mower"), "bolt"], bubbles: [say("Big mowing"), "leaf2"], popcorn: [say("Popcorn rain"), "popcorn"], spill: [say("Spilled cola"), "spill"], sock: [say("Film round the blades"), "filmstrip", null, say("There is film round the blades")], dark: [say("The film breaks"), "filmreel"], pillows: [say("Popcorn from the cars"), "popcorn"], party: [say("Horns and headlights"), "car"] },
+  museum: { popcorn: [say("Rain of packing foam"), "foam"], spill: [say("Coffee of the night guard"), "mug"], sock: [say("Bubble wrap in the brushes"), "bubblewrap", null, say("There is bubble wrap in the brushes")], dark: [say("Power cut in the museum"), "lantern"], pillows: [say("Rolling dinosaur eggs"), "egg"], party: [say("The dinosaur wakes up"), "dino"] },
+  toyshop: { popcorn: [say("The stuffing machine bursts"), "wool"], spill: [say("Spilled toy paint"), "paintpot"], sock: [say("Zip in the brushes"), "zipper", null, say("There is a zip in the brushes")], dark: [say("Good night, toys"), "moon"], pillows: [say("Runaway spinning tops"), "spintop"], party: [say("The toys come alive"), "teddy"] },
+  saloon: { popcorn: [say("A sack of peanuts bursts"), "peanut"], spill: [say("Spilled whisky"), "whisky"], sock: [say("Bandana in the brushes"), "bandana", null, say("There is a bandana in the brushes")], dark: [say("Dust storm rolls in"), "sandstorm"], pillows: [say("Runaway tumbleweeds"), "tumbleweed"], party: [say("Hoedown at the saloon"), "cowboyhat"] },
+  restaurant: { popcorn: [say("The pasta machine runs away"), "spaghetti"], spill: [say("Tomato sauce"), "saucepot"], sock: [say("Spaghetti in the brushes"), "forkful", null, say("There is spaghetti in the brushes")], dark: [say("A sack of flour bursts"), "flour"], pillows: [say("Flying pizzas"), "pizza"], party: [say("Tarantella on the terrace"), "accordion"] },
+  joinery: { popcorn: [say("The plane runs wild"), "shaving"], spill: [say("A tin of varnish"), "lacquer"], sock: [say("A tape measure"), "tapemeasure", null, say("There is a tape measure in the brushes")], dark: [say("The saw blows dust"), "sawblade"], pillows: [say("Flying skittles"), "skittle"], party: [say("All cuckoos at once"), "cuckoo"] },
+  pirate: { popcorn: [say("The treasure chest bursts"), "treasurechest"], spill: [say("A barrel of rum"), "keg"], sock: [say("The Jolly Roger"), "jollyroger", null, say("The Jolly Roger is in the brushes")], dark: [say("Gunpowder smoke"), "gunsmoke"], pillows: [say("Flying cannonballs"), "cannonball"], party: [say("The kraken wakes"), "kraken"] },
+  island: { popcorn: [say("A wave full of shells"), "starfish"], spill: [say("Spilled coconut milk"), "coconutdrink"], sock: [say("A flower garland"), "lei", null, say("There is a flower garland in the brushes")], dark: [say("Monsoon rain"), "monsoon"], pillows: [say("Coconut shower"), "coconut"], party: [say("The volcano erupts"), "volcano"] },
+  jungle: { popcorn: [say("Monkeys throw banana peels"), "banana"], spill: [say("A wild bees' nest full of honey"), "beenest"], sock: [say("A shed snakeskin"), "snakeskin", null, say("There is a snakeskin in the brushes")], dark: [say("A cloud of mosquitoes"), "mosquito"], pillows: [say("Golden idols tumble down"), "idol"], party: [say("The temple awakes"), "templeface"] },
+  castle: { popcorn: [say("The squires' pillow fight"), "feather"], spill: [say("The gravy boat spills"), "gravyboat"], sock: [say("A torn banner in the brushes"), "pennon", null, say("There is a banner in the brushes")], dark: [say("Soot falls down the chimney"), "sootcloud"], pillows: [say("Clanging helmets"), "greathelm"], party: [say("A dragon looks in"), "dragonhead"] },
+  dungeon: { popcorn: [say("Rain of lucky dice"), "luckydie"], spill: [say("A potion bursts"), "heartflask"], sock: [say("Slime sticks in the brushes"), "goo", null, say("There is slime in the brushes")], dark: [say("Poison fog"), "poisonfog"], pillows: [say("Bursting treasure chests"), "treasurechest"], party: [say("The slime king wakes up"), "slimeking"] },
+};
+const effects = function (deck) { return Object.assign({}, EFFECT, HERE[deck] || {}); };
+WORLD.effects = effects;
+WORLD.named = function (deck) { const own = effects(deck); $("badge").textContent = own.turbo[0]; $("prompt-word").textContent = own.sock[3] || say("There is a sock in the brushes"); };
+const WORDS_OF = { streamer: say("The streamer"), free: say("The brushes turn again"), found: say("{0}'s coin is found"),
+  told: function (deck, key) { const own = (HERE[deck] || {})[key]; return own ? own[2] || say("{0} sends: {1}", ["{0}", own[0]]) : EFFECT[key][2]; } };
+// ── The workshop: how the robot looks ──
+const SKINS = { classic: say("Classic"), ladybird: say("Ladybird"), bee: say("Bumblebee"), cat: say("Tiger cat"), racer: say("Racing car"), timber: say("Walnut and brass"), gold: say("Pure gold"), galaxy: say("Galaxy"), melon: say("Watermelon"), frog: say("Frog"), donut: say("Doughnut") };
+const garage = { open: false, seen: false, left: 0, chosen: {} };
+WORLD.painted = function (next) { garage.chosen = { skin: next.skin, paint: next.paint, light: next.light }; dressing(); };
+function dressing() {
+  $("garage-skins").querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.skin === garage.chosen.skin)); });
+  ["paint", "light"].forEach(function (what) { const box = $("garage-" + what), own = (HOME.SKINS[garage.chosen.skin] || HOME.SKINS.classic)[what]; let known = false; box.querySelectorAll("button").forEach(function (b) { const on = b.dataset.tone === garage.chosen[what]; known = known || on; b.setAttribute("aria-pressed", String(on)); if (!b.dataset.tone) b.style.setProperty("--tone", own); }); box.querySelector("label").classList.toggle("on", !known); });
+}
+function dress(change) { Object.assign(garage.chosen, change); garage.left = 60; dressing(); if (state && game) { Object.assign(state, change); game.wear(garage.chosen); } fetch("/api/home/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(change) }); }
+function workshop(on) {
+  if (!game || garage.open === on) return;
+  garage.open = on; garage.left = 60; $("garage").hidden = !on; stage.classList.toggle("garage", on); game.garage(on);
+  if (on) $("garage-go").focus({ preventScroll: true }); else { $("scene3d").focus(); SFX.sample("home-bell", { gain: 0.3 }); }
+}
+WORLD.opened_ = function (next) { if (!garage.seen && !next.autopilot && next.elapsed < 1) workshop(true); garage.seen = true; };
+$("garage-title").textContent = say("Your robot"); $("garage-paint-word").textContent = say("Colour"); $("garage-light-word").textContent = say("Ring of light"); $("garage-go").textContent = say("Start cleaning");
+$("garage-go").addEventListener("click", function () { workshop(false); });
+Object.keys(SKINS).forEach(function (key) {
+  const button = document.createElement("button"), c = document.createElement("canvas"), g = c.getContext("2d"), skin = HOME.SKINS[key]; button.type = "button"; button.dataset.skin = key; c.width = c.height = 160; g.fillStyle = skin.paint; g.fillRect(0, 0, 160, 160); g.save(); g.translate(80, 80); g.scale(0.17, 0.17); if (skin.lid) skin.lid(g, skin.paint); g.restore();
+  g.strokeStyle = skin.light; g.lineWidth = 7; g.beginPath(); g.arc(80, 80, 72, 0, 7); g.stroke(); g.fillStyle = "#17181c"; g.beginPath(); g.arc(80, 80, 22, 0, 7); g.fill(); g.fillStyle = skin.paint; g.beginPath(); g.arc(80, 80, 17, 0, 7); g.fill();
+  button.append(c, document.createTextNode(SKINS[key])); button.addEventListener("click", function () { dress({ skin: key, paint: "", light: "" }); }); $("garage-skins").appendChild(button);
+});
+[["paint", HOME.PAINTS, say("The skin's own colour")], ["light", HOME.LIGHTS, say("The skin's own light")]].forEach(function (row) {
+  const box = $("garage-" + row[0]), pick = document.createElement("label"), input = document.createElement("input"); [""].concat(row[1]).forEach(function (tone) { const b = document.createElement("button"); b.type = "button"; b.dataset.tone = tone; if (tone) b.style.setProperty("--tone", tone); else b.className = "own"; b.setAttribute("aria-label", tone || row[2]); b.title = tone ? "" : row[2]; b.addEventListener("click", function () { dress({ [row[0]]: tone }); }); box.appendChild(b); });
+  input.type = "color"; input.setAttribute("aria-label", say("Any colour")); pick.title = say("Any colour"); input.addEventListener("input", function () { garage.chosen[row[0]] = input.value; garage.left = 60; if (game) game.wear(garage.chosen); }); input.addEventListener("change", function () { dress({ [row[0]]: input.value }); }); pick.appendChild(input); box.appendChild(pick);
+});
+window.addEventListener("keydown", function (event) { if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return; if (event.code === "KeyG") workshop(!garage.open); else if (garage.open && (["KeyW", "ArrowUp", "Escape"].includes(event.code) || (event.code === "Enter" && event.target.tagName !== "BUTTON"))) workshop(false); });
+setInterval(function () { if (!garage.open) return; garage.left -= 1; $("garage-note").textContent = say("Starts by itself in {0} s · G opens the workshop again", [Math.max(0, garage.left)]); if (garage.left <= 0) workshop(false); }, 1000);
+{% endblock %}

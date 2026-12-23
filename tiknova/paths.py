@@ -91,20 +91,3 @@ def migrate_legacy_database() -> str | None:
             shutil.copy2(old, DB_FILE)
             return old
     return None
-
-
-def seed_bundled_files() -> None:
-    """Copy sounds and alert images shipped with the app into the data folder
-    on first run, without overwriting anything the user already has."""
-    for sub, target in (("sounds", SOUNDS_DIR), ("overlays", MEDIA_DIR)):
-        src_dir = resource("static", sub)
-        if not os.path.isdir(src_dir):
-            continue
-        for name in os.listdir(src_dir):
-            src = os.path.join(src_dir, name)
-            dst = os.path.join(target, name)
-            if os.path.isfile(src) and not os.path.exists(dst):
-                try:
-                    shutil.copy2(src, dst)
-                except OSError:
-                    pass

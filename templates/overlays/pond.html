@@ -220,7 +220,7 @@ function paint(next) {
   $("meter-fill").style.width = (next.frenzy_left > 0 ? 100 : next.meter * 100).toFixed(1) + "%";
   $("meter-share").textContent = next.frenzy_left > 0 ? say("biting") : Math.round(next.meter * 100) + "%";
   $("howto").textContent = say("Type {0} to fish · type album to see yours · tap = frenzy · a gift is golden bait", [next.cast_word]);
-  SFX.setup({ on: next.sound.on && audible, volume: next.sound.volume, ambience: next.sound.ambience });
+  SFX.hear(next.sound, audible);
   const level = !next.enabled ? 0 : next.frenzy_left > 0 ? 3 : next.fishing ? 2 : 1;
   if (level !== mood) { mood = level; SFX.mood(level, 36.7); }
 }

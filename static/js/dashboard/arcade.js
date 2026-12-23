@@ -471,7 +471,7 @@
   function fill(id) {
     const box = panel(id);
     TN.form.fill($("[data-game-form]", box), known[id]);
-    $("[data-game-volume]", box).textContent = known[id].volume;
+    TN.levels(box);
   }
   async function pick(id) {
     preview(current, false);                                     // a game nobody looks at does not have to be drawn
@@ -533,7 +533,7 @@
     try { apply(id, await post("/api/" + id + "/config", TN.form.read($("[data-game-form]", panel(id))))); }
     finally { fill(id); }                                        // shows what was stored: a refused word goes back to the old one
   });
-  TN.on("arcade.volume", function (input) { $("[data-game-volume]", panel(gameOf(input))).textContent = input.value; });
+  TN.on("arcade.volume", function (input) { TN.levels(panel(gameOf(input))); });
   TN.on("arcade.toggle", async function (input) {
     const id = gameOf(input), result = await post("/api/" + id + "/config", { enabled: input.checked });
     apply(id, result);

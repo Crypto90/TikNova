@@ -376,7 +376,8 @@ def test_the_app_shows_its_licence(client):
     page = client.get("/license")
     text = page.get_data(as_text=True)
     assert page.status_code == 200 and page.mimetype == "text/plain"
-    assert "GNU AFFERO GENERAL PUBLIC LICENSE" in text and "The name and the icon" in text and "https://github.com/Crypto90/TikNova" in text
+    assert "Required Notice: Based on TikNova by gamernova.net" in text and "PolyForm Noncommercial License 1.0.0" in text and "The name and the icon" in text
+    assert "GNU LESSER GENERAL PUBLIC LICENSE" in text and "GNU AFFERO GENERAL PUBLIC LICENSE" in text and "is missing from this copy" not in text   # what the components ask for
 
 
 def test_the_app_can_be_closed_from_the_dashboard(api, monkeypatch):

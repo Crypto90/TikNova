@@ -12,7 +12,7 @@ The first of TikNova's full-page games. Everyone in chat fights one giant togeth
 
 ![The ten Titans](screenshots/game-titans.jpg)
 
-Ten Titans take turns, from a crystal colossus to a storm bird, a three-headed hydra and a tyrant of bone, each with its own body, colours, air and voice; after the tenth they come back stronger and in other colours. The game has sound, made by TikNova itself and mixed so it carries on a phone: taps that fall on one scale, a blow that lands deeper the bigger the gift, a horn for your rally, a roar when a Titan turns enraged, and a quiet background that tightens as the fight goes on. Sound is on unless you switch it off, with its own volume. Rules in Actions & Events can act in the raid too: a gift can call the rally, a moderator's command can raise the shield.
+Ten Titans take turns, from a crystal colossus to a storm bird, a three-headed hydra and a tyrant of bone, each with its own body, colours, air and voice; after the tenth they come back stronger and in other colours. The game has sound, made by TikNova itself and mixed so it carries on a phone: taps that fall on one scale, a blow that lands deeper the bigger the gift, a horn for your rally, a roar when a Titan turns enraged, and a quiet background that tightens as the fight goes on. Game sounds and game music (the quiet background) each have a switch and a volume of their own, in this game and in every other, so you can turn the music off and play your own. Rules in Actions & Events can act in the raid too: a gift can call the rally, a moderator's command can raise the shield.
 
 ## Star Clash: four fleets, one galaxy
 

@@ -1,7 +1,7 @@
 {
   "name": "tiknova",
   "private": true,
-  "license": "AGPL-3.0-only",
+  "license": "SEE LICENSE IN LICENSE",
   "description": "Build tooling for TikNova's styles. The app itself is Python.",
   "scripts": {
     "build:css": "tailwindcss -c tailwind.config.js -i static/css/input.css -o static/css/output.css --minify",

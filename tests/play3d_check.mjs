@@ -208,5 +208,28 @@ function wrapped(angle) { return Math.atan2(Math.sin(angle), Math.cos(angle)); }
   check("wind carries a falling grain along", blown > 4, blown.toFixed(1) + " m");
 }
 
+// 8. Lanes: a robot that turns on the spot cleans a room in straight lanes, around what stands in it, until nothing is left.
+{
+  const W = 24, D = 16, SHAPE = [{ x: 0, z: 0, r: 0.98 }], BRUSH = { z: 0.12, r: 1.02 };
+  const world = { radius: 200, rounds: [{ x: -4, z: 1, r: 1.3 }], boxes: [P3.box(0, -9, 13, 1), P3.box(0, 9, 13, 1), P3.box(-13, 0, 1, 10), P3.box(13, 0, 1, 10), P3.box(5, -3, 2.4, 1.1, 0.4)], soft: [] };
+  const floor = P3.Floor(THREE, { width: W, depth: D, cell: 0.125, looks: [{}, {}] }), start = { x: 10, z: 6, heading: Math.PI };
+  const reach = P3.Reach(world, SHAPE, BRUSH, W, D, start), nav = P3.Nav(floor, world, 1.15, W, D);
+  floor.shape((x, z) => (P3.gap(world, x, z) > 0.02 && reach(x, z) ? 1 : 0)); floor.fill(() => 1);
+  const full = floor.sum, rider = Object.assign(P3.Rider({ radius: 0.98, speed: 4.4, turn: 2.6, grip: 9, pivot: true, shape: SHAPE }), start), lanes = P3.Lanes(floor, world, nav, { shape: SHAPE, width: W, depth: D, speed: 4.4, turn: 2.6, brush: BRUSH });
+  let seconds = 0, straight = 0, laned = 0, through = 0, most = 0;
+  for (; seconds < 400 && floor.sum / full > 0.001; seconds += 1 / 60) {
+    const way = lanes.step(seconds * 1000, 1 / 60, rider);
+    rider.step(1 / 60, way.throttle, way.steer, world);
+    floor.clean(rider.x + Math.sin(rider.heading) * BRUSH.z, rider.z + Math.cos(rider.heading) * BRUSH.z, BRUSH.r, 1e9);
+    if (lanes.what === "lane" && rider.speed > 4.1) { laned += 1; if (Math.min(Math.abs(Math.cos(rider.heading)), Math.abs(Math.sin(rider.heading))) < 0.12) straight += 1; }      // along the room, or across it at both ends; while it turns at an end it is slower
+    most = Math.max(most, Math.abs(way.steer)); if (P3.gap(world, rider.x, rider.z) < 0.9) through += 1;
+  }
+  check("a room is cleaned in lanes until a thousandth is left", floor.sum / full <= 0.001 && seconds < 200, seconds.toFixed(0) + " s, " + (floor.sum / full * 100).toFixed(2) + " % left");
+  check("its lanes are straight, and it drives through nothing", laned > 1200 && straight / laned > 0.95 && through === 0 && most <= 1, "straight " + (straight / laned * 100).toFixed(0) + " %, " + (laned / 60).toFixed(0) + " s in lanes");
+  floor.fill(() => 0);
+  const idle = lanes.step(seconds * 1000, 1 / 60, rider);
+  check("on a clean floor it rests", idle.steer === 0 && idle.throttle === 0);
+}
+
 console.log(failed ? failed + " checks failed" : "all checks passed");
 process.exit(failed ? 1 : 0);
