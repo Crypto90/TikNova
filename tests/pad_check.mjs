@@ -1,5 +1,6 @@
 /* Checks of the controllers on a page (static/js/pad.js, static/js/games/home_feel.js, home_touch.js, shine_feel.js), run by tests/test_pads.py with Node: a
-   made-up server and a made-up browser, and a clock that only moves when a check says so. */
+   made-up server and a made-up browser, and a clock that only moves when a check says so. Chance is made up as well: grains rattle at random, and with
+   real dice a check at the edge of what a hand feels failed in one of six runs, and with it a release. Other dice: PAD_SEED=2 node tests/pad_check.mjs */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,12 +12,19 @@ const PS5 = { id: 7, name: "DualSense", kind: "ps5", labels: ["cross", "circle",
 const XBOX = { id: 8, name: "Xbox", kind: "xbox", labels: ["A", "B", "X", "Y"], link: "", battery: null, shakes: true, trigger_shakes: false, heavy: false, shines: false };
 const CONFIG = { on: true, feel: "strong", triggers: true, flip: false };
 
+/** Math as the page sees it, with dice that fall the same way in every run */
+function dice() {
+  let seed = Number(process.env.PAD_SEED || 1);
+  const random = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  return Object.create(Math, { random: { value: random } });
+}
+
 /** A page of its own: { PAD, HOME, P3, pad, said, frame(n), server(event, data), now, browser: { front, pads } } */
 function page(options = {}) {
   const world = { now: 1000, said: [], heard: {}, frames: [], timers: [], browser: { front: true, pads: [] }, listeners: {} };
   const window = { addEventListener: (name, run) => (world.listeners[name] ||= []).push(run) };
   const document = { hasFocus: () => world.browser.front, activeElement: null };
-  const names = { window, document, performance: { now: () => world.now }, navigator: { getGamepads: () => world.browser.pads }, requestAnimationFrame: (run) => world.frames.push(run), setInterval: (run, ms) => world.timers.push([run, ms, world.now + ms]), clearInterval: () => {} };
+  const names = { window, document, Math: dice(), performance: { now: () => world.now }, navigator: { getGamepads: () => world.browser.pads }, requestAnimationFrame: (run) => world.frames.push(run), setInterval: (run, ms) => world.timers.push([run, ms, world.now + ms]), clearInterval: () => {} };
   for (const file of ["static/js/pad.js", "static/js/play3d.js", "static/js/games/home_feel.js", "static/js/games/home_touch.js", "static/js/games/shine_feel.js"]) new Function(...Object.keys(names), fs.readFileSync(path.join(root, file), "utf8"))(...Object.values(names));
   Object.assign(world, { window, document, PAD: window.PAD, HOME: window.HOME, SHINE: window.SHINE, P3: window.P3 });
   world.fire = (name, event = {}) => (world.listeners[name] || []).forEach((run) => run(event));
