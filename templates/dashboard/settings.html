@@ -59,6 +59,10 @@
                 <a href="https://github.com/Crypto90/TikNova/blob/main/docs/arcade.md" data-action="app.open" data-url="https://github.com/Crypto90/TikNova/blob/main/docs/arcade.md" class="text-brand-300 hover:underline">Arcade games</a> ·
                 <a href="https://github.com/Crypto90/TikNova/blob/main/docs/3d-games.md" data-action="app.open" data-url="https://github.com/Crypto90/TikNova/blob/main/docs/3d-games.md" class="text-brand-300 hover:underline">3D games</a>
                 <button type="button" class="tn-btn-ghost tn-btn-sm ml-2" data-action="settings.report" title="Opens a form on GitHub with your version and system filled in. You need a GitHub account."><i class="fa-solid fa-bug"></i> Report a problem</button></dd></div>
+            <div class="flex justify-between items-center gap-4"><dt class="text-gray-400">Speech model for the microphone buttons</dt><dd class="text-right">
+                <span id="about-speech" class="text-gray-400 mr-2"></span>
+                <button type="button" class="tn-btn-ghost tn-btn-sm hidden" id="about-speech-get" data-action="dictation.offer"><i class="fa-solid fa-download"></i> Download…</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm hidden" id="about-speech-drop" data-action="dictation.remove"><i class="fa-solid fa-trash"></i> Delete</button></dd></div>
             <div class="flex justify-between items-center gap-4"><dt class="text-gray-400"><label for="logbook-days">Chat and events are kept</label></dt><dd class="text-right">
                 <span id="logbook-size" class="text-gray-400 mr-2"></span>
                 <select class="tn-input !w-auto !py-1.5" id="logbook-days" data-change="settings.logbook" title="Older chat messages and events are deleted. Viewers, their coins and everything you set up stay.">

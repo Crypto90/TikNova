@@ -246,6 +246,10 @@ button.lv-stat:hover { border-color: rgba(90, 162, 255, .5); }
 .wc-chip { display: inline-flex; align-items: center; gap: .375rem; height: 1.75rem; padding: 0 .5rem; border-radius: .5rem; font-size: 12px; color: #c3cfe8; background: rgba(255, 255, 255, .05); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .wc-chip b { color: #8fc0ff; } .wc-chip::before { content: ""; width: 7px; height: 7px; border-radius: 2px; background: #2a3658; }
 .wc-chip[data-level="1"]::before { background: #2350a0; } .wc-chip[data-level="2"]::before { background: #2f6fdc; } .wc-chip[data-level="3"]::before { background: #63a6ff; } .wc-chip[data-level="4"]::before { background: #c4deff; }
+/* The microphone button: red while it listens, with a ring that grows with the voice (--loud, 0 to 1). */
+.tn-mic { touch-action: none; user-select: none; -webkit-user-select: none; }
+.tn-mic.is-on { color: #fff; background: #dc2626; border-color: #f87171; box-shadow: 0 0 0 calc(2px + 9px * var(--loud, 0)) rgba(248, 113, 113, .35); transition: box-shadow .08s linear; }
+.tn-mic[aria-busy="true"] { opacity: .75; cursor: progress; }
 .wc-strip:hover .wc-chip { background: rgba(255, 255, 255, .09); }
 @media (min-width: 900px) and (max-width: 1060px) { .wc-strip { display: none; } }      /* the buttons need the whole row */
 @media (max-width: 767px) { .wc-strip { flex-basis: 100%; margin: 0; order: 3; } .wc-strip::before { display: none; } .wc-row { grid-template-columns: 2rem repeat(24, minmax(0, 1fr)); gap: 1px; } }

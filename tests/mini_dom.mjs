@@ -33,13 +33,13 @@ class Node {
     for (let node = this; node; node = node.parentNode) path.push(node);
     event.target = this;
     const call = (node, capture) => (node.listeners || []).filter((entry) => entry.type === event.type && entry.capture === capture).forEach((entry) => entry.run.call(node, event));
-    [...path].reverse().forEach((node) => call(node, true));
-    (event.bubbles ? path : [this]).forEach((node) => call(node, false));
+    [...path].reverse().forEach((node) => { if (!event.stopped) call(node, true); });
+    (event.bubbles ? path : [this]).forEach((node) => { if (!event.stopped) call(node, false); });
     return !event.defaultPrevented;
   }
 }
 class Text extends Node { constructor(page, text) { super(page); this.nodeType = 3; this.nodeValue = text; } }
-class Event { constructor(type, more) { Object.assign(this, { type, bubbles: true, isTrusted: true }, more); } preventDefault() { this.defaultPrevented = true; } stopPropagation() { /* not needed here */ } }
+class Event { constructor(type, more) { Object.assign(this, { type, bubbles: true, isTrusted: true }, more); } preventDefault() { this.defaultPrevented = true; } stopPropagation() { this.stopped = true; } }
 class CustomEvent extends Event { constructor(type, more) { super(type, { bubbles: false, ...more }); } }
 
 class Element extends Node {
@@ -86,6 +86,9 @@ class Element extends Node {
     this.page.document.activeElement = this;
     this.dispatchEvent(new Event("focusin"));
   }
+  get selectionStart() { return null; } get selectionEnd() { return null; } click() { if (!this.disabled) this.dispatchEvent(new Event("click")); }      // the cursor stands at the end
+  setRangeText(text, from, to) { this.value = this.value.slice(0, from) + text + this.value.slice(to); } setSelectionRange() {}
+  get defaultValue() { return this.tagName === "TEXTAREA" ? this.textContent : this.attributes.value || ""; }
   blur() { if (this.page.document.activeElement === this) this.page.document.activeElement = this.page.document.body; } select() {} play() { return Promise.resolve(); } pause() {}
 }
 
@@ -160,7 +163,7 @@ export function open(html, scripts, answer, more = {}) {
   const socket = { get connected() { return page.socket.connected; }, on: (name, run) => { (page.socket.on[name] ||= []).push(run); }, emit() {} };
   const window = Object.assign(new Node(page), { document, location: { hash: more.hash || "", pathname: "/", origin: "http://127.0.0.1", reload() { page.reloads++; } }, history: { replaceState() { window.location.hash = ""; } },
     localStorage: { getItem: (key) => page.store.get(key) ?? null, setItem: (key, value) => page.store.set(key, String(value)) }, navigator: {}, console: { ...console, error: (...what) => page.errors.push(what.map(String).join(" ")) },
-    setTimeout: (run, ms) => later(run, ms), setInterval: (run, ms) => later(run, ms, true), clearTimeout: stop, clearInterval: stop, URLSearchParams, URL, performance: { now: () => page.time }, queueMicrotask, NodeFilter: { SHOW_TEXT: 4 }, getComputedStyle: () => ({ display: "block", getPropertyValue: () => "" }), FormData: class {}, Event, CustomEvent,
+    setTimeout: (run, ms) => later(run, ms), setInterval: (run, ms) => later(run, ms, true), clearTimeout: stop, clearInterval: stop, URLSearchParams, URL, performance: { now: () => page.time }, queueMicrotask, NodeFilter: { SHOW_TEXT: 4 }, getComputedStyle: () => ({ display: "block", getPropertyValue: () => "" }), FormData: class {}, Blob, Event, CustomEvent,
     MutationObserver: class { constructor(run) { this.run = run; } observe(target, options) { page.watchers.push({ target, options, run: this.run, waiting: [] }); } }, ResizeObserver: class { observe() {} }, IntersectionObserver: class { observe() {} disconnect() {} },
     io: () => socket, ART: { letter: (name) => [...String(name || "?")][0].toUpperCase(), svg: () => "<svg></svg>", el: () => new Element(page, "span") }, TN_LANG: more.language || "en", TN_I18N: more.words || {}, Audio: class { addEventListener() {} play() { return Promise.resolve(); } pause() {} },
     fetch: async (url, init = {}) => { const body = typeof init.body === "string" ? JSON.parse(init.body) : undefined; page.calls.push({ url, method: init.method || "GET", body }); const data = await answer(url, body, init.method || "GET"); return { ok: data !== BROKEN, json: async () => { if (data === BROKEN) throw new SyntaxError("no JSON"); return { success: true, ...data }; } }; } });

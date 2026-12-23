@@ -8,7 +8,7 @@ import sys
 import threading
 import time
 
-from . import (actions, backup, chatbot, clash, comet, drift, economy, engine, eventfeed, gamedetect, games, gifts, giveaway, goals, hotkeys, i18n,  # noqa: F401
+from . import (actions, backup, chatbot, clash, comet, dictation, drift, economy, engine, eventfeed, gamedetect, games, gifts, giveaway, goals, hotkeys, i18n,  # noqa: F401
                guard, guess, hosted, integrations, island, lamp, logbook, media, misc, moderation, music, obs, pages, play, pond, quiz, remote, room, rounds, shine, skyline, songs, spotify, sprint, standstill, stardrop, stream, streams, tiktok, timer, titan, translate, treasure, tts, updater, vault, versus, wheel, widgets, worldclock)
 from .core import app, cfg_get, cfg_update, ensure_schema, logger
 from .state import lastx_save

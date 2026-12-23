@@ -118,7 +118,8 @@
             </div>
             <div><label class="tn-label" for="reply-language">Answer in</label><select class="tn-input" id="reply-language"></select></div>
             <div><label class="tn-label" for="reply-text">Your answer</label>
-                <textarea class="tn-input" id="reply-text" rows="3" maxlength="500"></textarea>
+                <div class="flex items-start gap-2"><textarea class="tn-input" id="reply-text" rows="3" maxlength="500"></textarea>
+                    <button type="button" class="tn-btn-ghost tn-mic shrink-0 !px-3" data-mic="#reply-text" title="Hold and speak instead of typing" aria-label="Hold and speak instead of typing"><i class="fa-solid fa-microphone"></i></button></div>
                 <p class="tn-hint mt-1">Enter says it, Shift+Enter starts a new line. The answer is <span id="reply-does"></span>.</p>
                 <label class="tn-switch text-sm mt-2"><input type="checkbox" id="reply-correct" data-change="translator.dialogCorrect"><span></span> Correct typing mistakes first</label></div>
             <div id="reply-result" class="hidden rounded-lg border border-brand-500/30 bg-brand-500/10 p-3">
@@ -133,6 +134,25 @@
             <button type="button" class="tn-btn-ghost" data-action="translator.preview"><i class="fa-solid fa-language"></i> Only translate</button>
             <button type="button" class="tn-btn-primary" data-action="translator.answer"><i class="fa-solid fa-reply"></i> Say it</button>
         </div>
+    </div>
+</div>
+
+{# The one download the microphone buttons need (static/js/dashboard/dictation.js). It stands behind the answer window, because it can be opened from there #}
+<div id="mic-modal" class="tn-modal hidden" role="dialog" aria-modal="true" aria-labelledby="mic-title">
+    <div class="tn-modal-box max-w-lg">
+        <div class="tn-modal-head"><span><i class="fa-solid fa-microphone text-red-400 mr-2"></i> <span id="mic-title">Speak instead of typing</span></span>
+            <button type="button" class="tn-icon-btn" data-close="mic-modal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+        <div class="tn-modal-body">
+            <p class="text-gray-300">Hold a microphone button, say what you want to write, and let go. The words appear in the field, and Enter sends them.</p>
+            <p class="text-gray-300">TikNova needs a speech model for this. After the download your voice is turned into text on this computer; the recording is sent nowhere.</p>
+            <p class="font-bold text-white"><i class="fa-solid fa-download text-sky-400 mr-1"></i> <span id="mic-size"></span></p>
+            <div class="hidden" id="mic-progress"><div class="h-2 rounded-full bg-gray-800 overflow-hidden"><div class="h-full bg-brand-500" id="mic-bar" style="width: 0"></div></div>
+                <p class="tn-hint mt-1" id="mic-percent" aria-live="polite"></p></div>
+            <p class="text-sm text-red-300" id="mic-error" role="alert"></p>
+        </div>
+        <div class="tn-modal-foot"><button type="button" class="tn-btn-ghost" data-close="mic-modal">Close</button>
+            <button type="button" class="tn-btn-ghost hidden" id="mic-stop" data-action="dictation.stop">Stop the download</button>
+            <button type="button" class="tn-btn-primary" id="mic-get" data-action="dictation.get"><i class="fa-solid fa-download"></i> Download</button></div>
     </div>
 </div>
 

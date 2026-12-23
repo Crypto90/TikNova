@@ -104,6 +104,11 @@
     }
     finally { button.disabled = false; }
   });
+  $("#trans-text").addEventListener("keydown", function (event) {        // as in the answer window: Enter does it, Shift+Enter starts a new line
+    if (event.key !== "Enter" || event.shiftKey || event.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
+    if (!event.repeat && !$("#trans-go").disabled) $("#trans-go").click();
+  });
   TN.on("translator.clear", function () { stopListening(); $("#trans-text").value = ""; $("#trans-result").value = ""; $("#trans-text").focus(); });
   TN.on("translator.copy", function () { return $("#trans-result").value ? TN.copy($("#trans-result").value) : null; });
 

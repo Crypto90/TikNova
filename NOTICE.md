@@ -37,6 +37,8 @@ TikNova is built on the work of others. Each component stays under its own licen
 | psutil, pywebview | BSD-3-Clause |
 | yt-dlp | Unlicense |
 | Pillow | MIT-CMU |
+| pywhispercpp and whisper.cpp | MIT |
+| NumPy | BSD-3-Clause |
 | Socket.IO client, Matter.js, three.js, cannon-es | MIT |
 | wavesurfer.js | BSD-3-Clause |
 | Font Awesome Free | Icons CC BY 4.0, fonts SIL OFL 1.1, code MIT |
@@ -45,5 +47,7 @@ TikNova is built on the work of others. Each component stays under its own licen
 The models of the 3D games (`static/models/`) are copied by `scripts/game_models.py` from kits in the public domain (CC0 1.0): for Station Shine, which was furnished with them before it had furniture of its own, from Kenney's "Space Station Kit" and "Space Kit" (kenney.nl). CC0 asks for no credit; the kits are named here so everybody can find them.
 
 The recorded sounds of the games the streamer plays (`static/sounds/play/`) are made by `scripts/game_sounds.py` from recordings in the public domain (CC0 1.0): instruments of Versilian Studios' VSCO 2 Community Edition and VCSL, and the Freesound recordings #726317 "wind 6" by ZIP.Creates, #611669 "RATTLING CHAIN" by genel, #319418 "Small Water Spill" by Braleven, #470164 "33_Splash" by Atrius1, #353233 "Ship Bell Single Ring" by Sojan, #850556 "Aspiradora en alfombra" by Mariayolanda511, #482753 "R16-46-Vacuum Running" by craigsmith and #168861 "Bubble bursting, popping" by ianslattery. CC0 asks for no credit; they are named here so everybody can find them.
+
+The speech model of the microphone buttons (Whisper small, MIT licence, by OpenAI, converted for whisper.cpp) is not part of TikNova. The app downloads it from Hugging Face when the streamer asks for it.
 
 Gift pictures and profile pictures shown by the app come from TikTok at run time and belong to their owners. TikNova is not affiliated with TikTok or ByteDance.

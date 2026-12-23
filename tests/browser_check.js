@@ -47,15 +47,15 @@ async function open(context, path, width, height) {
   ["requestfinished", "requestfailed"].forEach(function (name) { page.on(name, function (request) { pending.delete(request); }); });
   const go = async function () {
     try { await page.goto(base + path); return; } catch (error) { if (error.name !== "TimeoutError") throw error; }
-    // It did not load in half a minute. Is it the app or the browser? The app is asked for the same page from here, and says what its threads do.
+    // It did not load in half a minute. Is it the app or the browser? The app is asked for the same page from here, and says what its
+    // threads do; the other pages are asked whether they still answer.
     const began = Date.now(), answer = await fetch(base + path, { signal: AbortSignal.timeout(20000) }).then(function (got) { return got.text(); }).catch(function () { return ""; });
     note(path + " did not load. The app " + (answer ? "answered in " + (Date.now() - began) + " ms" : "did not answer either") + ". Still open: "
       + ([...pending].map(function (one) { return one[0].resourceType() + " " + one[0].url().slice(0, 100) + " since " + ((Date.now() - one[1]) / 1000).toFixed(1) + " s"; }).join("; ") || "nothing"));
+    for (const other of context.pages()) note("  " + other.url() + " " + await Promise.race([other.evaluate("1").then(function () { return "answers"; }, function () { return "is loading"; }), wait(3000).then(function () { return "does not answer"; })]));
     if (process.env.TIKNOVA_APP_PID && process.platform !== "win32") process.kill(Number(process.env.TIKNOVA_APP_PID), "SIGUSR1");
     await wait(500);
-    const problem = new Error(answer ? "the browser hangs" : path + ": the app does not answer");
-    problem.browser = Boolean(answer);
-    throw problem;
+    throw new Error(path + (answer ? ": the browser hangs" : ": the app does not answer"));
   };
   await go();
   page.again = async function () { leaving = true; await page.goto("about:blank"); await wait(100); leaving = false; await go(); };
@@ -152,21 +152,18 @@ const PARTS = {
 };
 
 async function run() {
-  // No address but this computer's is known to the browser. It is told so itself, because a test tool that stands between the
-  // browser and every request got stuck now and then.
-  const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-proxy-server", "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1"] });
+  // No address but this computer's is known to the browser. The machine that tests has no graphics card. 3D needs one that is made up by
+  // the processor, and that is slow: drawing the 25 tabs of the dashboard with it took so long that the page did not load any more in
+  // one of four runs (looked into on 23 Dec 2026). The dashboard has no 3D, so it is drawn the ordinary way.
+  const card = part === "dashboard" ? ["--disable-gpu", "--disable-3d-apis"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
+  const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required", ...card, "--no-proxy-server", "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1"] });
   const context = await browser.newContext({ deviceScaleFactor: 1 });
   await context.addInitScript(YOUTUBE);
   try { await PARTS[part](context); } finally { await browser.close(); }
 }
 
 (async function () {
-  try { await run(); } catch (error) {
-    if (!error.browser) throw error;
-    note("a new browser tries it again");                                          // the app answered at once, so it is not to blame
-    problems.clear();
-    await run();
-  }
+  await run();
   console.log([...problems].join("\n") || "no errors");
   process.exit(problems.size ? 1 : 0);
 })().catch(function (error) { console.log([...problems].join("\n")); console.error(error); process.exit(2); });
