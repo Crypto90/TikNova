@@ -65,6 +65,11 @@ def parse(text: str) -> list[list[tuple[str, str]]]:
     return steps
 
 
+# Whoever listens for keys or presses them looks up first which key has which letter. macOS ends the whole program when two threads
+# do that at the same moment, so everybody who does holds this lock until it is over.
+layout_lock = threading.Lock()
+
+
 def _mac_allows(library: str, question: str) -> bool:
     """macOS gives no error when a program may not press or hear keys, it just does nothing. So ask it."""
     if sys.platform != "darwin":
@@ -110,7 +115,8 @@ def press(text: str, hold_ms: int = 60) -> None:
     hold = max(10, min(5000, int(hold_ms))) / 1000
     with _lock:
         if _controller is None:
-            _controller = Controller()
+            with layout_lock:
+                _controller = Controller()
         for keys in steps:
             resolved = [resolve(kind, name) for kind, name in keys]
             pressed = []

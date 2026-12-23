@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import sys
 import threading
 import time
 import types
@@ -11,7 +12,7 @@ from fake_tiktok import chat, gift, person, until
 from test_more import rule
 from test_round2_tiktok import go_live, stage  # noqa: F401 - stage is a fixture
 
-from tiknova import (actions, backup, chatbot, economy, engine, giveaway, goals, guess, i18n, integrations, logbook, misc, moderation, room, server, songs,
+from tiknova import (actions, backup, chatbot, economy, engine, giveaway, goals, guess, hotkeys, i18n, integrations, logbook, misc, moderation, room, server, songs,
                      standstill, state, streams, tiktok, tts, updater, wheel)
 from tiknova.core import app, db
 from tiknova.state import session
@@ -471,6 +472,51 @@ def test_questions_that_were_taken_out_stay_out_on_a_new_computer(api):
         backup.cfg_set("quiz_left_out", {"marks": ["capital:Spain"]})
         backup._put(backup.read(record), True) if hasattr(backup, "_put") else None
     assert record["settings"]["quiz_left_out"] == {"marks": ["capital:France"]}
+
+
+# ── Hotkeys ──────────────────────────────────────────────────────────────────
+
+
+def test_one_key_listener_starts_at_a_time_and_none_is_left_behind(api, monkeypatch):
+    """Two that begin at the same moment end the whole program on a Mac, and one that is stopped before it runs goes on for good."""
+    begun, listening, most = [], set(), []
+
+    class Listener(threading.Thread):
+        """Like the one of pynput: ready a moment after it was started, and stop() does nothing before that."""
+        def __init__(self, mapping):
+            super().__init__(daemon=True)
+            self.mapping, self.running, self.ready = mapping, False, threading.Event()
+
+        def run(self):
+            begun.append(self)
+            most.append(len(begun))
+            time.sleep(0.05)
+            begun.remove(self)
+            self.running = True
+            listening.add(self)
+            self.ready.set()
+
+        def wait(self):
+            self.ready.wait()
+
+        def stop(self):
+            if self.running:
+                listening.discard(self)
+    keyboard = types.ModuleType("pynput.keyboard")
+    keyboard.GlobalHotKeys = Listener
+    package = types.ModuleType("pynput")
+    package.keyboard = keyboard
+    monkeypatch.setitem(sys.modules, "pynput", package)
+    monkeypatch.setitem(sys.modules, "pynput.keyboard", keyboard)
+    monkeypatch.setattr(hotkeys.keys, "may_listen", lambda: True)
+    rules = [api.post("/api/actions", rule("follow", name=f"r{number}"))["rule"]["id"] for number in range(4)]
+    api.post("/api/hotkeys", {"list": [{"keys": f"f{number + 1}", "rule_id": number_} for number, number_ in enumerate(rules)]})
+    for number in rules[:3]:                                                    # deleted one right after the other
+        with app.app_context():
+            hotkeys.drop_rule(number)
+    assert max(most) == 1 and len(listening) == 1 and list(next(iter(listening)).mapping) == ["<f4>"]
+    api.post("/api/hotkeys", {"list": []})
+    assert not listening
 
 
 # ── Quitting ─────────────────────────────────────────────────────────────────

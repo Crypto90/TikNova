@@ -13,6 +13,7 @@ from flask import request
 from . import actions, keys
 from .core import app, as_int, body, cfg_get, cfg_set, fail, logger, ok
 
+READY_SECONDS = 3
 _lock = threading.Lock()
 _listener = None
 _status = {"active": False, "reason": "No hotkeys set."}
@@ -40,6 +41,13 @@ def _run(rule_id: int) -> None:
         actions.run_rule(rule_id, actions.by_hand("hotkey"))
 
 
+def _wait_for(listener) -> None:
+    """Until it really listens. One that is stopped before that does not notice it and would go on beside the next one."""
+    waiting = threading.Thread(target=listener.wait, name="tiknova-hotkeys-ready", daemon=True)
+    waiting.start()
+    waiting.join(READY_SECONDS)
+
+
 def restart() -> dict:
     """(Re)start listening with the stored list. Needs an app context."""
     global _listener
@@ -59,7 +67,9 @@ def restart() -> dict:
             mapping = {to_pynput(item["keys"]): (lambda rule_id=item["rule_id"]: _run(rule_id)) for item in wanted}
             _listener = keyboard.GlobalHotKeys(mapping)
             _listener.daemon = True
-            _listener.start()
+            with keys.layout_lock:
+                _listener.start()
+                _wait_for(_listener)
             _status.update(active=True, reason="")
         except Exception as error:  # noqa: BLE001 - no display, no permission, missing package
             logger.warning("Hotkeys are not active: %s", error)

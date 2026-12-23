@@ -42,8 +42,23 @@ async function open(context, path, width, height) {
     say(message.text() + " " + from);
   });
   await page.setViewportSize({ width: Math.min(width || 1280, 1280), height: Math.min(height || 800, 960) });
-  await page.goto(base + path);
-  page.again = async function () { leaving = true; await page.goto("about:blank"); await wait(100); leaving = false; await page.goto(base + path); };
+  const pending = new Map();                                                       // what the page has asked for and not got yet
+  page.on("request", function (request) { pending.set(request, Date.now()); });
+  ["requestfinished", "requestfailed"].forEach(function (name) { page.on(name, function (request) { pending.delete(request); }); });
+  const go = async function () {
+    try { await page.goto(base + path); return; } catch (error) { if (error.name !== "TimeoutError") throw error; }
+    // It did not load in half a minute. Is it the app or the browser? The app is asked for the same page from here, and says what its threads do.
+    const began = Date.now(), answer = await fetch(base + path, { signal: AbortSignal.timeout(20000) }).then(function (got) { return got.text(); }).catch(function () { return ""; });
+    note(path + " did not load. The app " + (answer ? "answered in " + (Date.now() - began) + " ms" : "did not answer either") + ". Still open: "
+      + ([...pending].map(function (one) { return one[0].resourceType() + " " + one[0].url().slice(0, 100) + " since " + ((Date.now() - one[1]) / 1000).toFixed(1) + " s"; }).join("; ") || "nothing"));
+    if (process.env.TIKNOVA_APP_PID && process.platform !== "win32") process.kill(Number(process.env.TIKNOVA_APP_PID), "SIGUSR1");
+    await wait(500);
+    if (!answer) throw new Error(path + ": the app does not answer");
+    pending.clear();
+    await page.goto(base + path);                                                  // once more: a browser that lost an answer is no fault of the app
+  };
+  await go();
+  page.again = async function () { leaving = true; await page.goto("about:blank"); await wait(100); leaving = false; await go(); };
   page.leave = async function () { leaving = true; await page.close(); };
   return page;
 }

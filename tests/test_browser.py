@@ -28,8 +28,13 @@ def running(tmp_path_factory):
         port = probe.getsockname()[1]
     environment = dict(os.environ, TIKNOVA_UPDATE_FEED="http://127.0.0.1:9/none", TIKNOVA_LANGUAGE="en", NO_PROXY="127.0.0.1,localhost",
                        **dict.fromkeys(("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"), "http://127.0.0.1:9"))
-    process = subprocess.Popen([sys.executable, str(ROOT / "app.py"), "--no-window", "--port", str(port), "--data-dir", str(folder)], cwd=ROOT, env=environment,
-                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # On a signal the app writes down what every thread is doing: when a page hangs, that says where.
+    begin = ("import faulthandler, runpy, signal, sys; sys.argv = sys.argv[1:]; "
+             "faulthandler.register(signal.SIGUSR1, all_threads=True) if hasattr(signal, 'SIGUSR1') else None; runpy.run_path(sys.argv[0], run_name='__main__')")
+    threads = open(folder / "threads.txt", "w+", encoding="utf-8")
+    process = subprocess.Popen([sys.executable, "-c", begin, str(ROOT / "app.py"), "--no-window", "--port", str(port), "--data-dir", str(folder)], cwd=ROOT, env=environment,
+                               stdout=subprocess.DEVNULL, stderr=threads)
+    os.environ["TIKNOVA_APP_PID"] = str(process.pid)
     address = f"http://127.0.0.1:{port}"
     try:
         for _ in range(120):
@@ -38,17 +43,21 @@ def running(tmp_path_factory):
                 break
             except OSError:
                 time.sleep(0.25)
-        yield address, folder / "tiknova.log"
+        yield address, folder / "tiknova.log", folder / "threads.txt"
     finally:
+        os.environ.pop("TIKNOVA_APP_PID", None)
         process.terminate()
         process.wait(20)
+        threads.close()
 
 
 @pytest.mark.parametrize("part", ["dashboard", "overlays", "games", "lamp", "shine"])
 def test_no_page_reports_an_error(running, part):
-    address, log = running
+    address, log, threads = running
     before = log.stat().st_size
     result = subprocess.run(["node", str(ROOT / "tests" / "browser_check.js"), address, part], capture_output=True, encoding="utf-8", timeout=400, check=False)
+    if "did not load" in result.stderr:
+        print(result.stderr, threads.read_text(encoding="utf-8")[-20000:])          # shown by pytest -rA and when the test fails
     assert result.returncode == 0, result.stdout[-6000:] + result.stderr[-2000:]
     with open(log, encoding="utf-8") as handle:
         handle.seek(before)

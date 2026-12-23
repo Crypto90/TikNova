@@ -793,7 +793,7 @@ def test_a_mac_that_blocks_keys_says_so(api, monkeypatch):
     class Listener:
         def __init__(self, mapping):
             self.mapping = mapping
-        start = stop = lambda self: None
+        start = stop = wait = lambda self: None
     keyboard = types.SimpleNamespace(GlobalHotKeys=Listener, Controller=object, Key=object)
     monkeypatch.setitem(sys.modules, "pynput", types.SimpleNamespace(keyboard=keyboard))
     monkeypatch.setitem(sys.modules, "pynput.keyboard", keyboard)
