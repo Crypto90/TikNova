@@ -1,6 +1,7 @@
 """A pretend OBS for the tests: it speaks obs-websocket 5 over a real connection, as OBS itself does.
 
-Two scenes, and a camera that is only in the one that is not live. ``habit`` is how it sends what it says.
+Two scenes, and a camera that is only in the one that is not live. ``groups`` names the groups of a scene, whose sources are in
+``items`` like those of a scene; ``pages`` are the browser sources and their addresses. ``habit`` is how it sends what it says.
 """
 import json
 import socket
@@ -17,6 +18,7 @@ SALT, CHALLENGE = "lM1GncleQOaCu9lT1yeUZhFYnqhsLLP1G5lAGo3ixaI=", "+IxH4CnCiqpX1
 class PretendObs:
     def __init__(self):
         self.program, self.items, self.calls = "Gameplay", {("Just Chatting", "Camera"): [7, False]}, []
+        self.groups, self.pages = {}, {}
         self.password, self.habit, self.visits, self.asked, self._open = "", "plain", 0, [], []
         self._door = socket.create_server(("127.0.0.1", 0))
         self.port = self._door.getsockname()[1]
@@ -112,7 +114,14 @@ class PretendObs:
         elif kind == "GetSceneList":
             found = {"currentProgramSceneName": self.program, "scenes": [{"sceneIndex": n, "sceneName": name} for n, name in enumerate(scenes)]}
         elif kind == "GetInputList":
-            found = {"inputs": [{"inputName": "Mic"}, {"inputName": "Camera"}]}
+            found = {"inputs": [{"inputName": name} for name in (self.pages if wish.get("inputKind") == "browser_source" else ("Mic", "Camera"))]}
+        elif kind == "GetInputSettings":
+            found = {"inputSettings": {"url": self.pages[wish["inputName"]]} if self.pages[wish["inputName"]] else {}}
+        elif kind == "PressInputPropertiesButton":
+            self.calls.append((wish["inputName"], wish["propertyName"]))
+        elif kind in ("GetSceneItemList", "GetGroupSceneItemList"):
+            found = {"sceneItems": [{"sourceName": name, "sceneItemId": item[0], "isGroup": None} for (scene, name), item in self.items.items() if scene == wish["sceneName"]]
+                     + [{"sourceName": name, "sceneItemId": 90, "isGroup": True} for name in self.groups.get(wish["sceneName"], ())]}
         elif kind == "SetCurrentProgramScene":
             if wish["sceneName"] in scenes:
                 self.program = wish["sceneName"]

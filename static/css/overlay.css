@@ -39,7 +39,7 @@ html.tn-preview body {
 }
 .tn-gradient-text {
   background: linear-gradient(90deg, var(--a, #22d3ee), var(--b, #a78bfa), var(--c, #f472b6), var(--a, #22d3ee)); background-size: 300% 100%;
-  -webkit-background-clip: text; background-clip: text; color: transparent; animation: tn-hue 6s linear infinite;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: tn-hue 6s steps(72) infinite;      /* twelve pictures a second are enough for colours that drift, and cost a fifth */
 }
 .tn-shine { position: relative; overflow: hidden; }
 .tn-shine::after {
@@ -55,3 +55,16 @@ html.tn-preview body {
 @keyframes tn-shake { 0%, 100% { transform: none; } 20% { transform: translate(-6px, 3px); } 40% { transform: translate(5px, -4px); } 60% { transform: translate(-4px, -2px); } 80% { transform: translate(3px, 4px); } }
 @keyframes tn-glow { 0%, 100% { opacity: .55; transform: scale(1); } 50% { opacity: .9; transform: scale(1.12); } }
 @keyframes tn-stripes { to { background-position: 44px 0; } }
+/* OBS 30 and older do not know color-mix(), and a value that uses it is dropped there as a whole, the plain parts too. A place
+   that needs one of its parts says it again without the mixed colour in a block like this. */
+@supports not (color: color-mix(in srgb, red, blue)) {
+  .tn-glass { box-shadow: 0 18px 50px rgba(0, 0, 0, .55), 0 0 44px rgba(34, 211, 238, .14); }
+}
+
+/* a gift that a full-page game keeps for its next round (TN.thank): a line at the foot of the scene, over the winners' card */
+#tn-thanks { position: fixed; left: 0; right: 0; bottom: 4.4rem; z-index: 40; display: grid; justify-items: center; gap: .4rem; padding: 0 1.25rem; pointer-events: none; }
+#tn-thanks > div { display: flex; align-items: center; gap: .5rem; max-width: 100%; padding: .28rem .9rem .28rem .32rem; border-radius: 2rem; font-size: .74rem; font-weight: 800; color: #fff; background: rgba(5, 9, 23, .94); box-shadow: inset 0 0 0 1px #fbbf24, 0 .4rem 1.2rem rgba(0, 0, 0, .5); animation: tn-pop .35s ease both; }
+#tn-thanks > div > .tn-avatar, #tn-thanks > div > .tn-avatar-fallback { width: 1.5rem !important; height: 1.5rem !important; font-size: .68rem !important; flex-shrink: 0; }
+#tn-thanks span { min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+#tn-thanks b { flex-shrink: 0; max-width: 40%; color: #fcd34d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (orientation: landscape) { #tn-thanks > div { font-size: 1.1rem; } #tn-thanks > div > .tn-avatar, #tn-thanks > div > .tn-avatar-fallback { width: 2.2rem !important; height: 2.2rem !important; font-size: 1rem !important; } }

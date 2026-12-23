@@ -1,12 +1,16 @@
 <div class="tn-head">
     <h3 class="tn-title"><i class="fa-solid fa-comment-dots text-sky-400"></i> Text-to-Speech</h3>
-    <label class="tn-switch font-bold"><input type="checkbox" name="enabled" id="tts-enabled" data-change="tts.save"><span></span> Read chat aloud</label>
+    <div class="flex flex-wrap items-center gap-3">
+        <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="moderation.audio" data-what="skip" title="End the message or the sound that is playing now"><i class="fa-solid fa-forward-step"></i> Skip this one</button>
+        <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="moderation.audio" data-what="clear" title="End the message that is being read and forget the ones that wait. Sounds still play."><i class="fa-solid fa-comment-slash text-red-400"></i> Stop all speech</button>
+        <label class="tn-switch font-bold"><input type="checkbox" name="enabled" id="tts-enabled" data-change="tts.save"><span></span> Read chat aloud</label>
+    </div>
 </div>
 <div class="grid lg:grid-cols-2 gap-6" id="tts-form">
     <div class="tn-card space-y-4">
         <div><h4 class="tn-card-title"><i class="fa-solid fa-microphone-lines text-sky-400"></i> Voice</h4>
             <p class="tn-hint">Over 300 voices in more than 70 languages, all free. The same voices are available in rules and in the translator.</p></div>
-        <div><label class="tn-label" for="tts-voice-search">Find a voice</label><input class="tn-input" id="tts-voice-search" data-input="tts.filter" placeholder="Type a language or a name, e.g. German, Aria, Ghostface"></div>
+        <div><label class="tn-label" for="tts-voice-search">Find a voice</label><input class="tn-input" id="tts-voice-search" data-input="tts.filter" placeholder="Type a language or a name, for example German or Ghostface"></div>
         <div><label class="tn-label" for="tts-voice">Voice</label><select class="tn-input" id="tts-voice" name="voice" size="7" data-change="tts.save"></select></div>
         <div><label class="tn-label" for="tts-volume">Volume: <span id="tts-volume-value">100</span>%</label>
             <input type="range" class="w-full accent-brand-500" id="tts-volume" name="volume" min="0" max="100" value="100" data-input="tts.volume" data-change="tts.save"></div>
@@ -29,7 +33,8 @@
             <div><label class="tn-label" for="tts-prefix">Only messages starting with</label><input class="tn-input font-mono" id="tts-prefix" name="prefix" placeholder="empty = every message" data-change="tts.save"></div>
             <div><label class="tn-label" for="tts-permissions">Who may use it</label>
                 <select class="tn-input" id="tts-permissions" name="permissions" data-change="tts.save"><option value="everyone">Everyone</option>
-                    <option value="followers">Followers</option><option value="subscribers">Subscribers</option><option value="top_gifters">Top gifters of this stream</option><option value="moderators">Moderators only</option></select></div>
+                    <option value="followers">Followers</option><option value="subscribers">Super Fans (subscribers)</option><option value="fan_club">Fan Club members</option><option value="top_gifters">Top gifters of this stream</option><option value="moderators">Moderators only</option></select></div>
+            <div class="hidden" id="tts-fan-field"><label class="tn-label" for="tts-fan">From this level in your Fan Club</label><input class="tn-input" id="tts-fan" name="fan_level" type="number" min="1" max="1000" data-change="tts.save"></div>
             <div><label class="tn-label" for="tts-max">Longest message (characters)</label><input class="tn-input" id="tts-max" name="max_length" type="number" min="10" max="300" data-change="tts.save"></div>
             <div><label class="tn-label" for="tts-cooldown">Pause per viewer (seconds)</label><input class="tn-input" id="tts-cooldown" name="user_cooldown" type="number" min="0" max="3600" data-change="tts.save"></div>
             <div><label class="tn-label" for="tts-cost">Price per message (coins, 0 = free)</label><input class="tn-input" id="tts-cost" name="coin_cost" type="number" min="0" data-change="tts.save"></div>
@@ -43,7 +48,8 @@
             <label class="tn-switch sm:col-span-2"><input type="checkbox" name="read_translation" data-change="tts.save"><span></span> Read messages in my language, translated (the language is set under Translator)</label>
         </div>
         <div><label class="tn-label" for="tts-filter">Never read messages containing (one word or phrase per line)</label>
-            <textarea class="tn-input" id="tts-filter" name="filter_words" rows="4" data-change="tts.save" placeholder="badword&#10;another phrase"></textarea></div>
+            <textarea class="tn-input" id="tts-filter" name="filter_words" rows="4" data-change="tts.save" placeholder="badword&#10;another phrase"></textarea>
+            <p class="tn-hint mt-1">Also found when it is spelled “b a d w o r d”, “baaadword” or with letters that only look alike. A name with such a word is left out.</p></div>
     </div>
 </div>
 <div class="grid lg:grid-cols-2 gap-6 mt-6">

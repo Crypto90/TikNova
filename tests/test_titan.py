@@ -156,7 +156,8 @@ def test_the_titan_only_strikes_while_somebody_fights(api):
 def test_a_fallen_titan_pays_its_helpers_and_a_stronger_one_comes(api):
     like(api, "luna", 300)
     chat(api, "max", "fire")
-    gift(api, "whale", 1000, name="Galaxy")
+    for _ in range(3):                              # one gift alone never fells a Titan
+        gift(api, "whale", 1000, name="Galaxy")
     fallen = state(api)
     assert fallen["health"] == 0 and fallen["fallen_left"] > 0 and fallen["fallen"] == 1
     winners = fallen["last"]["winners"]
@@ -174,7 +175,8 @@ def test_a_fallen_titan_pays_its_helpers_and_a_stronger_one_comes(api):
 
 def test_the_next_titan_is_sized_by_steady_fighting_not_by_one_huge_gift(api):
     like(api, "luna", 100)
-    gift(api, "whale", 29999, name="Lion")          # ends the first Titan at once
+    for _ in range(4):
+        gift(api, "whale", 29999, name="Lion")      # ends the first Titan within moments
     later(titan.FALLEN_SECONDS + 1)
     assert titan.FIRST_HEALTH <= state(api)["max_health"] < 30000
 

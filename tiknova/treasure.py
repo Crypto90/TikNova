@@ -6,9 +6,10 @@ that costs the digger coins and a pause. Digging takes energy that everybody
 shares: it comes back slowly by itself, and likes refill it. A small gift
 lights up a whole row (every field in it shows how warm it is, without being
 dug), a big one drops a bomb that digs nine fields at once; both land where
-the sender typed last. Whoever digs up the treasure gets it, the field is
-shown as it was, and a new treasure is buried: by the game, or by the streamer
-on a field of their choice.
+the sender typed last, or as near to it as there is something left to dig. A
+gift that comes while a find is celebrated is for the next field. Whoever digs
+up the treasure gets it, the field is shown as it was, and a new treasure is
+buried: by the game, or by the streamer on a field of their choice.
 
 How many likes a dig costs follows this chat, so the field empties at the pace
 the streamer set, with three viewers or three thousand. One gift is one row
@@ -28,6 +29,7 @@ from collections import deque
 
 from . import arcade, economy
 from .core import app, as_int, body, cfg_get, cfg_set, cfg_update, db, emit, fail, logger, ok
+from .rounds import plain
 from .state import avatar_for
 
 SIZE = 10                           # ten columns A to J, ten rows 1 to 10
@@ -51,8 +53,10 @@ FIRST_COST = 5                      # likes for one dig before the chat's pace i
 TRAP_SECONDS = 30                   # a trapped digger sits out this long
 PAUSE_SECONDS = 14                  # the treasure is celebrated before the next one is buried
 SUPPORT = {"follow": 1.0, "share": 1.0, "subscribe": 3.0}      # digs of energy
+GIFT_ENERGY = 3.0                   # digs of energy for a small gift when there is no row left to light
 FIELD = re.compile(r"^(?:([a-j])\s?(10|[1-9])|(10|[1-9])\s?([a-j]))$")
 
+TIMES = ("pause_until", "diggers.*.next_at")      # what the game has planned: it waits while the game is paused
 clock = time.time                   # tests put their own clock here
 _lock = threading.RLock()
 _rng = random.SystemRandom()
@@ -68,7 +72,7 @@ def name_of(field: int) -> str:
 
 def field_of(text) -> int | None:
     """The field a word like C7, c 7 or 7c means."""
-    match = FIELD.match(str(text or "").strip().lower().lstrip("!"))
+    match = FIELD.match(plain(text).lower())
     if not match:
         return None
     letter, number = (match.group(1), match.group(2)) if match.group(1) else (match.group(4), match.group(3))
@@ -129,7 +133,8 @@ def _person(digger: dict) -> dict:
 def public() -> dict:
     """The game as its page and the dashboard see it: what has been dug up, never what still lies hidden. Needs an app context."""
     with _lock:
-        settings, game, now = config(), _load(), clock()
+        settings, game = config(), _load()
+        now = arcade.moment(settings, game, clock())
         over = game["phase"] == "found"
         best = sorted(game["diggers"].values(), key=lambda digger: digger["digs"], reverse=True)[:5]
         return {
@@ -271,22 +276,50 @@ def on_support(event: dict) -> None:
         _marks.update(dirty=True)
 
 
+def _around(centre: int) -> list[int]:
+    """The field and the ones around it: what a bomb digs."""
+    col, row = centre % SIZE, centre // SIZE
+    return [r * SIZE + c for r in range(row - 1, row + 2) for c in range(col - 1, col + 2) if 0 <= r < SIZE and 0 <= c < SIZE]
+
+
+def _target(game: dict, last: int | None) -> int:
+    """Where a bomb goes off: where its sender dug last while something is still closed there, otherwise on the closed
+    field nearest to it. A sender who never dug gets any closed field."""
+    closed = [field for field, cell in enumerate(game["cells"]) if cell is None]
+    if last is None:
+        return _rng.choice(closed)
+    if any(game["cells"][field] is None for field in _around(last)):
+        return last
+    return min(closed, key=lambda field: (math.hypot(field % SIZE - last % SIZE, field // SIZE - last // SIZE), _rng.random()))
+
+
+def _dark_row(game: dict, last: int | None) -> int:
+    """Which row a gift lights: the one its sender dug in last while something in it is neither dug nor lit, otherwise
+    the row where most is."""
+    def dark(row: int) -> int:
+        return sum(1 for field in range(row * SIZE, row * SIZE + SIZE) if game["cells"][field] is None and field not in game["hints"])
+    if last is not None and dark(last // SIZE):
+        return last // SIZE
+    return max(range(SIZE), key=lambda row: (dark(row), _rng.random()))
+
+
 def on_gift(event: dict) -> None:
-    """A small gift lights a row, a big one drops a bomb: where the sender typed last, or where most is left to find.
-    Needs an app context."""
+    """A small gift lights a row, a big one drops a bomb: where the sender typed last, or where something is left to
+    find. Needs an app context."""
     with _lock:
         settings, game = config(), _load()
-        if not settings["enabled"] or game["phase"] != "dig":
+        if not settings["enabled"]:
+            return
+        if game["phase"] != "dig":
+            arcade.keep("treasure", game, event, clock())
+            _save()
             return
         digger = _digger(game, event)
         gift = {"gift": event["gift"], "gift_image": event.get("gift_image") or "", "count": event["count"], "coins": event["diamonds_total"]}
         _marks.update(dirty=True)
         if event["diamonds_total"] >= as_int(settings["bomb_coins"], 100, 1):
-            closed = [field for field, cell in enumerate(game["cells"]) if cell is None]
-            centre = digger["last"] if digger["last"] is not None else _rng.choice(closed)
-            col, row = centre % SIZE, centre // SIZE
-            around = [r * SIZE + c for r in range(row - 1, row + 2) for c in range(col - 1, col + 2) if 0 <= r < SIZE and 0 <= c < SIZE]
-            opened = [_open(settings, game, digger, field, bombed=True) for field in around if game["cells"][field] is None]
+            centre = _target(game, digger["last"])
+            opened = [_open(settings, game, digger, field, bombed=True) for field in _around(centre) if game["cells"][field] is None]
             digger["digs"] += len(opened)
             _events.append({"kind": "bomb", "field": centre, "name": name_of(centre), "opened": opened, **_person(digger), **gift})
             if any(one["kind"] == "treasure" for one in opened):
@@ -294,14 +327,14 @@ def on_gift(event: dict) -> None:
             else:
                 db.session.commit()
             return
-        if digger["last"] is not None:
-            row = digger["last"] // SIZE
-        else:                                             # the row where most is still closed and not lit
-            row = max(range(SIZE), key=lambda r: (sum(1 for c in range(SIZE) if game["cells"][r * SIZE + c] is None and r * SIZE + c not in game["hints"]), _rng.random()))
-        lit = {}
+        row, known, lit = _dark_row(game, digger["last"]), len(game["hints"]), {}
         for field in range(row * SIZE, row * SIZE + SIZE):
             if game["cells"][field] is None:
                 lit[field] = game["hints"][field] = _warmth(field, game["treasure"])
+        if len(game["hints"]) == known:                   # the whole field is lit already: the gift is energy instead
+            game["energy"] = min(ENERGY_MOST, game["energy"] + GIFT_ENERGY)
+            _events.append({"kind": "energy", "type": "gift", **_person(digger), **gift})
+            return
         _events.append({"kind": "light", "row": row, "lit": {str(field): warmth for field, warmth in lit.items()}, **_person(digger), **gift})
 
 
@@ -320,12 +353,16 @@ def tick(now: float | None = None) -> None:
         now = now or clock()
         passed = min(0.5, max(0.0, now - _marks["ticked"])) if _marks["ticked"] else 0.25
         _marks["ticked"] = now
+        if not settings["enabled"]:
+            return
+        game["at"] = now
         if game["phase"] == "found":
             if now >= game["pause_until"]:
                 _next_game(settings, game)
             return
-        if not settings["enabled"]:
-            return
+        gift = arcade.kept(game, now)                     # one that came while the last find was celebrated
+        if gift:
+            on_gift(gift)
         if game["energy"] < ENERGY_MOST:
             game["energy"] = min(ENERGY_MOST, game["energy"] + passed / TRICKLE_SECONDS)
             _marks.update(dirty=True)
@@ -342,11 +379,21 @@ def tick(now: float | None = None) -> None:
             _save()
 
 
+def _go_on() -> None:
+    """The game goes on where it was paused (see arcade.go_on). Needs an app context."""
+    with _lock:
+        if config()["enabled"] and arcade.go_on(_load(), clock(), TIMES):
+            _announce("config")
+
+
 def _watch() -> None:
     while True:
         time.sleep(0.25)
+        if arcade.waits():
+            continue
         try:
             with app.app_context():
+                _go_on()
                 tick()
         except Exception:  # noqa: BLE001
             logger.exception("Treasure Grid watcher failed")
@@ -406,7 +453,7 @@ def refill(_data: dict) -> str | None:
 def reset(_data: dict) -> str | None:
     """Start over with game 1."""
     global _game
-    _game = _fresh(config())
+    _game = {**_fresh(config()), **arcade.owed(_load())}
     _recent.clear()
     _events.clear()
     _save()
@@ -431,6 +478,7 @@ def api_treasure_config():
     with _lock:
         cfg_update("treasure", changes, DEFAULTS)
         stopped = arcade.only("treasure", changes)
+        _go_on()
         _announce("config")
         return ok(state=public(), config=config(), stopped=stopped)
 
@@ -440,10 +488,10 @@ def api_treasure_action(action):
     if action not in _ACTIONS:
         return fail("Unknown action.", 404)
     with _lock:
-        problem = _ACTIONS[action](body())
+        problem = arcade.off(config(), action) or _ACTIONS[action](body())
         if problem:
             return fail(problem)
         return ok(state=public(), config=config())
 
 
-arcade.register("treasure", "Treasure Grid", DEFAULTS, lambda: _announce("config"))
+arcade.register("treasure", "Treasure Grid", DEFAULTS, lambda: _announce("config"), _go_on)

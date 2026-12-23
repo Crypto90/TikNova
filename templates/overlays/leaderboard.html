@@ -22,8 +22,8 @@ body { padding: 16px; }
 {% block body %}<div id="board" class="tn-glass"><div id="title"></div><div id="rows"></div></div>{% endblock %}
 {% block script %}
 const kind = TN.param("kind", "gifters"), count = TN.num("count", 5, 1, 20);
-const TITLES = { gifters: ["trophy", "Top Gifters"], likers: ["heart", "Top Likers"], coins: ["coin", "Richest Viewers"], alltime_gifters: ["crown", "All-Time Top Gifters"],
-  likeathon: ["flame", "Likeathon"], level: ["levelup", "Highest Levels"] };
+const TITLES = { gifters: ["trophy", TN.say("Top Gifters")], likers: ["heart", TN.say("Top Likers")], coins: ["coin", TN.say("Richest Viewers")], alltime_gifters: ["crown", TN.say("All-Time Top Gifters")],
+  likeathon: ["flame", "Likeathon"], level: ["levelup", TN.say("Highest Levels")] };
 document.body.classList.add("theme-" + TN.param("theme", "glass"));
 const heading = TITLES[kind] || TITLES.gifters;
 document.getElementById("title").append(TN.art(heading[0], 26), document.createTextNode(TN.param("title", heading[1])));
@@ -35,7 +35,7 @@ async function load() {
   const list = data.rows || [];
   FX.reorder(rows, function () {
     const seen = new Set();
-    if (!list.length && !document.getElementById("empty")) { rows.replaceChildren(); nodes.clear(); const e = TN.el("div", "", "Waiting for the first one…"); e.id = "empty"; rows.appendChild(e); return; }
+    if (!list.length && !document.getElementById("empty")) { rows.replaceChildren(); nodes.clear(); const e = TN.el("div", "", TN.say("Waiting for the first one…")); e.id = "empty"; rows.appendChild(e); return; }
     if (list.length && document.getElementById("empty")) document.getElementById("empty").remove();
     list.forEach(function (r, index) {
       seen.add(r.username);
@@ -43,7 +43,7 @@ async function load() {
       if (!node) {
         const row = TN.el("div", "row"); row.dataset.key = r.username;
         const rank = TN.el("span", "rank"), who = TN.el("span", "who"), value = TN.el("span", "value tn-tabular"), number = TN.el("span");
-        if (kind === "level") value.append(document.createTextNode("Level "), number);
+        if (kind === "level") value.append.apply(value, TN.sayWith("Level {0}", [number]));
         else value.append(number, kind === "coins" ? document.createTextNode(" " + (data.currency || "")) : TN.art(kind === "likers" || kind === "likeathon" ? "heart" : "gem", 15));
         row.append(rank, TN.avatar(r.avatar_url, r.nickname, 36), who, value);
         node = { row: row, rank: rank, who: who, number: number, value: -1 };

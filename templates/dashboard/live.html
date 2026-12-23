@@ -1,9 +1,42 @@
-<div class="tn-head">
+<div class="tn-head !mb-4">
     <h3 class="tn-title"><i class="fa-solid fa-tower-broadcast text-red-400"></i> Live</h3>
-    <div class="flex items-center gap-2">
+    <button type="button" class="wc-strip" id="live-clocks" data-action="clock.open" title="World Clock" aria-label="World Clock"></button>
+    <div class="flex flex-wrap items-center gap-2">
         <span id="live-state" class="tn-badge"></span>
+        <button type="button" class="tn-btn-ghost tn-btn-sm" id="live-test" data-action="live.test" aria-expanded="false" aria-controls="live-test-panel"><i class="fa-solid fa-flask text-cyan-400"></i> Test events</button>
+        <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="live.resetStats" title="Set this stream's counters back to zero"><i class="fa-solid fa-rotate-left"></i> Reset counters</button>
+        <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="streams.open" title="When you were live, what came of it, and who gave the most"><i class="fa-solid fa-calendar-days text-brand-300"></i> Past streams</button>
         <button type="button" class="tn-btn-primary tn-btn-sm" id="live-connect" data-action="live.connect"><i class="fa-solid fa-plug"></i> Connect</button>
         <button type="button" class="tn-btn-ghost tn-btn-sm hidden" id="live-disconnect" data-action="live.disconnect"><i class="fa-solid fa-plug-circle-xmark"></i> Disconnect</button>
+    </div>
+</div>
+
+{# The test area opens above the lists and stays open while you look at what the events do. #}
+<div class="tn-card !p-4 mb-4 hidden" id="live-test-panel">
+    <div class="flex items-start justify-between gap-3 mb-3">
+        <p class="tn-hint">Send a made-up event through TikNova exactly as if it came from TikTok. Use it to try overlays, rules, goals and the timer without being live.</p>
+        <button type="button" class="tn-icon-btn shrink-0" data-action="live.test" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-3" id="sim-fields">
+        <div><label class="tn-label" for="sim-username">Viewer name</label><input class="tn-input" id="sim-username" name="username" placeholder="random viewer"></div>
+        <div><label class="tn-label" for="sim-gift">Gift</label><input class="tn-input" id="sim-gift" name="gift" value="Rose" list="gift-names"></div>
+        <div><label class="tn-label" for="sim-diamonds">Coins per gift</label><input class="tn-input" id="sim-diamonds" name="diamonds" type="number" min="0" value="1"></div>
+        <div><label class="tn-label" for="sim-count">Amount</label><input class="tn-input" id="sim-count" name="count" type="number" min="1" value="5"></div>
+        <div><label class="tn-label" for="sim-message">Chat message</label><input class="tn-input" id="sim-message" name="message" value="Hello from the simulator!"></div>
+    </div>
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <label class="tn-switch"><input type="checkbox" id="sim-follower"><span></span> Is a follower</label>
+        <label class="tn-switch"><input type="checkbox" id="sim-subscriber"><span></span> Is a Super Fan (subscriber)</label>
+        <label class="tn-switch"><input type="checkbox" id="sim-moderator"><span></span> Is a moderator</label>
+        <label class="flex items-center gap-2 text-sm text-gray-300">Fan Club level <input class="tn-input !w-16 !py-1" id="sim-fan" aria-label="Fan Club level" type="number" min="0" max="1000" value="0"></label>
+        <span class="flex-1"></span>
+        <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="live.sim" data-type="follow"><i class="fa-solid fa-heart text-cyan-400"></i> Follow</button>
+        <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="live.sim" data-type="gift"><i class="fa-solid fa-gift text-amber-400"></i> Gift</button>
+        <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="live.sim" data-type="like"><i class="fa-solid fa-thumbs-up text-rose-400"></i> Likes</button>
+        <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="live.sim" data-type="share"><i class="fa-solid fa-share text-violet-400"></i> Share</button>
+        <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="live.sim" data-type="subscribe"><i class="fa-solid fa-star text-yellow-300"></i> Subscribe</button>
+        <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="live.sim" data-type="join"><i class="fa-solid fa-right-to-bracket text-emerald-400"></i> Join</button>
+        <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="live.sim" data-type="chat"><i class="fa-solid fa-comment text-pink-300"></i> Chat message</button>
     </div>
 </div>
 
@@ -16,55 +49,37 @@
     </div>
 </div>
 
-<div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 mb-6" id="live-stats">
-    <div class="tn-stat"><div class="tn-stat-value" data-stat="viewers">0</div><div class="tn-stat-label">Viewers</div></div>
-    <div class="tn-stat"><div class="tn-stat-value" data-stat="likes">0</div><div class="tn-stat-label">Likes</div></div>
-    <div class="tn-stat"><div class="tn-stat-value" data-stat="diamonds">0</div><div class="tn-stat-label">Gift coins</div></div>
-    <div class="tn-stat"><div class="tn-stat-value" data-stat="gifts">0</div><div class="tn-stat-label">Gifts</div></div>
-    <div class="tn-stat"><div class="tn-stat-value" data-stat="followers">0</div><div class="tn-stat-label">New followers</div></div>
-    <div class="tn-stat"><div class="tn-stat-value" data-stat="shares">0</div><div class="tn-stat-label">Shares</div></div>
-    <div class="tn-stat"><div class="tn-stat-value" data-stat="messages">0</div><div class="tn-stat-label">Messages</div></div>
+{# Each number with the viewer who did most for it. A press opens the ranking of this stream. #}
+<div class="lv-stats" id="live-stats">
+    <button type="button" class="tn-stat lv-stat" data-action="live.top" data-by="here" title="Who is here now"><div class="tn-stat-value" data-stat="viewers">0</div><div class="tn-stat-label">Viewers</div><div class="lv-best" data-best="viewers"></div></button>
+    <button type="button" class="tn-stat lv-stat" data-action="live.top" data-by="time"><div class="tn-stat-value" data-longest>–</div><div class="tn-stat-label">Longest here</div><div class="lv-best" data-best="time"></div></button>
+    <button type="button" class="tn-stat lv-stat" data-action="live.top" data-by="messages"><div class="tn-stat-value" data-stat="messages">0</div><div class="tn-stat-label">Messages</div><div class="lv-best" data-best="messages"></div></button>
+    <button type="button" class="tn-stat lv-stat" data-action="live.top" data-by="likes"><div class="tn-stat-value" data-stat="likes">0</div><div class="tn-stat-label">Likes</div><div class="lv-best" data-best="likes"></div></button>
+    <button type="button" class="tn-stat lv-stat" data-action="live.top" data-by="coins"><div class="tn-stat-value" data-stat="diamonds">0</div><div class="tn-stat-label">Gift coins</div><div class="lv-best" data-best="coins"></div></button>
+    <div class="tn-stat lv-stat"><div class="tn-stat-value" data-stat="gifts">0</div><div class="tn-stat-label">Gifts</div><div class="lv-best" data-best="gifts"></div></div>
+    <button type="button" class="tn-stat lv-stat" data-action="live.top" data-by="shares"><div class="tn-stat-value" data-stat="shares">0</div><div class="tn-stat-label">Shares</div><div class="lv-best" data-best="shares"></div></button>
+    <div class="tn-stat lv-stat"><div class="tn-stat-value" data-stat="followers">0</div><div class="tn-stat-label">New followers</div><div class="lv-best" data-best="followers"></div></div>
 </div>
 
-<div class="grid lg:grid-cols-2 gap-6 mb-6">
-    <div class="tn-card flex flex-col" style="height: 500px">
-        <div class="flex items-center justify-between mb-3">
+<div class="lv-main">
+    <div class="tn-card !p-4 lv-list">
+        <div class="flex items-center justify-between gap-2 mb-2">
             <h4 class="tn-card-title mb-0"><i class="fa-solid fa-bolt text-yellow-400"></i> Activity</h4>
-            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="live.resetStats" title="Set this stream's counters back to zero">Reset counters</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="live.clear" data-what="activity" title="Empty this list. Counters, goals and coins stay as they are."><i class="fa-solid fa-eraser"></i> Clear</button>
         </div>
-        <div id="live-feed" class="flex-1 overflow-y-auto tn-scroll space-y-1 pr-1"></div>
+        <p class="tn-hint hidden" id="live-feed-empty">Follows, gifts, likes and shares appear here.</p>
+        <div id="live-feed" class="flex-1 min-h-0 overflow-y-auto tn-scroll space-y-1 pr-1"></div>
     </div>
-    <div class="tn-card flex flex-col" style="height: 500px">
-        <h4 class="tn-card-title mb-3"><i class="fa-solid fa-comments text-pink-300"></i> Chat</h4>
-        <div id="live-chat" class="flex-1 overflow-y-auto tn-scroll space-y-1 pr-1"></div>
+    <div class="tn-card !p-4 lv-list">
+        <div class="flex items-center justify-between gap-2 mb-2">
+            <h4 class="tn-card-title mb-0"><i class="fa-solid fa-comments text-pink-300"></i> Chat</h4>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="live.clear" data-what="chat" title="Empty this list. The chat log keeps everything."><i class="fa-solid fa-eraser"></i> Clear</button>
+        </div>
+        <p class="tn-hint hidden" id="live-chat-empty">What your viewers write appears here.</p>
+        <div id="live-chat" class="flex-1 min-h-0 overflow-y-auto tn-scroll space-y-1 pr-1"></div>
         {% include "dashboard/_answer_bar.html" %}
     </div>
-</div>
-
-<div class="tn-card">
-    <h4 class="tn-card-title"><i class="fa-solid fa-flask text-cyan-400"></i> Test events</h4>
-    <p class="tn-hint mb-4">Send a made-up event through TikNova exactly as if it came from TikTok. Use it to try overlays, rules, goals and the timer without being live.</p>
-    <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-4" id="sim-fields">
-        <div><label class="tn-label" for="sim-username">Viewer name</label><input class="tn-input" id="sim-username" name="username" placeholder="random viewer"></div>
-        <div><label class="tn-label" for="sim-gift">Gift</label><input class="tn-input" id="sim-gift" name="gift" value="Rose" list="gift-names"></div>
-        <div><label class="tn-label" for="sim-diamonds">Coins per gift</label><input class="tn-input" id="sim-diamonds" name="diamonds" type="number" min="0" value="1"></div>
-        <div><label class="tn-label" for="sim-count">Amount</label><input class="tn-input" id="sim-count" name="count" type="number" min="1" value="5"></div>
-        <div><label class="tn-label" for="sim-message">Chat message</label><input class="tn-input" id="sim-message" name="message" value="Hello from the simulator!"></div>
-    </div>
-    <div class="flex flex-wrap gap-4 mb-4">
-        <label class="tn-switch"><input type="checkbox" id="sim-follower"><span></span> Is a follower</label>
-        <label class="tn-switch"><input type="checkbox" id="sim-subscriber"><span></span> Is a subscriber</label>
-        <label class="tn-switch"><input type="checkbox" id="sim-moderator"><span></span> Is a moderator</label>
-    </div>
-    <div class="flex flex-wrap gap-2">
-        <button type="button" class="tn-btn-ghost" data-action="live.sim" data-type="follow"><i class="fa-solid fa-heart text-cyan-400"></i> Follow</button>
-        <button type="button" class="tn-btn-ghost" data-action="live.sim" data-type="gift"><i class="fa-solid fa-gift text-amber-400"></i> Gift</button>
-        <button type="button" class="tn-btn-ghost" data-action="live.sim" data-type="like"><i class="fa-solid fa-thumbs-up text-rose-400"></i> Likes</button>
-        <button type="button" class="tn-btn-ghost" data-action="live.sim" data-type="share"><i class="fa-solid fa-share text-violet-400"></i> Share</button>
-        <button type="button" class="tn-btn-ghost" data-action="live.sim" data-type="subscribe"><i class="fa-solid fa-star text-yellow-300"></i> Subscribe</button>
-        <button type="button" class="tn-btn-ghost" data-action="live.sim" data-type="join"><i class="fa-solid fa-right-to-bracket text-emerald-400"></i> Join</button>
-        <button type="button" class="tn-btn-ghost" data-action="live.sim" data-type="chat"><i class="fa-solid fa-comment text-pink-300"></i> Chat message</button>
-    </div>
+    {% include "dashboard/_music.html" %}
 </div>
 <datalist id="gift-names">
     {% for gift in ["Rose", "TikTok", "GG", "Finger Heart", "Heart Me", "Ice Cream Cone", "Doughnut", "Hand Hearts", "Perfume", "Confetti", "Paper Crane", "Corgi", "Money Gun", "Galaxy", "Swan", "Train", "Sports Car", "Lion", "TikTok Universe"] %}<option value="{{ gift }}">{% endfor %}

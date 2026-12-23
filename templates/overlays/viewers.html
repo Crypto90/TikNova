@@ -14,7 +14,7 @@ body { display: flex; align-items: center; justify-content: center; }
 {% block body %}<div id="box" class="tn-glass"><span id="dot"></span><span id="count" class="tn-tabular">0</span><span id="label"></span></div>{% endblock %}
 {% block script %}
 document.body.classList.add("theme-" + TN.param("theme", "glass"));
-document.getElementById("label").textContent = TN.param("label", "watching");
+document.getElementById("label").textContent = TN.param("label", TN.say("watching"));
 const count = document.getElementById("count");
 let shown = 0;
 function show(value) {

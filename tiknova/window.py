@@ -15,6 +15,7 @@ again whenever the last start did not get as far as its window:
 import importlib.util
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -36,15 +37,12 @@ def _note_file() -> str:
 
 
 def clean_environment() -> dict:
-    """The environment for programs that do not belong to TikNova. The packaged app points Linux to its own copies
-    of many libraries and to its own Qt; another program that is started with that may not come up."""
+    """The environment for programs that do not belong to TikNova. The packaged app points Linux to its own Qt; another
+    program that is started with that may not come up. (Its own libraries: _give_libraries_back in app.py.)"""
     environment = {k: v for k, v in os.environ.items() if not k.startswith(("_PYI_", "QTWEBENGINE_")) and k not in ("QT_API", "QT_STYLE_OVERRIDE")}
     if paths.IS_FROZEN:
-        for name in ("LD_LIBRARY_PATH", "QT_PLUGIN_PATH", "QML2_IMPORT_PATH"):
+        for name in ("QT_PLUGIN_PATH", "QML2_IMPORT_PATH"):
             environment.pop(name, None)
-        if environment.get("LD_LIBRARY_PATH_ORIG"):
-            environment["LD_LIBRARY_PATH"] = environment["LD_LIBRARY_PATH_ORIG"]
-        environment.pop("LD_LIBRARY_PATH_ORIG", None)
     return environment
 
 
@@ -71,8 +69,32 @@ def use_system_browser() -> None:
 # ── Qt ───────────────────────────────────────────────────────────────────────
 
 
+def _libraries() -> str:
+    """Where the packaged app has its copies of what Qt needs, and behind it what the system was told to look at anyway."""
+    return ":".join(part for part in (paths.RESOURCE_DIR, os.environ.get("LD_LIBRARY_PATH")) if part)
+
+
+def _lead_the_engine() -> None:
+    """Qt shows its pages in programs of their own (QtWebEngineProcess). In the packaged app they need TikNova's libraries, which
+    every other program must not get. So Qt is given a small script that starts them with the right folder."""
+    if not paths.IS_FROZEN:
+        return
+    engine = os.path.join(paths.RESOURCE_DIR, ENGINE, "Qt", "libexec", "QtWebEngineProcess")
+    script = os.path.join(paths.DATA_DIR, "engine.sh")
+    if not os.path.isfile(engine):
+        return
+    try:
+        with open(script, "w", encoding="utf-8") as handle:
+            handle.write(f'#!/bin/sh\nLD_LIBRARY_PATH={shlex.quote(_libraries())} exec {shlex.quote(engine)} "$@"\n')
+        os.chmod(script, 0o700)
+    except OSError:
+        return                                     # then the system's own libraries have to do
+    os.environ["QTWEBENGINEPROCESS_PATH"] = script
+
+
 def probe() -> None:
     """Bring up a page out of sight and end with 0 if that worked. Runs in a process of its own."""
+    _lead_the_engine()
     from qtpy.QtCore import Qt, QTimer
     from qtpy.QtWebEngineWidgets import QWebEngineView
     from qtpy.QtWidgets import QApplication
@@ -95,6 +117,8 @@ def _probe_works(sandbox: bool) -> bool:
     environment = {k: v for k, v in os.environ.items() if k != NO_SANDBOX}
     if not sandbox:
         environment[NO_SANDBOX] = "1"
+    if paths.IS_FROZEN:
+        environment["LD_LIBRARY_PATH"] = _libraries()
     try:
         return subprocess.run([*command, "--window-probe"], env=environment, stdin=subprocess.DEVNULL, capture_output=True, timeout=40).returncode == 0
     except (OSError, subprocess.SubprocessError):
@@ -119,6 +143,7 @@ def ready(version: str) -> bool:
     if importlib.util.find_spec(ENGINE) is None:
         return True                                # from source, with the system's GTK or another Qt: pywebview says so itself if there is none
     os.environ.setdefault("QT_API", ENGINE.lower())
+    _lead_the_engine()
     try:
         with open(_note_file(), "r", encoding="utf-8") as handle:
             note = json.load(handle)

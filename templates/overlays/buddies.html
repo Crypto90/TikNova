@@ -61,7 +61,11 @@ function creature(seed, id) {
     '<circle cx="23" cy="49" r="3.400" fill="#fb7185" opacity=".55"/><circle cx="57" cy="49" r="3.400" fill="#fb7185" opacity=".55"/></svg>';
 }
 function edge(b) { return b.x < world.clientWidth / 2 ? -1 : 1; }
-function leave(b) { b.leaving = true; b.dir = edge(b); b.root.classList.add("walking", "leaving"); b.root.classList.toggle("left", b.dir < 0); }
+function gone(b) { b.root.remove(); buddies.delete(b.key); }
+function leave(b) {
+  if (TN.hidden()) { gone(b); crownTheLeader(); return; }         // nobody sees them walk off, and all at once they would when the scene comes back
+  b.leaving = true; b.dir = edge(b); b.root.classList.add("walking", "leaving"); b.root.classList.toggle("left", b.dir < 0);
+}
 function resize(b) {
   const px = Math.round(BASE * (1 + Math.min(1.1, Math.log10(b.coins + 1) * 0.24)));
   b.svg.setAttribute("width", px); b.svg.setAttribute("height", px);
@@ -76,10 +80,14 @@ function ensure(event) {
   const key = event.username;
   if (!key) return null;
   let b = buddies.get(key);
+  if (!b || b.leaving) {
+    const all = Array.from(buddies.values()), byAge = function (p, q) { return p.active - q.active; };
+    const awake = all.filter(function (x) { return !x.leaving; });
+    if (awake.length >= most) leave(awake.sort(byAge)[0]);
+    all.filter(function (x) { return x.leaving && x !== b; }).sort(byAge).slice(0, -6).forEach(gone);
+  }
   if (b && b.leaving) { b.leaving = false; b.root.classList.remove("leaving"); b.pause = 0.1; }
   if (!b) {
-    const awake = Array.from(buddies.values()).filter(function (x) { return !x.leaving; });
-    if (awake.length >= most) leave(awake.sort(function (p, q) { return p.active - q.active; })[0]);
     const root = TN.el("div", "buddy enter"), bubble = TN.el("div", "bubble"), hop = TN.el("div", "hop"), face = TN.el("div", "face"), crown = TN.el("div", "crown"), name = TN.el("div", "name");
     face.innerHTML = creature(hashOf(key), ++serial);                // built from numbers only
     hop.append(crown, face);
@@ -93,6 +101,7 @@ function ensure(event) {
     setTimeout(function () { root.classList.remove("enter"); }, 880);
   }
   b.active = Date.now();
+  b.name.dir = "auto";
   b.name.textContent = event.nickname || key;
   return b;
 }
@@ -100,6 +109,7 @@ function hopOnce(b) { FX.replay(b.root, "jump"); clearTimeout(b.jumpTimer); b.ju
 function above(b) { const c = FX.centre(b.hop); return { x: c.x, y: c.y - b.hop.offsetHeight / 2 }; }
 function say(b, text) {
   if (!showSpeech || !text) return;
+  b.bubble.dir = "auto";
   b.bubble.textContent = text.length > 90 ? text.slice(0, 88) + "…" : text;
   b.root.classList.add("talking");
   clearTimeout(b.talkTimer);
@@ -109,14 +119,22 @@ function gifted(b, event) {
   b.coins += event.diamonds_total || 1;
   resize(b); hopOnce(b); crownTheLeader();
   let picture;
-  if (event.gift_image) { picture = document.createElement("img"); picture.alt = ""; picture.src = event.gift_image; picture.className = "present"; }
+  if (event.gift_image) picture = TN.picture(event.gift_image, "present");
   else picture = TN.art("giftbox", 44, "present");
   b.hop.appendChild(picture);
   setTimeout(function () { picture.remove(); }, 1800);
   const p = above(b);
   FX.sparks({ x: p.x, y: p.y, count: Math.min(60, 16 + Math.round((event.diamonds_total || 1) / 20)), colors: "gold" });
 }
-TN.on("chat_message", function (event) { const b = ensure(event); if (b) say(b, event.message || ""); });
+TN.on("chat_message", function (event) { const b = ensure(event); if (b) { b.line = event.id; say(b, event.message || ""); } });
+TN.on("chat_removed", function (off) {                                // a message that has to go from the stream
+  buddies.forEach(function (b) {
+    if (off.usernames.includes(b.key)) gone(b);
+    else if (off.all || off.ids.includes(b.line)) b.root.classList.remove("talking");
+  });
+  crownTheLeader();
+});
+TN.onReturn(function () { buddies.forEach(function (b) { if (b.leaving) gone(b); }); });
 TN.on("live_event", function (event) {
   if (event.type === "chat" || (event.type === "join" && !withJoins)) return;
   const b = ensure(event);
@@ -132,7 +150,7 @@ function frame(now) {
   buddies.forEach(function (b) {
     if (b.leaving) {
       b.x += b.dir * 110 * scale * dt;
-      if (b.x < -220 || b.x > width + 220) { b.root.remove(); buddies.delete(b.key); crownTheLeader(); return; }
+      if (b.x < -220 || b.x > width + 220) { gone(b); crownTheLeader(); return; }
     } else if (b.pause > 0) {
       b.pause -= dt;
       if (b.pause <= 0) {                                             // off to a new spot

@@ -1,15 +1,16 @@
 <!DOCTYPE html>
-<html lang="en" data-role="{{ overlay.id }}">
+<html lang="en" data-role="{{ overlay.id }}" data-version="{{ version }}"{% if overlay.group == "3D games" %} data-plays="1"{% endif %}>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>TikNova - {{ overlay.name }}</title>
+    <title data-notranslate>TikNova - {{ overlay.name }}</title>
     <link rel="stylesheet" href="/static/css/overlay.css">
     <style>{% block style %}{% endblock %}</style>
 </head>
 <body>
 {% block body %}{% endblock %}
 <script src="/static/js/socket.io.min.js"></script>
+<script src="/i18n.js?for=viewers"></script>
 <script src="/static/js/overlay.js"></script>
 <script src="/static/js/art.js"></script>
 <script src="/static/js/fx.js"></script>

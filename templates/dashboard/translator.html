@@ -23,7 +23,7 @@
         <div class="space-y-2">
             <label class="tn-switch"><input type="checkbox" name="reply_speak" data-change="translator.config"><span></span> Speak the answer on stream</label>
             <label class="tn-switch"><input type="checkbox" name="reply_show" data-change="translator.config"><span></span> Show it as a subtitle (add the <b>Subtitles</b> overlay)</label>
-            <label class="tn-switch"><input type="checkbox" name="reply_chat" data-change="translator.config"><span></span> Post it into the TikTok chat (needs the session under Chatbot)</label>
+            <label class="tn-switch"><input type="checkbox" name="autocorrect" data-change="translator.config"><span></span> Correct typing mistakes before it is translated and spoken</label>
         </div>
         <div class="flex flex-wrap items-end gap-3">
             <div><label class="tn-label" for="translation-seconds">Subtitle stays (seconds)</label><input class="tn-input !w-28" id="translation-seconds" name="reply_seconds" type="number" min="2" max="60" data-change="translator.config"></div>
@@ -34,11 +34,11 @@
 <div class="grid lg:grid-cols-2 gap-6">
     <div class="tn-card space-y-3">
         <div><label class="tn-label" for="trans-source">From</label><select class="tn-input" id="trans-source"></select></div>
-        <textarea class="tn-input" id="trans-text" rows="7" placeholder="Type what you want to say…" maxlength="1500"></textarea>
+        <textarea class="tn-input" id="trans-text" aria-label="Text to translate" rows="7" placeholder="Type what you want to say…" maxlength="1500"></textarea>
     </div>
     <div class="tn-card space-y-3">
         <div><label class="tn-label" for="trans-target">To</label><select class="tn-input" id="trans-target" data-change="translator.target"></select></div>
-        <textarea class="tn-input" id="trans-result" rows="7" readonly placeholder="The translation appears here…" dir="auto"></textarea>
+        <textarea class="tn-input" id="trans-result" aria-label="The translation" rows="7" readonly placeholder="The translation appears here…" dir="auto"></textarea>
     </div>
 </div>
 <div class="tn-card mt-6 flex flex-wrap items-end gap-3">

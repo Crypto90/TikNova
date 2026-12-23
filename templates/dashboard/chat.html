@@ -3,6 +3,8 @@
     <div class="flex flex-wrap gap-3 items-center">
         <label class="tn-switch"><input type="checkbox" id="chat-commands" data-change="chat.reload"><span></span> Commands only</label>
         <input class="tn-input w-56" id="chat-search" data-input="chat.search" placeholder="Search messages, translations or viewers…" aria-label="Search chat">
+        <button type="button" class="tn-btn-ghost" data-action="moderation.list"><i class="fa-solid fa-user-slash"></i> Ignored viewers</button>
+        <button type="button" class="tn-btn-ghost" data-action="moderation.clear" title="Take every message off the Chat overlay. This list keeps them."><i class="fa-solid fa-eye-slash"></i> Clear the overlay</button>
         <button type="button" class="tn-btn-ghost" data-action="chat.clear"><i class="fa-solid fa-trash"></i> Clear</button>
     </div>
 </div>

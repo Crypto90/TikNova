@@ -301,7 +301,7 @@ def test_settings_can_be_saved_as_presets_and_the_history_goes_into_a_file(api, 
     api.post("/api/giveaway/draw")
     run(clock, giveaway.REEL_SECONDS + 1)
     assert api.post("/api/giveaway/history/1", {"handed": True})["history"][0]["handed"] is True
-    sheet = client.get("/api/giveaway/history.csv").get_data(as_text=True).splitlines()
+    sheet = client.get("/api/giveaway/history.csv").get_data().decode("utf-8-sig").splitlines()
     assert sheet[0].startswith("giveaway,date,prize") and sheet[1].endswith("Luna,luna,confirmed,yes")
 
 

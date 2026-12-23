@@ -8,13 +8,13 @@ canvas { display: block; width: 100vw; height: 100vh; }
 const pileUp = TN.flag("pile_up", true), style = TN.param("style", "gift"), maxBodies = TN.num("max", 120, 10, 400);
 const canvas = document.getElementById("scene"), ctx = canvas.getContext("2d");
 const Engine = Matter.Engine, Bodies = Matter.Bodies, Composite = Matter.Composite, Body = Matter.Body;
-const engine = Engine.create();
-let walls = [], drops = [];
+const engine = Engine.create({ enableSleeping: true });      // what has come to rest is not calculated any more
+let walls = [], drops = [], running = false, last = 0;
 const images = new Map();
 
 function image(url) {
   if (!url || style === "coin") return null;
-  if (!images.has(url)) { const img = new Image(); img.src = url; images.set(url, img); }
+  if (!images.has(url)) { const img = new Image(); img.addEventListener("load", wake); img.src = url; images.set(url, img); }
   return images.get(url);
 }
 function resize() {
@@ -24,11 +24,18 @@ function resize() {
   walls = [Bodies.rectangle(-t / 2, h / 2, t, h * 3, { isStatic: true }), Bodies.rectangle(w + t / 2, h / 2, t, h * 3, { isStatic: true })];
   if (pileUp) walls.push(Bodies.rectangle(w / 2, h + t / 2, w * 2, t, { isStatic: true }));
   Composite.add(engine.world, walls);
+  wake();
 }
 window.addEventListener("resize", resize);
 resize();
 
+/** The picture is drawn while something moves, and stands still at no cost when everything lies. */
+function wake() {
+  drops.forEach(function (body) { Matter.Sleeping.set(body, false); });
+  if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
+}
 function drop(data, index) {
+  if (TN.hidden()) return;                               // nobody sees it, and later everything would come down at once
   const big = (data.diamonds_total || 0) / Math.max(1, data.count || 1) >= 100;
   const radius = Math.max(18, Math.min(canvas.width, canvas.height) * (big ? 0.06 : 0.035));
   const body = Bodies.circle(radius + Math.random() * (canvas.width - radius * 2), -radius - index * 12, radius,
@@ -37,22 +44,25 @@ function drop(data, index) {
   body.ln = { img: image(data.image_url), radius: radius };
   Composite.add(engine.world, body);
   drops.push(body);
+  const full = drops.length > maxBodies;
   while (drops.length > maxBodies) Composite.remove(engine.world, drops.shift());
+  if (full || !running) wake();                              // one was taken away from under the others
 }
 TN.on("gift_drop", function (data) {
   const amount = Math.min(40, Math.max(1, data.count || 1));
   for (let i = 0; i < amount; i++) setTimeout(function () { drop(data, i); }, i * 90);
 });
 
+const coinArt = ART.image("coin");
+coinArt.addEventListener("load", wake);
 function coin(radius) {
   const g = ctx.createRadialGradient(-radius * 0.3, -radius * 0.3, radius * 0.1, 0, 0, radius);
   g.addColorStop(0, "#fde68a"); g.addColorStop(0.6, "#f59e0b"); g.addColorStop(1, "#b45309");
   ctx.beginPath(); ctx.arc(0, 0, radius, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
   ctx.lineWidth = radius * 0.12; ctx.strokeStyle = "#92400e"; ctx.stroke();
-  const art = ART.image("coin");
+  const art = coinArt;
   if (art.complete && art.naturalWidth) ctx.drawImage(art, -radius, -radius, radius * 2, radius * 2);
 }
-let last = performance.now();
 function frame(now) {
   Engine.update(engine, Math.min(32, now - last));
   last = now;
@@ -66,8 +76,8 @@ function frame(now) {
     ctx.restore();
     return true;
   });
-  requestAnimationFrame(frame);
+  running = drops.some(function (body) { return !body.isSleeping; });
+  if (running) requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
 if (TN.preview) setTimeout(function () { for (let i = 0; i < 12; i++) drop({ count: 12, diamonds_total: 12 }, i); }, 300);
 {% endblock %}

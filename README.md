@@ -6,7 +6,7 @@
   **Alerts, overlays, games, text-to-speech, a chatbot and song requests for your TikTok LIVE.**<br />
   TikNova is free, and everything runs on your own computer. Only one of its games, VacuumAdventure, has extra levels you can buy.
 
-  [Download](https://github.com/Crypto90/TikNova/releases) · [What it does](#what-it-does) · [Overlays](#39-overlays) · [The Arcade](#the-arcade-fifteen-games-your-chat-plays) · [3D Games](#3d-games-you-play-yourself) · [Run from source](#run-from-source) · [For developers](docs/event-api.md) · [Licence](#licence)
+  [Download](https://github.com/Crypto90/TikNova/releases) · [What it does](#what-it-does) · [Overlays](#36-overlays) · [The Arcade](#the-arcade-fifteen-games-your-chat-plays) · [3D Games](#3d-games-you-play-yourself) · [Run from source](#run-from-source) · [For developers](docs/event-api.md) · [Licence](#licence)
 </div>
 
 <br />
@@ -34,13 +34,13 @@ TikNova connects to your TikTok LIVE with nothing but your username (no TikTok p
 
 **When:** a gift (a certain one, or from a coin value), a follow, likes, a share, a subscription, a join, a subscriber emote, a chat word or command, a viewer's first sign of life in the stream, or simply time passing.
 
-**Only if:** the viewer is a follower, subscriber, moderator or one of the top gifters, has reached a level, or pays a price in viewer coins. With a pause between runs and a pause per viewer.
+**Only if:** the viewer is a follower, a Super Fan (subscriber), a Fan Club member from a level on, a moderator or one of the top gifters, has reached a level, or pays a price in viewer coins. With a pause between runs and a pause per viewer. If a rule somebody paid for could not do anything, the coins go back.
 
-**Then:** show an alert (on one of eight alert screens), play a sound, speak a text, let the chatbot answer, give or take coins, move a goal, add timer time, spin the wheel, press keys in your game, switch an OBS scene or source, send a Discord message, call a webhook, run a Minecraft command, start a Streamer.bot action, or run several other rules, all of them or one at random.
+**Then:** show an alert (on one of eight alert screens), play a sound, speak a text, let the chatbot answer, give or take coins, move a goal, add timer time, spin the wheel, press keys in your game, switch an OBS scene or source, send a Discord message, call a webhook, run a Minecraft command, start a Streamer.bot action, count a win, start or end a poll or a game, run the timer, skip a song, or run several other rules, all of them or one at random. A gift rule can run once for every gift of a combo, so twenty roses press the key twenty times, up to a limit you set.
 
-Every rule can also be started by a hotkey, from a Stream Deck button and from a dock inside OBS.
+Every rule can also be started by a hotkey, from a Stream Deck button and from a dock inside OBS. On a Mac, allow TikNova in the System Settings under Privacy & Security: Input Monitoring to hear hotkeys, Accessibility to press keys.
 
-## 39 overlays
+## 36 overlays
 
 ![Goals, alerts, the Wheel of Fortune, the timer, top gifters, chat and Stream Buddies together](docs/screenshots/overlays-together.jpg)
 
@@ -56,6 +56,11 @@ Seven overlays as they look together on a stream. The backdrop stands in for you
 
 Each overlay has its options, a live preview, a link to copy and test buttons in the Overlays tab. Every picture in TikNova is its own artwork, drawn and animated for the app.
 
+- **The options are remembered.** Paste the link of a source you already have in OBS into the link field of its card, and the card takes over its options.
+- **Alerts in several scenes.** Sounds and speech play in one of them only, the one that is on stream. A window of your browser never takes them away from OBS.
+- **Start TikNova before OBS.** If an overlay stays empty because OBS was first, press "Load empty overlays again" in the Overlays tab. Once OBS is set up under Integrations, TikNova does this by itself at every start.
+- **After an update** the sources and docks in OBS load the new version by themselves within a few seconds. A 3D game waits until its round is over.
+
 | | |
 |---|---|
 | ![The Overlays tab](docs/screenshots/dashboard-overlays.jpg) | ![The Games tab](docs/screenshots/dashboard-games.jpg) |
@@ -65,25 +70,41 @@ Each overlay has its options, a live preview, a link to copy and test buttons in
 
 ![Chat messages with their translation under the original](docs/screenshots/dashboard-translation.jpg)
 
-Viewers write in their language, you read it in yours: every message in another language gets its translation right under the original, which always stays. The arrow next to a message picks that viewer in the answer bar under the chat. You type in your language and press Enter, and TikNova says it in the viewer's language on stream and shows it as a subtitle. The chat stays in view the whole time.
+Viewers write in their language, you read it in yours: every message in another language gets its translation right under the original, which always stays. The arrow next to a message picks that viewer in the answer bar under the chat. You type in your language and press Enter, and TikNova says it in the viewer's language on stream and shows it as a subtitle. The chat stays in view the whole time. Typing mistakes are put right before your answer is translated and spoken, so one slipped letter does not turn into a strange sentence; names, gifts and links stay as you typed them, and one button switches it off.
+
+## The right hour for the people you want to reach
+
+The World Clock tab answers two questions: what time is it over there, and when should I go live? Pick the countries you want to reach, up to twelve, and give the most important one a star. For each you see the time, what most people there are doing right now, and when their evening is in your own time. Below stand the best hours of today and of the next seven days for all of them together, as a coloured week and as a table. When two audiences have their evenings at opposite ends of the day, it says so.
+
+This begins as a rule of thumb: many people watch between seven and ten in the evening, and earlier and longer on free days, which are not the same days in every country. TikNova also notes how many people watch in every hour you are live, and after a few streams your own numbers count as well. TikTok does not say from which country somebody watches; the languages of your chat are the best hint there is, and the tab shows them. The clocks can stand at the top of the Live page too.
+
+## Your stream at a glance, with the music
+
+The Live tab is made to stay open while you stream: activity and chat side by side, the numbers of this stream with the viewer who did most for each of them (gift coins, likes, messages, shares, time here), and the music. A press on a number opens the ranking. A press on the viewers shows who is here now, as far as TikTok lets anybody know: everyone who joined, wrote, liked or sent something in the last five minutes, the ones TikTok itself lists, and below them who was here recently. Test events open from a button at the top, and so do your past streams: when each one was, its numbers and who gave the most, with a text to copy for a thank-you post.
+
+- **What has to go, goes.** Next to every chat message, here, in the Chat Log and in the chat dock, one button takes it off the stream, together with its speech and its alert. Another ignores the viewer altogether: nothing of theirs is shown, read or counted any more, and they leave the rankings and an open giveaway. A message a moderator deletes on TikTok leaves the stream as well.
+- **Song requests** with everything a player needs: search, play now, up next, a jump to any place in the song, volume.
+- **No OBS needed for them.** While the song player is open in OBS, it plays the requests on your stream. When it is not, TikNova plays them on the computer it runs on. So you can stream from your phone and let the songs come out of your speakers.
+- **Spotify beside it.** When the Spotify app runs on the same computer, TikNova shows what it plays and controls it, without a login. It pauses for a request and goes on afterwards. On Windows and macOS you can also search Spotify, see what comes next, open your playlists and let requests play in Spotify; that needs Spotify 1.3 or newer. On Linux, paste a link to a song or search in Spotify itself. Mind that Spotify's music is licensed for private listening, not for live streams.
+- **A history** of every song that was played, with who asked for it and when it started.
 
 ## Speech, a chatbot and song requests
 
 | | |
 |---|---|
 | ![The text-to-speech tab](docs/screenshots/dashboard-tts.jpg) | ![The chatbot tab](docs/screenshots/dashboard-chatbot.jpg) |
-| **Text-to-speech.** More than 300 voices in over 70 languages, all free. You decide who may use it, what a message costs in coins, how fast and how high it speaks, and which viewer gets a voice of their own. A word filter keeps it clean, and a log says why a message stayed silent. | **Chatbot.** Your own commands with placeholders, pauses and prices. Answers appear in the chat overlay and can be spoken. |
+| **Text-to-speech.** More than 300 voices in over 70 languages, all free. You decide who may use it, what a message costs in coins, how fast and how high it speaks, and which viewer gets a voice of their own. A word filter keeps it clean, also of words spelled in disguise, and a log says why a message stayed silent. "Skip this one" and "Stop all speech" are one press away, in the Controls dock too, and a viewer whose message could not be spoken gets the coins back. | **Chatbot.** Your own commands with placeholders (a viewer's coins, level and rank, the song that plays …), pauses and prices. Answers appear in the chat overlay and can be spoken. |
 
-**Song requests.** Viewers write `!sr song name` or paste a YouTube or Spotify link. There are limits per viewer, a longest song, a price in coins, `!revoke` to take a request back and `!skip` for moderators, with a player overlay, a history and charts.
+**Song requests.** Viewers write `!sr song name` or paste a YouTube or Spotify link. There are limits per viewer, a longest song, a price in coins, `!revoke` to take a request back and `!skip` for moderators, with a player overlay, a history and charts. You can block a song, words in titles and single viewers. The chatbot says why a request was refused, and the coins come back for a song nobody heard.
 
 ## Viewer coins, goals, the timer and the Wheel of Fortune
 
 | | |
 |---|---|
 | ![Viewers and their coins](docs/screenshots/dashboard-viewers.jpg) | ![Goals](docs/screenshots/dashboard-goals.jpg) |
-| **Viewer coins and levels.** Viewers earn your own currency by watching, chatting, liking, following, sharing and gifting, rise through levels, and pass coins on with `!send`. Coins pay for chat commands, speech, song requests and rules. | **Goals.** Progress bars that fill by themselves: followers, likes, gift coins, shares, subscribers, viewers or earned coins. A goal can run one of your rules when it is reached. |
+| **Viewer coins and levels.** Viewers earn your own currency by watching, chatting, liking, following, sharing and gifting, rise through levels, and pass coins on with `!send 50 @name`, where the name is the TikTok username or the one shown on stream. Viewers from test events are marked and can be removed with one click, and so can any single viewer. Coins pay for chat commands, speech, song requests and rules. | **Goals.** Progress bars that fill by themselves: followers, likes, gift coins, shares, subscribers, viewers or earned coins. A goal can run one of your rules when it is reached, and go on from stream to stream or start from zero in every one. |
 | ![The subathon timer](docs/screenshots/dashboard-timer.jpg) | ![The Wheel of Fortune](docs/screenshots/dashboard-wheel.jpg) |
-| **Subathon timer.** It grows with gifts, follows, likes and messages, by as much as you set for each, with a boost for a happy hour and a rule to run when it reaches zero. | **Wheel of Fortune.** Your own segments, each with its chance. A segment can pay out coins or run any rule, which turns it into a wheel of actions. The server picks the winner, so every screen shows the same spin. |
+| **Subathon timer.** It grows with gifts, follows, likes and messages, by as much as you set for each, with a boost for a happy hour and a rule to run when it reaches zero. | **Wheel of Fortune.** Your own segments, each with its chance. A segment can pay out coins or run any rule, which turns it into a wheel of actions. The server picks the winner, so every screen shows the same spin. Spins that wait are kept over a restart and can be cleared; viewers who paid with coins get them back. |
 
 ![The Wheel of Fortune in its five looks](docs/screenshots/overlay-wheel-looks.jpg)
 
@@ -100,7 +121,7 @@ You say what there is to win and which word to type; whoever types it is in, onc
 - **Who may enter:** everyone, followers or subscribers; from a level or a watch time on; without your moderators, blocked names or the winners of the last giveaways, if you wish; for free or for a price in viewer coins.
 - **Chances:** one ticket each. Extra tickets for subscribers, followers, levels or likes are yours to allow, with a cap for one viewer. Tickets for gift coins exist too, but stay off until you switch them on: paying for a chance to win is a lottery in many countries, and TikTok has rules of its own.
 - **Afterwards:** a prize in viewer coins is paid out by itself, a rule can run for every winner, and the history remembers who won what, with a tick for "handed over" and a file to save.
-- **Running it:** from the dashboard, the dock in OBS, a rule (and with it a hotkey or a Stream Deck button), or by your moderators with `!giveaway open`, `close` and `draw`. The chatbot announces it, reminds chat and calls the winners. Presets keep the settings of a giveaway you repeat.
+- **Running it:** from the dashboard, the dock in OBS, a rule (and with it a hotkey or a Stream Deck button), or by your moderators with `!giveaway open`, `close` and `draw`. The chatbot announces it, reminds chat and calls the winners. Presets keep the settings of a giveaway you repeat. The clocks wait while TikTok is not connected, so nobody loses a prize because of a lost connection.
 
 ## Works with what you already use
 
@@ -145,8 +166,8 @@ Full 3D games where you are the player and your viewers are not: they help you o
 
 - **Gift catalogue** that remembers every gift your stream has seen, with picture and price
 - **Sound library** with a soundboard, alert pictures, GIFs and clips
-- **Your language**: the app and the docks for OBS come in 26 languages (Settings > Language; it follows your computer's language until you choose). English is the original, the others are machine translated, with corrections by hand for German. Overlays show their texts as you set them
-- **Profiles**: keep several setups side by side and switch with one click; save a setup into a file as a backup or to share it
+- **Your language**: the app and the docks for OBS come in 26 languages (Settings > Language; it follows your computer's language until you choose). English is the original; the others were translated by machine and read through text by text, but not yet by native speakers, so please tell us if something reads wrong. Overlays, games and the chatbot can speak another language than the app: choose it under "Language on the stream". What you typed yourself stays as it is
+- **Profiles**: keep several setups side by side and switch with one click, and go back just as easily; save a setup into a file to keep it or to share it. The file holds no logins, no webhook addresses, no sounds or pictures, and no coins or levels of viewers, and a file from somebody else shows what it would do outside TikNova before you load it. For a full backup, close TikNova and copy the data folder (Settings shows where it is). Never send that folder to anybody: it holds your logins
 - **Translator** for anything else you want to say, with read-aloud in a voice of that language, and a TikTok stream key generator through Streamlabs
 - **For developers**: a plain [event feed and remote control links](docs/event-api.md)
 
@@ -156,14 +177,22 @@ Download the build for your system from the [releases page](https://github.com/C
 
 | System | File |
 |---|---|
-| Windows 10 and 11 | `TikNova-Windows.zip`, unpack and start `TikNova.exe` |
-| macOS (Apple silicon) | `TikNova-macOS.zip`, unpack and move `TikNova` into Applications |
-| macOS (Intel) | `TikNova-macOS-Intel.zip`, unpack and move `TikNova` into Applications |
-| Linux | `TikNova-Linux.tar.gz`, unpack and start `TikNova` inside the folder |
+| Windows 10 and 11 | `TikNova-Windows.zip` |
+| macOS (Apple silicon) | `TikNova-macOS.zip` |
+| macOS (Intel) | `TikNova-macOS-Intel.zip` |
+| Linux | `TikNova-Linux.tar.gz` |
 
-The downloads are not signed, so Windows and macOS ask once whether you trust the app; the [release notes](https://github.com/Crypto90/TikNova/releases) say where to click.
+### Starting TikNova for the first time
 
-**Updates.** TikNova looks for a newer version when it starts and every six hours. When there is one, it shows what is new and installs it with one click: it downloads the release, compares it with the published checksum, replaces itself and restarts. Your settings stay as they are, and overlays in OBS reconnect by themselves. You can switch the check off under Settings.
+The downloads are not signed yet, so Windows and macOS ask once whether you trust the app.
+
+- **Windows 10 and 11:** unpack `TikNova-Windows.zip` and start `TikNova.exe`. If a blue window says "Windows protected your PC", choose **More info**, then **Run anyway**.
+- **macOS:** unpack the download (`TikNova-macOS.zip` for Apple silicon, `TikNova-macOS-Intel.zip` for Intel) and move **TikNova** into your Applications folder. Start it once; macOS refuses. Open System Settings > **Privacy & Security**, scroll down and choose **Open Anyway**. On macOS 14 and older you can also right-click the app and choose **Open**.
+- **Linux:** unpack `TikNova-Linux.tar.gz` and start `TikNova` inside the folder. The dashboard opens in your browser; close the app with Settings > Quit TikNova.
+
+A virus scanner may be suspicious of an unsigned app that can press keys for you. To see that your download is the published one, compare its checksum with the `.sha256` file next to it: `certutil -hashfile TikNova-Windows.zip SHA256` on Windows, `shasum -a 256` and the file name on macOS and Linux.
+
+**Updates.** TikNova looks for a newer version when it starts and every six hours. When there is one, it shows what is new and installs it with one click: it downloads the release, compares it with the published checksum, tries out whether the new version runs on your computer, replaces itself and restarts. Your settings stay as they are, and overlays in OBS reconnect by themselves. You can switch the check off under Settings.
 
 ## Run from source
 
@@ -176,7 +205,7 @@ cd TikNova
 run.bat           # Windows
 ```
 
-The first start creates a Python environment and installs the requirements. `python app.py --no-window` runs only the local server; you then open the dashboard in your browser.
+The first start creates a Python environment and installs the packages; after a `git pull` that needs others, the next start installs those. `python app.py --no-window` runs only the local server; you then open the dashboard in your browser.
 
 On Linux the window comes with Qt WebEngine, which is among the requirements. On some systems Qt wants one more package, on Debian, Ubuntu and Mint it is `sudo apt install libxcb-cursor0`. Where Qt cannot open a window, TikNova uses the window of an installed Chrome, Chromium, Edge or Brave, without tabs and address bar.
 
@@ -186,10 +215,17 @@ On Linux the window comes with Qt WebEngine, which is among the requirements. On
 | `--check-window` | Only find out whether TikNova can open its own window here (Linux) |
 | `--port 5000` | Port to serve on. Without it TikNova uses 5000, or the next free port, and remembers it |
 | `--data-dir path` | Keep the database and files in this folder instead of the user's app data folder |
+| `--self-test` | Only check whether every part of TikNova can run on this computer, and say so |
 
 ## Where your data lives
 
-Everything you create stays on your computer, in one folder: `%LOCALAPPDATA%\TikNova` on Windows, `~/Library/Application Support/TikNova` on macOS, `~/.local/share/TikNova` on Linux. The app only talks to the services a feature needs: GitHub to look for updates, gamernova.net for the levels of VacuumAdventure (when you look at them in the dashboard or have bought some), TikTok LIVE (through the EulerStream signing service), the text-to-speech voice services, the translation services (only when you use the translator or switch chat translation on), YouTube for song requests, and whatever you connect yourself (OBS, Discord, Minecraft, Streamer.bot, webhooks). The local server only answers the computer it runs on.
+Everything you create stays on your computer, in one folder: `%LOCALAPPDATA%\TikNova` on Windows, `~/Library/Application Support/TikNova` on macOS, `~/.local/share/TikNova` on Linux. The app only talks to the services a feature needs: GitHub to look for updates, gamernova.net for the levels of VacuumAdventure (when you look at them in the dashboard or have bought some), TikTok LIVE (through the EulerStream signing service), the text-to-speech voice services, the translation services (only when you use the translator, answer a viewer or switch chat translation on; if they cannot check the spelling of an answer, LanguageTool is asked), YouTube for song requests, Spotify's public page of a song when somebody requests a Spotify link and Spotify's picture server for covers, Steam's picture server for the "now playing" overlay when a Steam game runs, Streamlabs when you use the Stream Key tab, and whatever you connect yourself (OBS, Discord, Minecraft, Streamer.bot, webhooks). The local server only answers the computer it runs on.
+
+Chat messages and events are kept until you clear them or say under Settings how long they may stay.
+
+## Questions and problems
+
+Something does not work, or you miss something? Choose **Report a problem** under Settings or App Logs: it opens a form on GitHub with your version and system filled in ([all reports](https://github.com/Crypto90/TikNova/issues)). The App Logs tab is the first place to look; a few lines from it help a lot, but read them before you send them, because names of viewers can be in them.
 
 ## What comes next
 
@@ -203,6 +239,10 @@ More full-page games that chat plays together with the streamer through messages
 npm install && npm run build:css           # after changing classes in templates
 ```
 
+**Every page in a browser.** `tests/browser_check.js` opens every tab and every overlay, sends every kind of event and every gift effect, and fails on any error a page reports. GitHub runs it with every push; here it needs `npm install --no-save playwright && npx playwright install chromium` once, then `TIKNOVA_BROWSER_TESTS=required ./venv/bin/python -m pytest tests/test_browser.py`.
+
+**Packages.** `requirements.in` and `requirements-dev.in` say by hand which Python packages TikNova needs. `requirements.txt` and `requirements-dev.txt` are made from them: the exact version of every package with its checksum, for Windows, macOS and Linux. Releases are built from these and nothing else. Once a week Dependabot opens one pull request that raises them (`.github/dependabot.yml`); merge it when its tests are green, because TikTok and YouTube change and an old TikTokLive or yt-dlp stops working. By hand: `python scripts/pin_packages.py --upgrade`, which needs [uv](https://docs.astral.sh/uv/).
+
 How the code is laid out:
 
 | Path | Content |
@@ -210,7 +250,12 @@ How the code is laid out:
 | `app.py` | Launcher: starts the server and the window |
 | `tiknova/core.py` | Flask app, database models, settings, local-only access |
 | `tiknova/engine.py` | The event pipeline every TikTok event passes through, and the simulator |
-| `tiknova/tiktok.py` | Connection to TikTok LIVE with reconnect |
+| `tiknova/tiktok.py` | Connection to TikTok LIVE with reconnect; `tests/fake_tiktok.py` stands in for TikTok in the tests |
+| `tiknova/room.py` | What TikNova remembers about the stream it is in (counted messages, open gift combos, the numbers), so a dropped connection, a restart or an update does not lose or double anything |
+| `tiknova/streams.py` | The streams so far, with their numbers and who did the most |
+| `tiknova/worldclock.py` | The audiences a streamer wants to reach, and how many people watched in which hour (`static/js/dashboard/clock.js` does the arithmetic) |
+| `tiknova/moderation.py` | What has to go from the stream: chat lines, speech, ignored viewers |
+| `tiknova/backup.py` | Profiles and setup files |
 | `tiknova/actions.py` | Rules: matching, conditions, cooldowns, actions |
 | `tiknova/*.py` | One module per feature (timer, wheel, goals, games, economy, tts, chatbot, songs, hotkeys, remote …) |
 | `tiknova/titan.py`, `templates/overlays/titan.html` | Titan Raid, the first full-page game: the rules on the server, the page that shows them |
@@ -220,7 +265,7 @@ How the code is laid out:
 | `tiknova/skyline.py`, `templates/overlays/skyline.html` | Skyline, the fifth one |
 | `tiknova/rounds.py`, `templates/overlays/_round.html` | What the quiz games share: rounds of questions, the scoring, the meter that likes fill, the podium |
 | `tiknova/sprint.py`, `templates/overlays/sprint.html` | Brain Sprint: 27 kinds of task without words, all made by chance |
-| `tiknova/quiz.py`, `templates/overlays/quiz.html`, `static/quiz/` | Nova Quiz: questions made from a library of facts; `scripts/quiz_build.py` builds the library from Wikidata |
+| `tiknova/quiz.py`, `templates/overlays/quiz.html`, `static/quiz/` | Nova Quiz: questions made from a library of facts; `scripts/quiz_build.py` builds the library from Wikidata, `scripts/quiz_corrections.py` holds what is corrected by hand (`scripts/quiz_build.py --correct` applies it without the internet) |
 | `tiknova/guess.py`, `templates/overlays/guess.html` | Best Guess: questions with a number as their answer, from the same library and from pictures drawn by chance |
 | `tiknova/vault.py`, `templates/overlays/vault.html` | Vault: a code that chat cracks together |
 | `tiknova/versus.py`, `templates/overlays/versus.html` | Chat versus you: four in a row by vote, with a computer that can play the streamer's side |
@@ -242,7 +287,12 @@ How the code is laid out:
 | `static/models/`, `scripts/game_models.py`, `scripts/game_places.py` | The models, surfaces and light of the 3D games, made small from public-domain originals |
 | `static/sounds/play/`, `scripts/game_sounds.py` | The recorded sounds: real instruments and effects from public-domain recordings, and the script that renders them |
 | `tiknova/translate.py` | Translator, live chat translation, answers in the viewer's language |
-| `tiknova/updater.py` | Looks for a newer release and installs it |
+| `tiknova/spelling.py` | Typing mistakes in what the streamer writes, put right before it is translated and spoken |
+| `tiknova/music.py`, `templates/widget.html`, `static/js/dashboard/music.js` | Who is heard: the player in OBS, the unseen one in the dashboard or the Spotify app, and the controls for all three |
+| `tiknova/spotify.py` | The Spotify app on this computer, through the media controls of Windows, AppleScript, MPRIS and Spotify's own `spotify_cli`; `tests/fake_spotify.py` stands in for it in the tests |
+| `tiknova/updater.py`, `tiknova/install.py` | Looks for a newer release, tries it out and installs it; what a streamer keeps in the program's folder moves along |
+| `tiknova/signature.py`, `scripts/sign_release.py` | Signed updates, [ready to be switched on](docs/signing.md) |
+| `tiknova/logbook.py` | How long chat and events are kept, and giving the disk its space back |
 | `tiknova/i18n.py`, `static/i18n/` | The app in other languages: one file per language, keyed by the English text |
 | `scripts/i18n_build.py` | Collects every text of the app and fills the language files (corrections: `scripts/i18n_glossary.json`) |
 | `tiknova/pages.py` | The overlay list; the dashboard's gallery is built from it |
@@ -261,7 +311,7 @@ To add an overlay, add it to `OVERLAYS` in `tiknova/pages.py` and create `templa
 build.bat         # Windows
 ```
 
-To release a version: set `VERSION` in `tiknova/core.py`, write the notes into `docs/releases/v<version>.md` (they appear on the release page and in the app's update dialog), and push a tag like `v2.0.1`. GitHub then builds the app for Windows, macOS and Linux. Each build is started, checked and made to update itself once (`scripts/rehearse_update.py`); only if all three pass are the downloads and their checksums published (`.github/workflows/build.yml`). Installed copies find the new release by themselves.
+To release a version: set `VERSION` in `tiknova/core.py`, write the notes into `docs/releases/v<version>.md` (they appear on the release page and in the app's update dialog), and push a tag like `v2.0.1`. GitHub then opens every page in a browser and builds the app for Windows, macOS and Linux. Each build has to load every part of the app, start, and update itself once (`scripts/rehearse_update.py`); only if all of them pass are the downloads and their checksums published, with the steps for a first start (`docs/first-start.md`) under the notes (`.github/workflows/build.yml`). "Run workflow" on the Actions page tries all of that without publishing anything. Installed copies find the new release by themselves.
 
 ## Licence
 

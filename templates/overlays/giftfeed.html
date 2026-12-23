@@ -22,7 +22,7 @@ function add(g) {
   texts.append(TN.el("span", "who", g.nickname || g.username), TN.el("span", "what", (g.count > 1 ? g.count + "× " : "") + g.gift));
   item.appendChild(TN.avatar(g.avatar_url, g.nickname || g.username, 40));
   item.appendChild(texts);
-  if (g.image_url) { const img = document.createElement("img"); img.className = "gift"; img.alt = ""; img.src = g.image_url; item.appendChild(img); }
+  if (g.image_url) item.appendChild(TN.picture(g.image_url, "gift"));
   const coins = TN.el("span", "coins tn-tabular", TN.short(g.diamonds_total));
   coins.appendChild(TN.art("gem", 15));
   item.appendChild(coins);

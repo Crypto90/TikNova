@@ -53,8 +53,14 @@ SOUNDS_DIR = os.path.join(DATA_DIR, "sounds")
 MEDIA_DIR = os.path.join(DATA_DIR, "overlays")
 TTS_CACHE_DIR = os.path.join(DATA_DIR, "tts_cache")
 
+_ours = not os.path.isdir(DATA_DIR) or not os.environ.get("TIKNOVA_DATA_DIR")      # a folder somebody chose and had before keeps its rights
 for _d in (DATA_DIR, AVATARS_DIR, SOUNDS_DIR, MEDIA_DIR, TTS_CACHE_DIR):
     os.makedirs(_d, exist_ok=True)
+if _ours and sys.platform != "win32":
+    try:
+        os.chmod(DATA_DIR, 0o700)       # the database holds logins: nobody else on this computer reads it
+    except OSError:
+        pass
 
 
 def resource(*parts: str) -> str:

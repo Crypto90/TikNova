@@ -19,7 +19,7 @@
 {% block body %}<div id="strip"><div id="track"></div></div>{% endblock %}
 {% block script %}
 // A running line of text. Entries are separated by "|"; words in braces are live values.
-const text = TN.param("text", "Welcome to the stream! | Top gifter: {top_gifter} | Newest follower: {last_follower} | {likes} likes so far");
+const text = TN.param("text", TN.say("Welcome to the stream! | Top gifter: {top_gifter} | Newest follower: {last_follower} | {likes} likes so far"));
 const speed = TN.num("speed", 80, 20, 400), icon = ART.has(TN.param("icon", "star")) ? TN.param("icon", "star") : "star";
 document.body.classList.add("theme-" + TN.param("theme", "glass"));
 const track = document.getElementById("track"), values = {};

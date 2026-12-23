@@ -9,7 +9,7 @@ another crater when it is hit, and now and then all craters change places.
 
 Drops are free: nobody stakes coins, so nobody can lose any. A viewer waits a few seconds between two stars.
 Likes fill a meter that doubles every prize for half a minute. A gift makes its sender's next star a golden one,
-which counts double and needs no waiting; a big gift is a shower of five stars. The streamer can start a bonus
+which counts double and needs no waiting, and a combo of small gifts as many of them (up to five); a big gift is a shower of five stars. The streamer can start a bonus
 round (every prize times three) or move the craters.
 
 The server decides where a star lands the moment it is dropped and pays at once; the page
@@ -22,6 +22,7 @@ from collections import deque
 
 from . import arcade, economy
 from .core import app, as_int, body, cfg_get, cfg_set, cfg_update, db, emit, fail, logger, ok
+from .rounds import plain
 from .state import avatar_for
 
 DEFAULTS = {
@@ -39,12 +40,14 @@ DOUBLE_SECONDS = 30                 # how long a full meter doubles the prizes
 BONUS_SECONDS, BONUS_TIMES = 45, 3  # the streamer's bonus round
 SHUFFLE_SECONDS = 150               # the craters change places this often by themselves
 SHOWER = 5                          # stars of a shower
+GOLD_MOST, GOLD_KEPT = 5, 50        # golden stars a combo of small gifts brings at most, and how many can wait for a viewer
 LID = 0.12                          # the jackpot's crater has a lid that is open this share of the time; a star that finds it shut rolls into the crater next to it
 FIRST_COST = 40                     # likes that fill the meter before the chat's pace is known
 METER_MINUTES = 1.2                 # the meter takes about this long of the chat's liking
 SUPPORT = {"follow": 0.25, "share": 0.15, "subscribe": 1.0}      # share of the meter
 WINNERS_KEPT, RECENT_KEPT = 200, 8
 
+TIMES = ("double_until", "bonus_until", "shuffle_at")      # what the game has planned: it waits while the game is paused
 clock = time.time                   # tests put their own clock here
 _lock = threading.RLock()
 _rng = random.SystemRandom()
@@ -115,7 +118,8 @@ def _times(game: dict, now: float) -> int:
 def public() -> dict:
     """The game as its page and the dashboard see it. Needs an app context."""
     with _lock:
-        settings, game, now = config(), _load(), clock()
+        settings, game = config(), _load()
+        now = arcade.moment(settings, game, clock())
         unit = as_int(settings["unit"], 1, 1)
         best = sorted(game["winners"].values(), key=lambda entry: entry["coins"], reverse=True)[:5]
         return {
@@ -147,7 +151,7 @@ def _drop(settings: dict, game: dict, player: dict, chute: int, gold: bool, now:
     times = _times(game, now) * (2 if gold else 1)
     game["drops"] += 1
     if prize is None:                                     # the jackpot: it is won as it stands, then it starts again somewhere else
-        jackpot, coins = True, game["jackpot"] * (2 if gold else 1)
+        jackpot, coins = True, game["jackpot"] * times    # "every prize", says the page while prizes are doubled
         game["hits"] += 1
         game["last_hit"] = {"nickname": player["nickname"], "coins": coins}
         game["jackpot"] = as_int(settings["jackpot"], 100, 0)
@@ -175,7 +179,7 @@ def on_chat(event: dict) -> bool:
         settings = config()
         if not settings["enabled"]:
             return False
-        word = (event.get("message") or "").strip().lstrip("!")
+        word = plain(event.get("message"))
         if len(word) != 1 or word not in "123456789":
             return False
         game, now, username = _load(), clock(), event["username"]
@@ -222,7 +226,7 @@ def on_support(event: dict) -> None:
 
 
 def on_gift(event: dict) -> None:
-    """A gift makes its sender's next star a golden one; a big gift is a shower of stars from chutes drawn by chance. Needs an app context."""
+    """A gift makes its sender's next star a golden one, a combo of small gifts the next few; a big gift is a shower of stars from chutes drawn by chance. Needs an app context."""
     with _lock:
         settings, game, now = config(), _load(), clock()
         if not settings["enabled"]:
@@ -234,9 +238,10 @@ def on_gift(event: dict) -> None:
             emit("stardrop_stars", {"stars": stars, "jackpot": game["jackpot"], "craters": public()["craters"] if any(star["jackpot"] for star in stars) else None})
             _announce("gift", what="shower", **_person(player), gift=event["gift"], count=event["count"])
         else:
-            game["gold"][player["username"]] = min(5, game["gold"].get(player["username"], 0) + 1)
+            stars = min(GOLD_MOST, event["count"])
+            game["gold"][player["username"]] = min(GOLD_KEPT, game["gold"].get(player["username"], 0) + stars)
             _marks.update(dirty=True)
-            _announce("gift", what="gold", **_person(player), gift=event["gift"], count=event["count"])
+            _announce("gift", what="gold", stars=stars, **_person(player), gift=event["gift"], count=event["count"])
 
 
 def tick(now: float | None = None) -> None:
@@ -246,6 +251,7 @@ def tick(now: float | None = None) -> None:
         now = now or clock()
         if not settings["enabled"]:
             return
+        game["at"] = now
         if not game["shuffle_at"]:
             game["shuffle_at"] = now + SHUFFLE_SECONDS
         elif now >= game["shuffle_at"]:                   # the craters change places, so no chute stays the best one
@@ -265,11 +271,21 @@ def tick(now: float | None = None) -> None:
             _save()
 
 
+def _go_on() -> None:
+    """The game goes on where it was paused (see arcade.go_on). Needs an app context."""
+    with _lock:
+        if config()["enabled"] and arcade.go_on(_load(), clock(), TIMES):
+            _announce("config")
+
+
 def _watch() -> None:
     while True:
         time.sleep(0.25)
+        if arcade.waits():
+            continue
         try:
             with app.app_context():
+                _go_on()
                 tick()
         except Exception:  # noqa: BLE001
             logger.exception("Star Drop watcher failed")
@@ -305,7 +321,7 @@ def shuffle(_data: dict) -> str | None:
 def reset(_data: dict) -> str | None:
     """The jackpot back to its start and the list of winners emptied."""
     global _game
-    _game = _fresh(config())
+    _game = {**_fresh(config()), "gold": _load()["gold"]}      # golden stars that were paid for still fall
     _recent.clear()
     _last_drop.clear()
     _save()
@@ -329,6 +345,7 @@ def api_stardrop_config():
     with _lock:
         cfg_update("stardrop", changes, DEFAULTS)
         stopped = arcade.only("stardrop", changes)
+        _go_on()
         _announce("config")
         return ok(state=public(), config=config(), stopped=stopped)
 
@@ -338,10 +355,10 @@ def api_stardrop_action(action):
     if action not in _ACTIONS:
         return fail("Unknown action.", 404)
     with _lock:
-        problem = _ACTIONS[action](body())
+        problem = arcade.off(config(), action) or _ACTIONS[action](body())
         if problem:
             return fail(problem)
         return ok(state=public(), config=config())
 
 
-arcade.register("stardrop", "Star Drop", DEFAULTS, lambda: _announce("config"))
+arcade.register("stardrop", "Star Drop", DEFAULTS, lambda: _announce("config"), _go_on)

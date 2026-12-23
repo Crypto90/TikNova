@@ -3,7 +3,9 @@
 body { display: flex; align-items: center; justify-content: center; }
 /* The wheel itself fills the stage; the golden ring, the lights and the pointer stand out a little beyond it. */
 #stage { position: relative; width: min(80vw, 80vh); height: min(80vw, 80vh); transition: opacity .5s, transform .5s; }
-#stage.away { opacity: 0; transform: scale(.85); }
+/* Hidden, it is out of the picture altogether and its lights stand still: they cost nothing while nobody sees them. */
+#stage.away { opacity: 0; transform: scale(.85); visibility: hidden; transition: opacity .5s, transform .5s, visibility 0s .5s; }
+#stage.away #aura, #stage.away .bulb { animation: none; }
 #aura { position: absolute; inset: -11%; border-radius: 50%; pointer-events: none;
   background: radial-gradient(circle, rgba(129, 140, 248, .6) 50%, rgba(34, 211, 238, .3) 60%, rgba(34, 211, 238, 0) 70%); animation: aura 3.4s ease-in-out infinite; }
 @keyframes aura { 50% { opacity: .5; transform: scale(.97); } }
@@ -104,7 +106,7 @@ body { display: flex; align-items: center; justify-content: center; }
 {% block script %}
 const stage = document.getElementById("stage"), canvas = document.getElementById("wheel"), ctx = canvas.getContext("2d");
 const result = document.getElementById("result");
-let segments = [], look = "gold", autoHide = false, rotation = 0, spinning = false;
+let segments = [], look = "gold", autoHide = false, rotation = 0, spinning = false, toResult = 0, toRest = 0;
 // The lights on the golden ring.
 (function () {
   const ring = document.getElementById("ring");
@@ -146,13 +148,14 @@ const FACES = {
 function draw(winner) {
   const face = FACES[look] || FACES.gold, size = canvas.width, c = size / 2, r = c - 2, font = "Inter, 'Segoe UI', system-ui, sans-serif";
   ctx.clearRect(0, 0, size, size);
-  const total = segments.reduce(function (sum, s) { return sum + (s.weight || 1); }, 0) || 1;
+  const chance = function (s) { return s.weight === undefined ? 1 : s.weight; };
+  const total = segments.reduce(function (sum, s) { return sum + chance(s); }, 0) || 1;
   let at = -Math.PI / 2;
-  const parts = segments.map(function (s) {
-    const part = { segment: s, color: s.color || "#6366f1", start: at, span: (s.weight || 1) / total * Math.PI * 2 };
+  const parts = segments.map(function (s, index) {
+    const part = { segment: s, index: index, color: s.color || "#6366f1", start: at, span: chance(s) / total * Math.PI * 2 };
     at += part.span;
     return part;
-  });
+  }).filter(function (part) { return part.span > 0; });              // a chance of 0: the segment is not on the wheel at the moment
   const wedge = function (part, to) { ctx.beginPath(); ctx.moveTo(c, c); ctx.arc(c, c, r, part.start, to === undefined ? part.start + part.span : to); ctx.closePath(); };
   parts.forEach(function (part, index) {
     wedge(part);
@@ -183,8 +186,8 @@ function draw(winner) {
     }
     ctx.restore();
   }
-  if (winner !== undefined) parts.forEach(function (part, index) {
-    if (index !== winner) { wedge(part); ctx.fillStyle = "rgba(4,6,18,.66)"; ctx.fill(); }
+  if (winner !== undefined) parts.forEach(function (part) {
+    if (part.index !== winner) { wedge(part); ctx.fillStyle = "rgba(4,6,18,.66)"; ctx.fill(); }
   });
   if (face.band) {                                                  // the band the pegs stand on
     ctx.beginPath(); ctx.arc(c, c, r * 0.9625, 0, Math.PI * 2); ctx.lineWidth = r * 0.075; ctx.strokeStyle = face.band; ctx.stroke();
@@ -219,7 +222,7 @@ function draw(winner) {
     if (face.tube) { ctx.shadowColor = face.seatLine; ctx.shadowBlur = size * 0.02; }
     ctx.stroke(); ctx.shadowBlur = 0;
   }
-  parts.forEach(function (part, index) {
+  parts.forEach(function (part) {
     const label = part.segment.label, light = bright(part.color) > 0.68, weight = face.gap ? "800 " : "900 ";
     ctx.save();
     ctx.translate(c, c); ctx.rotate(part.start + part.span / 2);
@@ -227,7 +230,7 @@ function draw(winner) {
     let height = Math.max(size * 0.022, Math.min(size * 0.056, part.span * r * 0.4));
     ctx.font = weight + height + "px " + font;
     while (ctx.measureText(label).width > r * (face.text - 0.285) && height > size * 0.018) { height -= 2; ctx.font = weight + height + "px " + font; }
-    if (winner !== undefined && winner !== index) ctx.globalAlpha = 0.4;
+    if (winner !== undefined && winner !== part.index) ctx.globalAlpha = 0.4;
     if (look === "neon") {                                          // white letters that glow in the slice's colour
       ctx.lineWidth = height * 0.14; ctx.strokeStyle = "rgba(5,8,24,.75)"; ctx.strokeText(label, r * face.text, 0);
       ctx.shadowColor = mix(part.color, "#ffffff", 0.2); ctx.shadowBlur = size * 0.022; ctx.fillStyle = "#fff";
@@ -259,6 +262,7 @@ TN.sync(async function () { configure((await TN.get("/api/wheel")).wheel); });
 TN.on("wheel_updated", configure);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (!spinning) draw(); });   // the labels in the app's own letters
 TN.on("wheel_spin", function (spin) {
+  clearTimeout(toResult); clearTimeout(toRest);                     // the next spin may start before the last one was put away
   spinning = true;
   segments = spin.segments || segments;
   if (FACES[spin.look]) { look = spin.look; stage.dataset.look = look; }
@@ -272,9 +276,9 @@ TN.on("wheel_spin", function (spin) {
   rotation += spin.turns * 360 + delta;
   canvas.style.transition = "transform " + spin.duration_ms + "ms cubic-bezier(.12, .7, .1, 1)";
   requestAnimationFrame(function () { canvas.style.transform = "rotate(" + rotation + "deg)"; });
-  setTimeout(function () {
+  toResult = setTimeout(function () {
     result.style.setProperty("--c", spin.color || "#fde68a");
-    document.getElementById("result-who").textContent = spin.triggered_by ? spin.triggered_by + " won" : "The wheel says";
+    document.getElementById("result-who").textContent = spin.triggered_by ? TN.say("{0} won", [spin.triggered_by]) : TN.say("The wheel says");
     document.getElementById("result-label").textContent = spin.label;
     stage.classList.remove("spinning");
     stage.classList.add("won");
@@ -283,7 +287,7 @@ TN.on("wheel_spin", function (spin) {
     const c = FX.centre(stage);
     FX.confetti({ x: c.x, y: c.y, count: 140, power: 1000 });
     FX.sparks({ x: c.x, y: c.y, count: 60, power: 700 });
-    setTimeout(function () {
+    toRest = setTimeout(function () {
       result.classList.remove("show");
       stage.classList.remove("won");
       spinning = false;

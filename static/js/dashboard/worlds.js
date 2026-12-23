@@ -37,7 +37,7 @@
       : TN.t("{0} viewers have helped in this round.", [fmt.num(state.helpers)]) + " " + PULSE[id]([state.ready ? TN.t("charged") : Math.round(state.meter * 100) + "%"]);
     const worst = state.worst[0];
     setHTML($("[data-world-helpers]", box), html`${state.top.map(function (person, index) {
-      return html`<div class="flex items-center gap-3 px-2 py-1 rounded-lg ${index ? "" : "bg-amber-500/10"}"><span class="w-5 text-gray-500 font-bold">${index + 1}</span>${avatar(person.avatar_url, person.nickname, 24)}
+      return html`<div class="flex items-center gap-3 px-2 py-1 rounded-lg ${index ? "" : "bg-amber-500/10"}"><span class="w-5 text-gray-400 font-bold">${index + 1}</span>${avatar(person.avatar_url, person.nickname, 24)}
         <span class="font-bold text-white truncate flex-1">${person.nickname}</span><span class="text-amber-300 font-bold tabular-nums">${TN.t("{0} cleaned", [fmt.num(person.cleaned)])}</span></div>`; })}${worst ? html`<div class="flex items-center gap-3 px-2 py-1 rounded-lg"><span class="w-5"></span>${avatar(worst.avatar_url, worst.nickname, 24)}
         <span class="font-bold text-white truncate flex-1">${worst.nickname}</span><span class="text-rose-300 font-bold tabular-nums">${TN.t("{0} made dirty", [fmt.num(worst.dirtied)])}</span></div>` : ""}`);
   }

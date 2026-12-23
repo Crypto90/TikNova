@@ -5,6 +5,7 @@ Uses the same key names as the keystroke action (``ctrl+alt+1``). Where the
 system does not allow listening to keys, the list is still kept and the
 dashboard says why it is not active.
 """
+import sys
 import threading
 
 from flask import request
@@ -12,6 +13,7 @@ from flask import request
 from . import actions, keys
 from .core import app, as_int, body, cfg_get, cfg_set, fail, logger, ok
 
+READY_SECONDS = 3
 _lock = threading.Lock()
 _listener = None
 _status = {"active": False, "reason": "No hotkeys set."}
@@ -36,7 +38,14 @@ def entries() -> list[dict]:
 
 def _run(rule_id: int) -> None:
     with app.app_context():
-        actions.run_rule(rule_id, dict(actions.SAMPLE_EVENT, type="hotkey", username="", nickname="You"))
+        actions.run_rule(rule_id, actions.by_hand("hotkey"))
+
+
+def _wait_for(listener) -> None:
+    """Until it really listens. One that is stopped before that does not notice it and would go on beside the next one."""
+    waiting = threading.Thread(target=listener.wait, name="tiknova-hotkeys-ready", daemon=True)
+    waiting.start()
+    waiting.join(READY_SECONDS)
 
 
 def restart() -> dict:
@@ -58,13 +67,33 @@ def restart() -> dict:
             mapping = {to_pynput(item["keys"]): (lambda rule_id=item["rule_id"]: _run(rule_id)) for item in wanted}
             _listener = keyboard.GlobalHotKeys(mapping)
             _listener.daemon = True
-            _listener.start()
+            with keys.layout_lock:
+                _listener.start()
+                _wait_for(_listener)
             _status.update(active=True, reason="")
         except Exception as error:  # noqa: BLE001 - no display, no permission, missing package
             logger.warning("Hotkeys are not active: %s", error)
-            _status.update(active=False, reason=f"This system does not allow listening for keys ({error.__class__.__name__}). "
-                                                 "On macOS, allow TikNova under Privacy > Accessibility.")
+            _listener = None
+            _status.update(active=False, reason=f"This system does not allow listening for keys ({error.__class__.__name__}).")
+        if sys.platform == "darwin" and not keys.may_listen():       # the listener runs all the same, but hears nothing
+            _status.update(active=False, reason="TikNova may not hear keys on this Mac yet. Allow it in the System Settings under Privacy & Security, "
+                                                "Input Monitoring (or Accessibility), then start TikNova again.")
         return dict(_status)
+
+
+def status() -> dict:
+    """Whether hotkeys work right now. On a Mac the permission may come while TikNova runs. Needs an app context."""
+    if _listener is not None and _status["active"] != keys.may_listen():
+        return restart()
+    return dict(_status)
+
+
+def drop_rule(rule_id: int) -> None:
+    """A rule was deleted: its keys are free again. Needs an app context."""
+    kept = [item for item in entries() if item["rule_id"] != rule_id]
+    if len(kept) < len(entries()):
+        cfg_set("hotkeys", {"list": kept})
+        restart()
 
 
 def start_background() -> None:
@@ -93,4 +122,4 @@ def api_hotkeys():
             cleaned.append({"keys": text, "rule_id": rule_id})
         cfg_set("hotkeys", {"list": cleaned[:40]})
         restart()
-    return ok(list=entries(), status=dict(_status))
+    return ok(list=entries(), status=status())

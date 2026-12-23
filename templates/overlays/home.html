@@ -4,7 +4,7 @@
 {% block world_style %}
 #stage { background: linear-gradient(#251d3c, #5b3d56 60%, #a86a58); }
 /* Warmer than the station: the panels take the colours of the evening. */
-.panel, #chip { background: rgba(30, 23, 27, .72); box-shadow: inset 0 0 0 1px rgba(255, 222, 184, .18); } #chip { box-shadow: inset 0 0 0 1px rgba(255, 201, 140, .5); }
+#stage { --panel: rgba(30, 23, 27, .72); } .panel, #chip { background: var(--panel); box-shadow: inset 0 0 0 1px rgba(255, 222, 184, .18); } #chip { box-shadow: inset 0 0 0 1px rgba(255, 201, 140, .5); }
 #bar, #meter-bar, #tap-bar, #heat-bar { background: rgba(255, 236, 214, .13); }
 .caps, #best h4, #best .none, #legend li i { color: #d6c3b2; } #auto, #music { color: #d6c3b2; box-shadow: inset 0 0 0 1px rgba(255, 222, 184, .28); }
 #howto { background: rgba(26, 19, 22, .62); }

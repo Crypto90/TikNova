@@ -18,7 +18,7 @@
 #chip { padding: .22rem .8rem; border-radius: 2rem; font-size: .68rem; font-weight: 800; background: rgba(47, 132, 255, .14); box-shadow: inset 0 0 0 1px rgba(90, 162, 255, .7); white-space: nowrap; }
 #column { position: absolute; left: 1.25rem; right: 1.25rem; top: 3.5rem; bottom: 3.5rem; display: flex; flex-direction: column; gap: .7rem; }
 #left { display: flex; flex-direction: column; gap: .7rem; }
-#right { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: .7rem; }
+#right { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: .7rem; }
 .panel { border-radius: .9rem; background: rgba(13, 20, 43, .94); box-shadow: inset 0 0 0 1px #2a3658; padding: .7rem .85rem .75rem; }
 .panel h2, .caps { font-size: .52rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #94a3c4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #task { box-shadow: inset 0 0 0 1px var(--tone); }
@@ -37,9 +37,9 @@
 #answered .faces > * { width: 1.3rem !important; height: 1.3rem !important; font-size: .6rem !important; margin-right: -.3rem; box-shadow: 0 0 0 .08rem #050917; border-radius: 50%; animation: tn-pop .3s ease both; }
 #verdict { min-height: 1.1rem; text-align: center; font-size: .74rem; font-weight: 800; color: #86efac; }
 #verdict.none { color: #94a3c4; }
-#board { flex: 1; min-height: 0; overflow: hidden; }
+#board { flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
 #board .head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: .45rem; }
-#standings { list-style: none; display: grid; gap: .22rem; }
+#standings { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: .22rem; }
 #standings li { display: flex; align-items: center; gap: .45rem; height: 1.42rem; font-size: .68rem; font-weight: 700; }
 #standings .place { width: .9rem; text-align: center; font-weight: 900; color: #94a3c4; }
 #standings li:first-child .place { color: #fcd34d; }
@@ -61,7 +61,7 @@
 #wait b em { font-style: normal; padding: .05rem .7rem; border-radius: 2rem; color: #fff; background: color-mix(in srgb, var(--tone) 30%, transparent); box-shadow: inset 0 0 0 .1rem var(--tone); }
 #wait span { display: block; margin-top: .7rem; font-size: .7rem; color: #c3cfe8; }
 #stage.idle #wait { display: block; } #stage.idle #task, #stage.idle #middle, #stage.idle #verdict, #stage.idle #answered { display: none; }
-#line { top: 1.05rem; left: 9rem; right: 9rem; font-size: .8rem; }
+#line { top: 1.05rem; left: 10rem; right: 10rem; font-size: .8rem; white-space: nowrap; }
 #marks { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .pop { position: absolute; display: flex; align-items: center; gap: .3rem; font-size: .68rem; font-weight: 900; white-space: nowrap; text-shadow: 0 .1rem .3rem rgba(0, 0, 0, .8); }
 .pop > .tn-avatar, .pop > .tn-avatar-fallback { width: 1.2rem !important; height: 1.2rem !important; font-size: .55rem !important; }
@@ -79,7 +79,7 @@
 <div id="stage">
   <div id="world">
     <div id="sky"></div>{% block backdrop %}{% endblock %}
-    <header id="top"><span id="title">{{ title }}</span><span id="chip" class="tn-tabular"></span></header>
+    <header id="top"><span id="title" lang="en">{{ title }}</span><span id="chip" class="tn-tabular"></span></header>
     <div id="column">
       <div id="left">
         <section id="task" class="panel">
@@ -110,6 +110,7 @@
 const KEY = "{{ key }}", marks = $("marks");
 let state = null, ends = 0, span = 0, later = 0, drawn = "", solved = "", lastSecond = -1, mood = 0;
 stars(46);
+TN.fitLine($("line"));
 $("paused").textContent = say("The game is paused");
 
 // ── What every quiz game writes on the screen ───────────────────────────────
@@ -131,7 +132,7 @@ function meter(share) {
   $("meter-share").textContent = Math.round(share * 100) + "%";
 }
 function answered(count, fresh) {
-  $("answered-count").textContent = count ? say(count === 1 ? "{0} answer" : "{0} answers", [TN.format(count)]) : "";
+  $("answered-count").textContent = count ? say(TN.plural(count, "{0} answer", "{0} answers"), [TN.format(count)]) : "";
   (fresh || []).forEach(function (person) { $("faces").appendChild(TN.avatar(person.avatar_url, person.nickname, Math.round(1.3 * rem()))); });
   while ($("faces").children.length > 9) $("faces").firstChild.remove();
 }
@@ -148,12 +149,12 @@ function pop(at, text, colour, person) {
 function result(last) {
   const first = last.winners[0];
   $("won").textContent = first ? say("{0} wins round {1}!", [first.nickname, last.round]) : say("Round {0} is over", [last.round]);
-  $("won-sub").textContent = say(last.players === 1 ? "{0} player" : "{0} players", [TN.format(last.players)]) + " · " + say(last.questions === 1 ? "{0} question" : "{0} questions", [last.questions]);
+  $("won-sub").textContent = say(TN.plural(last.players, "{0} player", "{0} players"), [TN.format(last.players)]) + " · " + say(TN.plural(last.questions, "{0} question", "{0} questions"), [last.questions]);
   podium($("winners"), last.winners, state.currency);
 }
 function paint(next) {
   state = next;
-  const now = performance.now(), question = next.question, key = question ? next.round + ":" + question.n : "";
+  const now = moment(next.enabled), question = next.question, key = question ? next.round + ":" + question.n + ":" + question.take : "";
   ends = next.phase === "ask" ? now + next.left * 1000 : 0;
   span = question ? question.seconds : 0;
   later = next.next_in ? now + next.next_in * 1000 : 0;
@@ -183,7 +184,7 @@ function paint(next) {
 }
 function beat() {                                                // the clock of the question, four times a second
   if (!state) return;
-  const now = performance.now(), left = ends ? Math.max(0, (ends - now) / 1000) : 0, wait = later ? Math.max(0, Math.ceil((later - now) / 1000)) : 0, asking = state.phase === "ask" && state.enabled;
+  const now = moment(state.enabled), left = ends ? Math.max(0, (ends - now) / 1000) : 0, wait = later ? Math.max(0, Math.ceil((later - now) / 1000)) : 0, asking = state.phase === "ask" && state.enabled;
   $("time-fill").style.width = asking && span ? Math.min(100, left / span * 100).toFixed(1) + "%" : "0%";
   $("time-left").textContent = asking ? clock(left) : state.phase === "show" ? say("time is up") : "";
   stage.classList.toggle("hurry", asking && left <= 5);
@@ -210,6 +211,7 @@ TN.on(KEY + "_updated", function (data) {
   paint(data.state);
   if (event === "round") { SFX.play("start"); line(say("Round {0}", [data.state.round]), "#fde68a"); }
   else if (event === "ask") { lastSecond = -1; SFX.play("ask"); }
+  else if (event === "dropped") line(say("This question does not count"), "#cbd5e1");
   else if (event === "show") {
     const found = data.state.question.result;
     SFX.play(found.right ? "reveal" : "empty");

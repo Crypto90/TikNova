@@ -1,10 +1,14 @@
 """The app in other languages: pages, catalogues, the setting, and the rules that keep them complete."""
+import ast
 import collections
 import glob
 import importlib.util
 import json
 import os
 import re
+import shutil
+import subprocess
+from pathlib import Path
 
 import pytest
 from flask import render_template
@@ -104,16 +108,40 @@ def test_there_is_a_catalogue_for_every_offered_language():
 @pytest.mark.parametrize("code", CODES)
 def test_a_catalogue_keeps_every_gap_and_tag_of_its_english_text(code):
     for english, translated in catalogue(code).items():
+        english = english.removesuffix(i18n.FEW)
         assert isinstance(translated, str) and translated.strip(), english
         normal = lambda text: sorted(re.sub(r"\s+", "", mark) for mark in MARK.findall(text))  # noqa: E731
         assert normal(english) == normal(translated), (code, english, translated)
 
 
 @pytest.mark.parametrize("code", CODES)
-def test_a_catalogue_covers_the_app(code):
-    known, wanted = catalogue(code), texts()
-    missing = [text for text in wanted if text not in known]
-    assert len(missing) <= len(wanted) * 0.02, f"{code}: {len(missing)} texts are not translated, e.g. {missing[:5]} - run python scripts/i18n_build.py"
+def test_a_catalogue_covers_the_app(code, build):
+    """Every text, and in the languages with a form of their own for a few of something that form as well."""
+    known, wanted = set(catalogue(code)), set(texts())
+    if code in build.FEW:
+        wanted |= {many + i18n.FEW for many in build.counted()}
+    assert known == wanted, f"{code}: missing {sorted(wanted - known)[:5]}, too many {sorted(known - wanted)[:5]} - run python scripts/i18n_build.py"
+
+
+@pytest.mark.parametrize("code", CODES)
+def test_what_has_to_be_typed_is_not_translated(code):
+    """The app knows !giveaway open, not !sorteo abrir."""
+    for english, translated in catalogue(code).items():
+        for word in re.findall(r"![a-z]{2,}", english):
+            assert word in translated, (english, translated)
+
+
+@pytest.mark.parametrize("code", CODES)
+def test_no_list_offers_the_same_words_twice(code):
+    """In French, followers and subscribers were both called "Abonnés"."""
+    words = catalogue(code)
+    lists = [[" ".join(option.split()) for option in re.findall(r"<option[^>]*>([^<]*)<", block)] for block in re.findall(r"<select.*?</select>", dashboard(), re.S)]
+    lists += [[choice[1] for choice in option.get("choices", [])] for overlay in pages.OVERLAYS for option in overlay["options"]]
+    for options in lists:
+        shown = {}
+        for option in dict.fromkeys(options):
+            shown.setdefault(words.get(option, option).casefold(), []).append(option)
+        assert [same for same in shown.values() if len(same) > 1] == []
 
 
 @pytest.mark.parametrize("code", CODES)
@@ -172,8 +200,73 @@ def test_overlay_and_dock_names_come_in_the_chosen_language(api):
     assert api.get("/api/docks")["docks"][0]["name"] == words[pages.DOCKS[0]["name"]]
 
 
+def test_the_stream_may_speak_another_language_than_the_app(api, client, sockets):
+    """A streamer in Germany with an audience in Spain."""
+    page = sockets("alerts")
+    api.post("/api/i18n", {"language": "de"})
+    assert page.events()[-1] == ("language_changed", {"language": "de", "audience": "de"})               # as long as nothing else is chosen
+    said = api.post("/api/i18n", {"audience": "es"})
+    assert (said["language"], said["audience"], said["chosen_audience"]) == ("de", "es", "es")
+    assert page.events()[-1] == ("language_changed", {"language": "de", "audience": "es"})
+    assert 'window.TN_LANG = "de"' in client.get("/i18n.js").get_data(as_text=True)
+    script = client.get("/i18n.js?for=viewers").get_data(as_text=True)
+    assert 'window.TN_LANG = "es"' in script and 'window.TN_FOR = "viewers"' in script
+    overlay = client.get("/overlay/poll").get_data(as_text=True)
+    assert '<html lang="es"' in overlay and '<script src="/i18n.js?for=viewers"></script>' in overlay
+    spanish = catalogue("es")
+    assert spanish["Winner"] in client.get("/overlay/coinmatch").get_data(as_text=True)
+    api.post("/api/games/poll/start")
+    tips = api.get("/api/interactions")["interactions"]
+    assert tips[0]["title"] == spanish["Type a number, 1 to {most}"].replace("{most}", "3") or tips[0]["title"].startswith(spanish["Type a number, 1 to {most}"].split("{")[0])
+    assert catalogue("de")["Settings"] in client.get("/").get_data(as_text=True)
+    api.post("/api/actions/starter")
+    rules = api.get("/api/actions")["rules"]
+    follow = next(rule for rule in rules if rule["trigger_type"] == "follow")
+    assert follow["name"] == catalogue("de")["New follower alert"] and follow["action"]["text"] == spanish["{user} just followed!"]
+    assert api.post("/api/i18n", {"audience": ""})["audience"] == "de"
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs Node")
+@pytest.mark.parametrize("code, numbers", [("ru", "1 one, 2 few, 4 few, 5 many, 11 many, 21 one, 22 few, 0 many"), ("pl", "1 one, 2 few, 5 many, 12 many, 21 many, 22 few"), ("cs", "1 one, 3 few, 5 many, 22 many"),
+                                           ("ro", "1 one, 2 few, 19 few, 20 many, 101 few, 0 few"), ("fr", "0 one, 1 one, 2 many"), ("de", "0 many, 1 one, 2 many"), ("en", "0 many, 1 one, 21 many"), ("ja", "1 one, 2 many"), ("tl", "0 many, 1 one, 2 many, 4 many, 21 many")])
+def test_a_number_gets_the_form_its_language_wants(client, api, code, numbers):
+    api.post("/api/i18n", {"language": code})
+    script = "globalThis.window = globalThis;\n" + client.get("/i18n.js").get_data(as_text=True)
+    ask = """
+window.TN_I18N["{0} things #few"] = "x";
+const form = (n) => ({ "{0} thing": "one", "{0} things": "many", "{0} things #few": "few" })[TN_PLURAL(n, "{0} thing", "{0} things")];
+console.log(process.argv.slice(2).map((n) => n + " " + form(Number(n))).join(", "));
+if (TN_PLURAL(21, "one thing", "{0} things") !== "{0} things") throw new Error("a text without the number was used for 21");
+"""
+    said = subprocess.run(["node", "-", *[pair.split()[0] for pair in numbers.split(", ")]], input=script + ask, capture_output=True, text=True, encoding="utf-8")
+    assert said.stdout.strip() == numbers, said.stderr
+
+
 def test_a_dock_speaks_the_chosen_language(api, client):
     api.post("/api/i18n", {"language": "de"})
     page = client.get("/dock/chat").get_data(as_text=True)
     assert 'lang="de"' in page and '<script src="/i18n.js"></script>' in page
     assert catalogue("de")["Say it"] in page
+
+
+def test_no_sentence_of_the_server_is_left_out_of_the_catalogue():
+    """The script that collects the texts goes by how they look. A sentence it does not take for one stays English in every language."""
+    root = Path(ROOT)
+    known, left = set(json.loads((root / "static" / "i18n" / "_texts.json").read_text(encoding="utf-8"))), []
+    for path in [*sorted((root / "tiknova").glob("*.py")), root / "app.py"]:
+        tree, skip = ast.parse(path.read_text(encoding="utf-8")), set()
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and node.body and isinstance(node.body[0], ast.Expr):
+                skip.add(id(node.body[0].value))
+            if isinstance(node, ast.Call) and getattr(node.func, "attr", getattr(node.func, "id", "")) in ("debug", "info", "warning", "error", "exception", "critical", "print", "print_help", "add_argument"):
+                skip.update(id(part) for value in [*node.args, *(keyword.value for keyword in node.keywords)] for part in ast.walk(value))
+            if isinstance(node, ast.JoinedStr):
+                skip.update(id(part) for part in ast.walk(node))
+            if isinstance(node, ast.Assign) and any(getattr(target, "id", "").endswith("_BEFORE") for target in node.targets):
+                skip.update(id(part) for part in ast.walk(node.value))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in skip:
+                text = " ".join(node.value.split())
+                if re.fullmatch(r"[A-Z][^{}<=]{20,}[.!?]", text) and len(text.split()) > 4 and text not in known:
+                    left.append(f"{path.name}:{node.lineno} {text[:90]}")
+    assert not left, "\n".join(left)

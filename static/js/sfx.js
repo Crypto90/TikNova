@@ -22,7 +22,7 @@
   "use strict";
   const Context = window.AudioContext || window.webkitAudioContext;
   const prefs = { on: true, volume: 70, music: true, musicVolume: 70 };
-  let live = null, tune = null, bed = null, taps = [], hummed = null, lain = null;             // live: the path of the game's sounds; tune: the path of its music; hummed, lain: the background a game asked for last, so it comes back when the music is switched on again
+  let live = null, tune = null, bed = null, taps = [], hummed = null;             // live: the path of the game's sounds; tune: the path of its music; hummed: the hum a game asked for last, so it comes back when the music is switched on again
 
   // ── The signal path ─────────────────────────────────────────────────────
   function hall(ac, seconds) {
@@ -657,7 +657,7 @@
     return live;
   }
   // ── Recorded sounds ─────────────────────────────────────────────────────
-  const takes = {}, under = { amp: null, level: 0 };
+  const takes = {}, under = { amp: null, level: 0, name: "", asked: 0, run: 0, timer: 0, playing: [] };      // the recorded bed: what plays, and what the game asked for
   function take(g, name) {                                       // a recording, fetched once and kept
     if (!takes[name]) {
       takes[name] = fetch("/static/sounds/play/" + name + ".mp3").then(function (response) { return response.arrayBuffer(); })
@@ -674,7 +674,8 @@
       if (!live) return;
       live.master.gain.setTargetAtTime(loudness(), live.ac.currentTime, 0.05);
       if (tune) tune.master.gain.setTargetAtTime(tuneful() ? loud(prefs.musicVolume) : 0, live.ac.currentTime, 0.05);
-      if (!tuneful()) { still(); if (lain) SFX.bed(lain[0], lain[1]); } else { if (hummed && !bed) SFX.mood(hummed[0], hummed[1]); if (lain && !under.level) SFX.bed(lain[0], lain[1]); }
+      if (!tuneful()) still(); else if (hummed && !bed) SFX.mood(hummed[0], hummed[1]);
+      if (under.name) SFX.bed(under.name, under.asked);           // the bed obeys the switch at once, not when the game's mood changes next
     },
     hear(sound, audible) { SFX.setup({ on: sound.on && audible, volume: sound.volume, music: sound.music && audible, musicVolume: sound.music_volume }); },
     play(name, options) {
@@ -731,26 +732,36 @@
     },
     /** The recorded bed under a game. It is played over itself, a new start before the last one ends, so it has no seam. level 0 stops it. */
     bed(name, level) {
-      lain = [name, level];
       const wanted = tuneful() ? level || 0 : 0;
-      if (!wanted) { if (under.amp) under.amp.gain.setTargetAtTime(0, under.amp.context.currentTime, 0.8); under.level = 0; return; }
+      under.name = name; under.asked = level || 0;
+      if (!wanted) {
+        if (!under.level) return;
+        const over = under.playing.splice(0), end = under.amp.context.currentTime + 4;
+        under.level = 0; under.run += 1; clearTimeout(under.timer);
+        under.amp.gain.setTargetAtTime(0, under.amp.context.currentTime, 0.8);
+        over.forEach(function (source) { source.stop(end); });     // when it has faded away
+        under.amp = null;                                          // a new start gets a way of its own, so it cannot bring the old one back
+        return;
+      }
       const g = ready();
       if (!g || g.ac.state !== "running") return;
       if (!under.amp) { under.amp = g.ac.createGain(); under.amp.gain.value = 0; under.amp.connect(band().dry); }
       under.amp.gain.setTargetAtTime(wanted, g.ac.currentTime, 1.2);
       if (under.level) { under.level = wanted; return; }
       under.level = wanted;
+      const run = under.run, way = under.amp;
       take(g, name).then(function (buffer) {
         if (!buffer) return;
         const lap = 3, again = function () {
-          if (!under.level) return;
+          if (run !== under.run) return;                           // it was switched off meanwhile
           const source = g.ac.createBufferSource(), fade = g.ac.createGain(), now = g.ac.currentTime;
           source.buffer = buffer;
           fade.gain.setValueAtTime(0, now); fade.gain.linearRampToValueAtTime(1, now + lap);
           fade.gain.setValueAtTime(1, now + buffer.duration - lap); fade.gain.linearRampToValueAtTime(0, now + buffer.duration);
-          source.connect(fade); fade.connect(under.amp);
+          source.connect(fade); fade.connect(way);
           source.start(now);
-          setTimeout(again, (buffer.duration - lap) * 1000);
+          under.playing = under.playing.slice(-1).concat(source);
+          under.timer = setTimeout(again, (buffer.duration - lap) * 1000);
         };
         again();
       });

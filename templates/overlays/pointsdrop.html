@@ -23,8 +23,8 @@
 {% endblock %}
 {% block body %}
 <div id="banner" class="tn-glass"><span id="chute"></span>
-  <div id="text"><div id="headline" class="tn-gradient-text">Points Drop</div><div id="how"></div></div>
-  <div id="side"><div id="left" class="tn-tabular">0</div><div id="left-label">left</div></div>
+  <div id="text"><div id="headline" class="tn-gradient-text" lang="en">Points Drop</div><div id="how"></div></div>
+  <div id="side"><div id="left" class="tn-tabular">0</div><div id="left-label">pieces left</div></div>
   <div id="bar"><i></i></div></div>
 <div id="catches"></div>
 {% endblock %}
@@ -36,7 +36,7 @@ document.getElementById("chute").appendChild(TN.art("parachute", 78));
 let game = null, offset = 0, endsAt = 0, rainTimer = null;
 function tick() {
   if (!game || !game.running) return;
-  const left = Math.max(0, endsAt - (Date.now() / 1000 + offset));
+  const left = game.held ? game.remaining : Math.max(0, endsAt - (Date.now() / 1000 + offset));
   bar.style.transform = "scaleX(" + Math.min(1, left / Math.max(1, game.seconds)) + ")";
 }
 function rain() { FX.rain(["coin", "coin", "coin", "parachute", "gem"], { count: 7, size: 46, seconds: 3.4 }); }
@@ -50,19 +50,18 @@ function chip(parts, className, ms) {
 }
 function show(state, event, data) {
   game = state; offset = state.server_time - Date.now() / 1000; endsAt = state.server_time + state.remaining;
-  how.replaceChildren(document.createTextNode("Type "), TN.el("b", "", state.command), document.createTextNode(" to catch "),
-                      TN.el("b", "", TN.format(state.amount) + " " + state.currency));
+  how.replaceChildren(...TN.sayWith("Type {0} to catch {1}", [TN.el("b", "", state.command), TN.el("b", "", TN.format(state.amount) + " " + state.currency)]));
   if (leftEl.textContent !== String(state.left)) { leftEl.textContent = state.left; FX.replay(leftEl, "bump"); }
   banner.classList.toggle("show", state.running);
   if (state.running && !rainTimer) { rain(); rainTimer = setInterval(rain, 1100); }
   if (!state.running && rainTimer) { clearInterval(rainTimer); rainTimer = null; }
   if (event === "start") { catches.replaceChildren(); FX.cannons({ colors: "gold", count: 90 }); }
   if (event === "catch") {
-    const node = chip([TN.art("coin", 30), TN.el("span", "", data.caught_by), document.createTextNode(" caught "), TN.el("b", "", "+" + TN.format(state.amount))]);
+    const node = chip([TN.art("coin", 30), ...TN.sayWith("{0} caught {1}", [TN.el("span", "", data.caught_by), TN.el("b", "", "+" + TN.format(state.amount))])]);
     requestAnimationFrame(function () { const c = FX.centre(node); FX.sparks({ x: c.x, y: c.y, count: 30, colors: "gold" }); });
-    if (!state.running) chip([TN.art("check", 26), document.createTextNode("All caught!")], "note", 4200);
+    if (!state.running) chip([TN.art("check", 26), TN.say("All caught!")], "note", 4200);
   }
-  if (event === "ended") chip([TN.art("clock", 26), document.createTextNode("Time is up. " + (state.winners.length ? state.winners.length + " caught a piece." : "Nobody caught a piece."))], "note", 4200);
+  if (event === "ended") chip([TN.art("clock", 26), TN.say("Time is up.") + " " + (state.winners.length ? TN.say(TN.plural(state.winners.length, "{0} viewer caught a piece.", "{0} viewers caught a piece."), [state.winners.length]) : TN.say("Nobody caught a piece."))], "note", 4200);
   tick();
 }
 setInterval(tick, 250);

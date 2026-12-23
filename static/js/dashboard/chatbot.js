@@ -5,13 +5,6 @@
   let commands = [];
   const commandOf = function (element) { const id = Number(element.closest("[data-id]").dataset.id); return commands.find(function (c) { return c.id === id; }); };
 
-  function paintStatus(config) {
-    $("#chatbot-session-state").textContent = config.has_session ? "· saved" : "· not set";
-    $("#chatbot-session-state").className = "font-normal " + (config.has_session ? "text-emerald-400" : "text-gray-500");
-    const last = config.last_post;
-    $("#chatbot-post-status").textContent = last && last.at ? (last.ok ? "Last post worked." : TN.t("Last post failed: {0}", [TN.t(last.message)])) : "";
-    $("#chatbot-post-status").className = "mt-2 text-xs " + (last && last.ok ? "text-emerald-400" : "text-red-400");
-  }
   async function load() {
     const [list, config] = await Promise.all([api("/api/commands"), api("/api/chatbot/config")]);
     commands = list.commands;
@@ -21,13 +14,12 @@
         <td class="font-mono font-bold text-brand-300">!${c.command}</td>
         <td class="max-w-sm truncate" title="${c.response_template}">${c.speak ? html`<i class="fa-solid fa-volume-high text-sky-400 mr-2" title="Spoken aloud"></i>` : ""}${c.response_template}</td>
         <td>${c.cooldown_seconds ? c.cooldown_seconds + " s" : "–"}</td>
-        <td>${c.coin_cost ? fmt.num(c.coin_cost) : "free"}</td>
+        <td>${c.coin_cost ? fmt.num(c.coin_cost) : TN.t("free")}</td>
         <td class="text-right whitespace-nowrap">
           <button type="button" class="tn-icon-btn" data-action="chatbot.edit" title="Edit"><i class="fa-solid fa-pen"></i></button>
           <button type="button" class="tn-icon-btn hover:!text-red-400" data-action="chatbot.remove" title="Delete"><i class="fa-solid fa-trash"></i></button></td></tr>`; })}`);
     $("#commands-empty").classList.toggle("hidden", commands.length > 0);
     TN.form.fill("#chatbot-settings", config.config);
-    paintStatus(config.config);
   }
   function openEditor(command) {
     $("#command-modal-title").textContent = command ? "Edit command" : "New command";
@@ -36,7 +28,6 @@
     TN.modal.open("command-modal");
   }
   TN.tab("chatbot", {
-    init() { TN.socket.on("chatbot_post_status", function (last) { paintStatus({ has_session: true, last_post: last }); }); },
     show: load,
   });
   TN.on("chatbot.create", function () { openEditor(null); });
@@ -55,23 +46,9 @@
     await del("/api/commands/" + c.id);
     await load();
   });
-  TN.on("chatbot.config", async function () { paintStatus((await post("/api/chatbot/config", TN.form.read("#chatbot-settings"))).config); });
-  TN.on("chatbot.session", async function () {
-    const session = $("#chatbot-session").value.trim();
-    if (!session) { TN.toast("Paste the sessionid first.", "error"); return; }
-    paintStatus((await post("/api/chatbot/config", { session_id: session, tt_target_idc: $("#chatbot-idc").value.trim() })).config);
-    $("#chatbot-session").value = "";
-    TN.toast("Session saved on this computer.", "success");
-  });
-  TN.on("chatbot.forget", async function () {
-    paintStatus((await post("/api/chatbot/config", { session_id: "", tt_target_idc: "", post_to_tiktok: false })).config);
-    $('#chatbot-settings [name="post_to_tiktok"]').checked = false;
-    TN.toast("Session removed.", "success");
-  });
+  TN.on("chatbot.config", function () { return post("/api/chatbot/config", TN.form.read("#chatbot-settings")); });
   TN.on("chatbot.say", async function () {
     const input = $("#chatbot-say-text");
-    if (!input.value.trim()) return;
-    await post("/api/chatbot/say", { text: input.value.trim() });
-    input.value = "";
+    if (input.value.trim()) await TN.sendOnce(input, function (text) { return post("/api/chatbot/say", { text: text }); });
   });
 })();

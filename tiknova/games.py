@@ -2,14 +2,15 @@
 
 Each game keeps its settings and its current score in one stored record, so
 a restart of the app or of OBS never loses a running game. The server decides
-every outcome; overlays only show it.
+every outcome; overlays only show it. The clocks of the auction, the drop and
+the poll stand still while nobody can take part, see standstill.py.
 """
 import math
 import random
 import threading
 import time
 
-from . import economy
+from . import economy, standstill
 from .core import app, as_int, body, cfg_get, cfg_set, emit, fail, logger, ok
 from .state import avatar_for, session
 
@@ -44,6 +45,21 @@ _rng = random.SystemRandom()
 _likeathon: dict[str, float] = {}
 _live = threading.Event()
 _last_auto_drop = time.time()
+_watched = standstill.Watch()
+TIMED = ("coinmatch", "pointsdrop", "poll")
+_poll: dict | None = None           # the poll with its votes; thousands may vote within seconds, so it is not stored at every vote
+_votes = {"new": [], "told": 0.0, "saved": 0.0, "dirty": False}      # new: the options voted for since the pages were told
+
+
+def forget() -> None:
+    """Drop everything kept in memory (tests)."""
+    global _poll
+    with _lock:
+        _poll = None
+        _votes.update(new=[], told=0.0, saved=0.0, dirty=False)
+        _likeathon.clear()
+        _watched.forget()
+        standstill.forget()
 
 
 def set_live(value: bool) -> None:
@@ -54,7 +70,46 @@ def set_live(value: bool) -> None:
 
 
 def _load(game: str) -> dict:
-    return cfg_get("game_" + game, DEFAULTS[game])
+    global _poll
+    if game != "poll":
+        return cfg_get("game_" + game, DEFAULTS[game])
+    if _poll is None or not _poll["running"]:
+        _poll = cfg_get("game_poll", DEFAULTS["poll"])
+    return _poll
+
+
+def read_again() -> None:
+    """The settings were replaced from outside (a profile or a backup was loaded). A poll that runs takes over its question and
+    options and keeps its votes; without this the next save would write the old ones back. Needs an app context."""
+    global _poll
+    with _lock:
+        before, _poll = _poll, None
+        if before and before["running"]:
+            _poll = {**cfg_get("game_poll", DEFAULTS["poll"]), **{key: before[key] for key in ("running", "ends_at", "votes", "winner", "live", "still") if key in before}}
+            _store("poll", _poll, "config")
+
+
+def _remaining(game: dict) -> float:
+    return max(0.0, game["ends_at"] - standstill.now_of(game, time.time())) if game["running"] and game["ends_at"] else 0
+
+
+def _only_one(game: dict) -> None:
+    """A second press on Start does not wipe a round that runs: its bids and scores are gifts somebody paid for."""
+    if game["running"]:
+        raise ValueError("A round is running already.")
+
+
+def _begin(game: dict, seconds: int, **values) -> None:
+    """A round with a clock starts. 0 seconds: it runs until the streamer ends it."""
+    _only_one(game)
+    now = time.time()
+    _watched.look(now)
+    game.update(running=True, ends_at=now + seconds if seconds else 0.0, **values, **standstill.fresh())
+
+
+def _ranked(bids: dict) -> list[dict]:
+    """The highest bid first; of two equal ones the one that got there first."""
+    return sorted(bids.values(), key=lambda bid: (-bid["coins"], bid.get("at", 0.0)))
 
 
 def public(game: str) -> dict:
@@ -62,12 +117,11 @@ def public(game: str) -> dict:
     with _lock:
         data = _load(game)
         if game == "coinmatch":
-            ranking = sorted(data["bids"].values(), key=lambda b: b["coins"], reverse=True)
-            data = dict(data, ranking=[dict(b, avatar_url=avatar_for(b["username"], b.get("avatar_url"))) for b in ranking[:20]],
-                        remaining=max(0.0, data["ends_at"] - time.time()) if data["running"] else 0, server_time=time.time())
+            data = dict(data, ranking=[dict(b, avatar_url=avatar_for(b["username"], b.get("avatar_url"))) for b in _ranked(data["bids"])[:20]],
+                        remaining=_remaining(data), server_time=time.time())
             data.pop("bids")
         elif game == "pointsdrop":
-            data = dict(data, remaining=max(0.0, data["ends_at"] - time.time()) if data["running"] else 0, server_time=time.time(),
+            data = dict(data, remaining=_remaining(data), server_time=time.time(),
                         currency=economy.config_dict()["currency_name"])
         elif game == "penalty":
             ranking = sorted(data["scores"].values(), key=lambda s: (s["goals"], -s["shots"]), reverse=True)
@@ -80,15 +134,18 @@ def public(game: str) -> dict:
             for choice in data["votes"].values():
                 if 0 <= choice < len(counts):
                     counts[choice] += 1
-            timed = data["running"] and data["ends_at"]
-            data = dict(data, counts=counts, total=sum(counts), remaining=max(0.0, data["ends_at"] - time.time()) if timed else 0,
-                        server_time=time.time())
+            data = dict(data, counts=counts, total=sum(counts), remaining=_remaining(data), server_time=time.time())
             data.pop("votes")
+        if game in TIMED:
+            data.pop("live", None)
+            data["held"] = bool(data.pop("still", 0) and data["running"])
         return data
 
 
 def _store(game: str, data: dict, event: str = "", **extra) -> dict:
     cfg_set("game_" + game, data)
+    if game == "poll":
+        _votes.update(new=[], told=time.time(), saved=time.time(), dirty=False)
     state = public(game)
     emit("game_updated", {"game": game, "state": state, "event": event, **extra})
     return state
@@ -101,9 +158,12 @@ def battle_action(action: str, data: dict) -> dict:
     with _lock:
         game = _load("battle")
         if action == "config":
+            before = (game["left_gift"], game["right_gift"])
             for key in ("title", "left_gift", "left_label", "right_gift", "right_label"):
                 if key in data:
                     game[key] = str(data[key]).strip()[:60]
+            if (game["left_gift"], game["right_gift"]) != before:
+                _need_two_gifts(game)
             for key in ("left_color", "right_color"):
                 if isinstance(data.get(key), str) and len(data[key]) == 7 and data[key].startswith("#"):
                     game[key] = data[key]
@@ -112,12 +172,19 @@ def battle_action(action: str, data: dict) -> dict:
             if data.get("count") in ("coins", "gifts"):
                 game["count"] = data["count"]
         elif action == "start":
+            _only_one(game)
+            _need_two_gifts(game)
             game.update(running=True, left=0, right=0, winner="")
         elif action == "stop":
             game["running"] = False
         elif action == "reset":
             game.update(running=False, left=0, right=0, winner="")
         return _store("battle", game, action)
+
+
+def _need_two_gifts(game: dict) -> None:
+    if game["left_gift"].lower() == game["right_gift"].lower():      # every gift would count for the left team
+        raise ValueError("Each team needs a gift of its own.")
 
 
 def _battle_gift(event: dict) -> None:
@@ -149,7 +216,7 @@ def coinmatch_action(action: str, data: dict) -> dict:
                 if key in data:
                     game[key] = as_int(data[key], DEFAULTS["coinmatch"][key], low, high)
         elif action == "start":
-            game.update(running=True, ends_at=time.time() + game["seconds"], bids={}, winner=None)
+            _begin(game, game["seconds"], bids={}, winner=None)
         elif action == "stop":
             _finish_coinmatch(game)
             return public("coinmatch")
@@ -159,7 +226,7 @@ def coinmatch_action(action: str, data: dict) -> dict:
 
 
 def _finish_coinmatch(game: dict) -> None:
-    ranking = sorted(game["bids"].values(), key=lambda b: b["coins"], reverse=True)
+    ranking = _ranked(game["bids"])
     game.update(running=False, ends_at=0.0, winner=ranking[0] if ranking else None)
     _store("coinmatch", game, "ended")
     if ranking:
@@ -172,11 +239,12 @@ def _coinmatch_gift(event: dict) -> None:
         return
     bid = game["bids"].setdefault(event["username"], {"username": event["username"], "nickname": event.get("nickname") or event["username"],
                                                       "avatar_url": event.get("avatar_remote") or "", "coins": 0})
+    at = standstill.now_of(game, time.time())
     bid["coins"] += event["diamonds_total"]
+    bid["at"] = time.time()                                    # when this total was reached: only a higher bid passes it
     bid["nickname"] = event.get("nickname") or bid["nickname"]
-    remaining = game["ends_at"] - time.time()
-    if game["snipe_seconds"] and remaining < game["snipe_seconds"]:
-        game["ends_at"] = time.time() + game["snipe_seconds"]  # a late bid keeps the match open a little longer
+    if game["snipe_seconds"] and game["ends_at"] - at < game["snipe_seconds"]:
+        game["ends_at"] = at + game["snipe_seconds"]           # a late bid keeps the match open a little longer
     _store("coinmatch", game, "bid")
 
 
@@ -194,10 +262,11 @@ def wingoal_action(action: str, data: dict) -> dict:
             if "wins" in data:
                 game["wins"] = as_int(data["wins"], 0, 0, 100000)
         elif action == "add":
-            game["wins"] = max(0, game["wins"] + as_int(data.get("amount"), 1, -1000, 1000))
+            before = game["wins"]
+            game["wins"] = max(0, before + as_int(data.get("amount"), 1, -1000, 1000))
         elif action == "reset":
             game["wins"] = 0
-        reached = action == "add" and game["target"] and game["wins"] == game["target"]
+        reached = action == "add" and before < game["target"] <= game["wins"]        # a combo may add many at once and jump over it
         return _store("wingoal", game, "reached" if reached else action)
 
 
@@ -233,6 +302,13 @@ def likeathon_top(count: int) -> list[dict]:
     return rows
 
 
+def forget_viewers(usernames: set[str]) -> None:
+    """Take viewers out of the like ranking that melts."""
+    with _lock:
+        for username in usernames:
+            _likeathon.pop(username, None)
+
+
 def on_like(event: dict) -> None:
     if not _load("likeathon")["enabled"]:
         return
@@ -265,10 +341,10 @@ def pointsdrop_action(action: str, data: dict) -> dict:
                 if key in data:
                     game[key] = as_int(data[key], DEFAULTS["pointsdrop"][key], low, high)
             if "command" in data:
-                command = str(data["command"]).strip().split(" ")[0][:20].lower()
-                game["command"] = command if command.startswith("!") and len(command) > 1 else "!get"
+                command = "".join(str(data["command"]).split()[:1]).lstrip("!")[:19].lower()
+                game["command"] = "!" + command if command else "!get"
         elif action == "start":
-            game.update(running=True, ends_at=time.time() + game["seconds"], left=game["pieces"], winners=[])
+            _begin(game, game["seconds"], left=game["pieces"], winners=[])
         elif action in ("stop", "reset"):
             game.update(running=False, ends_at=0.0, left=0)
             if action == "reset":
@@ -374,17 +450,27 @@ def poll_action(action: str, data: dict) -> dict:
                 options = [" ".join(str(option).split())[:40] for option in data["options"]]
                 options = [option for option in options if option][:6]
                 if len(options) >= 2 and options != game["options"]:
-                    game.update(options=options, votes={}, winner=None)
+                    game.update(options=options, votes=_votes_for(options, game), winner=None)
             if "seconds" in data:
                 game["seconds"] = as_int(data["seconds"], 60, 0, 3600)
         elif action == "start":
-            game.update(running=True, ends_at=time.time() + game["seconds"] if game["seconds"] else 0.0, votes={}, winner=None)
+            _begin(game, game["seconds"], votes={}, winner=None)
         elif action == "stop":
             _finish_poll(game)
             return public("poll")
         elif action == "reset":
             game.update(running=False, ends_at=0.0, votes={}, winner=None)
         return _store("poll", game, action)
+
+
+def _votes_for(options: list[str], game: dict) -> dict:
+    """The votes once the options read differently. While chat votes, a corrected option keeps its votes; one that is taken out
+    loses them, and those of the others move along. Before the next poll there is nothing to keep."""
+    if not game["running"]:
+        return {}
+    old = game["options"]
+    place = {index: index if len(options) == len(old) else options.index(text) for index, text in enumerate(old) if len(options) == len(old) or text in options}
+    return {viewer: place[choice] for viewer, choice in game["votes"].items() if choice in place}
 
 
 def _finish_poll(game: dict) -> None:
@@ -398,18 +484,37 @@ def _finish_poll(game: dict) -> None:
     _store("poll", game, "ended")
 
 
-def on_message(event: dict) -> None:
-    """Every chat message: a lone number is a vote while a poll runs. Needs an app context."""
+def on_message(event: dict) -> bool:
+    """Every chat message: a lone number is a vote while a poll runs. Returns True if it was one. Needs an app context."""
     message = (event.get("message") or "").strip()
-    if not (len(message) == 1 and message.isdigit()):
-        return
+    if len(message) != 1 or message not in "123456":
+        return False
     with _lock:
-        game = _load("poll")
-        choice = int(message) - 1
-        if not game["running"] or not 0 <= choice < len(game["options"]) or game["votes"].get(event["username"]) == choice:
-            return
-        game["votes"][event["username"]] = choice
-        _store("poll", game, "vote", choice=choice)
+        game, choice = _load("poll"), int(message) - 1
+        if not game["running"] or choice >= len(game["options"]):
+            return False
+        if game["votes"].get(event["username"]) != choice:
+            game["votes"][event["username"]] = choice
+            _votes["dirty"] = True
+            _votes["new"].append(choice)
+            _tell_votes(time.time())
+        return True
+
+
+def _tell_votes(now: float) -> None:
+    """The pages get the votes four times a second at most, however many come in."""
+    if _votes["new"] and abs(now - _votes["told"]) >= 0.25:
+        choices = sorted(set(_votes["new"]))
+        _votes.update(new=[], told=now)
+        emit("game_updated", {"game": "poll", "state": public("poll"), "event": "vote", "choices": choices})
+
+
+def save_votes() -> None:
+    """Write the votes down that came in since the last time. Needs an app context."""
+    with _lock:
+        if _votes["dirty"]:
+            cfg_set("game_poll", _load("poll"))
+            _votes.update(dirty=False, saved=time.time())
 
 
 # ── Wiring ───────────────────────────────────────────────────────────────────
@@ -429,27 +534,53 @@ def on_chat(event: dict) -> bool:
         return _catch_drop(event) or _claim_goal(event)
 
 
-def _watch() -> None:
+def _keep_time(now: float) -> None:
+    """The clocks stand still while no viewer can take part (TikTok is not connected) and catch up on the time TikNova was closed."""
+    running = {name: game for name in TIMED if (game := _load(name))["running"]}
+    _watched.look(now, running=bool(running))
+    for name, game in running.items():
+        moved = _watched.move(game)
+        if moved is not None:
+            if game["ends_at"]:
+                game["ends_at"] += moved
+            _store(name, game, "clock")
+
+
+def _over(game: dict, now: float) -> bool:
+    return bool(game["running"] and game["ends_at"] and not game.get("still") and now >= game["ends_at"])
+
+
+def tick(now: float) -> None:
+    """A quarter of a second passes. Needs an app context."""
     global _last_auto_drop
+    with _lock:
+        _keep_time(now)
+        match = _load("coinmatch")
+        if _over(match, now):
+            _finish_coinmatch(match)
+        drop = _load("pointsdrop")
+        if _over(drop, now):
+            drop.update(running=False, ends_at=0.0, left=0)
+            _store("pointsdrop", drop, "ended")
+        elif not drop["running"] and drop["auto_minutes"] and _live.is_set() and now - _last_auto_drop >= drop["auto_minutes"] * 60:
+            _last_auto_drop = now
+            pointsdrop_action("start", {})
+        poll = _load("poll")
+        if _over(poll, now):
+            _finish_poll(poll)
+        _tell_votes(now)
+        if now - _votes["saved"] >= 5:
+            save_votes()
+
+
+def _watch() -> None:
     last_melt = time.time()
     while True:
         time.sleep(0.25)
         try:
-            with app.app_context(), _lock:
+            with app.app_context():
                 now = time.time()
-                match = _load("coinmatch")
-                if match["running"] and now >= match["ends_at"]:
-                    _finish_coinmatch(match)
-                drop = _load("pointsdrop")
-                if drop["running"] and now >= drop["ends_at"]:
-                    drop.update(running=False, ends_at=0.0, left=0)
-                    _store("pointsdrop", drop, "ended")
-                elif not drop["running"] and drop["auto_minutes"] and _live.is_set() and now - _last_auto_drop >= drop["auto_minutes"] * 60:
-                    _last_auto_drop = now
-                    pointsdrop_action("start", {})
-                poll = _load("poll")
-                if poll["running"] and poll["ends_at"] and now >= poll["ends_at"]:
-                    _finish_poll(poll)
+                tick(now)
                 melt = _load("likeathon")
                 if now - last_melt >= melt["every"]:
                     last_melt = now
@@ -468,6 +599,16 @@ _ACTIONS = {"battle": battle_action, "coinmatch": coinmatch_action, "wingoal": w
             "likeathon": likeathon_action, "pointsdrop": pointsdrop_action, "penalty": penalty_action, "poll": poll_action}
 
 
+def start_or_stop(game: str, what: str) -> bool:
+    """For a rule: start a game that stands still, or end one that runs. Returns False if there was nothing to do; a running
+    game is never started again, because that empties its score. Needs an app context."""
+    with _lock:
+        if _load(game)["running"] == (what == "start"):
+            return False
+        _ACTIONS[game](what, {})
+    return True
+
+
 @app.route("/api/games")
 def api_games():
     return ok(games={name: public(name) for name in DEFAULTS})
@@ -484,4 +625,7 @@ def api_game(game):
 def api_game_action(game, action):
     if game not in _ACTIONS or action not in ("config", "start", "stop", "reset", "add", "free_goal"):
         return fail("Unknown game or action.", 404)
-    return ok(game=game, state=_ACTIONS[game](action, body()))
+    try:
+        return ok(game=game, state=_ACTIONS[game](action, body()))
+    except ValueError as error:
+        return fail(str(error))

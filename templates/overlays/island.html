@@ -37,14 +37,14 @@
 .mate.done::before { content: ""; position: absolute; right: -.15rem; top: -.15rem; width: .6rem; height: .6rem; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 .08rem #05301f; z-index: 1; }
 .more { align-self: center; padding: 0 .3rem; font-size: .6rem; font-weight: 800; color: #3b2a12; }
 #shore { min-height: 3.1rem; }
-#shore .head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: .35rem; }
-#afloat { display: flex; flex-wrap: wrap; gap: .2rem; max-height: 3.6rem; overflow: hidden; }
+#shore .head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .1rem .8rem; margin-bottom: .1rem; }
+#afloat { --mate: 1.55rem; --rows: 2; display: flex; flex-wrap: wrap; gap: .96rem .6rem; max-height: calc(var(--rows) * (var(--mate) + .96rem)); padding: .48rem; overflow: hidden; }      /* whole rows, with room for a lifebelt around every picture */
 #feed { display: grid; gap: .2rem; min-height: 2.9rem; font-size: .66rem; font-weight: 700; }
 #feed div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: tn-pop .3s ease both; } #feed div:first-child { color: #fde68a; }
 #wash { position: absolute; left: -20%; right: -20%; top: 100%; height: 60%; pointer-events: none; opacity: 0; background: linear-gradient(rgba(165, 243, 252, 0), rgba(125, 211, 252, .55) 30%, rgba(14, 116, 144, .85)); }
 #wash.go { animation: wash 2.2s ease-in-out both; }
 @keyframes wash { 0% { opacity: 0; transform: translateY(0); } 35% { opacity: 1; transform: translateY(-120%); } 100% { opacity: 0; transform: translateY(-40%); } }
-#line { top: 1.05rem; left: 9rem; right: 9rem; font-size: .8rem; }
+#line { top: 1.05rem; left: 10rem; right: 10rem; font-size: .8rem; white-space: nowrap; }
 #card h1 { color: #fde68a; text-shadow: 0 0 1.4rem rgba(251, 191, 36, .6); }
 @media (orientation: landscape) {
   #top { left: 2.5rem; right: 2.5rem; top: 1.6rem; } #title { font-size: 1.3rem; } #chip { font-size: 1.05rem; padding: .3rem 1.1rem; }
@@ -53,7 +53,7 @@
   .isle { justify-self: center; width: min(100%, 30rem); }
   #sea[data-islands="3"] .isle:nth-child(3) { width: min(50%, 30rem); }
   #banner, #shore, #feed { grid-column: 2; zoom: 1.5; } #banner { grid-row: 1; } #shore { grid-row: 2; } #feed { grid-row: 3; align-content: start; }
-  .mate > .tn-avatar, .mate > .tn-avatar-fallback { width: 2.5rem !important; height: 2.5rem !important; font-size: 1rem !important; }
+  .mate > .tn-avatar, .mate > .tn-avatar-fallback { width: 2.5rem !important; height: 2.5rem !important; font-size: 1rem !important; } #afloat { --mate: 2.5rem; --rows: 3; }
   .isle .letter { width: 3.4rem; height: 3.4rem; font-size: 2rem; } .isle .count { font-size: 1.4rem; }
   #line { top: 1.7rem; left: 30rem; right: 30rem; font-size: 1.2rem; }
 }
@@ -63,7 +63,7 @@
   <div id="world">
     <i id="sun"></i><i class="swell" style="top:22%"></i><i class="swell" style="top:47%;animation-delay:-2.5s"></i><i class="swell" style="top:71%;animation-delay:-5s"></i>
     <div id="sky"></div>
-    <header id="top"><span id="title">Last Island</span><span id="chip" class="tn-tabular"></span></header>
+    <header id="top"><span id="title" lang="en">Last Island</span><span id="chip" class="tn-tabular"></span></header>
     <div id="column">
       <section class="panel" id="banner"><div id="word"></div><div id="sub" class="tn-tabular"></div><div id="time-bar"><i id="time-fill"></i></div></section>
       <div id="sea"></div>
@@ -74,7 +74,7 @@
     <div id="line"></div>
     <div id="howto"></div>
   </div>
-  <div id="veil"><div id="card" class="tn-glass"><h1 id="won"></h1><div class="sub" id="won-sub"></div><ol id="winners"></ol><div class="next tn-tabular" id="next"></div></div></div>
+  <div id="veil"><div id="card" class="tn-glass"><h1 id="won"></h1><div class="sub" id="won-sub"></div><ol id="winners"></ol><div class="sub" id="won-more"></div><div class="next tn-tabular" id="next"></div></div></div>
   <div id="paused"></div>
 </div>
 {% endblock %}
@@ -82,6 +82,7 @@
 const LETTERS = "ABCD", isles = [];
 let state = null, ends = 0, span = 0, mood = 0, lastSecond = -1;
 stars(18);
+TN.fitLine($("line"));
 $("paused").textContent = say("The game is paused");
 // Our own drawing: an island of sand with a palm tree, in the sea.
 const ISLAND = '<svg viewBox="0 0 200 150" preserveAspectRatio="xMidYMax meet"><ellipse cx="100" cy="128" rx="96" ry="17" fill="#7dd3fc" fill-opacity=".28"/><ellipse cx="100" cy="124" rx="84" ry="13" fill="#e0f2fe" fill-opacity=".35"/>'
@@ -107,7 +108,7 @@ function feed(text) {
 }
 function paint(next) {
   state = next;
-  const now = performance.now(), size = Math.round(1.55 * rem()), alive = next.players.filter(function (player) { return player.alive; }), most = wide() ? 18 : 14;
+  const now = moment(next.enabled), size = Math.round(1.55 * rem()), alive = next.players.filter(function (player) { return player.alive; }), most = wide() ? 18 : 14;
   ends = next.left ? now + next.left * 1000 : 0;
   span = next.seconds;
   stage.dataset.phase = next.phase;
@@ -127,21 +128,22 @@ function paint(next) {
   const swimming = alive.filter(function (player) { return player.island === null; }), gone = next.players.filter(function (player) { return !player.alive; }).reverse();
   const afloat = next.phase === "lobby" ? next.players : swimming.length ? swimming : gone;
   $("shore-title").textContent = next.phase === "lobby" ? say("Castaways so far") : next.phase === "idle" ? say("Champions of the island") : swimming.length ? say("In the water, looking for an island") : say("Went under");
-  $("shore-count").textContent = next.phase === "idle" ? "" : next.phase === "lobby" ? say(next.joined === 1 ? "{0} castaway" : "{0} castaways", [next.joined])
-    : say(next.alive === 1 ? "{0} castaway left" : "{0} castaways left", [next.alive]);
+  $("shore-count").textContent = next.phase === "idle" ? "" : next.phase === "lobby" ? say(TN.plural(next.joined, "{0} castaway", "{0} castaways"), [next.joined])
+    : say(TN.plural(next.alive, "{0} castaway left", "{0} castaways left"), [next.alive]);
   $("afloat").replaceChildren.apply($("afloat"), (next.phase === "idle" ? next.champions : afloat).slice(0, 26).map(function (player) { return mate(player, size); }));
   const words = (next.phase === "idle" ? say("Type {0} to start a game", ["\u0001"]) : next.phase === "lobby" ? say("Type {0} to come along", ["\u0001"])
     : next.phase === "pick" ? say("Wave {0} is coming · pick an island", [next.wave]) : next.phase === "wave" ? say("Island {0} goes under", [LETTERS[next.sunk]]) : "").split("\u0001");
   $("word").replaceChildren(document.createTextNode(words[0]));
   if (words.length > 1) $("word").append(TN.el("em", "", next.join_word), document.createTextNode(words[1]));
-  $("sub").textContent = next.phase === "pick" ? say("{0} of {1} have picked · nobody sees what the others pick", [next.picked, next.alive])
-    : next.phase === "wave" ? (next.lost.length ? say(next.lost.length === 1 ? "{0} castaway goes under" : "{0} castaways go under", [next.lost.length]) : say("Everybody on it had a lifebelt"))
+  $("sub").textContent = next.phase === "pick" ? (next.viewers ? say("{0} of {1} have picked · your first letter counts", [next.picked, next.viewers]) : "")
+    : next.phase === "wave" ? (next.lost.length ? say(TN.plural(next.lost.length, "{0} castaway goes under", "{0} castaways go under"), [next.lost.length]) : say("Everybody on it had a lifebelt"))
     : next.phase === "idle" && next.reward ? say("The last one standing gets {0} {1}", [TN.format(next.reward), next.currency]) : "";
   if (next.phase === "podium" && next.last) {
     const winners = next.last.winners.filter(function (winner) { return winner.place === 1; });
     $("won").textContent = winners.length === 1 ? say("{0} is the last one standing!", [winners[0].nickname]) : say("The last ones went under together");
-    $("won-sub").textContent = say(next.last.waves === 1 ? "{0} castaways · {1} wave" : "{0} castaways · {1} waves", [next.last.castaways, next.last.waves]);
+    $("won-sub").textContent = say(TN.plural(next.last.waves, "{0} castaways · {1} wave", "{0} castaways · {1} waves"), [next.last.castaways, next.last.waves]);
     podium($("winners"), next.last.winners, next.currency);
+    $("won-more").textContent = next.last.more ? say(next.last.winners[0].coins ? "and {0} more, with the same prize" : "and {0} more", [next.last.more]) : "";
   }
   $("howto").textContent = say("Type {0} to play · then A, B, C or D before each wave · the fullest island sinks", [next.join_word]);
   SFX.hear(next.sound, audible);
@@ -149,7 +151,7 @@ function paint(next) {
 }
 function beat() {
   if (!state) return;
-  const now = performance.now(), left = ends ? Math.max(0, (ends - now) / 1000) : 0, timed = state.phase === "lobby" || state.phase === "pick";
+  const now = moment(state.enabled), left = ends ? Math.max(0, (ends - now) / 1000) : 0, timed = state.phase === "lobby" || state.phase === "pick";
   $("time-fill").style.width = timed && span ? Math.min(100, left / span * 100).toFixed(1) + "%" : "0";
   stage.classList.toggle("hurry", state.phase === "pick" && left <= 5);
   if (state.phase === "lobby") $("sub").textContent = say("The first wave comes in {0}", [clock(left)]);
@@ -184,7 +186,8 @@ TN.on("island_updated", function (data) {
   } else if (event === "belt") { SFX.play("shield"); feed(data.by === "likes" ? say("{0} earns a lifebelt with likes", [data.nickname]) : say("{0} gets a lifebelt", [data.nickname])); }
   else if (event === "back") { SFX.play("heal"); feed(data.by === "streamer" ? say("The streamer pulls {0} out of the water", [data.nickname]) : say("{0} is back in the game", [data.nickname])); line(say("{0} is back", [data.nickname]), "#86efac"); }
   else if (event === "podium") { SFX.play("fanfare"); FX.cannons({ count: 90, colors: ["#fbbf24", "#fde68a", "#ffffff"] }); for (let i = 0; i < 3; i++) setTimeout(function () { FX.firework({ size: 1.1 }); }, 500 + i * 450); }
-  else if (event === "idle" || event === "stopped" || event === "reset") $("feed").replaceChildren();
+  else if (event === "idle" || event === "stopped" || event === "reset" || event === "alone") $("feed").replaceChildren();
+  if (event === "alone") feed(say("A game needs two castaways. Type {0} to try again.", [next.join_word]));
 });
 TN.sync(async function () { paint((await TN.get("/api/island")).state); });
 window.addEventListener("resize", function () { if (state) paint(state); });

@@ -19,12 +19,13 @@ _windows: dict = {}                                 # game -> its window in the 
 
 
 def _toolkit():
-    """pywebview, if the app is running in a window of its own; else None."""
+    """pywebview, if the app is running in a window of its own; else None. A window that was made but never appeared (Linux
+    without a window toolkit) does not count: a game opened next to it would appear just as little."""
     try:
         import webview
     except Exception:  # noqa: BLE001 - not installed, or no GUI backend on this system
         return None
-    return webview if webview.windows else None
+    return webview if webview.windows and webview.windows[0].events.shown.is_set() else None
 
 
 def _window(game: str):

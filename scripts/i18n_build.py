@@ -6,7 +6,7 @@
 
 The app is written in English. This script collects every text a person can
 read in the dashboard (from the rendered page, from the scripts and from the
-texts the server sends) and has the ones a language file does not know yet
+texts the server sends) and in the overlays, and has the ones a language file does not know yet
 translated by a public translation service. A translation is only accepted if
 it still holds every placeholder ({0}, <1>…</1>) of its English text.
 
@@ -14,7 +14,12 @@ Machine translation gets short labels wrong ("Clear", "Share"). Corrections
 go into scripts/i18n_glossary.json and always win; run the script again after
 changing it. Its "terms" part replaces a word of the service by the app's own
 word in every text of a language ("Betrachter" becomes "Zuschauer"). A text
-that vanished from the app is dropped from the files.
+that vanished from the app is dropped from the files. When the service gives
+no usable answer, the translation that is there already stays.
+
+Languages with a form of their own for a few (2 to 4 in Russian, FEW below)
+have it under the English text for many with " #few" behind it. Those come
+from the glossary only.
 """
 import ast
 import glob
@@ -33,11 +38,12 @@ os.environ.setdefault("TIKNOVA_DATA_DIR", tempfile.mkdtemp(prefix="tiknova-i18n-
 import requests  # noqa: E402
 from flask import render_template  # noqa: E402
 
-from tiknova import i18n, pages, pond, server, skyline, translate  # noqa: E402,F401
+from tiknova import actions, chatbot, i18n, pages, pond, server, skyline, translate, widgets  # noqa: E402,F401
 from tiknova.core import VERSION, app  # noqa: E402
 
 OUT = os.path.join(ROOT, "static", "i18n")
 GLOSSARY = os.path.join(ROOT, "scripts", "i18n_glossary.json")
+FEW = ("cs", "pl", "ro", "ru", "uk")
 V0, V1, HOLE = "⁣", "⁤", "\u0001"
 BRAND = {"TikNova", "TikTok", "OBS", "Discord", "Minecraft", "Streamer.bot", "YouTube", "Spotify", "Streamlabs", "GitHub", "Ko-fi", "gamernova.net"}
 # Words that are the same in every language: names of services and gifts, and streaming words nobody translates.
@@ -48,6 +54,7 @@ KEEP = {"Twitch", "Telegram", "Instagram", "Facebook", "Snapchat", "Kick", "Micr
         "ABCD-EFGH-JKLM-NPQR",       # what a code looks like
         "Subathon", "Gift Battle", "Coin Match", "Stream Buddies", "Webhook", "Segoe UI", "Showcase", "Points Drop",
         "Arcade", "Titan Raid", "Star Clash", "Comet Run", "Treasure Grid", "Skyline", "Brain Sprint", "Nova Quiz", "Best Guess", "Vault", "Chat versus you", "Last Island", "Nebula Drift", "Gate Guard", "Star Drop", "Moon Pond", "Lamplighter", "Station Shine", "VacuumAdventure", "ControlTogether", "CryptoPad",  # the games and the sister apps keep their names in every language
+        "ctrl+shift+a, f9", "ctrl+alt+1", "f9 or ctrl+shift+a or w, w, space", "give {player} diamond {count} say {user} sent {gift}", "!hype",      # to be typed exactly like this
         "Luna", "Max", "Mia", "Yuki", "Sunny", "Jonas", "Amira", "Pixel Pete"}       # the made-up viewers of the test buttons
 # Not texts of the app: notes for developers in the browser console and pieces of code.
 NOISE = re.compile(r"console\.\w+\((?:[^()]|\([^()]*\))*\)|\"use strict\"|'use strict'")
@@ -56,7 +63,8 @@ NOISE = re.compile(r"console\.\w+\((?:[^()]|\([^()]*\))*\)|\"use strict\"|'use s
 def stays(text: str) -> bool:
     """A text no language changes: a name, an address, a key combination, an abbreviation."""
     bare = text.strip(" .:…!?")
-    return (bare in KEEP or (text[0] in "@!#" and " " not in text) or text.startswith("http") or bool(re.fullmatch(r"[A-Z0-9+/&. -]{1,5}", bare))
+    return (bare in KEEP or (text[0] in "@!#" and " " not in text) or text.startswith("http")
+            or (not text.endswith("!") and bool(re.fullmatch(r"[A-Z0-9+/&. -]{1,5}", bare)))      # "GOAL!" is shouted, not abbreviated
             or bool(re.fullmatch(r"(?:ctrl|alt|shift|cmd|f\d+)(?:\+\w+)*", bare)))
 PLACEHOLDER = re.compile(r"\{[A-Za-z0-9_]*\}|<\s*/?\s*\d+\s*/?\s*>")
 
@@ -72,6 +80,8 @@ def from_page() -> list[str]:
         found = i18n.collect_html(render_template("dashboard.html", version=VERSION))
         for dock in pages.DOCKS:
             found += i18n.collect_html(render_template("dock.html", dock=dock))
+        for overlay in pages.OVERLAYS:
+            found += i18n.collect_html(render_template("widget.html", theme="modern", version=VERSION) if overlay.get("path") else render_template(f"overlays/{overlay['id']}.html", overlay=overlay))
     return found
 
 
@@ -138,8 +148,11 @@ def from_templates(source: str) -> list[str]:
                 found.append(key)
 
 
+SEMICOLON = re.compile(r"^[^;:]*[\w)}.]; \w[^;:]*[.!?…\w]$")      # in a sentence, not between two pieces of a style or a script
+
+
 def looks_like_text(text: str) -> bool:
-    if not has_words(text) or len(text) < 3 or len(text) > 400 or any(ch in text for ch in "<>=;\\|") or text[0] in "#./[$^(":
+    if not has_words(text) or len(text) < 3 or len(text) > 400 or any(ch in text for ch in "<>=\\|") or (";" in text and (len(text.split()) < 5 or not SEMICOLON.search(text))) or text[0] in "#./[$^(" or text.strip()[0] in ":?":
         return False
     if text.startswith(("http", "fa-", "tn-", "data-", "tiknova", "opacity ", "transform ")) or "${" in text or "TN." in text:
         return False
@@ -225,7 +238,8 @@ def from_glued(source: str) -> list[str]:
 
 def from_strings(source: str) -> list[str]:
     """Quoted texts in a script that read like something shown to a person."""
-    found = [" ".join(_value(match).split()) for match in STRING.finditer(source) if looks_like_text(_value(match))]
+    found = [" ".join(_value(match).split()) for match in STRING.finditer(source)
+             if looks_like_text(_value(match)) and not re.search(r"""\bel\(["']\w+["'],\s*$""", source[max(0, match.start() - 20):match.start()])]      # el("div", "class names")
     # One-word labels in small letters ("running", "followed") only where a script clearly chooses a label.
     for match in re.finditer(r'(?:\breturn|\bt\(|\bsay\()\s*"([a-z][a-z ]{2,30})"', source):
         found.append(match.group(1))
@@ -237,7 +251,7 @@ def from_strings(source: str) -> list[str]:
 def from_calls(source: str) -> list[str]:
     """What a script hands to t(…), say(…) or count(…) is a text of the app, wherever the call stands (also inside a template)."""
     found = []
-    for match in re.finditer(r"\b(t|say|count)\(", source):
+    for match in re.finditer(r"\b(t|say|sayWith|count|plural)\(", source):
         i, depth, cut = match.end(), 0, None
         while i < len(source):
             ch = source[i]
@@ -250,7 +264,7 @@ def from_calls(source: str) -> list[str]:
                 if depth == 0:
                     break
                 depth -= 1
-            elif ch == "," and depth == 0 and cut is None and match.group(1) != "count":
+            elif ch == "," and depth == 0 and cut is None and match.group(1) not in ("count", "plural"):
                 cut = i                                # t and say: only the first thing handed over is the text
             i += 1
         handed = source[match.end():cut or i]
@@ -259,8 +273,24 @@ def from_calls(source: str) -> list[str]:
     return found
 
 
+def pairs(source: str) -> list[tuple[str, str]]:
+    """The texts for one and for many that belong together: count(n, "one", "many") and plural(n, "one", "many")."""
+    text = r'"((?:[^"\\]|\\.)*)"'
+    return [(" ".join(one.split()), " ".join(many.split())) for one, many in re.findall(r"\b(?:count|plural)\([^\n\"]*?,\s*" + text + r",\s*" + text, source)]
+
+
+def counted() -> dict[str, str]:
+    """Every text for many of something -> the text for one."""
+    found = {}
+    for path in scripts():
+        with open(path, encoding="utf-8") as handle:
+            found.update({many: one for one, many in pairs(handle.read())})
+    return found
+
+
 def from_server() -> list[str]:
-    found = []
+    found = [*widgets._ABOUT.values(), *(template for _name, template in chatbot._SEED)]      # what every installation starts with
+    found += [rule["name"] for rule in actions.STARTER] + [rule["action"]["text"] for rule in actions.STARTER]
     for overlay in pages.OVERLAYS:
         found += [overlay["name"], overlay["group"], overlay["description"]] + [test["label"] for test in overlay["tests"]]
         for option in overlay["options"]:
@@ -273,7 +303,7 @@ def from_server() -> list[str]:
         found += re.findall(r'\bname: "([^"]+)"', handle.read())                    # the Titans of the Titan Raid
     found += list(skyline.THEMES) + [name for _least, name in skyline.GIFT_FLOORS]      # the floors of Skyline
     found += [creature[1] for creature in pond.CREATURES]                               # the creatures of Moon Pond
-    for path in glob.glob(os.path.join(ROOT, "tiknova", "*.py")):
+    for path in [*glob.glob(os.path.join(ROOT, "tiknova", "*.py")), os.path.join(ROOT, "app.py")]:
         with open(path, encoding="utf-8") as handle:
             found += said_by_server(handle.read())
     return found
@@ -286,11 +316,13 @@ def said_by_server(source: str) -> list[str]:
     for node in ast.walk(tree):
         if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and node.body and isinstance(node.body[0], ast.Expr):
             skip.add(id(node.body[0].value))           # what a module, class or function says about itself
+        if isinstance(node, ast.Assign) and any(getattr(target, "id", "").endswith("_BEFORE") for target in node.targets):
+            skip.update(id(part) for part in ast.walk(node.value))      # words of earlier versions, only to recognise them
         if isinstance(node, ast.Call):
             name = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")
             if name in ("debug", "info", "warning", "error", "exception", "critical", "print", "getLogger", "compile", "execute", "text"):
                 skip.update(id(part) for arg in node.args for part in ast.walk(arg))
-            if name in ("fail", "notify", "t") or name.endswith("Error"):
+            if name in ("fail", "notify", "t", "said", "_in_words") or name.endswith("Error"):
                 always.update(id(arg) for arg in node.args[:1])   # said to a person, whatever it looks like
         if isinstance(node, ast.JoinedStr):
             skip.update(id(part) for part in ast.walk(node) if part is not node)
@@ -313,13 +345,10 @@ def said_by_server(source: str) -> list[str]:
     return found
 
 
-GAME_PAGES = ("_game", "giveaway", "titan", "clash", "comet", "treasure", "skyline", "_round", "sprint", "quiz", "guess", "vault", "versus", "island", "drift", "guard", "stardrop", "pond", "_play", "lamp", "_world", "shine", "home")      # the pages of the full-page games; a new game is added here
-
-
 def scripts() -> list[str]:
-    """The files whose scripts put words on the screen: the dashboard's tabs, the docks for OBS and the full-page games."""
+    """The files whose scripts put words on the screen: the dashboard's tabs, the docks for OBS and the overlays."""
     return (sorted(glob.glob(os.path.join(ROOT, "static", "js", "dashboard", "*.js"))) + [os.path.join(ROOT, "templates", "dock.html")]
-            + [os.path.join(ROOT, "templates", "overlays", page + ".html") for page in GAME_PAGES])
+            + sorted(glob.glob(os.path.join(ROOT, "templates", "overlays", "*.html"))) + [os.path.join(ROOT, "templates", "widget.html")])
 
 
 def collect() -> list[str]:
@@ -327,7 +356,10 @@ def collect() -> list[str]:
     for path in scripts():
         with open(path, encoding="utf-8") as handle:
             source = NOISE.sub("", handle.read())
-        if os.sep + "overlays" + os.sep in path:      # a game page says everything through say(…); the rest of it is drawing
+        if os.path.basename(path) == "widget.html":
+            found += re.findall(r'TN_I18N \|\| \{\}\)\["([^"]+)"\]', source)      # the song player has no overlay.js
+            continue
+        if os.sep + "overlays" + os.sep in path:      # an overlay says everything through say(…); the rest of it is drawing
             found += from_calls(source)
         else:
             found += from_templates(source) + from_strings(source) + from_glued(source) + from_calls(source)
@@ -413,6 +445,7 @@ def build(code: str, texts: list[str], glossary: dict, terms: dict | None = None
         with open(path, encoding="utf-8") as handle:
             known = json.load(handle)
     words = {text: known[text] for text in texts if text in known and not stays(text) and not partly(text, known[text])}
+    before = {text: known[text] for text in texts if text in known and marks_of(known[text]) == marks_of(text)}
     words.update({text: text for text in texts if stays(text)})
     missing = [text for text in texts if text not in words and text not in glossary]
     batch, size, failed, again = [], 0, 0, []
@@ -437,14 +470,17 @@ def build(code: str, texts: list[str], glossary: dict, terms: dict | None = None
     for text, first in again:
         second = by_sentence(text, code)
         best = second if second and not partly(text, second) else first or second
-        if best is None:
+        if best is None and text in before:
+            words[text] = before[text]              # better than none
+        elif best is None:
             failed += 1
         else:
             words[text] = best
     for wrong, right in (terms or {}).items():        # the service's word for a thing of the app, and the app's own word
         words = {text: translated.replace(wrong, right) for text, translated in words.items()}
+    few = {many + i18n.FEW for many in counted()} if code in FEW else set()
     for text, translated in glossary.items():
-        if text in texts:
+        if text in texts or text in few:
             words[text] = translated
     with open(path, "w", encoding="utf-8") as handle:
         json.dump(dict(sorted(words.items())), handle, ensure_ascii=False, indent=0)

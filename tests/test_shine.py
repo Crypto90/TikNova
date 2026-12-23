@@ -241,10 +241,36 @@ def test_a_clean_deck_is_a_round_won_the_best_helpers_earn_coins_and_the_window_
     with app.app_context():
         assert economy.viewer("mia").coins >= 40 and economy.viewer("luna").coins >= 10
     assert api.post("/api/shine/won", {"page": "one", "seconds": 5})["error"] == "This round is over already."
-    gift(api, "mia", "Lion", coins=29999)                                  # a gift during the celebration does nothing
-    assert effects(page) == []
     after = api.post("/api/shine/begin", {"page": "one"})["state"]
     assert (after["round"], after["phase"], after["top"], after["record"], after["snapshot"]) == (2, "play", [], 301, "") and after["seed"] != done["state"]["seed"]
+
+
+def test_a_gift_during_the_celebration_is_thanked_and_works_in_the_next_round(api, game, sockets):
+    api.post("/api/shine/won", {"page": "one", "seconds": 200, "credits": {}})
+    page = sockets("overlay")
+    gift(api, "mia", "Rose", count=2)
+    gift(api, "max", "Ice Cream Cone")
+    told = page.events()
+    assert [(data["game"], data["nickname"], data["gift"], data["count"]) for name, data in told if name == "arcade_gift"] == [("shine", "Mia", "Rose", 2), ("shine", "Max", "Ice Cream Cone", 1)]
+    assert not [name for name, _data in told if name == "shine_event"]
+    ticks(game, 3)
+    assert not [e for e in effects(page) if e["id"]]                       # nothing happens while the round is celebrated
+    api.post("/api/shine/begin", {"page": "one"})
+    ticks(game, 1)
+    assert [(e["effect"], e["times"], e["who"]["nickname"]) for e in effects(page) if e["id"]] == [("drone", 2, "Mia")]
+    ticks(game, 3)
+    assert [(e["effect"], e["who"]["nickname"]) for e in effects(page) if e["id"]] == [("slime", "Max")]      # one after the other, so everybody sees their own
+    ticks(game, 5)
+    assert not [e for e in effects(page) if e["id"]]
+
+
+def test_starting_over_keeps_a_gift_that_was_thanked_for(api, game, sockets):
+    api.post("/api/shine/won", {"page": "one", "seconds": 200, "credits": {}})
+    gift(api, "mia", "Rose")
+    api.post("/api/shine/reset")
+    page = sockets("overlay")
+    ticks(game, 1)
+    assert [e["effect"] for e in effects(page) if e["id"]] == ["drone"]
 
 
 def test_a_gift_can_do_one_thing_only_and_the_settings_are_kept_in_their_limits(api):

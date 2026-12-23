@@ -197,16 +197,20 @@ class Played:
         return bool(settings["enabled"]) and game["phase"] == "play" and self.open()
 
     def on_gift(self, event: dict) -> None:
-        """The gift does what the streamer set for it. Needs an app context."""
+        """The gift does what the streamer set for it; while a round that was won is celebrated it waits for the next one. Needs an app context."""
         with self.lock:
             settings, game = self.config(), self._load()
-            if not self._playing(settings, game):
+            if not settings["enabled"] or not self.open():
                 return
             effect, times = effect_of(settings, self.effects, event.get("gift")), event["count"]
             if effect is None:
                 if not settings["others"]:
                     return
                 effect, times = self.others(event["diamonds_total"])
+            if game["phase"] != "play":
+                arcade.keep(self.key, game, event, self.clock())
+                self._save()                                # somebody paid for it
+                return
             self.send(effect, self._person(game, event), times)
             self.marks.update(dirty=True)
             if self.peak and settings["escalate"]:
@@ -281,6 +285,10 @@ class Played:
             if is_open and self.marks["charged"] == 0.0:
                 self.marks["charged"] = now
                 emit(self.key + "_event", {"id": 0, "effect": "charge", "meter": round(min(1.0, game["meter"]), 3), "ready": bool(game["ready"])})
+            if is_open and game["phase"] == "play":
+                waiting = arcade.kept(game, now)            # it came while the last round was celebrated
+                if waiting:
+                    self.on_gift(waiting)
             if is_open and game["phase"] == "play":         # tap power: how hard the viewers are tapping right now, and who
                 lately = sum(count for at, count in self.recent if now - at <= self.TAP_SECONDS) / self.TAP_SECONDS
                 minute = sum(count for at, count in self.recent if now - at <= 60) / 60
@@ -458,7 +466,7 @@ class Played:
 
     def reset(self, _data: dict) -> str | None:
         """A new season: round one, no record."""
-        self.game = self._fresh()
+        self.game = {**self._fresh(), **arcade.owed(self._load())}
         self.recent.clear()
         self.paid.clear()
         self.marks["heat"] = 0.0

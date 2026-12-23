@@ -4,18 +4,23 @@ The release workflow runs this on Windows, macOS and Linux after packing:
 
     python scripts/rehearse_update.py --version 2.0.0 --archive TikNova-Linux.tar.gz
 
-The build in dist/ is started and asked for its version and its pages. Then it
-is told that a newer release exists: the archive that was just packed, served
-from this machine as version 99.0.0. The app has to download it, check its
-checksum, replace itself, start again and remove the copy it moved aside.
+The build in dist/ first has to load everything it needs by itself (--self-test,
+the same check an installed copy makes before it lets a new version take its
+place). Then it is started and asked for its version and its pages. Then it is
+told that a newer release exists: the archive that was just packed, served from
+this machine as version 99.0.0. The app has to download it, check its checksum,
+replace itself, start again and remove the copy it moved aside.
 A build that cannot do that is not released. Uses only the standard library.
 """
 import argparse
+import contextlib
 import functools
 import http.server
 import json
 import os
+import re
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -64,6 +69,20 @@ def wait_for(what: str, test, seconds: float):
     raise SystemExit(f"FAILED: {what} did not happen within {int(seconds)} seconds")
 
 
+def check_parts(program: str, work: str) -> None:
+    """Everything the app loads only when it is needed: the TikTok library, the song search, the voices, the window, the keys and
+    more. A download that lacks one of them would start, pass every other check and then never connect to TikTok."""
+    report = os.path.join(work, "self-test.txt")
+    code = subprocess.run([program, "--self-test", report], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=300, check=False).returncode
+    with open(report, encoding="utf-8") as handle:
+        said = handle.read()
+    print("     " + said.strip().replace("\n", "\n     "))
+    fine = {"window", "keys"} if sys.platform == "linux" else set()       # the machine that builds for Linux has no screen
+    if code or set(re.findall(r"^missing (\w+)", said, re.M)) - fine:
+        raise SystemExit(f"FAILED: a part of the app is not inside the build (it ended with {code})")
+    print("ok   every part of the app can be loaded")
+
+
 def check_pages() -> None:
     for page in PAGES:
         with urllib.request.urlopen(APP + page, timeout=10) as response:
@@ -103,6 +122,12 @@ def main() -> None:
     work = tempfile.mkdtemp(prefix="tiknova-rehearsal-")
     data_dir, feed = os.path.join(work, "data"), os.path.join(work, "feed")
     os.makedirs(feed)
+    os.makedirs(data_dir)
+    # An installed copy starts without --port and remembers its own. It has to find that one again after the update, or every overlay link in OBS is dead.
+    with contextlib.closing(sqlite3.connect(os.path.join(data_dir, "tiknova.db"))) as stored:
+        stored.execute("CREATE TABLE key_value (key VARCHAR(64) NOT NULL PRIMARY KEY, value TEXT NOT NULL)")
+        stored.execute("INSERT INTO key_value VALUES ('server', ?)", (json.dumps({"port": APP_PORT}),))
+        stored.commit()
 
     # A release that exists only on this machine: the same build, called version 99.0.0.
     for file in (args.archive, args.archive + ".sha256"):
@@ -116,8 +141,15 @@ def main() -> None:
     server = http.server.ThreadingHTTPServer(("127.0.0.1", FEED_PORT), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
+    check_parts(program, work)
+    belongings = os.path.join(target, "my recordings", "notes.txt")       # on Linux the app is a folder like any other, so people keep things in it
+    if sys.platform == "linux":
+        os.makedirs(os.path.dirname(belongings), exist_ok=True)
+        with open(belongings, "w", encoding="utf-8") as handle:
+            handle.write("mine")
+
     environment = dict(os.environ, TIKNOVA_UPDATE_FEED=f"{origin}/release.json")
-    subprocess.Popen([program, "--no-window", "--port", str(APP_PORT), "--data-dir", data_dir], env=environment,
+    subprocess.Popen([program, "--no-window", "--data-dir", data_dir], env=environment,
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         about = wait_for("the built app answering", lambda: call("/api/app"), 120)
@@ -156,6 +188,8 @@ def main() -> None:
         if os.path.exists(target + ".previous"):
             raise SystemExit("FAILED: the previous copy is still next to the app")
         print("ok   the previous copy is gone")
+        if sys.platform == "linux" and not os.path.exists(belongings):
+            raise SystemExit("FAILED: a file of the streamer in the app's folder is gone after the update")
         check_pages()
         print("The build is fine and can update itself.")
     except SystemExit:

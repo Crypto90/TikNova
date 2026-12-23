@@ -30,13 +30,14 @@
 .panel { border-radius: .9rem; background: rgba(11, 18, 32, .94); box-shadow: inset 0 0 0 1px #2b3852; padding: .7rem .85rem .75rem; }
 .caps { font-size: .52rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #94a3b8; white-space: nowrap; }
 #tries { flex: 1; min-height: 0; overflow: hidden; }
-#tries .head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .45rem; }
-#legend { display: flex; gap: .9rem; font-size: .56rem; color: #cbd5e1; } #legend span { display: flex; align-items: center; gap: .3rem; white-space: nowrap; }
+#tries .head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .3rem .6rem; margin-bottom: .45rem; }
+#legend { display: flex; flex-wrap: wrap; gap: .3rem .9rem; font-size: .56rem; color: #cbd5e1; } #legend span { display: flex; align-items: center; gap: .3rem; white-space: nowrap; }
 .peg { width: .72rem; height: .72rem; border-radius: 50%; flex: none; }
 .peg.exact { background: #34d399; box-shadow: 0 0 .4rem rgba(52, 211, 153, .8); } .peg.near { background: none; box-shadow: inset 0 0 0 .16rem #fbbf24; } .peg.none { background: #1e293b; }
-#list { list-style: none; display: grid; gap: .32rem; }
+#list { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: .32rem; }
 #list li { display: flex; align-items: center; gap: .5rem; height: 2.05rem; padding: 0 .5rem; border-radius: .6rem; background: rgba(255, 255, 255, .04); font-size: .7rem; font-weight: 700; }
 #list li.new { animation: tn-pop .4s ease both; background: rgba(251, 191, 36, .12); }
+#list li.waiting { background: none; box-shadow: inset 0 0 0 1px #2b3852; color: #94a3b8; } #list li.waiting .pegs { animation: glow 1s ease-in-out infinite; }
 #list li > .tn-avatar, #list li > .tn-avatar-fallback { width: 1.35rem !important; height: 1.35rem !important; font-size: .6rem !important; }
 #list .who { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #list .code { display: flex; gap: .2rem; } #list .code b { width: 1.25rem; height: 1.45rem; display: flex; align-items: center; justify-content: center; border-radius: .3rem; font-size: .86rem; font-weight: 900; background: #0b1220; box-shadow: inset 0 0 0 1px #334155; }
@@ -50,8 +51,9 @@
 #meter-fill { display: block; height: 100%; width: 0; border-radius: .3rem; background: #22d3ee; transition: width .35s ease-out; }
 #meter-note { margin-top: .4rem; font-size: .58rem; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #meter.used { animation: tn-pop .45s ease; }
-#line { top: 1.05rem; left: 8rem; right: 9rem; font-size: .8rem; }
+#line { position: static; flex: 1; min-width: 0; max-height: 1.75rem; margin: -.6rem 0; font-size: .8rem; white-space: nowrap; }      /* what lies between the title and the chip, however long they are */
 #card h1 { color: #fde68a; text-shadow: 0 0 1.4rem rgba(251, 191, 36, .6); } #stage[data-phase="shut"] #card h1 { color: #fda4af; text-shadow: none; }
+#thanks { min-height: 1.1rem; margin-top: .3rem; font-size: .74rem; font-weight: 800; color: #fcd34d; }
 #card .digits { display: flex; justify-content: center; gap: .4rem; margin: .8rem 0 .2rem; }
 #card .digits b { width: 2.4rem; height: 2.9rem; display: flex; align-items: center; justify-content: center; border-radius: .6rem; font-size: 1.7rem; font-weight: 900; color: #fde68a; background: #0b1220; box-shadow: inset 0 0 0 .1rem #fbbf24; }
 @media (orientation: landscape) {
@@ -59,7 +61,7 @@
   #column { left: 2.5rem; right: 2.5rem; top: 5.4rem; bottom: 4rem; flex-direction: row; gap: 2.4rem; }
   #front { zoom: 1.7; width: 26rem; flex: none; justify-content: center; }
   #side { zoom: 1.5; }
-  #line { top: 1.7rem; left: 30rem; right: 30rem; font-size: 1.2rem; }
+  #line { max-height: 2.6rem; font-size: 1.2rem; }
 }
 #side { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: .7rem; }
 {% endblock %}
@@ -67,7 +69,7 @@
 <div id="stage">
   <div id="world">
     <div id="sky"></div><i id="bars"></i>
-    <header id="top"><span id="title">Vault</span><span id="chip" class="tn-tabular"></span></header>
+    <header id="top"><span id="title" lang="en">Vault</span><div id="line"></div><span id="chip" class="tn-tabular"></span></header>
     <div id="column">
       <div id="front">
         <div id="door" class="tn-art"></div>
@@ -82,16 +84,16 @@
           <div id="meter-bar"><i id="meter-fill"></i></div><p id="meter-note"></p></section>
       </div>
     </div>
-    <div id="line"></div>
     <div id="howto"></div>
   </div>
-  <div id="veil"><div id="card" class="tn-glass"><h1 id="won"></h1><div class="sub" id="won-sub"></div><div class="digits" id="won-code"></div><ol id="winners"></ol><div class="next tn-tabular" id="next"></div></div></div>
+  <div id="veil"><div id="card" class="tn-glass"><h1 id="won"></h1><div class="sub" id="won-sub"></div><div class="digits" id="won-code"></div><ol id="winners"></ol><div class="next tn-tabular" id="next"></div><div id="thanks"></div></div></div>
   <div id="paused"></div>
 </div>
 {% endblock %}
 {% block game_script %}
 let state = null, later = 0, mood = 0, turned = 0, shown = "";
 stars(36);
+TN.fitLine($("line"));
 // Our own drawing: the vault's door with its wheel. The leaf swings open when the code is cracked, and gold shines out.
 $("door").innerHTML = '<svg viewBox="0 0 200 200"><defs><radialGradient id="steel" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#e2e8f0"/><stop offset=".45" stop-color="#94a3b8"/><stop offset="1" stop-color="#334155"/></radialGradient>'
   + '<radialGradient id="gold" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff7d6"/><stop offset=".5" stop-color="#fbbf24"/><stop offset="1" stop-color="#b45309" stop-opacity="0"/></radialGradient></defs>'
@@ -119,19 +121,20 @@ function tried(one, fresh) {
   for (let i = 0; i < one.guess.length; i++) pegs.appendChild(TN.el("i", i < one.exact ? "peg exact" : i < one.exact + one.near ? "peg near" : "peg none"));
   row.append(TN.avatar(one.avatar_url, one.nickname, Math.round(1.35 * rem())), TN.el("span", "who", one.nickname), code, pegs);
   if (fresh) row.className = "new";
+  if (one.exact === undefined) { row.className = "waiting"; pegs.replaceChildren(document.createTextNode("…")); }      // the vault answers it in a moment
   return row;
 }
 function result(last) {
   const cracker = last.cracker;
   $("won").textContent = cracker ? say("{0} cracked vault {1}!", [cracker.nickname, last.vault]) : say("Vault {0} stays shut", [last.vault]);
-  $("won-sub").textContent = cracker ? (last.paid ? say(last.paid === 1 ? "{0} helper gets {1} {2}" : "{0} helpers get {1} {2} each", [last.paid, TN.format(last.share), state.currency]) : say(last.tried === 1 ? "With the very first code" : "After {0} codes", [last.tried]))
+  $("won-sub").textContent = cracker ? (last.paid ? say(TN.plural(last.paid, "{0} helper gets {1} {2}", "{0} helpers get {1} {2} each"), [last.paid, TN.format(last.share), state.currency]) : say(TN.plural(last.tried, "With the very first code", "After {0} codes"), [last.tried]))
     : say("The code was");
   $("won-code").replaceChildren(digits(last.code));
   podium($("winners"), cracker ? [cracker] : [], state.currency);
 }
 function paint(next) {
   state = next;
-  const now = performance.now(), over = next.phase !== "open", key = next.vault + ":" + next.tried + ":" + next.phase;
+  const now = moment(next.enabled), over = next.phase !== "open", key = next.vault + ":" + next.tried + ":" + next.phase + ":" + next.waiting.map(function (one) { return one.username; }).join(" ");
   later = next.pause_left ? now + next.pause_left * 1000 : 0;
   stage.dataset.phase = next.phase;
   stage.classList.toggle("paused", !next.enabled);
@@ -146,14 +149,15 @@ function paint(next) {
   $("lamps").replaceChildren.apply($("lamps"), Array.from({ length: next.attempts }, function (_none, lamp) {
     return TN.el("i", lamp >= next.left ? "used" : next.left === 1 ? "last" : "");
   }));
-  $("lamp-word").textContent = say(next.left === 1 ? "{0} attempt left" : "{0} attempts left", [next.left]);
+  $("lamp-word").textContent = say(TN.plural(next.left, "{0} attempt left", "{0} attempts left"), [next.left]);
   if (key !== shown) {
     shown = key;
-    $("list").replaceChildren.apply($("list"), next.tries.slice().reverse().slice(0, 8).map(function (one, index) { return tried(one, index === 0); }));
+    $("list").replaceChildren.apply($("list"), next.waiting.slice().reverse().map(function (one) { return tried(one, false); })
+      .concat(next.tries.slice().reverse().map(function (one, index) { return tried(one, index === 0); })).slice(0, Math.max(8, next.waiting.length + 5)));
   }
   const hint = say("Type a code of {0} digits, for example {1}", [next.digits, "\u0001"]).split("\u0001");
   $("empty").replaceChildren();
-  if (!next.tries.length) $("empty").append(document.createTextNode(hint[0]), TN.el("b", "", Array.from({ length: next.digits }, function (_none, place) { return place % next.top + 1; }).join("")), document.createTextNode(hint[1] || ""));
+  if (!next.tries.length && !next.waiting.length) $("empty").append(document.createTextNode(hint[0]), TN.el("b", "", Array.from({ length: next.digits }, function (_none, place) { return place % next.top + 1; }).join("")), document.createTextNode(hint[1] || ""));
   $("meter-fill").style.width = (next.meter * 100).toFixed(1) + "%";
   $("meter-share").textContent = Math.round(next.meter * 100) + "%";
   $("meter-note").textContent = next.can_add ? say("When it is full, the vault takes one more code.") : say("This vault has all the extra attempts it can get.");
@@ -163,7 +167,7 @@ function paint(next) {
 }
 function beat() {
   if (!state) return;
-  const wait = later ? Math.max(0, Math.ceil((later - performance.now()) / 1000)) : 0;
+  const wait = later ? Math.max(0, Math.ceil((later - moment(state.enabled)) / 1000)) : 0;
   $("next").textContent = state.phase !== "open" && wait ? say("The next vault comes in {0}", [wait]) : "";
   const level = !state.enabled ? 0 : state.phase !== "open" ? 1 : state.left <= 2 ? 3 : 2;
   if (level !== mood) { mood = level; SFX.mood(level, 55); }
@@ -181,10 +185,15 @@ TN.on("vault_updated", function (data) {
     setTimeout(function () { SFX.play("fanfare"); FX.cannons({ count: 90, colors: ["#fbbf24", "#fde68a", "#ffffff"] }); for (let i = 0; i < 3; i++) setTimeout(function () { FX.firework({ size: 1.1 }); }, 400 + i * 450); }, 1300);
   } else if (event === "shut") { turn(); SFX.play("locked"); FX.replay(world, "shake"); }
   else if (event === "extra") { SFX.play("refill"); FX.replay($("meter"), "used"); line(say("One more attempt"), "#a5f3fc"); }
-  else if (event === "gift") {
+  else if (event === "queued") SFX.play("vote");
+  else if (event === "gift" && (data.what === "next" || data.what === "thanks")) {      // this vault has no use for it; "thanks": so many wait already that the next one has none either
+    const words = say(data.what === "next" ? "{0}, your gift counts at the next vault" : "Thank you, {0}", [data.nickname]);
+    SFX.play("coin");
+    if (data.state.phase === "open") line(words, "#fcd34d"); else $("thanks").textContent = words;
+  } else if (event === "gift") {
     SFX.play(data.what === "digit" ? "reveal" : "coin");
-    line(data.what === "digit" ? say("{0} shows a digit of the code", [data.nickname]) : data.what === "attempt" ? say("{0} adds an attempt", [data.nickname]) : say("Thank you, {0}", [data.nickname]), "#fcd34d");
-  } else if (event === "vault") { SFX.play("start"); line(say("Vault {0} is locked", [data.state.vault]), "#fde68a"); }
+    line(data.what === "digit" ? say("{0} shows a digit of the code", [data.nickname]) : say("{0} adds an attempt", [data.nickname]), "#fcd34d");
+  } else if (event === "vault") { $("thanks").textContent = ""; SFX.play("start"); line(say("Vault {0} is locked", [data.state.vault]), "#fde68a"); }
 });
 TN.sync(async function () { paint((await TN.get("/api/vault")).state); });
 window.addEventListener("resize", function () { if (state) { shown = ""; paint(state); } });

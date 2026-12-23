@@ -7,6 +7,7 @@ use it. Example: http://127.0.0.1:5000/remote/<key>/rule/3
 import hmac
 import os
 import secrets
+from urllib.parse import quote
 
 from flask import request
 
@@ -39,7 +40,7 @@ def api_remote():
 def remote_rule(given, rule_id):
     if not _allowed(given):
         return fail("Wrong key.", 403)
-    if not actions.run_rule(rule_id, dict(actions.SAMPLE_EVENT, type="remote", username="", nickname="You")):
+    if not actions.run_rule(rule_id, actions.by_hand("remote")):
         return fail("Rule not found.", 404)
     return ok(ran=rule_id)
 
@@ -51,7 +52,7 @@ def remote_sound(given, filename):
     target = paths.safe_join(paths.SOUNDS_DIR, filename)
     if not target or not os.path.isfile(target):
         return fail("Sound not found.", 404)
-    emit_audio("play_sound", {"url": "/user/sounds/" + os.path.basename(target), "volume": as_int(request.args.get("volume"), 100, 0, 100) / 100})
+    emit_audio("play_sound", {"url": "/user/sounds/" + quote(os.path.basename(target)), "volume": as_int(request.args.get("volume"), 100, 0, 100) / 100})
     return ok(played=os.path.basename(target))
 
 
@@ -89,4 +90,7 @@ def remote_game(given, game, action):
     runner = games._ACTIONS.get(game)
     if not runner or action not in ("start", "stop", "reset", "add"):
         return fail("Unknown game or action.", 404)
-    return ok(state=runner(action, {"amount": as_int(request.args.get("amount"), 1, -1000, 1000)}))
+    try:
+        return ok(state=runner(action, {"amount": as_int(request.args.get("amount"), 1, -1000, 1000)}))
+    except ValueError as error:
+        return fail(str(error))

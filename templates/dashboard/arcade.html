@@ -58,8 +58,13 @@
             <div class="flex flex-wrap gap-2">
                 <button type="button" class="tn-btn-primary tn-btn-sm" data-action="arcade.do" data-do="start"><i class="fa-solid fa-play"></i> Start a round</button>
                 <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="skip">Show the answer now</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="drop" title="The question is wrong or does not fit your stream: nobody gets points for it, another one comes, and it does not come back.">Not this one</button>
                 <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="stop">End the round</button>
                 <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="reset">New season</button>
+            </div>
+            <div class="hidden flex flex-wrap items-center gap-3" data-round-out>
+                <span class="tn-hint" data-round-out-count></span>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.do" data-do="restore">Bring them back</button>
             </div>
 {% endmacro %}
 {% macro round_rules(id, word_hint) %}
@@ -104,7 +109,7 @@
             <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="rose">5 roses</button>
             <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="galaxy">Big gift</button>
 {% elif part == "about" %}
-            <p class="tn-hint">Everyone in chat fights one giant together. A like is a hit, a gift is a big attack, and three words typed in chat are spells. The Titan hits back: it knocks viewers out until they type again, unless somebody raises the shield in time. When it falls, the helpers share the reward and a stronger Titan appears.</p>
+            <p class="tn-hint">Everyone in chat fights one giant together. A like is a hit, a gift is a big attack that takes at most 30 per cent of its health, and three words typed in chat are spells. The Titan hits back: it knocks viewers out until they type again, unless somebody raises the shield in time. When it falls, the helpers share the reward and the next Titan appears.</p>
 {% elif part == "state" %}
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <div class="tn-stat"><div class="tn-stat-value" id="titan-level">1</div><div class="tn-stat-label">Level</div></div>
@@ -394,10 +399,10 @@
                 <label class="tn-switch"><input type="checkbox" name="general" data-change="arcade.config"><span></span> General knowledge</label>
                 <label class="tn-switch"><input type="checkbox" name="own" data-change="arcade.config"><span></span> Your own questions</label>
             </div>
-            <p class="tn-hint">The questions come in the language of the app. Likes fill the 50:50 joker, which takes two wrong answers away for everybody; a gift doubles its sender's points for one question. General knowledge is written by hand and there in English and German so far.</p>
+            <p class="tn-hint">The questions come in the language on the stream (Settings). Likes fill the 50:50 joker, which takes two wrong answers away for everybody; a gift doubles its sender's points for one question. General knowledge is written by hand and there in English and German so far.</p>
             <h4 class="tn-card-title pt-2"><i class="fa-solid fa-pen text-brand-300"></i> Your own questions</h4>
             <p class="tn-hint">One question is five lines: the question, then four answers with a star in front of the right one. Leave an empty line between two questions. They are mixed in while the topic "Your own questions" is on; switch the other topics off to ask only yours.</p>
-            <textarea class="tn-input font-mono text-xs" id="quiz-own" rows="8" spellcheck="false" data-notranslate placeholder="Which game do I stream most?&#10;*Minecraft&#10;Fortnite&#10;Roblox&#10;Tetris"></textarea>
+            <textarea class="tn-input font-mono text-xs" id="quiz-own" aria-label="Your own questions" rows="8" spellcheck="false" data-notranslate data-input="arcade.typing" placeholder="Which game do I stream most?&#10;*Minecraft&#10;Fortnite&#10;Roblox&#10;Tetris"></textarea>
             <div class="flex flex-wrap items-center gap-3">
                 <button type="button" class="tn-btn-primary tn-btn-sm" data-action="arcade.questions"><i class="fa-solid fa-floppy-disk"></i> Save my questions</button>
                 <span class="tn-hint" id="quiz-own-count"></span>
@@ -441,7 +446,7 @@
                 <div><label class="tn-label" for="guess-live-answer">Answer, if you know it now</label><input class="tn-input" id="guess-live-answer" inputmode="decimal" maxlength="14"></div>
             </div>
             <div><button type="button" class="tn-btn-primary tn-btn-sm" data-action="arcade.estimate"><i class="fa-solid fa-paper-plane"></i> Ask it now</button></div>
-            <p class="tn-hint">Leave the answer empty for a question whose answer only shows on stream: chat guesses, you do it, and then you type the answer here. The points are given when you do.</p>
+            <p class="tn-hint">Leave the answer empty for a question whose answer only shows on stream: chat guesses, you do it, and then you type the answer here. The points are given when you do. The question waits ten minutes for it; after that the round goes on without it.</p>
             <div class="flex flex-wrap items-end gap-3">
                 <div><label class="tn-label" for="guess-solve">The answer of the open question</label><input class="tn-input" id="guess-solve" inputmode="decimal" maxlength="14"></div>
                 <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.solve"><i class="fa-solid fa-check"></i> That is the answer</button>
@@ -485,7 +490,7 @@
                 <div><label class="tn-label" for="vault-cooldown">Seconds before a viewer tries again</label><input class="tn-input" id="vault-cooldown" name="cooldown" type="number" min="0" max="600" data-change="arcade.config"></div>
                 <div><label class="tn-label" for="vault-start">Level a new season starts at (1 to 9)</label><input class="tn-input" id="vault-start" name="level" type="number" min="1" max="9" data-change="arcade.config"></div>
             </div>
-            <p class="tn-hint">Every level is worth a quarter more than the one before. Whoever cracks the vault gets the reward; everybody else who tried a code at that vault gets a share. Likes fill a meter that adds an attempt, up to six a vault. A gift shows one digit of the code, but never more than half of them: no gift opens a vault by itself. The vault takes one code every two seconds, so each answer can be read.</p>
+            <p class="tn-hint">Every level is worth a quarter more than the one before. Whoever cracks the vault gets the reward; everybody else who tried a code at that vault gets a share. Likes fill a meter that adds an attempt, up to six a vault. A gift shows one digit of the code, but never more than half of them: no gift opens a vault by itself. The vault takes one code every two seconds, so each answer can be read; up to five codes typed meanwhile wait their turn. A gift the vault has no more use for counts at the next one.</p>
 {% endif %}
 {% endcall %}
 
@@ -563,7 +568,7 @@
                 <div><label class="tn-label" for="island-back">Coins of a gift that brings a viewer back</label><input class="tn-input" id="island-back" name="comeback_coins" type="number" min="1" data-change="arcade.config"></div>
                 <div><label class="tn-label" for="island-drifters">Fill up with drifters to (0 = none)</label><input class="tn-input" id="island-drifters" name="drifters" type="number" min="0" max="8" data-change="arcade.config"></div>
             </div>
-            <p class="tn-hint">The line-up starts with the first viewer who types the word. A lifebelt saves its owner once: they swim to another island. A viewer's own likes earn one lifebelt a game, a gift is a lifebelt at once, and a big gift brings a viewer who is out back in, once a game and not when only two are left. The one before the winner gets half of the coins, the one before that a quarter.</p>
+            <p class="tn-hint">The line-up starts with the first viewer who types the word or sends a gift. A lifebelt saves its owner once: they swim to another island. A viewer's own likes earn one lifebelt a game, a gift is a lifebelt at once, and a big gift brings a viewer who is out back in, once a game and not when only two are left. The one before the winner gets half of the coins, the one before that a quarter. When more than three go under together at the end, they share these prizes equally.</p>
 {% endif %}
 {% endcall %}
 
@@ -597,7 +602,7 @@
                 <div><label class="tn-label" for="drift-coins">Coins per light-year</label><input class="tn-input" id="drift-coins" name="coins" type="number" min="0" max="1000" data-change="arcade.config"></div>
                 <div><label class="tn-label" for="drift-jump">Coins of a gift that is a jump</label><input class="tn-input" id="drift-jump" name="jump_coins" type="number" min="1" data-change="arcade.config"></div>
             </div>
-            <p class="tn-hint">Likes charge a shield that takes one crash. A gift repairs a plate of the hull; a big gift is a jump: the next way is flown without danger, whichever it is. The canyon gets rougher the further the ship is. When you take the wheel, your choice counts for this fork whatever chat votes.</p>
+            <p class="tn-hint">Likes charge a shield that takes one crash. A gift repairs a plate of the hull, or charges the shield while none is missing; a big gift is a jump: the next way is flown without danger, whichever it is. The canyon gets rougher the further the ship is. When you take the wheel, your choice counts for this fork whatever chat votes.</p>
 {% endif %}
 {% endcall %}
 
@@ -608,7 +613,7 @@
             <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="rose">5 roses</button>
             <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="arcade.test" data-kind="galaxy">Big gift</button>
 {% elif part == "about" %}
-            <p class="tn-hint">Viewers man a wall with five lanes while waves of creatures march on the gate. A viewer types 1 to 5 and their defender stands on that lane; it shoots by itself every few seconds, and every like of its viewer is a shot more. Whatever reaches the gate damages it. A beaten wave pays the defenders who hit something; when the gate falls the game is over, and the number of waves held is the record to beat. The waves grow with your chat: each is about as strong as what the wall shot in the wave before, and a little stronger every time. The game waits while nobody stands on the wall.</p>
+            <p class="tn-hint">Viewers man a wall with five lanes while waves of creatures march on the gate. A viewer types 1 to 5 and their defender stands on that lane; it shoots by itself every few seconds, and every like of its viewer is a shot more. Whatever reaches the gate damages it. A beaten wave pays the defenders who hit something; when the gate falls the game is over, and the number of waves held is the record to beat. The waves grow with your chat: each is about as strong as what the wall shot in the wave before, and a little stronger every time. The game waits while nobody stands on the wall; after a fallen gate, whoever did something in the last three minutes stays on it for the next game.</p>
 {% elif part == "state" %}
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <div class="tn-stat"><div class="tn-stat-value" id="guard-wave">–</div><div class="tn-stat-label">Wave</div></div>
@@ -628,7 +633,7 @@
                 <div><label class="tn-label" for="guard-reward">Coins for a defender who hit, per wave beaten</label><input class="tn-input" id="guard-reward" name="reward" type="number" min="0" data-change="arcade.config"></div>
                 <div><label class="tn-label" for="guard-hero">Coins of a gift that calls a hero</label><input class="tn-input" id="guard-hero" name="hero_coins" type="number" min="1" data-change="arcade.config"></div>
             </div>
-            <p class="tn-hint">A gift is a bomb on its sender's lane. A big gift calls a hero who holds that lane for half a minute. A viewer can change lanes as often as they like by typing another number. Every fifth wave brings a chief.</p>
+            <p class="tn-hint">A gift is a bomb on its sender's lane; when nothing is there it lies on the lane until a creature walks onto it. A combo of small gifts is up to five bombs. A big gift calls a hero who holds that lane for half a minute. A viewer can change lanes as often as they like by typing another number. Every fifth wave brings a chief.</p>
 {% endif %}
 {% endcall %}
 
@@ -662,7 +667,7 @@
                 <div><label class="tn-label" for="stardrop-cooldown">Seconds between two stars of a viewer</label><input class="tn-input" id="stardrop-cooldown" name="cooldown" type="number" min="0" max="600" data-change="arcade.config"></div>
                 <div><label class="tn-label" for="stardrop-shower">Coins of a gift that is a shower</label><input class="tn-input" id="stardrop-shower" name="shower_coins" type="number" min="1" data-change="arcade.config"></div>
             </div>
-            <p class="tn-hint">The other craters are worth 1, 2, 3, 5, 8 and 12 times the smallest. The waiting time is what keeps the coins in balance: with twelve seconds, a viewer earns about fifteen coins a minute at most. Likes fill a meter that doubles every prize for half a minute. A gift makes its sender's next star a golden one, which counts double and needs no waiting; a big gift is a shower of five golden stars.</p>
+            <p class="tn-hint">The other craters are worth 1, 2, 3, 5, 8 and 12 times the smallest. The waiting time is what keeps the coins in balance: with twelve seconds, a viewer earns about fifteen coins a minute at most. Likes fill a meter that doubles every prize for half a minute. A gift makes its sender's next star a golden one, which counts double and needs no waiting, and a combo of small gifts up to five of them; a big gift is a shower of five golden stars.</p>
 {% endif %}
 {% endcall %}
 
@@ -695,7 +700,7 @@
                 <div><label class="tn-label" for="pond-album">Coins for a full album</label><input class="tn-input" id="pond-album" name="album_reward" type="number" min="0" data-change="arcade.config"></div>
                 <div><label class="tn-label" for="pond-epic">Coins of a gift that is star bait</label><input class="tn-input" id="pond-epic" name="epic_coins" type="number" min="1" data-change="arcade.config"></div>
             </div>
-            <p class="tn-hint">An uncommon catch is worth 3 times a common one, a rare one 10 times, an epic one 40 times and the legendary one 250 times. Of a thousand bites about 600 are common, 270 uncommon, 100 rare, 27 epic and 3 legendary. Likes fill a meter that calls a feeding frenzy: everything bites three times as fast for half a minute. A gift is golden bait: the next catch of its sender is at least a rare one; a big gift is star bait for at least an epic one.</p>
+            <p class="tn-hint">An uncommon catch is worth 3 times a common one, a rare one 10 times, an epic one 40 times and the legendary one 250 times. Of a thousand bites about 600 are common, 270 uncommon, 100 rare, 27 epic and 3 legendary. Likes fill a meter that calls a feeding frenzy: everything bites three times as fast for half a minute. A gift casts its sender's line with golden bait, and the catch is at least a rare one. A combo of small gifts is bait for up to five catches, one after another; a big gift is star bait for at least an epic one.</p>
 {% endif %}
 {% endcall %}
 

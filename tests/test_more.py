@@ -3,10 +3,11 @@ import json
 import socket
 import struct
 import threading
+import time
 
 import pytest
 
-from tiknova import actions, economy, games, hotkeys, integrations, tts
+from tiknova import actions, economy, engine, games, hotkeys, integrations, tts
 from tiknova.core import app
 
 
@@ -51,7 +52,7 @@ def test_send_moves_coins_between_viewers(api, sockets):
     api.sim(type="chat", message="!send 5 @nobody", username="anna", nickname="Anna")
     assert (coins(api, "anna")["coins"], coins(api, "bob")["coins"]) == (35, 25)
     answers = [data["text"] for name, data in overlay.events() if name == "chatbot_message"]
-    assert answers == ["Anna sent 25 Coins to @bob.", "Anna, you do not have that many.", "Anna, @nobody has not been seen in this chat yet."]
+    assert answers == ["Anna sent 25 Coins to @bob.", "Anna: You do not have that many.", "Anna: @nobody has not been seen in this chat yet."]
 
 
 def test_halving_keeps_levels(api):
@@ -199,7 +200,7 @@ def test_speech_per_viewer_voice_ban_cost_and_log(api, monkeypatch):
     api.sim(type="chat", message="let me speak", username="troll")
     assert said == [("now I can talk", "de_002")] and coins(api, "anna")["coins"] == 15
     reasons = [entry["status"].split(":")[0] for entry in reversed(api.get("/api/tts/log")["log"])]
-    assert reasons == ["not enough coins (10 needed)", "read", "skipped", "skipped", "blocked"]
+    assert reasons == ["not enough coins (10 needed)", "read aloud", "skipped", "skipped", "blocked"]
     assert [u["username"] for u in api.get("/api/tts/users")["users"]] == ["anna", "troll"]
 
 
@@ -314,8 +315,8 @@ def test_hotkey_names_and_profiles(api):
 
 
 def test_gift_catalogue_and_interactions(api):
-    api.sim(type="gift", gift="Rose", diamonds=1, count=3, username="anna", gift_image="https://example.test/rose.png")
-    api.sim(type="gift", gift="Lion", diamonds=29999, count=1, username="anna")
+    engine.dispatch(engine.make_event("gift", "anna", gift="Rose", diamonds=1, count=3, gift_image="https://example.test/rose.png"))
+    engine.dispatch(engine.make_event("gift", "anna", gift="Lion", diamonds=29999, count=1))
     assert [(g["name"], g["coins"], bool(g["image_url"])) for g in api.get("/api/gifts")["gifts"]] == [("Rose", 1, True), ("Lion", 29999, False)]
     api.post("/api/actions", rule("gift", {"gift_name": "Rose"}, name="Rose alert"))
     titles = [i["title"] for i in api.get("/api/interactions")["interactions"]]
@@ -335,7 +336,9 @@ def test_chat_poll_one_vote_each_and_a_tie_has_no_winner(api, sockets):
         api.sim(type="chat", message=message, username=username)
     state = api.get("/api/games/poll")["state"]
     assert (state["counts"], state["total"], state["running"]) == ([0, 2, 1], 3, True)
-    assert [d["event"] for n, d in overlay.events() if n == "game_updated"].count("vote") == 4          # bob's repeat is not a new vote
+    with app.app_context():
+        games.tick(time.time() + 1)                                                       # the pages are told a few times a second, not at every vote
+    assert [d["choices"] for n, d in overlay.events() if n == "game_updated" and d["event"] == "vote"] == [[0, 1, 2]]
     assert api.post("/api/games/poll/stop")["state"]["winner"] == 1
     api.post("/api/games/poll/start")
     api.sim(type="chat", message="1", username="anna"); api.sim(type="chat", message="2", username="bob")

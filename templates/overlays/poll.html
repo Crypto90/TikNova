@@ -38,8 +38,8 @@ let game = null, offset = 0, endsAt = 0, rows = [], signature = "";
 function tick() {
   if (!game) return;
   const timed = game.running && game.remaining > 0;
-  const left = timed ? Math.max(0, endsAt - (Date.now() / 1000 + offset)) : 0, s = Math.ceil(left);
-  clock.textContent = timed ? Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") : (game.running ? "Live" : "Closed");
+  const left = timed ? (game.held ? game.remaining : Math.max(0, endsAt - (Date.now() / 1000 + offset))) : 0, s = Math.ceil(left);
+  clock.textContent = timed ? Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") : (game.running ? TN.say("Live") : TN.say("Closed"));
   clock.classList.toggle("urgent", timed && left <= 10);
 }
 function build(state) {
@@ -67,13 +67,13 @@ function show(state, event, data) {
     row.votes.textContent = TN.short(count);
     row.row.classList.toggle("leading", state.running && count > 0 && count === most);
     row.row.classList.toggle("won", !state.running && state.winner === index);
-    if (event === "vote" && data.choice === index) FX.replay(row.row, "bump");
+    if (event === "vote" && data.choices.includes(index)) FX.replay(row.row, "bump");
   });
   box.classList.toggle("done", !state.running && state.winner !== null);
   box.classList.toggle("hidden", hideIdle && !state.running && !TN.preview && event !== "ended" && !box.classList.contains("showing-result"));
-  document.getElementById("hint").replaceChildren(document.createTextNode(state.running ? "Type the number in chat to vote" :
-    state.winner !== null ? "Chat has decided" : state.total ? "It is a tie" : "Voting is closed"));
-  document.getElementById("total").replaceChildren(TN.el("b", "", TN.format(state.total)), document.createTextNode(state.total === 1 ? " vote" : " votes"));
+  document.getElementById("hint").replaceChildren(state.running ? TN.say("Type the number in chat to vote") :
+    state.winner !== null ? TN.say("Chat has decided") : state.total ? TN.say("It is a tie") : TN.say("Voting is closed"));
+  document.getElementById("total").replaceChildren(...TN.sayWith(TN.plural(state.total, "{0} vote", "{0} votes"), [TN.el("b", "", TN.format(state.total))]));
   if (event === "ended") {
     box.classList.add("showing-result"); box.classList.remove("hidden");
     if (state.winner !== null) { const c = FX.centre(rows[state.winner].row); FX.confetti({ x: c.x, y: c.y, count: 110, power: 820 }); FX.sparks({ x: c.x, y: c.y, count: 40, colors: "gold" }); }

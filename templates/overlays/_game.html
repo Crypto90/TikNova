@@ -25,7 +25,7 @@ html, body, html.tn-preview body { background: #050917; }
 #card { width: 27rem; padding: 1.5rem 1.6rem 1.3rem; text-align: center; animation: tn-pop .5s ease both; }
 #card h1 { font-size: 1.9rem; line-height: 1.15; font-weight: 900; letter-spacing: .03em; text-transform: uppercase; }
 #card .sub { margin-top: .3rem; font-size: .78rem; color: #c3cfe8; }
-#card ol { list-style: none; margin: 1rem 0; display: grid; gap: .45rem; }
+#card ol { list-style: none; margin: 1rem 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .45rem; }      /* a long name is cut, it does not push its row out of the card */
 #card li { display: flex; align-items: center; gap: .6rem; padding: .4rem .8rem .4rem .5rem; border-radius: .9rem; background: rgba(255, 255, 255, .06); font-weight: 800; font-size: .86rem; animation: tn-fade-up .45s ease both; }
 #card li:first-child { background: linear-gradient(90deg, rgba(251, 191, 36, .3), rgba(251, 191, 36, .05)); box-shadow: inset 0 0 0 1px rgba(251, 191, 36, .5); }
 #card li > .tn-avatar, #card li > .tn-avatar-fallback { width: 2rem !important; height: 2rem !important; font-size: .9rem !important; }
@@ -36,14 +36,10 @@ html, body, html.tn-preview body { background: #050917; }
 #stage.paused #paused { display: block; }
 {% block game_style %}{% endblock %}
 {% endblock %}
-{% block libs %}<script src="/i18n.js"></script>
-<script src="/static/js/sfx.js"></script>{% block game_libs %}{% endblock %}{% endblock %}
+{% block libs %}<script src="/static/js/sfx.js"></script>{% block game_libs %}{% endblock %}{% endblock %}
 {% block script %}
 // The game's own words in the language chosen in Settings. Names and what viewers type are never looked up.
-const WORDS = window.TN_I18N || {};
-function say(text, values) {
-  return (WORDS[text] || text || "").replace(/\{(\d+)\}/g, function (all, index) { return values && values[index] !== undefined ? values[index] : all; });
-}
+const say = TN.say;
 const $ = function (id) { return document.getElementById(id); };
 const stage = $("stage"), world = $("world");
 const rem = function () { return parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; };
@@ -75,10 +71,18 @@ function podium(list, winners, currency) {
     return row;
   }));
 }
+// The time for the clocks on the page. It stands still while the game is paused: nothing runs out or ticks behind the streamer's back.
+let halted = 0;
+function moment(enabled) { halted = enabled ? 0 : halted || performance.now(); return halted || performance.now(); }
 function clock(seconds) {
   const whole = Math.max(0, Math.ceil(seconds));
   return Math.floor(whole / 60) + ":" + String(whole % 60).padStart(2, "0");
 }
 TN.fitLine(document.getElementById("howto"));                      // the line at the bottom is longer in some languages
+TN.on("arcade_gift", function (gift) {                             // it came while the game could not use it
+  if (gift.game !== document.documentElement.dataset.role) return;
+  SFX.play("coin");
+  TN.thank(gift, say("{0}, your gift counts in the next round", [gift.nickname]));
+});
 {% block game_script %}{% endblock %}
 {% endblock %}

@@ -5,9 +5,12 @@ How an update is installed (packaged app only):
 1. The download for this system is fetched from the release into the data folder.
 2. Its SHA-256 checksum is compared with the one published with the release.
    Without a matching checksum nothing is installed.
-3. It is unpacked into a folder next to the installed app.
+3. It is unpacked into a folder next to the installed app and tried out there
+   (``--self-test``, see app.py). A version that cannot start on this computer
+   does not take the place of one that can.
 4. The installed app is moved aside, the new one takes its place, the new one
-   is started and this one exits.
+   is started and this one exits. On Linux, where the app is a folder, what the
+   streamer keeps in that folder moves along.
 5. On its first start the new version removes the copy that was moved aside.
 
 Nothing here runs with more rights than the app already has. If the app's
@@ -30,6 +33,8 @@ import requests
 
 from . import paths
 from .core import VERSION, app, body, cfg_get, cfg_set, cfg_update, emit, fail, logger, notify, ok
+from .install import PROGRAM, take_along
+from .signature import is_signed, statement
 
 REPO = "Crypto90/TikNova"
 FEED = f"https://api.github.com/repos/{REPO}/releases/latest"
@@ -37,10 +42,13 @@ RELEASES_PAGE = f"https://github.com/{REPO}/releases"
 DOWNLOAD_PREFIX = f"https://github.com/{REPO}/releases/download/"
 ASSET_NAMES = {"win32": "TikNova-Windows.zip", "darwin": "TikNova-macOS.zip", "darwin-intel": "TikNova-macOS-Intel.zip",
                "linux": "TikNova-Linux.tar.gz"}
+PUBLIC_KEY = ""                  # the owner's key (scripts/sign_release.py). Once it is here, only signed updates are installed: docs/signing.md
 CHECK_EVERY = 6 * 3600           # seconds between automatic checks
 MAX_BYTES = 800 * 1024 * 1024    # no download for this app is anywhere near this size
 DEFAULTS = {"auto_check": True}
 AFTER_UPDATE_FLAG = "--after-update"
+FIRST_START = "## Starting TikNova for the first time"      # from here on the page of a release speaks to new users (docs/first-start.md)
+TRY_OUT_SECONDS = 240            # a slow computer whose virus scanner reads every file of the new version first
 
 _lock = threading.RLock()
 _FRESH = {"checked_at": 0.0, "latest": "", "notes": "", "page": RELEASES_PAGE, "available": False, "download": None,
@@ -157,13 +165,14 @@ def check(force: bool = False) -> dict:
             wanted = ASSET_NAMES[_platform()]
             asset, sums = assets.get(wanted), assets.get(wanted + ".sha256")
             page = str(release.get("html_url") or "")
-            found.update(latest=tag.lstrip("vV"), notes=str(release.get("body") or "")[:20000], available=bool(tag) and is_newer(tag),
+            found.update(latest=tag.lstrip("vV"), notes=str(release.get("body") or "").split(FIRST_START)[0].strip()[:20000], available=bool(tag) and is_newer(tag),
                          page=page if page.startswith("https://github.com/") else RELEASES_PAGE)
             if asset and _allowed_download(str(asset.get("browser_download_url") or "")):
                 digest = str(asset.get("digest") or "")
                 found["download"] = {"name": wanted, "url": asset["browser_download_url"], "size": int(asset.get("size") or 0),
                                      "sha256": digest[7:].lower() if digest.startswith("sha256:") else "",
-                                     "sha256_url": str((sums or {}).get("browser_download_url") or "")}
+                                     "sha256_url": str((sums or {}).get("browser_download_url") or ""),
+                                     "signature_url": str((assets.get(wanted + ".sig") or {}).get("browser_download_url") or ""), "version": tag.lstrip("vV")}
     except (requests.RequestException, ValueError, TypeError, AttributeError) as error:
         logger.warning("Could not look for updates: %s", error)
         found["error"] = "Could not look for updates. Is this computer online?"
@@ -220,6 +229,24 @@ def _download(download: dict) -> str:
     return target
 
 
+def _check_signature(download: dict, checksum: str) -> None:
+    """The checksum lies next to the download, so whoever can change one can change both. A signature needs the owner's key."""
+    if not PUBLIC_KEY or os.environ.get("TIKNOVA_UPDATE_FEED"):      # the release build rehearses an update before anything is signed
+        return
+    signature = b""
+    if download.get("signature_url") and _allowed_download(download["signature_url"]):
+        try:
+            response = requests.get(download["signature_url"], timeout=15, headers={"User-Agent": f"TikNova/{VERSION}"})
+            response.raise_for_status()
+            signature = bytes.fromhex(response.text.strip()[:200])
+        except requests.RequestException as error:
+            raise UpdateError("The signature of the update could not be loaded. Try again.") from error
+        except ValueError:
+            pass
+    if not is_signed(PUBLIC_KEY, statement(download["name"], download.get("version", ""), checksum), signature):
+        raise UpdateError("This update is not signed by the maker of TikNova, so it was not installed. Try again later or use the download page.")
+
+
 def _expected_checksum(download: dict) -> str:
     if download.get("sha256_url") and _allowed_download(download["sha256_url"]):
         try:
@@ -244,6 +271,11 @@ def _verify(archive: str, download: dict) -> None:
     if digest.hexdigest() != expected:
         os.unlink(archive)
         raise UpdateError("The downloaded update does not match its checksum, so it was thrown away. Try again.")
+    try:
+        _check_signature(download, expected)
+    except UpdateError:
+        os.unlink(archive)
+        raise
 
 
 def _safe_names(names: list[str]) -> None:
@@ -294,6 +326,44 @@ def _unpack(archive: str, target: dict) -> str:
     return new
 
 
+def _clean_environment() -> dict:
+    """The environment for a second copy of the app: it must unpack itself and not reuse the files of this one."""
+    environment = {k: v for k, v in os.environ.items() if not k.startswith("_PYI_") and k != "_MEIPASS2"}
+    environment["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+    return environment
+
+
+def _program_in(kind: str, copy: str) -> str:
+    """The file to start in a copy of the app."""
+    if kind == "file":
+        return copy
+    if sys.platform == "darwin":
+        return os.path.join(copy, "Contents", "MacOS", paths.APP_NAME)
+    return os.path.join(copy, paths.APP_NAME)
+
+
+def _try_out(target: dict, new: str) -> None:
+    """Start the unpacked copy once with ``--self-test``. A version that cannot run here must not replace one that can."""
+    report = os.path.join(_updates_dir(), "self-test.txt")
+    if os.path.exists(report):
+        os.unlink(report)
+    quiet = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "close_fds": True}
+    try:
+        code = subprocess.run([_program_in(target["kind"], new), "--self-test", report], env=_clean_environment(), timeout=TRY_OUT_SECONDS, check=False, **quiet).returncode
+    except (OSError, subprocess.SubprocessError) as error:
+        code = repr(error)
+    said = ""
+    if os.path.exists(report):
+        with open(report, encoding="utf-8", errors="replace") as handle:
+            said = handle.read().strip()
+        os.unlink(report)
+    if code == 0 and said:
+        return
+    logger.error("The new version does not run on this computer (%s):\n%s", code, said or "it said nothing")
+    shutil.rmtree(os.path.dirname(new), ignore_errors=True)
+    raise UpdateError("The new version does not run on this computer, so nothing was changed and your version keeps running. Details are in the app log.")
+
+
 def previous_path(target_path: str) -> str:
     return target_path + ".previous"
 
@@ -305,13 +375,58 @@ def _remove(path: str) -> None:
         os.unlink(path)
 
 
+def _empty(path: str) -> bool:
+    """Whether this is a folder with nothing but empty folders in it."""
+    return os.path.isdir(path) and not os.path.islink(path) and all(_empty(os.path.join(path, name)) for name in os.listdir(path))
+
+
+def _kept_in(folder: str) -> list[str]:
+    """What the streamer has in a folder of the app, besides the program itself."""
+    if not os.path.isdir(folder):
+        return []
+    return sorted(name for name in os.listdir(folder) if name not in PROGRAM and not _empty(os.path.join(folder, name)))
+
+
+def _is_plain_folder(target: dict) -> bool:
+    """Whether the app is a folder in which a streamer may keep things of their own (Linux; a macOS app is closed)."""
+    return target["kind"] == "folder" and not target["path"].endswith(".app")
+
+
+def _put_in_place(new: str, place: str) -> None:
+    """The new version has just run for its trial, and on Windows a virus scanner may hold its file for a moment longer."""
+    for attempt in range(10):
+        try:
+            os.rename(new, place)
+            return
+        except PermissionError:
+            if attempt == 9:
+                raise
+            time.sleep(0.5)
+
+
+_swapping = threading.Lock()
+
+
+def let_it_finish() -> None:
+    """Before TikNova ends: while the new version is being put in place there is a moment without any program on the disk."""
+    if _swapping.acquire(timeout=15):
+        _swapping.release()
+
+
 def _swap(target: dict, new: str) -> str:
     """Move the installed app aside and put the new one in its place. Returns where the old one went."""
+    with _swapping:
+        return _exchange(target, new)
+
+
+def _exchange(target: dict, new: str) -> str:
     previous = previous_path(target["path"])
+    if _is_plain_folder(target) and _kept_in(previous):
+        os.rename(previous, f"{previous}-{int(time.time())}")      # an earlier update left it because it holds things of the streamer
     _remove(previous)
     os.rename(target["path"], previous)            # works for a running program on every system
     try:
-        os.rename(new, target["path"])
+        _put_in_place(new, target["path"])
     except OSError:
         os.rename(previous, target["path"])        # put the old one back
         raise
@@ -319,11 +434,16 @@ def _swap(target: dict, new: str) -> str:
         os.rmdir(os.path.dirname(new))
     except OSError:
         pass
+    if _is_plain_folder(target):                   # before the new copy starts: the data folder may be in there
+        for path in take_along(previous, target["path"]):
+            logger.warning("This could not be moved into the new version's folder and stays where it is: %s", path)
     return previous
 
 
 def _undo_swap(target: dict, previous: str) -> None:
     try:
+        if _is_plain_folder(target):
+            take_along(target["path"], previous)       # what belongs to the streamer moved along already
         _remove(target["path"])
         os.rename(previous, target["path"])
     except OSError as error:
@@ -333,12 +453,11 @@ def _undo_swap(target: dict, previous: str) -> None:
 def _relaunch(target: dict) -> None:
     """Start the new copy with the options this one was started with."""
     arguments = [a for a in sys.argv[1:] if a != AFTER_UPDATE_FLAG] + [AFTER_UPDATE_FLAG]
-    environment = {k: v for k, v in os.environ.items() if not k.startswith("_PYI_") and k != "_MEIPASS2"}
-    environment["PYINSTALLER_RESET_ENVIRONMENT"] = "1"   # the new copy must unpack itself, not reuse this one's files
-    if "LD_LIBRARY_PATH_ORIG" in environment:
-        environment["LD_LIBRARY_PATH"] = environment.pop("LD_LIBRARY_PATH_ORIG")
-    else:
-        environment.pop("LD_LIBRARY_PATH", None)
+    if any(a.split("=")[0] == "--data-dir" for a in arguments) and paths.DATA_DIR not in arguments:
+        arguments += ["--data-dir", paths.DATA_DIR]    # the last one counts: a name like "data" means another folder where the new copy starts
+    environment = _clean_environment()
+    if environment.get("TIKNOVA_DATA_DIR"):
+        environment["TIKNOVA_DATA_DIR"] = paths.DATA_DIR
     quiet = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "close_fds": True}
     if sys.platform == "darwin":
         subprocess.Popen(["/usr/bin/open", "-n", target["path"], "--args", *arguments], env=environment, **quiet)
@@ -346,11 +465,15 @@ def _relaunch(target: dict) -> None:
         detached = 0x00000008 | 0x00000200             # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
         subprocess.Popen([target["path"], *arguments], env=environment, cwd=os.path.dirname(target["path"]), creationflags=detached, **quiet)
     else:
-        subprocess.Popen([os.path.join(target["path"], paths.APP_NAME), *arguments], env=environment, cwd=target["path"],
+        subprocess.Popen([_program_in("folder", target["path"]), *arguments], env=environment, cwd=target["path"],
                          start_new_session=True, **quiet)
 
 
 def _quit() -> None:
+    from . import server, state, tiktok
+    tiktok.shut_down()             # the new copy goes on with this stream
+    state.finish()
+    server.save_everything()       # once more: the stream went on while the new copy was put in place, and that one waits for this one to end
     os._exit(0)
 
 
@@ -362,10 +485,14 @@ def _install_job(download: dict, target: dict, version: str) -> None:
         _verify(archive, download)
         _stage("installing", 100)
         new = _unpack(archive, target)
+        _stage("testing", 100)
+        _try_out(target, new)
         with app.app_context():
             cfg_set("last_update", {"from": VERSION, "to": version, "at": time.time(), "previous": previous_path(target["path"]), "seen": False})
         _stage("restarting", 100)
         time.sleep(1.2)                                # time for the dashboard to show the message
+        from . import server                           # late: server.py loads this module
+        server.save_everything()                       # before the new copy reads the database
         previous = _swap(target, new)
         _relaunch(target)
     except UpdateError as error:
@@ -415,6 +542,12 @@ def _clean_up_previous() -> None:
     installed = install_target()["path"]
     if not previous or not installed or previous != previous_path(installed):   # only ever the copy next to this installation
         return
+    if os.path.isdir(previous) and _is_plain_folder(install_target()):
+        take_along(previous, installed)
+        kept = _kept_in(previous)
+        if kept:                                       # not ours to delete
+            logger.warning("The previous version stays in %s, because these things of yours are in it and could not be moved: %s", previous, ", ".join(kept))
+            return
     for _ in range(20):
         try:
             _remove(previous)

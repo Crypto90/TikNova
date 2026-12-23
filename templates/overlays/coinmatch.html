@@ -29,7 +29,7 @@ const nodes = new Map();
 document.getElementById("winner-art").appendChild(TN.art("trophy", 56));
 let game = { running: false, remaining: 0, places: 5 }, offset = 0, endsAt = 0;
 function tick() {
-  const left = game.running ? Math.max(0, endsAt - (Date.now() / 1000 + offset)) : 0, s = Math.ceil(left);
+  const left = game.running ? (game.held ? game.remaining : Math.max(0, endsAt - (Date.now() / 1000 + offset))) : 0, s = Math.ceil(left);
   clock.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
   clock.classList.toggle("urgent", game.running && left <= 10);
 }
@@ -40,7 +40,7 @@ function show(state, event) {
   FX.reorder(rows, function () {
     const seen = new Set();
     const empty = document.getElementById("empty");
-    if (!list.length) { rows.replaceChildren(); nodes.clear(); const e = TN.el("div", "", state.running ? "Send a gift to take the lead!" : "The match has not started yet."); e.id = "empty"; rows.appendChild(e); return; }
+    if (!list.length) { rows.replaceChildren(); nodes.clear(); const e = TN.el("div", "", state.running ? TN.say("Send a gift to take the lead!") : TN.say("The match has not started yet.")); e.id = "empty"; rows.appendChild(e); return; }
     if (empty) empty.remove();
     list.forEach(function (bid, index) {
       seen.add(bid.username);
@@ -62,7 +62,7 @@ function show(state, event) {
   if (!state.running && state.winner) {
     document.getElementById("winner-face").replaceChildren(TN.avatar(state.winner.avatar_url, state.winner.nickname, 84));
     document.getElementById("winner-name").textContent = state.winner.nickname;
-    document.getElementById("winner-coins").textContent = TN.format(state.winner.coins) + " coins";
+    document.getElementById("winner-coins").textContent = TN.say(TN.plural(state.winner.coins, "{0} coin", "{0} coins"), [TN.format(state.winner.coins)]);
     winnerBox.classList.add("show");
     if (event === "ended") { FX.cannons({ colors: "gold", count: 130 }); const c = FX.centre(winnerBox); FX.sparks({ x: c.x, y: c.y, count: 70, power: 760 }); }
   } else winnerBox.classList.remove("show");

@@ -7,10 +7,11 @@ The safe way is short and the long way is dangerous, so the question at every fo
 crash costs one of the hull's three plates; when the last one is gone, the flight is over, everybody who steered
 earns coins for the distance, and the next flight starts. The distance record stays from stream to stream.
 
-Likes charge a shield that takes one crash. A gift repairs a plate; a big gift is a jump: the next fork is flown
-without danger. The streamer can take the wheel for one fork, or throw an asteroid field into the way. With no
-votes the ship drifts where chance takes it, so the scene is alive in an empty chat too. The further the ship
-is, the rougher the canyon gets.
+Likes charge a shield that takes one crash. A gift repairs a plate, or charges the shield while no plate is missing; a
+big gift is a jump: the next fork is flown without danger, and two of them make two forks safe. A gift that comes when
+a flight is over is for the next flight. The streamer can take the wheel for one fork, or throw an asteroid field into
+the way. With no votes the ship drifts where chance takes it, so the scene is alive in an empty chat too. The further
+the ship is, the rougher the canyon gets.
 
 The server decides everything; the page (templates/overlays/drift.html) only shows it. The game reads the time
 from ``clock`` so a test can move it, lives in memory and is written to the settings every few seconds.
@@ -22,6 +23,7 @@ from collections import deque
 
 from . import arcade, economy
 from .core import app, as_int, body, cfg_get, cfg_set, cfg_update, db, emit, fail, logger, ok
+from .rounds import plain
 from .state import avatar_for
 
 DEFAULTS = {
@@ -36,6 +38,8 @@ PAUSE_SECONDS = 13                  # a finished flight is shown before the next
 FIRST_COST = 35                     # likes that charge the shield before the chat's pace is known
 SHIELD_MINUTES = 1.0                # the shield takes about this long of the chat's liking
 SUPPORT = {"follow": 0.25, "share": 0.15, "subscribe": 1.0}      # share of the shield
+GIFT_CHARGE = 0.25                  # share of the shield for a gift that finds nothing to repair
+METER_SECONDS = 0.5                 # the pages hear of the shield's meter at most this often
 ROUGHER = 0.004                     # every light-year makes every way this much more dangerous …
 ROUGHEST = 0.3                      # … up to this much
 PAID_MOST, COINS_MOST = 300, 2000   # viewers paid for a flight, and what one of them can get
@@ -53,12 +57,13 @@ WAYS = (
 WAY = {way["key"]: way for way in WAYS}
 VOTES = {"1": 0, "l": 0, "left": 0, "2": 1, "r": 1, "right": 1}      # the page asks for 1 and 2: numbers are the same in every language
 
+TIMES = ("ends_at",)      # what the game has planned: it waits while the game is paused
 clock = time.time                   # tests put their own clock here
 _lock = threading.RLock()
 _rng = random.SystemRandom()
 _game: dict | None = None
 _recent: deque = deque()            # (time, likes) of the last minute: the pace of this chat
-_marks = {"dirty": False, "saved": 0.0, "priced": 0.0}
+_marks = {"dirty": False, "saved": 0.0, "priced": 0.0, "told": 0.0, "meter": 0.0}
 
 
 def _fork(game: dict) -> list[dict]:
@@ -98,6 +103,8 @@ def _load() -> dict:
     global _game
     if _game is None:
         _game = cfg_get("drift_game", _fresh())
+        if not _game["record_by"]:
+            _game["record"] = 0                           # an older version let a ship that nobody steered set the record
     return _game
 
 
@@ -112,7 +119,7 @@ def forget() -> None:
     with _lock:
         _game = None
         _recent.clear()
-        _marks.update(dirty=False, saved=0.0, priced=0.0)
+        _marks.update(dirty=False, saved=0.0, priced=0.0, told=0.0, meter=0.0)
 
 
 def _person(pilot: dict) -> dict:
@@ -126,18 +133,20 @@ def _counts(game: dict) -> list[int]:
 def public() -> dict:
     """The flight as its page and the dashboard see it: a nebula's danger only once it is flown. Needs an app context."""
     with _lock:
-        settings, game, now = config(), _load(), clock()
+        settings, game = config(), _load()
+        now = arcade.moment(settings, game, clock())
         return {
             "enabled": bool(settings["enabled"]), "flight": game["flight"], "phase": game["phase"], "far": game["far"], "hull": game["hull"], "hull_most": HULL, "shield": game["shield"],
             "forks": game["forks"], "ways": [{"key": way["key"], "far": way["far"], "risk": None if way["hidden"] and game["phase"] == "vote" else way["risk"]} for way in game["ways"]],
             "votes": _counts(game), "voted": len(game["votes"]), "left": round(max(0.0, game["ends_at"] - now), 1) if game["phase"] in ("vote", "fly", "over") else 0,
-            "seconds": as_int(settings["vote_seconds"], 12, 5), "took": game["took"], "crashed": game["crashed"], "jump": game["jump"], "rough": game["rough"], "wheel": game["wheel"],
+            "seconds": as_int(settings["vote_seconds"], 12, 5), "took": game["took"], "crashed": game["crashed"], "jump": bool(game["jump"]), "rough": game["rough"], "wheel": game["wheel"],
             "meter": round(min(1.0, game["meter"]), 3), "pilots": len(game["pilots"]), "record": game["record"], "last": game["last"], "flights": game["flights"][-5:],
             "coins": as_int(settings["coins"], 2, 0), "currency": economy.config_dict()["currency_name"], "sound": arcade.sound(settings), "server_time": now,
         }
 
 
 def _announce(event: str, **extra) -> None:
+    _marks.update(told=clock(), meter=_load()["meter"])
     emit("drift_updated", {"state": public(), "event": event, **extra})
 
 
@@ -145,7 +154,6 @@ def _announce(event: str, **extra) -> None:
 
 def _open_fork(settings: dict, game: dict) -> None:
     game.update(phase="vote", ways=_fork(game), votes={}, took=None, crashed=False, wheel=None, ends_at=clock() + as_int(settings["vote_seconds"], 12, 5))
-    game["rough"] = False
     _marks.update(dirty=True)
     _announce("fork")
 
@@ -159,11 +167,12 @@ def _end(settings: dict, game: dict) -> None:
             economy.earn(pilot["username"], coins, "Nebula Drift", pilot["nickname"], pilot["avatar"] or None)
             paid += 1
         db.session.commit()
-    record = game["far"] > game["record"]
+    record = bool(game["pilots"]) and game["far"] > game["record"]      # a ship that nobody steered sets no record
     if record:
         game.update(record=game["far"], record_by=len(game["pilots"]))
     game["last"] = {"flight": game["flight"], "far": game["far"], "forks": game["forks"], "pilots": len(game["pilots"]), "coins": coins if paid else 0, "paid": paid, "record": record}
-    game["flights"] = (game["flights"] + [{"flight": game["flight"], "far": game["far"]}])[-20:]
+    if game["pilots"]:
+        game["flights"] = (game["flights"] + [{"flight": game["flight"], "far": game["far"]}])[-20:]
     game.update(phase="over", ends_at=clock() + PAUSE_SECONDS)
     _save()
     _announce("over")
@@ -176,7 +185,8 @@ def _fly(settings: dict, game: dict, side: int, by: str) -> None:
     crashed = not game["jump"] and _rng.random() < way["risk"]
     shielded = crashed and game["shield"]
     if shielded:
-        game["shield"] = False                            # the shield takes the crash and is gone
+        full = game["meter"] >= 1                         # gifts have charged the next one already
+        game.update(shield=full, meter=0.0 if full else game["meter"])      # the shield takes the crash and is gone
     elif crashed:
         game["hull"] -= 1
     extra = WAY[way["key"]]
@@ -184,7 +194,7 @@ def _fly(settings: dict, game: dict, side: int, by: str) -> None:
         game["hull"] = min(HULL, game["hull"] + extra["repair"])
     if extra.get("shield") and not crashed:
         _charge(game, extra["shield"], quiet=True)
-    game.update(phase="fly", far=game["far"] + way["far"], forks=game["forks"] + 1, took=side, crashed=crashed, jump=False, ends_at=clock() + FLY_SECONDS)
+    game.update(phase="fly", far=game["far"] + way["far"], forks=game["forks"] + 1, took=side, crashed=crashed, jump=max(0, int(game["jump"]) - 1), rough=False, ends_at=clock() + FLY_SECONDS)
     for other in game["ways"]:
         other["hidden"] = False                           # now everybody sees what the nebula held
     _marks.update(dirty=True)
@@ -205,7 +215,7 @@ def on_chat(event: dict) -> bool:
     with _lock:
         if not config()["enabled"]:
             return False
-        side = VOTES.get((event.get("message") or "").strip().lower().lstrip("!"))
+        side = VOTES.get(plain(event.get("message")).lower())
         if side is None:
             return False
         game = _load()
@@ -245,20 +255,29 @@ def on_support(event: dict) -> None:
 
 
 def on_gift(event: dict) -> None:
-    """A gift repairs a plate of the hull; a big gift is a jump past the danger of the next way. Needs an app context."""
+    """A gift repairs a plate of the hull, or charges the shield; a big gift is a jump past the danger of the next way.
+    One that comes when the flight is over is for the next flight. Needs an app context."""
     with _lock:
         settings, game = config(), _load()
-        if not settings["enabled"] or game["phase"] == "over":
+        if not settings["enabled"]:
+            return
+        if game["phase"] == "over":
+            arcade.keep("drift", game, event, clock())
+            _save()
             return
         pilot = _pilot(game, event)
-        if event["diamonds_total"] >= as_int(settings["jump_coins"], 100, 1) and not game["jump"]:
-            game["jump"] = True
+        if event["diamonds_total"] >= as_int(settings["jump_coins"], 100, 1) and game["hull"] > 0:
+            game["jump"] = int(game["jump"]) + 1          # so many of the next ways are safe
             what = "jump"
         elif game["hull"] < HULL:
             game["hull"] += 1
             what = "repair"
         else:
             what = "thanks"
+            if game["shield"]:
+                game["meter"] = min(1.0, game["meter"] + GIFT_CHARGE)      # for the shield after this one
+            else:
+                _charge(game, GIFT_CHARGE, quiet=True)
         _marks.update(dirty=True)
         _announce("gift", what=what, **_person(pilot), gift=event["gift"], count=event["count"])
 
@@ -270,6 +289,7 @@ def tick(now: float | None = None) -> None:
         now = now or clock()
         if not settings["enabled"]:
             return
+        game["at"] = now
         if not game["ends_at"]:                           # the game was just switched on: the fork gets its time
             game["ends_at"] = now + as_int(settings["vote_seconds"], 12, 5)
         if game["phase"] == "vote" and now >= game["ends_at"]:
@@ -289,6 +309,12 @@ def tick(now: float | None = None) -> None:
             game["flight"] += 1
             game.update(_launch())
             _open_fork(settings, game)
+        gift = arcade.kept(game, now) if game["phase"] != "over" else None      # one that came when the last flight was over
+        if gift:
+            on_gift(gift)
+        if game["meter"] != _marks["meter"] and now - _marks["told"] >= METER_SECONDS:      # likes charge the shield: everybody sees it move
+            _marks.update(told=now, meter=game["meter"])
+            emit("drift_meter", {"meter": round(min(1.0, game["meter"]), 3)})
         if now - _marks["priced"] >= 4:                   # how many likes charge the shield follows the pace of this chat
             _marks["priced"] = now
             while _recent and now - _recent[0][0] > 60:
@@ -298,11 +324,21 @@ def tick(now: float | None = None) -> None:
             _save()
 
 
+def _go_on() -> None:
+    """The game goes on where it was paused (see arcade.go_on). Needs an app context."""
+    with _lock:
+        if config()["enabled"] and arcade.go_on(_load(), clock(), TIMES):
+            _announce("config")
+
+
 def _watch() -> None:
     while True:
         time.sleep(0.25)
+        if arcade.waits():
+            continue
         try:
             with app.app_context():
+                _go_on()
                 tick()
         except Exception:  # noqa: BLE001
             logger.exception("Nebula Drift watcher failed")
@@ -330,10 +366,12 @@ def wheel(data: dict) -> str | None:
 
 
 def asteroids(_data: dict) -> str | None:
-    """An asteroid field in the way: both ways of the next fork are more dangerous."""
+    """An asteroid field in the way: both ways of the fork that is open, or of the next one, are more dangerous."""
     game = _load()
     if game["phase"] == "over":
         return "The flight is over."
+    if game["rough"]:
+        return "Asteroids are on their way already."
     game["rough"] = True
     if game["phase"] == "vote":
         for way in game["ways"]:
@@ -348,7 +386,7 @@ def new(_data: dict) -> str | None:
     """Start a new flight; the one that was running does not count."""
     settings, game = config(), _load()
     game["flight"] += 1
-    game.update(_launch())
+    game.update(_launch(), at=clock())                    # its first fork is planned from now, also while the game is switched off
     _open_fork(settings, game)
     return None
 
@@ -356,7 +394,7 @@ def new(_data: dict) -> str | None:
 def reset(_data: dict) -> str | None:
     """A new season: flight one and no record."""
     global _game
-    _game = _fresh()
+    _game = {**_fresh(), **arcade.owed(_load())}
     _game["ends_at"] = clock() + as_int(config()["vote_seconds"], 12, 5)
     _recent.clear()
     _save()
@@ -380,6 +418,7 @@ def api_drift_config():
     with _lock:
         cfg_update("drift", changes, DEFAULTS)
         stopped = arcade.only("drift", changes)
+        _go_on()
         game = _load()
         if changes.get("enabled") and game["phase"] == "vote":
             game["ends_at"] = clock() + as_int(config()["vote_seconds"], 12, 5)       # a fork that waited while the game was off gets its full time
@@ -392,10 +431,10 @@ def api_drift_action(action):
     if action not in _ACTIONS:
         return fail("Unknown action.", 404)
     with _lock:
-        problem = _ACTIONS[action](body())
+        problem = arcade.off(config(), action) or _ACTIONS[action](body())
         if problem:
             return fail(problem)
         return ok(state=public(), config=config())
 
 
-arcade.register("drift", "Nebula Drift", DEFAULTS, lambda: _announce("config"))
+arcade.register("drift", "Nebula Drift", DEFAULTS, lambda: _announce("config"), _go_on)

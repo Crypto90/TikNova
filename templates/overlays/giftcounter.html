@@ -15,7 +15,7 @@ body { display: flex; align-items: center; justify-content: center; padding: 12p
 {% block script %}
 // Counts one gift (or all gifts) during this stream, optionally towards a target.
 const wanted = TN.param("gift", "").trim().toLowerCase(), target = TN.num("target", 0, 0), by = TN.param("count", "gifts") === "coins" ? "coins" : "count";
-const count = document.getElementById("count"), gift = document.getElementById("gift"), name = document.getElementById("name");
+const count = document.getElementById("count"), gift = TN.standIn(document.getElementById("gift")), name = document.getElementById("name");
 document.getElementById("symbol").appendChild(TN.art("giftbox", 60));
 let shown = -1;
 function show(stats) {
@@ -23,8 +23,8 @@ function show(stats) {
   const total = list.reduce(function (sum, g) { return sum + g[by]; }, 0);
   const image = wanted && list.length ? list[0].image_url : "";
   gift.classList.toggle("tn-hidden", !image); document.getElementById("symbol").classList.toggle("tn-hidden", !!image);
-  if (image && gift.getAttribute("src") !== image) gift.src = image;
-  name.textContent = TN.param("label", (wanted ? TN.param("gift", "") : "Gifts") + (target ? " · goal " + TN.format(target) : ""));
+  if (image && gift.dataset.of !== image) { gift.dataset.of = image; gift.src = image; }
+  name.textContent = TN.param("label", (wanted ? TN.param("gift", "") : TN.say("Gifts")) + (target ? " · " + TN.say("goal: {0}", [TN.format(target)]) : ""));
   document.getElementById("bar").style.width = target ? Math.min(100, total / target * 100) + "%" : "0";
   if (total === shown) return;
   if (shown >= 0) { FX.replay(gift, "pop"); if (target && shown < target && total >= target) { const c = FX.centre(count); FX.confetti({ x: c.x, y: c.y, count: 110 }); } }

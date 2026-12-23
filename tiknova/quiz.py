@@ -129,7 +129,7 @@ def thing(value) -> bool:
 
 
 def library(code: str | None = None) -> Library:
-    code = code or i18n.language()
+    code = code or i18n.audience()
     if code not in _libraries:
         _libraries[code] = Library(code)
     return _libraries[code]
@@ -162,6 +162,12 @@ def shuffled(rng, items: list) -> list:
 
 
 # ── The kinds of question. Each takes the library and the dice and returns a question, or None if it cannot make one. ──
+def kin(row: dict, field: str):
+    """What a thing belongs to, or the family of that (studios of one house, see scripts/quiz_corrections.py): two answers of
+    one family would both be right."""
+    return row.get("kin") or row[field]
+
+
 def belongs(table: str, field: str, ask: str, near: str | None = None, needs: tuple = ()):
     """Asked about a thing: what belongs to it (the capital of a country, the director of a film)."""
     def make(lib: Library, rng):
@@ -169,7 +175,7 @@ def belongs(table: str, field: str, ask: str, near: str | None = None, needs: tu
         if len(rows) < 8:
             return None
         row = rng.choice(rows)
-        others = [other for other in shuffled(rng, rows) if other[field] != row[field]]
+        others = [other for other in shuffled(rng, rows) if kin(other, field) != kin(row, field)]
         if near:
             others.sort(key=lambda other: other.get(near) != row.get(near))      # those from the same corner first: they are the hard ones
         if lib.name(row[field]) == lib.name(row["id"]):
@@ -187,7 +193,7 @@ def owner(table: str, field: str, ask: str, near: str | None = None):
         row = rng.choice(rows)
         if lib.name(row[field]) == lib.name(row["id"]):
             return None
-        others = [other for other in shuffled(rng, rows) if other[field] != row[field]]
+        others = [other for other in shuffled(rng, rows) if kin(other, field) != kin(row, field)]
         if near:
             others.sort(key=lambda other: other.get(near) != row.get(near))
         return question(f"{ask}:{row['id']}", ask, four(rng, lib.name(row["id"]), [lib.name(other["id"]) for other in others[:12]]), lib.name(row[field]))
@@ -254,7 +260,7 @@ def on_continent(there: bool):
 
 
 def a_capital(lib: Library, rng):
-    """Which of four cities is a capital."""
+    """Which of four cities is the capital of a country."""
     capitals, others = lib.rows("countries", "capital"), [row for row in lib.rows("cities") if not row["capital"]]
     if len(capitals) < 20 or len(others) < 20:
         return None
@@ -413,7 +419,8 @@ def written(questions_of):
         if not questions:
             return None
         one = rng.choice(questions)
-        made = question("text:%08x" % zlib.crc32(one["text"].encode()), "", four(rng, one["answers"][0], shuffled(rng, one["answers"][1:])))
+        written_so = "\n".join([one["text"], *one["answers"]])      # with its answers: a question that was taken out and then corrected may come again
+        made = question("text:%08x" % zlib.crc32(written_so.encode()), "", four(rng, one["answers"][0], shuffled(rng, one["answers"][1:])))
         return made and {**made, "text": one["text"]}
     return make
 
@@ -437,7 +444,7 @@ class Quiz(rounds.Rounds):
     def make(self, settings: dict, game: dict) -> dict:
         lib = library()
         topics = self.topics(settings, lib) or ["science"]          # numbers can always be asked
-        asked, kinds, last = game.setdefault("asked", []), game.setdefault("kinds", []), game.get("topic")
+        asked, kinds, last, left_out = game.setdefault("asked", []), game.setdefault("kinds", []), game.get("topic"), set(self.left_out())
         made = None
         for attempt in range(60):
             open_now = [one for one in topics if one != last or attempt > 20] or topics
@@ -447,7 +454,7 @@ class Quiz(rounds.Rounds):
             names.sort(key=lambda name: max((at for at, one in enumerate(kinds) if one == name), default=-1))     # the kind that was longest ago first
             name = self.rng.choice(names[:(len(names) + 1) // 2])
             made = SOURCES[topic][name](lib, self.rng)
-            if made and (zlib.crc32(made["mark"].encode()) not in asked or attempt > 40):
+            if made and made["mark"] not in left_out and (zlib.crc32(made["mark"].encode()) not in asked or attempt > 40):
                 break
             made = None
         if made is None:                                  # nothing to ask in the topics that are on: a sum can always be asked
@@ -461,11 +468,12 @@ class Quiz(rounds.Rounds):
 
     @staticmethod
     def asked(topic: str, made: dict) -> dict:
-        return {"kind": "choice", "show": {"topic": topic, "ask": made["ask"], "value": made.get("value"), "text": made.get("text", ""), "subject": made.get("subject"), "picks": made["picks"]},
+        return {"kind": "choice", "mark": made["mark"], "show": {"topic": topic, "ask": made["ask"], "value": made.get("value"), "text": made.get("text", ""), "subject": made.get("subject"), "picks": made["picks"]},
                 "answer": LETTERS[made["right"]]}
 
     def read(self, question: dict, word: str):
-        return word.upper() if len(word) == 1 and word.upper() in LETTERS else None
+        place = rounds.chosen(word, question["show"]["picks"])
+        return None if place is None else LETTERS[place]
 
     def shown(self, question: dict, results: list[dict]) -> dict:
         return {"answer": question["answer"], "spread": [sum(1 for result in results if result["value"] == letter) for letter in LETTERS]}
@@ -503,7 +511,7 @@ class Quiz(rounds.Rounds):
             return "A question needs its text and four different answers; the first one is the right one."
         if not self.config()["enabled"]:
             return "Switch the game on first."
-        game, asked = self.load(), self.asked("own", {**made, "text": text})
+        game, asked = self.load(), {**self.asked("own", {**made, "text": text}), "mark": None, "live": True}
         if game["phase"] == "idle":
             self.begin(self.clock(), queue=[asked])
         elif game["phase"] in ("ready", "ask", "show"):

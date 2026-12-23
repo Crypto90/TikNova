@@ -1,7 +1,7 @@
 {# Dialogs shared by the tabs. #}
 
 {# One-line text input, used by TN.prompt() #}
-<div id="prompt-modal" class="tn-modal hidden" role="dialog" aria-modal="true">
+<div id="prompt-modal" class="tn-modal hidden" role="dialog" aria-modal="true" aria-labelledby="prompt-title">
     <form class="tn-modal-box max-w-md" id="prompt-form">
         <div class="tn-modal-head"><span id="prompt-title"></span></div>
         <div class="tn-modal-body">
@@ -17,7 +17,7 @@
 </div>
 
 {# A plain list (coin log, speech log …), filled by TN.showList() #}
-<div id="list-modal" class="tn-modal hidden" role="dialog" aria-modal="true">
+<div id="list-modal" class="tn-modal hidden" role="dialog" aria-modal="true" aria-labelledby="list-modal-title">
     <div class="tn-modal-box max-w-2xl">
         <div class="tn-modal-head"><span id="list-modal-title"></span>
             <button type="button" class="tn-icon-btn" data-close="list-modal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
@@ -25,8 +25,90 @@
     </div>
 </div>
 
+{# What is in a setup file, before it is loaded (Settings tab) #}
+<div id="import-modal" class="tn-modal hidden" role="dialog" aria-modal="true" aria-labelledby="import-title">
+    <form class="tn-modal-box max-w-2xl" data-submit="settings.importLoad">
+        <div class="tn-modal-head"><span id="import-title"><i class="fa-solid fa-box-archive text-amber-400 mr-2"></i> Load this setup file?</span>
+            <button type="button" class="tn-icon-btn" data-close="import-modal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+        <div class="tn-modal-body space-y-4">
+            <div><p class="font-bold text-white" id="import-about"></p><p class="tn-hint hidden" id="import-skipped"></p></div>
+            <div class="space-y-3">
+                <div><label class="tn-switch"><input type="checkbox" id="import-replace" data-change="settings.importMode"><span></span> Replace my whole setup with this one</label></div>
+                <div id="import-settings-row"><label class="tn-switch"><input type="checkbox" id="import-settings"><span></span> Also take over all its options (wheel, timer, speech, hotkeys, games and the rest) in place of mine</label></div>
+            </div>
+            <div class="hidden space-y-3 rounded-lg border border-amber-500/40 p-4" id="import-reaches">
+                <p class="text-sm text-amber-200 font-bold" id="import-reaches-title"></p>
+                <div id="import-reaches-list" class="space-y-2 max-h-60 overflow-y-auto" tabindex="0" role="group" aria-labelledby="import-reaches-title"></div>
+                <label class="tn-switch"><input type="checkbox" id="import-trust"><span></span> I trust this file: load these too</label>
+                <p class="tn-hint">Leave this off if you did not make the file yourself and do not know what each line does. Pressed keys can start programs, an address on the internet learns who writes in your chat, and OBS can show a camera you have switched off.</p>
+            </div>
+            <p class="tn-hint">Your setup as it is now is kept. Under Profiles you can go back to it with one click.</p>
+        </div>
+        <div class="tn-modal-foot">
+            <button type="button" class="tn-btn-ghost" data-close="import-modal">Cancel</button>
+            <button type="submit" class="tn-btn-primary" id="import-load">Load it</button>
+        </div>
+    </form>
+</div>
+
+{# The viewers of this stream and what they did (Live tab) #}
+<div id="top-modal" class="tn-modal hidden" role="dialog" aria-modal="true" aria-labelledby="top-title">
+    <div class="tn-modal-box max-w-4xl">
+        <div class="tn-modal-head"><span id="top-title"><i class="fa-solid fa-ranking-star text-amber-400 mr-2"></i> Viewers of this stream</span>
+            <button type="button" class="tn-icon-btn" data-close="top-modal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+        <div class="tn-modal-body">
+            <div class="flex flex-wrap gap-1.5" id="top-tabs">
+                {% for by, label in [("here", "Here now"), ("coins", "Gift coins"), ("likes", "Likes"), ("messages", "Messages"), ("shares", "Shares"), ("time", "Time here")] %}
+                <button type="button" class="mu-tab" data-action="live.top" data-by="{{ by }}">{{ label }}</button>{% endfor %}
+            </div>
+            <p class="text-sm text-gray-300 hidden" id="top-summary"></p>
+            <div class="overflow-x-auto max-h-[55vh] overflow-y-auto tn-scroll">
+                <table class="tn-table" id="top-table"><thead><tr><th></th><th>Viewer</th><th class="text-right" data-col="coins">Coins</th><th class="text-right" data-col="likes">Likes</th><th class="text-right" data-col="messages">Messages</th><th class="text-right" data-col="shares">Shares</th><th class="text-right" data-col="time">Time here</th></tr></thead><tbody id="top-rows"></tbody>
+                    <tbody id="top-recent-head" class="hidden"><tr><td colspan="7"><button type="button" class="lv-fold" id="top-recent" data-action="live.recent" aria-expanded="false" aria-controls="top-recent-rows"><i class="fa-solid fa-chevron-right"></i> <span>Recently here</span> <span class="tn-badge" id="top-recent-count" data-notranslate></span></button></td></tr></tbody>
+                    <tbody id="top-recent-rows" class="hidden"></tbody></table>
+                <p class="tn-hint py-6 hidden" id="top-empty">Nobody yet. The list fills up while you are live.</p>
+            </div>
+            <p class="tn-hint">TikTok does not say who leaves, and names only those who join, write, like or send something, and a few at the top of its viewer list. So “here now” and the time are estimates: every sign of life counts for the five minutes after it. “New” is somebody this app has never seen before.</p>
+        </div>
+    </div>
+</div>
+
+{# The streams so far, with a text to thank everybody (static/js/dashboard/streams.js) #}
+<div id="streams-modal" class="tn-modal hidden" role="dialog" aria-modal="true" aria-labelledby="streams-title">
+    <div class="tn-modal-box max-w-3xl">
+        <div class="tn-modal-head"><span id="streams-title"><i class="fa-solid fa-calendar-days text-brand-300 mr-2"></i> Past streams</span>
+            <button type="button" class="tn-icon-btn" data-close="streams-modal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+        <div class="tn-modal-body">
+            <p class="tn-hint">What TikNova counted while it was connected. After “Reset counters” a new entry begins.</p>
+            <div class="space-y-2 max-h-[60vh] overflow-y-auto tn-scroll" id="streams-list"></div>
+            <p class="tn-empty !py-8 hidden" id="streams-empty">Your streams are listed here, from the next one on.</p>
+        </div>
+    </div>
+</div>
+
+{# Where songs play, and how requests and the Spotify app get along (static/js/dashboard/music.js) #}
+<div id="music-modal" class="tn-modal hidden" role="dialog" aria-modal="true" aria-labelledby="music-modal-title">
+    <div class="tn-modal-box max-w-xl">
+        <div class="tn-modal-head"><span id="music-modal-title"><i class="fa-solid fa-music text-purple-400 mr-2"></i> Music settings</span>
+            <button type="button" class="tn-icon-btn" data-close="music-modal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+        <div class="tn-modal-body space-y-5" id="music-settings">
+            <div><label class="tn-switch font-bold"><input type="checkbox" name="here" data-change="music.config"><span></span> Play requests on this computer</label>
+                <p class="tn-hint mt-1">When the player is not open in OBS, TikNova plays the songs itself, for example on your speakers while you stream from your phone. TikNova has to stay open for that.</p></div>
+            <div><label class="tn-switch font-bold"><input type="checkbox" name="hold_spotify" data-change="music.config"><span></span> Pause Spotify while a request plays</label>
+                <p class="tn-hint mt-1">Your own music goes on afterwards. If you press play in Spotify yourself, requests wait until you press play here.</p></div>
+            <div><label class="tn-switch font-bold"><input type="checkbox" name="in_spotify" data-change="music.config"><span></span> Play requests in the Spotify app</label>
+                <p class="tn-hint mt-1">Requests are searched and played in Spotify while it is open. On Linux, songs asked for by name still come from YouTube. A playlist that was playing there is left for it. Whether this works with a free account is up to Spotify.</p>
+                <p class="text-sm text-amber-300 mt-1 hidden" id="music-no-requests">Your version of Spotify cannot do that, so requests play as before. Spotify 1.3 or newer is needed.</p></div>
+            <label class="tn-switch font-bold"><input type="checkbox" name="panel" data-change="music.config"><span></span> Show the music panel on the Live page</label>
+            <p class="text-sm text-amber-300"><i class="fa-solid fa-circle-info mr-1"></i> Spotify's music is licensed for private listening, not for live streams. A stream with it can be muted or blocked.</p>
+        </div>
+        <div class="tn-modal-foot"><button type="button" class="tn-btn-ghost" data-action="music.showQueue"><i class="fa-solid fa-sliders"></i> Rules for requests</button>
+            <button type="button" class="tn-btn-primary" data-close="music-modal">Done</button></div>
+    </div>
+</div>
+
 {# Answering a viewer in their language #}
-<div id="reply-modal" class="tn-modal hidden" role="dialog" aria-modal="true">
+<div id="reply-modal" class="tn-modal hidden" role="dialog" aria-modal="true" aria-labelledby="reply-title" data-asks="#reply-text">
     <div class="tn-modal-box max-w-xl">
         <div class="tn-modal-head"><span><i class="fa-solid fa-reply text-violet-400 mr-2"></i> <span id="reply-title">Answer</span></span>
             <button type="button" class="tn-icon-btn" data-close="reply-modal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
@@ -38,8 +120,10 @@
             <div><label class="tn-label" for="reply-language">Answer in</label><select class="tn-input" id="reply-language"></select></div>
             <div><label class="tn-label" for="reply-text">Your answer</label>
                 <textarea class="tn-input" id="reply-text" rows="3" maxlength="500"></textarea>
-                <p class="tn-hint mt-1">Enter says it, Shift+Enter starts a new line. The answer is <span id="reply-does"></span>.</p></div>
+                <p class="tn-hint mt-1">Enter says it, Shift+Enter starts a new line. The answer is <span id="reply-does"></span>.</p>
+                <label class="tn-switch text-sm mt-2"><input type="checkbox" id="reply-correct" data-change="translator.dialogCorrect"><span></span> Correct typing mistakes first</label></div>
             <div id="reply-result" class="hidden rounded-lg border border-brand-500/30 bg-brand-500/10 p-3">
+                <p class="hidden text-xs text-gray-400 mb-2 break-words" id="reply-fixed"><i class="fa-solid fa-spell-check text-brand-300 mr-1"></i><span>Corrected:</span> <span class="text-gray-200" id="reply-fixed-text" data-notranslate dir="auto"></span></p>
                 <div class="tn-label" id="reply-said-label"></div>
                 <div class="text-white font-semibold break-words" id="reply-said" data-notranslate dir="auto"></div>
                 <p class="text-xs text-amber-300 mt-1" id="reply-note"></p>
@@ -54,7 +138,7 @@
 </div>
 
 {# A newer version: what is new, and the button that installs it #}
-<div id="update-modal" class="tn-modal hidden" role="dialog" aria-modal="true">
+<div id="update-modal" class="tn-modal hidden" role="dialog" aria-modal="true" aria-labelledby="update-title">
     <div class="tn-modal-box max-w-xl">
         <div class="tn-modal-head"><span><i class="fa-solid fa-circle-arrow-up text-brand-400 mr-2"></i> <span id="update-title">Update</span></span>
             <button type="button" class="tn-icon-btn" data-close="update-modal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
@@ -77,10 +161,10 @@
 </div>
 
 {# Welcome guide, shown on first start #}
-<div id="welcome-modal" class="tn-modal hidden" role="dialog" aria-modal="true">
-    <div class="tn-modal-box max-w-2xl">
-        <div class="tn-modal-head"><span><i class="fa-solid fa-hand-sparkles text-brand-400 mr-2"></i> Welcome to TikNova</span>
-            <button type="button" class="tn-icon-btn" data-close="welcome-modal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+<div id="welcome-modal" class="tn-modal hidden" role="dialog" aria-modal="true" aria-labelledby="welcome-title" data-asks="#welcome-username">
+    <form class="tn-modal-box max-w-2xl" data-submit="welcome.save">
+        <div class="tn-modal-head"><span id="welcome-title"><i class="fa-solid fa-hand-sparkles text-brand-400 mr-2"></i> Welcome to TikNova</span>
+            <button type="button" class="tn-icon-btn" data-leave="welcome-modal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
         <div class="tn-modal-body">
             <p class="text-gray-300">TikNova turns what happens in your TikTok LIVE into alerts, sounds, goals and games on your stream. Three steps and you are set:</p>
             <ol class="space-y-4 text-sm text-gray-300">
@@ -88,23 +172,24 @@
                     <div class="flex-1"><b class="text-white">Enter your TikTok username.</b> No password is needed.
                         <div class="flex items-stretch mt-2">
                             <span class="px-3 flex items-center bg-gray-800 border border-r-0 border-gray-700 rounded-l-lg text-gray-400 font-bold">@</span>
-                            <input class="tn-input rounded-l-none" id="welcome-username" placeholder="yourname" autocomplete="off" autocapitalize="none" spellcheck="false">
-                        </div></div></li>
+                            <input class="tn-input rounded-l-none" id="welcome-username" aria-label="Your TikTok username" placeholder="yourname" autocomplete="off" autocapitalize="none" spellcheck="false">
+                        </div>
+                        <label class="tn-switch mt-3"><input type="checkbox" id="welcome-starter" checked><span></span> Create my first alerts: follows, gifts, shares and likes</label></div></li>
                 <li class="flex gap-3"><span class="w-7 h-7 rounded-full bg-brand-500/20 text-brand-300 font-bold flex items-center justify-center shrink-0">2</span>
                     <div><b class="text-white">Add overlays to your streaming program.</b> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.</div></li>
                 <li class="flex gap-3"><span class="w-7 h-7 rounded-full bg-brand-500/20 text-brand-300 font-bold flex items-center justify-center shrink-0">3</span>
-                    <div><b class="text-white">Try it without going live.</b> Every overlay has Test buttons, and the Live tab can send test gifts, follows and chat messages.</div></li>
+                    <div><b class="text-white">Try it without going live.</b> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.</div></li>
             </ol>
         </div>
         <div class="tn-modal-foot">
-            <button type="button" class="tn-btn-ghost" data-close="welcome-modal">Later</button>
-            <button type="button" class="tn-btn-primary" data-action="welcome.save"><i class="fa-solid fa-arrow-right"></i> Save and show me the overlays</button>
+            <button type="button" class="tn-btn-ghost" data-leave="welcome-modal">Later</button>
+            <button type="submit" class="tn-btn-primary"><i class="fa-solid fa-arrow-right"></i> Save and show me the overlays</button>
         </div>
-    </div>
+    </form>
 </div>
 
 {# Rule editor (Actions & Events) #}
-<div id="rule-modal" class="tn-modal hidden" role="dialog" aria-modal="true">
+<div id="rule-modal" class="tn-modal hidden" role="dialog" aria-modal="true" aria-labelledby="rule-modal-title" data-asks>
     <form class="tn-modal-box max-w-2xl" id="rule-form" data-submit="actions.save">
         <div class="tn-modal-head"><span id="rule-modal-title">New rule</span>
             <button type="button" class="tn-icon-btn" data-close="rule-modal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
@@ -118,16 +203,17 @@
                     <div><label class="tn-label" for="rule-trigger">This happens</label>
                         <select class="tn-input" id="rule-trigger" name="trigger_type" data-change="actions.fields">
                             <option value="gift">A gift is sent</option><option value="follow">Someone follows</option><option value="like">Likes are sent</option>
-                            <option value="share">The stream is shared</option><option value="subscribe">Someone subscribes</option>
+                            <option value="share">The stream is shared</option><option value="subscribe">Someone becomes a Super Fan (subscribes)</option>
                             <option value="join">A viewer joins</option><option value="chat">A chat message is written</option>
                             <option value="emote">A subscriber emote is sent</option>
                             <option value="first_activity">A viewer shows up for the first time in this stream</option>
                             <option value="interval">Time passes (repeat every … minutes)</option>
                         </select></div>
-                    <div data-for-trigger="gift follow like share subscribe join chat emote first_activity"><label class="tn-label" for="rule-who">From</label>
+                    <div data-for-trigger="gift follow like share subscribe join chat emote first_activity"><label class="tn-label" for="rule-who">Who triggers it</label>
                         <select class="tn-input" id="rule-who" name="who" data-change="actions.fields">
                             <option value="everyone">Everyone</option><option value="followers">Followers only</option>
-                            <option value="subscribers">Subscribers only</option><option value="top_gifters">Top gifters of this stream</option><option value="moderators">Moderators only</option>
+                            <option value="subscribers">Super Fans (subscribers)</option>
+                            <option value="fan_club">Fan Club members</option><option value="top_gifters">Top gifters of this stream</option><option value="moderators">Moderators only</option>
                         </select></div>
                 </div>
                 <div class="grid sm:grid-cols-2 gap-3" data-for-trigger="gift">
@@ -151,6 +237,7 @@
                     <div><label class="tn-label" for="rule-level">From level (0 = any)</label><input class="tn-input" id="rule-level" name="min_level" type="number" min="0" value="0"></div>
                     <div><label class="tn-label" for="rule-cost">Costs the viewer (coins)</label><input class="tn-input" id="rule-cost" name="cost" type="number" min="0" value="0"></div>
                 </div>
+                <div data-for-who="fan_club"><label class="tn-label" for="rule-fanlevel">From this level in your Fan Club</label><input class="tn-input" id="rule-fanlevel" name="fan_level" type="number" min="1" max="1000" value="1"></div>
                 <div data-for-who="top_gifters"><label class="tn-label" for="rule-topn">“Top gifters” means the first</label><input class="tn-input" id="rule-topn" name="top_n" type="number" min="1" max="100" value="3"></div>
             </fieldset>
 
@@ -167,6 +254,7 @@
                         <option value="keystroke">Press keys (control a game)</option><option value="obs_scene">Switch the OBS scene</option>
                         <option value="obs_source">Show or hide an OBS source</option><option value="discord">Send a Discord message</option>
                         <option value="webhook">Call a webhook (smart home, IFTTT, own tools)</option>
+                        <option value="control">Control a game, the timer or the songs</option>
                         <option value="minecraft">Run a Minecraft command</option><option value="streamerbot">Run a Streamer.bot action</option>
                     </select></div>
                 <div data-for-action="overlay"><label class="tn-label" for="rule-text">Alert text</label><input class="tn-input" id="rule-text" name="text" maxlength="200"></div>
@@ -185,7 +273,7 @@
                         <button type="button" class="tn-btn-ghost" data-action="actions.previewStyle" title="Show this animation in the Alerts overlay"><i class="fa-solid fa-eye"></i> Preview</button></div>
                     <p class="tn-hint mt-1">Choosing a show by name plays that big show every time this rule fires. The preview plays in the Alerts overlay: in OBS, or in its preview in the Overlays tab.</p></div>
                 <div data-for-action="chat"><label class="tn-label" for="rule-chat-text">What the chatbot says</label><input class="tn-input" id="rule-chat-text" name="chat_text" maxlength="400" placeholder="Welcome {user}!">
-                    <p class="tn-hint mt-1">The answer shows in the Chat overlay. With a TikTok session set under Chatbot it is also posted into the TikTok chat.</p></div>
+                    <p class="tn-hint mt-1">The answer shows in the Chat overlay.</p></div>
                 <div data-for-action="coins"><label class="tn-label" for="rule-coin-amount">Coins for the viewer (negative takes coins away)</label><input class="tn-input" id="rule-coin-amount" name="coin_amount" type="number" value="10"></div>
                 <div class="grid sm:grid-cols-3 gap-3" data-for-action="goal">
                     <div><label class="tn-label" for="rule-goal">Goal</label><select class="tn-input" id="rule-goal" name="goal_id"></select></div>
@@ -243,7 +331,26 @@
                     <select class="tn-input" id="rule-titan-do" name="titan_do"><option value="rally">Call the rally (double hits)</option><option value="heal">Heal everyone who is knocked out</option>
                         <option value="shield">Raise the shield</option><option value="strike">Let the Titan strike</option></select>
                     <p class="tn-hint mt-2">The raid has to be switched on in the Arcade tab. A gift can call the rally, a moderator's command can raise the shield.</p></div>
+                <div data-for-action="control"><label class="tn-label" for="rule-control-do">What to do</label>
+                    <select class="tn-input" id="rule-control-do" name="control_do" data-change="actions.fields">
+                        <optgroup label="Win Goal"><option value="wins_more">One more win</option><option value="wins_less">One win less</option></optgroup>
+                        <optgroup label="Timer"><option value="timer_toggle">Start or pause the timer</option><option value="timer_start">Start the timer</option><option value="timer_pause">Pause the timer</option><option value="timer_reset">Reset the timer</option></optgroup>
+                        <optgroup label="Songs"><option value="song_skip">Skip song</option></optgroup>
+                        <optgroup label="Chat Poll"><option value="poll_start">Start the poll</option><option value="poll_stop">End the poll</option></optgroup>
+                        <optgroup label="Points Drop"><option value="pointsdrop_start">Start a points drop</option></optgroup>
+                        <optgroup label="Coin Match"><option value="coinmatch_start">Start coin match</option><option value="coinmatch_stop">End coin match</option></optgroup>
+                        <optgroup label="Gift Battle"><option value="battle_start">Start battle</option><option value="battle_stop">Stop battle</option></optgroup>
+                        <optgroup label="Penalty Battle"><option value="penalty_start">Start penalty</option><option value="penalty_stop">Stop penalty</option></optgroup>
+                    </select>
+                    <p class="tn-hint mt-2">A game starts with the settings of the Games tab; one that is running is not started again. Put a hotkey on the rule (Integrations) to count a win while you play, or let a moderator's command start the poll.</p></div>
                 <div data-for-action="timer_add"><label class="tn-label" for="rule-timer-seconds">Seconds to add (negative removes time)</label><input class="tn-input" id="rule-timer-seconds" name="timer_seconds" type="number" value="60"></div>
+                <div data-for-trigger="gift"><div class="space-y-2" id="rule-per-gift">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <label class="tn-switch"><input type="checkbox" name="per_gift"><span></span> Once for every gift of a combo</label>
+                        <span class="flex items-center gap-2 text-sm text-gray-400"><label for="rule-per-gift-most">Limit</label><input class="tn-input !w-20 !py-1.5" id="rule-per-gift-most" name="per_gift_most" type="number" min="1" max="200" value="20"></span>
+                    </div>
+                    <p class="tn-hint">20 roses in a row press the key 20 times instead of once. A price and a pause count once for the whole combo. In a group of rules, alerts and texts still come once.</p>
+                </div></div>
                 <p class="tn-hint" data-for-action="overlay tts discord chat minecraft">You can use <code class="text-brand-300">{user}</code>, <code class="text-brand-300">{gift}</code>, <code class="text-brand-300">{count}</code>, <code class="text-brand-300">{coins}</code> and <code class="text-brand-300">{message}</code> in the text.</p>
             </fieldset>
 
@@ -260,9 +367,9 @@
 </div>
 
 {# Gallery of the gift animations #}
-<div id="themes-modal" class="tn-modal hidden" role="dialog" aria-modal="true">
+<div id="themes-modal" class="tn-modal hidden" role="dialog" aria-modal="true" aria-labelledby="themes-title">
     <div class="tn-modal-box max-w-5xl">
-        <div class="tn-modal-head"><span><i class="fa-solid fa-wand-magic-sparkles text-fuchsia-400 mr-2"></i> Gift animations</span>
+        <div class="tn-modal-head"><span id="themes-title"><i class="fa-solid fa-wand-magic-sparkles text-fuchsia-400 mr-2"></i> Gift animations</span>
             <button type="button" class="tn-icon-btn" data-action="actions.closeGallery" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
         <div class="tn-modal-body">
             <p class="tn-hint">Everyday alerts are small cards, so gift spam never floods your stream: the same viewer sending the same gift again only raises the card's counter. Big gifts (from the coin value set on the Alerts overlay) get a big show that fits the gift, always with TikTok's own picture of it. Gifts that fit no family get a show made from their own picture. A rule can also ask for one show by name in its editor.</p>
@@ -278,7 +385,7 @@
 </div>
 
 {# Goal editor #}
-<div id="goal-modal" class="tn-modal hidden" role="dialog" aria-modal="true">
+<div id="goal-modal" class="tn-modal hidden" role="dialog" aria-modal="true" aria-labelledby="goal-modal-title" data-asks>
     <form class="tn-modal-box" id="goal-form" data-submit="goals.save">
         <div class="tn-modal-head"><span id="goal-modal-title">New goal</span>
             <button type="button" class="tn-icon-btn" data-close="goal-modal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
@@ -287,7 +394,7 @@
             <div><label class="tn-label" for="goal-name">Title shown on stream</label><input class="tn-input" id="goal-name" name="name" maxlength="80" required></div>
             <div class="grid sm:grid-cols-3 gap-3">
                 <div><label class="tn-label" for="goal-type">Counts</label>
-                    <select class="tn-input" id="goal-type" name="goal_type"><option value="follow">New followers</option><option value="like">Likes</option>
+                    <select class="tn-input" id="goal-type" name="goal_type" data-change="goals.fields"><option value="follow">New followers</option><option value="like">Likes</option>
                         <option value="gift">Gift coins</option><option value="share">Shares</option><option value="subscribe">New subscribers</option>
                         <option value="viewers">Viewers watching now</option><option value="points">Coins earned by viewers</option><option value="custom">Counted by hand or by rules</option></select></div>
                 <div><label class="tn-label" for="goal-target">Target</label><input class="tn-input" id="goal-target" name="target_value" type="number" min="1" value="100" required></div>
@@ -308,6 +415,8 @@
                 <div><label class="tn-label" for="goal-rule">When reached, also run this rule</label><select class="tn-input" id="goal-rule" name="rule_id"></select></div>
                 <label class="tn-switch pb-2"><input type="checkbox" name="hide_done"><span></span> Hide the bar once it is reached</label>
             </div>
+            <div><label class="tn-switch"><input type="checkbox" name="each_stream"><span></span> Start from zero in every stream</label>
+                <p class="tn-hint mt-1">For goals like “1,000 likes today”. Leave it off for a goal that goes on from stream to stream, such as your number of followers.</p></div>
             <p class="tn-hint">A goal “counted by hand or by rules” only moves with the + and − buttons in the list or with a rule’s action “Change a goal”. Several of them side by side make a vote.</p>
             <div class="rounded-lg overflow-hidden border border-gray-800" style="height: 110px"><iframe id="goal-preview" title="Goal preview" class="w-full h-full border-0"></iframe></div>
         </div>
@@ -319,7 +428,7 @@
 </div>
 
 {# Chat command editor #}
-<div id="command-modal" class="tn-modal hidden" role="dialog" aria-modal="true">
+<div id="command-modal" class="tn-modal hidden" role="dialog" aria-modal="true" aria-labelledby="command-modal-title" data-asks>
     <form class="tn-modal-box" id="command-form" data-submit="chatbot.save">
         <div class="tn-modal-head"><span id="command-modal-title">New command</span>
             <button type="button" class="tn-icon-btn" data-close="command-modal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
@@ -330,7 +439,7 @@
                     <input class="tn-input rounded-l-none font-mono" id="command-name" name="command" placeholder="discord" maxlength="30" required></div></div>
             <div><label class="tn-label" for="command-response">Answer</label>
                 <textarea class="tn-input" id="command-response" name="response_template" rows="3" maxlength="400" placeholder="Join our Discord: discord.gg/example" required></textarea>
-                <p class="tn-hint mt-1">Placeholders: <code class="text-brand-300">{user}</code> <code class="text-brand-300">{coins}</code> <code class="text-brand-300">{currency}</code> <code class="text-brand-300">{song}</code> <code class="text-brand-300">{viewers}</code> <code class="text-brand-300">{likes}</code> <code class="text-brand-300">{uptime}</code> <code class="text-brand-300">{commands}</code> <code class="text-brand-300">{args}</code></p></div>
+                <p class="tn-hint mt-1">Placeholders: <code class="text-brand-300">{user}</code> <code class="text-brand-300">{username}</code> <code class="text-brand-300">{coins}</code> <code class="text-brand-300">{currency}</code> <code class="text-brand-300">{level}</code> <code class="text-brand-300">{rank}</code> <code class="text-brand-300">{song}</code> <code class="text-brand-300">{viewers}</code> <code class="text-brand-300">{likes}</code> <code class="text-brand-300">{uptime}</code> <code class="text-brand-300">{commands}</code> <code class="text-brand-300">{args}</code></p></div>
             <div class="grid sm:grid-cols-2 gap-3">
                 <div><label class="tn-label" for="command-cooldown">Pause between uses (seconds)</label><input class="tn-input" id="command-cooldown" name="cooldown_seconds" type="number" min="0" value="5"></div>
                 <div><label class="tn-label" for="command-cost">Price in viewer coins</label><input class="tn-input" id="command-cost" name="coin_cost" type="number" min="0" value="0"></div>

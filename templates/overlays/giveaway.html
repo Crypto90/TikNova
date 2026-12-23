@@ -17,6 +17,7 @@ html { font-size: min(2.963vw, 1.667vh); }
 #how { margin-top: .75rem; font-size: .95rem; font-weight: 700; color: #c7d2fe; }
 #how b { display: inline-block; margin: 0 .3rem; padding: .12rem .7rem; border-radius: .7rem; font-size: 1.15rem; font-weight: 900; color: #1e1b4b; background: linear-gradient(#fde68a, #fbbf24); box-shadow: 0 .18rem 0 #b45309; animation: nudge 1.6s ease-in-out infinite; }
 @keyframes nudge { 50% { transform: translateY(-.14rem) scale(1.04); } }
+#terms { margin-top: .55rem; font-size: .84rem; font-weight: 700; color: #fde68a; } #terms:empty { display: none; }
 #meter { display: none; align-items: center; gap: .8rem; margin-top: .85rem; }
 #show.timed[data-phase="open"] #meter { display: flex; }
 #bar { flex: 1; height: .5rem; border-radius: 1rem; background: rgba(255, 255, 255, .12); overflow: hidden; }
@@ -54,7 +55,7 @@ html { font-size: min(2.963vw, 1.667vh); }
 {% block body %}
 <div id="show">
   <div id="card" class="pane"><div id="head"><span class="tn-art" id="gift"></span><span id="title"></span></div>
-    <div id="prize"></div><div id="how"></div>
+    <div id="prize"></div><div id="how"></div><div id="terms"></div>
     <div id="meter"><div id="bar"><div id="fill"></div></div><div id="time"></div></div>
     <div id="count"></div></div>
   <div id="poolbox"><canvas id="pool" width="900" height="900"></canvas></div>
@@ -62,14 +63,10 @@ html { font-size: min(2.963vw, 1.667vh); }
   <div id="winners" class="pane"></div>
 </div>
 {% endblock %}
-{% block libs %}<script src="/i18n.js"></script>
-<script src="/static/js/sfx.js"></script>{% endblock %}
+{% block libs %}<script src="/static/js/sfx.js"></script>{% endblock %}
 {% block script %}
 // The page's own words in the language chosen in Settings. Names, the prize and the word to type are never looked up.
-const WORDS = window.TN_I18N || {};
-function say(text, values) {
-  return (WORDS[text] || text || "").replace(/\{(\d+)\}/g, function (all, index) { return values && values[index] !== undefined ? values[index] : all; });
-}
+const say = TN.say;
 const $ = function (id) { return document.getElementById(id); };
 const rem = function () { return parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; };
 const audible = !TN.preview || TN.flag("listen", false);
@@ -196,15 +193,20 @@ function nova(winner, names, seconds) {
     label(names[Math.floor(Math.random() * names.length)].nickname);
     if (performance.now() - ticked > 110) { ticked = performance.now(); SFX.play("tick"); }
   }, 85);
-  setTimeout(function () { clearInterval(rush); label(winner.nickname, true); draw.hero = hero; draw.heroFrom = performance.now(); }, span * 0.84);
-  setTimeout(function () { draw.burst = performance.now(); draw.hero = null; hero.out = 1; }, span * 0.985);
+  const wanted = function () { return planned.has(winner.username); };          // whoever was missed may turn up after all while somebody else is drawn for them
+  setTimeout(function () {
+    clearInterval(rush);
+    if (!wanted()) { tag.classList.remove("on"); return; }
+    label(winner.nickname, true); draw.hero = hero; draw.heroFrom = performance.now();
+  }, span * 0.84);
+  setTimeout(function () { if (wanted()) { draw.burst = performance.now(); draw.hero = null; hero.out = 1; } }, span * 0.985);
 }
 function plan(winner, names) {
   if (planned.has(winner.username) || winner.shows_in < 1.5) return;       // too late to show: the card comes straight away
   planned.add(winner.username);
   const seconds = Math.min(SHOW_SECONDS, winner.shows_in - 0.6);
-  setTimeout(function () { nova(winner, names, seconds); }, Math.max(0, (winner.shows_in - 0.6 - seconds) * 1000));
-  setTimeout(function () { SFX.play("reveal"); }, (winner.shows_in - 0.5) * 1000);
+  setTimeout(function () { if (planned.has(winner.username)) nova(winner, names, seconds); }, Math.max(0, (winner.shows_in - 0.6 - seconds) * 1000));
+  setTimeout(function () { if (planned.has(winner.username)) SFX.play("reveal"); }, (winner.shows_in - 0.5) * 1000);
 }
 
 // ── The winners ─────────────────────────────────────────────────────────────
@@ -229,9 +231,22 @@ function card(winner) {
   node.className = "winner " + winner.status;
   node.querySelector(".who span").textContent = winner.status === "waiting" ? say("Write in chat to win") : winner.status === "confirmed" ? say("has won")
     : winner.status === "missed" ? say("did not answer in time") : say("is drawn again");
+  node.left = winner.left;
   node.until = performance.now() + winner.left * 1000;
   if (winner.status === "confirmed" && earlier !== "confirmed") celebrate(node);
   else if (winner.status === "missed" && earlier && earlier !== "missed") SFX.play("blocked");
+}
+function terms(shows) {                                             // what a viewer has to know before they type the word
+  if (shows.held && ["open", "claim"].includes(shows.phase)) return say("The chat is not connected right now. The clock waits.");
+  if (shows.phase !== "open" || !shows.terms) return "";
+  const given = shows.terms, parts = [];
+  if (given.price) parts.push(say("Entering costs {0} {1}", [TN.format(given.price), given.currency]));
+  if (given.who === "followers") parts.push(say("Followers only"));
+  if (given.who === "subscribers") parts.push(say("Subscribers only"));
+  if (given.who === "fan_club") parts.push(say("Only members of the Fan Club can enter."));
+  if (given.level) parts.push(say("Level {0} needed", [given.level]));
+  if (given.minutes) parts.push(say("{0} min of watch time needed", [TN.format(given.minutes)]));
+  return parts.join(" · ");
 }
 function paint(next, names) {
   state = next;
@@ -247,9 +262,11 @@ function paint(next, names) {
     const parts = say("Type {0} in chat to enter", ["\u0001"]).split("\u0001");
     how.replaceChildren(document.createTextNode(parts[0]), TN.el("b", "", shows.word), document.createTextNode(parts[1] || ""));
   } else how.textContent = say("The entries are closed");
-  $("count").textContent = say(shows.count === 1 ? "{0} entrant" : "{0} entrants", [TN.format(shows.count)]);
+  $("terms").textContent = terms(shows);
+  $("count").textContent = say(TN.plural(shows.count, "{0} entrant", "{0} entrants"), [TN.format(shows.count)]);
   const live = new Set(next.winners.map(function (winner) { return winner.username; }));
-  cards.forEach(function (node, username) { if (!live.has(username)) { node.remove(); cards.delete(username); planned.delete(username); } });
+  cards.forEach(function (node, username) { if (!live.has(username)) { node.remove(); cards.delete(username); } });
+  planned.forEach(function (username) { if (!live.has(username)) planned.delete(username); });
   next.winners.forEach(function (winner) {
     if (winner.status === "drawn") { if (names) plan(winner, names); return; }
     card(winner);
@@ -261,15 +278,15 @@ function tick() {
   if (!state) return;
   const shows = state.phase === "idle" && sample ? sample : state;
   if (shows.phase === "open" && shows.left !== null && shows.left !== undefined) {
-    const left = shows.paused ? shows.left : Math.max(0, (ends - performance.now()) / 1000), whole = Math.ceil(left);
+    const stands = shows.paused || shows.held, left = stands ? shows.left : Math.max(0, (ends - performance.now()) / 1000), whole = Math.ceil(left);
     $("time").textContent = Math.floor(whole / 60) + ":" + String(whole % 60).padStart(2, "0");
-    $("time").classList.toggle("soon", left <= 10 && !shows.paused);
+    $("time").classList.toggle("soon", left <= 10 && !stands);
     $("fill").style.width = (shows.span ? Math.min(100, left / shows.span * 100) : 100) + "%";
-    if (left <= 10 && whole !== lastSecond && whole > 0 && !shows.paused) SFX.play("tick");
+    if (left <= 10 && whole !== lastSecond && whole > 0 && !stands) SFX.play("tick");
     lastSecond = whole;
   }
   cards.forEach(function (node) {
-    if (node.dataset.status === "waiting") node.querySelector(".left").textContent = Math.max(0, Math.ceil((node.until - performance.now()) / 1000));
+    if (node.dataset.status === "waiting") node.querySelector(".left").textContent = Math.max(0, Math.ceil(state.held ? node.left : (node.until - performance.now()) / 1000));
   });
 }
 setInterval(tick, 250);
@@ -278,7 +295,7 @@ async function load() {
   const data = await TN.get("/api/giveaway");
   // In the dashboard's preview an idle giveaway shows how it will look, with the settings as they are and a pool of made-up stars.
   sample = TN.preview ? { phase: "open", prize: data.config.prize || say("A surprise"), word: data.config.word, count: 0, paused: true,
-    left: data.config.minutes ? data.config.minutes * 60 : null, span: data.config.minutes * 60 } : null;
+    left: data.config.minutes ? data.config.minutes * 60 : null, span: data.config.minutes * 60, terms: data.state.terms } : null;
   await fill();
   if (sample && data.state.phase === "idle") for (let i = 0; i < 90; i++) star("made-up viewer " + i, 1 + (i % 9 === 0 ? 3 : 0));
   paint(data.state);
@@ -296,7 +313,7 @@ TN.on("giveaway_updated", function (data) {
 TN.on("giveaway_entered", function (data) {
   if (!state || state.phase !== "open") return;
   state.count = data.count;
-  state.left = state.left === null ? null : state.paused ? state.left : Math.max(0, (ends - performance.now()) / 1000);
+  state.left = state.left === null ? null : state.paused || state.held ? state.left : Math.max(0, (ends - performance.now()) / 1000);
   star(data.entrant.username, 1, true, data.entrant.nickname);
   label(say("{0} is in", [data.entrant.nickname]), false, 1.6);
   paint(state);

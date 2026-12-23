@@ -2,16 +2,18 @@
    their language; Enter translates the answer, speaks it on stream and shows it as a subtitle. #}
 <form class="{{ bar_class | default('mt-3 pt-3 border-t border-gray-800') }}" data-answer-bar data-submit="translator.barSay">
     <div class="flex items-center gap-2 mb-2 min-w-0">
-        <span class="tn-badge bg-brand-500/15 text-brand-300 max-w-[40%] truncate !normal-case" data-bar="target">To everyone</span>
+        <span class="tn-badge !block shrink-0 bg-brand-500/15 text-brand-300 max-w-[40%] truncate !normal-case" data-bar="target">To everyone</span>
         <button type="button" class="tn-icon-btn hidden !w-6 !h-6" data-bar="clear" data-action="translator.barClear" title="Speak to everyone again"><i class="fa-solid fa-xmark"></i></button>
-        <span class="text-xs text-gray-500">in</span>
-        <select class="tn-input !w-auto !py-1 !text-xs" data-bar="language" aria-label="Language of the answer"></select>
+        <span class="text-xs text-gray-400">in</span>
+        <select class="tn-input !w-auto min-w-0 !py-1 !text-xs" data-bar="language" aria-label="Language of the answer"></select>
         <span class="tn-hint !text-xs ml-auto truncate" data-bar="does"></span>
     </div>
-    <div class="flex gap-2">
-        <input class="tn-input" data-bar="text" maxlength="500" autocomplete="off" aria-label="Your answer">
+    <div class="flex flex-wrap gap-2">
+        <input class="tn-input !w-auto flex-1 min-w-[180px]" data-bar="text" maxlength="500" autocomplete="off" aria-label="Your answer">
+        <button type="button" class="tn-btn-ghost shrink-0 !px-3" data-bar="correct" data-action="translator.barCorrect" aria-pressed="false"><i class="fa-solid fa-spell-check"></i></button>
         <button type="button" class="tn-btn-ghost shrink-0" data-action="translator.barPreview" title="Only translate, do not say it"><i class="fa-solid fa-language"></i></button>
         <button type="submit" class="tn-btn-primary shrink-0"><i class="fa-solid fa-reply"></i> Say it</button>
     </div>
-    <p class="hidden mt-2 text-sm break-words" data-bar="said"><span class="text-gray-500" data-bar="said-label"></span><span class="text-brand-300 font-semibold" data-bar="said-text" data-notranslate dir="auto"></span> <span class="text-amber-300 text-xs" data-bar="note"></span></p>
+    <p class="hidden mt-2 text-xs text-gray-400 break-words" data-bar="fixed"><i class="fa-solid fa-spell-check text-brand-300 mr-1"></i><span>Corrected:</span> <span class="text-gray-200" data-bar="fixed-text" data-notranslate dir="auto"></span></p>
+    <p class="hidden mt-1 text-sm break-words" data-bar="said"><span class="text-gray-500" data-bar="said-label"></span><span class="text-brand-300 font-semibold" data-bar="said-text" data-notranslate dir="auto"></span> <span class="text-amber-300 text-xs" data-bar="note"></span></p>
 </form>

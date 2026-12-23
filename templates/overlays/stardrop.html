@@ -32,7 +32,7 @@
 #meter-word { color: #a5f3fc; } #meter-share { font-size: .62rem; font-weight: 800; color: #a5f3fc; }
 #meter-bar { height: .55rem; margin-top: .4rem; border-radius: .3rem; background: #18213f; overflow: hidden; }
 #meter-fill { display: block; height: 100%; width: 0; border-radius: .3rem; background: #22d3ee; transition: width .35s ease-out; }
-#line { top: 1.05rem; left: 8rem; right: 9rem; font-size: .8rem; }
+#line { position: static; flex: 1; min-width: 0; max-height: 1.75rem; margin: -.6rem 0; font-size: .8rem; white-space: nowrap; }      /* what lies between the title and the chip, however long they are */
 @media (orientation: landscape) {
   #top { left: 2.5rem; right: 2.5rem; top: 1.6rem; } #title { font-size: 1.3rem; } #chip { font-size: 1.05rem; padding: .3rem 1.1rem; }
   #column { left: 2.5rem; right: 2.5rem; top: 5rem; bottom: 3.8rem; display: grid; grid-template-columns: 1fr 30rem; grid-template-rows: auto 1fr auto; column-gap: 2.4rem; row-gap: 1.2rem; }
@@ -40,21 +40,20 @@
   #pot, #feed-box, #meter { grid-column: 2; zoom: 1.45; } #pot { grid-row: 1; } #feed-box { grid-row: 2; align-self: start; } #meter { grid-row: 3; }
   .chute { width: 2.8rem; height: 2.8rem; margin-left: -1.4rem; font-size: 1.6rem; } .peg { width: 1rem; height: 1rem; margin: -.5rem 0 0 -.5rem; } .crater { height: 4.6rem; font-size: 1.3rem; }
   .star { width: 2.8rem; height: 2.8rem; margin: -1.4rem 0 0 -1.4rem; }
-  #line { top: 1.7rem; left: 30rem; right: 30rem; font-size: 1.2rem; }
+  #line { max-height: 2.6rem; font-size: 1.2rem; }
 }
 {% endblock %}
 {% block body %}
 <div id="stage">
   <div id="world">
     <div id="sky"></div>
-    <header id="top"><span id="title">Star Drop</span><span id="chip" class="tn-tabular"></span></header>
+    <header id="top"><span id="title" lang="en">Star Drop</span><div id="line"></div><span id="chip" class="tn-tabular"></span></header>
     <div id="column">
       <section class="panel" id="pot"><div><div id="pot-number" class="tn-tabular">0</div><div class="caps" id="pot-word"></div></div><div id="pot-last"></div></section>
       <div id="board"></div>
       <section class="panel" id="feed-box"><span class="caps" id="feed-title"></span><div id="feed"></div></section>
       <section id="meter" class="panel"><div class="row"><span id="meter-word" class="caps"></span><span id="meter-share" class="tn-tabular"></span></div><div id="meter-bar"><i id="meter-fill"></i></div></section>
     </div>
-    <div id="line"></div>
     <div id="howto"></div>
   </div>
   <div id="paused"></div>
@@ -64,6 +63,7 @@
 const board = $("board"), pegs = [], craters = [], TOP = 13, BOTTOM = 84;        // where the bumpers begin and end, in per cent of the board
 let state = null, mood = 0, falling = 0;
 stars(50);
+TN.fitLine($("line"));
 $("paused").textContent = say("The game is paused");
 $("howto").textContent = say("Type 1 to 9 to drop a star · tap = double prizes · a gift = a golden star");
 $("pot-word").textContent = say("in the jackpot");
@@ -142,7 +142,7 @@ function paint(next) {
   stage.classList.toggle("paused", !next.enabled);
   stage.classList.toggle("times", next.times > 1);
   $("chip").textContent = next.times > 1 ? say("Every prize × {0}", [next.times]) : say("{0} stars so far", [TN.format(next.drops)]);
-  $("pot-number").textContent = TN.format(next.jackpot);
+  $("pot-number").textContent = TN.format(next.jackpot * next.times);
   $("pot-last").textContent = next.last_hit ? say("Last jackpot: {0} with {1} {2}", [next.last_hit.nickname, TN.format(next.last_hit.coins), next.currency]) : say("Nobody has hit the jackpot yet");
   prizes(next);
   $("meter-fill").style.width = (next.double_left ? 100 : next.meter * 100).toFixed(1) + "%";
@@ -156,7 +156,7 @@ TN.on("stardrop_stars", function (batch) {
   if (!state) return;
   batch.stars.forEach(function (star, index) { SFX.play("launch"); drop(star, index * 260); });
   state.jackpot = batch.jackpot;
-  $("pot-number").textContent = TN.format(batch.jackpot);
+  $("pot-number").textContent = TN.format(batch.jackpot * state.times);
   if (batch.craters) setTimeout(function () { state.craters = batch.craters; prizes(state); line(say("The jackpot has moved"), "#c7d2fe"); }, 2800);
 });
 TN.on("stardrop_updated", function (data) {
@@ -165,7 +165,7 @@ TN.on("stardrop_updated", function (data) {
   if (event === "double") { SFX.play("refill"); line(say("Every prize is doubled for {0} seconds", [data.seconds]), "#a5f3fc"); }
   else if (event === "bonus") { SFX.play("rally"); line(say("Bonus round: every prize × 3"), "#fde68a"); }
   else if (event === "shuffle") { SFX.play("sweep"); line(say("The craters change places"), "#c7d2fe"); }
-  else if (event === "gift") { SFX.play("coin"); line(data.what === "shower" ? say("{0} sends a shower of stars", [data.nickname]) : say("{0} gets a golden star", [data.nickname]), "#fcd34d"); }
+  else if (event === "gift") { SFX.play("coin"); line(data.what === "shower" ? say("{0} sends a shower of stars", [data.nickname]) : data.stars > 1 ? say("{0} gets {1} golden stars", [data.nickname, data.stars]) : say("{0} gets a golden star", [data.nickname]), "#fcd34d"); }
 });
 TN.sync(async function () { paint((await TN.get("/api/stardrop")).state); });
 window.addEventListener("resize", function () { if (state) { build(state); paint(state); } });

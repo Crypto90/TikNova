@@ -126,13 +126,30 @@ def test_a_storm_takes_floors_unless_enough_builders_hold_the_tower(api, game):
     run(game, 1)
     now = state(api)
     assert now["storm"]["in"] == pytest.approx(300, abs=1.5) and now["storm"]["warn"] is False and now["storm"]["need"] == 1
-    run(game, 300 - skyline.WARN_SECONDS)
+    run(game, 150)
+    chat(api, "mia", "1")                                                          # still there, but not holding
+    run(game, 150 - skyline.WARN_SECONDS)
     assert state(api)["storm"]["warn"] is True and state(api)["height"] == 10
     run(game, skyline.WARN_SECONDS + 1)
     now = state(api)
     assert now["height"] == 6 and now["last_storm"] == {"lost": 4, "held": False, "braced": 0, "need": 1, "height": 6}
     assert now["storm"]["in"] == pytest.approx(299, abs=1.5)                      # and the next one is on its way
     assert now["record"] == 10                                                     # the record stays
+
+
+def test_no_storm_hits_a_tower_nobody_is_building(api, game):
+    api.post("/api/skyline/config", {"storm_minutes": 5, "storm_floors": 3})
+    floors(api, "mia", 10)
+    run(game, 3600, step=1)
+    assert state(api)["height"] == 10                                              # nobody was there who could have held it
+    chat(api, "mia", "1")
+    game.now += 72_000                                                             # the app was closed for the night
+    run(game, 1)
+    now = state(api)
+    assert now["height"] == 10 and now["storm"]["in"] == pytest.approx(300, abs=2)      # a new storm, and it will be announced
+    assert api.post("/api/skyline/storm")["success"]                               # the streamer's own storm comes all the same
+    run(game, skyline.SENT_SECONDS + 1)
+    assert state(api)["height"] < 10
 
 
 def test_holding_the_tower_saves_it(api, game):

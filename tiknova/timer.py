@@ -8,8 +8,8 @@ import os
 import threading
 import time
 
-from . import paths
-from .core import app, as_int, body, cfg_get, cfg_set, emit, logger, ok
+from . import paths, standstill
+from .core import app, as_int, body, cfg_get, cfg_set, emit, logger, notify, ok
 
 DEFAULTS = {
     "remaining": 3600.0,     # seconds left while paused
@@ -28,13 +28,16 @@ DEFAULTS = {
     "on_end_rule": 0,        # a rule to run when the timer reaches zero
     "hide_done": False,      # hide the overlay once the timer is over
     "gift_times": [],        # [{"gift": "Rose", "seconds": 10}] - overrides the per-coin time for that gift
+    "missed_end": None,      # it ran out while TikNova was not running: the seconds that were left when it last ran, 0 if nobody knows
 }
 _CONFIG_KEYS = ("default_seconds", "max_seconds", "add_follow", "add_share", "add_subscribe", "add_coin", "add_likes_100", "add_message")
 THEMES = ("cyan", "red", "gold", "clean")
+LATE_SECONDS = 30            # an end that is noticed later than this happened while TikNova was closed or the computer slept
 
 _lock = threading.RLock()
 _like_bucket = 0
 _migrated = False
+_watched = standstill.Watch()
 
 
 def _load() -> dict:
@@ -67,7 +70,7 @@ def state() -> dict:
         config = _load()
         public = {key: config[key] for key in _CONFIG_KEYS}
         public["gift_times"] = list(config.get("gift_times") or [])
-        public.update(multiplier=config["multiplier"], on_end_rule=config["on_end_rule"], hide_done=bool(config["hide_done"]))
+        public.update(multiplier=config["multiplier"], on_end_rule=config["on_end_rule"], hide_done=bool(config["hide_done"]), missed_end=config["missed_end"])
         public.update({
             "running": bool(config["running"]),
             "remaining": round(_remaining(config), 2),
@@ -91,7 +94,7 @@ def start() -> dict:
         config = _load()
         if not config["running"]:
             left = _remaining(config) or float(config["default_seconds"])
-            config.update(running=True, ends_at=time.time() + left, remaining=left)
+            config.update(running=True, ends_at=time.time() + left, remaining=left, missed_end=None)
         return _store(config)
 
 
@@ -106,22 +109,25 @@ def pause() -> dict:
 def reset() -> dict:
     with _lock:
         config = _load()
-        config.update(remaining=float(config["default_seconds"]), running=False, ends_at=0.0)
+        config.update(remaining=float(config["default_seconds"]), running=False, ends_at=0.0, missed_end=None)
         return _store(config)
 
 
 def add(seconds: float) -> dict:
-    """Add (or with a negative value remove) time, running or paused."""
+    """Add (or with a negative value remove) time, running or paused. The pages are told what was really added: "Never more
+    than" cuts it, but never takes away time that is there already (the timer may start above it)."""
     with _lock:
         config = _load()
-        left = max(0.0, _remaining(config) + seconds)
+        before = _remaining(config)
+        left = max(0.0, before + seconds)
         cap = as_int(config.get("max_seconds"), 0, 0)
-        if cap:
-            left = min(left, float(cap))
+        if cap and seconds > 0:
+            left = max(before, min(left, float(cap)))
         if config["running"]:
             config["ends_at"] = time.time() + left
-        config["remaining"] = left
-        return _store(config, added=seconds)
+        config.update(remaining=left, missed_end=None)
+        added = left - before
+        return _store(config, added=added if abs(added) >= 1 else 0)
 
 
 def configure(data: dict) -> dict:
@@ -147,6 +153,15 @@ def configure(data: dict) -> dict:
             config["gift_times"] = cleaned
         config["default_seconds"] = max(1, config["default_seconds"])
         return _store(config)
+
+
+def drop_rule(rule_id: int) -> None:
+    """A rule was deleted: it does not run at the end any more. Needs an app context."""
+    with _lock:
+        config = _load()
+        if config["on_end_rule"] == rule_id:
+            config["on_end_rule"] = 0
+            _store(config)
 
 
 def on_event(event_type: str, amount: int = 1, gift: str = "", count: int = 1) -> None:
@@ -178,20 +193,35 @@ def on_event(event_type: str, amount: int = 1, gift: str = "", count: int = 1) -
             add(seconds)
 
 
+def tick() -> None:
+    """A quarter of a second passes. Needs an app context."""
+    with _lock:
+        config, now = _load(), time.time()
+        _watched.look(now, running=bool(config["running"]))
+        if not config["running"] or now < config["ends_at"]:
+            return
+        late = now - config["ends_at"] > LATE_SECONDS
+        left_then = max(0.0, config["ends_at"] - (now - _watched.gap))
+        config.update(running=False, remaining=0.0, ends_at=0.0, missed_end=round(left_then) if late else None)
+        _store(config)
+        if late:                                       # hours or days ago: what was to happen at the end would come out of nowhere now
+            logger.info("The subathon timer ran out while TikNova was not running")
+            notify("The subathon timer ran out while TikNova was not running. The rule for its end was not run." if config.get("on_end_rule")
+                   else "The subathon timer ran out while TikNova was not running.", "info")
+            return
+        emit("timer_ended", {})
+        logger.info("Subathon timer reached zero")
+        if config.get("on_end_rule"):
+            from . import actions
+            actions.run_rule(config["on_end_rule"], {"type": "timer", "username": "", "nickname": "The timer", "avatar_url": "", "roles": {}})
+
+
 def _watch() -> None:
     while True:
         time.sleep(0.25)
         try:
-            with app.app_context(), _lock:
-                config = _load()
-                if config["running"] and time.time() >= config["ends_at"]:
-                    config.update(running=False, remaining=0.0, ends_at=0.0)
-                    _store(config)
-                    emit("timer_ended", {})
-                    logger.info("Subathon timer reached zero")
-                    if config.get("on_end_rule"):
-                        from . import actions
-                        actions.run_rule(config["on_end_rule"], {"type": "timer", "username": "", "nickname": "The timer", "avatar_url": "", "roles": {}})
+            with app.app_context():
+                tick()
         except Exception:  # noqa: BLE001
             logger.exception("Timer watcher failed")
             time.sleep(2)

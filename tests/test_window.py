@@ -103,13 +103,42 @@ def test_a_browser_that_ends_at_once_does_not_count_as_a_window(linux, monkeypat
     assert not linux.open_beside("http://127.0.0.1:5000/overlay/shine", 540, 960)
 
 
-def test_other_programs_do_not_get_the_libraries_of_the_packaged_app(linux, monkeypatch):
+def test_other_programs_do_not_get_what_belongs_to_the_packaged_app(linux, monkeypatch):
     monkeypatch.setattr(paths, "IS_FROZEN", True)
-    for name, value in {"LD_LIBRARY_PATH": "/opt/TikNova/_internal", "LD_LIBRARY_PATH_ORIG": "/usr/local/lib", "QT_PLUGIN_PATH": "/opt/TikNova/_internal/PySide6", "_PYI_ARCHIVE_FILE": "x", "LANG": "de_DE.UTF-8"}.items():
+    for name, value in {"LD_LIBRARY_PATH": "/usr/local/lib", "QT_PLUGIN_PATH": "/opt/TikNova/_internal/PySide6", "_PYI_ARCHIVE_FILE": "x", "LANG": "de_DE.UTF-8"}.items():
         monkeypatch.setenv(name, value)
     environment = window.clean_environment()
     assert environment["LD_LIBRARY_PATH"] == "/usr/local/lib" and environment["LANG"] == "de_DE.UTF-8"
-    assert not {"LD_LIBRARY_PATH_ORIG", "QT_PLUGIN_PATH", "_PYI_ARCHIVE_FILE", "QT_API"} & set(environment)
+    assert not {"QT_PLUGIN_PATH", "_PYI_ARCHIVE_FILE", "QT_API"} & set(environment)
+
+
+def test_the_engine_of_the_packaged_app_gets_the_libraries_that_came_with_it(linux, monkeypatch, tmp_path):
+    """The app gives the folder of its libraries back as soon as it runs (app.py), but Qt starts programs of its own that need it."""
+    helper = tmp_path / "it's here" / "PySide6" / "Qt" / "libexec" / "QtWebEngineProcess"
+    helper.parent.mkdir(parents=True)
+    helper.write_text('#!/bin/sh\necho "$LD_LIBRARY_PATH" "$@"\n')
+    helper.chmod(0o700)
+    monkeypatch.setattr(paths, "IS_FROZEN", True)
+    monkeypatch.setattr(paths, "RESOURCE_DIR", str(tmp_path / "it's here"))
+    monkeypatch.setenv("LD_LIBRARY_PATH", "/usr/local/lib")
+    monkeypatch.setenv("QTWEBENGINEPROCESS_PATH", "")
+    probed = []
+    monkeypatch.setattr(window, "_probe_works", lambda sandbox: probed.append(sandbox) or True)
+    assert linux.ready("3.0.0") and probed == [True]
+    script = os.environ["QTWEBENGINEPROCESS_PATH"]
+    said = subprocess.run([script, "--type=zygote", "two words"], capture_output=True, text=True, check=True).stdout
+    assert said == f"{tmp_path}/it's here:/usr/local/lib --type=zygote two words\n"
+    assert os.environ["LD_LIBRARY_PATH"] == "/usr/local/lib"                 # nobody else gets it
+    os.remove(script)
+
+
+def test_the_trial_of_the_packaged_app_starts_with_its_libraries(linux, monkeypatch):
+    given = []
+    monkeypatch.setattr(paths, "IS_FROZEN", True)
+    monkeypatch.setattr(paths, "RESOURCE_DIR", "/opt/TikNova/_internal")
+    monkeypatch.delenv("LD_LIBRARY_PATH", raising=False)
+    monkeypatch.setattr(window.subprocess, "run", lambda command, env, **_more: given.append(env["LD_LIBRARY_PATH"]) or subprocess.CompletedProcess(command, 0))
+    assert linux.ready("3.0.0") and given == ["/opt/TikNova/_internal"]
 
 
 def test_the_other_systems_are_left_alone(monkeypatch):
@@ -130,12 +159,12 @@ def test_the_launcher_passes_the_options_on_and_takes_back_a_window_that_never_c
         def __iadd__(self, handler):
             self.append(handler)
             return self
-    events = types.SimpleNamespace(shown=Event(), closing=Event())
+    events = types.SimpleNamespace(shown=Event(), closing=Event(), closed=Event())
     fake, told = types.ModuleType("webview"), {}
-    fake.settings, fake.windows = {}, []
+    fake.settings, fake.windows, fake.screens = {}, [], []
 
     def create_window(title, url, **_more):
-        fake.windows.append(types.SimpleNamespace(events=events, width=1280, height=800, x=0, y=0))
+        fake.windows.append(types.SimpleNamespace(events=events, localization={}, width=1280, height=800, x=0, y=0))
         return fake.windows[-1]
 
     def start(**options):
@@ -149,6 +178,7 @@ def test_the_launcher_passes_the_options_on_and_takes_back_a_window_that_never_c
     answers(monkeypatch, True, True)
     assert launcher._open_window("http://127.0.0.1:5000", launcher._NoSplash()) is comes_up
     assert told["gui"] == "qt" and os.path.isfile(told["icon"])
+    assert told["private_mode"] is False and told["storage_path"].startswith(paths.DATA_DIR)      # the dashboard remembers its last tab
     assert bool(fake.windows) is comes_up and os.path.exists(window._note_file()) is comes_up
     if comes_up:
         assert json.load(open(window._note_file(), encoding="utf-8"))["sandbox"] is True

@@ -12,7 +12,7 @@
     if (stick) box.scrollTop = box.scrollHeight;
   }
   TN.tab("logs", {
-    show() { timer = setInterval(function () { load().catch(function () {}); }, 4000); return load().then(function () { $("#logs-display").scrollTop = 1e9; }); },
+    show() { clearInterval(timer); timer = setInterval(function () { load().catch(function () {}); }, 4000); return load().then(function () { $("#logs-display").scrollTop = 1e9; }); },
     hide() { clearInterval(timer); },
   });
   TN.on("logs.refresh", load);

@@ -1,0 +1,23 @@
+# Once a week GitHub looks for newer versions of the packages TikNova is built from and opens one pull request for all of
+# them. The tests of the Build workflow run on it; merge it when they are green. This is how a release gets a TikTokLive and a
+# yt-dlp that still know today's TikTok and YouTube.
+version: 2
+updates:
+  - package-ecosystem: uv                 # requirements.in and requirements-dev.in, pinned in the .txt files next to them
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 4                     # a package that was hijacked is usually found out within days
+    groups:
+      packages:
+        patterns: ["*"]
+  - package-ecosystem: github-actions     # the commits named in .github/workflows
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 4
+    groups:
+      actions:
+        patterns: ["*"]

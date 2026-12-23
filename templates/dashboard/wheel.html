@@ -2,6 +2,12 @@
     <h3 class="tn-title"><i class="fa-solid fa-dharmachakra text-teal-400"></i> Wheel of Fortune</h3>
     <button type="button" class="tn-btn-primary" data-action="wheel.spin"><i class="fa-solid fa-play"></i> Spin now</button>
 </div>
+<div id="wheel-queue" class="tn-card !py-3 mb-6 flex flex-wrap items-center gap-3 hidden">
+    <i class="fa-solid fa-hourglass-half text-teal-400"></i><b class="text-white" id="wheel-waiting"></b>
+    <span id="wheel-left" class="flex flex-wrap items-center gap-3 text-sm text-gray-300"><span id="wheel-left-text" data-notranslate></span>
+        <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="wheel.spinLeft"><i class="fa-solid fa-play"></i> Spin them now</button></span>
+    <button type="button" class="tn-btn-ghost tn-btn-sm ml-auto" data-action="wheel.clear"><i class="fa-solid fa-broom"></i> Clear</button>
+</div>
 <div class="grid lg:grid-cols-5 gap-6">
     <div class="lg:col-span-3 space-y-6">
         <div class="tn-card">
@@ -9,9 +15,10 @@
                 <h4 class="tn-card-title mb-0"><i class="fa-solid fa-chart-pie text-teal-400"></i> Segments</h4>
                 <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="wheel.add"><i class="fa-solid fa-plus"></i> Add segment</button>
             </div>
-            <p class="tn-hint mb-4">A higher chance makes a segment wider and more likely. The server picks the winner, so the dashboard and OBS always show the same result.</p>
-            <div class="grid grid-cols-[1fr_52px_64px_84px_1fr_32px] gap-2 px-1 mb-1 text-[11px] font-bold uppercase tracking-wide text-gray-500"><span>Text</span><span>Colour</span><span>Chance</span><span>Coin prize</span><span>Then run rule</span><span></span></div>
+            <p class="tn-hint mb-4">A higher chance makes a segment wider and more likely; 0 means never. The server picks the winner, so the dashboard and OBS always show the same result.</p>
+            <div class="grid grid-cols-[1fr_52px_92px_84px_1fr_32px] gap-2 px-1 mb-1 text-[11px] font-bold uppercase tracking-wide text-gray-400"><span>Text</span><span>Colour</span><span>Chance</span><span>Coin prize</span><span>Then run rule</span><span></span></div>
             <div id="wheel-segments" class="space-y-2"></div>
+            <p class="tn-hint text-amber-300/90 mt-3" id="wheel-empty" data-notranslate></p>
         </div>
         <div class="tn-card space-y-4" id="wheel-settings">
             <h4 class="tn-card-title"><i class="fa-solid fa-sliders text-teal-400"></i> Behaviour</h4>

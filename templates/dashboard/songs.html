@@ -12,6 +12,7 @@
             </div>
         </div>
         <div id="songs-now" class="min-h-[88px] flex items-center"></div>
+        <p class="mu-note hidden" id="songs-note"></p>
     </div>
     <div class="tn-card lg:col-span-2 space-y-3" id="songs-config">
         <h4 class="tn-card-title"><i class="fa-solid fa-sliders text-purple-400"></i> Rules for requests</h4>
@@ -21,7 +22,8 @@
             <div><label class="tn-label" for="songs-length">Longest song (minutes)</label><input class="tn-input" id="songs-length" name="max_minutes" type="number" min="0" data-change="songs.config"></div>
             <div><label class="tn-label" for="songs-limit">Queue size</label><input class="tn-input" id="songs-limit" name="queue_limit" type="number" min="0" data-change="songs.config"></div>
             <div><label class="tn-label" for="songs-who">Who may request</label><select class="tn-input" id="songs-who" name="who" data-change="songs.config">
-                <option value="everyone">Everyone</option><option value="followers">Followers</option><option value="subscribers">Subscribers</option><option value="moderators">Moderators only</option></select></div>
+                <option value="everyone">Everyone</option><option value="followers">Followers</option><option value="subscribers">Super Fans (subscribers)</option><option value="fan_club">Fan Club members</option><option value="moderators">Moderators only</option></select></div>
+            <div class="hidden" id="songs-fan-field"><label class="tn-label" for="songs-fan">From this level in your Fan Club</label><input class="tn-input" id="songs-fan" name="fan_level" type="number" min="1" max="1000" data-change="songs.config"></div>
             <div><label class="tn-label" for="songs-cost">Price (coins, 0 = free)</label><input class="tn-input" id="songs-cost" name="cost" type="number" min="0" data-change="songs.config"></div>
         </div>
         <p class="tn-hint">0 means no limit. Viewers write <code class="text-brand-300" id="songs-example">!sr song name</code> or paste a YouTube or Spotify link. <code class="text-brand-300">!revoke</code> takes a viewer’s last request back, and moderators can skip with <code class="text-brand-300">!skip</code>.</p>
@@ -29,9 +31,24 @@
 </div>
 <div class="tn-card mb-6">
     <h4 class="tn-card-title"><i class="fa-solid fa-magnifying-glass text-purple-400"></i> Add a song yourself</h4>
-    <form class="flex gap-2 mt-2" data-submit="songs.search"><input class="tn-input" id="songs-query" placeholder="Song name, or a YouTube or Spotify link">
+    <form class="flex gap-2 mt-2" data-submit="songs.search"><input class="tn-input" id="songs-query" aria-label="Song name, or a YouTube or Spotify link" placeholder="Song name, or a YouTube or Spotify link">
         <button type="submit" class="tn-btn-primary" id="songs-search-btn"><i class="fa-solid fa-magnifying-glass"></i> Search</button></form>
     <div id="songs-results" class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 mt-4 hidden"></div>
+</div>
+<div class="tn-card mb-6 space-y-4" id="songs-blocked">
+    <div><h4 class="tn-card-title"><i class="fa-solid fa-ban text-purple-400"></i> What is not played</h4>
+        <p class="tn-hint">These rules are for requests. What you add yourself is always played.</p></div>
+    <div class="grid lg:grid-cols-3 gap-4">
+        <div><label class="tn-label" for="songs-words">Refuse titles with these words (one per line)</label>
+            <textarea class="tn-input" id="songs-words" name="blocked_words" rows="4" data-change="songs.blocked" placeholder="nightcore&#10;10 hours"></textarea></div>
+        <div><label class="tn-label" for="songs-viewers">Viewers who cannot request songs (one per line)</label>
+            <textarea class="tn-input" id="songs-viewers" name="blocked_viewers" rows="4" data-change="songs.blocked" placeholder="username" spellcheck="false"></textarea></div>
+        <div><div class="tn-label">Blocked songs</div><div id="songs-blocked-list" class="space-y-1 text-sm max-h-32 overflow-y-auto tn-scroll"></div></div>
+    </div>
+    <div class="flex flex-wrap gap-x-6 gap-y-2">
+        <label class="tn-switch"><input type="checkbox" name="speech_words" data-change="songs.blocked"><span></span> Use the word list of Text-to-Speech for titles too</label>
+        <label class="tn-switch"><input type="checkbox" name="answer" data-change="songs.blocked"><span></span> The chatbot tells viewers why a request was refused</label>
+    </div>
 </div>
 <div class="tn-table-wrap mb-6">
     <div class="flex items-center justify-between px-5 py-3 bg-gray-800">
@@ -44,7 +61,9 @@
 <div class="grid lg:grid-cols-2 gap-6">
     <div class="tn-card space-y-3">
         <h4 class="tn-card-title"><i class="fa-solid fa-palette text-purple-400"></i> Player for OBS</h4>
-        <p class="tn-hint">This browser source plays the music and shows the song title. Songs only play while it is open in OBS (or in the preview on the right), so add it once to your scene. Size: 500 × 140.</p>
+        <p class="tn-hint">This browser source plays the music on your stream and shows the song title. Add it once to your scene. Size: 500 × 140. While it is not open, TikNova plays the songs on this computer if you allow it.</p>
+        <label class="tn-switch"><input type="checkbox" id="songs-here" data-change="songs.here"><span></span> Play requests on this computer when the player is not open in OBS</label>
+        <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="music.settings"><i class="fa-solid fa-gear"></i> All music settings</button>
         <div><label class="tn-label" for="songs-theme">Look</label>
             <select class="tn-input" id="songs-theme" data-change="songs.theme">
                 {% for value, label in [("modern", "Modern dark"), ("modern-blue", "Modern blue"), ("modern-red", "Modern red"), ("modern-green", "Modern green"), ("light", "Light"), ("light-glass", "Light glass"), ("twitch", "Twitch purple"), ("discord", "Discord dark"), ("spotify", "Spotify dark"), ("glass", "Frosted glass"), ("gold", "Gold luxury"), ("toxic", "Toxic green"), ("ocean", "Ocean blue"), ("cyberpunk", "Cyberpunk"), ("synthwave", "Synthwave")] %}

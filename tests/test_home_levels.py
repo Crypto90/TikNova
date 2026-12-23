@@ -391,7 +391,24 @@ def test_no_secret_leaves_the_app(api, shop):
         kept = levels._kept()
     shown = json.dumps(api.get("/api/home/levels"))
     assert kept["owner"] and kept["seed"] and CODE not in shown and kept["owner"] not in shown and kept["seed"] not in shown
-    assert "home_levels" not in (ROOT / "tiknova" / "backup.py").read_text(encoding="utf-8")
+    api.post("/api/profiles", {"name": "Gaming"})
+    for text in (json.dumps(api.get("/api/backup/export")), json.dumps(api.get("/api/profiles"))):
+        assert not [secret for secret in (CODE, CODE.replace("-", ""), kept["owner"], kept["seed"], "psrpt-") if secret in text]
+
+
+def test_a_setup_file_brings_the_game_along_but_no_level_that_was_not_bought(api, shop):
+    shop.codes[CODE]["levels"], shop.member_until = ["japan"], 0
+    api.post("/api/home/levels/redeem", {"code": CODE})
+    api.post("/api/home/config", {"enabled": True, "deck": "japan", "gift_party": "Rosa", "coins": 7})
+    setup = api.get("/api/backup/export")
+    assert setup["settings"]["home"]["deck"] == "japan"
+    with app.app_context():
+        levels.cfg_set(levels.STORE, dict(levels.FRESH))                   # somebody else's computer, on which nothing was bought
+    assert open_ones(api) == info.FREE
+    assert api.post("/api/backup/import", {"data": setup, "mode": "replace"})["success"]
+    config = api.get("/api/home")["config"]
+    assert (config["gift_party"], config["coins"]) == ("Rosa", 7) and open_ones(api) == info.FREE
+    assert api.post("/api/home/new")["state"]["deck"] in info.FREE         # a place that is open here is played instead
 
 
 # ── What must never happen ──────────────────────────────────────────────────
