@@ -381,7 +381,7 @@
         };
         sliced.push(function (part, clean) { flowers.forEach(function (one) { if (one.part !== part) return; one.was = one.goal; one.goal = clean ? 1 : 0; one.at = performance.now() + one.wait; }); stirs = true; });
         moves.push(function (now, dt, seconds, game) {
-          fruit.forEach(function (hang, n) { hang.rotation.x = 0.10 * Math.sin(seconds * 1.1 + n) + game.wind.z * 0.05; hang.rotation.z = 0.10 * Math.cos(seconds * 0.9 + n * 2) - game.wind.x * 0.05; });
+          fruit.forEach(function (hang, n) { hang.rotation.x = 0.10 * Math.sin(seconds * 1.1 + n) - game.wind.z * 0.05; hang.rotation.z = 0.10 * Math.cos(seconds * 0.9 + n * 2) + game.wind.x * 0.05; });
           crown.visible = Math.hypot(game.camera.position.x, game.camera.position.y - 6.5, game.camera.position.z) > 3.6;      // the camera may come up into the crown: then it looks through it
           crown.rotation.y = 0.02 * Math.sin(seconds * 0.4);
           if (stirs || now > settled) { stirs = grow(dt, seconds); settled = now + 90; }      // once they stand still they only sway, and that needs no more than ten steps a second
@@ -437,8 +437,8 @@
           scan.material.opacity = 0.14 + 0.14 * Math.abs(Math.sin(seconds * 3));
           const x = Math.sin(seconds * 0.11 * (1 + game.wild)) * (half - 2.2), fast = dt > 0 ? (x - before) / dt : 0, push = dt > 0 ? Math.max(-3, Math.min(3, (fast - speed) / dt)) : 0;      // the trolley pulls, the load lags behind and swings on
           before = x; speed = fast; trolley.position.x = x;
-          hang.rotation.z = Math.max(-0.5, Math.min(0.5, swing.step(-push / 9.81 - game.wind.x * 0.05 + 0.05 * Math.sin(seconds * 0.7), dt)));
-          hang.rotation.x = Math.max(-0.5, Math.min(0.5, sway.step(game.wind.z * 0.06 + 0.04 * Math.sin(seconds * 0.53), dt)));
+          hang.rotation.z = Math.max(-0.5, Math.min(0.5, swing.step(-push / 9.81 + game.wind.x * 0.05 + 0.05 * Math.sin(seconds * 0.7), dt)));
+          hang.rotation.x = Math.max(-0.5, Math.min(0.5, sway.step(-game.wind.z * 0.06 + 0.04 * Math.sin(seconds * 0.53), dt)));
         });
       },
 

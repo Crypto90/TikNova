@@ -114,7 +114,7 @@ The first message of a viewer hides a name badge under the dust; when your pod u
 
 ![VacuumAdventure: the garden in the evening, with the fire lit, the lights on in the tree and half of the lawn mown](screenshots/game-home-garden.jpg)
 
-You drive a classic round robot through real places and leave them clean. There are **forty places**, and more will come: every round is in another one, or always in the one you choose. The robot fits the place: it mows, clears snow, dives in the pool, rides a boat, a combine or an ice machine. A big number counts what is still dirty, and the time of day goes with your work.
+You drive a classic round robot through real places and leave them clean. There are **more than forty places**, and more will come: every round is in another one, or always in the one you choose. The robot fits the place: it mows, clears snow, dives in the pool, rides a boat, a combine or an ice machine. A big number counts what is still dirty, and the time of day goes with your work.
 
 ![VacuumAdventure from behind the robot: popcorn and crisps between the sofa and the table](screenshots/game-home.jpg)
 
@@ -178,6 +178,7 @@ Ko-fi sends a code by e-mail. Enter it in the tab **3D Games**, under **Levels**
 | Temple of the feathered serpent | Vines, moss and an old curse |
 | After the king's feast | Bones, rushes and spilled wine |
 | The slime king's dungeon | Slime, loot and a boss who wakes up |
+| Giant billiard table | Blue chalk, balls that roll and pockets to fall into |
 
 ### What helps and what makes trouble
 

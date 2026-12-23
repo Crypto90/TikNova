@@ -89,7 +89,7 @@
         void main() {
           vec3 box = vec3(30.0, 13.0, 30.0), middle = cameraPosition - vec3(viewMatrix[0][2], 0.0, viewMatrix[2][2]) * 11.0; middle.y = 5.6; float quick = 0.75 + 0.5 * seed.w;
           vec3 way = wind * quick, p = middle + mod(seed.xyz * box + gone * quick - middle, box) - box * 0.5; p += wobble * vec3(sin(time * 2.1 + seed.x * 40.0), 0.4 * sin(time * 2.9 + seed.y * 50.0), cos(time * 1.7 + seed.z * 60.0));
-          if (seed.x < whirl) { float turn = time * (1.5 + 1.6 * seed.y) * (seed.w > 0.2 ? 1.0 : -1.0) + seed.z * 40.0, r = 2.0 + 8.5 * seed.w * seed.w + 0.6 * sin(time * 1.3 + seed.y * 30.0); p = robot + vec3(cos(turn) * r, 0.9 + 5.2 * seed.z + 0.7 * sin(time * 1.9 + seed.x * 90.0), sin(turn) * r); way = vec3(-sin(turn), 0.0, cos(turn)); }
+          if (seed.x < whirl) { float turn = time * (1.5 + 1.6 * seed.y) * (seed.w > 0.2 ? 1.0 : -1.0) + seed.z * 40.0, r = 2.0 + 8.5 * seed.w * seed.w + 0.6 * sin(time * 1.3 + seed.y * 30.0); p = robot + vec3(cos(turn) * r, 0.9 + 5.2 * seed.z + 0.7 * sin(time * 1.9 + seed.x * 90.0), sin(turn) * r); way = vec3(-sin(turn), 0.0, cos(turn)) * (seed.w > 0.2 ? 1.0 : -1.0); }
           vec4 v = viewMatrix * vec4(p, 1.0); vec2 along = (mat3(viewMatrix) * way).xy; along = length(along) > 0.001 ? normalize(along) : vec2(0.0, 1.0); vec2 q = position.xy * vec2(size.x, size.y) * (0.7 + 0.6 * seed.y); vKind = floor(seed.w * 3.99);
           if (pictured > 1.5) { q.x *= 0.35 + 0.65 * abs(sin(time * 15.0 + seed.x * 70.0)); along = vec2(0.25 * along.x, 1.0); along = normalize(along); }
           else if (pictured > 0.5) { float a = time * (2.0 + 5.0 * seed.x) + seed.y * 9.0; along = vec2(cos(a), sin(a)); q.x *= 0.25 + 0.75 * abs(sin(a * 1.7)); }

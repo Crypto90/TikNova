@@ -31,7 +31,7 @@
 (function () {
   "use strict";
   const HOME = window.HOME = window.HOME || {}, FROM = "/static/models/home/";
-  HOME.ORDER = ["living", "garden", "japan", "market", "corner", "play", "pool", "snow", "ice", "egypt", "moon", "lake", "clouds", "candy", "magic", "spooky", "street", "carnival", "horror", "crypt", "xmas", "church", "field", "barn", "build", "autumn", "stadium", "football", "cinema", "drivein", "museum", "toyshop", "saloon", "restaurant", "joinery", "pirate", "island", "jungle", "castle", "dungeon"];
+  HOME.ORDER = ["living", "garden", "japan", "market", "corner", "play", "pool", "snow", "ice", "egypt", "moon", "lake", "clouds", "candy", "magic", "spooky", "street", "carnival", "horror", "crypt", "xmas", "church", "field", "barn", "build", "autumn", "stadium", "football", "cinema", "drivein", "museum", "toyshop", "saloon", "restaurant", "joinery", "pirate", "island", "jungle", "castle", "dungeon", "billiard"];
   HOME.PLACES = HOME.PLACES || {};
   HOME.SHAPE = [{ x: 0, z: 0, r: 0.98 }]; HOME.BRUSH = { z: 0.12, r: 1.02 };      // the robot seen from above, and where its brushes clean
 

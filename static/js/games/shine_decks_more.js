@@ -26,14 +26,14 @@
     const cool = function (colour, opacity, glow) { return new THREE.MeshStandardMaterial({ color: colour, roughness: 0.06, metalness: 0.1, transparent: true, opacity: opacity, emissive: colour, emissiveIntensity: glow || 0, depthWrite: false }); };
     /** Small things that fall slowly through the whole dome and sway as they do: snow, petals. The graphics card moves them by itself. */
     const flurry = function (colour, count, size, fall, sway) {
-      const shape = new THREE.BufferGeometry(), spots = new Float32Array(count * 3), chance = new Float32Array(count);
-      for (let n = 0; n < count; n++) { const spot = at(t.roll() * TAU, Math.sqrt(t.roll()) * (R - 1.2)); spots.set([spot.x, t.roll() * 10, spot.z], n * 3); chance[n] = t.roll(); }
+      const many = Math.round(count * 1.55), shape = new THREE.BufferGeometry(), spots = new Float32Array(many * 3), chance = new Float32Array(many);      // sown in a square, so that the wind may carry them round; what is in its corners is not drawn
+      for (let n = 0; n < many; n++) { const roll = n < count ? t.roll : Math.random; spots.set([(roll() * 2 - 1) * R, roll() * 10, (roll() * 2 - 1) * R], n * 3); chance[n] = roll(); }
       shape.setAttribute("position", new THREE.BufferAttribute(spots, 3)); shape.setAttribute("chance", new THREE.BufferAttribute(chance, 1));
       const flakes = new THREE.ShaderMaterial({ uniforms: { time: { value: 0 }, tint: { value: new THREE.Color(colour) }, size: { value: size }, wind: { value: new THREE.Vector2() } }, transparent: true, depthWrite: false,
-        vertexShader: "attribute float chance; uniform float time; uniform float size; uniform vec2 wind; varying float vChance; varying float vTurn; void main() { float t = time * " + fall.toFixed(2) + " * (0.7 + 0.6 * chance); vec3 p = position; p.y = mod(p.y - t, 10.0); p.x += " + sway.toFixed(2) + " * sin(time * (0.5 + chance) + chance * 40.0) + wind.x * p.y * 0.1; p.z += " + sway.toFixed(2) + " * cos(time * (0.4 + chance) + chance * 70.0) + wind.y * p.y * 0.1; vChance = chance; vTurn = time * (0.6 + chance) + chance * 30.0; vec4 eye = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * eye; gl_PointSize = size * (0.6 + 0.8 * chance) * 620.0 / max(1.0, -eye.z); }",
+        vertexShader: "attribute float chance; uniform float time; uniform float size; uniform vec2 wind; varying float vChance; varying float vTurn; void main() { float t = time * " + fall.toFixed(2) + " * (0.7 + 0.6 * chance); vec3 p = position; p.y = mod(p.y - t, 10.0); p.x += " + sway.toFixed(2) + " * sin(time * (0.5 + chance) + chance * 40.0) + wind.x; p.z += " + sway.toFixed(2) + " * cos(time * (0.4 + chance) + chance * 70.0) + wind.y; p.xz = mod(p.xz + " + R.toFixed(2) + ", " + (2 * R).toFixed(2) + ") - " + R.toFixed(2) + "; vChance = chance; vTurn = time * (0.6 + chance) + chance * 30.0; vec4 eye = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * eye; gl_PointSize = size * (0.6 + 0.8 * chance) * 620.0 / max(1.0, -eye.z); if (length(p.xz) > " + (R - 1.2).toFixed(2) + ") gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }",
         fragmentShader: "uniform vec3 tint; varying float vChance; varying float vTurn; void main() { vec2 p = gl_PointCoord - 0.5; p = mat2(cos(vTurn), -sin(vTurn), sin(vTurn), cos(vTurn)) * p; p.y *= 1.0 + 0.9 * abs(sin(vTurn * 0.7)); float soft = smoothstep(0.5, 0.28, length(p)); if (soft < 0.05) discard; gl_FragColor = vec4(tint * (0.75 + 0.35 * vChance), soft * 0.85); #include <colorspace_fragment>\n }".replace(" #include", "\n#include") });
       const points = new THREE.Points(shape, flakes); points.frustumCulled = false; points.renderOrder = 6; place.add(points);
-      t.move(function (now, dt, seconds, game) { flakes.uniforms.time.value = seconds % 5000; flakes.uniforms.wind.value.set(game.wind.x, game.wind.z); });
+      t.move(function (now, dt, seconds, game) { const blown = flakes.uniforms.wind.value; flakes.uniforms.time.value = seconds % 5000; blown.x = (blown.x + game.wind.x * dt * 0.4) % (2 * R); blown.y = (blown.y + game.wind.z * dt * 0.4) % (2 * R); });
     };
     /** A gate: two posts the pod fits between, and what goes across above it. Returns the group (x is across the way) for the game to build on. */
     const gate = function (turn, far, across, half, post) {
@@ -115,8 +115,8 @@
           fish.instanceMatrix.needsUpdate = true;
           jellies.forEach(function (one, n) {                     // each beat of the bell pushes it up a little, then it sinks
             const beat = Math.sin(seconds * 1.5 + n), turn = one.turn + seconds * 0.045 * (n % 2 ? 1 : -1);
-            one.group.position.set(Math.cos(turn) * one.far, one.high + 0.35 * Math.sin(seconds * 1.5 + n - 0.9) + 0.4 * Math.sin(seconds * 0.23 + n * 2), Math.sin(turn) * one.far); one.bell.scale.set(1 + 0.10 * beat, 1 - 0.13 * beat, 1 + 0.10 * beat);
-            one.arms.forEach(function (arm, k) { arm.rotation.x = 0.16 * Math.sin(seconds * 1.5 + n - 1.2 - k * 0.5) + game.wind.z * 0.05; arm.rotation.z = 0.16 * Math.cos(seconds * 1.3 + n + k * 0.8) - game.wind.x * 0.05; });
+            one.group.position.set(Math.cos(turn) * one.far, one.high - 0.35 * Math.sin(seconds * 1.5 + n - 0.9) + 0.4 * Math.sin(seconds * 0.23 + n * 2), Math.sin(turn) * one.far); one.bell.scale.set(1 + 0.10 * beat, 1 - 0.13 * beat, 1 + 0.10 * beat);
+            one.arms.forEach(function (arm, k) { arm.rotation.x = 0.16 * Math.sin(seconds * 1.5 + n - 1.2 - k * 0.5) - game.wind.z * 0.05; arm.rotation.z = 0.16 * Math.cos(seconds * 1.3 + n + k * 0.8) + game.wind.x * 0.05; });
           });
           rising.forEach(function (one, n) { const part = (one.off + seconds * one.pace) % 1; joint.position.set(one.x + 0.12 * Math.sin(seconds * 2 + n), 0.8 + part * 4.6, one.z + 0.12 * Math.cos(seconds * 1.7 + n)); joint.rotation.set(0, 0, 0); joint.scale.setScalar(one.size * Math.min(1, part * 8) * (part > 0.96 ? 1.5 : 1)); joint.updateMatrix(); foam.setMatrixAt(n, joint.matrix); });
           foam.instanceMatrix.needsUpdate = true;
@@ -276,7 +276,7 @@
           gongs.forEach(function (one, n) {
             const dx = game.rider.x - one.x, dz = game.rider.z - one.z, speed = Math.hypot(game.rider.vx, game.rider.vz), wave = game.waves.some(function (ring) { return Math.abs(Math.hypot(one.x - ring.x, one.z - ring.z) - ring.done) < 1; });
             if ((wave || (Math.hypot(dx, dz) < 2.3 && speed > 1.2)) && now - one.rung > 3500) { one.rung = now; one.spring.push(1.5 + speed * 0.25); game.felt("gong", 1, one.x, one.z); SFX.sample("chord-" + (1 + n * 3), { gain: 0.8, rate: 0.5, wet: 0.6 }); }
-            one.group.rotation.set(0, one.turn, 0); one.group.rotateX(one.spring.step(game.wind.z * 0.03, dt));
+            one.group.rotation.set(0, one.turn, 0); one.group.rotateX(one.spring.step(-(game.wind.x * Math.sin(one.turn) + game.wind.z * Math.cos(one.turn)) * 0.03, dt));
           });
         });
       },
@@ -322,7 +322,7 @@
         t.slice(function (n, clean) { on[n] = clean ? 1 : 0; });
         t.move(function (now, dt, seconds, game) {
           const beat = Math.pow(Math.max(0, Math.sin(seconds * Math.PI * (1.2 + 0.8 * game.wild))), 6) * (0.4 + 0.6 * game.share);
-          record.rotation.y -= dt * 3.4 * (1 + game.wild); arm.rotation.y = -0.72 + 0.22 * game.share + 0.01 * Math.sin(seconds * 3.4);
+          record.rotation.y -= dt * 3.4 * (1 + game.wild); arm.rotation.y = -0.12 - 0.60 * game.share + 0.01 * Math.sin(seconds * 3.4);
           cones.forEach(function (one, n) { const out = (0.09 + 0.08 * game.wild) * (n % 2 ? beat : beat * 1.2); one.mesh.position.x = one.x + one.dx * out; one.mesh.position.z = one.z + one.dz * out; });
           strings.forEach(function (one) {
             const inside = game.podOver(one.x, one.z, 0.03) || game.loose.some(function (item) { return Math.abs(item.body.position.x - one.x) < item.reach && Math.abs(item.body.position.z - one.z) < item.reach && item.body.sleepState !== 2; });
@@ -368,7 +368,7 @@
         t.helperBot(at(3.55, R * 0.46).x, at(3.55, R * 0.46).z, 1.4, 1, "miner"); t.helperBot(at(6.15, R * 0.70).x, at(6.15, R * 0.70).z, 4.2, 0, "miner"); t.helperBot(at(2.0, R * 0.36).x, at(2.0, R * 0.36).z, 5.2, 1, "miner");
         t.move(function (now, dt, seconds, game) {
           carts.forEach(function (one, n) { one.turn += dt * (1.5 / railFar) * (1 + 2.5 * game.wild); const spot = at(one.turn, railFar); one.group.position.set(spot.x, railHigh + 0.16 + 0.008 * Math.sin(seconds * 23 + n * 2), spot.z); one.group.rotation.set(0.01 * Math.sin(seconds * 11 + n), -one.turn, 0.012 * Math.sin(seconds * 9 + n)); });
-          lanterns.forEach(function (one, n) { one.rotation.x = 0.07 * Math.sin(seconds * 1.2 + n) + game.wind.z * 0.06; one.rotation.z = 0.07 * Math.cos(seconds * 1.1 + n * 2) - game.wind.x * 0.06; });
+          lanterns.forEach(function (one, n) { one.rotation.x = 0.07 * Math.sin(seconds * 1.2 + n) - game.wind.z * 0.06; one.rotation.z = 0.07 * Math.cos(seconds * 1.1 + n * 2) + game.wind.x * 0.06; });
         });
       },
     };

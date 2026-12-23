@@ -110,5 +110,8 @@
       pad: ["celli", 0.09, 38], pluck: ["harp", 0.22, 62, ["0..2..3..2..", "3..2..0..2..", "0.2.3.4.3.2."]], bass: ["bass", 0.28, "r..5..r....."], lead: ["oboe", 0.15, 12], second: ["harp", 0.12, 12], beat: [["frame", 0.22, "x..o.xx..o.x"], ["tambourine", 0.05, "...x.....x..", 0.7]] },
     dungeon: { level: 0.70, key: 50, scale: "harmonic", beats: 4, pace: 72, swing: 0, chords: "0 0 5 5 3 3 4 4", tune: "0:3 2:1 | 4:4 | 5:2 4:2 | 2:4 | 3:3 2:1 | 1:2 3:2 | 4:3 1:1 | -1:4",
       pad: ["choir", 0.07, 50], pluck: ["vibes", 0.15, 62, ["0.2.4.2.", "0.3.4.3.", "4.2.0.2."]], bass: ["celli", 0.24, "r...5..."], lead: ["recorder", 0.12, 12], second: ["harp", 0.10, 12], beat: [["frame", 0.16, "x.....o."], ["triangle", 0.03, "....x...", 0.7]] },
+    // the last blues of the night, after everybody has gone: a bass that walks, brushes, a trumpet with its mute in
+    billiard: { level: 0.72, key: 58, scale: "dorian", beats: 4, pace: 78, swing: 0.16, chords: "0.0246 3.0246 0.0246 0.0246 3.0246 3.0246 0.0246 0.0246 4.0246 3.0246 0.0246 4.0246", tune: "-:0.5 0:0.5 2:0.5 3:0.5 4:2 | 3:0.5 2:0.5 0:2 -:1 | -:0.5 4:0.5 6:0.5 4:0.5 3:0.5 2:0.5 0:1 | 2:2 -:2 | -:0.5 3:0.5 5:0.5 6:0.5 7:2 | 6:0.5 5:0.5 3:2 -:1 | 4:0.5 3:0.5 2:1 0:2 | -:4 | 4:1 6:0.5 8:0.5 7:2 | 6:0.5 5:0.5 3:1 2:2 | 0:1.5 2:0.5 0:2 | -:4",
+      pad: ["organ", 0.05, 58], pluck: ["piano", 0.24, 58, ["...2.3..", "..3..2..", "...1.3.2"]], bass: ["bass", 0.42, "r.5.8.5.", true], lead: ["trumpet", 0.13, 0], second: ["vibes", 0.16, 12], beat: [["brush", 0.15, "x.xox.xo", 0], ["stick", 0.07, "..x...x.", 0.2], ["kick", 0.22, "x...x...", 0.5]] },
   };
 })();

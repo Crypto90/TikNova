@@ -153,7 +153,7 @@
       put(new THREE.CylinderGeometry(0.06, 0.07, 0.05, 24), warm, 0, 0.02, 0, brush, false);
       const hairs = [];
       for (let arm = 0; arm < 3; arm++) for (let i = 0; i < 26; i++) {      // three tufts of bristles that sweep towards the middle
-        const turn = arm / 3 * TAU + (Math.random() - 0.5) * 0.24, far = 0.4 + Math.random() * 0.1, lean = 0.16 + Math.random() * 0.05;
+        const turn = arm / 3 * TAU + (Math.random() - 0.5) * 0.24, far = 0.4 + Math.random() * 0.1, lean = side * (0.16 + Math.random() * 0.05);
         hairs.push(Math.sin(turn) * 0.05, 0.02, Math.cos(turn) * 0.05, Math.sin(turn + lean * 0.5) * far * 0.6, -0.02, Math.cos(turn + lean * 0.5) * far * 0.6, Math.sin(turn + lean * 0.5) * far * 0.6, -0.02, Math.cos(turn + lean * 0.5) * far * 0.6, Math.sin(turn + lean) * far, -0.055, Math.cos(turn + lean) * far);
       }
       const lines = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(hairs, 3)), new THREE.LineBasicMaterial({ color: 0x3a3d42 }));
@@ -208,7 +208,7 @@
           one.arm.position.set(one.side * (0.58 + 0.42 * out), 0.342 * size, -0.12 * out);
           one.wheel.scale.setScalar(size); one.wheel.rotation.x = turn; one.arm.visible = !ride || !ride.own;
         });
-        brushes.forEach(function (one) { const there = 1 - out; one.group.visible = there > 0.02 && (!ride || !!ride.brushes); one.group.scale.setScalar(Math.max(0.01, there)); one.group.rotation.y += one.side * dt * (5 + 9 * work); });
+        brushes.forEach(function (one) { const there = 1 - out; one.group.visible = there > 0.02 && (!ride || !!ride.brushes); one.group.scale.setScalar(Math.max(0.01, there)); one.group.rotation.y -= one.side * dt * (5 + 9 * work); });
         deck.visible = down > 0.01 && kind === "mower"; if (ride) ride.step(dt, { speed: state.speed, steer: state.steer || 0, work: work, time: time, way: turn, aim: state.aim || 0 }); if (extra && extra.userData.step) extra.userData.step(time, state.speed); if (costume && costume.userData.step) costume.userData.step(time, state.speed); deck.position.y = 0.36 - 0.14 * down; blades.rotation.y = spin * 1.6 * down;
         // The body on its wheels: it nods when it brakes, leans in a bend, and shakes a little with its motor
         const speeding = (state.speed - (robot.before || 0)) / Math.max(dt, 0.004);

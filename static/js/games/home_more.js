@@ -29,10 +29,10 @@
     }
     const set = shared.mini, group = new THREE.Group(), body = new THREE.Group(), light = new THREE.MeshStandardMaterial({ color: 0x0a0a0a, emissive: colour, emissiveIntensity: 2.4, roughness: 0.4 });
     [[set.shell, set.white], [set.dark, set.black], [set.light, light]].forEach(function (pair) { const mesh = new THREE.Mesh(pair[0], pair[1]); mesh.castShadow = pair[1] !== light; mesh.receiveShadow = true; body.add(mesh); });
-    const brushes = [-1, 1].map(function (side) { const b = new THREE.LineSegments(set.hairs, set.bristle); b.position.set(side * 0.34, 0.05, 0.36); b.userData.side = side; body.add(b); return b; });
+    const brushes = [-1, 1].map(function (side) { const b = new THREE.LineSegments(set.hairs, set.bristle); b.position.set(side * 0.34, 0.05, 0.36); b.userData.side = side; b.scale.x = side; body.add(b); return b; });
     group.add(body); group.scale.setScalar(1.12);
     let time = Math.random() * 9;
-    return { group: group, light: light, body: body, step: function (dt, speed) { time += dt; brushes.forEach(function (b) { b.rotation.y += b.userData.side * dt * 11; }); body.position.y = 0.006 * Math.sin(time * 31) * Math.min(1, speed); body.rotation.x = -0.02 * speed; } };
+    return { group: group, light: light, body: body, step: function (dt, speed) { time += dt; brushes.forEach(function (b) { b.rotation.y -= b.userData.side * dt * 11; }); body.position.y = 0.006 * Math.sin(time * 31) * Math.min(1, speed); body.rotation.x = -0.02 * speed; } };
   };
 
   HOME.bubbles = function (THREE, most) {

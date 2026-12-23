@@ -26,7 +26,7 @@
     }();
     const SWAY = `
       { vec3 stands = instanceMatrix[3].xyz; float when = breeze.x, much = breeze.y;
-        float slow = texture2D(unrest, stands.xz / 34.0 + vec2(when * 0.055, stands.y * 0.02)).r - 0.5, fast = sin(when * (1.4 + 2.6 * much) + stands.x * 3.1 + stands.y * 2.3 + stands.z * 1.7);
+        float slow = texture2D(unrest, stands.xz / 34.0 + vec2(when * -0.055, stands.y * 0.02)).r - 0.5, fast = sin(when * (1.4 + 2.6 * much) + stands.x * 3.1 + stands.y * 2.3 + stands.z * 1.7);
         stood.xyz += vec3(slow * 0.9, slow * 0.15, slow * 0.55) * much * clamp(stands.y / 14.0, 0.05, 1.0) + vec3(0.02, 0.03, 0.02) * fast * much * position.y; }`;
     const patch = function (material, through, warm, glow) {
       material.onBeforeCompile = function (shader) {

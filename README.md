@@ -162,7 +162,7 @@ Full 3D games where you are the player and your viewers are not: they help you o
 
 ![VacuumAdventure](docs/screenshots/game-home-garden.jpg)
 
-**VacuumAdventure.** You drive a classic round robot through forty real places: a living room on the evening after film night, a garden full of flowers that it mows lane by lane, a supermarket, a pirate ship under gold coins, the moon, a dungeon under slime. Cushions, cans and apples have weight and roll away when you push them; the day goes by while you work, and every place has its own dirt, its own music and its own helpers and troubles. Calm to play and to watch, until enough gifts turn the robot into a small tornado. Living room and garden are free, [the other levels can be bought](docs/3d-games.md#levels).
+**VacuumAdventure.** You drive a classic round robot through more than forty real places: a living room on the evening after film night, a garden full of flowers that it mows lane by lane, a supermarket, a pirate ship under gold coins, the moon, a dungeon under slime. Cushions, cans and apples have weight and roll away when you push them; the day goes by while you work, and every place has its own dirt, its own music and its own helpers and troubles. Calm to play and to watch, until enough gifts turn the robot into a small tornado. Living room and garden are free, [the other levels can be bought](docs/3d-games.md#levels).
 
 ## Also inside
 

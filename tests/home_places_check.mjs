@@ -58,6 +58,24 @@ const LOOKS = new Proxy({}, { get: (own, name) => own[name] || (own[name] = new 
 const uniform = (value) => ({ value }), sun = new THREE.DirectionalLight();
 const sky = { light: sun, sun: uniform(new THREE.Vector3(0.4, 0.8, 0.3)), shine: uniform(new THREE.Vector3(1, 1, 1)), around: uniform(new THREE.Vector3(1, 1, 1)), night: 0, dusk: 0.4, hour: 18 };
 const quiet = { run() {}, hit() {}, liquid() {}, ear() {}, stop() {} };
+/** Which way the pictures travel over the surfaces they lie on, in the place and not on the picture: chocolate once ran up its fountain, because a turned shape (LatheGeometry) counts from its first point and a sheet (PlaneGeometry) from its foot.
+    before, after: two moments a twentieth of a second apart (a picture may jump back by its whole width meanwhile) → [{ what, steep: how much of it stands upright (0 to 1), up: how fast it rises there, along: [x, y, z] all over }] */
+const flowing = (scene, before, after) => {
+  const all = [], found = []; scene.updateMatrixWorld(true); before();
+  scene.traverse((part) => { if (!part.isMesh || !part.geometry.attributes.uv) return; for (const m of [part.material].flat()) for (const key of m ? Object.keys(m) : []) if (m[key] && m[key].isTexture) all.push({ part, picture: m[key], key, x: m[key].offset.x, y: m[key].offset.y }); });
+  after(); const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), way = new THREE.Vector3();
+  for (const one of all) {
+    const t = one.picture, went = (now, then) => { const d = now - then; return (d - Math.round(d)) / 0.05; }, du = -went(t.offset.x, one.x) / (t.repeat.x || 1), dv = -went(t.offset.y, one.y) / (t.repeat.y || 1); if (Math.abs(du) + Math.abs(dv) < 1e-4) continue;
+    const g = one.part.geometry, p = g.attributes.position, uv = g.attributes.uv, ix = g.index, many = ix ? ix.count : p.count, at = (i) => ix ? ix.getX(i) : i; let area = 0, steep = 0, up = 0; const along = [0, 0, 0];
+    for (let i = 0; i + 2 < many; i += 3) {
+      const [i0, i1, i2] = [at(i), at(i + 1), at(i + 2)]; a.fromBufferAttribute(p, i0).applyMatrix4(one.part.matrixWorld); b.fromBufferAttribute(p, i1).applyMatrix4(one.part.matrixWorld).sub(a); c.fromBufferAttribute(p, i2).applyMatrix4(one.part.matrixWorld).sub(a);
+      const u1 = uv.getX(i1) - uv.getX(i0), v1 = uv.getY(i1) - uv.getY(i0), u2 = uv.getX(i2) - uv.getX(i0), v2 = uv.getY(i2) - uv.getY(i0), d = u1 * v2 - u2 * v1, size = n.crossVectors(b, c).length() / 2; if (Math.abs(d) < 1e-12 || size < 1e-9) continue;
+      const k1 = (du * v2 - dv * u2) / d, k2 = (dv * u1 - du * v1) / d; way.set(0, 0, 0).addScaledVector(b, k1).addScaledVector(c, k2); n.normalize(); area += size; along[0] += way.x * size; along[1] += way.y * size; along[2] += way.z * size; if (Math.abs(n.y) < 0.7) { steep += size; up += way.y * size; }
+    }
+    if (area) found.push({ what: (one.part.name || one.part.geometry.type) + " at " + a.setFromMatrixPosition(one.part.matrixWorld).toArray().map((v) => v.toFixed(1)).join(" ") + " (" + one.key + ")", steep: steep / area, up: steep ? up / steep : 0, along: along.map((v) => v / area) });
+  }
+  return found;
+};
 /** Runs a generator the way P3.build does. */
 const run = async (steps) => { let step = steps.next(); while (!step.done) step = steps.next(step.value && step.value.then ? await step.value : undefined); return step.value; };
 
@@ -109,6 +127,8 @@ for (const key of HOME.ORDER.filter((name) => (!wanted.length || wanted.includes
   const gone = place.bodies.loose.filter((one) => { const p = one.body.position; return !Number.isFinite(p.x) || p.y < -1 || Math.abs(p.x) > place.width / 2 + 1 || Math.abs(p.z) > place.depth / 2 + 1; });
   check(name + "nothing loose has left the place", !gone.length, gone.map((one) => one.body.shapes[0].constructor.name + " at " + ["x", "y", "z"].map((n) => one.body.position[n].toFixed(1)).join(" ")).join("; "));
   for (const at of [0, 7, 19]) { const eye = place.tour(at); check(name + "the round of the camera stays inside, " + at + " s", eye.every(Number.isFinite) && Math.abs(eye[0]) < place.width / 2 - 1 && Math.abs(eye[2]) < place.depth / 2 - 1); }
+  const flows = flowing(site.root, () => place.step(DT, t, told), () => place.step(DT, t + 0.05, told)), rises = flows.filter((one) => one.steep > 0.3 && one.up > 0.05);
+  check(name + "nothing flows upwards", !rises.length, rises.map((one) => one.what + " by " + one.up.toFixed(2) + " a second").join("; ")); if (process.argv.includes("-v")) flows.forEach((one) => console.log("     a moving picture on " + one.what + ": " + (one.steep > 0.3 ? "up " + one.up.toFixed(2) : "along " + one.along.map((n) => n.toFixed(2)).join(" ")) + " a second"));
   if (process.argv.includes("-v")) console.log("     " + Math.round(t) + " s, " + Math.round(full) + " of dirt, " + place.bodies.loose.length + " loose things");
   // What gifts bring in this place is there: its rain, its drink, what gets into the brushes, what is thrown, what the helpers wear, its weather.
   const gifts = Object.assign({}, HOME.GIFTS, place.gifts || {}), fails = [], tries = (what, run) => { try { if (!run()) fails.push(what); } catch (error) { fails.push(what + " (" + error.message + ")"); } };

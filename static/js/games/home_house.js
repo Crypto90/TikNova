@@ -78,7 +78,7 @@
         .replace("#include <project_vertex>", "#include <project_vertex>\n\tvPlace = (modelMatrix * vec4(transformed, 1.0)).xyz;" + (mirror ? "\n\tvMirror = mirrorMatrix * vec4(transformed, 1.0);" : ""));
       shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>" + READ + "\nuniform float shine, blurred;" + (crisp ? "\nuniform sampler2D crispMap, crispNor; uniform float crispEvery, crispBump;" : "") + (runes ? "\nuniform sampler2D runeMap; uniform vec4 runes; uniform vec2 runesFrom;" : "") + (dirt ? "\nuniform sampler2D grimeMap, grimeNor, wetMap; uniform float grimeEvery; uniform vec3 grimeTone, mossTone; uniform vec2 wetSpan;" : "") + (o.waves ? "\nuniform sampler2D waveMap; uniform vec2 waveSpan; float waveOn(vec2 p) { return texture2D(waveMap, vec2(p.x, -p.y) / waveSpan + 0.5).r; }" : "") + (mirror ? "\nuniform sampler2D mirrorMap; varying vec4 vMirror;" : ""))
         .replace("#include <map_fragment>", `#include <map_fragment>
-          ${crisp ? "vec2 crispAt = vec2(vPlace.x, -vPlace.z) * crispEvery; float crispOn = 1.0 - smoothstep(0.35, 0.65, texture2D(roughnessMap, vRoughnessMapUv).b); diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(crispMap, crispAt).rgb * diffuse, crispOn);" : ""}
+          ${crisp ? "vec2 crispAt = vec2(vPlace.x, -vPlace.z) * crispEvery; float crispOn = 1.0 - smoothstep(0.35, 0.65, texture2D(roughnessMap, vRoughnessMapUv).b); diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(crispMap, crispAt).rgb * " + (crisp.tinted ? "diffuseColor.rgb * 2.0" : "diffuse") + ", crispOn);" : ""}
           vec2 spot = vPlace.xz, onDust = vec2(spot.x, -spot.y) / dustSpan + 0.5;
           float lies = softly(dustMap, onDust), wool = unrestAt(spot * 0.11), fine = unrestAt(spot * 0.83 + 0.4), lint = unrestAt(spot * vec2(3.1, 3.7));
           lies = clamp(lies + lies * (1.0 - lies) * 4.0 * (0.5 * (fine - 0.5) + 0.35 * (lint - 0.5)), 0.0, 1.0);
@@ -90,8 +90,8 @@
         .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
           roughnessFactor = mix(mix(roughnessFactor * 0.74, roughnessFactor * 0.46, fresh * 0.7), 1.0, clamp(film * 1.7, 0.0, 1.0));
           ${dirt ? "roughnessFactor = mix(roughnessFactor, mix(0.26, 0.05, smoothstep(0.12, 0.42, joint + 0.25 * (wetNow - 0.6))), soaked * (1.0 - 0.55 * crust));" : ""}
-          ${o.pile ? "roughnessFactor = 1.0; diffuseColor.rgb *= 1.0 + 0.22 * fresh;" : ""} roughnessFactor = mix(roughnessFactor, 0.06, pool);`)
-        .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>" + (o.pile ? "\n          material.specularColor *= mix(0.12, 1.0, pool); material.specularF90 *= mix(0.12, 1.0, pool);" : ""))
+          ${o.pile ? "float pile = " + (crisp && o.pile === "crisp" ? "crispOn" : "1.0") + "; roughnessFactor = mix(roughnessFactor, 1.0, pile); diffuseColor.rgb *= 1.0 + 0.22 * fresh * pile;" : ""} roughnessFactor = mix(roughnessFactor, 0.06, pool);`)
+        .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>" + (o.pile ? "\n          { float dull = mix(1.0, 0.12, pile * (1.0 - pool)); material.specularColor *= dull; material.specularF90 *= dull; }" : ""))
         .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
           ${crisp ? "{ vec3 cn = texture2D(crispNor, crispAt).xyz * 2.0 - 1.0; cn.xy *= crispBump; normal = normalize(mix(normal, normalize((viewMatrix * vec4(cn.x, cn.z, -cn.y, 0.0)).xyz), crispOn)); }" : ""}
           { vec2 by = 1.2 / vec2(textureSize(spillMap, 0)); vec2 slope = vec2(softly(spillMap, onDust - vec2(by.x, 0.0)) - softly(spillMap, onDust + vec2(by.x, 0.0)), softly(spillMap, onDust - vec2(0.0, by.y)) - softly(spillMap, onDust + vec2(0.0, by.y)));      // what is spilled stands up a little at its rim, and light catches there
@@ -107,7 +107,7 @@
           #include <opaque_fragment>` : "#include <opaque_fragment>");
     };
     if (runes) { const before = material.onBeforeCompile; material.onBeforeCompile = function (shader) { before(shader); shader.fragmentShader = shader.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n { float r_ = length(spot - runesFrom), bare = 1.0 - smoothstep(0.03, 0.22, lies); totalEmissiveRadiance += texture2D(runeMap, vMapUv).rgb * bare * (runes.x * (0.70 + 0.30 * sin(runes.y * 1.3 - r_ * 0.45)) + 2.4 * fresh + runes.w * exp(-(r_ - runes.z) * (r_ - runes.z) * 0.35)); }"); }; }
-    material.customProgramCacheKey = function () { return "home-ground" + (runes ? "-runes" : "") + (crisp ? "-crisp" : "") + (dirt ? "-washed" : "") + (mirror ? "-mirror" : "") + (o.waves ? "-waves" : "") + (o.pile ? "-pile" : ""); };
+    material.customProgramCacheKey = function () { return "home-ground" + (runes ? "-runes" : "") + (crisp ? "-crisp" : "") + (dirt ? "-washed" : "") + (mirror ? "-mirror" : "") + (o.waves ? "-waves" : "") + (o.pile ? "-pile" + (o.pile === "crisp" ? "-part" : "") : "") + (crisp && crisp.tinted ? "-tinted" : ""); };
     return { mesh: mesh, mirror: mirror, uniforms: uniforms };
   };
 

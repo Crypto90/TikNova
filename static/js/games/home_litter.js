@@ -260,7 +260,7 @@
           one.y += one.vy * dt;
           if (one.y <= bottom) {
             one.y = bottom; if (one.vy < -1.6 && !falls) { one.vy *= -0.32; one.sa *= 0.6; one.sc *= 0.6; } else one.vy = 0;
-            const grip = Math.exp(-dt * k.drag * 1.6); one.vx *= grip; one.vz *= grip; one.sa = FLAT[one.kind] || k.falls ? 0 : -one.vz * 3; one.sc = one.kind === "crayon" ? Math.hypot(one.vx, one.vz) * 8 : FLAT[one.kind] || k.falls ? 0 : one.vx * 3;
+            const grip = Math.exp(-dt * k.drag * 1.6); one.vx *= grip; one.vz *= grip; one.sa = FLAT[one.kind] || k.falls ? 0 : one.vz * 3; one.sc = one.kind === "crayon" ? (one.vz * Math.sin(one.b) - one.vx * Math.cos(one.a) * Math.cos(one.b)) * 8 : FLAT[one.kind] || k.falls ? 0 : -one.vx * 3 * Math.sign(Math.cos(one.a) * Math.cos(one.b));
             if (FLAT[one.kind]) { const lay = 1 - Math.exp(-dt * 16); one.a += (Math.round(one.a / Math.PI) * Math.PI - one.a) * lay; if (one.kind !== "crayon" && one.kind !== "straw") one.c += (Math.round(one.c / Math.PI) * Math.PI - one.c) * lay; } if (k.falls && !falls && !FLAT[one.kind]) { one.a = Math.sin(one.b * 9) * 0.16; one.c = Math.cos(one.b * 7) * 0.16; }
             if (one.vy === 0 && (falls || Math.hypot(one.vx, one.vz) < 0.12)) {
               one.vx = one.vz = 0;

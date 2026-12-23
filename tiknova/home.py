@@ -32,7 +32,7 @@ MOST = {"helper": 8, "turbo": 4, "crew": 2, "bubbles": 2, "popcorn": 5, "spill":
 
 SKINS = ("classic", "ladybird", "bee", "cat", "racer", "timber", "gold", "galaxy", "melon", "frog", "donut")      # what the robot can wear: the same names as HOME.SKINS in static/js/games/home_skins.js
 
-DECKS = ("living", "garden", "japan", "market", "corner", "play", "pool", "snow", "ice", "egypt", "moon", "lake", "clouds", "candy", "magic", "spooky", "street", "carnival", "horror", "crypt", "xmas", "church", "field", "barn", "build", "autumn", "stadium", "football", "cinema", "drivein", "museum", "toyshop", "saloon", "restaurant", "joinery", "pirate", "island", "jungle", "castle", "dungeon")      # the places: the same names and the same order as HOME.ORDER in static/js/games/home_site.js
+DECKS = ("living", "garden", "japan", "market", "corner", "play", "pool", "snow", "ice", "egypt", "moon", "lake", "clouds", "candy", "magic", "spooky", "street", "carnival", "horror", "crypt", "xmas", "church", "field", "barn", "build", "autumn", "stadium", "football", "cinema", "drivein", "museum", "toyshop", "saloon", "restaurant", "joinery", "pirate", "island", "jungle", "castle", "dungeon", "billiard")      # the places: the same names and the same order as HOME.ORDER in static/js/games/home_site.js
 
 
 def _other(coins: int) -> tuple[str, int]:

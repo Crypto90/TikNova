@@ -2222,7 +2222,16 @@
 "A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "Ein Songwunsch wartet, bis der laufende Song in Spotify zu Ende ist. Ausgeschaltet startet er sofort. „Jetzt abspielen“ wartet nie.",
 "The next request starts when the song in Spotify is over.": "Der nächste Songwunsch startet, wenn der Song in Spotify zu Ende ist.",
 "Play as last time": "Spielen wie zuletzt",
-"The window opens where it was, as big as you left it.": "Das Fenster öffnet sich dort, wo es zuletzt war, und so groß, wie Sie es verlassen haben."
+"The window opens where it was, as big as you left it.": "Das Fenster öffnet sich dort, wo es zuletzt war, und so groß, wie Sie es verlassen haben.",
+"Giant billiard table": "Riesiger Billardtisch",
+"Blue chalk, balls that roll and pockets to fall into": "Blaue Kreide, rollende Kugeln und Taschen zum Hineinfallen",
+"A bowl of pretzels tips over": "Eine Schale Brezeln kippt um",
+"Spilled beer": "Verschüttetes Bier",
+"Lanyard in the brushes": "Schlüsselband in den Bürsten",
+"There is a lanyard in the brushes": "In den Bürsten hängt ein Schlüsselband",
+"Closing time": "Sperrstunde",
+"Runaway snooker balls": "Ausgebüxte Snookerkugeln",
+"Tournament night": "Turnierabend"
 },
 "tl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Idagdag ang mga overlay sa streaming program mo.</1> Sa OBS: Sources → + → Browser, tapos i-paste ang link ng overlay. Sa TikTok LIVE Studio: Add Source → Link. Nasa tab na Overlays ang lahat ng link.",
@@ -2777,7 +2786,16 @@
 "A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "Naghihintay ang request hanggang matapos ang kantang tumutugtog sa Spotify. Kapag naka-off ito, magsisimula ito agad. Hindi kailanman naghihintay ang “I-play ngayon”.",
 "The next request starts when the song in Spotify is over.": "Magpe-play ang susunod na request kapag natapos ang kanta sa Spotify.",
 "Play as last time": "Maglaro tulad ng dati",
-"The window opens where it was, as big as you left it.": "Magbubukas ang window kung saan ito huling naroon, sa laki na iniwan mo."
+"The window opens where it was, as big as you left it.": "Magbubukas ang window kung saan ito huling naroon, sa laki na iniwan mo.",
+"Giant billiard table": "Higanteng bilyaran",
+"Blue chalk, balls that roll and pockets to fall into": "Asul na tisa, mga bolang gumugulong at mga butas na puwedeng kahulugan",
+"A bowl of pretzels tips over": "Natumba ang mangkok ng pretzel",
+"Spilled beer": "Natapong beer",
+"Lanyard in the brushes": "Lanyard sa mga brush",
+"There is a lanyard in the brushes": "May lanyard sa mga brush",
+"Closing time": "Oras ng pagsasara",
+"Runaway snooker balls": "Mga kumawalang bola ng snooker",
+"Tournament night": "Gabi ng torneo"
 },
 "zh-TW": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不用開播也能試用。</1>每個疊加層都有「測試」按鈕，「Live」分頁的「測試事件」可以送出虛構的禮物、追蹤和留言。",
@@ -3349,7 +3367,16 @@
 "A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "點播歌曲會等 Spotify 正在播放的歌曲結束後再播放。關閉後會立即播放。「立即播放」從不等待。",
 "The next request starts when the song in Spotify is over.": "Spotify 的歌曲播完後，會播放下一首點播歌曲。",
 "Play as last time": "沿用上次的視窗遊玩",
-"The window opens where it was, as big as you left it.": "視窗會在上次的位置開啟，大小也和您上次離開時一樣。"
+"The window opens where it was, as big as you left it.": "視窗會在上次的位置開啟，大小也和您上次離開時一樣。",
+"Giant billiard table": "巨型撞球桌",
+"Blue chalk, balls that roll and pockets to fall into": "藍色巧克粉、滾動的球，還有會掉進去的球袋",
+"A bowl of pretzels tips over": "一碗椒鹽脆餅打翻了",
+"Spilled beer": "打翻的啤酒",
+"Lanyard in the brushes": "掛繩捲進刷子",
+"There is a lanyard in the brushes": "刷子裡有一條掛繩",
+"Closing time": "打烊時間",
+"Runaway snooker balls": "失控的斯諾克球",
+"Tournament night": "錦標賽之夜"
 },
 "ja": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>配信しなくても試せます。</1>どのオーバーレイにもテストボタンがあり、「Live」タブの「テストイベント」ではダミーのギフト、フォロー、コメントを送信できます。",
@@ -4015,7 +4042,16 @@
 "A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "リクエストは、Spotifyで再生中の曲が終わるまで待機します。オフにすると、すぐに再生されます。「今すぐ再生」は待たずに再生します。",
 "The next request starts when the song in Spotify is over.": "次のリクエストは、Spotifyの曲が終わると再生されます。",
 "Play as last time": "前回と同じウィンドウでプレイ",
-"The window opens where it was, as big as you left it.": "ウィンドウは前回と同じ場所に、前回と同じ大きさで開きます。"
+"The window opens where it was, as big as you left it.": "ウィンドウは前回と同じ場所に、前回と同じ大きさで開きます。",
+"Giant billiard table": "巨大なビリヤード台",
+"Blue chalk, balls that roll and pockets to fall into": "青いチョーク、転がるボール、落っこちるポケット",
+"A bowl of pretzels tips over": "プレッツェルのボウルがひっくり返る",
+"Spilled beer": "こぼれたビール",
+"Lanyard in the brushes": "ブラシにからまったネックストラップ",
+"There is a lanyard in the brushes": "ブラシにネックストラップがからまっています",
+"Closing time": "閉店時間",
+"Runaway snooker balls": "暴走するスヌーカーボール",
+"Tournament night": "トーナメントの夜"
 },
 "es": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Pruébalo sin transmitir en vivo.</1> Todos los overlays tienen botones de prueba, y “Eventos de prueba” en la pestaña Live envía regalos, seguidores y mensajes de chat ficticios.",
@@ -4655,7 +4691,16 @@
 "A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "Una solicitud espera a que termine la canción que suena en Spotify. Si está desactivado, empieza enseguida. “Reproducir ahora” nunca espera.",
 "The next request starts when the song in Spotify is over.": "La siguiente solicitud empieza cuando termine la canción de Spotify.",
 "Play as last time": "Jugar como la última vez",
-"The window opens where it was, as big as you left it.": "La ventana se abre donde estaba y con el tamaño que le dejó."
+"The window opens where it was, as big as you left it.": "La ventana se abre donde estaba y con el tamaño que le dejó.",
+"Giant billiard table": "Mesa de billar gigante",
+"Blue chalk, balls that roll and pockets to fall into": "Tiza azul, bolas que ruedan y troneras en las que caer",
+"A bowl of pretzels tips over": "Se vuelca un cuenco de pretzels",
+"Spilled beer": "Cerveza derramada",
+"Lanyard in the brushes": "Cinta de acreditación en los cepillos",
+"There is a lanyard in the brushes": "Hay una cinta de acreditación en los cepillos",
+"Closing time": "Hora de cierre",
+"Runaway snooker balls": "Bolas de snooker fuera de control",
+"Tournament night": "Noche de torneo"
 },
 "fr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Essayez sans passer en direct.</1> Chaque overlay a ses boutons de test, et « Événements de test » dans l'onglet Live envoie de faux cadeaux, follows et messages.",
@@ -5229,7 +5274,16 @@
 "A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "Une demande attend la fin de la chanson en cours dans Spotify. Si cette option est désactivée, elle démarre tout de suite. « Lire maintenant » n'attend jamais.",
 "The next request starts when the song in Spotify is over.": "La prochaine demande démarre à la fin de la chanson dans Spotify.",
 "Play as last time": "Jouer comme la dernière fois",
-"The window opens where it was, as big as you left it.": "La fenêtre s’ouvre là où elle était, à la taille où vous l’avez laissée."
+"The window opens where it was, as big as you left it.": "La fenêtre s’ouvre là où elle était, à la taille où vous l’avez laissée.",
+"Giant billiard table": "Table de billard géante",
+"Blue chalk, balls that roll and pockets to fall into": "De la craie bleue, des billes qui roulent et des poches où tomber",
+"A bowl of pretzels tips over": "Un bol de bretzels se renverse",
+"Spilled beer": "Bière renversée",
+"Lanyard in the brushes": "Un tour de cou dans les brosses",
+"There is a lanyard in the brushes": "Il y a un tour de cou dans les brosses",
+"Closing time": "Heure de fermeture",
+"Runaway snooker balls": "Billes de snooker en fuite",
+"Tournament night": "Soirée de tournoi"
 },
 "pt": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Experimente sem entrar ao vivo.</1> Todos os overlays têm botões de teste, e “Eventos de teste” na aba Live envia presentes, seguidores e mensagens de chat fictícios.",
@@ -5745,7 +5799,16 @@
 "A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "Um pedido espera a música que está tocando no Spotify terminar. Desativado, ele começa na hora. “Tocar agora” nunca espera.",
 "The next request starts when the song in Spotify is over.": "O próximo pedido começa quando a música no Spotify terminar.",
 "Play as last time": "Jogar como da última vez",
-"The window opens where it was, as big as you left it.": "A janela abre onde estava, com o tamanho em que você a deixou."
+"The window opens where it was, as big as you left it.": "A janela abre onde estava, com o tamanho em que você a deixou.",
+"Giant billiard table": "Mesa de bilhar gigante",
+"Blue chalk, balls that roll and pockets to fall into": "Giz azul, bolas que rolam e caçapas para cair dentro",
+"A bowl of pretzels tips over": "Uma tigela de pretzels tomba",
+"Spilled beer": "Cerveja derramada",
+"Lanyard in the brushes": "Cordão de crachá nas escovas",
+"There is a lanyard in the brushes": "Há um cordão de crachá nas escovas",
+"Closing time": "Hora de fechar",
+"Runaway snooker balls": "Bolas de sinuca em fuga",
+"Tournament night": "Noite de torneio"
 },
 "it": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Aggiungi gli overlay al tuo programma di streaming.</1> In OBS: Sorgenti → + → Browser, poi incolla il link dell'overlay. In TikTok LIVE Studio: Aggiungi sorgente → Link. Trovi tutti i link nella scheda Overlays.",
@@ -6288,7 +6351,16 @@
 "A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "Una richiesta aspetta che finisca il brano in riproduzione in Spotify. Se è disattivato, parte subito. “Riproduci ora” non aspetta mai.",
 "The next request starts when the song in Spotify is over.": "La prossima richiesta parte quando finisce il brano in Spotify.",
 "Play as last time": "Gioca come l'ultima volta",
-"The window opens where it was, as big as you left it.": "La finestra si apre dov'era, con le dimensioni che le avevi dato."
+"The window opens where it was, as big as you left it.": "La finestra si apre dov'era, con le dimensioni che le avevi dato.",
+"Giant billiard table": "Tavolo da biliardo gigante",
+"Blue chalk, balls that roll and pockets to fall into": "Gesso blu, bilie che rotolano e buche in cui cadere",
+"A bowl of pretzels tips over": "Si rovescia una ciotola di pretzel",
+"Spilled beer": "Birra rovesciata",
+"Lanyard in the brushes": "Cordino portabadge nelle spazzole",
+"There is a lanyard in the brushes": "C'è un cordino portabadge nelle spazzole",
+"Closing time": "Ora di chiusura",
+"Runaway snooker balls": "Bilie da snooker in fuga",
+"Tournament night": "Serata di torneo"
 },
 "pl": {
 "+{0} light-years #few": "+{0} lata świetlne",
@@ -6940,7 +7012,16 @@
 "A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "Zamówiona piosenka czeka, aż skończy się ta, która gra w Spotify. Gdy opcja jest wyłączona, włącza się od razu. „Odtwórz teraz” nigdy nie czeka.",
 "The next request starts when the song in Spotify is over.": "Następna zamówiona piosenka włączy się, gdy skończy się ta w Spotify.",
 "Play as last time": "Graj jak ostatnio",
-"The window opens where it was, as big as you left it.": "Okno otwiera się tam, gdzie było, w takim rozmiarze, w jakim je zostawiono."
+"The window opens where it was, as big as you left it.": "Okno otwiera się tam, gdzie było, w takim rozmiarze, w jakim je zostawiono.",
+"Giant billiard table": "Olbrzymi stół bilardowy",
+"Blue chalk, balls that roll and pockets to fall into": "Niebieska kreda, toczące się bile i łuzy, do których można wpaść",
+"A bowl of pretzels tips over": "Przewraca się miska precli",
+"Spilled beer": "Rozlane piwo",
+"Lanyard in the brushes": "Smycz na szyję w szczotkach",
+"There is a lanyard in the brushes": "W szczotkach jest smycz na szyję",
+"Closing time": "Pora zamknięcia",
+"Runaway snooker balls": "Uciekające bile snookerowe",
+"Tournament night": "Wieczór turniejowy"
 },
 "tr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Canlı yayına geçmeden deneyin.</1> Her overlayin Test düğmeleri var; Live sekmesindeki “Test olayları” ise deneme amaçlı hediye, takip ve sohbet mesajı gönderir.",
@@ -7506,7 +7587,16 @@
 "A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "Bir istek, Spotify'da çalan şarkının bitmesini bekler. Kapalıyken hemen başlar. “Hemen çal” hiç beklemez.",
 "The next request starts when the song in Spotify is over.": "Sonraki istek, Spotify'daki şarkı bitince başlar.",
 "Play as last time": "Son seferki gibi oyna",
-"The window opens where it was, as big as you left it.": "Pencere son bulunduğu yerde ve bıraktığınız boyutta açılır."
+"The window opens where it was, as big as you left it.": "Pencere son bulunduğu yerde ve bıraktığınız boyutta açılır.",
+"Giant billiard table": "Dev bilardo masası",
+"Blue chalk, balls that roll and pockets to fall into": "Mavi tebeşir, yuvarlanan toplar ve içine düşülecek delikler",
+"A bowl of pretzels tips over": "Bir kâse çubuk kraker devrildi",
+"Spilled beer": "Dökülen bira",
+"Lanyard in the brushes": "Fırçalara boyun askısı takıldı",
+"There is a lanyard in the brushes": "Fırçalarda boyun askısı var",
+"Closing time": "Kapanış saati",
+"Runaway snooker balls": "Kaçak snooker topları",
+"Tournament night": "Turnuva gecesi"
 },
 "ru": {
 "+{0} light-years #few": "+{0} световых года",
@@ -8160,7 +8250,16 @@
 "A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "Заказ ждёт, пока закончится песня, которая играет в Spotify. Если выключено, он включается сразу. «Включить сейчас» никогда не ждёт.",
 "The next request starts when the song in Spotify is over.": "Следующий заказ включится, когда закончится песня в Spotify.",
 "Play as last time": "Играть как в прошлый раз",
-"The window opens where it was, as big as you left it.": "Окно откроется там, где было, и того же размера, каким вы его оставили."
+"The window opens where it was, as big as you left it.": "Окно откроется там, где было, и того же размера, каким вы его оставили.",
+"Giant billiard table": "Гигантский бильярдный стол",
+"Blue chalk, balls that roll and pockets to fall into": "Синий мел, катящиеся шары и лузы, в которые можно упасть",
+"A bowl of pretzels tips over": "Опрокидывается миска с кренделями",
+"Spilled beer": "Пролитое пиво",
+"Lanyard in the brushes": "Шнурок для бейджа в щётках",
+"There is a lanyard in the brushes": "В щётках шнурок для бейджа",
+"Closing time": "Время закрытия",
+"Runaway snooker balls": "Сбежавшие снукерные шары",
+"Tournament night": "Турнирный вечер"
 },
 "id": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Coba dulu tanpa live.</1> Setiap overlay punya tombol Tes, dan “Event tes” di tab Live mengirim gift, follow, dan pesan chat bohongan.",
@@ -8769,7 +8868,16 @@
 "A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "Lagu permintaan menunggu sampai lagu yang sedang diputar di Spotify selesai. Jika dimatikan, lagu langsung diputar. “Putar sekarang” tidak pernah menunggu.",
 "The next request starts when the song in Spotify is over.": "Permintaan berikutnya diputar setelah lagu di Spotify selesai.",
 "Play as last time": "Main seperti terakhir kali",
-"The window opens where it was, as big as you left it.": "Jendela terbuka di tempat terakhirnya, sebesar saat Anda meninggalkannya."
+"The window opens where it was, as big as you left it.": "Jendela terbuka di tempat terakhirnya, sebesar saat Anda meninggalkannya.",
+"Giant billiard table": "Meja biliar raksasa",
+"Blue chalk, balls that roll and pockets to fall into": "Kapur biru, bola yang menggelinding, dan lubang untuk jatuh",
+"A bowl of pretzels tips over": "Semangkuk pretzel terguling",
+"Spilled beer": "Bir tumpah",
+"Lanyard in the brushes": "Tali lanyard di sikat",
+"There is a lanyard in the brushes": "Ada tali lanyard di sikat",
+"Closing time": "Waktu tutup",
+"Runaway snooker balls": "Bola snooker tak terkendali",
+"Tournament night": "Malam turnamen"
 },
 "nl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Voeg overlays toe aan je streamprogramma.</1> In OBS: Bronnen → + → Browser, en plak daar de link van de overlay. In TikTok LIVE Studio: Bron toevoegen → Link. Alle links staan op het tabblad Overlays.",
@@ -9252,7 +9360,16 @@
 "A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "Een verzoek wacht tot het nummer dat in Spotify speelt is afgelopen. Staat dit uit, dan start het meteen. “Nu afspelen” wacht nooit.",
 "The next request starts when the song in Spotify is over.": "Het volgende verzoek start als het nummer in Spotify is afgelopen.",
 "Play as last time": "Spelen zoals de vorige keer",
-"The window opens where it was, as big as you left it.": "Het venster opent waar het was, zo groot als je het hebt achtergelaten."
+"The window opens where it was, as big as you left it.": "Het venster opent waar het was, zo groot als je het hebt achtergelaten.",
+"Giant billiard table": "Reusachtige biljarttafel",
+"Blue chalk, balls that roll and pockets to fall into": "Blauw krijt, rollende ballen en pockets om in te vallen",
+"A bowl of pretzels tips over": "Een kom pretzels valt om",
+"Spilled beer": "Gemorst bier",
+"Lanyard in the brushes": "Keycord in de borstels",
+"There is a lanyard in the brushes": "Er zit een keycord in de borstels",
+"Closing time": "Sluitingstijd",
+"Runaway snooker balls": "Op hol geslagen snookerballen",
+"Tournament night": "Toernooiavond"
 },
 "uk": {
 "+{0} light-years #few": "+{0} світлові роки",
@@ -9827,7 +9944,16 @@
 "A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "Запит чекає, доки закінчиться пісня, яка грає у Spotify. Якщо вимкнено, він вмикається одразу. «Увімкнути зараз» ніколи не чекає.",
 "The next request starts when the song in Spotify is over.": "Наступний запит увімкнеться, коли закінчиться пісня у Spotify.",
 "Play as last time": "Грати як минулого разу",
-"The window opens where it was, as big as you left it.": "Вікно відкриється там, де було, і того самого розміру, яким ви його залишили."
+"The window opens where it was, as big as you left it.": "Вікно відкриється там, де було, і того самого розміру, яким ви його залишили.",
+"Giant billiard table": "Гігантський більярдний стіл",
+"Blue chalk, balls that roll and pockets to fall into": "Синя крейда, кулі, що котяться, і лузи, у які можна впасти",
+"A bowl of pretzels tips over": "Перекидається миска з кренделиками",
+"Spilled beer": "Розлите пиво",
+"Lanyard in the brushes": "Шнурок для бейджа в щітках",
+"There is a lanyard in the brushes": "У щітках шнурок для бейджа",
+"Closing time": "Час зачинятися",
+"Runaway snooker balls": "Снукерні кулі-втікачки",
+"Tournament night": "Турнірний вечір"
 },
 "ms": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Tambah overlay pada program penstriman anda.</1> Dalam OBS: Sumber → + → Pelayar (Browser), kemudian tampal pautan overlay. Dalam TikTok LIVE Studio: Add Source → Link. Semua pautan ada dalam tab Overlays.",
@@ -10335,7 +10461,16 @@
 "A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "Lagu permintaan menunggu sehingga lagu yang sedang dimainkan di Spotify habis. Jika dimatikan, lagu terus dimainkan. “Main sekarang” tidak pernah menunggu.",
 "The next request starts when the song in Spotify is over.": "Permintaan seterusnya dimainkan selepas lagu di Spotify habis.",
 "Play as last time": "Main seperti kali terakhir",
-"The window opens where it was, as big as you left it.": "Tetingkap dibuka di tempat terakhirnya, sebesar semasa anda meninggalkannya."
+"The window opens where it was, as big as you left it.": "Tetingkap dibuka di tempat terakhirnya, sebesar semasa anda meninggalkannya.",
+"Giant billiard table": "Meja biliard gergasi",
+"Blue chalk, balls that roll and pockets to fall into": "Kapur biru, bola yang bergolek dan poket untuk jatuh ke dalamnya",
+"A bowl of pretzels tips over": "Semangkuk pretzel terbalik",
+"Spilled beer": "Bir tertumpah",
+"Lanyard in the brushes": "Tali lanyard dalam berus",
+"There is a lanyard in the brushes": "Terdapat tali lanyard dalam berus",
+"Closing time": "Waktu tutup",
+"Runaway snooker balls": "Bola snuker melarikan diri",
+"Tournament night": "Malam kejohanan"
 },
 "vi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Dùng thử mà không cần phát trực tiếp.</1> Lớp phủ nào cũng có nút thử, còn “Sự kiện thử nghiệm” trong tab Live sẽ gửi quà, lượt theo dõi và tin nhắn giả lập.",
@@ -10915,7 +11050,16 @@
 "A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "Bài được yêu cầu sẽ chờ đến khi bài đang phát trong Spotify kết thúc. Khi tắt, bài sẽ phát ngay. “Phát ngay” không bao giờ chờ.",
 "The next request starts when the song in Spotify is over.": "Bài yêu cầu tiếp theo sẽ phát khi bài trong Spotify kết thúc.",
 "Play as last time": "Chơi như lần trước",
-"The window opens where it was, as big as you left it.": "Cửa sổ mở ra ở đúng vị trí cũ, với kích thước như khi bạn rời đi."
+"The window opens where it was, as big as you left it.": "Cửa sổ mở ra ở đúng vị trí cũ, với kích thước như khi bạn rời đi.",
+"Giant billiard table": "Bàn bi-a khổng lồ",
+"Blue chalk, balls that roll and pockets to fall into": "Phấn xanh, những quả bi lăn và lỗ để rơi vào",
+"A bowl of pretzels tips over": "Bát bánh quy xoắn bị đổ",
+"Spilled beer": "Bia bị đổ",
+"Lanyard in the brushes": "Dây đeo thẻ mắc vào chổi",
+"There is a lanyard in the brushes": "Có dây đeo thẻ mắc vào chổi",
+"Closing time": "Giờ đóng cửa",
+"Runaway snooker balls": "Bi snooker chạy loạn",
+"Tournament night": "Đêm thi đấu"
 },
 "th": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>เพิ่มโอเวอร์เลย์ลงในโปรแกรมสตรีมของคุณ</1> ใน OBS: Sources (แหล่งที่มา) → + → Browser (เบราว์เซอร์) แล้ววางลิงก์ของโอเวอร์เลย์ ใน TikTok LIVE Studio: Add Source → Link ลิงก์ทั้งหมดอยู่ในแท็บ Overlays",
@@ -11494,7 +11638,16 @@
 "A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "เพลงที่ขอจะรอจนเพลงที่กำลังเล่นใน Spotify จบ หากปิดไว้ เพลงที่ขอจะเริ่มทันที “เล่นเลย” ไม่ต้องรอ",
 "The next request starts when the song in Spotify is over.": "เพลงถัดไปที่ขอไว้จะเริ่มเมื่อเพลงใน Spotify จบ",
 "Play as last time": "เล่นแบบครั้งก่อน",
-"The window opens where it was, as big as you left it.": "หน้าต่างจะเปิดตรงที่เดิม และมีขนาดเท่ากับตอนที่คุณปิดไป"
+"The window opens where it was, as big as you left it.": "หน้าต่างจะเปิดตรงที่เดิม และมีขนาดเท่ากับตอนที่คุณปิดไป",
+"Giant billiard table": "โต๊ะบิลเลียดยักษ์",
+"Blue chalk, balls that roll and pockets to fall into": "ชอล์กสีฟ้า ลูกบอลที่กลิ้งได้ และหลุมให้ตกลงไป",
+"A bowl of pretzels tips over": "ชามเพรตเซลล้มคว่ำ",
+"Spilled beer": "เบียร์หก",
+"Lanyard in the brushes": "สายคล้องคอติดแปรง",
+"There is a lanyard in the brushes": "มีสายคล้องคอติดอยู่ในแปรง",
+"Closing time": "ถึงเวลาปิดร้าน",
+"Runaway snooker balls": "ลูกสนุกเกอร์กลิ้งเตลิด",
+"Tournament night": "คืนแข่งทัวร์นาเมนต์"
 },
 "ko": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>라이브를 시작하지 않고도 사용해 볼 수 있습니다.</1> 모든 오버레이에 테스트 버튼이 있으며, Live 탭의 \"테스트 이벤트\"로 가상의 선물, 팔로우, 채팅 메시지를 보낼 수 있습니다.",
@@ -12111,7 +12264,16 @@
 "A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "요청곡은 Spotify에서 재생 중인 곡이 끝날 때까지 기다립니다. 끄면 바로 재생됩니다. \"지금 재생\"은 기다리지 않습니다.",
 "The next request starts when the song in Spotify is over.": "Spotify의 곡이 끝나면 다음 요청곡이 재생됩니다.",
 "Play as last time": "지난번처럼 플레이",
-"The window opens where it was, as big as you left it.": "창이 지난번 위치에서 마지막 크기 그대로 열립니다."
+"The window opens where it was, as big as you left it.": "창이 지난번 위치에서 마지막 크기 그대로 열립니다.",
+"Giant billiard table": "거대한 당구대",
+"Blue chalk, balls that roll and pockets to fall into": "파란 초크, 굴러가는 공, 빠질 수 있는 포켓",
+"A bowl of pretzels tips over": "프레첼 그릇이 엎어짐",
+"Spilled beer": "쏟아진 맥주",
+"Lanyard in the brushes": "브러시에 낀 목걸이 줄",
+"There is a lanyard in the brushes": "브러시에 목걸이 줄이 끼었어요",
+"Closing time": "영업 종료",
+"Runaway snooker balls": "제멋대로 구르는 스누커 공",
+"Tournament night": "토너먼트의 밤"
 },
 "ro": {
 "+{0} light-years #few": "+{0} ani-lumină",
@@ -12705,7 +12867,16 @@
 "A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "O cerere așteaptă până se termină melodia care se redă în Spotify. Dacă opțiunea e dezactivată, pornește imediat. „Redă acum” nu așteaptă niciodată.",
 "The next request starts when the song in Spotify is over.": "Următoarea cerere pornește când se termină melodia din Spotify.",
 "Play as last time": "Joacă la fel ca data trecută",
-"The window opens where it was, as big as you left it.": "Fereastra se deschide unde era, la dimensiunea la care ai lăsat-o."
+"The window opens where it was, as big as you left it.": "Fereastra se deschide unde era, la dimensiunea la care ai lăsat-o.",
+"Giant billiard table": "Masă de biliard uriașă",
+"Blue chalk, balls that roll and pockets to fall into": "Cretă albastră, bile care se rostogolesc și buzunare în care să cazi",
+"A bowl of pretzels tips over": "Un bol cu covrigei se răstoarnă",
+"Spilled beer": "Bere vărsată",
+"Lanyard in the brushes": "Șnur de ecuson în perii",
+"There is a lanyard in the brushes": "Există un șnur de ecuson în perii",
+"Closing time": "Ora închiderii",
+"Runaway snooker balls": "Bile de snooker fugare",
+"Tournament night": "Seară de turneu"
 },
 "cs": {
 "+{0} light-years #few": "+{0} světelné roky",
@@ -13229,7 +13400,16 @@
 "A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "Vyžádaná skladba počká, až dohraje ta, která právě hraje ve Spotify. Když je to vypnuté, spustí se hned. „Přehrát teď“ nikdy nečeká.",
 "The next request starts when the song in Spotify is over.": "Další vyžádaná skladba se spustí, až dohraje ta ve Spotify.",
 "Play as last time": "Hrát jako naposledy",
-"The window opens where it was, as big as you left it.": "Okno se otevře tam, kde bylo, a tak velké, jak jste ho nechali."
+"The window opens where it was, as big as you left it.": "Okno se otevře tam, kde bylo, a tak velké, jak jste ho nechali.",
+"Giant billiard table": "Obří kulečníkový stůl",
+"Blue chalk, balls that roll and pockets to fall into": "Modrá křída, koule, které se kutálejí, a kapsy, do kterých se dá spadnout",
+"A bowl of pretzels tips over": "Převrhne se miska preclíků",
+"Spilled beer": "Rozlité pivo",
+"Lanyard in the brushes": "Šňůrka na krk v kartáčích",
+"There is a lanyard in the brushes": "V kartáčích je šňůrka na krk",
+"Closing time": "Zavírací hodina",
+"Runaway snooker balls": "Splašené snookerové koule",
+"Tournament night": "Turnajový večer"
 },
 "sv": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Testa utan att gå live.</1> Varje overlay har testknappar, och ”Testhändelser” på fliken Live skickar påhittade gåvor, följare och chattmeddelanden.",
@@ -13733,7 +13913,16 @@
 "A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "En förfrågan väntar tills låten som spelas i Spotify är slut. Är det avstängt startar den direkt. ”Spela nu” väntar aldrig.",
 "The next request starts when the song in Spotify is over.": "Nästa förfrågan startar när låten i Spotify är slut.",
 "Play as last time": "Spela som förra gången",
-"The window opens where it was, as big as you left it.": "Fönstret öppnas där det var, lika stort som du lämnade det."
+"The window opens where it was, as big as you left it.": "Fönstret öppnas där det var, lika stort som du lämnade det.",
+"Giant billiard table": "Jättestort biljardbord",
+"Blue chalk, balls that roll and pockets to fall into": "Blå krita, rullande bollar och hål att ramla ner i",
+"A bowl of pretzels tips over": "En skål kringlor välter",
+"Spilled beer": "Utspilld öl",
+"Lanyard in the brushes": "Nyckelband i borstarna",
+"There is a lanyard in the brushes": "Det sitter ett nyckelband i borstarna",
+"Closing time": "Stängningsdags",
+"Runaway snooker balls": "Snookerbollar på rymmen",
+"Tournament night": "Turneringskväll"
 },
 "el": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Προσθέστε overlays στο πρόγραμμα του stream σας.</1> Στο OBS: Πηγές → + → Browser και επικολλήστε τον σύνδεσμο του overlay. Στο TikTok LIVE Studio: Add Source → Link. Όλοι οι σύνδεσμοι βρίσκονται στην καρτέλα «Overlays».",
@@ -14250,7 +14439,16 @@
 "A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "Ένα αίτημα περιμένει να τελειώσει το τραγούδι που παίζει στο Spotify. Όταν είναι απενεργοποιημένο, ξεκινά αμέσως. Η «Αναπαραγωγή τώρα» δεν περιμένει ποτέ.",
 "The next request starts when the song in Spotify is over.": "Το επόμενο αίτημα ξεκινά όταν τελειώσει το τραγούδι στο Spotify.",
 "Play as last time": "Παιχνίδι όπως την τελευταία φορά",
-"The window opens where it was, as big as you left it.": "Το παράθυρο ανοίγει εκεί που ήταν, στο μέγεθος που το αφήσατε."
+"The window opens where it was, as big as you left it.": "Το παράθυρο ανοίγει εκεί που ήταν, στο μέγεθος που το αφήσατε.",
+"Giant billiard table": "Γιγάντιο μπιλιάρδο",
+"Blue chalk, balls that roll and pockets to fall into": "Μπλε κιμωλία, μπάλες που κυλούν και τρύπες για να πέσεις μέσα",
+"A bowl of pretzels tips over": "Ένα μπολ με πρέτσελ αναποδογυρίζει",
+"Spilled beer": "Χυμένη μπίρα",
+"Lanyard in the brushes": "Κορδόνι λαιμού στις βούρτσες",
+"There is a lanyard in the brushes": "Υπάρχει ένα κορδόνι λαιμού στις βούρτσες",
+"Closing time": "Ώρα κλεισίματος",
+"Runaway snooker balls": "Μπάλες σνούκερ που το έσκασαν",
+"Tournament night": "Βραδιά τουρνουά"
 },
 "hu": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Próbáld ki élő adás nélkül.</1> Minden overlayhez vannak tesztgombok, a Live lapon pedig a „Tesztesemények” kitalált ajándékokat, követéseket és chatüzeneteket küld.",
@@ -14781,7 +14979,16 @@
 "A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "A kért dal megvárja, amíg véget ér a Spotifyban szóló dal. Kikapcsolva azonnal elindul. A „Lejátszás most” sosem vár.",
 "The next request starts when the song in Spotify is over.": "A következő kért dal akkor indul, amikor a Spotifyban szóló dal véget ér.",
 "Play as last time": "Játék úgy, mint legutóbb",
-"The window opens where it was, as big as you left it.": "Az ablak ott nyílik meg, ahol legutóbb volt, és akkora lesz, amekkorának hagyta."
+"The window opens where it was, as big as you left it.": "Az ablak ott nyílik meg, ahol legutóbb volt, és akkora lesz, amekkorának hagyta.",
+"Giant billiard table": "Óriási biliárdasztal",
+"Blue chalk, balls that roll and pockets to fall into": "Kék kréta, guruló golyók és lyukak, amelyekbe bele lehet esni",
+"A bowl of pretzels tips over": "Felborul egy tál perec",
+"Spilled beer": "Kiömlött sör",
+"Lanyard in the brushes": "Nyakpánt a kefékben",
+"There is a lanyard in the brushes": "Nyakpánt van a kefékben",
+"Closing time": "Záróra",
+"Runaway snooker balls": "Elszabadult snookergolyók",
+"Tournament night": "Versenyest"
 },
 "hi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>बिना लाइव हुए इसे आज़माएँ।</1> हर ओवरले में टेस्ट बटन हैं, और Live टैब का “टेस्ट इवेंट” बटन नकली गिफ़्ट, फ़ॉलो और चैट संदेश भेजता है।",
@@ -15420,7 +15627,16 @@
 "A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "अनुरोध तब तक रुकता है जब तक Spotify में चल रहा गाना खत्म न हो जाए। बंद होने पर यह तुरंत शुरू होता है। “अभी चलाएँ” कभी इंतज़ार नहीं करता।",
 "The next request starts when the song in Spotify is over.": "अगला अनुरोध Spotify का गाना खत्म होने पर शुरू होगा।",
 "Play as last time": "पिछली बार की तरह खेलें",
-"The window opens where it was, as big as you left it.": "विंडो वहीं खुलती है जहाँ वह पिछली बार थी, और उतनी ही बड़ी जितनी आपने छोड़ी थी।"
+"The window opens where it was, as big as you left it.": "विंडो वहीं खुलती है जहाँ वह पिछली बार थी, और उतनी ही बड़ी जितनी आपने छोड़ी थी।",
+"Giant billiard table": "विशाल बिलियर्ड टेबल",
+"Blue chalk, balls that roll and pockets to fall into": "नीली चॉक, लुढ़कती गेंदें और गिरने के लिए पॉकेट",
+"A bowl of pretzels tips over": "प्रेट्ज़ल का कटोरा उलट गया",
+"Spilled beer": "गिरी हुई बीयर",
+"Lanyard in the brushes": "ब्रश में फँसा गले का पट्टा",
+"There is a lanyard in the brushes": "ब्रश में गले का पट्टा फँसा है",
+"Closing time": "बंद होने का समय",
+"Runaway snooker balls": "बेकाबू स्नूकर गेंदें",
+"Tournament night": "टूर्नामेंट की रात"
 },
 "zh-CN": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不开播也能试用。</1>每个叠加层都有测试按钮，“Live”页面的“测试事件”可以发送虚拟的礼物、关注和聊天消息。",
@@ -15985,7 +16201,16 @@
 "A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "点的歌会等 Spotify 正在播放的歌曲结束后再播放。关闭后会立即播放。“立即播放”从不等待。",
 "The next request starts when the song in Spotify is over.": "Spotify 里的歌播完后，会播放下一首点的歌。",
 "Play as last time": "按上次的窗口玩",
-"The window opens where it was, as big as you left it.": "窗口会在上次的位置打开，大小也和您上次离开时一样。"
+"The window opens where it was, as big as you left it.": "窗口会在上次的位置打开，大小也和您上次离开时一样。",
+"Giant billiard table": "巨型台球桌",
+"Blue chalk, balls that roll and pockets to fall into": "蓝色巧粉、滚动的球，还有会掉进去的球袋",
+"A bowl of pretzels tips over": "一碗椒盐脆饼打翻了",
+"Spilled beer": "打翻的啤酒",
+"Lanyard in the brushes": "挂绳卷进刷子",
+"There is a lanyard in the brushes": "刷子里有一条挂绳",
+"Closing time": "打烊时间",
+"Runaway snooker balls": "失控的斯诺克球",
+"Tournament night": "锦标赛之夜"
 },
 "terms": {
 "de": {

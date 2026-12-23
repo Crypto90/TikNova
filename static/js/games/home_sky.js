@@ -58,7 +58,7 @@
             vec3 sky = blue * day * (1.0 - 0.75 * dusk) + red * dusk + black * (0.25 + 0.75 * night);
             sky *= mix(tintHigh, tintLow, low) * (1.0 - airless); sky = mix(sky, haze.rgb * (day * (1.0 - 0.5 * dusk) + 0.45 * dusk + 0.03 * night), haze.a * exp(-up * 7.0)); float lights = max(night, airless);
             sky += (1.0 - airless) * mix(vec3(1.0, 0.78, 0.50), vec3(1.0, 0.36, 0.08), dusk) * (pow(towards, 6.0) * 0.16 + pow(towards, 48.0) * 0.6) * (day * (1.0 - 0.6 * dusk) + dusk * 0.8);
-            vec2 at = to.xz / (up + 0.16); float much = cloud(at * 0.052 + vec2(time * 0.0011, time * 0.0004)), body = smoothstep(0.50, 0.70, much) * smoothstep(0.02, 0.20, up) * cloudy, thick = smoothstep(0.54, 0.80, much);
+            vec2 at = to.xz / (up + 0.16); float much = cloud(at * 0.052 - vec2(time * 0.0011, time * 0.0004)), body = smoothstep(0.50, 0.70, much) * smoothstep(0.02, 0.20, up) * cloudy, thick = smoothstep(0.54, 0.80, much);
             vec3 lit = vec3(1.0, 0.97, 0.93) * day * (1.0 - 0.85 * dusk) * (0.98 - 0.36 * thick) + mix(vec3(0.22, 0.10, 0.20), vec3(0.86, 0.205, 0.050), side) * dusk * (1.0 - 0.5 * thick) + vec3(0.020, 0.030, 0.055) * night;
             lit += mix(vec3(1.0, 0.8, 0.55), vec3(0.8, 0.22, 0.03), dusk) * pow(towards, 10.0) * (1.0 - thick) * (day * 0.7 + dusk);
             if (plain < 0.5) {

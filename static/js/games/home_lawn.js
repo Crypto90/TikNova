@@ -198,7 +198,7 @@
     const seedling = new THREE.InstancedMesh(P3.geometry.mergeGeometries(tuft), new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.8, emissive: 0xfff4dd, emissiveIntensity: 0.35 }), SAIL); seedling.frustumCulled = false; group.add(seedling);
     dummy.scale.setScalar(0.0001); dummy.updateMatrix(); for (let i = 0; i < SAIL; i++) { sails.push(null); seedling.setMatrixAt(i, dummy.matrix); }
     if (o.bare) { for (let index = 0; index < cols * rows; index++) if (o.bare(floor.x(index), floor.z(index))) lies[index * 4 + 3] = 0; lay.needsUpdate = true; }
-    let next = 0, swayed = 0, sail = 0;
+    let next = 0, swayed = 0, swung = 0, sail = 0;
 
     const lawn = {
       group: group, chunks: chunks, flowers: kinds, uniforms: all, wind: 0.3,      // 0.3: a mild evening; 1: a fresh wind; 2: a storm
@@ -244,7 +244,7 @@
           mesh.geometry = away > 11 ? mesh.userData.far : mesh.userData.near;
           mesh.geometry.instanceCount = Math.ceil(MOST * Math.max(0.08, Math.min(1, Math.pow(8 / Math.max(away, 0.1), 1.2))));
         });
-        if (time - swayed > 0.05) { swayed = time; Object.keys(kinds).forEach(function (key) { kinds[key].list.forEach(function (flower) { if (!flower.cut) plant(flower, Math.sin(time * (0.9 + 0.8 * lawn.wind) + flower.x * 0.7 + flower.z * 0.4) * 0.09 * blow); }); kinds[key].mesh.instanceMatrix.needsUpdate = true; }); }
+        if (time - swayed > 0.05) { swung += Math.min(0.2, time - swayed) * (0.9 + 0.8 * lawn.wind); swayed = time; Object.keys(kinds).forEach(function (key) { kinds[key].list.forEach(function (flower) { if (!flower.cut) plant(flower, Math.sin(swung - flower.x * 0.7 - flower.z * 0.4) * 0.09 * blow); }); kinds[key].mesh.instanceMatrix.needsUpdate = true; }); }
         let sailing = false;
         for (let i = 0; i < SAIL; i++) {
           const one = sails[i];

@@ -28,6 +28,7 @@
   // A metre here is a metre of the game: the robot is two wide and drives four a second.
   const speck = [1.6, 0, 0.07, 8, "work"];      // dust in the brushes: now and then a grain, hardly there
   FEEL.floors = {
+    railwood: { at: 0.24, joint: { x: 7, z: 7, hit: [[0.02, 0.17, 9], [0, 0.10, 9, 26]] }, grain: speck },      // polished mahogany: only the inlaid diamonds are felt
     parquet: { at: 0.24, joint: { x: 3.4, z: 0.86, skew: 0.5, hit: [0.02, 0.15, 11] }, grain: speck },
     herringbone: { at: 0.24, joint: { x: 1.05, z: 1.05, skew: 0.5, hit: [0.05, 0.13, 10] }, grain: speck },
     boards: { at: 0.24, joint: { x: 1.0, hit: [0.17, 0.10, 20] }, grain: speck },
@@ -84,6 +85,7 @@
     sheet: { hit: [[0.85, 0.75, 90], [0.45, 0.35, 80, 90], [0.22, 0.20, 80, 190]], kick: [0.55, 24, 160], scrape: { at: 1, moves: [0.08, 0.10], grain: [0.34, 0.24, 0.24, 26] } },      // corrugated iron, a car door: it booms
     soft: { hit: [[0.75, 0.02, 190]], kick: [0.30, 14, 120], scrape: { at: 1, moves: [0.05, 0], wave: [0.9, 0.5] } },
     velvet: { hit: [[0.60, 0, 230]], kick: [0.22, 10, 130], scrape: { at: 1, moves: [0.03, 0.02], wave: [0.5, 0.7] } },
+    cushion: { hit: [[0.58, 0.03, 70], [0.34, 0, 90, 130], [0.16, 0, 90, 260]], kick: [0.34, 15, 220], scrape: { at: 1, moves: [0.05, 0], wave: [1.6, 0.6] } },      // rubber under cloth: it throws one back
     foam: { hit: [[0.65, 0.05, 120], [0.32, 0, 120, 170]], kick: [0.30, 12, 200], scrape: { at: 1, moves: [0.06, 0], wave: [0.7, 0.6] } },      // it springs back
     hedge: { hit: [[0.45, 0.40, 130], [0.05, 0.30, 20, 90], [0.05, 0.24, 20, 150]], kick: [0.35, 60, 140], scrape: { at: 1, moves: [0.02, 0.10], grain: [0.13, 0.06, 0.34, 18] } },
     straw: { hit: [[0.55, 0.22, 140], [0, 0.20, 24, 110]], kick: [0.28, 50, 140], scrape: { at: 1, moves: [0.02, 0.08], grain: [0.16, 0.02, 0.24, 16] } },
@@ -119,6 +121,7 @@
     // hard and heavy
     stone: [0.46, 0.50, 24], brick: [[0.34, 0.84, 18], [0.10, 0.44, 14, 48]], crayon: [0.22, 0.52, 18], screw: [[0.14, 0.86, 12], [0.04, 0.58, 10, 38], [0, 0.32, 10, 80]], bone: [[0.40, 0.60, 22], [0.12, 0.34, 16, 55]], dice: [[0.16, 0.66, 12], [0.10, 0.52, 12, 60], [0.05, 0.36, 12, 130]], die: [[0.12, 0.60, 11], [0.06, 0.44, 11, 65]], cork: [0.24, 0.24, 24], pinecone: [[0.24, 0.46, 18], [0.10, 0.32, 14, 40], [0.05, 0.24, 12, 85]], stub: [0.42, 0.26, 34], stick: [0.26, 0.40, 26], flask: [[0.36, 0.72, 22], [0, 0.36, 150, 25]], drum: [0.60, 0.16, 60],
     // metal rings on
+    crown: [[0.05, 0.80, 12], [0, 0.48, 10, 36], [0, 0.26, 9, 64], [0, 0.15, 9, 92]], token: [[0.12, 0.90, 16], [0, 0.44, 60, 30]], chalkbit: [0.10, 0.30, 14], pretz: [[0.16, 0.66, 13], [0.05, 0.38, 10, 34]], twist: [[0.30, 0.70, 18], [0.10, 0.48, 14, 40], [0.04, 0.30, 12, 78]], saltbit: [0, 0.14, 7],
     coin: [[0.07, 0.95, 14], [0, 0.36, 12, 42], [0, 0.18, 10, 86]], cap: [[0.03, 0.76, 11], [0, 0.44, 10, 40], [0, 0.24, 9, 72], [0, 0.12, 9, 98]], cog: [[0.12, 0.82, 13], [0, 0.30, 90, 20]], cartridge: [[0.06, 0.88, 12], [0, 0.34, 120, 18]], lost: [[0.20, 0.90, 18], [0.05, 0.60, 16, 60], [0, 0.34, 120, 90]],
     // glass is sharp
     glass: [[0, 0.92, 8], [0, 0.60, 7, 18], [0, 0.40, 7, 40]], shard: [[0.05, 0.86, 9], [0, 0.54, 8, 24]], bauble: [[0.02, 0.74, 9], [0, 0.50, 60, 14]], splinter: [[0, 0.80, 7], [0, 0.42, 7, 26]],
@@ -128,6 +131,7 @@
 
   // ── What gets caught, what takes the sight, what it is that drives ─────
   FEEL.jams = {
+    lanyard: [5.2, 0.18, 0.14, 0.36, 12],
     sock: [6.5, 0.22, 0.12, 0.45, 9], hose: [3.2, 0.42, 0.06, 0.55, 5], cord: [9, 0.16, 0.22, 0.45, 14], paper: [11, 0.08, 0.30, 0.35, 18], yarn: [4.5, 0.24, 0.06, 0.40, 7], rope: [4, 0.36, 0.14, 0.55, 7], weed: [2.6, 0.34, 0.04, 0.45, 5], lights: [13, 0.10, 0.36, 0.40, 22], scarf: [3.6, 0.26, 0.04, 0.40, 6], bandage: [5, 0.20, 0.10, 0.40, 8],
     foil: [15, 0.05, 0.36, 0.35, 26], net: [5.5, 0.30, 0.16, 0.50, 10], kite: [8, 0.12, 0.28, 0.40, 16], gum: [2.2, 0.40, 0.02, 0.55, 4], vine: [4.2, 0.30, 0.20, 0.50, 8], web: [7, 0.12, 0.08, 0.25, 12], streamer: [12, 0.05, 0.26, 0.30, 20], chain: [7.5, 0.46, 0.50, 0.60, 15], tinsel: [16, 0.03, 0.32, 0.30, 28], veil: [5, 0.14, 0.08, 0.28, 9],
     hay: [10, 0.14, 0.24, 0.40, 17], cable: [5.8, 0.40, 0.26, 0.60, 11], fan: [6, 0.18, 0.14, 0.40, 10], film: [18, 0.06, 0.28, 0.35, 32], bubblewrap: [14, 0.06, 0.44, 0.35, 24], zipper: [22, 0.03, 0.34, 0.35, 40], bandana: [4.8, 0.22, 0.08, 0.38, 8], spaghetti: [3, 0.36, 0.05, 0.45, 5], tape: [9.5, 0.20, 0.34, 0.45, 16], roger: [3.8, 0.34, 0.10, 0.50, 6],
@@ -216,5 +220,7 @@
     jungle: { floor: "hewn", wall: "rough", stuff: "stone", post: "tree", dark: "heart", beat: [240, "X..X.X..", ".x.x.x.x"], whirl: 1.2, runs: { "home-leaves": { at: 0.2, grain: [0.9, 0.08, 0.26, 34, "work"] } } },
     castle: { floor: "baked", wall: "stone", stuff: "oak", post: "stone", dark: "heart", beat: [340, "X...X.x.", "..x....x"], whirl: 0.9 },
     dungeon: { floor: "slabs", wall: "rough", stuff: "oak", post: "stone", dark: "drip", beat: [360, "X.....X.", "x...x..."], whirl: 0.8, runs: { "home-under": still } },
+    billiard: { floor: "railwood", wall: "cushion", stuff: "wood", post: "glass", dark: "clock", beat: [245, "X..xX.x.", ".xx..x.x"], whirl: 1.5, hits: { "home-ball": [[0.34, 0.86, 16], [0, 0.34, 12, 44]] },
+      runs: { "home-rug": { at: 0.24, moves: [0.03, 0], wave: [2.4, 0.7], weight: 0.04 }, "home-sand": like("home-sand", { grain: [0.85, 0.02, 0.09, 11, "work"] }), "home-crunch": { at: 0.34, grain: [[0.14, 0.05, 0.48, 12, "work"], [0.5, 0.10, 0.34, 14, "work"]], weight: 0.05 } } },      // cloth: smooth, and nothing in it but the chalk; the balls click
   };
 })();
