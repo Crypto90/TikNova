@@ -1,4 +1,5 @@
 """The app in other languages: pages, catalogues, the setting, and the rules that keep them complete."""
+import ast
 import collections
 import glob
 import importlib.util
@@ -7,6 +8,7 @@ import os
 import re
 import shutil
 import subprocess
+from pathlib import Path
 
 import pytest
 from flask import render_template
@@ -245,3 +247,26 @@ def test_a_dock_speaks_the_chosen_language(api, client):
     page = client.get("/dock/chat").get_data(as_text=True)
     assert 'lang="de"' in page and '<script src="/i18n.js"></script>' in page
     assert catalogue("de")["Say it"] in page
+
+
+def test_no_sentence_of_the_server_is_left_out_of_the_catalogue():
+    """The script that collects the texts goes by how they look. A sentence it does not take for one stays English in every language."""
+    root = Path(ROOT)
+    known, left = set(json.loads((root / "static" / "i18n" / "_texts.json").read_text(encoding="utf-8"))), []
+    for path in [*sorted((root / "tiknova").glob("*.py")), root / "app.py"]:
+        tree, skip = ast.parse(path.read_text(encoding="utf-8")), set()
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and node.body and isinstance(node.body[0], ast.Expr):
+                skip.add(id(node.body[0].value))
+            if isinstance(node, ast.Call) and getattr(node.func, "attr", getattr(node.func, "id", "")) in ("debug", "info", "warning", "error", "exception", "critical", "print", "print_help", "add_argument"):
+                skip.update(id(part) for value in [*node.args, *(keyword.value for keyword in node.keywords)] for part in ast.walk(value))
+            if isinstance(node, ast.JoinedStr):
+                skip.update(id(part) for part in ast.walk(node))
+            if isinstance(node, ast.Assign) and any(getattr(target, "id", "").endswith("_BEFORE") for target in node.targets):
+                skip.update(id(part) for part in ast.walk(node.value))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in skip:
+                text = " ".join(node.value.split())
+                if re.fullmatch(r"[A-Z][^{}<=]{20,}[.!?]", text) and len(text.split()) > 4 and text not in known:
+                    left.append(f"{path.name}:{node.lineno} {text[:90]}")
+    assert not left, "\n".join(left)

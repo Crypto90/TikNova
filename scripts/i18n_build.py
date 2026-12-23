@@ -147,8 +147,11 @@ def from_templates(source: str) -> list[str]:
                 found.append(key)
 
 
+SEMICOLON = re.compile(r"^[^;:]*[\w)}.]; \w[^;:]*[.!?…\w]$")      # in a sentence, not between two pieces of a style or a script
+
+
 def looks_like_text(text: str) -> bool:
-    if not has_words(text) or len(text) < 3 or len(text) > 400 or any(ch in text for ch in "<>=;\\|") or text[0] in "#./[$^(" or text.strip()[0] in ":?":
+    if not has_words(text) or len(text) < 3 or len(text) > 400 or any(ch in text for ch in "<>=\\|") or (";" in text and (len(text.split()) < 5 or not SEMICOLON.search(text))) or text[0] in "#./[$^(" or text.strip()[0] in ":?":
         return False
     if text.startswith(("http", "fa-", "tn-", "data-", "tiknova", "opacity ", "transform ")) or "${" in text or "TN." in text:
         return False

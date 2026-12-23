@@ -1,0 +1,24 @@
+<div class="tn-head">
+    <h3 class="tn-title"><i class="fa-solid fa-earth-europe text-sky-400"></i> World Clock</h3>
+    <span class="tn-hint">Your time: <b class="text-white" id="clock-home" data-notranslate></b></span>
+</div>
+<div class="grid grid-cols-1 xl:grid-cols-5 gap-6">
+    <div class="tn-card xl:col-span-2 space-y-3 self-start">
+        <h4 class="tn-card-title"><i class="fa-solid fa-users text-sky-400"></i> Who you want to reach</h4>
+        <div id="clock-places" class="space-y-1"></div>
+        <div class="flex gap-2"><select class="tn-input" id="clock-add" aria-label="Add a country"></select>
+            <button type="button" class="tn-btn-primary shrink-0" id="clock-add-now" data-action="clock.add"><i class="fa-solid fa-plus"></i> Add</button></div>
+        <div class="tn-hint hidden" id="clock-languages"><p>Languages in your chat lately, by viewers:</p><p class="font-bold text-gray-300" id="clock-languages-list" data-notranslate></p><p>TikTok does not say from which country somebody watches, so this is the best hint there is.</p></div>
+        <label class="tn-switch"><input type="checkbox" id="clock-on-live" data-change="clock.onLive"><span></span> Show these clocks on the Live page</label>
+    </div>
+    <div class="tn-card xl:col-span-3 space-y-4 self-start" id="clock-week-card">
+        <h4 class="tn-card-title"><i class="fa-solid fa-calendar-check text-sky-400"></i> When to go live, in your time</h4>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="clock-best"></div>
+        <p class="text-sm text-amber-300 hidden" id="clock-apart">Your audiences have their evenings at different times, so no hour is good for all of them. Take turns, or give your most important one a star.</p>
+        <div><div class="wc-week" id="clock-week" role="img" aria-label="How many people of your audiences are likely to watch in each hour of the next seven days. The table below names the best hours of each day."></div>
+            <div class="wc-legend"><div>hardly anybody</div><i class="wc-cell" data-level="0"></i><i class="wc-cell" data-level="1"></i><i class="wc-cell" data-level="2"></i><i class="wc-cell" data-level="3"></i><i class="wc-cell" data-level="4"></i><div>most</div><i class="wc-cell best ml-4" data-level="3"></i><div>best hours of the day</div></div></div>
+        <details><summary class="cursor-pointer text-sm font-bold text-gray-300 hover:text-white">The best hours of each day as a table</summary>
+            <div class="overflow-x-auto mt-2"><table class="tn-table text-sm"><thead><tr><th>Day</th><th>Your time</th><th>Their time</th></tr></thead><tbody id="clock-list"></tbody></table></div></details>
+        <p class="tn-hint"><span id="clock-own"></span> <button type="button" class="text-brand-300 hover:underline hidden" id="clock-forget" data-action="clock.forget">Forget them</button></p>
+    </div>
+</div>

@@ -12,7 +12,7 @@ os.environ["TIKNOVA_LANGUAGE"] = "en"          # the tests read the app in Engli
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from tiknova import actions, chatbot, clash, comet, drift, economy, games, giveaway, guard, guess, island, lamp, moderation, music, paths, pond, quiz, room, server, shine, skyline, spelling, spotify, sprint, stardrop, tiktok, titan, translate, treasure, tts, updater, vault, versus  # noqa: E402
-from tiknova import goals, state  # noqa: E402
+from tiknova import goals, state, worldclock  # noqa: E402
 from tiknova.core import app, db, reset_config_cache, socketio  # noqa: E402
 from tiknova.state import session  # noqa: E402
 
@@ -44,6 +44,7 @@ def clean(monkeypatch):
     moderation.forget()
     music.forget()
     spotify.forget()
+    worldclock.forget()
     titan.forget()
     clash.forget()
     comet.forget()

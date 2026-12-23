@@ -10,7 +10,7 @@ from datetime import timedelta
 
 from flask import request
 
-from . import actions, arcade, chatbot, clash, comet, drift, economy, eventfeed, games, gifts, giveaway, goals, guard, guess, island, lamp, logbook, moderation, pond, quiz, room, shine, skyline, songs, sprint, standstill, stardrop, streams, timer, titan, translate, treasure, tts, vault, versus
+from . import actions, arcade, chatbot, clash, comet, drift, economy, eventfeed, games, gifts, giveaway, goals, guard, guess, island, lamp, logbook, moderation, pond, quiz, room, shine, skyline, songs, sprint, standstill, stardrop, streams, timer, titan, translate, treasure, tts, vault, versus, worldclock
 from .core import ChatMessage, LiveEvent, Viewer, app, as_int, body, cfg_get, cfg_update, db, emit, fail, iso, logger, now, ok
 from .state import AVATAR_KEEP, TOP_KINDS, avatar_for, lastx_all, lastx_save, lastx_set, run_async, session, tidy_avatars
 
@@ -102,6 +102,7 @@ def _handle(event: dict) -> None:
         emit("viewer_update", {"viewer_count": session.viewers})
         _let(goals.set_value, "viewers", session.viewers)
         eventfeed.publish("viewers", {"count": session.viewers})
+        worldclock.note(session.viewers, bool(event.get("simulated")))
         _stats_dirty.set()
         return
 

@@ -72,6 +72,12 @@ Each overlay has its options, a live preview, a link to copy and test buttons in
 
 Viewers write in their language, you read it in yours: every message in another language gets its translation right under the original, which always stays. The arrow next to a message picks that viewer in the answer bar under the chat. You type in your language and press Enter, and TikNova says it in the viewer's language on stream and shows it as a subtitle. The chat stays in view the whole time. Typing mistakes are put right before your answer is translated and spoken, so one slipped letter does not turn into a strange sentence; names, gifts and links stay as you typed them, and one button switches it off.
 
+## The right hour for the people you want to reach
+
+The World Clock tab answers two questions: what time is it over there, and when should I go live? Pick the countries you want to reach, up to twelve, and give the most important one a star. For each you see the time, what most people there are doing right now, and when their evening is in your own time. Below stand the best hours of today and of the next seven days for all of them together, as a coloured week and as a table. When two audiences have their evenings at opposite ends of the day, it says so.
+
+This begins as a rule of thumb: many people watch between seven and ten in the evening, and earlier and longer on free days, which are not the same days in every country. TikNova also notes how many people watch in every hour you are live, and after a few streams your own numbers count as well. TikTok does not say from which country somebody watches; the languages of your chat are the best hint there is, and the tab shows them. The clocks can stand at the top of the Live page too.
+
 ## Your stream at a glance, with the music
 
 The Live tab is made to stay open while you stream: activity and chat side by side, the numbers of this stream with the viewer who did most for each of them (gift coins, likes, messages, shares, time here), and the music. A press on a number opens the ranking. A press on the viewers shows who is here now, as far as TikTok lets anybody know: everyone who joined, wrote, liked or sent something in the last five minutes, the ones TikTok itself lists, and below them who was here recently. Test events open from a button at the top, and so do your past streams: when each one was, its numbers and who gave the most, with a text to copy for a thank-you post.
@@ -240,6 +246,7 @@ How the code is laid out:
 | `tiknova/tiktok.py` | Connection to TikTok LIVE with reconnect; `tests/fake_tiktok.py` stands in for TikTok in the tests |
 | `tiknova/room.py` | What TikNova remembers about the stream it is in (counted messages, open gift combos, the numbers), so a dropped connection, a restart or an update does not lose or double anything |
 | `tiknova/streams.py` | The streams so far, with their numbers and who did the most |
+| `tiknova/worldclock.py` | The audiences a streamer wants to reach, and how many people watched in which hour (`static/js/dashboard/clock.js` does the arithmetic) |
 | `tiknova/moderation.py` | What has to go from the stream: chat lines, speech, ignored viewers |
 | `tiknova/backup.py` | Profiles and setup files |
 | `tiknova/actions.py` | Rules: matching, conditions, cooldowns, actions |
