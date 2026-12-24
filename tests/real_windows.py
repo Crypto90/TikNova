@@ -17,13 +17,14 @@ PAGE = "<body style='background:#050917'></body>"
 result = {"code": 3, "said": "nothing was shown within 60 seconds"}
 
 
-def settled(window):
-    """Its place once it has stopped changing: a system may move a new window a moment after it is shown."""
+def settled(window, size=None):
+    """Its place once it has stopped changing: a system may move a new window a moment after it is shown, and a slow one takes a while to
+    begin with what it was told, so after a change it is waited for the size it was given."""
     last = None
-    for _ in range(40):
+    for _ in range(60):
         time.sleep(.25)
         now = desktop.place_of(webview, window)
-        if now and now == last:
+        if now and now == last and (not size or abs(now["width"] - size[0]) <= 2 and abs(now["height"] - size[1]) <= 2):
             return now
         last = now
     return last
@@ -43,7 +44,7 @@ def check(main):
         window, _place = opened(width=640, height=480)
         window.move(90, 80)
         window.resize(560, 420)
-        place = settled(window)
+        place = settled(window, (560, 420))
         print("moved to", place, "screens", desktop._screens(webview))
         assert place and abs(place["width"] - 560) <= 2 and abs(place["height"] - 420) <= 2, "it did not take the size it was given"
         for turn in range(3):

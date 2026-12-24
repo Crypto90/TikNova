@@ -3,6 +3,7 @@ import os
 import shutil
 import sys
 import tempfile
+import time
 
 import pytest
 
@@ -85,6 +86,11 @@ def clean(monkeypatch):
     yield
     pads.stop()
     tiktok.disconnect()
+    while not tiktok._events.empty():
+        tiktok._events.get_nowait(); tiktok._events.task_done()
+    end = time.monotonic() + 20                              # and what is being taken in right now is still this test's: on a slow computer it would count in the next one
+    while tiktok._events.unfinished_tasks and time.monotonic() < end:
+        time.sleep(0.005)
 
 
 @pytest.fixture()

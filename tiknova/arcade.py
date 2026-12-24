@@ -26,7 +26,7 @@ thanked at once, kept, and played as soon as the game can use it (``keep`` and
 """
 import time
 
-from .core import app, as_int, cfg_get, cfg_update, emit, ok
+from .core import app, as_int, cfg_get, cfg_together, cfg_update, emit, ok
 
 MUSIC_SCALE = 2                                      # which volume of the music is stored: see config()
 SWITCHES = {"enabled": False, "sound": True, "volume": 70, "ambience": True, "music_volume": 70}      # ambience: the music (its older name, kept for what is stored)
@@ -63,16 +63,33 @@ def only(key: str, changes: dict) -> list[str]:
     return stopped
 
 
+def _taken_apart(stored: dict) -> dict:
+    """What has to change in settings an older version stored: see config()."""
+    changes = {}
+    if "music_volume" not in stored:
+        changes = {"music_volume": as_int(stored.get("volume"), 70, 0, 100), "ambience": bool(stored.get("ambience", True) and stored.get("sound", True))}
+    if stored.get("music_scale") != MUSIC_SCALE:           # up to version 2.3.1 100 was as loud as 70 is now: who had chosen a volume keeps it, who had not gets the louder one
+        volume = as_int({**stored, **changes}["music_volume"], 70, 0, 100)
+        changes.update(music_volume=volume if volume == 70 else round(volume * 0.7), music_scale=MUSIC_SCALE)
+    return changes
+
+
+def prepare() -> None:
+    """At the start of the app, and in one step: what config() would otherwise do for every game while the first gift waits. Needs an app context."""
+    changes = {key: _taken_apart(cfg_get(key)) for key in _GAMES}
+    if any(changes.values()):
+        with cfg_together() as put:
+            for key, change in changes.items():
+                if change:
+                    put(key, {**cfg_get(key), **change})
+
+
 def config(key: str, defaults: dict) -> dict:
     """A game's settings. Up to version 2.2.6 one volume turned sounds and music down together, and the switch of the sound silenced both. What
     was stored then is taken apart when it is first read, so nobody who had a game quiet suddenly hears music. Needs an app context."""
-    stored = cfg_get(key)
-    if "music_volume" not in stored:
-        cfg_update(key, {"music_volume": as_int(stored.get("volume"), 70, 0, 100), "ambience": bool(stored.get("ambience", True) and stored.get("sound", True))})
-        stored = cfg_get(key)
-    if stored.get("music_scale") != MUSIC_SCALE:           # up to version 2.3.1 100 was as loud as 70 is now: who had chosen a volume keeps it, who had not gets the louder one
-        volume = as_int(stored["music_volume"], 70, 0, 100)
-        cfg_update(key, {"music_volume": volume if volume == 70 else round(volume * 0.7), "music_scale": MUSIC_SCALE})
+    changes = _taken_apart(cfg_get(key))
+    if changes:
+        cfg_update(key, changes)
     return {name: value for name, value in cfg_get(key, defaults).items() if name != "music_scale"}
 
 

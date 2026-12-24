@@ -77,3 +77,17 @@ def test_a_profile_brings_the_volume_back_as_it_was(api):
         cfg_set("profiles", stored)
     api.post("/api/profiles/load", {"name": "Evening"})
     assert [api.get("/api/home")["state"]["sound"]["music_volume"] for _ in range(2)] == [70, 70] and api.get("/api/titan")["state"]["sound"]["music_volume"] == 50
+
+
+def test_after_an_update_all_games_are_turned_over_at_the_start_and_not_with_the_first_gift(api, monkeypatch):
+    """Nineteen games wrote their settings one after the other while the first gift waited for its alert."""
+    with app.app_context():
+        cfg_set("clash", {"volume": 40, "sound": False})                       # as version 2.2.6 stored it
+        cfg_set("home", {"music_volume": 100, "ambience": True})               # and 2.3.1
+        arcade.prepare()
+        assert {key: cfg_get("clash")[key] for key in ("volume", "sound", "ambience", "music_volume")} == {"volume": 40, "sound": False, "ambience": False, "music_volume": 28}
+        assert cfg_get("home")["music_volume"] == 70 and all(cfg_get(key)["music_scale"] == arcade.MUSIC_SCALE for key in arcade._GAMES)
+        monkeypatch.setattr(arcade, "cfg_update", lambda *_: pytest.fail("a look at the settings wrote them again"))
+        arcade.prepare()
+    api.sim(type="gift", username="luna", gift="Rose", count=1, diamonds=1)
+    assert api.get("/api/home")["state"]["sound"]["music_volume"] == 70
