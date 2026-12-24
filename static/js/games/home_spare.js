@@ -11,12 +11,15 @@
    HOME.plots(THREE, { width, depth, count, at(n) → [x, z], first(n) }) → { order, list: [{ from, many, x, z, r }] }
                        an order in which what lies in one plot follows on itself; first: the lower, the earlier within its plot (what is left out far away comes last)
    HOME.sown(THREE, { plots, looks: [geometry near, further away, ...], from: [distances], look, has: { name: [array, how many numbers, changes?] }, high, thin, least, shadow })
-                       → { group, changed(n) one of them was changed, send() what was changed goes to the graphics card, all() everything has changed }: many pieces that a shader puts in their places
-   HOME.SPARE          a piece of shader: float spareSize(vec3 where, float thin, float least): how much larger a piece has to be there, where others are missing */
+                       → { group, changed(n, x, y, z) one of them was changed (and lies there now, if it can leave its plot), send() what was changed goes to the graphics card, all() everything has changed }: many pieces that a shader puts in their places
+   HOME.SPARE          a piece of shader: float spareSize(vec3 where, float thin, float least): how much larger a piece has to be there, where others are missing
+   HOME.SHOWN          another one, for what HOME.sown draws: float spareShown(where, thin, least): 0 to 1, how much of this piece is there at this distance: each of them grows
+                       and shrinks by itself, or one would see them pop up while driving */
 (function () {
   "use strict";
   const HOME = window.HOME = window.HOME || {};
   HOME.SPARE = "\nfloat spareSize(vec3 where, float thin, float least) { return isOrthographic ? 1.0 : inversesqrt(clamp(thin / max(0.01, distance(cameraPosition, where)), least, 1.0)); }\n";
+  const BAND = 0.25; HOME.SHOWN = "\nattribute float rank;\nfloat spareShown(vec3 where, float thin, float least) { return isOrthographic ? 1.0 : smoothstep(0.0, 1.0, (clamp(thin / max(0.01, distance(cameraPosition, where)), least, 1.0) * " + (1 + BAND).toFixed(3) + " - rank) / " + BAND.toFixed(3) + "); }\n";
   const share = function (far, thin, least) { return Math.max(least, Math.min(1, thin / Math.max(0.01, far))); };
 
   const made = new WeakMap();
@@ -122,19 +125,24 @@
   HOME.sown = function (THREE, o) {
     const group = new THREE.Group(), names = Object.keys(o.has), stores = {}, moving = names.filter(function (name) { return o.has[name][2]; }), list = o.plots.list, plotOf = moving.length ? new Uint16Array(o.plots.order.length) : null, lo = new Int32Array(list.length).fill(1e9), hi = new Int32Array(list.length).fill(-1), touched = [], high = o.high || 1, low = o.low || 0;
     names.forEach(function (name) { const h = o.has[name], store = new THREE.InstancedInterleavedBuffer(h[0], h[1], 1); if (h[2]) store.setUsage(THREE.DynamicDrawUsage); stores[name] = store; });
+    if (o.thin) { const rank = new Float32Array(o.plots.order.length); list.forEach(function (p) { for (let i = 0; i < p.many; i++) rank[p.from + i] = i / p.many; }); stores.rank = new THREE.InstancedInterleavedBuffer(rank, 1, 1); }      // the how many-th of its plot it is
     const tiles = list.map(function (p, n) {
       if (plotOf) plotOf.fill(n, p.from, p.from + p.many);
-      const looks = o.looks.map(function (one) { const g = new THREE.InstancedBufferGeometry(); g.setIndex(one.index); Object.keys(one.attributes).forEach(function (name) { g.setAttribute(name, one.attributes[name]); }); names.forEach(function (name) { g.setAttribute(name, new THREE.InterleavedBufferAttribute(stores[name], o.has[name][1], p.from * o.has[name][1])); }); g.instanceCount = p.many; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(p.x, (low + high) / 2, p.z), Math.hypot(p.r + (o.reach || 1.2), (high - low) / 2)); return g; });      // all plots look into the same store, each from its own place on
-      const mesh = new THREE.Mesh(looks[0], o.look); mesh.receiveShadow = true; mesh.castShadow = !!o.shadow; if (o.depth) mesh.customDepthMaterial = o.depth; mesh.userData.whole = true; mesh.matrixAutoUpdate = false; group.add(mesh); return { mesh: mesh, looks: looks, p: p, on: 0 };
+      const looks = o.looks.map(function (one) { const g = new THREE.InstancedBufferGeometry(); g.setIndex(one.index); Object.keys(one.attributes).forEach(function (name) { g.setAttribute(name, one.attributes[name]); }); names.forEach(function (name) { g.setAttribute(name, new THREE.InterleavedBufferAttribute(stores[name], o.has[name][1], p.from * o.has[name][1])); }); if (stores.rank) g.setAttribute("rank", new THREE.InterleavedBufferAttribute(stores.rank, 1, p.from)); g.instanceCount = p.many; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(p.x, (low + high) / 2, p.z), Math.hypot(p.r + (o.reach || 1.2), (high - low) / 2)); return g; });      // all plots look into the same store, each from its own place on
+      const mesh = new THREE.Mesh(looks[0], o.look); mesh.receiveShadow = true; mesh.castShadow = !!o.shadow; if (o.depth) mesh.customDepthMaterial = o.depth; mesh.userData.whole = true; mesh.matrixAutoUpdate = false; group.add(mesh); return { mesh: mesh, looks: looks, p: p, on: 0, wide: p.r, top: 0 };      // wide, top: how far what belongs to this plot lies from its middle, and how high: the robot pushes things out of it
     });
     group.userData.spare = function (eye, times) {
       for (let n = 0; n < tiles.length; n++) {
-        const t = tiles[n], dx = t.p.x - eye.x, dz = t.p.z - eye.z, far = Math.max(0, Math.sqrt(dx * dx + dz * dz + eye.y * eye.y) - t.p.r * 0.8) * times; let k = t.looks.length - 1; while (k > 0 && far < o.from[k] * (t.on >= k ? 0.93 : 1)) k--; if (k !== t.on) { t.on = k; t.mesh.geometry = t.looks[k]; }
-        t.looks[k].instanceCount = o.thin ? Math.max(1, Math.ceil(t.p.many * share(far, o.thin, o.least || 0.3))) : t.p.many;
+        const t = tiles[n], dx = t.p.x - eye.x, dz = t.p.z - eye.z, flat = Math.sqrt(dx * dx + dz * dz), far = Math.max(0, Math.sqrt(dx * dx + dz * dz + eye.y * eye.y) - t.p.r * 0.8) * times; let k = t.looks.length - 1; while (k > 0 && far < o.from[k] * (t.on >= k ? 0.93 : 1)) k--; if (k !== t.on) { t.on = k; t.mesh.geometry = t.looks[k]; }
+        t.looks[k].instanceCount = o.thin ? Math.max(1, Math.min(t.p.many, Math.ceil(t.p.many * (1 + BAND) * share(Math.hypot(Math.max(0, flat - t.wide), Math.max(0, eye.y - t.top)) * times, o.thin, o.least || 0.3)))) : t.p.many;
       }
     };
     return { group: group, tiles: tiles, count: o.plots.order.length,
-      changed: function (n) { const p = plotOf[n]; if (hi[p] < 0) touched.push(p); if (n < lo[p]) lo[p] = n; if (n > hi[p]) hi[p] = n; },
+      changed: function (n, x, y, z) {
+        const p = plotOf[n]; if (hi[p] < 0) touched.push(p); if (n < lo[p]) lo[p] = n; if (n > hi[p]) hi[p] = n; if (x === undefined) return;
+        const t = tiles[p], dx = x - t.p.x, dz = z - t.p.z, d = dx * dx + dz * dz; if (d <= t.wide * t.wide && y <= t.top) return; t.wide = Math.max(t.wide, Math.sqrt(d)); t.top = Math.max(t.top, y);
+        const round = Math.hypot(t.wide + (o.reach || 1.2), Math.max((high - low) / 2, t.top + 0.3 - (low + high) / 2)); t.looks.forEach(function (g) { if (round > g.boundingSphere.radius) g.boundingSphere.radius = round; });
+      },
       send: function () { if (!touched.length) return; moving.forEach(function (name) { const s = stores[name], w = o.has[name][1]; s.clearUpdateRanges(); touched.forEach(function (p) { s.addUpdateRange(lo[p] * w, (hi[p] - lo[p] + 1) * w); }); s.needsUpdate = true; }); touched.forEach(function (p) { lo[p] = 1e9; hi[p] = -1; }); touched.length = 0; },
       all: function () { moving.forEach(function (name) { stores[name].clearUpdateRanges(); stores[name].needsUpdate = true; }); touched.forEach(function (p) { lo[p] = 1e9; hi[p] = -1; }); touched.length = 0; } };
   };

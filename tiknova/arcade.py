@@ -28,6 +28,7 @@ import time
 
 from .core import app, as_int, cfg_get, cfg_update, emit, ok
 
+MUSIC_SCALE = 2                                      # which volume of the music is stored: see config()
 SWITCHES = {"enabled": False, "sound": True, "volume": 70, "ambience": True, "music_volume": 70}      # ambience: the music (its older name, kept for what is stored)
 STILL_SECONDS = 3                   # a running game ticks four times a second: after a longer gap it stood still
 GONE_SECONDS = 600                  # after this long, whoever had lined up for a game is not waiting for it any more
@@ -68,7 +69,11 @@ def config(key: str, defaults: dict) -> dict:
     stored = cfg_get(key)
     if "music_volume" not in stored:
         cfg_update(key, {"music_volume": as_int(stored.get("volume"), 70, 0, 100), "ambience": bool(stored.get("ambience", True) and stored.get("sound", True))})
-    return cfg_get(key, defaults)
+        stored = cfg_get(key)
+    if stored.get("music_scale") != MUSIC_SCALE:           # up to version 2.3.1 100 was as loud as 70 is now: who had chosen a volume keeps it, who had not gets the louder one
+        volume = as_int(stored["music_volume"], 70, 0, 100)
+        cfg_update(key, {"music_volume": volume if volume == 70 else round(volume * 0.7), "music_scale": MUSIC_SCALE})
+    return {name: value for name, value in cfg_get(key, defaults).items() if name != "music_scale"}
 
 
 def off(settings: dict, action: str) -> str | None:

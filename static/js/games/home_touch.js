@@ -220,7 +220,7 @@
     jungle: { floor: "hewn", wall: "rough", stuff: "stone", post: "tree", dark: "heart", beat: [240, "X..X.X..", ".x.x.x.x"], whirl: 1.2, runs: { "home-leaves": { at: 0.2, grain: [0.9, 0.08, 0.26, 34, "work"] } } },
     castle: { floor: "baked", wall: "stone", stuff: "oak", post: "stone", dark: "heart", beat: [340, "X...X.x.", "..x....x"], whirl: 0.9 },
     dungeon: { floor: "slabs", wall: "rough", stuff: "oak", post: "stone", dark: "drip", beat: [360, "X.....X.", "x...x..."], whirl: 0.8, runs: { "home-under": still } },
-    billiard: { floor: "railwood", wall: "cushion", stuff: "wood", post: "glass", dark: "clock", beat: [245, "X..xX.x.", ".xx..x.x"], whirl: 1.5, hits: { "home-ball": [[0.34, 0.86, 16], [0, 0.34, 12, 44]] },
+    billiard: { floor: "railwood", wall: "cushion", stuff: "wood", post: "glass", dark: "clock", beat: [245, "X..xX.x.", ".xx..x.x"], whirl: 1.5,
       runs: { "home-rug": { at: 0.24, moves: [0.03, 0], wave: [2.4, 0.7], weight: 0.04 }, "home-sand": like("home-sand", { grain: [0.85, 0.02, 0.09, 11, "work"] }), "home-crunch": { at: 0.34, grain: [[0.14, 0.05, 0.48, 12, "work"], [0.5, 0.10, 0.34, 14, "work"]], weight: 0.05 } } },      // cloth: smooth, and nothing in it but the chalk; the balls click
   };
 })();

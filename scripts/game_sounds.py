@@ -239,6 +239,11 @@ def bed(name: str, rates=(1.0,), start: float = 0.0, dur=None, cutoff: float = 2
     return level(soft(warm(above(sound, low) if low else sound, cutoff), much))
 
 
+def bits_slow(name: str, at: float, dur: float, rate: float, cutoff: float) -> np.ndarray:
+    """One moment of a recording, played slower: what it was is as large as a robot now."""
+    return slower(bits(name, [at], dur, cutoff)[0], rate)
+
+
 def takes(name: str, count: int, make) -> dict:
     """Several recordings of the same thing: name-1, name-2 …"""
     return {f"{name}-{index + 1}": (lambda index=index: make(index)) for index in range(count)}
@@ -286,6 +291,11 @@ SOUNDS.update({
     **takes("home-bead", 4, picked("399006-mg-glass-beads", 4, 0.16, 3000)),
     **takes("home-pearl", 3, picked("154480-salt-shaker", 3, 0.14, 1500)),
     **takes("home-balls", 3, lambda index: mix(0.4, (0, level(warm(slower(effect("201809-chips-clack", dur=0.2), 0.72 + 0.1 * index), 1500)), 0.7), (0, kit("cajon").hit(vel=0.25, pick=index * 2, dur=0.3), 0.6))),
+    # a table for billiards, as large as a street: ball on ball, a ball that drops into its pocket, the net that takes it, and how it rolls through the inside of the table
+    **takes("home-ivory", 4, lambda index: mix(0.42, (0, level(bits_slow(("245397-billiard-hits", "443067-pool-ball-hit", "204187-pool-break", "245397-billiard-hits")[index], (1.70, 5.07, 0.82, 36.65)[index], 0.26, 0.62 + 0.03 * index, 2500)), 0.85), (0.004, level(bits_slow("443066-pool-ball-sink", 3.77, 0.16, 0.8, 700)), 0.35))),
+    **takes("home-pot", 4, lambda index: mix(0.95, (0, level(bits_slow(("443066-pool-ball-sink", "365525-snooker-potting", "365525-snooker-potting", "365525-snooker-potting")[index], (4.28, 0.57, 1.44, 5.61)[index], (0.62, 0.30, 0.30, 0.32)[index], 0.72, 1500)), 0.9))),
+    **takes("home-net", 3, lambda index: mix(0.55, (0, level(bits_slow(("443066-pool-ball-sink", "443067-pool-ball-hit", "443067-pool-ball-hit")[index], (6.84, 5.25, 4.86)[index], 0.30, 0.70, 900)), 0.85))),
+    **takes("home-channel", 4, lambda index: mix(1.75, (0, level(faded(bits_slow("443057-pool-inside-table", (4.76, 8.06, 11.01, 15.13)[index], 1.15, 0.72, 1100), fall=0.5)), 0.9))),
     **takes("home-coin", 3, lambda index: mix(0.7, (0, level(warm(effect(("350869-coin-single", "coin2.flac", "coin3.flac")[index], dur=0.6), 3200)), 0.8))),
     **takes("home-paper", 4, picked("625305-dd-paper-impacts", 4, 0.38, 2600, 0.6)),
     **takes("home-leaf", 3, picked("405136-autumn-leaves-falling", 3, 0.24, 2600)),

@@ -261,7 +261,7 @@
     return { roof: roof, state: now,
       step: function (dt, rider, turn, view) {
         const land = o.ground ? o.ground(rider.x, rider.z) : 0; now.land = now.land === undefined ? land : now.land + (land - now.land) * (1 - Math.exp(-dt * 5));      // it goes up and down hills with the robot
-        const zoom = view ? view.zoom : 1, lift = view ? view.lift : 0;
+        const zoom = view ? view.zoom : 1, lift = view ? view.lift : 0, into = view && view.into || 0;      // into: 0 to 1, how much it looks down at something that has fallen to view.deep, from nearer by
         about = (o.loose || []).filter(function (one) { const p = one.body.position; return one.body.aabb.upperBound.y > 0.8 && (p.x - rider.x) * Math.sin(turn) + (p.z - rider.z) * Math.cos(turn) > 1.3; }).map(function (one) { const a = one.body.aabb.lowerBound, b = one.body.aabb.upperBound; return { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, hx: (b.x - a.x) / 2 - 0.35, hz: (b.z - a.z) / 2 - 0.35, y0: a.y, y1: b.y, cos: 1, sin: 0 }; });      // a cushion that lies behind the robot hides it as well as a chair does: the camera looks over it, and stays behind
         const sin = Math.sin(turn), cos = Math.cos(turn), k = (kit.tall ? 1.35 : 1) * zoom, up = function (n) { return Math.min(Math.max(0.5, PLACES[n][1] * (kit.tall ? 1.6 : 1) * (0.35 + 0.65 * zoom) + lift), o.ceil ? o.ceil(rider.x, rider.z) : 99); }, place = function (n) { return [rider.x + sin * PLACES[n][0] * k, up(n), rider.z + cos * PLACES[n][0] * k]; };
         const free = function (n) { const p = place(n); return p[0] > sides[0] && p[0] < sides[1] && p[2] > sides[2] && p[2] < sides[3] && (!o.edge || o.edge(p[0], p[2]) > -beyond) && p[1] < o.high - 1 && !covered(rider, p[0], p[1], p[2], n < 2); };
@@ -274,9 +274,9 @@
           back = PLACES[chosen][0] * k; high = Math.min(o.high - 1, up(chosen)); ahead = 3 - chosen * 0.55; }
         const hidden = over > 90 && covered(rider, camera.position.x, camera.position.y, camera.position.z, true), quick = 1 - Math.exp(-dt * (over < 90 ? 4.5 : hidden ? 8 : 2.6)); now.back += (back - now.back) * quick; now.high += (high - now.high) * quick; now.aim += (aim - now.aim) * quick; now.ahead += (ahead - now.ahead) * quick;
         const fov = kit.tall ? 58 : 46; if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
-        const at = held(rider.x + sin * now.back, rider.z + cos * now.back); camera.up.set(0, 1, 0); camera.position.set(at[0], o.ground ? Math.max(now.land + now.high, o.ground(at[0], at[1]) + 1.0) : now.high, at[1]);
-        const aside = Math.hypot(at[0] - rider.x - sin * now.back, at[1] - rider.z - cos * now.back), before = now.ahead * Math.max(0, 1 - aside / (kit.tall ? 1.2 : 2.6));      // a wall holds the camera beside its place: then it looks at the robot, so that this stays in the middle
-        camera.lookAt(rider.x - sin * before, now.land + now.aim, rider.z - cos * before);
+        const reach = now.back * (1 - 0.76 * into), at = held(rider.x + sin * reach, rider.z + cos * reach); camera.up.set(0, 1, 0); camera.position.set(at[0], o.ground ? Math.max(now.land + now.high, o.ground(at[0], at[1]) + 1.0) : now.high, at[1]);
+        const aside = Math.hypot(at[0] - rider.x - sin * reach, at[1] - rider.z - cos * reach), before = now.ahead * Math.max(0, 1 - aside / (kit.tall ? 1.2 : 2.6)) * (1 - into);      // a wall holds the camera beside its place: then it looks at the robot, so that this stays in the middle
+        camera.lookAt(rider.x - sin * before, (now.land + now.aim) * (1 - into) + (into ? view.deep * into : 0), rider.z - cos * before);
       } };
   };
 

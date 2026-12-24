@@ -289,18 +289,18 @@
       const force = (fast ? 1.35 : 1) * (1 + 0.15 * tapPower) * (1 + 0.2 * wild), r = HOME.BRUSH.r * (fast ? 1.35 : 1) * (1 + 0.22 * wild), bx = rider.x + sin * HOME.BRUSH.z, bz = rider.z + cos * HOME.BRUSH.z;
       let took = 0, drank = 0;
       uneven += (floor.uneven(bx, bz, rider.heading, r) - uneven) * (1 - Math.exp(-dt * 9));      // the hands feel on which side there is more
-      if (!jam) {
+      if (!jam && !(place.layer && place.layer.below)) {      // whoever drives under a board does not sweep what lies on it
         const got = clean(bx, bz, rider.heading, r, 15600 * dt * force * Math.max(1, (place.speed || 4.2) / 4.5), null, rider); took = got.dust; drank = got.wet;
         if (took > 0.05) bin(place.colour || DIRT.dust, took / full * (place.lawn ? 20 : 6)); if (drank > 0.02) bin((POUR[place.wet] || POUR.cola).bin, drank * 0.0004);
         if (!place.lawn && took > 2 && Math.random() < 0.7) { const a = rider.heading + (Math.random() - 0.5) * 2.6, d = 1.05 + Math.random() * 0.5 * force; grains.one({ x: rider.x + Math.sin(a) * d, y: 0.05, z: rider.z + Math.cos(a) * d, vx: rider.vx, vy: 0.7 + Math.random() * 0.6, vz: rider.vz, colour: gifts.speck || [0.62, 0.57, 0.50, 0.55], life: 0.55, pull: intake }); }      // specks that dance before the brushes and are gone
       }
       wet += ((drank > 0.02 ? 1 : 0) - wet) * (1 - Math.exp(-dt * 6));
       rider.boost = (jam ? 0.35 : force) * (1 - 0.45 * wet);
-      for (let k = 0; k < 2; k++) rider.step(dt / 2, throttle, steer, place.world);
+      for (let k = 0; k < 2; k++) rider.step(dt / 2, throttle, steer, place.layer ? place.layer.world(rider) : place.world);
       intake.x = rider.x + sin * 0.6; intake.z = rider.z + cos * 0.6;
       if (rider.blow) { feel.bump(rider.blow, rider.heading); rider.blow = null; }      // the hands feel much lighter ones than one hears
       if (rider.jolt > 0.45 && now - knocked > 450) { knocked = now; sound.hit("bump-1", { gain: 0.4 * rider.jolt, felt: true }); }
-      litter.step(dt, rider, jam ? 0 : 1 + (fast ? 0.7 : 0) + 0.9 * wild + 0.3 * tapPower);
+      litter.step(dt, rider, jam || place.layer && place.layer.below ? 0 : 1 + (fast ? 0.7 : 0) + 0.9 * wild + 0.3 * tapPower);
       sound.liquid(dt, { took: drank / 13, speed: rider.speed, x: rider.x, z: rider.z });
       const much = Math.min(1, took / (place.lawn ? 14 : 10) + gulp * 0.5); gulp *= Math.exp(-dt * 5); work += (much - work) * (1 - Math.exp(-dt * 5));
       if (whirls) tornado(now, dt);
@@ -358,7 +358,7 @@
       if (mode > 1) arrive = 1; if (mode !== 2 && camera.near !== 0.1) { camera.near = 0.1; camera.updateProjectionMatrix(); }      // from above, a place may be cut open at a height (clip): no roof and no crown of a tree lies between the camera and the floor
       if (mode < 2) {
         if (arrive < 1) camera.position.copy(seat.at);
-        place.eye.step(dt, rider, turn + view.yaw, { zoom: view.zoom * (mode ? 0.62 : 1), lift: view.pitch * 4 });
+        place.eye.step(dt, rider, turn + view.yaw, { zoom: view.zoom * (mode ? 0.62 : 1), lift: view.pitch * 4 + (place.dip ? place.dip.lift : 0), into: place.dip ? place.dip.into : 0, deep: place.dip ? place.dip.eye : 0 });
         if (arrive < 1) glide(dt / (now - handled < 400 || free ? 1.2 : 3.4));      // who already drives gets there sooner
       }
       else if (mode === 2) { const s = Math.sin(turn + Math.PI + view.yaw), c = Math.cos(turn + Math.PI + view.yaw), ease = 1 - Math.exp(-dt * 3.2), high = Math.min(place.above || place.high, (kit.tall ? 24 : 15) * view.zoom); camera.near = place.clip ? Math.max(0.1, camera.position.y - place.clip) : 0.1; camera.up.set(s, 0, c); const aside = function (at, half) { return Math.max(-half, Math.min(half, at)); };      // never so close to a wall that one looks along its curtains
@@ -370,10 +370,11 @@
     }
     const orange = new THREE.Color(0xff9a2e), pink = new THREE.Color(0xff4fc8), red = new THREE.Color(0xff3030);
     function show(now, dt, steer) {                               // the robot itself: it follows the ground, and its ring of light says how it is
-      const sin = Math.sin(rider.heading), cos = Math.cos(rider.heading), front = place.ground(rider.x + sin * 0.8, rider.z + cos * 0.8), rear = place.ground(rider.x - sin * 0.8, rider.z - cos * 0.8), t = 1 - Math.exp(-dt * 10);
-      const half = place.firm ? place.ground(rider.x + cos * 0.8, rider.z - sin * 0.8) - place.ground(rider.x - cos * 0.8, rider.z + sin * 0.8) : 0; lean += (Math.atan2(half, 1.6) - lean) * t;
+      const ground = place.layer ? place.layer.ground : place.ground, sin = Math.sin(rider.heading), cos = Math.cos(rider.heading), front = ground(rider.x + sin * 0.8, rider.z + cos * 0.8), rear = ground(rider.x - sin * 0.8, rider.z - cos * 0.8), t = 1 - Math.exp(-dt * 10);
+      const half = place.firm ? ground(rider.x + cos * 0.8, rider.z - sin * 0.8) - ground(rider.x - cos * 0.8, rider.z + sin * 0.8) : 0; lean += (Math.atan2(half, 1.6) - lean) * t;
       up += ((front + rear) / 2 * (place.firm ? 1 : 0.75) + (place.hover || 0) - up) * t; tilt += (Math.atan2(rear - front, 1.6) - tilt) * t;
-      const shaking = now < shake || jam ? Math.sin(now / 15) * (now < shake ? 0.035 : 0.008) : 0; const dip = place.dip || { y: 0, tilt: 0 }; robot.group.position.set(rider.x + shaking, up + dip.y, rider.z); robot.group.rotation.set(0, rider.heading + happy, 0); robot.group.rotateX(tilt + dip.tilt + (place.hover ? 0.035 * rider.speed : 0)); robot.group.rotateZ(lean + (place.hover ? 0.10 * steer : 0));
+      const shaking = now < shake || jam ? Math.sin(now / 15) * (now < shake ? 0.035 : 0.008) : 0; if (place.dip && place.dip.on) { up = place.dip.y; tilt = place.dip.tilt; }      // it falls: the place knows where it is
+      robot.group.position.set(rider.x + shaking, up, rider.z); robot.group.rotation.set(0, rider.heading + happy, 0); robot.group.rotateX(tilt + (place.hover ? 0.035 * rider.speed : 0)); robot.group.rotateZ(lean + (place.hover ? 0.10 * steer : 0));
       const wx = place.width / 2 - Math.abs(rider.x), wz = place.depth / 2 - Math.abs(rider.z), aim = (wx < wz ? (rider.x < 0 ? -Math.PI / 2 : Math.PI / 2) : rider.z < 0 ? Math.PI : 0) - rider.heading;      // where the nearest edge is: over there something can be thrown out
       robot.step(dt, { speed: rider.speed, steer: steer, aim: aim, work: jam ? 0 : Math.max(work, now < twist ? 1 : 0), jolt: rider.jolt }); rider.jolt *= Math.exp(-dt * 6);
       sock.group.visible = jam > 0; if (jam) sock.step(now / 1000, 1);

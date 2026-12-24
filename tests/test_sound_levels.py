@@ -27,9 +27,9 @@ def test_music_and_sounds_do_not_touch_each_other(api, game):
 
 
 @pytest.mark.parametrize("stored, heard", [
-    ({"volume": 30}, {"on": True, "volume": 30, "music": True, "music_volume": 30}),                       # as loud as before, both of them
+    ({"volume": 30}, {"on": True, "volume": 30, "music": True, "music_volume": 21}),                       # as loud as before, both of them: 21 of the music is what 30 was up to version 2.3.1
     ({"sound": False}, {"on": False, "volume": 70, "music": False, "music_volume": 70}),                   # a silent game stays silent
-    ({"ambience": False, "volume": 55}, {"on": True, "volume": 55, "music": False, "music_volume": 55}),
+    ({"ambience": False, "volume": 55}, {"on": True, "volume": 55, "music": False, "music_volume": 38}),
     ({"enabled": False}, {"on": True, "volume": 70, "music": True, "music_volume": 70}),
 ])
 def test_what_was_stored_before_the_split_sounds_the_same(api, stored, heard):
@@ -49,3 +49,15 @@ def test_every_game_page_listens_to_both():
         if re.search(r"SFX\.(mood|bed)\(", page):
             assert "SFX.hear(next.sound, audible)" in page, name
     assert read("templates", "dashboard", "arcade.html").count('sound.levels("arcade"') == 1 and read("templates", "dashboard", "worlds.html").count('sound.levels("worlds"') == 1      # in the macro that every game's panel is made of
+
+
+@pytest.mark.parametrize("game", GAMES)
+@pytest.mark.parametrize("before, now", [(100, 70), (50, 35), (0, 0), (70, 70)])
+def test_the_music_became_louder_and_a_chosen_volume_stays_as_loud(api, game, before, now):
+    """70 is what 100 was up to version 2.3.1. Who had left it at 70 hears it louder; it is turned over once, not with every look."""
+    with app.app_context():
+        cfg_set(game, {"volume": 70, "ambience": True, "music_volume": before, "autopilot": False})
+    assert [api.get(f"/api/{game}")["state"]["sound"]["music_volume"] for _ in range(3)] == [now] * 3
+    answer = api.post(f"/api/{game}/config", {"music_volume": 100})
+    assert answer["state"]["sound"]["music_volume"] == 100 and "music_scale" not in answer["config"]
+    assert api.get(f"/api/{game}")["state"]["sound"]["music_volume"] == 100

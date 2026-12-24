@@ -48,7 +48,7 @@
   }
   /** One path: a dry way and a way through the hall, a compressor, a ceiling, a volume. other: a path whose noise and hall it can share; end: where it leads. */
   function graph(ac, end, other) {
-    const dry = ac.createGain(), send = ac.createGain(), room = ac.createConvolver(), wet = ac.createGain(), squeeze = ac.createDynamicsCompressor(), master = ac.createGain();
+    const dry = ac.createGain(), send = ac.createGain(), room = ac.createConvolver(), wet = ac.createGain(), squeeze = ac.createDynamicsCompressor(), push = ac.createGain(), master = ac.createGain();
     let noise = other && other.noise;
     if (!noise) { noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const samples = noise.getChannelData(0); for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1; }
     room.buffer = other ? other.tail : hall(ac, 2.8);
@@ -57,8 +57,8 @@
     const ceiling = ac.createWaveShaper(), curve = new Float32Array(2049);     // whatever the compressor lets through bends instead of breaking
     for (let i = 0; i < curve.length; i++) { const x = i / 1024 - 1; curve[i] = Math.tanh(x * 1.25) / Math.tanh(1.25) * 0.92; }     // a little room on top: smoothing the bend can swing past it
     ceiling.curve = curve; ceiling.oversample = "2x";
-    dry.connect(squeeze); send.connect(room); room.connect(wet); wet.connect(squeeze); squeeze.connect(ceiling); ceiling.connect(master); master.connect(end || ac.destination);
-    return { ac: ac, dry: dry, send: send, master: master, noise: noise, tail: room.buffer, end: end };
+    dry.connect(squeeze); send.connect(room); room.connect(wet); wet.connect(squeeze); squeeze.connect(push); push.connect(ceiling); ceiling.connect(master); master.connect(end || ac.destination);
+    return { ac: ac, dry: dry, send: send, push: push, master: master, noise: noise, tail: room.buffer, end: end };
   }
   /** Connect a voice: where it sits between left and right, and how much of it goes into the hall. */
   function out(g, node, pan, wet) {
@@ -639,9 +639,12 @@
   function loud(volume) { return Math.pow(Math.max(0, Math.min(100, volume)) / 100, 1.6); }
   function loudness() { return prefs.on ? loud(prefs.volume) : 0; }
   function tuneful() { return !!prefs.music && prefs.musicVolume > 0; }     // whether there is music at all
+  /** How loud the music is: [how hard it is driven into its ceiling, its volume]. 70 is what 100 was up to version 2.3.1, because next to the sounds of a game nobody heard it (the
+      owner, 24 Dec 2026). What is above 70 goes in before the ceiling, which bends, so the loudest music does not break. */
+  function musical() { const v = tuneful() ? loud(prefs.musicVolume) / loud(70) : 0; return [Math.max(1, v), Math.min(1, v)]; }
   /** The path of the music. It is only built once there is any. */
   function band() {
-    if (!tune) { tune = graph(live.ac, live.end, live); tune.master.gain.value = tuneful() ? loud(prefs.musicVolume) : 0; }
+    if (!tune) { tune = graph(live.ac, live.end, live); const v = musical(); tune.push.gain.value = v[0]; tune.master.gain.value = v[1]; }
     return tune;
   }
   function ready() {
@@ -673,7 +676,7 @@
       Object.assign(prefs, options || {});
       if (!live) return;
       live.master.gain.setTargetAtTime(loudness(), live.ac.currentTime, 0.05);
-      if (tune) tune.master.gain.setTargetAtTime(tuneful() ? loud(prefs.musicVolume) : 0, live.ac.currentTime, 0.05);
+      if (tune) { const v = musical(); tune.push.gain.setTargetAtTime(v[0], live.ac.currentTime, 0.05); tune.master.gain.setTargetAtTime(v[1], live.ac.currentTime, 0.05); }
       if (!tuneful()) still(); else if (hummed && !bed) SFX.mood(hummed[0], hummed[1]);
       if (under.name) SFX.bed(under.name, under.asked);           // the bed obeys the switch at once, not when the game's mood changes next
     },

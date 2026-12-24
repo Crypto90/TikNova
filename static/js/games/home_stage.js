@@ -4,7 +4,7 @@
    HOME.stage(site, { width, depth, heights(x, z), open, outline, smooth })      open: no walls of its own; outline: its corners, [x, z] each, if it is not a rectangle (P3.outline, smooth: how round it runs); gives
      loose(item, shape, [x, y, z], { turn: [a, b, c], mass, damp, noise, gain, soft, lying })     something with a real body (after lay)
      block(x, z, hx, hz, high, turn, solid), post(x, z, r, high)      what stands firm
-     lay({ look, dust, start, … })       the floor: { map, normal, rough } or look: [three pictures]; dust, spill: its dirt; thick, sticky, bare, mirror, shine, tint, sharp, tones, kinds, fall
+     lay({ look, dust, start, … })       the floor: { map, normal, rough } or look: [three pictures]; dust, spill: its dirt; foot(x, z): how high the ground is for the robot and the camera, where that is not the uppermost one (under a board); thick, sticky, bare, mirror, shine, tint, sharp, tones, kinds, fall
                                          → { floor, base, shade, ground, litter, bodies, eye }; the rest of the options go to HOME.ground
      sunlight(size, far)                 the sun draws shadows here; lamp(high): the robot's own light, step(now, strong)
      strew(kind, count, how)             that many pieces all over the place, more where how(x, z) (0 to 1) says so
@@ -40,7 +40,7 @@
         s.litter = HOME.litter(THREE, Object.assign({ floor: floor, world: world, random: random, shade: shade, ground: over, taken: site.taken }, { kinds: f.kinds, tones: f.tones || {}, water: f.water, float: f.float })); site.add(s.litter.group);
         s.bodies = HOME.bodies(C, world, { width: W, depth: D, base: f.base, fall: f.fall, slip: f.slip, ground: o.heights ? heights : undefined });
         if (s.grain) { s.grain.tracks = s.grain.tracks.bind(null, s.bodies.loose); }
-        s.eye = HOME.eye(kit, Object.assign({ width: W, depth: D, high: f.high || 30, walls: site.low, loose: s.bodies.loose, ground: o.heights ? heights : undefined }, f.sides ? { sides: f.sides } : {}, f.ceil ? { ceil: f.ceil } : {}, world.edge ? { edge: world.edge, beyond: f.beyond, sides: f.sides || [-X - 4, X + 4, -Z - 4, Z + 4] } : {}));
+        s.eye = HOME.eye(kit, Object.assign({ width: W, depth: D, high: f.high || 30, walls: site.low, loose: s.bodies.loose, ground: o.heights ? f.foot || heights : undefined }, f.sides ? { sides: f.sides } : {}, f.ceil ? { ceil: f.ceil } : {}, world.edge ? { edge: world.edge, beyond: f.beyond, sides: f.sides || [-X - 4, X + 4, -Z - 4, Z + 4] } : {}));
         return s;
       },
       /** Something that grows and is cut, instead of a floor that is cleaned: k: { ground, bare, flowers, look (HOME.lawn), bits (how much flies) } */
@@ -55,7 +55,7 @@
           step: function (dt, seconds, now, wind) { lawn.wind = (wind === undefined ? 0.3 : wind) + 1.7 * now.storm; lawn.step(dt, seconds, now.rider, kit.camera.position); },
           listen: function (now) { sound.run("home-mow", 0.22 + 0.1 * now.moves + 0.06 * now.work, 0.86 + 0.12 * now.moves - 0.05 * now.work + 0.14 * now.fast); sound.run("home-cut", 0.75 * now.work, 0.95 + 0.1 * now.work); } };
       },
-      clack: function (body, name, gain) { body.addEventListener("collide", function (e) { const hard = Math.abs(e.contact.getImpactVelocityAlongNormal()); if (hard > 0.6) sound.hit(name, { x: body.position.x, z: body.position.z, force: hard / 6, gain: gain }); }); return body; },
+      clack: function (body, name, gain) { body.addEventListener("collide", function (e) { const hard = Math.abs(e.contact.getImpactVelocityAlongNormal()); if (hard > 0.6) sound.hit(typeof name === "function" ? name(e.body) : name, { x: body.position.x, z: body.position.z, force: hard / 6, gain: gain }); }); return body; },
       /** A scan that can be there more than once and be moved: → a function that gives { item (its middle at 0, 0, 0), size }. only: which parts of the model */
       copies: function (name, scale, only) { return site.load(name).then(function (item) { if (only) item.children.slice().forEach(function (c) { if (!only.test(c.name)) item.remove(c); }); item.scale.setScalar(HOME.SCALE * (scale || 1)); item.position.set(0, 0, 0); item.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(item), size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3()); item.position.sub(mid); item.traverse(function (m) { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); return function () { const g = new THREE.Group(); g.add(item.clone()); return { item: g, size: size }; }; }); },
       loose: function (item, shape, at, k) { k = k || {}; item.position.set(at[0], at[1] + heights(at[0], at[2]), at[2]); if (k.turn) item.rotation.set(k.turn[0], k.turn[1], k.turn[2]); item.traverse(function (m) { if (m.isMesh && k.shadow !== false) m.castShadow = m.receiveShadow = true; }); site.add(item); return s.clack(s.bodies.loosen(item, shape, k.mass || 0.15, k.damp === undefined ? 0.45 : k.damp, k.lying, k.soft), k.noise || "home-brick", k.gain || 0.45); },
