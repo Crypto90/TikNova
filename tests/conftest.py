@@ -17,6 +17,9 @@ from tiknova import goals, state, streams, worldclock  # noqa: E402
 from tiknova.core import app, db, reset_config_cache, socketio  # noqa: E402
 from tiknova.state import session  # noqa: E402
 
+if os.path.realpath(paths.DATA_DIR) != os.path.realpath(_DATA):      # every test empties the tables: never those of somebody's own TikNova
+    pytest.exit(f"tiknova was imported before tests/conftest.py and uses {paths.DATA_DIR}. The tests only run in a folder of their own.", returncode=3)
+
 server.init()
 
 

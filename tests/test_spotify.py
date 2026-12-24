@@ -1105,6 +1105,8 @@ def test_the_cover_of_windows_reaches_the_stream(client, beside, monkeypatch):
 def test_the_app_is_followed_while_only_the_player_in_obs_is_open(client, monkeypatch):
     looked = []
     monkeypatch.setattr(spotify, "refresh", lambda: looked.append(1) or dict(spotify._NOTHING))
+    monkeypatch.setattr(spotify, "_system", object)                    # as on Windows and Linux, where there is always something to ask
+    monkeypatch.setattr(spotify, "_aside", lambda work: None)          # a page that opens asks once by itself: here only the loop counts
 
     def stop(_seconds):
         raise SystemExit
