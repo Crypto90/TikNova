@@ -28,6 +28,7 @@ const GAME = `
     const place = function* (next) { yield [0.5, "dust"]; yield new Promise(function (done) { setTimeout(done, 3000); }); state = next; BUILT.push(next.round); };
     yield* place(given.state);
     setInterval(function () { given.session.post("report", {}); }, 2000);
+    CLEAN = function () { given.session.post("won", { seconds: 5 }).then(function (answer) { if (!answer.success) setTimeout(CLEAN, 2500); }); };      // the last dirt is gone: said again until the server has heard it
     return { round: place, open: function () {}, won: function () {}, state: function (next) { state = next; return false; }, event: function (data) { HAPPENED.push([state.round, data.effect]); } };
   } };`;
 
@@ -42,6 +43,7 @@ function celebrate(left, held = false) {
     it.asked.push([what, it.page.time]);
     if (what === "seat") { it.seat = body.page; return { granted: true, state: it.state() }; }
     if (it.seat !== body.page) return { success: false, error: "This window does not play the game." };
+    if (what === "won") { it.round = { ...structuredClone(STATES.won), round: it.round.round, seed: it.round.seed }; it.ends = it.page.time + 30000; setTimeout(() => it.page.news("shine_updated", { event: "won", state: it.state() })); return {}; }
     if (what !== "begin") return {};
     if (it.held || it.state().left > 0 || it.round.phase !== "won") return { success: false };
     it.begin();
@@ -109,6 +111,16 @@ function celebrate(left, held = false) {
   check("a restart while the clock waits does not leave the card waiting", /\d/.test(it.text("next")), it.text("next"));
   await it.pass(25);
   check("and the game goes on", it.page.window.BUILT.length === 2 && !it.away(), it.page.window.BUILT);
+}
+{ // the last dirt goes while TikNova is away
+  const it = celebrate(0);
+  await it.pass(20);
+  it.restart();
+  it.page.window.CLEAN();
+  await it.pass(8);
+  check("a round that is finished while TikNova is away is won when it is back", it.round.phase === "won" && /\d/.test(it.text("next")), [it.round.phase, it.text("next")]);
+  await it.pass(40);
+  check("and the next one follows", it.page.window.BUILT.length === 3 && !it.away(), it.page.window.BUILT);
 }
 { // the streamer wants another round while a place is being built, and a gift comes after that
   const it = celebrate(6);

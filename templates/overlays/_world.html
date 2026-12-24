@@ -262,6 +262,7 @@ else {
   session.post = function (action, data) {                       // the games say every two seconds that they are here, but sit down again by themselves only while a round is played
     return post(action, data).then(function (answer) {
       if (action === "report" && !answer.success && game && !late && !starting && state.phase === "won") again();
+      if (action === "won" && !answer.success) post("seat");     // the last dirt went while TikNova was away: the game says so again in a moment, and is heard then
       return answer;
     });
   };
