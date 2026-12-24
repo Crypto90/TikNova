@@ -8,6 +8,7 @@ import re
 import stat
 import subprocess
 import sys
+from datetime import datetime
 
 import pytest
 
@@ -56,6 +57,16 @@ def gaps(api, client):
 
 
 # ── A profile brings the same setup back ───────────────────────────────────
+
+def test_what_was_made_in_the_same_moment_keeps_its_order(api, gaps):
+    """A profile brings all its rules at once, and the clock of Windows moves on every 16 milliseconds only."""
+    before = [[row["id"] for row in api.get("/api/" + page)[key]] for page, key in (("actions", "rules"), ("goals", "goals"))]
+    with app.app_context():
+        for table in (ActionRule, GoalConfig):
+            table.query.update({table.created_at: datetime(2026, 12, 24)})
+        db.session.commit()
+    assert [[row["id"] for row in api.get("/api/" + page)[key]] for page, key in (("actions", "rules"), ("goals", "goals"))] == before == [sorted(ids, reverse=True) for ids in before]
+
 
 def test_a_profile_keeps_every_number_and_every_link(api, gaps):
     api.post("/api/profiles", {"name": "Gaming"})

@@ -48,7 +48,7 @@ def _on_complete(goal: GoalConfig) -> str:
 
 
 def all_goals() -> list[dict]:
-    return [serialize(g) for g in GoalConfig.query.order_by(GoalConfig.created_at.desc()).all()]
+    return [serialize(g) for g in GoalConfig.query.order_by(GoalConfig.created_at.desc(), GoalConfig.id.desc()).all()]
 
 
 def broadcast() -> None:

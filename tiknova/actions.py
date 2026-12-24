@@ -742,7 +742,7 @@ def api_actions():
         db.session.add(rule)
         db.session.commit()
         return ok(rule=serialize(rule))
-    rules = ActionRule.query.order_by(ActionRule.created_at.desc()).all()
+    rules = ActionRule.query.order_by(ActionRule.created_at.desc(), ActionRule.id.desc()).all()
     return ok(rules=[serialize(r) for r in rules])
 
 
