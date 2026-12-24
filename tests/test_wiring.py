@@ -165,7 +165,7 @@ def test_every_recorded_sound_a_game_asks_for_exists():
 def test_every_sound_of_the_house_robot_is_recorded():
     """What sound.run(…), sound.hit(…), noise: "…" and cry: "…" name in the places of VacuumAdventure; a sound with several takes is asked for without its number."""
     pages = all_text("static/js/games/home*.js") + all_text("paid/home/js/*.js")      # the levels that are sold are only on the owner's computer
-    takes = dict(re.findall(r'"(home-[a-z]+)": (\d)', re.search(r"const TAKES = \{([^}]*)\}", pages).group(1)))
+    takes = dict(re.findall(r'"(home-[a-z]+)": (\d)', re.search(r"const TAKES = HOME\.TAKES = \{([^}]*)\}", pages).group(1)))
     asked = set(re.findall(r'(?:sound\.run|sound\.hit|\brun|\bhit)\("(home-[a-z]+)"', pages)) | set(re.findall(r'(?:[nN]oise|cry|sound|hum):\s*\[?"(home-[a-z]+)"', pages))
     assert len(asked) >= 45, "the names of the sounds were not found, the pattern is broken"
     files = {name + "-" + str(take) for name in asked if name in takes for take in range(1, int(takes[name]) + 1)} | {name for name in asked if name not in takes}

@@ -88,7 +88,7 @@ def test_the_page_the_dashboard_and_the_scripts_know_the_same_places_and_effects
     names = dict(re.findall(r'(\w+): say\("([^"]+)"\)', re.search(r"places: \{ (.*?) \}", page).group(1)))
     for place in home.DECKS:
         assert f'("{place}", "{names[place]}", ' in tab and re.search(rf"^    {place}: ", tunes, re.M), place
-    assert set(names) == set(home.DECKS) and set(re.findall(r"HOME\.PLACES\.(\w+) = function\*", built)) == set(here)
+    assert set(names) == set(home.DECKS) and set(re.findall(r"HOME\.PLACES\.(\w+) = function\*", built)) == set(here) | {card.stem for card in (levels.WORKSHOP / "cards").glob("*.json")}      # a level that is newer than the app has a card instead
     for effect in home.HELP + home.TROUBLE + (GAME.peak,):
         assert re.search(rf"\b{effect}: \[say\(", page) and f'("{effect}", ' in tab and re.search(rf"\b{effect}: \"", script)
     trouble = re.search(r"const TROUBLE = (\[[^\]]*\])", script).group(1)

@@ -660,10 +660,10 @@
     return live;
   }
   // ── Recorded sounds ─────────────────────────────────────────────────────
-  const takes = {}, under = { amp: null, level: 0, name: "", asked: 0, run: 0, timer: 0, playing: [] };      // the recorded bed: what plays, and what the game asked for
+  const elsewhere = {}, takes = {}, under = { amp: null, level: 0, name: "", asked: 0, run: 0, timer: 0, playing: [] };      // the recorded bed: what plays, and what the game asked for
   function take(g, name) {                                       // a recording, fetched once and kept
     if (!takes[name]) {
-      takes[name] = fetch("/static/sounds/play/" + name + ".mp3").then(function (response) { return response.arrayBuffer(); })
+      takes[name] = fetch(elsewhere[name] || "/static/sounds/play/" + name + ".mp3").then(function (response) { return response.arrayBuffer(); })
         .then(function (bytes) { return g.ac.decodeAudioData(bytes); }).catch(function () { return null; });
     }
     return takes[name];
@@ -694,6 +694,8 @@
       return SOUNDS[name](g, g.ac.currentTime + 0.012, options || {}) || null;
     },
     mood(level, note) { hummed = [level, note]; if (tuneful() && level) ready(); if (live && live.ac.state === "running") mood(level, note); },
+    /** Where a recording lies that is not part of the app: a level that is sold brings its own (HOME.unlock). */
+    from(name, url) { if (elsewhere[name] !== url) { elsewhere[name] = url; delete takes[name]; } },
     /** A recorded sound, through the same hall and the same volume as the other sounds of the game. options: gain, rate (pitch), pan, wet. */
     sample(name, options) {
       if (!prefs.on) return;

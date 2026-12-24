@@ -67,6 +67,7 @@
         </div>
         <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
             <label class="tn-switch"><input type="checkbox" name="autopilot" data-change="worlds.config"><span></span> Auto mode: it drives by itself while my hands are off the keys</label>
+            <label class="tn-switch"><input type="checkbox" name="hud" data-change="worlds.config"><span></span> Show the display over the game; H does the same there</label>
             <label class="tn-switch"><input type="checkbox" name="others" data-change="worlds.config"><span></span> Every other gift helps, by its worth</label>
             {% if escalates %}<label class="tn-switch"><input type="checkbox" name="escalate" data-change="worlds.config"><span></span> Gift power: the more gifts, the wilder it gets</label>{% endif %}
         </div>
@@ -127,49 +128,91 @@
 {% endif %}
 {% endcall %}
 
-{# The places of VacuumAdventure in the order of the tour: key, name, one line about it. The same names as in templates/overlays/home.html. #}
+{# The places of VacuumAdventure in the order of the tour: key, name, one line about it, and what waits there (for the window in which it is looked at before it is bought). The same names as in templates/overlays/home.html.
+   One that is newer than this app is not among them: it gets its tile from what it says about itself (tileOf in static/js/dashboard/worlds.js). #}
 {% set HOME_LEVELS = [
-    ("living", "Living room", "The evening after film night"),
-    ("garden", "Garden", "A meadow full of flowers to mow"),
-    ("japan", "Japanese house", "Cherry blossom, tatami and a raked stone garden"),
-    ("market", "Supermarket", "Shelves, tills and a pallet that fell over"),
-    ("corner", "Old corner shop", "Flour, sweets in jars and a brass till"),
-    ("play", "Play centre", "Bricks, a ball pit and sticky juice"),
-    ("pool", "Swimming pool", "Under water, where leaves lie on the tiles"),
-    ("snow", "Christmas Eve in the snow", "A snow blower between the houses"),
-    ("ice", "Ice rink", "The ice machine makes it smooth again"),
-    ("egypt", "Temple in the desert", "Sand, scarabs and a mummy's treasure"),
-    ("moon", "On the moon", "Dust, craters and very little weight"),
-    ("lake", "Lake with lanterns", "A boat among leaves and floating lights"),
-    ("clouds", "Above the clouds", "A garden on an island in the sky"),
-    ("candy", "Candyland", "Hot chocolate, candyfloss and gingerbread"),
-    ("magic", "Magic candy shop", "Flying books, potions and star dust"),
-    ("spooky", "Halloween graveyard", "Suck the fog from between the graves"),
-    ("street", "After the street festival", "A sweeper on cobbles full of paper cups"),
-    ("carnival", "Fasnacht", "Confetti by the shovel after the parade"),
-    ("horror", "Haunted house", "Something moves behind the wallpaper"),
-    ("crypt", "Vampire crypt", "Bones, cobwebs and a coffin that opens"),
-    ("xmas", "Christmas evening", "Wrapping paper, needles and broken baubles"),
-    ("church", "After the wedding", "Rice, rose petals and candle wax"),
-    ("field", "Harvest in the wheat field", "A combine, lane after lane"),
-    ("barn", "The cows' barn", "Hay, straw and a bucket of milk"),
-    ("build", "Building site", "Mud, sawdust and wet concrete"),
-    ("autumn", "Autumn garden", "Real leaves, heap after heap"),
-    ("stadium", "Before the big final", "A football ground with a full stand"),
-    ("football", "Football in the snow", "Clear the lines before the kick-off"),
-    ("cinema", "Picture palace", "Popcorn between velvet seats"),
-    ("drivein", "Starlight Drive-in", "Mow the lawn while the film runs"),
-    ("museum", "Museum of giants", "Dust under a dinosaur"),
-    ("toyshop", "The teddy makers", "Fluff, buttons and a train that runs"),
-    ("saloon", "The Last Crumb Saloon", "Peanut shells, sand and a piano"),
-    ("restaurant", "Trattoria by the bay", "Dining room and kitchen after a long night"),
-    ("joinery", "Workshop at the mill", "Shavings and sawdust that fly"),
-    ("pirate", "The Golden Gull", "A ship's deck full of doubloons"),
-    ("island", "Castaway bay", "Shells, seaweed and warm sand"),
-    ("jungle", "Temple of the feathered serpent", "Vines, moss and an old curse"),
-    ("castle", "After the king's feast", "Bones, rushes and spilled wine"),
-    ("dungeon", "The slime king's dungeon", "Slime, loot and a boss who wakes up"),
-    ("billiard", "Giant billiard table", "Blue chalk, balls that roll and pockets to fall into"),
+    ("living", "Living room", "The evening after film night",
+        "Film night is over: popcorn between the sofa and the table, crisps, chocolate drops, a drink that fell over and dust under everything. The television runs through the night, and when the room is clean, the morning sun shines in. Gifts start a pillow fight or a house party."),
+    ("garden", "Garden", "A meadow full of flowers to mow",
+        "A meadow full of flowers under an old apple tree, mown lane by lane; the cut grass comes out as little round bales. Apples and a beach ball roll about, and in the evening the lamps in the tree and the fire are lit. Gifts bring a dew wave, a thunderstorm or a garden party."),
+    ("japan", "Japanese house", "Cherry blossom, tatami and a raked stone garden",
+        "The cherry tree is in bloom, and its petals lie deep on the veranda, the straw mats and the stone garden. The robot draws a rake behind it, and every furrow in the sand stays. When all is clean, the paper lamps are lit. Gifts bring mist from the mountains or a lantern festival."),
+    ("market", "Supermarket", "Shelves, tills and a pallet that fell over",
+        "The night after the clearance sale: cereal rings in every colour lie knee-deep between the shelves, there is rice under the fruit, and milk has run in between. Lamp after lamp comes on as it gets clean, and in the end the sun rises over the car park. Gifts bring a toilet roll fight or a power cut."),
+    ("corner", "Old corner shop", "Flour, sweets in jars and a brass till",
+        "A shop as it was a hundred years ago, with a mahogany counter and beans behind glass. A sack of coffee has burst, and by the window the flour lies like snow. While it gets clean, the old roaster with its flywheel wakes up. Gifts bring a flour bag fight or a burst sweet jar."),
+    ("play", "Play centre", "Bricks, a ball pit and sticky juice",
+        "All the jars of beads have come down: every colour lies knee-deep where its jar fell, and a beanbag has burst, too. There is a tree house, a slide into the ball pit, a little train and a piano to drive over. Gifts bring a teddy fight or a children's birthday."),
+    ("pool", "Swimming pool", "Under water, where leaves lie on the tiles",
+        "Here the robot dives: algae on the tiles, leaves and sand on the ground, diving rings that nobody fetched and a chest full of toy coins. The sun draws its net of light on the ground until the lamps in the walls light up in the evening. Gifts bring a cloud of ink or a pool party."),
+    ("snow", "Christmas Eve in the snow", "A snow blower between the houses",
+        "Christmas Eve in the mountains, and the yard of the chalet lies knee-deep in snow. The snow blower throws it far over the fence; under it are paving stones and what was lost there. As it gets dark, the lights in the tree and in the windows come on. Gifts bring a snowball fight or an avalanche."),
+    ("ice", "Ice rink", "The ice machine makes it smooth again",
+        "The evening of the ice disco: the skaters have scratched the ice white. The robot shaves it and wipes it wet, and behind it the ice is a mirror for all the lights. It slides in the bends, and so does everything it runs into. Gifts bring a hail of pucks or a fog machine."),
+    ("egypt", "Temple in the desert", "Sand, scarabs and a mummy's treasure",
+        "The wind has buried the painted floor of the temple under sand, and in the sand lie shards, coins and stones that glitter. It trickles back into every lane, while the sun goes down behind the pyramids. Gifts bring blue scarabs, a sandstorm or the curse of the pharaoh."),
+    ("moon", "On the moon", "Dust, craters and very little weight",
+        "Grey dust as fine as flour lies over dark rock with glowing veins of crystal. Everything is light here: what the rover pushes hops away and takes its time to come down. The earth hangs over the hills. Gifts bring a meteor shower, a solar eclipse or a moonquake."),
+    ("lake", "Lake with lanterns", "A boat among leaves and floating lights",
+        "Duckweed covers the whole lake on the evening of the lantern festival, and what the wind and the people left floats in it. The robot sits in a swim ring and pushes itself along with two propellers; behind it the water mirrors the lanterns again. Gifts bring leaping fish or fog on the water."),
+    ("clouds", "Above the clouds", "A garden on an island in the sky",
+        "The robot has grown four rotors and drinks up a thunderstorm. Where the clouds are gone, fields, a river, woods and villages come out far below. A rock with a cherry tree floats up here, balloons travel by, and lightning glows in the clouds. Gifts bring a cloud fight or a balloon festival."),
+    ("candy", "Candyland", "Hot chocolate, candyfloss and gingerbread",
+        "A lake of thick hot chocolate in the shape of a heart, between shores of whipped cream, with a gingerbread house beside it. The chocolate folds in front of the robot; under it lies a floor of ruby, white and pistachio chocolate. Gifts bring giant gumballs, a cocoa storm or a sugar rush."),
+    ("magic", "Magic candy shop", "Flying books, potions and star dust",
+        "A shop for magic sweets, long after closing time. Star dust lies deep on everything, glitters and drifts like sand, and where it is gone, golden signs wake up in the stone. Candles float, jelly frogs hop away, and an owl watches. Gifts bring flying spell books or a spell that goes wrong."),
+    ("spooky", "Halloween graveyard", "Suck the fog from between the graves",
+        "Halloween in the old graveyard: fog as thick as milk lies between the stones, and the robot sucks it up. Where a grave stands free, its candles light up, and whoever lies there comes out, says thank you and floats off to the stars. Gifts bring a pumpkin fight or the dance of the ghosts."),
+    ("street", "After the street festival", "A sweeper on cobbles full of paper cups",
+        "The square of an old town, the morning after its street festival. The sweeper washes dirt, moss and spilled drinks off the cobbles with two jets of water, and the wet stones mirror the houses and their lights. Gifts bring a cloudburst, flying traffic cones or simply the next party."),
+    ("carnival", "Fasnacht", "Confetti by the shovel after the parade",
+        "Fasnacht between half-timbered houses: the confetti lies as deep as autumn leaves, and jesters, witches and straw bears stand there in carved masks. A dragon of papier mâché rides on a wagon. Gifts fire the confetti cannon, start a balloon fight or send one more parade."),
+    ("horror", "Haunted house", "Something moves behind the wallpaper",
+        "The hall of a house that has been left alone for a hundred years. The dust is as thick as felt and rolls up like a carpet, cobwebs stretch and tear. A piano plays by itself, portraits look after the robot, and somebody nobody can see leaves footprints. Gifts bring a poltergeist or the ball of the ghosts."),
+    ("crypt", "Vampire crypt", "Bones, cobwebs and a coffin that opens",
+        "The count and his guests did not get home before sunrise: they lie round his tomb as ash, knee-deep, and it still smoulders where it is stirred. Under it old carvings come to light. Gifts bring a swarm of bats, rolling skulls or the vampires' ball."),
+    ("xmas", "Christmas evening", "Wrapping paper, needles and broken baubles",
+        "The goose is eaten, the presents are torn open, and the tree has lost its needles. They lie as thick as a carpet in the old parlour, with wrapping paper and broken glass balls between them. Outside it snows, inside the fire burns. Gifts bring a parcel fight or a Christmas party."),
+    ("church", "After the wedding", "Rice, rose petals and candle wax",
+        "The evening after a wedding: rice lies everywhere in the small old church, and petals along the red runner and under the arch of roses. The sun shines through painted windows, and their colours wander over the floor. Gifts bring tossed bouquets or one more wedding."),
+    ("field", "Harvest in the wheat field", "A combine, lane after lane",
+        "A field of ripe wheat in the evening sun, plant by plant: it sways in the wind and bends away from the robot, which is a combine harvester here. A red barn, a scarecrow and an old tractor stand by. Gifts bring rolling bales, a summer storm or a harvest festival."),
+    ("barn", "The cows' barn", "Hay, straw and a bucket of milk",
+        "Cows, a horse and pigs stand in their boxes, hens run about, and the straw lies knee-deep, every stalk for itself. What the robot takes comes out of it as a bale. The evening sun falls in through the open gate. Gifts bring hay from the loft, an egg fight or a barn dance."),
+    ("build", "Building site", "Mud, sawdust and wet concrete",
+        "A whole building site lies under mud, and the robot is a bulldozer. An excavator and a concrete mixer stand by, and a hedgehog walks about between them. Gifts bring falling hard hats, a cloud of dust or a topping-out party."),
+    ("autumn", "Autumn garden", "Real leaves, heap after heap",
+        "An old garden at the end of October: a maple and a lime tree have thrown off thousands of leaves, every one of them real enough to fly, and somebody has raked them into heaps. Under them the lawn comes out. Gifts bring falling apples, fog or an autumn storm."),
+    ("stadium", "Before the big final", "A football ground with a full stand",
+        "The evening of the final: the stands are full, the floodlights come on, and the robot mows its stripes into the pitch. The lines come out clean behind it, and a ball in the net is a goal: the whole ground cheers. Gifts bring smoke flares, footballs from all sides or the golden goal."),
+    ("football", "Football in the snow", "Clear the lines before the kick-off",
+        "American football in the snow: nobody can see a line any more, and in the break the robot clears the field. The green, the numbers and the end zones come out under the snow blower, and a ball pushed into an end zone is a touchdown. Gifts bring a hail of footballs or a blizzard."),
+    ("cinema", "Picture palace", "Popcorn between velvet seats",
+        "A picture palace of the thirties after the premiere: the popcorn lies as deep as snow between curved rows of red velvet. The film runs once more while the robot clears the aisles, and a carpet with golden fans comes out. Gifts make the film break or bring a premiere party."),
+    ("drivein", "Starlight Drive-in", "Mow the lawn while the film runs",
+        "The first warm evening of the year, and the grass has grown up to the bumpers. The robot mows its stripes in front of the screen while the sun goes down, the neon comes on and the film begins for the tin robots in their cars. Gifts bring popcorn from the cars or horns and headlights."),
+    ("museum", "Museum of giants", "Dust under a dinosaur",
+        "The evening before the opening: little pieces of packing foam lie knee-deep round the big dinosaur skeleton. Under them is polished granite that mirrors the dome. In one wing crystals glitter, in the other a pterosaur hangs. Gifts bring rolling dinosaur eggs or wake the dinosaur up."),
+    ("toyshop", "The teddy makers", "Fluff, buttons and a train that runs",
+        "The big stuffing machine has burst, and its wool lies knee-deep: pink by the teddies, blue by the doll's house, yellow by the merry-go-round, green by the marble run. Everything here moves a little. Gifts bring runaway spinning tops or make all the toys come alive."),
+    ("saloon", "The Last Crumb Saloon", "Peanut shells, sand and a piano",
+        "The morning after pay day in the Wild West: peanut shells lie ankle-deep between the bar, the card table and a piano that plays by itself, and red dust has blown in under the swinging doors. When all is clean, it is high noon. Gifts bring runaway tumbleweeds or a hoedown."),
+    ("restaurant", "Trattoria by the bay", "Dining room and kitchen after a long night",
+        "A trattoria on a terrace above the sea. The spaghetti machine did not stop in time: the pasta runs from the kitchen through the dining room to the balustrade, and the flour lies as deep as snow. When all is clean, the lamps are lit under the lemons. Gifts bring flying pizzas or a tarantella."),
+    ("joinery", "Workshop at the mill", "Shavings and sawdust that fly",
+        "A workshop that a mill stream drives: the water wheel turns the saw and the lathe, and in the middle a boat is being built. Curls of pine, cherry and walnut cover the whole floor, with sawdust round the saws. Gifts bring flying skittles or make all the cuckoo clocks call at once."),
+    ("pirate", "The Golden Gull", "A ship's deck full of doubloons",
+        "The biggest treasure the ship ever had has burst out of its chest: gold, silver and copper coins lie from the bow to the captain's cabin. The deck is never quite still; what is round rolls along, and the lanterns swing. Gifts bring flying cannonballs, a barrel of rum or wake the kraken."),
+    ("island", "Castaway bay", "Shells, seaweed and warm sand",
+        "A storm has thrown seaweed on the beach of somebody who was washed ashore long ago. Under it lies white sand, into which the robot draws fine grooves, and an SOS laid with stones comes out. There is a hammock, a raft that is not yet finished and two crabs. Gifts bring a coconut shower or make the volcano erupt."),
+    ("jungle", "Temple of the feathered serpent", "Vines, moss and an old curse",
+        "The jungle has had this temple for a thousand years: moss lies on it in thick cushions, with ferns and young trees. Under it is a floor nobody alive has seen, with the feathered serpent in its middle. Two monkeys watch. Gifts bring banana peels, a cloud of mosquitoes or wake the temple."),
+    ("castle", "After the king's feast", "Bones, rushes and spilled wine",
+        "The great hall on the afternoon after the king's feast: the floor is strewn with rushes, lavender and bones, and below lie tiles with lions, lilies and eagles. A big window looks out on the mountains, and on whoever lives there. Gifts bring clanging helmets or a dragon that looks in."),
+    ("dungeon", "The slime king's dungeon", "Slime, loot and a boss who wakes up",
+        "Somebody has to clean up after the heroes: the whole dungeon stands in glowing slime. Signs in the floor wake up and shine as soon as nothing lies on them, and one of the treasure chests is none. Gifts bring poison fog, bursting chests or wake the slime king."),
+    ("billiard", "Giant billiard table", "Blue chalk, balls that roll and pockets to fall into",
+        "The robot has shrunk and cleans a billiard table in a bar after closing time. Blue chalk lies ankle-deep on the green cloth, and the balls are twice as high as the robot: they roll, clack and drop into the pockets, and the robot can fall in, too. Gifts bring runaway snooker balls or a tournament night."),
 ] %}
 {% call(part) world("home", "VacuumAdventure", "fa-house-chimney", "text-amber-300", HOME_LEVELS, true, "Take a deep breath") %}
 {% if part == "hero" %}
@@ -218,11 +261,11 @@
             </div>
         </div>
         <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3" id="home-gallery">
-            {% for key, name, text in HOME_LEVELS %}
+            {% for key, name, text, told in HOME_LEVELS %}
             <button type="button" class="tn-level" data-place="{{ key }}" data-action="levels.pick">
                 <span class="tn-level-picture" style="background-image: url('/static/img/levels/{{ key }}.webp')"></span>
-                <span class="tn-level-state"></span>
-                <div class="tn-level-name">{{ name }}</div><div class="tn-level-text">{{ text }}</div>
+                <span class="tn-level-marks"><span class="tn-level-state"></span><span class="tn-level-new hidden">New</span></span>
+                <div class="tn-level-name">{{ name }}</div><div class="tn-level-text">{{ text }}</div><div class="tn-level-told hidden">{{ told }}</div>
             </button>
             {% endfor %}
         </div>

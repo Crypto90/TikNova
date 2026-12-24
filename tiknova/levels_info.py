@@ -4,7 +4,7 @@ import re
 FREE = ("living", "garden")     # part of the app, for everybody
 ENGINE = 1                      # goes up when a new version of the game no longer runs the packs made before: each number has packs of its own on the server
 
-GAME = 2                        # goes up with every release that changed the game's own files: a level packed for a newer game waits until the app is updated
+GAME = 3                        # goes up with every release that changed the game's own files: a level packed for a newer game waits until the app is updated
 
 SHOP = "https://gamernova.net/api/psrpt_looks.php"                      # the project's shop: the same server, codes and keys as ControlTogether and CryptoPad
 SUPPORTER_KEY = "3T_eRiJiscwiP1dkxhdM6wJTb8vELICk5DXUoJSozdU"          # signs supporter keys (Ed25519, public half)
@@ -13,6 +13,7 @@ PACK_KEY = "-GquU-uuujNvlT2cbA5h3sze6_pO2yU960InJuYVMC0"                   # sig
 
 # What the shop says is what counts: the signed list of the levels brings prices, items and the address of the app of its own, so that
 # they can change without a new version (paid/home/shop.json, scripts/home_levels.py shop). This is what is shown until it was asked.
+MEDIA = "https://vacuumadventure.com/media/"        # the game's website: the film (clips/<level>.mp4) and the large pictures (shots/<level>-1.webp …) somebody sees before buying a level
 KOFI = "https://ko-fi.com/crypto90"
 KOFI_MEMBER = KOFI + "/tiers"
 MEMBER_PRICE = "4 €"            # a month

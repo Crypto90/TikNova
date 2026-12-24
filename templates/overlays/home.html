@@ -58,7 +58,7 @@
 #stage.garage .panel, #stage.garage #chip, #stage.garage #howto, #stage.garage #legend, #stage.garage #best, #stage.garage #map, #stage.garage #line { opacity: 0; }
 @media (orientation: landscape) { #garage { left: auto; right: 4%; bottom: auto; top: 50%; width: 27rem; transform: translateY(-50%); } }
 {% endblock %}
-{% block world_libs %}{% for part in ("thrift", "spare", "still", "robot", "skins", "rides", "sky", "green", "lawn", "litter", "bits", "leaves", "grain", "heap", "murk", "waves", "town", "stalks", "things", "house", "land", "sound", "more", "gifts", "stage", "feel", "touch", "shop", "site", "living", "garden", "wild", "timber") %}<script src="/static/js/games/home_{{ part }}.js"></script>{% endfor %}<script src="/static/js/music.js"></script><script src="/static/js/games/home_tunes.js"></script><script src="/static/js/games/home.js"></script>{% endblock %}
+{% block world_libs %}{% for part in ("thrift", "spare", "still", "robot", "skins", "rides", "sky", "green", "lawn", "litter", "bits", "leaves", "grain", "heap", "murk", "waves", "town", "stalks", "things", "house", "firm", "land", "sound", "more", "gifts", "stage", "feel", "touch", "shop", "site", "living", "garden", "wild", "timber") %}<script src="/static/js/games/home_{{ part }}.js"></script>{% endfor %}<script src="/static/js/music.js"></script><script src="/static/js/games/home_tunes.js"></script><script src="/static/js/games/home.js"></script>{% endblock %}
 {% block cover %}
 {# The workshop: the streamer dresses the robot before the start. Behind it the game shows the robot itself, so every choice is seen at once. #}
 <div id="garage" hidden role="dialog" aria-labelledby="garage-title">
@@ -182,6 +182,8 @@ const HERE = {
 };
 const effects = function (deck) { return Object.assign({}, EFFECT, HERE[deck] || {}); };
 WORLD.effects = effects;
+/** A place that is newer than this app says itself what it is called, and what the gifts are there (tiknova/levels_cards.py). */
+WORLD.learn = function (deck, card) { WORLD.places[deck] = card.name; HERE[deck] = card.gifts; Object.keys(card.drawings).forEach(function (name) { ART.learn(name, card.drawings[name]); }); };
 WORLD.named = function (deck) { const own = effects(deck); $("badge").textContent = own.turbo[0]; $("prompt-word").textContent = own.sock[3] || say("There is a sock in the brushes"); };
 const WORDS_OF = { streamer: say("The streamer"), free: say("The brushes turn again"), found: say("{0}'s coin is found"),
   told: function (deck, key) { const own = (HERE[deck] || {})[key]; return own ? own[2] || say("{0} sends: {1}", ["{0}", own[0]]) : EFFECT[key][2]; } };
@@ -199,7 +201,7 @@ function workshop(on) {
   garage.open = on; garage.left = 60; $("garage").hidden = !on; stage.classList.toggle("garage", on); game.garage(on);
   if (on) $("garage-go").focus({ preventScroll: true });
   if (pad) pad.menu(on ? $("garage") : null, { back: function () { workshop(false); }, moved: function () { garage.left = 60; } });
-  if (!on) { $("scene3d").focus(); SFX.sample("home-bell", { gain: 0.3 }); }
+  if (!on) { bare(state.hud === false, true); $("scene3d").focus(); SFX.sample("home-bell", { gain: 0.3 }); }
 }
 WORLD.steered = function (pad) { pad.pressed.start = function () { workshop(!garage.open); }; };
 WORLD.opened_ = function (next) { if (!garage.seen && !next.autopilot && next.elapsed < 1) workshop(true); garage.seen = true; };

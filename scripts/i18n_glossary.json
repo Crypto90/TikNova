@@ -1833,7 +1833,7 @@
 "Good night, toys": "Gute Nacht, Spielsachen",
 "Gravel and screws": "Kies und Schrauben",
 "Gunpowder smoke": "Pulverdampf",
-"Hail of footballs": "Fußballhagel",
+"Hail of footballs": "Football-Hagel",
 "Hail of pucks": "Puckhagel",
 "Halloween graveyard": "Halloween-Friedhof",
 "Harvest festival": "Erntefest",
@@ -2795,7 +2795,8 @@
 "There is a lanyard in the brushes": "May lanyard sa mga brush",
 "Closing time": "Oras ng pagsasara",
 "Runaway snooker balls": "Mga kumawalang bola ng snooker",
-"Tournament night": "Gabi ng torneo"
+"Tournament night": "Gabi ng torneo",
+"A cloud of mosquitoes": "Kawan ng mga lamok"
 },
 "zh-TW": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不用開播也能試用。</1>每個疊加層都有「測試」按鈕，「Live」分頁的「測試事件」可以送出虛構的禮物、追蹤和留言。",
@@ -3376,7 +3377,8 @@
 "There is a lanyard in the brushes": "刷子裡有一條掛繩",
 "Closing time": "打烊時間",
 "Runaway snooker balls": "失控的斯諾克球",
-"Tournament night": "錦標賽之夜"
+"Tournament night": "錦標賽之夜",
+"Balloon festival": "熱氣球節"
 },
 "ja": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>配信しなくても試せます。</1>どのオーバーレイにもテストボタンがあり、「Live」タブの「テストイベント」ではダミーのギフト、フォロー、コメントを送信できます。",
@@ -4519,9 +4521,9 @@
 "Streamers in the brooms": "Serpentinas en los cepillos",
 "Street lights out": "Luces de la calle apagadas",
 "Suck the fog from between the graves": "Aspira la niebla entre las tumbas",
-"Sugar rush": "Euforia de azúcar",
+"Sugar rush": "Subidón de azúcar",
 "Summer storm": "Tormenta de verano",
-"Swarm of bats": "Enjambre de murciélagos",
+"Swarm of bats": "Bandada de murciélagos",
 "Take a deep breath": "Respirar hondo",
 "Teddy fight": "Pelea de peluches",
 "That was enough for today. Try again tomorrow.": "Por hoy es suficiente. Inténtalo de nuevo mañana.",
@@ -5283,7 +5285,10 @@
 "There is a lanyard in the brushes": "Il y a un tour de cou dans les brosses",
 "Closing time": "Heure de fermeture",
 "Runaway snooker balls": "Billes de snooker en fuite",
-"Tournament night": "Soirée de tournoi"
+"Tournament night": "Soirée de tournoi",
+"Giant gumballs": "Boules de chewing-gum géantes",
+"Sugar rush": "Euphorie sucrée",
+"Fog machine": "Machine à fumée"
 },
 "pt": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Experimente sem entrar ao vivo.</1> Todos os overlays têm botões de teste, e “Eventos de teste” na aba Live envia presentes, seguidores e mensagens de chat fictícios.",
@@ -5808,7 +5813,11 @@
 "There is a lanyard in the brushes": "Há um cordão de crachá nas escovas",
 "Closing time": "Hora de fechar",
 "Runaway snooker balls": "Bolas de sinuca em fuga",
-"Tournament night": "Noite de torneio"
+"Tournament night": "Noite de torneio",
+"Giant gumballs": "Bolas de chiclete gigantes",
+"Swarm of bats": "Revoada de morcegos",
+"Fog machine": "Máquina de fumaça",
+"free": "grátis"
 },
 "it": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Aggiungi gli overlay al tuo programma di streaming.</1> In OBS: Sorgenti → + → Browser, poi incolla il link dell'overlay. In TikTok LIVE Studio: Aggiungi sorgente → Link. Trovi tutti i link nella scheda Overlays.",
@@ -6150,7 +6159,7 @@
 "From the next round on you play in: {0}.": "Dal prossimo round giochi in: {0}.",
 "Get it on Ko-fi": "Prendilo su Ko-fi",
 "Ghost power": "Potere dei fantasmi",
-"Giant gumballs": "Chewing gum giganti",
+"Giant gumballs": "Palline di chewing gum giganti",
 "Gingerbread shower": "Pioggia di pan di zenzero",
 "Golden goal": "Golden goal",
 "Hail of footballs": "Grandine di palloni da football",
@@ -6360,7 +6369,8 @@
 "There is a lanyard in the brushes": "C'è un cordino portabadge nelle spazzole",
 "Closing time": "Ora di chiusura",
 "Runaway snooker balls": "Bilie da snooker in fuga",
-"Tournament night": "Serata di torneo"
+"Tournament night": "Serata di torneo",
+"Swarm of bats": "Stormo di pipistrelli"
 },
 "pl": {
 "+{0} light-years #few": "+{0} lata świetlne",
@@ -7021,7 +7031,9 @@
 "There is a lanyard in the brushes": "W szczotkach jest smycz na szyję",
 "Closing time": "Pora zamknięcia",
 "Runaway snooker balls": "Uciekające bile snookerowe",
-"Tournament night": "Wieczór turniejowy"
+"Tournament night": "Wieczór turniejowy",
+"Hay from the loft": "Siano ze strychu",
+"Autumn storm": "Jesienna wichura"
 },
 "tr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Canlı yayına geçmeden deneyin.</1> Her overlayin Test düğmeleri var; Live sekmesindeki “Test olayları” ise deneme amaçlı hediye, takip ve sohbet mesajı gönderir.",
@@ -7595,8 +7607,9 @@
 "Lanyard in the brushes": "Fırçalara boyun askısı takıldı",
 "There is a lanyard in the brushes": "Fırçalarda boyun askısı var",
 "Closing time": "Kapanış saati",
-"Runaway snooker balls": "Kaçak snooker topları",
-"Tournament night": "Turnuva gecesi"
+"Runaway snooker balls": "Kontrolden çıkmış snooker topları",
+"Tournament night": "Turnuva gecesi",
+"Runaway spinning tops": "Kontrolden çıkmış topaçlar"
 },
 "ru": {
 "+{0} light-years #few": "+{0} световых года",
@@ -8259,7 +8272,9 @@
 "There is a lanyard in the brushes": "В щётках шнурок для бейджа",
 "Closing time": "Время закрытия",
 "Runaway snooker balls": "Сбежавшие снукерные шары",
-"Tournament night": "Турнирный вечер"
+"Tournament night": "Турнирный вечер",
+"Tossed bouquets": "Летящие букеты",
+"Horns and headlights": "Гудки и фары"
 },
 "id": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Coba dulu tanpa live.</1> Setiap overlay punya tombol Tes, dan “Event tes” di tab Live mengirim gift, follow, dan pesan chat bohongan.",
@@ -8877,7 +8892,9 @@
 "There is a lanyard in the brushes": "Ada tali lanyard di sikat",
 "Closing time": "Waktu tutup",
 "Runaway snooker balls": "Bola snooker tak terkendali",
-"Tournament night": "Malam turnamen"
+"Tournament night": "Malam turnamen",
+"Balloon festival": "Festival balon udara",
+"A cloud of mosquitoes": "Segerombolan nyamuk"
 },
 "nl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Voeg overlays toe aan je streamprogramma.</1> In OBS: Bronnen → + → Browser, en plak daar de link van de overlay. In TikTok LIVE Studio: Bron toevoegen → Link. Alle links staan op het tabblad Overlays.",
@@ -9369,7 +9386,9 @@
 "There is a lanyard in the brushes": "Er zit een keycord in de borstels",
 "Closing time": "Sluitingstijd",
 "Runaway snooker balls": "Op hol geslagen snookerballen",
-"Tournament night": "Toernooiavond"
+"Tournament night": "Toernooiavond",
+"Sugar rush": "Suikerrush",
+"Summer storm": "Zomeronweer"
 },
 "uk": {
 "+{0} light-years #few": "+{0} світлові роки",
@@ -9669,7 +9688,7 @@
 "Coconut shower": "Дощ із кокосів",
 "Colour": "Колір",
 "Confetti by the shovel after the parade": "Конфеті лопатами після параду",
-"Confetti cannon": "Гармата з конфетті",
+"Confetti cannon": "Гармата з конфеті",
 "Cushion fight": "Бій подушками",
 "Cushions, snowballs, pumpkins or skulls fly at you, and what bursts makes more dirt.": "На вас летять подушки, сніжки, гарбузи чи черепи, а те, що лопається, додає ще більше бруду.",
 "Deep breath and tap power": "Глибокий вдих і сила тапів",
@@ -9953,7 +9972,9 @@
 "There is a lanyard in the brushes": "У щітках шнурок для бейджа",
 "Closing time": "Час зачинятися",
 "Runaway snooker balls": "Снукерні кулі-втікачки",
-"Tournament night": "Турнірний вечір"
+"Tournament night": "Турнірний вечір",
+"Runaway spinning tops": "Дзиґи-втікачки",
+"Tossed bouquets": "Летючі букети"
 },
 "ms": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Tambah overlay pada program penstriman anda.</1> Dalam OBS: Sumber → + → Pelayar (Browser), kemudian tampal pautan overlay. Dalam TikTok LIVE Studio: Add Source → Link. Semua pautan ada dalam tab Overlays.",
@@ -10470,7 +10491,9 @@
 "There is a lanyard in the brushes": "Terdapat tali lanyard dalam berus",
 "Closing time": "Waktu tutup",
 "Runaway snooker balls": "Bola snuker melarikan diri",
-"Tournament night": "Malam kejohanan"
+"Tournament night": "Malam kejohanan",
+"Balloon festival": "Pesta belon udara panas",
+"A cloud of mosquitoes": "Sekawan nyamuk"
 },
 "vi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Dùng thử mà không cần phát trực tiếp.</1> Lớp phủ nào cũng có nút thử, còn “Sự kiện thử nghiệm” trong tab Live sẽ gửi quà, lượt theo dõi và tin nhắn giả lập.",
@@ -11872,7 +11895,7 @@
 "Any colour": "원하는 색",
 "Baler twine in the harvester": "콤바인에 낀 짚단 끈",
 "Ball of the ghosts": "유령들의 무도회",
-"Balloon festival": "풍선 축제",
+"Balloon festival": "열기구 축제",
 "Balloon fight": "풍선 싸움",
 "Bandana in the brushes": "브러시에 낀 반다나",
 "Before the big final": "결승전을 앞두고",
@@ -12273,7 +12296,10 @@
 "There is a lanyard in the brushes": "브러시에 목걸이 줄이 끼었어요",
 "Closing time": "영업 종료",
 "Runaway snooker balls": "제멋대로 구르는 스누커 공",
-"Tournament night": "토너먼트의 밤"
+"Tournament night": "토너먼트의 밤",
+"Sugar rush": "슈가 러시",
+"Children's birthday": "어린이 생일 파티",
+"Barn dance": "헛간 댄스파티"
 },
 "ro": {
 "+{0} light-years #few": "+{0} ani-lumină",
@@ -12708,7 +12734,7 @@
 "Streamers in the brooms": "Serpentine în mături",
 "Street lights out": "Lumini stradale stinse",
 "Suck the fog from between the graves": "Aspiră ceața dintre morminte",
-"Sugar rush": "Goana după zahăr",
+"Sugar rush": "Frenezia dulciurilor",
 "Swarm of bats": "Stol de lilieci",
 "Teddy fight": "Bătaie cu ursuleți",
 "Temple in the desert": "Templul din deșert",
@@ -13409,7 +13435,9 @@
 "There is a lanyard in the brushes": "V kartáčích je šňůrka na krk",
 "Closing time": "Zavírací hodina",
 "Runaway snooker balls": "Splašené snookerové koule",
-"Tournament night": "Turnajový večer"
+"Tournament night": "Turnajový večer",
+"Autumn storm": "Podzimní vichřice",
+"Swarm of bats": "Hejno netopýrů"
 },
 "sv": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Testa utan att gå live.</1> Varje overlay har testknappar, och ”Testhändelser” på fliken Live skickar påhittade gåvor, följare och chattmeddelanden.",
@@ -13922,7 +13950,8 @@
 "There is a lanyard in the brushes": "Det sitter ett nyckelband i borstarna",
 "Closing time": "Stängningsdags",
 "Runaway snooker balls": "Snookerbollar på rymmen",
-"Tournament night": "Turneringskväll"
+"Tournament night": "Turneringskväll",
+"Summer storm": "Sommaråska"
 },
 "el": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Προσθέστε overlays στο πρόγραμμα του stream σας.</1> Στο OBS: Πηγές → + → Browser και επικολλήστε τον σύνδεσμο του overlay. Στο TikTok LIVE Studio: Add Source → Link. Όλοι οι σύνδεσμοι βρίσκονται στην καρτέλα «Overlays».",
@@ -14448,7 +14477,8 @@
 "There is a lanyard in the brushes": "Υπάρχει ένα κορδόνι λαιμού στις βούρτσες",
 "Closing time": "Ώρα κλεισίματος",
 "Runaway snooker balls": "Μπάλες σνούκερ που το έσκασαν",
-"Tournament night": "Βραδιά τουρνουά"
+"Tournament night": "Βραδιά τουρνουά",
+"Balloon festival": "Γιορτή αερόστατων"
 },
 "hu": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Próbáld ki élő adás nélkül.</1> Minden overlayhez vannak tesztgombok, a Live lapon pedig a „Tesztesemények” kitalált ajándékokat, követéseket és chatüzeneteket küld.",
@@ -14988,7 +15018,9 @@
 "There is a lanyard in the brushes": "Nyakpánt van a kefékben",
 "Closing time": "Záróra",
 "Runaway snooker balls": "Elszabadult snookergolyók",
-"Tournament night": "Versenyest"
+"Tournament night": "Versenyest",
+"Balloon festival": "Hőlégballon-fesztivál",
+"Poltergeist": "Kopogószellem"
 },
 "hi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>बिना लाइव हुए इसे आज़माएँ।</1> हर ओवरले में टेस्ट बटन हैं, और Live टैब का “टेस्ट इवेंट” बटन नकली गिफ़्ट, फ़ॉलो और चैट संदेश भेजता है।",
@@ -15290,7 +15322,7 @@
 "Flying books, potions and star dust": "उड़ती किताबें, जादुई घोल और सितारों की धूल",
 "Flying pizzas": "उड़ते पिज़्ज़ा",
 "Flying skittles": "उड़ते बॉलिंग पिन",
-"Flying spell books": "उड़ती मंत्रों की किताबें",
+"Flying spell books": "मंत्रों की उड़ती किताबें",
 "Flying traffic cones": "उड़ते ट्रैफ़िक कोन",
 "Football in the snow": "बर्फ़ में अमेरिकी फ़ुटबॉल",
 "Footballs from all sides": "हर तरफ़ से फ़ुटबॉल",
@@ -15636,7 +15668,8 @@
 "There is a lanyard in the brushes": "ब्रश में गले का पट्टा फँसा है",
 "Closing time": "बंद होने का समय",
 "Runaway snooker balls": "बेकाबू स्नूकर गेंदें",
-"Tournament night": "टूर्नामेंट की रात"
+"Tournament night": "टूर्नामेंट की रात",
+"Flying cannonballs": "तोप के उड़ते गोले"
 },
 "zh-CN": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不开播也能试用。</1>每个叠加层都有测试按钮，“Live”页面的“测试事件”可以发送虚拟的礼物、关注和聊天消息。",
@@ -16210,7 +16243,8 @@
 "There is a lanyard in the brushes": "刷子里有一条挂绳",
 "Closing time": "打烊时间",
 "Runaway snooker balls": "失控的斯诺克球",
-"Tournament night": "锦标赛之夜"
+"Tournament night": "锦标赛之夜",
+"Balloon festival": "热气球节"
 },
 "terms": {
 "de": {

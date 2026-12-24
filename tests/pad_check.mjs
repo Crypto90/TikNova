@@ -62,10 +62,10 @@ const mean = (list, n) => list.reduce((sum, one) => sum + one.feel[n], 0) / Math
   check("a press that is over before the next frame counts, too", pressed.at(-1) === "west", pressed);
 }
 { // ── The keys and the controller together (P3.input, P3.view) ──
-  const it = page(), input = it.P3.input(it.pad), done = []; ["Space", "KeyC", "KeyQ", "KeyM"].forEach((key) => { input.pressed[key] = () => done.push(key); });
+  const it = page(), input = it.P3.input(it.pad), done = []; ["Space", "KeyC", "KeyQ", "KeyM", "KeyH"].forEach((key) => { input.pressed[key] = () => done.push(key); });
   const canvas = { style: {}, addEventListener() {} }, view = it.P3.view(canvas, it.pad);
-  it.join(PS5); ["south", "west", "north", "back"].forEach((button) => { it.hold([], [button]); it.hold([]); });
-  check("the buttons do what the keys do", done.join() === "Space,KeyC,KeyQ,KeyM", done);
+  it.join(PS5); ["south", "west", "north", "back", "east"].forEach((button) => { it.hold([], [button]); it.hold([]); });
+  check("the buttons do what the keys do", done.join() === "Space,KeyC,KeyQ,KeyM,KeyH", done);
   it.frame(200); check("hands off: auto mode may take over", input.idle() > 2 && !input.busy(), input.idle());
   it.hold([0, 0, 0, 0, 0, 0.8]); check("a trigger is a hand on it", input.idle() === 0 && input.busy() && input.throttle() > 0.7);
   it.fire("keydown", { code: "KeyA", preventDefault() {} }); it.hold([1]); check("a key and the stick against each other cancel out", input.steer() === 0, input.steer()); it.fire("keyup", { code: "KeyA" });

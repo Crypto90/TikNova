@@ -6,6 +6,7 @@ Living room and garden are free and part of the app, like everything the game it
 
     python3 scripts/home_levels.py sort                    finds what the free part needs, keeps it in the app and moves everything else to paid/home/
     python3 scripts/home_levels.py list                    writes paid/home/levels.json: the files of every level, in the order they are loaded
+    python3 scripts/home_levels.py cards                   what the levels that are newer than the app still lack before they can go out
     python3 scripts/home_levels.py key ~/TikNova-levels.key       once: the key pair that signs the packs; the public half goes into tiknova/levels_info.py
     python3 scripts/home_levels.py pack <folder> --key ~/TikNova-levels.key       one pack for each level and the signed list, to upload
     python3 scripts/home_levels.py shop <folder> --key ~/TikNova-levels.key       only the prices and Ko-fi items anew, from paid/home/shop.json; the packs stay as they are
@@ -13,6 +14,19 @@ Living room and garden are free and part of the app, like everything the game it
 **To make a sold level better:** change it, "list" if it got or lost a file, "pack" into the same folder as before, upload what changed.
 Whoever has the level gets it within a day. If the level needs something new in the app's own files, raise GAME in
 tiknova/levels_info.py and release the app first: apps that are older keep the level they have. "pack" notices when that was forgotten.
+
+**A new level** needs no new version of the app. It brings what the app cannot know: paid/home/cards/<level>.json with its name, its line, what waits there and what the
+gifts are called there, in every language, and its picture beside it (<level>.webp, 16 to 9; tiknova/levels_cards.py says how both are written). Its script
+(paid/home/js/home_<level>.js) puts its tune into HOME.TUNES and what is felt there into HOME.FEEL.places; a band for the brushes, a drink or a kind of dirt
+nobody had before goes into HOME.BANDS, HOME.DRINKS, HOME.BITS and so on in the same way. Sounds only it has lie in paid/home/sounds (home-….mp3; how many
+takes there are: HOME.TAKES). Then "list", "cards", "pack", and upload: the apps show it within a day. Pack it from the state of the app that was released last:
+with changes in the app's own files that are not out yet it would wait for them. Do not add it to DECKS or to the pages of the app as well.
+
+**When a level came out** stands in paid/home/since.json. "pack" writes the day of today there for a level it has not packed before, and the apps mark it as
+new for seven days. If it is uploaded on a later day, put that day in and pack again. "" is a level that was there from the start: it never was new.
+
+**What somebody sees before buying** is on the game's website: a film (media/clips/<level>.mp4) and large pictures (media/shots/<level>-1.webp, -2 …) in
+paid/website/site. "pack" counts the pictures and tells the apps, so upload the website before the list.
 
 **To change a price or an item:** paid/home/shop.json, then "shop", and upload levels.json and offers.json. An item that is no longer
 sold stays in the file with "sold": false, so that an order that comes late still gets its levels.
@@ -31,6 +45,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -40,11 +55,13 @@ PUBLIC, PAID = ROOT / "static" / "js" / "games", ROOT / "paid" / "home"
 MODELS = ROOT / "static" / "models" / "home"
 INFO = ROOT / "tiknova" / "levels_info.py"
 PAGE = ROOT / "templates" / "overlays" / "home.html"
+MOST_LIST = 1_900_000                                # the apps read 2 MB of an answer (MOST_JSON in tiknova/levels.py)
 TABLES = ("gifts", "bits", "rides", "murk")
 LIST = re.compile(r"(\{% for part in \()(.*?)(\) %\})", re.S)
 
 sys.path.insert(0, str(ROOT))
 from tiknova import ed25519                          # noqa: E402
+from tiknova import levels_cards                     # noqa: E402
 from tiknova import levels_info                      # noqa: E402
 from tiknova.levels_info import ENGINE, FREE, GAME   # noqa: E402
 
@@ -73,7 +90,7 @@ class Game:
         for part, text in self.source.items():
             for match in re.finditer(r"(?:^|[;{}\s])HOME\.(\w+) = (?!HOME\.\1 \|\|)", text):
                 self.blocks.setdefault(match.group(1), set()).add(part)
-            for match in re.finditer(r"HOME\.(?:BITS|PIECES|TOSS|DRINKS|MURK|POUR|CREW|COSTUMES|RIDES)\.(\w+) = ", text):     # a kind of dirt or a thing to throw that a file adds to a table (HOME.BITS.leaf = …)
+            for match in re.finditer(r"HOME\.(?:BANDS|BITS|PIECES|TOSS|DRINKS|MURK|POUR|CREW|COSTUMES|RIDES)\.(\w+) = ", text):     # a kind of dirt or a thing to throw that a file adds to a table (HOME.BITS.leaf = …)
                 if part not in TABLES:
                     self.blocks.setdefault(f'"{match.group(1)}"', set()).add(part)
         self.uses = {part: {name for name in set(re.findall(r"HOME\.(\w+)", text)) if name in self.blocks} for part, text in self.source.items()}
@@ -174,8 +191,44 @@ def levels_of(game: Game) -> dict:
                     files += [f"{kind}/{name}/{file.name}" for file in sorted(path.iterdir()) if not file.name.startswith(".")]
                 elif path.is_file():
                     files.append(f"{kind}/{name}")
+        said = set().union(*(names_in(game.source[part]) for part in parts), names_in(game.body[place]))
+        files += [f"sounds/{file.name}" for file in sorted((PAID / "sounds").glob("home-*.mp3")) if {file.stem, re.sub(r"-\d+$", "", file.stem)} & said]
         levels[place] = files
     return levels
+
+
+def names_known() -> dict:
+    """The levels the app knows by itself, with their names."""
+    return dict(re.findall(r'(\w+): say\("([^"]+)"\)', re.search(r"places: \{ (.*?) \}", PAGE.read_text(encoding="utf-8")).group(1)))
+
+
+def lacks(game: Game, level: str, files: list) -> list:
+    """What a level that is newer than the app does not bring yet, in words."""
+    cards, script = PAID / "cards", game.path(game.places[level]).read_text(encoding="utf-8")
+    if not levels_cards.ID.match(level):
+        return ["its id: small letters and digits only, a letter first"]
+    if not (cards / f"{level}.json").is_file() or not (cards / f"{level}.webp").is_file():
+        return [f"paid/home/cards/{level}.json and {level}.webp"]
+    try:
+        said = json.loads((cards / f"{level}.json").read_text(encoding="utf-8"))
+        levels_cards.draw_up(cards, level)
+    except (ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
+        return [f"a card that can be read: something is missing or misspelt in paid/home/cards/{level}.json ({error!r})"]
+    wrong = [f"a translation: {one}" for one in levels_cards.lacking(cards, level, sorted(path.stem for path in (ROOT / "static" / "i18n").glob("[a-z]*.json")))]
+    if levels_cards.read(levels_cards.draw_up(cards, level)) is None:
+        wrong.append(f"a card the app can read: texts up to {levels_cards.MOST_TEXT} signs, a WebP of up to {levels_cards.MOST_PICTURE // 1000} kB, \"{{0}}\" for who sent it in what the stream is told")
+    drawn = set(re.findall(r"^  A\.(\w+) = ", (ROOT / "static" / "js" / "art.js").read_text(encoding="utf-8"), re.M))
+    wrong += [f"the drawing {row[1]} (static/js/art.js does not have it)" for row in said["gifts"].values() if row[1] not in drawn | set(said.get("drawings") or {})]
+    wrong += [f"another name for its drawing {name}: static/js/art.js has one that is called so" for name in sorted(drawn & set(said.get("drawings") or {}))]
+    wrong += [f"another name for its sound {Path(name).stem}: the app has one that is called so" for name in files if name.startswith("sounds/") and (ROOT / "static" / "sounds" / "play" / Path(name).name).is_file()]
+    wrong += [f"HOME.{table}.{level} in its script" for table in ("TUNES", "FEEL.places") if f"HOME.{table}.{level} = " not in script]
+    return wrong
+
+
+def newer(game: Game, levels: dict) -> dict:
+    """The levels the app does not know by itself, with what each of them still lacks."""
+    known = names_known()
+    return {level: lacks(game, level, files) for level, files in levels.items() if level not in known}
 
 
 def write_list(game: Game) -> dict:
@@ -211,9 +264,11 @@ def pack(folder: Path, key: Path) -> None:
     if ed25519.b64(ed25519.public(seed)) not in INFO.read_text(encoding="utf-8"):
         print(f"Careful: this is not the key the app knows ({INFO.name}). It will refuse these packs.")
     game = Game()
-    levels = write_list(game)
+    levels, names = write_list(game), names_known()
+    if any(newer(game, levels).values()):
+        sys.exit("\n".join(["Nothing was packed. These levels still lack something:", *(f"  {level}: {one}" for level, wrong in newer(game, levels).items() for one in wrong)]))
+    cards = {level: levels_cards.draw_up(PAID / "cards", level) for level in levels if level not in names}
     folder.mkdir(parents=True, exist_ok=True)
-    names = dict(re.findall(r'(\w+): say\("([^"]+)"\)', re.search(r"places: \{ (.*?) \}", PAGE.read_text(encoding="utf-8")).group(1)))
     entries, total = [], 0
     scripts = sorted({name for files in levels.values() for name in files if name.endswith(".js")})
     hard = shielded({name[3:]: game.kit[name[8:-7]] if name.endswith(".kit.js") else (PAID / name).read_text(encoding="utf-8") for name in scripts})
@@ -226,7 +281,7 @@ def pack(folder: Path, key: Path) -> None:
                 pack_file.writestr(entry, hard[name[3:]].encode() if name.endswith(".js") else (PAID / name).read_bytes())
         data = held.getvalue()
         (folder / f"{place}.zip").write_bytes(data)
-        entries.append({"id": place, "name": names[place], "sha256": hashlib.sha256(data).hexdigest(), "size": len(data)})
+        entries.append({"id": place, "name": names.get(place) or cards[place]["texts"][0], "sha256": hashlib.sha256(data).hexdigest(), "size": len(data)})
         total += len(data)
     before = last_list(folder)
     same = {entry["id"]: entry for entry in before.get("levels", [])}
@@ -234,10 +289,24 @@ def pack(folder: Path, key: Path) -> None:
     mark = {"number": GAME, "sha256": game_mark()}
     if changed and before.get("game", mark)["number"] == GAME and before.get("game", mark) != mark:
         sys.exit("The app's own files have changed since these packs were made. Raise GAME in tiknova/levels_info.py, release the app with it, then pack again.\nNothing was signed; the zips in the folder are new already.")
+    out = json.loads((PAID / "since.json").read_text(encoding="utf-8")) if (PAID / "since.json").is_file() else {}
     for entry in entries:
+        entry["since"] = out.setdefault(entry["id"], time.strftime("%Y-%m-%d", time.gmtime()))
         entry["needs"] = GAME if entry["id"] in changed else same[entry["id"]].get("needs", 1)
+        entry["shots"] = shots_of(entry["id"])
+        if entry["id"] in cards:
+            entry["card"] = cards[entry["id"]]
     sign(folder, seed, {"v": 1, "engine": ENGINE, "game": mark if changed or not before else before["game"], "levels": entries})
+    (PAID / "since.json").write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
     print(f"{len(entries)} packs, {total / 1e6:.1f} MB, in {folder}. To upload: {', '.join(changed) or 'no pack'}, then levels.json and offers.json last.")
+
+
+def shots_of(level: str) -> int:
+    """How many large pictures the website has of a level: they are numbered from 1 without a gap."""
+    many = 0
+    while (PAID.parent / "website" / "site" / "media" / "shots" / f"{level}-{many + 1}.webp").is_file():
+        many += 1
+    return many
 
 
 def game_mark() -> str:
@@ -265,6 +334,8 @@ def sign(folder: Path, seed: bytes, listed: dict) -> None:
     if for_app["offers"] and len(shown["offers"]) != len(for_app["offers"]) or shown["price"] != shop["member"] or shown["standalone"] != shop["standalone"]:
         sys.exit("The app would not take everything in paid/home/shop.json: an address, a price or an id is not what it should be. Nothing was signed.")
     text = json.dumps({**listed, "shop": for_app}, separators=(",", ":"), ensure_ascii=False)
+    if len(json.dumps({"list": text})) > MOST_LIST:
+        sys.exit("The list has become too long for the apps that are out there. Nothing was signed.")
     (folder / "levels.json").write_text(json.dumps({"list": text, "sig": ed25519.b64(ed25519.sign(seed, text.encode()))}), encoding="utf-8")
     (folder / "offers.json").write_text(json.dumps({"offers": [{"kofi": offer["kofi"], **({"levels": offer["levels"]} if offer["levels"] else {"all": True})} for offer in shop["offers"] if offer["kofi"]]}, indent=1) + "\n", encoding="utf-8")
 
@@ -291,7 +362,7 @@ def new_key(path: Path) -> None:
 
 if __name__ == "__main__":
     ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ask.add_argument("what", choices=("sort", "list", "key", "pack", "shop"))
+    ask.add_argument("what", choices=("sort", "list", "cards", "key", "pack", "shop"))
     ask.add_argument("path", nargs="?", type=Path)
     ask.add_argument("--key", type=Path)
     given = ask.parse_args()
@@ -300,6 +371,10 @@ if __name__ == "__main__":
     elif given.what == "list":
         for name, held in write_list(Game()).items():
             print(f"{name:12s} {len(held):4d} files")
+    elif given.what == "cards":
+        now = Game()
+        for name, wrong in newer(now, levels_of(now)).items():
+            print("\n".join([f"{name}: {'ready to go out' if not wrong else 'still lacks'}", *(f"  {one}" for one in wrong)]))
     elif given.what == "key" and given.path:
         new_key(given.path.expanduser())
     elif given.what == "pack" and given.path and given.key:

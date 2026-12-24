@@ -17,6 +17,10 @@
 #notice { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); display: none; width: 24rem; padding: 1.2rem 1.4rem; border-radius: 1.1rem; text-align: center; background: rgba(9, 11, 38, .94); box-shadow: inset 0 0 0 1px #343a80; }
 #notice b { display: block; font-size: 1.15rem; font-weight: 900; } #notice span { display: block; margin-top: .4rem; font-size: .74rem; line-height: 1.4; color: #c3cfe8; }
 #stage.away #notice { display: block; } #stage.away #hud, #stage.away #legend, #stage.away #best, #stage.away #map, #stage.away #howto { display: none; }
+/* The display is off (H, or the switch in the tab): only the game is seen. What is there for a moment still comes: the jam that has to be hammered loose, the winners, the thanks to a viewer. */
+#top, #hud, #best, #legend, #map, #howto, #line { transition: opacity .35s, visibility .35s; }
+#stage.bare #top, #stage.bare #hud, #stage.bare #best, #stage.bare #legend, #stage.bare #map, #stage.bare #howto, #stage.bare #line { opacity: 0; visibility: hidden; }
+#bare-note { position: absolute; left: 50%; bottom: 1rem; transform: translateX(-50%); padding: .35rem 1rem; border-radius: 2rem; font-size: .8rem; font-weight: 800; white-space: nowrap; color: #e5ecff; background: rgba(9, 11, 38, .74); opacity: 0; transition: opacity .5s; } #bare-note.on { opacity: 1; }
 #line { top: 16.4rem; }
 /* The deck that shines is what everybody has worked for: it is seen on its own for a moment, and the card then leaves it bright. */
 #veil { background: radial-gradient(circle at 50% 45%, rgba(5, 9, 23, .12), rgba(5, 9, 23, .5)); } #stage.over #veil { animation: unveil 2.6s ease both; } @keyframes unveil { 0%, 72% { opacity: 0; } 100% { opacity: 1; } }
@@ -43,7 +47,7 @@
 {% endblock %}
 {% block play_libs %}<script src="/static/js/play3d.js"></script><script src="/static/js/pad.js"></script>{% block world_libs %}{% endblock %}{% endblock %}
 {% block backdrop %}<script type="importmap">{ "imports": { "three": "/static/vendor/three/three.module.js" } }</script><canvas id="scene3d" tabindex="0"></canvas>{% endblock %}
-{% block field %}<canvas id="map" width="560" height="560"></canvas><div id="badge"></div><div id="notice"><b id="notice-word"></b><span id="notice-note"></span></div>{% endblock %}
+{% block field %}<canvas id="map" width="560" height="560"></canvas><div id="badge"></div><div id="bare-note"></div><div id="notice"><b id="notice-word"></b><span id="notice-note"></span></div>{% endblock %}
 {% block play_script %}
 {% block world_words %}{% endblock %}
 $("top").appendChild($("badge"));                              // it stands in the head row, behind the number of the round
@@ -70,7 +74,7 @@ let late = null;                                                 // while a plac
 printed = function (button, key) { return pad && pad.used && pad.pad ? pad.name(button) : key; };
 function guide() {
   const own = pad && pad.used && pad.pad;
-  $("howto").textContent = own ? WORLD.buttons(pad.name) : WORLD.keys;
+  $("howto").textContent = (own ? WORLD.buttons(pad.name) : WORLD.keys) + " · " + say("{0} hides the display", [printed("east", "H")]);
   $("meter-key").textContent = printed("south", say("Space"));
   $("prompt-note").textContent = own ? WORLD.hammers.replace("{0}", pad.name("south")) : WORLD.hammer;
   if (state) switches();
@@ -81,6 +85,14 @@ function switches() {
 }
 /** What the streamer switches in the window itself; the server keeps it, so the tab shows the same. */
 function choose(what) { fetch("/api/" + WORLD.key + "/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(what) }); }
+/** The display on or off (H, the right button of a controller, or the switch in the tab). How it comes back is said for a moment. */
+let noted = 0;
+function bare(off, again) {                                      // again: it was off already when the place opened
+  if (stage.classList.contains("bare") === off && !again) return;
+  stage.classList.toggle("bare", off); clearTimeout(noted);
+  $("bare-note").textContent = say("{0} brings the display back", [printed("east", "H")]); $("bare-note").classList.toggle("on", off);
+  if (off) noted = setTimeout(function () { $("bare-note").classList.remove("on"); }, 3500);
+}
 $("music").hidden = false;
 $("auto").addEventListener("click", function () { if (state) choose({ autopilot: !state.autopilot }); $("scene3d").focus(); });
 const playing = function () { return state.sound.music && state.sound.music_volume > 0; };
@@ -100,7 +112,7 @@ function paint(next) {
   $("chip").textContent = WORLD.round(next.round);
   $("record").textContent = next.record ? clock(next.record) : "–";
   ends = next.phase === "won" ? performance.now() + next.left * 1000 : 0;
-  switches();
+  switches(); bare(next.hud === false);
   stage.classList.toggle("tuned", playing());
   $("heat").hidden = !next.escalate;
   legend(next.legend, WORLD.effects ? WORLD.effects(next.deck) : EFFECT); if (WORLD.named) WORLD.named(next.deck);
@@ -129,6 +141,7 @@ setInterval(beat, 250);
 function broken(error) { console.error("[TikNova]", error); away(say("3D is not available here"), say("This window cannot draw 3D graphics. Try the game in your browser or update your graphics driver.")); }
 function where(next) {                                           // the round and the place that are being built
   shift = next.round + ":" + next.seed;
+  if (next.card) WORLD.learn(next.deck, next.card);
   $("deck-word").textContent = WORLD.round(next.round) + " · " + WORLD.places[next.deck];
 }
 function opened() {                                              // the place is there: the time runs, and what the stream has done meanwhile happens now
@@ -154,7 +167,7 @@ function begin(THREE, answer, extras, cannon) {
   pad.changed(guide);
   return P3.build(WORLD.start(THREE, {
     canvas: $("scene3d"), map: $("map"), state: answer.state, session: session, T: WORDS_OF, line: line, extras: extras, cannon: cannon, pad: pad,
-    auto: function (on) { choose({ autopilot: on }); }, music: tuneIn,
+    auto: function (on) { choose({ autopilot: on }); }, music: tuneIn, bare: function () { choose({ hud: state.hud === false }); },
     count: function (number) { $("count-number").textContent = number; },
     hud: function (now) {
       if (now.share !== undefined) $("bar-fill").style.width = (now.share * 100).toFixed(1) + "%";
@@ -171,7 +184,7 @@ function begin(THREE, answer, extras, cannon) {
     game = built;
     paint(answer.state);
     return loading.open();
-  }).then(function () { opened(); $("scene3d").focus(); });
+  }).then(function () { opened(); bare(state.hud === false, true); $("scene3d").focus(); });      // while it was being built, nobody could read how the display comes back
 }
 function sit(THREE) {                                            // ask for the seat; if another window has it, ask again in a while
   return session.post("seat").then(function (answer) {

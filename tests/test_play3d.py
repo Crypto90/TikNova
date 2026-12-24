@@ -33,7 +33,8 @@ def test_nothing_is_driven_through_no_dust_is_lost_and_every_deck_can_be_played(
 def test_every_place_can_be_played_with_exactly_its_own_files():
     """Several at once, each on its own: a place that is sold then only gets the files of its pack (paid/home, where it is there).
     One amount of dirt is enough for every day; TIKNOVA_EVERY_SIZE=1 takes all three, which is for a new place and before a release."""
-    places = home.DECKS if (ROOT / "paid" / "home" / "levels.json").exists() else levels_info.FREE
+    workshop = ROOT / "paid" / "home"      # with the levels that are newer than the app: those say with a card what they are called
+    places = [*home.DECKS, *sorted(card.stem for card in (workshop / "cards").glob("*.json"))] if (workshop / "levels.json").exists() else levels_info.FREE
     sizes = ("small", "medium", "large") if os.environ.get("TIKNOVA_EVERY_SIZE") else ("medium",)
     jobs = [(place, size) for size in sizes for place in places]
     with ThreadPoolExecutor(max(1, (os.cpu_count() or 2) - 2)) as pool:

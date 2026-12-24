@@ -6,6 +6,7 @@
    ART.el("heart", 48)    -> a ready element
    ART.image("heart")     -> an Image for canvas effects (see fx.js)
    ART.medal(1)           -> a numbered medal (1 gold, 2 silver, 3 bronze)
+   ART.learn("spring", "<path …/>")   -> a drawing that is not part of the app: a level that is newer than the app brings its own
 
    A drawing that has a front is drawn LOOKING TO THE RIGHT (a car, a whale, a swan). Whatever moves it mirrors it
    when it travels to the left, so nothing ever drives or swims backwards: ART.sideways(name) says which ones these
@@ -318,6 +319,7 @@
     /** May this drawing spin while it flies? Things with an up and a down may not. */
     tumbles(name) { return TUMBLES.includes(name); },
     has(name) { return Object.prototype.hasOwnProperty.call(A, name); },
+    learn(name, inner) { if (!ART.has(name)) { A[name] = inner; ART.names.push(name); } },
     /** SVG markup of a drawing. Unknown names give the gift box. */
     svg(name, size) { return markup(A[name] || A.giftbox, size, ' aria-hidden="true" focusable="false"'); },
     /** An inline element holding the drawing, ready to append. */

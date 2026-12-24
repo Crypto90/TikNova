@@ -55,7 +55,7 @@
 
     // ── Loose things with weight ──
     const bodies = HOME.bodies(C, world, { width: W, depth: D }), clack = function (body, name, gain) { body.addEventListener("collide", function (e) { const hard = Math.abs(e.contact.getImpactVelocityAlongNormal()); if (hard > 0.8) sound.hit(name, { x: body.position.x, z: body.position.z, force: hard / 6, gain: gain }); }); return body; };
-    bodies.still(new C.Box(new C.Vec3(RUG.width / 2, rug.high / 2, RUG.depth / 2)), RUG.x, rug.high / 2, RUG.z); bodies.still(new C.Box(new C.Vec3(7.7, 1.4, 2.7)), 0, sofa.under + 1.45, 7); bodies.still(new C.Box(new C.Vec3(table.size.x / 2, 0.12, table.size.z / 2)), TABLE.x, table.size.y, TABLE.z);
+    bodies.still(new C.Box(new C.Vec3(RUG.width / 2, rug.high / 2, RUG.depth / 2)), RUG.x, rug.high / 2, RUG.z);      // the sofa and the table get their shape from HOME.firm
     const drop = function (item, x, y, z, a, b, c) { item.position.set(x, y, z); item.rotation.set(a || 0, b || 0, c || 0); site.add(item); return item; };
     [[-8.7, 1.5, 0.9], [-13.4, -3.6, 2.2], [8.9, 4.2, 0.2]].forEach(function (p) { clack(bodies.loosen(drop(HOME.can(THREE), p[0], 0.3, p[1], Math.PI / 2, 0, p[2]), new C.Cylinder(0.182, 0.182, 0.62, 14), 0.12, 0.25), "home-can", 0.45); });
     clack(bodies.loosen(drop(HOME.bucket(THREE), 5.6, 0.75, 1.0, Math.PI / 2, 0, -1.0), new C.Cylinder(0.62, 0.46, 1.35, 16), 0.16, 0.45), "home-brick", 0.3); clack(bodies.loosen(drop(HOME.remote(THREE), -3.4, 0.3, 3.9, 0, 0.7, 0), new C.Box(new C.Vec3(0.12, 0.05, 0.49)), 0.14, 0.5), "home-brick", 0.6);

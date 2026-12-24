@@ -901,6 +901,7 @@
     // The camera is the streamer's (P3.view). As soon as they have let go of it and drive on, it swings back behind the pod; nearer or further stays.
     const view = Object.assign(P3.view(o.canvas, o.pad), { turn: null, far: 9, lift: 0.5, x: 0, z: 0 });
     input.pressed.KeyM = function () { o.music(); };
+    input.pressed.KeyH = function () { if (o.bare) o.bare(); };      // the display on and off
     input.pressed.KeyQ = function () { o.auto(!state.autopilot); };      // auto mode on and off; the server keeps it, so the tab shows the same
     o.canvas.addEventListener("pointerdown", function () { window.focus(); if (playing && jam) crank(); });
 

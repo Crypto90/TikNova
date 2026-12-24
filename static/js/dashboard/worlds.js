@@ -20,8 +20,8 @@
     const box = panel(id), state = result.state, badge = $("[data-world-state]", box);
     const mood = state.phase === "won" ? ["won", TN.t("round won")] : !state.enabled ? ["off", TN.t("paused")] : state.open ? ["live", TN.t("playing")] : ["idle", TN.t("not open")];
     if (result.config) known[id] = result.config;
-    else if (known[id]) {                                        // switched somewhere else, like M or Q in the game's own window: the form shows it too
-      const now = { sound: state.sound.on, volume: state.sound.volume, ambience: state.sound.music, music_volume: state.sound.music_volume, autopilot: state.autopilot };
+    else if (known[id]) {                                        // switched somewhere else, like M, Q or H in the game's own window: the form shows it too
+      const now = { sound: state.sound.on, volume: state.sound.volume, ambience: state.sound.music, music_volume: state.sound.music_volume, autopilot: state.autopilot, hud: state.hud };
       if (Object.keys(now).some(function (key) { return known[id][key] !== now[key]; })) { Object.assign(known[id], now); fill(id); }
     }
     badge.textContent = mood[1];
@@ -63,14 +63,96 @@
 
   // ── The levels of VacuumAdventure: which are open, and the shop for the others (tiknova/levels.py) ──
   let have = null;
+  /** The tile of a level. One that is newer than this app has none in the page: it brings its name, its line and its picture, and becomes a place to choose as well. */
+  const tileOf = function (level) {
+    let tile = $('[data-place="' + level.id + '"]'), option = $('#home-deck option[value="' + level.id + '"]');
+    if (level.name && !tile) {
+      tile = $("#home-gallery .tn-level").cloneNode(true); tile.dataset.place = level.id; $$("video", tile).forEach(function (film) { film.remove(); }); $("#home-gallery").append(tile);
+      option = document.createElement("option"); option.value = level.id; $("#home-deck").append(option);
+    }
+    if (level.name) { $(".tn-level-name", tile).textContent = option.textContent = level.name; $(".tn-level-text", tile).textContent = level.line; $(".tn-level-told", tile).textContent = level.told; $(".tn-level-picture", tile).style.backgroundImage = 'url("' + level.picture + '")'; }
+    return tile;
+  };
   const titleOf = function (level) { return $('[data-place="' + level + '"] .tn-level-name').textContent; };
   const card = function (words, price, url) {
     return html`<div class="tn-stat text-left space-y-2 flex flex-col"><div class="flex flex-wrap items-center justify-between gap-x-2"><span class="font-bold text-white whitespace-nowrap"><i class="fa-solid ${words[0]} text-amber-300"></i> ${words[1]}</span><span class="font-extrabold text-amber-300 whitespace-nowrap">${price}</span></div>
       <p class="tn-hint flex-1">${words[2]}</p>
       <button type="button" class="tn-btn-primary tn-btn-sm w-full justify-center" data-action="app.open" data-url="${url}"><i class="fa-solid fa-mug-hot"></i> ${TN.t("Get it on Ko-fi")}</button></div>`;
   };
+  /** What there is to buy, and for how much: the shop says it (tiknova/levels.py). */
+  const offers = function (told) {
+    return html`${told.offers.map(function (offer) {
+      return card(offer.levels === 0 ? ["fa-crown", TN.t("All levels"), TN.t("Every level there is and every one that is still to come.")] : offer.levels === 1 ? ["fa-map-pin", TN.t("One level"), TN.t("You choose which one after buying.")]
+        : ["fa-layer-group", offer.levels === 5 ? TN.t("Five levels") : TN.t("{0} levels", [offer.levels]), TN.t("You choose them one by one, whenever you like.")], offer.price, offer.url);
+    })}${card(["fa-heart", TN.t("Membership"), TN.t("All levels while it runs, and everything that is sold in ControlTogether and CryptoPad.")], TN.t("{0} a month", [told.price]), told.membership)}`;
+  };
+
+  // Like on the website: the tile under the mouse, or the one the keyboard has come to, plays the film of its level. One at a time, and after a moment: a mouse that only passes loads nothing.
+  let moving = null, soon = 0;
+  const move = function (tile) {
+    if (moving === tile) return;
+    clearTimeout(soon);
+    $$("#home-gallery video").forEach(function (film) { film.classList.remove("on"); setTimeout(function () { film.removeAttribute("src"); film.load(); film.remove(); }, 320); });
+    moving = tile; if (!tile || !have || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    soon = setTimeout(function () {
+      const film = document.createElement("video"); film.className = "tn-level-film"; film.muted = film.loop = film.playsInline = true; film.setAttribute("aria-hidden", "true"); film.src = have.media + "clips/" + tile.dataset.place + ".mp4";
+      film.addEventListener("playing", function () { film.classList.add("on"); }); $(".tn-level-picture", tile).append(film); film.play().catch(function () { /* the picture stays */ });
+    }, 160);
+  };
+  $("#home-gallery").addEventListener("pointerover", function (event) { if (event.pointerType !== "touch") move(event.target.closest(".tn-level")); });
+  $("#home-gallery").addEventListener("pointerleave", function () { move(null); });
+  $("#home-gallery").addEventListener("focusin", function (event) { if (event.target.matches(":focus-visible")) move(event.target.closest(".tn-level")); });
+  $("#home-gallery").addEventListener("focusout", function () { move(null); });
+
+  // A level before it is bought: its film and large pictures, from the game's website. Without a connection the small picture of its tile stands there.
+  let shown = "", views = [], at = 0, pictures = 0;
+  const stage = function (n) {
+    const view = views[at = (n + views.length) % Math.max(1, views.length)], film = $("#level-film"), shot = $("#level-shot");
+    film.classList.toggle("hidden", !view || !view.film); shot.classList.toggle("hidden", !view || view.film);
+    if (view && view.film) { film.poster = view.small; if (film.getAttribute("src") !== view.src) film.src = view.src; film.play().catch(function () { /* it starts when it is there, or it is taken out below */ }); }
+    else { film.pause(); if (view) shot.src = view.src; }
+    $$(".tn-level-thumb", $("#level-thumbs")).forEach(function (thumb, n) { thumb.setAttribute("aria-pressed", String(n === at)); });
+    $$("[data-action='levels.turn']").forEach(function (arrow) { arrow.classList.toggle("hidden", views.length < 2); });
+  };
+  /** What did not arrive is taken out: the website does not have it, or there is no connection. */
+  const gone = function (src) { if (!shown) return; const n = views.findIndex(function (view) { return view.src === src || view.small === src; }); if (n >= 0) { views.splice(n, 1); thumbs(); stage(n < at ? at - 1 : Math.min(at, views.length - 1)); } };
+  const thumbs = function () {
+    setHTML("#level-thumbs", html`${views.length < 2 ? [] : views.map(function (view, n) {
+      return html`<button type="button" class="tn-level-thumb" data-action="levels.view" data-n="${n}" aria-label="${view.film ? TN.t("Film") : TN.t("Picture {0}", [n + 1 - (views[0].film ? 1 : 0)])}"><img src="${view.small}" alt="">${view.film ? raw('<i class="fa-solid fa-play"></i>') : ""}</button>`;
+    })}`);
+    $$("#level-thumbs img").forEach(function (img) { img.onerror = function () { gone(img.getAttribute("src")); }; });
+  };
+  const price = function () {      // what is said below the pictures: it changes when a code was redeemed meanwhile
+    const level = have.levels.find(function (one) { return one.id === shown; }), chooses = have.credits > 0;
+    if (level.state !== "locked") { TN.modal.close("level-modal"); return; }
+    if (level.shots !== pictures) { viewsOf(level); stage(at); $("#level-new").classList.toggle("hidden", !level.new); }      // the shop's list arrived while it was open
+    $("#level-waits").classList.toggle("hidden", !level.waits); $("#level-take").classList.toggle("hidden", !chooses || level.waits);
+    $("#level-buy").classList.toggle("hidden", chooses || level.waits); setHTML("#level-offers", offers(have));
+  };
+  const viewsOf = function (level) {
+    const from = have.media; pictures = level.shots;
+    views = [{ film: true, src: from + "clips/" + level.id + ".mp4", small: from + "clips/" + level.id + ".webp" }].concat(Array.from({ length: level.shots }, function (_none, n) { const src = from + "shots/" + level.id + "-" + (n + 1) + ".webp"; return { film: false, src: src, small: src }; }));
+    thumbs();
+  };
+  const look = function (level) {
+    const tile = tileOf(level); shown = level.id; move(null);
+    $("#level-title").textContent = titleOf(level.id); $("#level-line").textContent = $(".tn-level-text", tile).textContent; $("#level-told").textContent = $(".tn-level-told", tile).textContent; $("#level-new").classList.toggle("hidden", !level.new);
+    $("#level-stage").style.backgroundImage = $(".tn-level-picture", tile).style.backgroundImage;
+    viewsOf(level); price(); TN.modal.open("level-modal");
+    stage(level.shots && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 0);
+  };
+  $("#level-shot").addEventListener("error", function () { gone(this.getAttribute("src")); });
+  $("#level-film").addEventListener("error", function () { const view = views[at]; if (view && view.film) { view.film = false; view.src = view.small; thumbs(); stage(at); } });      // a window that cannot play it (Qt on Linux) shows a picture of it
+  document.addEventListener("tn:dialog", function (event) { if (event.detail.id === "level-modal" && !event.detail.open) { const film = $("#level-film"); shown = ""; film.pause(); film.removeAttribute("src"); film.load(); $("#level-shot").removeAttribute("src"); } });
+  document.addEventListener("keydown", function (event) { const way = { ArrowLeft: -1, ArrowRight: 1 }[event.key]; if (shown && way && $("#confirm-modal").classList.contains("hidden")) { event.preventDefault(); stage(at + way); } });
+  TN.on("levels.turn", function (arrow) { stage(at + Number(arrow.dataset.way)); });
+  TN.on("levels.view", function (thumb) { stage(Number(thumb.dataset.n)); });
+  TN.on("levels.take", function () { return choose(have.levels.find(function (one) { return one.id === shown; }), false); });
+  TN.on("levels.code", function () { TN.modal.close("level-modal"); $("#home-code").scrollIntoView({ behavior: "smooth", block: "center" }); $("#home-code").focus({ preventScroll: true }); });
+
   function levels(told) {
     have = told;
+    told.levels.forEach(tileOf);
     const open = told.levels.filter(function (level) { return level.state !== "locked"; }), all = told.levels.every(function (level) { return level.state === "free" || level.state === "yours"; }), busy = told.busy, chosen = known.home && known.home.deck;
     $("#home-levels-count").textContent = TN.t("{0} of {1}", [open.length, told.levels.length]);
     $("#home-levels-note").textContent = busy.level ? TN.t("Downloading {0} ({1} of {2})…", [titleOf(busy.level), busy.done + 1, busy.of]) : busy.error ? TN.t(busy.error)
@@ -79,19 +161,18 @@
     $("#home-shop").classList.toggle("hidden", all);
     $("#home-levels-refresh").classList.toggle("hidden", !told.redeemed); $("#home-levels-release").classList.toggle("hidden", !told.redeemed);
     $("#home-app-soon").classList.toggle("hidden", !!told.standalone); $("#home-app-get").classList.toggle("hidden", !told.standalone); $("#home-app-get").dataset.url = told.standalone;
-    setHTML($("#home-offers"), html`${told.offers.map(function (offer) {      // what there is to buy, and for how much: the shop says it (tiknova/levels.py)
-      return card(offer.levels === 0 ? ["fa-crown", TN.t("All levels"), TN.t("Every level there is and every one that is still to come.")] : offer.levels === 1 ? ["fa-map-pin", TN.t("One level"), TN.t("You choose which one after buying.")]
-        : ["fa-layer-group", offer.levels === 5 ? TN.t("Five levels") : TN.t("{0} levels", [offer.levels]), TN.t("You choose them one by one, whenever you like.")], offer.price, offer.url);
-    })}${card(["fa-heart", TN.t("Membership"), TN.t("All levels while it runs, and everything that is sold in ControlTogether and CryptoPad.")], TN.t("{0} a month", [told.price]), told.membership)}`);
+    setHTML($("#home-offers"), offers(told));
+    if (shown) price();
     told.levels.forEach(function (level) {
-      const tile = $('[data-place="' + level.id + '"]'), option = $('#home-deck option[value="' + level.id + '"]'), playable = level.state !== "locked" && level.ready;
-      const word = told.credits && (level.state === "locked" || (level.state === "member" && level.ready)) ? ["fa-hand-pointer", TN.t("Choose this one")] : level.state === "locked" ? ["fa-lock", TN.t("Locked")] : !level.ready ? ["fa-download", busy.level === level.id ? TN.t("Downloading…") : TN.t("Not downloaded yet")]
+      const tile = tileOf(level), option = $('#home-deck option[value="' + level.id + '"]'), playable = level.state !== "locked" && level.ready;
+      const word = level.waits && level.state !== "free" ? ["fa-circle-up", TN.t("Needs an update")] : told.credits && (level.state === "locked" || (level.state === "member" && level.ready)) ? ["fa-hand-pointer", TN.t("Choose this one")] : level.state === "locked" ? ["fa-lock", TN.t("Locked")] : !level.ready ? ["fa-download", busy.level === level.id ? TN.t("Downloading…") : TN.t("Not downloaded yet")]
         : level.state === "free" ? ["fa-gift", TN.t("Free")] : level.state === "yours" ? ["fa-circle-check", TN.t("Yours")] : ["fa-heart", TN.t("Membership")];
-      tile.dataset.state = level.state;
+      tile.dataset.state = level.state; $(".tn-level-new", tile).classList.toggle("hidden", !level.new);
       tile.setAttribute("aria-pressed", String(chosen === level.id));
       setHTML($(".tn-level-state", tile), html`<i class="fa-solid ${word[0]}"></i> ${word[1]}`);
       if (option) { option.hidden = option.disabled = !playable; }
     });
+    if (known.home) $("#home-deck").value = known.home.deck;      // the form was filled before a new level was there to choose
   }
   TN.on("levels.redeem", async function () {
     const field = $("#home-code"), told = await post("/api/home/levels/redeem", { code: field.value });
@@ -100,21 +181,22 @@
     if (told.got.but) TN.toast(told.got.but, "info");
     else TN.toast(told.got.credits ? "Thank you! Now choose your levels: click on the ones you want." : "Thank you! Your levels are being downloaded.", "success");
   });
+  /** One of the levels a code still has free is chosen for good. Asked first, because it cannot be exchanged. */
+  const choose = async function (level, member) {
+    const name = titleOf(level.id), yes = await TN.confirm(Object.assign({ title: TN.t("Choose {0}?", [name]), confirmText: "Choose this one", danger: false }, member
+      ? { message: "It is open as long as your membership runs. Once chosen, it stays yours after that too. It cannot be exchanged for another one.", cancelText: "Only play it" }
+      : { message: "This level is yours for good then. It cannot be exchanged for another one." }));
+    if (!yes) return false;
+    levels(await post("/api/home/levels/choose", { level: level.id }));
+    TN.toast(TN.t("{0} is yours now.", [name]), "success");
+    return true;
+  };
   TN.on("levels.pick", async function (tile) {
     const level = have.levels.find(function (one) { return one.id === tile.dataset.place; }), name = titleOf(level.id);
-    if (level.state === "locked" && !have.credits) { $("#home-shop").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+    if (level.state === "locked") { look(level); return; }
+    if (level.waits) { TN.toast("This level needs a newer version of this app. Update it first.", "info"); return; }
     const member = level.state === "member" && have.credits > 0;        // open anyway while the membership runs: it can be chosen, or only be played
-    if (level.state === "locked" || member) {
-      const yes = await TN.confirm(Object.assign({ title: TN.t("Choose {0}?", [name]), confirmText: "Choose this one", danger: false }, member
-        ? { message: "It is open as long as your membership runs. Once chosen, it stays yours after that too. It cannot be exchanged for another one.", cancelText: "Only play it" }
-        : { message: "This level is yours for good then. It cannot be exchanged for another one." }));
-      if (!yes && !member) return;
-      if (yes) {
-        levels(await post("/api/home/levels/choose", { level: level.id }));
-        TN.toast(TN.t("{0} is yours now.", [name]), "success");
-        return;
-      }
-    }
+    if (member && await choose(level, true)) return;
     if (!level.ready) { levels(await post("/api/home/levels/refresh")); }
     else { apply("home", await post("/api/home/config", { deck: known.home.deck === level.id && !member ? "tour" : level.id })); fill("home"); levels(have); TN.toast(known.home.deck === "tour" ? "A tour again: another place every round." : TN.t("From the next round on you play in: {0}.", [name]), "info"); }
   });

@@ -13,7 +13,7 @@
    HOME.eye(kit, { width, depth, high, walls, sides, ground }) the camera behind the robot: step(dt, rider, turn, view), never inside or behind what is tall;
                                                walls: P3.box with y0 and y1 (from where to where up it goes); sides: [x0, x1, z0, z1] where it may
                                                stand, if that is not the room; view: { zoom, lift }: nearer or further, higher or lower than it would
-   HOME.bodies(C, world, { width, depth, base, fall })      (base: how high the ground is; fall: how strongly things fall, less under water; slip: how little they slide, 0.35 on a floor, 0.03 on ice) loose things with a real body: loosen(item, shape, mass, damp, turn, soft), still(shape, x, y, z, turn),
+   HOME.bodies(C, world, { width, depth, base, fall })      (base: how high the ground is, below hills and hollows it finds that out itself; fall: how strongly things fall, less under water; slip: how little they slide, 0.35 on a floor, 0.03 on ice) loose things with a real body: loosen(item, shape, mass, damp, turn, soft), still(shape, x, y, z, turn) (shape: or several, [[shape, where in it]]), firm: what stands firm, as plain blocks until HOME.firm gives them their shape,
                                                pusher(r) (something else that drives and pushes them), remove(body), step(dt, rider); soft: { r, share }: how
                                                big it is seen from above and its weight against the robot's, so that it holds it up where it is jammed */
 (function () {
@@ -283,7 +283,7 @@
   HOME.bodies = function (C, world, room) {
     const space = new C.World({ gravity: new C.Vec3(0, -26, 0) }), loose = [], hull = new C.Body({ type: C.Body.KINEMATIC, allowSleep: false });
     space.broadphase = new C.SAPBroadphase(space); space.allowSleep = true; Object.assign(space.defaultContactMaterial, { friction: 0.35, restitution: 0.25 });
-    const still = function (shape, x, y, z, turn) { const b = new C.Body({ type: C.Body.STATIC, shape: shape }); b.position.set(x, y, z); if (turn) b.quaternion.setFromEuler(turn[0], turn[1], turn[2]); space.addBody(b); return b; };
+    const still = function (shape, x, y, z, turn) { const b = new C.Body({ type: C.Body.STATIC }); if (Array.isArray(shape)) shape.forEach(function (s) { b.addShape(s[0], s[1]); }); else b.addShape(shape); b.position.set(x, y, z); if (turn) b.quaternion.setFromEuler(turn[0], turn[1], turn[2]); b.updateAABB(); space.addBody(b); return b; };      // where it stands has to be known before it is entered: what looks for contacts sorts by it, and never asks again
     // The engine holds a thing back with its whole weight at each of its corners, and as if a second had gone by in every step: a box
     // that is hit would stand still at once. Here every pair shares its rubbing among its corners, for as long as the step is: it glides on.
     const STEP = 1 / 120, narrow = space.narrowphase, meet = narrow.getContacts, pairs = new Map();
@@ -293,15 +293,15 @@
       for (let i = 0; i < rubbing.length; i++) pairs.set(key(rubbing[i]), (pairs.get(key(rubbing[i])) || 0) + 1);
       for (let i = 0; i < rubbing.length; i++) { const share = 2 * STEP / pairs.get(key(rubbing[i])); rubbing[i].minForce *= share; rubbing[i].maxForce *= share; }
     };
-    still(new C.Plane(), 0, (room && room.base) || 0, 0, [-Math.PI / 2, 0, 0]);
-    const land = room && room.ground, foot = room && room.foot || land; if (land) { const s = 1, cols = Math.ceil(room.width / s) + 1, rows = Math.ceil(room.depth / s) + 1, data = []; for (let i = 0; i < cols; i++) { data.push([]); for (let j = 0; j < rows; j++) data[i].push(land(-room.width / 2 + i * s, room.depth / 2 - j * s) + 3); } still(new C.Heightfield(data, { elementSize: s }), -room.width / 2, -3, room.depth / 2, [-Math.PI / 2, 0, 0]); }      // hills
+    const land = room && room.ground, foot = room && room.foot || land; let base = room && room.base || 0; if (land) { const s = 1, cols = Math.ceil(room.width / s) + 1, rows = Math.ceil(room.depth / s) + 1, data = []; for (let i = 0; i < cols; i++) { data.push([]); for (let j = 0; j < rows; j++) data[i].push(land(-room.width / 2 + i * s, room.depth / 2 - j * s) + 3); } if (room.base === undefined) data.forEach(function (row) { row.forEach(function (y) { base = Math.min(base, y - 3); }); }); still(new C.Heightfield(data, { elementSize: s }), -room.width / 2, -3, room.depth / 2, [-Math.PI / 2, 0, 0]); }      // hills, and hollows: the plane lies below the lowest of them
+    still(new C.Plane(), 0, base, 0, [-Math.PI / 2, 0, 0]);
     if (room && room.fall) space.gravity.set(0, -room.fall, 0); if (room && room.slip !== undefined) space.defaultContactMaterial.friction = room.slip;
-    world.rounds.forEach(function (r) { still(new C.Cylinder(r.r, r.r, 3, 14), r.x, 1.5, r.z); }); world.boxes.forEach(function (b) { still(new C.Box(new C.Vec3(b.hx, 3, b.hz)), b.x, 3, b.z, [0, b.turn, 0]); });
+    const firm = world.rounds.map(function (r) { return { of: r, round: true, body: still(new C.Cylinder(r.r, r.r, 3, 14), r.x, 1.5, r.z) }; }).concat(world.boxes.map(function (b) { return { of: b, round: false, body: still(new C.Box(new C.Vec3(b.hx, 3, b.hz)), b.x, 3, b.z, [0, b.turn, 0]) }; }));      // plain blocks, until HOME.firm gives them the shape of what one sees there
     if (world.edge) world.edge.line.forEach(function (a, n, line) { const b = line[(n + 1) % line.length], dx = b[0] - a[0], dz = b[1] - a[1], long = Math.hypot(dx, dz); if (long < 0.01) return; const s = world.edge((a[0] + b[0]) / 2 + dz / long * 0.5, (a[1] + b[1]) / 2 - dx / long * 0.5) < 0 ? 1 : -1; still(new C.Box(new C.Vec3(long / 2 + 0.1, 3, 0.5)), (a[0] + b[0]) / 2 + s * dz / long * 0.5, 3, (a[1] + b[1]) / 2 - s * dx / long * 0.5, [0, Math.atan2(-dz, dx), 0]); });      // the wall of a room of any shape
     hull.addShape(new C.Cylinder(0.98, 0.98, 0.72, 20), new C.Vec3(0, 0.42, 0)); space.addBody(hull);
     let before = null; const rubs = space.defaultContactMaterial.friction * -space.gravity.y;
     const drop = function (one) { loose.splice(loose.indexOf(one), 1); space.removeBody(one.body); if (one.soft) world.soft.splice(world.soft.indexOf(one.soft), 1); return one.item; };
-    return { space: space, loose: loose, still: still,
+    return { space: space, loose: loose, still: still, firm: firm,
       /** Something else that drives: { body, to(x, z, dt), away() }. */
       pusher: function (r) { const b = new C.Body({ type: C.Body.KINEMATIC, allowSleep: false }); b.addShape(new C.Cylinder(r, r, 0.5, 14), new C.Vec3(0, 0.3, 0)); b.position.set(0, -9, 0); space.addBody(b); return { body: b, to: function (x, z, dt) { if (b.position.y > -1) b.velocity.set((x - b.position.x) / dt, 0, (z - b.position.z) / dt); b.position.set(x, land ? land(x, z) : 0, z); }, away: function () { space.removeBody(b); } }; },
       remove: function (body) { const one = loose.find(function (other) { return other.body === body; }); return one ? drop(one) : null; },

@@ -6,13 +6,14 @@ import json
 import re
 import shutil
 import subprocess
+import time
 import zipfile
 from pathlib import Path
 
 import pytest
 import requests
 
-from tiknova import ed25519, home, levels
+from tiknova import ed25519, home, levels, levels_cards
 from tiknova import levels_info as info
 from tiknova.core import app
 
@@ -41,7 +42,7 @@ class Shop:
     def __init__(self):
         self.proof, self.supporter, self.maker = (hashlib.sha256(name).digest() for name in (b"proof", b"supporter", b"maker"))
         self.codes, self.asked, self.reachable, self.member_until, self.packs = {}, [], True, 0, {}
-        self.needs, self.sold = {}, None
+        self.needs, self.sold, self.cards, self.since, self.shots = {}, None, {}, {}, {}
         for level in home.DECKS:
             self.pack(level, {f"js/home_{level}.js": f"HOME.PLACES.{level} = 1;".encode(), "look/marble/map.webp": b"stone"})
 
@@ -60,7 +61,7 @@ class Shop:
         return self.sign(self.supporter, "psrpt-s1.", {"v": 1, "id": "0123456789abcdef", "exp": until})
 
     def listed(self):
-        text = json.dumps({"v": 1, "engine": info.ENGINE, "levels": [{"id": level, "sha256": hashlib.sha256(data).hexdigest(), "size": len(data), "needs": self.needs.get(level, 1)} for level, data in self.packs.items()], **({"shop": self.sold} if self.sold else {})})
+        text = json.dumps({"v": 1, "engine": info.ENGINE, "levels": [{"id": level, "sha256": hashlib.sha256(data).hexdigest(), "size": len(data), "needs": self.needs.get(level, 1), **({"card": self.cards[level]} if level in self.cards else {}), **({"since": self.since[level]} if level in self.since else {}), **({"shots": self.shots[level]} if level in self.shots else {})} for level, data in self.packs.items()], **({"shop": self.sold} if self.sold else {})})
         return {"list": text, "sig": ed25519.b64(ed25519.sign(self.maker, text.encode()))}
 
     def mine(self, owner):
@@ -120,7 +121,8 @@ class Shop:
 def shop(monkeypatch, tmp_path):
     shop = Shop()
     monkeypatch.setattr(levels, "WORKSHOP", tmp_path / "none")
-    monkeypatch.setattr(levels, "PACKS", tmp_path / "levels")
+    monkeypatch.setattr(levels, "PACKS", tmp_path / "levels" / "home")
+    monkeypatch.setattr(levels, "LIST", tmp_path / "levels" / "list.json")
     monkeypatch.setattr(levels, "clock", lambda: NOW)
     monkeypatch.setattr(levels, "fetch_soon", lambda: levels.fetch_missing())           # in the same thread: a test can look at once
     monkeypatch.setattr(levels.requests, "post", shop.post)
@@ -282,7 +284,7 @@ def test_a_pack_with_a_file_that_leads_out_of_it_is_refused(api, shop, name, tmp
         with pytest.raises(levels.ShopError, match="does not belong"):
             levels.fetch_missing()
         assert levels.playable() == info.FREE
-    assert [path.name for path in (tmp_path / "levels").iterdir()] == []
+    assert list(levels.PACKS.iterdir()) == []
 
 
 def test_a_newer_pack_replaces_the_old_one_and_the_same_one_is_not_fetched_again(api, client, shop):
@@ -440,6 +442,238 @@ def test_a_setup_file_brings_the_game_along_but_no_level_that_was_not_bought(api
     assert api.post("/api/home/new")["state"]["deck"] in info.FREE         # a place that is open here is played instead
 
 
+# ── A level that is newer than the app ──────────────────────────────────────
+PICTURE = b"RIFF\x0c\0\0\0WEBPVP8 picture"
+WRITTEN = {"name": "Pinball machine", "line": "Between bumpers and flippers", "told": "Steel balls race through the machine, and the robot cleans it.",
+           "gifts": {"sock": ["Rubber ring in the brushes", "testring", "", "There is a rubber ring in the brushes"], "popcorn": ["Rain of sparks", "sparkle", "{0} makes the sparks fly"]},
+           "drawings": {"testring": '<circle cx="32" cy="32" r="20"/>'},
+           "words": {"de": {"Pinball machine": "Flipperautomat", "Between bumpers and flippers": "Zwischen Bumpern und Flippern", "Steel balls race through the machine, and the robot cleans it.": "Stahlkugeln jagen durch den Automaten, und der Roboter putzt ihn.",
+                            "Rubber ring in the brushes": "Gummiring in den Bürsten",
+                            "There is a rubber ring in the brushes": "In den Bürsten steckt ein Gummiring", "Rain of sparks": "Funkenregen", "{0} makes the sparks fly": "{0} lässt die Funken fliegen"}}}
+
+
+def write_card(folder, level="pinball", **other):
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{level}.json").write_text(json.dumps({**WRITTEN, **other}), encoding="utf-8")
+    (folder / f"{level}.webp").write_bytes(PICTURE)
+    return levels_cards.draw_up(folder, level)
+
+
+@pytest.fixture
+def newest(shop, tmp_path):
+    """The shop has a level this app was not made with."""
+    shop.cards["pinball"] = write_card(tmp_path / "cards")
+    shop.pack("pinball", {"js/home_pinball.js": b"HOME.PLACES.pinball = 1;", "sounds/home-flip-1.mp3": b"sound"})
+    return shop
+
+
+def look(api):
+    with app.app_context():
+        levels._catalogue()
+    return api.get("/api/home/levels")["levels"]
+
+
+def test_a_level_that_is_newer_than_the_app_is_shown_bought_and_played(api, client, newest):
+    assert "pinball" not in states(api) and client.get("/levels/home/pinball/picture").status_code == 404
+    shown = look(api)
+    assert [level["id"] for level in shown] == [*home.DECKS, "pinball"]
+    assert {**shown[-1], "picture": ""} == {"id": "pinball", "state": "locked", "ready": False, "waits": False, "new": False, "shots": 0, "name": "Pinball machine", "line": "Between bumpers and flippers", "told": "Steel balls race through the machine, and the robot cleans it.", "picture": ""}
+    assert not any("name" in level for level in shown[:-1])                     # the page has the words of the others itself
+    seen = client.get(shown[-1]["picture"])
+    assert seen.data == PICTURE and seen.mimetype == "image/webp"               # everybody may see what it looks like
+    assert client.get("/levels/home/pinball/scripts").status_code == 404 and client.get("/levels/home/pinball/sounds/home-flip-1.mp3").status_code == 404
+    newest.codes[CODE]["credits"] = 1
+    api.post("/api/home/levels/redeem", {"code": CODE})
+    api.post("/api/home/levels/choose", {"level": "pinball"})
+    assert states(api)["pinball"] == "yours" and open_ones(api) == (*info.FREE, "pinball")
+    brought = client.get("/levels/home/pinball/scripts").get_json()
+    assert (brought["scripts"], brought["sounds"]) == (["js/home_pinball.js"], ["sounds/home-flip-1.mp3"])
+    assert client.get("/levels/home/pinball/sounds/home-flip-1.mp3").data == b"sound"
+    api.post("/api/home/config", {"enabled": True, "deck": "pinball"})
+    api.post("/api/i18n", {"language": "en", "audience": "de"})
+    state = api.post("/api/home/new")["state"]
+    assert state["deck"] == "pinball" and state["card"]["name"] == "Flipperautomat"       # the page of the game speaks the language of the audience
+    assert state["card"]["gifts"] == {"sock": ["Gummiring in den Bürsten", "testring", None, "In den Bürsten steckt ein Gummiring"], "popcorn": ["Funkenregen", "sparkle", "{0} lässt die Funken fliegen", None]}
+    assert set(state["card"]["drawings"]) == {"testring"} and api.get("/api/home/levels")["levels"][-1]["name"] == "Pinball machine"
+    api.post("/api/home/config", {"deck": "garden"})
+    assert "card" not in api.post("/api/home/new")["state"]
+
+
+def test_whoever_has_all_levels_gets_a_new_one_by_itself_and_keeps_it_without_a_connection(api, shop, tmp_path, monkeypatch):
+    shop.codes[CODE]["levels"] = ["all"]
+    api.post("/api/home/levels/redeem", {"code": CODE})
+    assert open_ones(api) == home.DECKS
+    shop.cards["pinball"] = write_card(tmp_path / "cards")
+    shop.pack("pinball", {"js/home_pinball.js": b"1"})
+    monkeypatch.setattr(levels, "clock", lambda: NOW + levels.CHECK_EVERY)
+    with app.app_context():
+        assert levels.keep_up() is True                                         # the daily look brings the list, and with it the level, at once
+    assert open_ones(api) == (*home.DECKS, "pinball")
+    shop.reachable = False
+    levels._read_signed.cache_clear()
+    assert open_ones(api)[-1] == "pinball" and api.get("/api/home/levels")["levels"][-1]["name"] == "Pinball machine"
+    api.post("/api/home/config", {"enabled": True})
+    decks = {api.post("/api/home/new")["state"]["deck"] for _ in range(len(home.DECKS) + 1)}
+    assert decks == {*home.DECKS, "pinball"}                                    # the tour goes there too
+
+
+def test_a_new_level_that_was_chosen_on_another_computer_comes_although_the_list_here_is_older(api, shop, tmp_path, monkeypatch):
+    shop.codes[CODE]["credits"] = 1
+    look(api)                                                                   # the list of the day before the new level
+    api.post("/api/home/levels/redeem", {"code": CODE})
+    shop.cards["pinball"] = write_card(tmp_path / "cards")
+    shop.pack("pinball", {"js/home_pinball.js": b"1"})
+    shop.codes[CODE].update(credits=0, levels=["pinball"])
+    api.post("/api/home/levels/refresh")
+    with app.app_context():
+        levels.fetch_missing()
+    assert states(api)["pinball"] == "yours" and "pinball" in open_ones(api)
+
+
+def test_the_shop_is_asked_when_no_list_was_kept_as_after_an_update_from_an_older_version(api, newest, monkeypatch):
+    look(api)
+    asked = []
+    monkeypatch.setattr(levels.threading, "Thread", lambda **what: type("Later", (), {"start": lambda self: asked.append(what["name"])})())
+    with app.app_context():
+        assert levels.look_soon() is False and not asked                        # looked a moment ago
+        levels.LIST.unlink()
+        assert levels.look_soon() is True and asked == ["tiknova-levels-look"]
+
+
+def test_a_card_that_is_just_being_written_does_not_stop_the_owners_copy(api, tmp_path, monkeypatch):
+    write_card(tmp_path / "home" / "cards")
+    monkeypatch.setattr(levels, "WORKSHOP", tmp_path / "home")
+    monkeypatch.setattr(levels, "_workshop_list", lambda: {"pinball": []})
+    assert "pinball" in states(api)
+    card = tmp_path / "home" / "cards" / "pinball.json"
+    for written in ('{"name": "Pinball machine",', "[]", json.dumps({"name": "Pinball machine"}), json.dumps({**WRITTEN, "gifts": {"sock": ["Rubber ring"]}})):
+        card.write_text(written, encoding="utf-8")
+        levels._drawn_up.cache_clear()
+        assert "pinball" not in states(api) and api.get("/api/home")["config"]
+
+
+def test_a_new_level_that_needs_a_newer_app_says_so_and_cannot_be_chosen(api, newest, monkeypatch):
+    newest.needs["pinball"], newest.codes[CODE]["credits"] = info.GAME + 1, 1
+    api.post("/api/home/levels/redeem", {"code": CODE})
+    assert look(api)[-1]["waits"] is True
+    assert "newer version" in api.post("/api/home/levels/choose", {"level": "pinball"})["error"] and states(api)["pinball"] == "locked"
+    monkeypatch.setattr(info, "GAME", info.GAME + 1)                            # the app was updated
+    assert api.get("/api/home/levels")["levels"][-1]["waits"] is False
+    api.post("/api/home/levels/choose", {"level": "pinball"})
+    assert "pinball" in open_ones(api)
+
+
+def test_a_level_is_marked_as_new_for_seven_days_after_it_came_out(api, newest, monkeypatch):
+    day = lambda ago: time.strftime("%Y-%m-%d", time.gmtime(NOW - ago * 86400))
+    newest.since.update(pinball=day(0), japan=day(6), moon=day(8), pool="", crypt="soon")           # and most say nothing at all
+    assert {level["id"] for level in look(api) if level["new"]} == {"pinball", "japan"}
+    monkeypatch.setattr(levels, "clock", lambda: NOW + 3 * 86400)
+    assert {level["id"] for level in api.get("/api/home/levels")["levels"] if level["new"]} == {"pinball"}
+    monkeypatch.setattr(levels, "clock", lambda: NOW + 8 * 86400)
+    assert not any(level["new"] for level in api.get("/api/home/levels")["levels"])                 # without another look at the shop
+
+
+def test_the_list_says_how_many_pictures_there_are_to_look_at_before_buying(api, newest):
+    newest.shots.update(pinball=4, japan=3, moon=-1, pool=True, crypt="5", ice=5000)
+    assert {level["id"]: level["shots"] for level in look(api) if level["shots"]} == {"pinball": 4, "japan": 3}
+    assert api.get("/api/home/levels")["media"] == "https://vacuumadventure.com/media/"
+
+
+def test_a_list_nobody_signed_brings_no_level(api, newest):
+    look(api)
+    kept = json.loads(levels.LIST.read_text(encoding="utf-8"))
+    levels.LIST.write_text(json.dumps({**kept, "list": kept["list"].replace("Pinball machine", "Something else")}), encoding="utf-8")
+    assert "pinball" not in states(api)
+    levels.LIST.write_text("half of", encoding="utf-8")
+    assert "pinball" not in states(api) and look(api)[-1]["id"] == "pinball"    # the next look brings it back
+
+
+def test_a_place_that_is_gone_is_left_and_the_round_goes_on_elsewhere(api, newest):
+    newest.codes[CODE]["levels"] = ["pinball"]
+    api.post("/api/home/levels/redeem", {"code": CODE})
+    api.post("/api/home/config", {"enabled": True, "deck": "pinball"})
+    assert api.post("/api/home/new")["state"]["deck"] == "pinball"
+    api.post("/api/home/seat", {"page": "one"})
+    api.post("/api/home/report", {"page": "one", "total": 1000, "dirt": 500, "elapsed": 60, "credits": []})
+    api.post("/api/home/leave", {"page": "one"})
+    levels.LIST.unlink()
+    state = api.post("/api/home/seat", {"page": "two"})["state"]
+    assert state["deck"] in info.FREE and state["elapsed"] == 0                 # not the marks of one place on the floor of another
+
+
+def test_a_level_that_became_part_of_the_app_is_named_by_the_app(api, newest, monkeypatch):
+    look(api)
+    monkeypatch.setattr(levels, "order", (*home.DECKS, "pinball"))
+    with app.app_context():
+        assert levels.every().count("pinball") == 1 and levels.about("pinball") == {}
+
+
+@pytest.mark.parametrize("change", [{"texts": ["Only a name"]}, {"texts": ["x" * 400, "b"]}, {"words": {"de": ["one"]}}, {"words": {"../de": []}}, {"gifts": {"sock": [99, "sock", None, None]}}, {"gifts": {"sock": [True, "sock", None, None]}},
+                                    {"gifts": {"sock": [0, "so<ck", None, None]}}, {"gifts": {"sock": "sock"}}, {"gifts": {"sock": [0, "sock", 1, None]}}, {"drawings": {"ring": 5}}, {"picture": "no picture"}, {"picture": "AAAA"}, {"picture": None}])
+def test_a_card_that_is_not_right_takes_no_other_level_with_it(api, newest, change):
+    newest.cards["other"], newest.cards["pinball"] = newest.cards["pinball"], {**newest.cards["pinball"], **change}
+    newest.pack("other", {"js/home_other.js": b"1"})
+    shown = [level["id"] for level in look(api)]
+    assert shown == [*home.DECKS, "other"]
+
+
+def test_the_script_packs_a_new_level_with_its_card_and_refuses_one_that_lacks_something(tmp_path, monkeypatch, api, shop):
+    """From the files as their author writes them to the level in somebody's app, with nothing in the app that names it."""
+    if not shutil.which("node"):
+        pytest.skip("Node.js is not installed")
+    spec = importlib.util.spec_from_file_location("home_levels", ROOT / "scripts" / "home_levels.py")
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    paid, folder, key = tmp_path / "paid", tmp_path / "packs", tmp_path / "key"
+    (paid / "js").mkdir(parents=True)
+    (paid / "sounds").mkdir()
+    source = """(function () { "use strict"; const HOME = window.HOME;
+  HOME.TUNES.pinball = HOME.TUNES.living;%s
+  HOME.PLACES.pinball = function* (site) { site.sound.hit("home-flip"); return { mode: "vacuum" }; };
+})();"""
+    file = paid / "js" / "home_pinball.js"
+    file.write_text(source % "", encoding="utf-8")
+    for name in ("home-flip-1", "home-flip-2", "home-other"):
+        (paid / "sounds" / f"{name}.mp3").write_bytes(name.encode())
+    (paid / "shop.json").write_text(json.dumps({"member": "4 €", "standalone": "", "offers": [{"id": "one", "levels": 1, "price": "3 €", "kofi": "one1one1on"}]}), encoding="utf-8")
+    key.write_text(ed25519.b64(shop.maker))
+    monkeypatch.setattr(script, "PAID", paid)
+    monkeypatch.setattr(script, "shielded", lambda plain: {name: "/* hard to read */" + text for name, text in plain.items()})
+    with pytest.raises(SystemExit, match=r"pinball: paid/home/cards/pinball\.json"):
+        script.pack(folder, key)
+    write_card(paid / "cards", gifts={**WRITTEN["gifts"], "dark": ["Tilt", "nosuchdrawing"]})
+    with pytest.raises(SystemExit) as refused:
+        script.pack(folder, key)
+    said = str(refused.value)
+    assert "a translation: de: Tilt" in said and "a translation: fr: Pinball machine" in said and "the drawing nosuchdrawing" in said and "HOME.FEEL.places.pinball in its script" in said and "TUNES" not in said
+    assert not (folder / "levels.json").exists()
+    file.write_text(source % " HOME.FEEL.places.pinball = {};", encoding="utf-8")
+    write_card(paid / "cards", words={path.stem: WRITTEN["words"]["de"] for path in (ROOT / "static" / "i18n").glob("[a-z]*.json")})
+    script.pack(folder, key)
+    signed = json.loads((folder / "levels.json").read_text(encoding="utf-8"))
+    entry, = json.loads(signed["list"])["levels"]
+    assert (entry["id"], entry["name"], entry["needs"]) == ("pinball", "Pinball machine", info.GAME)
+    assert entry["since"] == json.loads((paid / "since.json").read_text())["pinball"] and abs(time.mktime(time.strptime(entry["since"], "%Y-%m-%d")) - time.time()) < 3 * 86400
+    (paid / "since.json").write_text('{"pinball": "2026-01-02"}')
+    script.pack(folder, key)
+    assert script.last_list(folder)["levels"][0]["since"] == "2026-01-02"        # the day it came out stays, however often it is packed again
+    assert script.last_list(folder)["levels"][0]["shots"] == 0
+    pictures = tmp_path / "website" / "site" / "media" / "shots"
+    pictures.mkdir(parents=True)
+    for n in (1, 2, 4):
+        (pictures / f"pinball-{n}.webp").write_bytes(b"1")
+    script.pack(folder, key)
+    assert script.last_list(folder)["levels"][0]["shots"] == 2                   # without a gap: the fourth has no third before it
+    signed = json.loads((folder / "levels.json").read_text(encoding="utf-8"))
+    with zipfile.ZipFile(folder / "pinball.zip") as held:
+        assert held.namelist() == ["js/home_pinball.js", "sounds/home-flip-1.mp3", "sounds/home-flip-2.mp3"] and all(levels._FILE.match(name) for name in held.namelist())
+    shop.packs = {"pinball": (folder / "pinball.zip").read_bytes()}
+    monkeypatch.setattr(shop, "listed", lambda: signed)
+    shop.codes[CODE]["levels"] = ["pinball"]
+    api.post("/api/home/levels/redeem", {"code": CODE})
+    assert open_ones(api) == (*info.FREE, "pinball")
+
+
 # ── What must never happen ──────────────────────────────────────────────────
 def tracked(*args):
     done = subprocess.run(["git", "ls-files", *args], cwd=ROOT, capture_output=True, text=True)
@@ -481,7 +715,8 @@ def test_every_level_has_a_pack_with_everything_it_needs():
     if not levels.WORKSHOP.is_dir():
         pytest.skip("the levels that are sold are not here")
     listed = json.loads((levels.WORKSHOP / "levels.json").read_text(encoding="utf-8"))
-    assert listed["engine"] == info.ENGINE and set(listed["levels"]) == set(home.DECKS) - set(info.FREE)
+    cards = {path.stem for path in (levels.WORKSHOP / "cards").glob("*.json")}                      # those that are newer than the app
+    assert listed["engine"] == info.ENGINE and set(listed["levels"]) == (set(home.DECKS) | cards) - set(info.FREE) and not cards & set(home.DECKS)
     for level, files in listed["levels"].items():
         assert files and all(levels._FILE.match(name) and (levels.WORKSHOP / name.replace(".kit.js", ".js")).is_file() for name in files), level
 

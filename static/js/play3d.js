@@ -291,7 +291,7 @@
 
   /** The camera is the streamer's: dragging turns it (yaw, pitch), the wheel (or two fingers) goes nearer and further (zoom), a double click puts it
       back. at: when they last turned it; free(): are they turning it right now? back(): as at the start. Bringing it back behind what drives is the game's part. */
-  P3.BUTTONS = { south: "Space", west: "KeyC", north: "KeyQ", back: "KeyM" };      // the key each button of a controller stands for
+  P3.BUTTONS = { south: "Space", west: "KeyC", north: "KeyQ", back: "KeyM", east: "KeyH" };      // the key each button of a controller stands for
   P3.view = function (canvas, pad) {
     const held = new Map(), view = { yaw: 0, pitch: 0, zoom: 1, at: 0, held: held }, reach = function (by) { view.zoom = Math.max(0.42, Math.min(1.9, view.zoom * by)); };
     let pinch = 0, stick = -1e9;

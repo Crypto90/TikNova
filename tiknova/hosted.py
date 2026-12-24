@@ -86,8 +86,10 @@ class Played:
         self.decks = decks          # the places a round can be played in; "tour" goes through all of them, a new one every round
         self.skins = skins          # how what the streamer drives can look; with it go two colours of their choice ("": the skin's own)
         self.peak = peak            # the effect that happens when gift power is full; a game without one stays as calm as it is
-        self.defaults = {**arcade.SWITCHES, **({"escalate": True} if peak else {}), "size": "medium", "quality": "high", "autopilot": False, "others": True, "coins": 50, "taps": 100, **({"deck": "tour"} if decks else {}), **({"skin": skins[0], "paint": "", "light": ""} if skins else {}), **defaults(gift_names)}
+        self.defaults = {**arcade.SWITCHES, **({"escalate": True} if peak else {}), "size": "medium", "quality": "high", "autopilot": False, "hud": True, "others": True, "coins": 50, "taps": 100, **({"deck": "tour"} if decks else {}), **({"skin": skins[0], "paint": "", "light": ""} if skins else {}), **defaults(gift_names)}
+        self.known = lambda: self.decks         # all there are: a game that gets new ones without a new version of the app puts its own answer here
         self.playable = lambda: self.decks      # those that are open on this computer: a game that sells some of them puts its own answer here
+        self.about = lambda deck: {}            # what the game's page cannot know about a place that is newer than itself
         self.clock = time.time      # tests put their own clock here
         self.rng = random.Random()
         self.lock = threading.RLock()
@@ -166,15 +168,16 @@ class Played:
         """The game as the dashboard and its page see it. The floor itself is only sent to the page that plays. Needs an app context."""
         with self.lock:
             settings, game, now = self.config(), self._load(), self.clock()
+            deck = game.get("deck") if game.get("deck") in self.known() else next(iter(self.decks), "")      # a round that was saved before there were decks is played in the first one
             state = {
                 "enabled": bool(settings["enabled"]), "open": self.open(), "round": game["round"], "seed": game["seed"], "phase": game["phase"],
-                "deck": game.get("deck") if game.get("deck") in self.decks else next(iter(self.decks), ""),      # a round that was saved before there were decks is played in the first one
+                "deck": deck, **self.about(deck),
                 "left": round(max(0.0, game["ends_at"] - now), 1) if game["phase"] == "won" else 0, "total": game["total"], "dirt": game["dirt"], "elapsed": round(game["elapsed"], 1),
                 "record": game["record"], "won": game["won"], "meter": round(min(1.0, game["meter"]), 3), "ready": bool(game["ready"]),
                 "legend": legend(settings, self.effects, self.helps), "top": self._best(game, "cleaned"), "worst": self._best(game, "dirtied", 1),
                 "helpers": sum(1 for person in game["people"].values() if person["cleaned"]), "last": game["last"], "named": len(game["named"]),
                 "size": settings["size"] if settings["size"] in SIZES else "medium", "quality": settings["quality"] if settings["quality"] in QUALITIES else "high",
-                "autopilot": bool(settings["autopilot"]), "escalate": bool(settings.get("escalate")), "heat": round(self.marks["heat"], 2), "coins": as_int(settings["coins"], 50, 0), "taps": as_int(settings["taps"], 100, 0), "currency": economy.config_dict()["currency_name"], "sound": arcade.sound(settings), "server_time": now,
+                "autopilot": bool(settings["autopilot"]), "hud": bool(settings["hud"]), "escalate": bool(settings.get("escalate")), "heat": round(self.marks["heat"], 2), "coins": as_int(settings["coins"], 50, 0), "taps": as_int(settings["taps"], 100, 0), "currency": economy.config_dict()["currency_name"], "sound": arcade.sound(settings), "server_time": now,
                 **({"skin": settings["skin"] if settings["skin"] in self.skins else self.skins[0], "paint": str(settings["paint"] or ""), "light": str(settings["light"] or "")} if self.skins else {}),
             }
             if full:
@@ -352,7 +355,7 @@ class Played:
         self.seat.update(page=page, at=self.clock())
         self.marks["charged"] = 0.0
         game = self._load()
-        closed = game.get("deck") in self.decks and game["deck"] not in self.playable()      # it was open when the round began
+        closed = bool(game.get("deck")) and game["deck"] not in self.playable()      # it was open when the round began
         untouched = game["phase"] == "play" and not (game["elapsed"] or game["snapshot"] or game["people"])      # nobody has played here yet: what was chosen since counts at once
         if self.decks and (closed or untouched and game.get("deck") != self._deck(game["round"])):
             game.update(self._round(game["round"]))
@@ -483,7 +486,7 @@ class Played:
     def _api_config(self):
         data, current = body(), self.config()
         changes = {**arcade.switches(data), **arcade.numbers(data, current, {"coins": (0, 100000), "taps": (0, 100000)})}
-        changes.update({key: bool(data[key]) for key in ("autopilot", "others", *(("escalate",) if self.peak else ())) if key in data})
+        changes.update({key: bool(data[key]) for key in ("autopilot", "hud", "others", *(("escalate",) if self.peak else ())) if key in data})
         if data.get("size") in SIZES:
             changes["size"] = data["size"]
         if data.get("quality") in QUALITIES:

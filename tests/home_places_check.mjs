@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import * as THREE from "three";
 import * as C from "cannon-es";
 import * as geometry from "three/addons/utils/BufferGeometryUtils.js";
+import * as Firm from "./home_firm.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 let clock = 1000, failed = 0;
@@ -36,22 +37,8 @@ load("");
 const game = read("static/js/games/home.js"), number = (what) => { const found = game.match(what); if (!found) throw new Error("home.js was rebuilt, find this again: " + what); return new Function("return " + found[1])(); };
 const MUCH = number(/MUCH = (\{.*?\})/), PACE = number(/PACE = (\{.*?\})/), LAST = number(/dirt\(\) <= full \* ([\d.]+)/), BUDGET = number(/clean\(bx, bz, rider\.heading, r, (\d+) \* dt/);
 
-/** The boxes a packed model consists of: its real size, without its shape. */
-const model = (name) => {
-  const file = fs.readFileSync(path.join(root, lies("things/" + name + ".glb"))), g = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)).toString("utf8")), top = new THREE.Group();
-  const build = (index) => {
-    const node = g.nodes[index], item = new THREE.Object3D(); item.name = node.name || "";
-    if (node.matrix) item.applyMatrix4(new THREE.Matrix4().fromArray(node.matrix));
-    if (node.translation) item.position.fromArray(node.translation); if (node.rotation) item.quaternion.fromArray(node.rotation); if (node.scale) item.scale.fromArray(node.scale);
-    if (node.mesh !== undefined) for (const part of g.meshes[node.mesh].primitives) { const a = g.accessors[part.attributes.POSITION], by = a.normalized ? { 5122: 1 / 32767, 5120: 1 / 127, 5123: 1 / 65535, 5121: 1 / 255 }[a.componentType] : 1, lo = a.min.map((v) => v * by), hi = a.max.map((v) => v * by), box = new THREE.BoxGeometry(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]).translate((hi[0] + lo[0]) / 2, (hi[1] + lo[1]) / 2, (hi[2] + lo[2]) / 2); item.add(new THREE.Mesh(box, new THREE.MeshStandardMaterial())); }
-    (node.children || []).forEach((child) => item.add(build(child)));
-    return item;
-  };
-  g.scenes[g.scene || 0].nodes.forEach((index) => top.add(build(index)));
-  return top;
-};
 const library = {
-  models: { loadAsync: async (file) => ({ scene: model(path.basename(file, ".glb")) }) },
+  models: { loadAsync: async (file) => ({ scene: Firm.model(path.join(root, lies("things/" + path.basename(file)))) }) },
   pictures: { loadAsync: async (file) => { lies(file.replace(/^\/static\/models\/home\//, "")); return new THREE.Texture(); } },
 };
 const LOOKS = new Proxy({}, { get: (own, name) => own[name] || (own[name] = new THREE.MeshPhysicalMaterial()) });      // the paint of a robot
@@ -79,13 +66,13 @@ const flowing = (scene, before, after) => {
 /** Runs a generator the way P3.build does. */
 const run = async (steps) => { let step = steps.next(); while (!step.done) step = steps.next(step.value && step.value.then ? await step.value : undefined); return step.value; };
 
-const words = process.argv.slice(2).filter((word) => !word.startsWith("-")), wanted = words.filter((word) => !(word in MUCH)), sizes = Object.keys(MUCH).filter((size) => !words.some((word) => word in MUCH) || words.includes(size));      // names of places: only those; small, medium, large: only these sizes; -v: more about each; -m: a map of it (# stands there, x is out of reach), and of what is left (o and : dust, 1 to 9 and + pieces)
-for (const key of HOME.ORDER.filter((name) => (!wanted.length || wanted.includes(name)) && (HOME.PLACES[name] || sold[name]))) for (const size of sizes) {
+const words = process.argv.slice(2).filter((word) => !word.startsWith("-")), wanted = words.filter((word) => !(word in MUCH)), sizes = Object.keys(MUCH).filter((size) => !words.some((word) => word in MUCH) || words.includes(size));      // names of places: only those; small, medium, large: only these sizes; -v: more about each; -m: a map of it (# stands there, x is out of reach), and of what is left (o and : dust, 1 to 9 and + pieces); -f: only what stands firm and the balls that fall on it, no round; -w with it: why, for each ball; -o: as if HOME.firm did not exist
+for (const key of [...HOME.ORDER, ...Object.keys(sold).filter((name) => !HOME.ORDER.includes(name))].filter((name) => (!wanted.length || wanted.includes(name)) && (HOME.PLACES[name] || sold[name]))) for (const size of sizes) {
   load(key);
   const name = key + ", " + size + ": ", kit = { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 900), fine: true, tall: false, renderer: { domElement: { height: 720 }, toneMappingExposure: 1, shadowMap: {}, getRenderTarget: () => null, setRenderTarget: () => {}, getClearColor: (c) => c, getClearAlpha: () => 1, setClearColor: () => {}, clear: () => {}, render: () => {} } };
   const site = HOME.site(THREE, { kit, C, sky, extras: null, sound: quiet, library, seed: 4711, much: MUCH[size], taken() {} });
   const place = await run(HOME.PLACES[key](site)), { floor, litter, world, start, nav } = place;
-  site.again(20261222); place.dirty(); if (place.ready) place.ready();
+  site.again(20261222); place.dirty(); if (place.ready) place.ready(); const built = place.bodies.loose.filter((one) => one.body.sleepState === C.Body.SLEEPING).map((one) => [one.body, one.body.position.clone(), one.body.quaternion.clone()]), shaped = []; HOME.firm.look = (t, floors, parts) => shaped.push({ t, floors, parts }); const began = process.hrtime.bigint(), looked = process.argv.includes("-o") ? { looked: 0, kept: 0, ms: 0 } : await run(HOME.firm(THREE, C, place, site)); looked.ms = Number(process.hrtime.bigint() - began) / 1e6;
   const dirt = () => floor.sum + litter.much, full = dirt();
   const lacks = [["swept", "step", "shadows", "listen", "tour", "ground", "clack", "dirty"].filter((part) => typeof place[part] !== "function"), ["mode", "width", "depth", "high", "door", "hours", "glow", "speed", "wet", "around", "cushions", "bodies", "eye", "probe"].filter((part) => place[part] === undefined && !(["cushions", "probe"].includes(part) && place.lawn))].flat();
   check(name + "it has all that the game asks for", !lacks.length, lacks.join(", ") || "nothing is missing");
@@ -102,12 +89,34 @@ for (const key of HOME.ORDER.filter((name) => (!wanted.length || wanted.includes
   const buried = place.bodies.loose.filter((one) => one.body.position.y < 1.5 && P3.gap(world, one.body.position.x, one.body.position.z) < 0.1), near = place.bodies.loose.filter((one) => Math.hypot(one.body.position.x - start.x, one.body.position.z - start.z) < 1.6);
   check(name + "nothing loose stands inside something firm or at the start", !buried.length && !near.length, buried.concat(near).map((one) => one.body.position.x.toFixed(1) + " " + one.body.position.z.toFixed(1)).join(", "));
 
+  const low = Firm.hollow(C, place); check(name + "the ground the physics know is nowhere above the one that is seen", low.deep < 0.12, low.deep.toFixed(2) + " at " + low.at); const wrong = Firm.misplaced(C, place); check(name + "what stands firm is where the physics look for it", !wrong.length, wrong.length + " are not");
+  const sight = Firm.seen(place, site.root), lay = place.bodies.loose.map((one) => [one, one.body.position.clone()]), rests = { x: start.x, z: start.z, heading: 0, vx: 0, vz: 0, speed: 0 }; let pushed = 0;
+  for (let n = 0; n < 100; n++) { const was = place.bodies.loose.map((one) => one.body.position.clone()); place.bodies.step(1 / 40, rests); place.bodies.loose.forEach((one, k) => { pushed = Math.max(pushed, Math.hypot(one.body.position.x - was[k].x, one.body.position.z - was[k].z)); }); }
+  const fell = built.filter(([b, p, q]) => place.bodies.loose.some((one) => one.body === b) && (b.position.distanceTo(p) > 0.7 || 2 * Math.acos(Math.min(1, Math.abs(b.quaternion.x * q.x + b.quaternion.y * q.y + b.quaternion.z * q.z + b.quaternion.w * q.w))) > 0.6)); check(name + "nothing that was set up has fallen over before the round begins", !fell.length, fell.length + " of " + built.length + ": " + fell.slice(0, 4).map(([, p]) => p.x.toFixed(1) + " " + p.z.toFixed(1)).join("; "));
+  const went = lay.filter(([one, p]) => one.body.position.distanceTo(p) > 1.5); check(name + "what is loose lies still until somebody comes", !went.length && pushed < 0.2, went.map(([one, p]) => ["x", "y", "z"].map((n) => p[n].toFixed(1)).join(" ") + " to " + ["x", "y", "z"].map((n) => one.body.position[n].toFixed(1)).join(" ")).join("; ") + ", at most " + pushed.toFixed(2) + " at once");
+  // Balls from above on everything firm, and thrown the way gifts are: they lie on what one sees, and nowhere else. (The things are the same for every amount of dirt: once is enough.)
+  const only = process.argv.includes("-f"); if (only || size === sizes[0]) {
+    const groups = place.bodies.loose.map((one) => [one.body, one.body.collisionFilterGroup]); groups.forEach(([b]) => { b.collisionFilterGroup = 4; });      // what lies about is not in their way
+    const all = Firm.things(place, site.low); all.forEach(([t, y0]) => sight.stand(t, y0)); const same = Firm.compare(C, place, sight, all);
+    if (process.env.GRID) for (const at of process.env.GRID.split(";")) console.log(Firm.grid(C, place, sight, all, shaped, ...at.trim().split(" ").map(Number)));
+    const bare = [...place.world.rounds, ...place.world.boxes].filter((o) => Math.abs(o.x) < place.width / 2 && Math.abs(o.z) < place.depth / 2 && !place.bodies.firm.some((one) => one.of === o) && !shaped.some((one) => one.t.of === o)); check(name + "whatever stops the robot also stops what is thrown", !bare.length, bare.map((o) => o.x.toFixed(1) + " " + o.z.toFixed(1)).join(", "));
+    check(name + "what stands firm is as high as what one sees", !same.high.length && !same.short.length && (same.many || !all.length), same.high.length + " spots too high: " + same.high.slice(0, 4).join("; ") + " | " + same.short.length + " where something is missing: " + same.short.slice(0, 4).join("; ") + " | of " + same.many);
+    check(name + "its sides are closed where one sees a side", !same.open.length && (same.rays || !all.some(([t, y0]) => !t.r && y0 === undefined)), same.open.length + " open: " + same.open.slice(0, 4).join("; ") + " | of " + same.rays);
+    const d = { ...Firm.drop(C, place, sight, site.low), toss: Firm.toss(C, P3, place, sight) }; groups.forEach(([b, group]) => { b.collisionFilterGroup = group; });
+    check(name + "nothing lies in the air", d.hang.length <= 1 + d.many * 0.01, d.hang.length + " of " + d.many + ": " + d.hang.slice(0, 4).join("; "));
+    check(name + "nothing sinks into what one sees", d.through.length <= 1 + d.many * 0.01, d.through.length + " of " + d.many + ": " + d.through.slice(0, 4).join("; "));
+    check(name + "nothing is thrown out of anything", d.jump.length <= 1, d.jump.length + " of " + d.many + ": " + d.jump.slice(0, 4).join("; "));
+    check(name + "what gifts throw bounces off nothing that is not there", d.toss.air.length <= 2 && d.toss.out.length <= 1, d.toss.air.concat(d.toss.out).slice(0, 4).join("; "));
+    if (only) { console.log(JSON.stringify({ key, looked, bodies: place.bodies.space.bodies.length, parts: place.bodies.space.bodies.reduce((n, b) => n + b.shapes.length, 0), went: went.length, pushed, ...d })); if (process.argv.includes("-w")) for (const line of same.high.concat(same.short)) console.log("  height  " + line.padEnd(44) + Firm.why(place, sight, shaped, line.replace(" ", " 0 ")));
+      if (process.argv.includes("-w")) for (const line of d.toss.air) console.log("  air     " + line.padEnd(44) + Firm.why(place, sight, shaped, line)); for (const kind of ["hang", "through", "jump"]) for (const line of d[kind]) console.log("  " + kind.padEnd(8) + line.padEnd(34) + Firm.why(place, sight, shaped, line)); site.away(); continue; }
+  }
+
   // The round, with nobody at the keys.
   const rider = Object.assign(P3.Rider(Object.assign({ radius: 0.98, speed: place.speed * PACE[size], turn: 2.6, grip: 9, pivot: true, shape: HOME.SHAPE }, place.drive || {})), { x: start.x, z: start.z, heading: start.heading });
   const lanes = P3.Lanes(floor, world, nav, { shape: HOME.SHAPE, width: place.width, depth: place.depth, speed: place.speed, turn: 2.6, brush: HOME.BRUSH, round: true }), told = { cut: 0, party: 0, wild: 0, storm: 0, share: 0, rider, up: 0, moves: 0, work: 0, fast: 0, ride: null };
   const ride = HOME.RIDES[place.mode] ? HOME.RIDES[place.mode](THREE, LOOKS) : null, carries = new THREE.Group(); if (ride) carries.add(ride.under, ride.on); told.ride = ride;      // what the robot puts on here throws the dirt out as it does in the game
   let t = 0, deepest = 0, where = [0, 0], still = 0, longest = 0, turns = 0;
-  const DT = 1 / 40, MOST = Number((process.argv.find((word) => word.startsWith("-s")) || "").slice(2)) || 540;                     // nine minutes are enough for the largest place
+  const DT = 1 / 40, MOST = Number((process.argv.find((word) => word.startsWith("-s")) || "").slice(2)) || 700;                     // enough for the largest place: which way it takes hangs on small things, the large cinema needs between 500 and 650 s
   for (let frame = 0; t < MOST && dirt() > full * LAST; frame++) {
     t += DT; clock += DT * 1000;
     if (frame % 16 === 0) nav.survey();

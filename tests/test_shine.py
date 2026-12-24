@@ -276,9 +276,9 @@ def test_starting_over_keeps_a_gift_that_was_thanked_for(api, game, sockets):
 def test_a_gift_can_do_one_thing_only_and_the_settings_are_kept_in_their_limits(api):
     answer = api.post("/api/shine/config", {"gift_dust": "rose"})
     assert not answer["success"] and "Service drone" in answer["error"]
-    answer = api.post("/api/shine/config", {"gift_dust": "", "gift_drone": "Heart Me", "size": "large", "quality": "low", "autopilot": False, "coins": -5})
+    answer = api.post("/api/shine/config", {"gift_dust": "", "gift_drone": "Heart Me", "size": "large", "quality": "low", "autopilot": False, "hud": False, "coins": -5})
     now = answer["state"]
-    assert (now["size"], now["quality"], now["autopilot"], now["coins"]) == ("large", "low", False, 0)
+    assert (now["size"], now["quality"], now["autopilot"], now["hud"], now["coins"]) == ("large", "low", False, False, 0)
     legend = {row["effect"]: row for row in now["legend"]}
     assert "dust" not in legend and legend["drone"]["gift"] == "Heart Me" and legend["drone"]["side"] == "help" and legend["slime"]["side"] == "trouble"
     assert api.post("/api/shine/config", {"size": "huge", "quality": "ultra"})["state"]["size"] == "large"

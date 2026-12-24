@@ -474,3 +474,31 @@
         </div>
     </form>
 </div>
+
+{# A level of VacuumAdventure before it is bought: its film, large pictures, what waits there and what it costs (static/js/dashboard/worlds.js) #}
+<div id="level-modal" class="tn-modal hidden" role="dialog" aria-modal="true" aria-labelledby="level-title">
+    <div class="tn-modal-box max-w-6xl">
+        <div class="tn-modal-head"><span class="flex items-center gap-3"><span id="level-title"></span><span class="tn-badge !bg-brand-500 !text-white" id="level-new">New</span></span>
+            <button type="button" class="tn-icon-btn" data-close="level-modal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+        <div class="tn-modal-body grid lg:grid-cols-3 gap-5 !space-y-0">
+            <div class="lg:col-span-2 space-y-2">
+                <div class="tn-level-stage" id="level-stage">
+                    <video id="level-film" class="hidden" muted loop playsinline aria-hidden="true"></video><img id="level-shot" class="hidden" alt="">
+                    <button type="button" class="tn-level-turn left-3" data-action="levels.turn" data-way="-1" aria-label="Previous picture"><i class="fa-solid fa-chevron-left"></i></button>
+                    <button type="button" class="tn-level-turn right-3" data-action="levels.turn" data-way="1" aria-label="Next picture"><i class="fa-solid fa-chevron-right"></i></button>
+                </div>
+                <div class="grid grid-cols-5 gap-2" id="level-thumbs"></div>
+                <p class="pt-2 font-bold text-white" id="level-line"></p>
+                <p class="text-gray-300 leading-relaxed" id="level-told"></p>
+            </div>
+            <div class="space-y-3">
+                <p class="tn-hint" id="level-waits">This level needs a newer version of this app. Update it first.</p>
+                <button type="button" class="tn-btn-primary w-full justify-center" data-action="levels.take" id="level-take"><i class="fa-solid fa-hand-pointer"></i> Choose this one</button>
+                <div class="space-y-3" id="level-buy">
+                    <div class="grid gap-3" id="level-offers"></div>
+                    <button type="button" class="tn-btn-ghost tn-btn-sm w-full justify-center" data-action="levels.code"><i class="fa-solid fa-key"></i> I have a code</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -47,9 +47,20 @@
   }
   .tn-hero-state { @apply absolute z-10 top-4 right-4 flex items-center gap-3 pl-3 pr-2 py-1.5 rounded-full bg-gray-950/80; }
   .tn-level { @apply relative flex flex-col text-left rounded-xl overflow-hidden bg-gray-800 border border-gray-700 transition hover:border-gray-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300; }
-  .tn-level-picture { @apply block w-full aspect-video bg-cover bg-center bg-gray-700; }
-  .tn-level[data-state="locked"] .tn-level-picture { filter: saturate(.45) brightness(.62); }
-  .tn-level-state { @apply absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-gray-950/80 text-gray-100; }
+  .tn-level-picture { @apply relative block w-full aspect-video overflow-hidden bg-cover bg-center bg-gray-700; }
+  .tn-level-film { @apply absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-300; }
+  .tn-level-film.on { @apply opacity-100; }
+  .tn-level[data-state="locked"]:not(:hover):not(:focus-visible) .tn-level-picture { filter: saturate(.45) brightness(.62); }
+  .tn-level-marks { @apply absolute top-2 inset-x-2 flex flex-wrap items-start justify-between gap-1; }
+  .tn-level-state { @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-gray-950/80 text-gray-100; }
+  .tn-level-new { @apply px-2 py-0.5 rounded-full text-[11px] font-extrabold uppercase bg-brand-500 text-white; }
+  .tn-level-stage { @apply relative aspect-video w-full overflow-hidden rounded-xl bg-gray-800 bg-cover bg-center; }
+  .tn-level-stage > video, .tn-level-stage > img { @apply absolute inset-0 w-full h-full object-cover; }
+  .tn-level-turn { @apply absolute top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-gray-950/70 text-white hover:bg-gray-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300; }
+  .tn-level-thumb { @apply relative aspect-video overflow-hidden rounded-lg border border-gray-700 opacity-70 transition hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300; }
+  .tn-level-thumb img { @apply w-full h-full object-cover; }
+  .tn-level-thumb i { @apply absolute inset-0 m-auto h-4 w-4 text-white; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .9)); }
+  .tn-level-thumb[aria-pressed="true"] { @apply border-emerald-400 opacity-100; }
   .tn-level-name { @apply px-3 pt-2 text-sm font-bold leading-snug text-white; }
   .tn-level-text { @apply px-3 pb-2 text-xs leading-snug text-gray-400; }
   .tn-level[aria-pressed="true"] { @apply border-emerald-400; box-shadow: 0 0 0 1px theme("colors.emerald.400"); }

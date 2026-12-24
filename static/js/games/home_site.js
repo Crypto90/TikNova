@@ -2,7 +2,9 @@
    says what is firm, loose and dirty, and returns itself (static/js/games/home_living.js is the first one to read). The game
    (static/js/games/home.js) knows nothing of sofas and trees: it asks the place.
 
-   HOME.ORDER                     the places in the order of a tour, the same as DECKS in tiknova/home.py
+   HOME.ORDER                     the places the app was made with, in the order of a tour, the same as DECKS in tiknova/home.py. One that came later is not
+                                  among them: what it is called and what its gifts are there comes with the state (WORLD.learn in home.html), and its own
+                                  script puts its tune, its feel and whatever is new in it into the tables: HOME.TUNES.x, HOME.FEEL.places.x, HOME.BANDS.x …
    HOME.PLACES[name]              function* (site): what is built there
    HOME.unlock(name)              gets the scripts of a place that is not part of the app (tiknova/levels.py): a promise, true if it can be built then
    HOME.library(THREE)            the loaders and the light of the sky, fetched once
@@ -55,6 +57,7 @@
       // A better version of a level has arrived while this window was open: it starts anew, so that old scripts never meet new surfaces. The round is kept by the server.
       if (replaced >= 0 && answer.replaced > replaced) { location.reload(); return new Promise(function () { /* the page goes */ }); }
       if (answer.replaced !== undefined) replaced = answer.replaced; if (open[name]) return true;
+      (answer.sounds || []).forEach(function (file) { window.SFX.from(file.replace(/^.*\/|\.mp3$/g, ""), from + file); });
       return (answer.scripts || []).reduce(function (before, file) {
         const part = file.replace(/^.*home_|(\.kit)?\.js$/g, ""), whole = !/\.kit\.js$/.test(file);
         if (loaded[part] === "whole" || (loaded[part] && !whole)) return before;

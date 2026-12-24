@@ -15,8 +15,9 @@ then on once a day; before that this module talks to nobody.
 
 **Everything that is sold can change without a new version of the app.** The signed list names a checksum for every pack: a level
 that was made better is fetched again, by everybody who has it. A pack that needs a newer game than this one waits, and the old one
-stays. New levels come with the app that knows them, and whoever has them all gets them by themselves. The list also brings the
-prices, the Ko-fi items and where the app of its own can be downloaded.
+stays. A level that is newer than the app brings its name, its picture and its texts in the list too (``levels_cards``), so it can be
+bought and played at once, and whoever has them all gets it by themselves. The list also brings the prices, the Ko-fi items and where
+the app of its own can be downloaded. It is kept as it came, with its signature (LIST), so that nothing is missing without a connection.
 
 A copy that runs from the source with the levels beside it (paid/home, see scripts/home_levels.py) has them all open.
 """
@@ -28,13 +29,14 @@ import shutil
 import threading
 import time
 import zipfile
+from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
 
 import requests
-from flask import abort, send_from_directory
+from flask import Response, abort, send_from_directory
 
-from . import ed25519, paths
+from . import ed25519, i18n, levels_cards, paths
 from . import levels_info as info
 from .core import VERSION, app, body, cfg_get, cfg_set, emit, fail, logger, ok
 
@@ -42,20 +44,22 @@ STORE = "home_levels"
 FRESH = {"owner": "", "seed": "", "proofs": [], "credits": 0, "member": False, "key": "", "checked": 0.0, "shop": {}, "looked": 0.0}      # the codes themselves are not kept: the token stands for them
 WORKSHOP = Path(paths.RESOURCE_DIR) / "paid" / "home"           # the owner's own copy of the levels: in no release and not in the repository
 PACKS = Path(paths.DATA_DIR) / "levels" / "home"
+LIST = Path(paths.DATA_DIR) / "levels" / "list.json"            # the shop's signed list as it came last
 FREE_FILES = Path(paths.resource("static", "models", "home"))
 TIMEOUT, PACK_TIMEOUT = 20, 120
 MOST_JSON, MOST_PACK, MOST_FILES = 2 * 1024 * 1024, 80 * 1024 * 1024, 1000
+NEW_FOR = 7 * 86400                                             # seconds a level is marked as new after the day it came out
 CHECK_EVERY, RENEW_WITHIN, TRIES = 24 * 3600, 10 * 86400, 4    # seconds between looking after what was bought; how long before its end a membership is renewed; how often a pack is tried again after half an hour
 _CODE = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
 _PROOF = re.compile(rb'\{"v":1,"inst":"([A-Za-z0-9_-]{43})","item":"level:([a-z0-9-]{1,40})","iat":(\d{1,12}),"exp":(\d{1,12})\}\Z')
 _KEY = re.compile(rb'\{"v":1,"id":"([0-9a-f]{16})","exp":([1-9]\d{0,11})\}\Z')
-_FILE = re.compile(r"(?!.*\.\.)(?:js/home_[a-z0-9_]+(?:\.kit)?\.js|(?:look|things|light)/[\w.-]+(?:/[\w.-]+)?)\Z")
+_FILE = re.compile(r"(?!.*\.\.)(?:js/home_[a-z0-9_]+(?:\.kit)?\.js|sounds/home-[a-z0-9-]+\.mp3|(?:look|things|light)/[\w.-]+(?:/[\w.-]+)?)\Z")
 
 _lock = threading.RLock()
 _fetching = threading.Lock()                                    # one download at a time
 _busy = {"level": "", "done": 0, "of": 0, "error": ""}
 _seen = {"late": 0, "tried": frozenset(), "failed": {}, "replaced": 0}        # levels that need a newer app; what is missing and does not have to be asked for before the next daily look; how often in a row a pack did not arrive; packs that were replaced since the start
-order: tuple = info.FREE                                        # all levels, set by tiknova/home.py
+order: tuple = info.FREE                                        # the levels this app was made with, set by tiknova/home.py; ``every`` knows the later ones too
 clock = time.time                                               # tests put their own clock here
 
 
@@ -122,12 +126,105 @@ def _named() -> dict:
         return kept
 
 
+# ── What there is ───────────────────────────────────────────────────────────
+def _checked(said: dict) -> dict | None:
+    """What the shop's list says, or None if the project has not signed it."""
+    text, signature, public = str(said.get("list") or ""), ed25519.unb64(said.get("sig")), ed25519.unb64(info.PACK_KEY)
+    return json.loads(text) if signature and public and ed25519.verify(public, text.encode(), signature) else None
+
+
+@lru_cache(maxsize=2)
+def _read_signed(file: str, *_changed) -> tuple:
+    """({level: what the list says about it}, {level: its card}) of the list that was kept, if it is signed and for this version of the game."""
+    listed = _checked(json.loads(Path(file).read_text(encoding="utf-8")))
+    if not listed or listed.get("engine") != info.ENGINE:
+        return {}, {}
+    entries = {entry["id"]: entry for entry in listed["levels"]}
+    cards = {level: levels_cards.read(entry.get("card")) for level, entry in entries.items() if levels_cards.ID.match(level)}
+    return entries, {level: card for level, card in cards.items() if card}
+
+
+def _listed() -> tuple:
+    try:
+        there = LIST.stat()
+        return _read_signed(str(LIST), there.st_mtime_ns, there.st_size, info.PACK_KEY)
+    except (OSError, ValueError):
+        return {}, {}
+
+
+def _keep(said: dict) -> None:
+    """The list stays as it came. Without space for it the levels that are newer than the app are missing, nothing else."""
+    text = json.dumps({"list": said["list"], "sig": said["sig"]})
+    try:
+        if LIST.is_file() and LIST.read_text(encoding="utf-8") == text:
+            return
+        LIST.parent.mkdir(parents=True, exist_ok=True)
+        fresh = LIST.with_suffix(".new")
+        fresh.write_text(text, encoding="utf-8")
+        os.replace(fresh, LIST)
+    except OSError as error:
+        logger.warning("VacuumAdventure: the shop's list could not be kept: %s", error)
+
+
+@lru_cache(maxsize=64)
+def _drawn_up(level: str, *_changed) -> dict | None:
+    try:
+        return levels_cards.read(levels_cards.draw_up(WORKSHOP / "cards", level))
+    except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError) as error:      # it is being written
+        logger.warning("VacuumAdventure: the card of %s cannot be read yet: %r", level, error)
+        return None
+
+
+def _workshop_cards() -> dict:
+    """The cards of the owner's copy, as they are written there now."""
+    folder = WORKSHOP / "cards"
+    levels = [level for level in _workshop_list() if (folder / f"{level}.json").is_file() and (folder / f"{level}.webp").is_file()]
+    drawn = {level: _drawn_up(level, *((folder / (level + kind)).stat().st_mtime_ns for kind in (".json", ".webp"))) for level in levels}
+    return {level: card for level, card in drawn.items() if card}
+
+
+def newer() -> dict:
+    """The levels that came after this app, with what they say about themselves: {level: card}."""
+    return {level: card for level, card in {**_listed()[1], **_workshop_cards()}.items() if level not in order}
+
+
+def every() -> tuple:
+    """All levels there are, in the order of the tour: those this app was made with, then those that came later."""
+    return (*order, *newer())
+
+
+def about(level: str) -> dict:
+    """For the game's page, which has the words of the levels it was made with: {"card": …} for one that came later, in the language of the audience."""
+    card = newer().get(level)
+    return {"card": levels_cards.about(card, i18n.audience())} if card else {}
+
+
+def waits(level: str) -> bool:
+    """Whether a level cannot be here before the app is updated: it needs something this version of the game does not have."""
+    return not ready(level) and _listed()[0].get(level, {}).get("needs", 1) > info.GAME
+
+
+def fresh(level: str) -> bool:
+    """Whether it came out within the last seven days: the shop's list says when ("since", the day in UTC; a level that was there from the start has none)."""
+    try:
+        since = datetime.strptime(_listed()[0].get(level, {}).get("since") or "", "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp()
+    except (TypeError, ValueError):
+        return False
+    return -86400 <= clock() - since < NEW_FOR                  # a clock that is a little behind does not hide it
+
+
+def shots(level: str) -> int:
+    """How many large pictures of it the game's website has (levels_info.MEDIA): the shop's list says so."""
+    many = _listed()[0].get(level, {}).get("shots")
+    return many if type(many) is int and 0 < many <= 12 else 0
+
+
 # ── What may be played ──────────────────────────────────────────────────────
 def bought() -> set:
     """The levels that were bought for good. Needs an app context, like everything that reads what is kept."""
     kept = _kept()
     names = {proven(proof, _installation(kept["seed"])) for proof in kept["proofs"]} if kept["proofs"] else set()
-    return set(order) if "all" in names else names & set(order)
+    return set(every()) if "all" in names else names & set(every())
 
 
 def member() -> int:
@@ -180,18 +277,20 @@ def ready(level: str) -> bool:
 def playable() -> tuple:
     """The levels a round can be played in, in the order of the tour."""
     mine, all_open = bought(), bool(member())
-    return tuple(level for level in order if level in info.FREE or _workshop(level) or ((all_open or level in mine) and _pack(level) is not None))
+    return tuple(level for level in every() if level in info.FREE or _workshop(level) or ((all_open or level in mine) and _pack(level) is not None))
 
 
 def public() -> dict:
     """What the dashboard shows. Nothing in it is a secret."""
-    mine, until, kept = bought(), member(), _kept()
+    mine, until, kept, later, language = bought(), member(), _kept(), newer(), i18n.language()
     shown = []
-    for level in order:
+    for level in every():
         state = "free" if level in info.FREE else "yours" if level in mine or _workshop(level) else "member" if until else "locked"
-        shown.append({"id": level, "state": state, "ready": ready(level)})
+        said = levels_cards.about(later[level], language) if level in later else {}      # the dashboard has no tile for it yet
+        shown.append({"id": level, "state": state, "ready": ready(level), "waits": waits(level), "new": fresh(level), "shots": shots(level),
+                      **({"name": said["name"], "line": said["line"], "told": said["told"], "picture": f"/levels/home/{level}/picture?{later[level]['mark']}"} if said else {})})
     return {"levels": shown, "credits": kept["credits"], "redeemed": bool(kept["owner"]), "member": until, "ended": 0 if until else paid_until(kept["key"]),
-            **info.shop(kept["shop"]), "membership": info.KOFI_MEMBER, "busy": dict(_busy), "late": _seen["late"], "own": bool(_workshop_list())}
+            **info.shop(kept["shop"]), "membership": info.KOFI_MEMBER, "media": info.MEDIA, "busy": dict(_busy), "late": _seen["late"], "own": bool(_workshop_list())}
 
 
 def tell() -> None:
@@ -282,8 +381,10 @@ def redeem(text) -> dict:
 
 def choose(level) -> None:
     """Spend one of the levels to choose. It is this one from then on, for good."""
-    if level not in order or level in info.FREE:
+    if level not in every() or level in info.FREE:
         raise ShopError("There is no such level.")
+    if waits(level):
+        raise ShopError("This level needs a newer version of this app. Update it first.")
     if level in bought():
         raise ShopError("You have this level already.")
     kept = _kept()
@@ -334,12 +435,12 @@ def _catalogue() -> dict:
         raise Offline("The shop cannot be reached. Check the connection and try again.") from error
     if not said:
         raise ShopError(LATER)
-    text, signature, public = str(said.get("list") or ""), ed25519.unb64(said.get("sig")), ed25519.unb64(info.PACK_KEY)
-    if not (signature and public and ed25519.verify(public, text.encode(), signature)):
+    listed = _checked(said)
+    if listed is None:
         raise ShopError("The shop's list of levels is not signed by the project. Nothing was downloaded.")
-    listed = json.loads(text)
     if listed.get("engine") != info.ENGINE:
         raise ShopError("The shop's list of levels is for another version of TikNova.")
+    _keep(said)
     _change(shop=listed.get("shop") if isinstance(listed.get("shop"), dict) else {}, looked=clock())
     return {entry["id"]: entry for entry in listed["levels"]}
 
@@ -384,7 +485,13 @@ def _download(level: str, entry: dict) -> None:
 
 def _wanted() -> list:
     """The levels that come from the shop and may be played here."""
-    return [level for level in order if level not in info.FREE and not _workshop(level) and may(level)]
+    return [level for level in every() if level not in info.FREE and not _workshop(level) and may(level)]
+
+
+def _unheard() -> set:
+    """What was bought and nobody here has heard of: a level that is newer than the list that was kept."""
+    kept = _kept()
+    return {proven(proof, _installation(kept["seed"])) for proof in kept["proofs"]} - {"", "all", *every()} if kept["proofs"] else set()
 
 
 def _missing() -> frozenset:
@@ -396,10 +503,9 @@ def fetch_missing() -> int:
     does not arrive does not keep the others back: they are fetched, and then the first thing that went wrong is raised."""
     _fetching.acquire()                                         # one after the other: what was chosen during a download comes with the next one
     try:
-        wanted = _wanted()
-        if not wanted:
+        if not _wanted() and not _unheard():
             return 0
-        listed = _catalogue()
+        listed, wanted = _catalogue(), _wanted()                # the list may just have brought a level nobody here knew
         fits = {level for level in wanted if level in listed and listed[level].get("needs", 1) <= info.GAME}
         _seen.update(late=sum(level in listed and level not in fits and _pack(level) is None for level in wanted), tried=_missing() - fits)
         todo, failed, wrong = [level for level in wanted if level in fits and (_pack(level) or {}).get("sha256") != listed[level]["sha256"]], _seen["failed"], None
@@ -454,7 +560,7 @@ def _due(last: float) -> bool:
 
 def look_soon() -> bool:
     """Somebody looks at the levels: once a day the shop is asked what there is and what it costs. Whether it is asked now."""
-    if not info.PACK_KEY or not _due(_kept()["looked"]) or all(level in info.FREE or _workshop(level) for level in order):
+    if not info.PACK_KEY or not (_due(_kept()["looked"]) or not LIST.is_file()) or all(level in info.FREE or _workshop(level) for level in every()):
         return False
 
     def work():
@@ -497,17 +603,26 @@ def start_background() -> None:
 
 
 # ── Routes ──────────────────────────────────────────────────────────────────
-def _scripts(level: str) -> list:
-    """The scripts a level needs besides the app's own, in the order they are loaded."""
+def _brings(level: str, kind: str) -> list:
+    """What a level needs besides the app's own files: its scripts ("js"), in the order they are loaded, or its recordings ("sounds")."""
     files = _workshop_list().get(level) or (_pack(level) or {}).get("files") or []
-    return [name for name in files if name.startswith("js/")]
+    return [name for name in files if name.startswith(kind + "/")]
 
 
 @app.get("/levels/home/<level>/scripts")
 def levels_scripts(level):
     if level not in playable():
         return fail("This level is not open.", 404)
-    return ok(scripts=_scripts(level), replaced=_seen["replaced"])
+    return ok(scripts=_brings(level, "js"), sounds=_brings(level, "sounds"), replaced=_seen["replaced"])
+
+
+@app.get("/levels/home/<level>/picture")
+def levels_picture(level):
+    """What a level that is newer than the app looks like. Everybody may see it: it hangs in the shop's window."""
+    card = newer().get(level)
+    if card is None:
+        abort(404)
+    return Response(card["picture"], mimetype="image/webp")
 
 
 @app.get("/levels/home/<level>/<path:name>")
