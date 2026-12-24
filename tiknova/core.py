@@ -28,7 +28,7 @@ from werkzeug.exceptions import HTTPException
 
 from . import paths
 
-VERSION = "2.3.3"
+VERSION = "2.3.4"
 
 # ── Logging ──────────────────────────────────────────────────────────────────
 

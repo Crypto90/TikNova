@@ -62,6 +62,8 @@
   .tn-level-thumb i { @apply absolute inset-0 m-auto h-4 w-4 text-white; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .9)); }
   .tn-level-thumb[aria-pressed="true"] { @apply border-emerald-400 opacity-100; }
   .tn-level-name { @apply px-3 pt-2 text-sm font-bold leading-snug text-white; }
+  .tn-level-stars { @apply px-3 pt-0.5 flex gap-1 text-[11px] text-amber-300; }
+  .tn-level-stars.hidden { display: none; }
   .tn-level-text { @apply px-3 pb-2 text-xs leading-snug text-gray-400; }
   .tn-level[aria-pressed="true"] { @apply border-emerald-400; box-shadow: 0 0 0 1px theme("colors.emerald.400"); }
   .grid { grid-template-columns: minmax(0, 1fr); }      /* one column is as wide as its place, not as its longest word; grid-cols-… comes later and wins */

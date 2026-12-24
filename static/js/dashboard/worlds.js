@@ -8,10 +8,10 @@
   const PULSE = { shine: function (full) { return TN.t("The pulse is {0}.", full); }, home: function (full) { return TN.t("Deep breath: {0}.", full); } };      // what likes charge up
   const VIEWERS = [["luna", "Luna"], ["max", "Max"], ["mia", "Mia"], ["yuki", "Yuki"], ["sunny", "Sunny"], ["jonas", "Jonas"], ["amira", "Amira"], ["pixel_pete", "Pixel Pete"]];
   const ASK = {
-    reset: { title: "Start a new season?", message: "The game goes back to round one and forgets its fastest round. Coins that viewers earned stay with them.", confirmText: "New season" },
+    reset: { title: "Start a new season?", message: "The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.", confirmText: "New season" },
     new: { title: "Start a new round?", message: "Everything is dirty again and the round that is running does not count.", confirmText: "New round", danger: false },
   };
-  const known = {};                                             // per game: its settings as stored
+  const known = {}, votes = {};                                 // per game: its settings as stored, and how many places the chat can choose from right now
   let current = WORLDS[0], turn = 0;
   const panel = function (id) { return $('[data-world="' + id + '"]'); };
   const worldOf = function (element) { return element.closest("[data-world]").dataset.world; };
@@ -19,6 +19,8 @@
   function apply(id, result) {
     const box = panel(id), state = result.state, badge = $("[data-world-state]", box);
     const mood = state.phase === "won" ? ["won", TN.t("round won")] : !state.enabled ? ["off", TN.t("paused")] : state.open ? ["live", TN.t("playing")] : ["idle", TN.t("not open")];
+    votes[id] = state.vote.length;
+    if (id === "home" && result.records) stars(result.records);
     if (result.config) known[id] = result.config;
     else if (known[id]) {                                        // switched somewhere else, like M, Q or H in the game's own window: the form shows it too
       const now = { sound: state.sound.on, volume: state.sound.volume, ambience: state.sound.music, music_volume: state.sound.music_volume, autopilot: state.autopilot, hud: state.hud };
@@ -40,6 +42,17 @@
       return html`<div class="flex items-center gap-3 px-2 py-1 rounded-lg ${index ? "" : "bg-amber-500/10"}"><span class="w-5 text-gray-400 font-bold">${index + 1}</span>${avatar(person.avatar_url, person.nickname, 24)}
         <span class="font-bold text-white truncate flex-1">${person.nickname}</span><span class="text-amber-300 font-bold tabular-nums">${TN.t("{0} cleaned", [fmt.num(person.cleaned)])}</span></div>`; })}${worst ? html`<div class="flex items-center gap-3 px-2 py-1 rounded-lg"><span class="w-5"></span>${avatar(worst.avatar_url, worst.nickname, 24)}
         <span class="font-bold text-white truncate flex-1">${worst.nickname}</span><span class="text-rose-300 font-bold tabular-nums">${TN.t("{0} made dirty", [fmt.num(worst.dirtied)])}</span></div>` : ""}`);
+  }
+  /** The three stars on the tile of a level, one for each size, and its fastest rounds when the mouse rests on them. */
+  let earned = {};
+  function stars(records) {
+    earned = records;
+    $$("#home-gallery .tn-level").forEach(function (tile) {
+      const times = records[tile.dataset.place] || {}, row = $(".tn-level-stars", tile), sizes = ["small", "medium", "large"], took = sizes.map(function (size) { return times[size] ? fmt.duration(times[size]) : "–"; });
+      row.classList.toggle("hidden", !Object.keys(times).length);
+      row.title = TN.t("Fastest rounds: small {0}, medium {1}, large {2}", took);
+      setHTML(row, html`${sizes.map(function (size) { return html`<i class="fa-${times[size] ? "solid" : "regular"} fa-star"></i>`; })}<span class="sr-only">${row.title}</span>`);
+    });
   }
   function fill(id) {
     const box = panel(id);
@@ -152,7 +165,7 @@
 
   function levels(told) {
     have = told;
-    told.levels.forEach(tileOf);
+    told.levels.forEach(tileOf); stars(earned);
     const open = told.levels.filter(function (level) { return level.state !== "locked"; }), all = told.levels.every(function (level) { return level.state === "free" || level.state === "yours"; }), busy = told.busy, chosen = known.home && known.home.deck;
     $("#home-levels-count").textContent = TN.t("{0} of {1}", [open.length, told.levels.length]);
     $("#home-levels-note").textContent = busy.level ? TN.t("Downloading {0} ({1} of {2})…", [titleOf(busy.level), busy.done + 1, busy.of]) : busy.error ? TN.t(busy.error)
@@ -215,7 +228,7 @@
   TN.tab("worlds", {
     init() {
       try { current = WORLDS.includes(localStorage.getItem("tiknova_world")) ? localStorage.getItem("tiknova_world") : current; } catch (error) { /* private mode */ }
-      WORLDS.forEach(function (id) { TN.socket.on(id + "_updated", function (data) { if (known[id]) apply(id, { state: data.state }); }); });
+      WORLDS.forEach(function (id) { TN.socket.on(id + "_updated", function (data) { if (known[id]) apply(id, { state: data.state, records: data.records }); }); });
       TN.socket.on("home_levels_updated", function (told) { if (have) levels(told); });
     },
     show() { return Promise.all([pick(current), TN.controller.show()]); },
@@ -250,8 +263,9 @@
     apply(id, await post("/api/" + id + "/try", { effect: button.dataset.effect, username: viewer[0], nickname: viewer[1] }));
   });
   TN.on("worlds.sim", async function (button) {
-    const viewer = VIEWERS[turn++ % VIEWERS.length], who = { username: viewer[0], nickname: viewer[1] };
-    await post("/api/simulate", Object.assign(button.dataset.kind === "like" ? { type: "like", count: 25 } : { type: "chat", message: "hello" }, who));
+    const viewer = VIEWERS[turn++ % VIEWERS.length], who = { username: viewer[0], nickname: viewer[1] }, choices = votes[worldOf(button)];
+    const said = choices ? String(1 + Math.floor(Math.random() * choices)) : "hello";      // while the chat votes, made-up viewers vote too
+    await post("/api/simulate", Object.assign(button.dataset.kind === "like" ? { type: "like", count: 25 } : { type: "chat", message: said }, who));
   });
   TN.on("worlds.copy", function (button) { return TN.copy($("[data-world-url]", panel(worldOf(button))).value); });
 })();

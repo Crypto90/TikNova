@@ -154,7 +154,7 @@ One more game in the Arcade is yours to play: in **Lamplighter** you fly a ship 
 
 ## 3D Games you play yourself
 
-Full 3D games where you are the player and your viewers are not: they help you or get in your way, with gifts, and you choose which gift does what. Each game is a handful of places built in detail, runs in a window of its own that you can make as big as you like (or fullscreen) and that opens again where you left it ("Play as last time"), and has an auto mode for when you want to talk to chat. Few games, each of them polished: [the 3D games page](docs/3d-games.md) describes them.
+Full 3D games where you are the player and your viewers are not: they help you or get in your way, with gifts, and you choose which gift does what. Each game is a handful of places built in detail, runs in a window of its own that you can make as big as you like (or fullscreen) and that opens again where you left it ("Play as last time"), and has an auto mode for when you want to talk to chat. Every place keeps your fastest round and has three stars to earn, and at the end of a round your chat votes where it goes next. Few games, each of them polished: [the 3D games page](docs/3d-games.md) describes them.
 
 ![Station Shine](docs/screenshots/game-shine-deck.jpg)
 

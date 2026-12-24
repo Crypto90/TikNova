@@ -2231,7 +2231,17 @@
 "There is a lanyard in the brushes": "In den Bürsten hängt ein Schlüsselband",
 "Closing time": "Sperrstunde",
 "Runaway snooker balls": "Ausgebüxte Snookerkugeln",
-"Tournament night": "Turnierabend"
+"Tournament night": "Turnierabend",
+"Small": "Klein",
+"Large": "Groß",
+"Every level has three stars: one for each size you have cleaned it in, small, medium and large. Your fastest round is kept for each of them.": "Jedes Level hat drei Sterne: einen für jede Größe, in der Sie es sauber gemacht haben, klein, mittel und groß. Für jede davon wird Ihre schnellste Runde gespeichert.",
+"Fastest rounds: small {0}, medium {1}, large {2}": "Schnellste Runden: klein {0}, mittel {1}, groß {2}",
+"In this place and this size": "An diesem Ort und in dieser Größe",
+"On a tour, the chat chooses the next place at the end of a round: 1, 2 or 3": "Auf einer Rundreise wählt der Chat am Ende einer Runde den nächsten Ort: 1, 2 oder 3",
+"The chat has chosen: {0}": "Der Chat hat gewählt: {0}",
+"The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "Das Spiel geht zurück zur ersten Runde und vergisst seine schnellsten Runden und seine Sterne. Münzen, die Zuschauer verdient haben, bleiben ihnen.",
+"Where to next? Write 1 or 2 in the chat": "Wohin als Nächstes? Schreibt 1 oder 2 in den Chat",
+"Where to next? Write 1, 2 or 3 in the chat": "Wohin als Nächstes? Schreibt 1, 2 oder 3 in den Chat"
 },
 "tl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Idagdag ang mga overlay sa streaming program mo.</1> Sa OBS: Sources → + → Browser, tapos i-paste ang link ng overlay. Sa TikTok LIVE Studio: Add Source → Link. Nasa tab na Overlays ang lahat ng link.",
@@ -2796,7 +2806,17 @@
 "Closing time": "Oras ng pagsasara",
 "Runaway snooker balls": "Mga kumawalang bola ng snooker",
 "Tournament night": "Gabi ng torneo",
-"A cloud of mosquitoes": "Kawan ng mga lamok"
+"A cloud of mosquitoes": "Kawan ng mga lamok",
+"Small": "Maliit",
+"Large": "Malaki",
+"Every level has three stars: one for each size you have cleaned it in, small, medium and large. Your fastest round is kept for each of them.": "May tatlong bituin ang bawat level: isa para sa bawat laki na nalinis mo na, maliit, katamtaman at malaki. Naka-save ang pinakamabilis mong round para sa bawat isa.",
+"Fastest rounds: small {0}, medium {1}, large {2}": "Pinakamabilis na mga round: maliit {0}, katamtaman {1}, malaki {2}",
+"In this place and this size": "Sa lugar na ito at sa laking ito",
+"On a tour, the chat chooses the next place at the end of a round: 1, 2 or 3": "Sa tour, ang chat ang pumipili ng susunod na lugar sa dulo ng round: 1, 2 o 3",
+"The chat has chosen: {0}": "Pinili ng chat: {0}",
+"The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "Babalik ang laro sa unang round at mabubura ang pinakamabilis na mga round at ang mga bituin. Mananatili sa mga viewer ang mga coin na nakuha nila.",
+"Where to next? Write 1 or 2 in the chat": "Saan tayo susunod? Isulat ang 1 o 2 sa chat",
+"Where to next? Write 1, 2 or 3 in the chat": "Saan tayo susunod? Isulat ang 1, 2 o 3 sa chat"
 },
 "zh-TW": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不用開播也能試用。</1>每個疊加層都有「測試」按鈕，「Live」分頁的「測試事件」可以送出虛構的禮物、追蹤和留言。",
@@ -3378,7 +3398,17 @@
 "Closing time": "打烊時間",
 "Runaway snooker balls": "失控的斯諾克球",
 "Tournament night": "錦標賽之夜",
-"Balloon festival": "熱氣球節"
+"Balloon festival": "熱氣球節",
+"Small": "小",
+"Large": "大",
+"Every level has three stars: one for each size you have cleaned it in, small, medium and large. Your fastest round is kept for each of them.": "每個關卡有三顆星：小、中、大三種場地，每打掃乾淨一種就得到一顆。每種大小都會保留你最快的一輪。",
+"Fastest rounds: small {0}, medium {1}, large {2}": "最快的一輪：小 {0}，中 {1}，大 {2}",
+"In this place and this size": "在這個地方、這種大小下",
+"On a tour, the chat chooses the next place at the end of a round: 1, 2 or 3": "巡迴時，每輪結束由聊天室選擇下一個地方：1、2 或 3",
+"The chat has chosen: {0}": "聊天室選了：{0}",
+"The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "遊戲會回到第一輪，並忘記各項最快的一輪和星星。觀眾賺到的金幣會保留。",
+"Where to next? Write 1 or 2 in the chat": "接下來去哪裡？在聊天室輸入 1 或 2",
+"Where to next? Write 1, 2 or 3 in the chat": "接下來去哪裡？在聊天室輸入 1、2 或 3"
 },
 "ja": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>配信しなくても試せます。</1>どのオーバーレイにもテストボタンがあり、「Live」タブの「テストイベント」ではダミーのギフト、フォロー、コメントを送信できます。",
@@ -4053,7 +4083,17 @@
 "There is a lanyard in the brushes": "ブラシにネックストラップがからまっています",
 "Closing time": "閉店時間",
 "Runaway snooker balls": "暴走するスヌーカーボール",
-"Tournament night": "トーナメントの夜"
+"Tournament night": "トーナメントの夜",
+"Small": "小",
+"Large": "大",
+"Every level has three stars: one for each size you have cleaned it in, small, medium and large. Your fastest round is kept for each of them.": "どのレベルにも星が3つあります。小・中・大のそれぞれの広さできれいにすると1つずつもらえます。最速ラウンドも広さごとに記録されます。",
+"Fastest rounds: small {0}, medium {1}, large {2}": "最速ラウンド: 小 {0}、中 {1}、大 {2}",
+"In this place and this size": "この場所とこの広さでの記録",
+"On a tour, the chat chooses the next place at the end of a round: 1, 2 or 3": "ツアーでは、ラウンドの終わりにチャットが次の場所を選びます: 1、2、3",
+"The chat has chosen: {0}": "チャットが選んだ場所: {0}",
+"The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "ゲームはラウンド1に戻り、最速ラウンドの記録と星も消えます。視聴者が獲得したコインは残ります。",
+"Where to next? Write 1 or 2 in the chat": "次はどこへ行く？チャットに1か2と書いてね",
+"Where to next? Write 1, 2 or 3 in the chat": "次はどこへ行く？チャットに1、2、3のどれかを書いてね"
 },
 "es": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Pruébalo sin transmitir en vivo.</1> Todos los overlays tienen botones de prueba, y “Eventos de prueba” en la pestaña Live envía regalos, seguidores y mensajes de chat ficticios.",
@@ -4702,7 +4742,17 @@
 "There is a lanyard in the brushes": "Hay una cinta de acreditación en los cepillos",
 "Closing time": "Hora de cierre",
 "Runaway snooker balls": "Bolas de snooker fuera de control",
-"Tournament night": "Noche de torneo"
+"Tournament night": "Noche de torneo",
+"Small": "Pequeño",
+"Large": "Grande",
+"Every level has three stars: one for each size you have cleaned it in, small, medium and large. Your fastest round is kept for each of them.": "Cada nivel tiene tres estrellas: una por cada tamaño en el que lo has limpiado, pequeño, mediano y grande. De cada uno se guarda tu ronda más rápida.",
+"Fastest rounds: small {0}, medium {1}, large {2}": "Rondas más rápidas: pequeño {0}, mediano {1}, grande {2}",
+"In this place and this size": "En este lugar y con este tamaño",
+"On a tour, the chat chooses the next place at the end of a round: 1, 2 or 3": "De viaje, el chat elige el siguiente lugar al final de cada ronda: 1, 2 o 3",
+"The chat has chosen: {0}": "El chat ha elegido: {0}",
+"The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "El juego vuelve a la primera ronda y olvida sus rondas más rápidas y sus estrellas. Las monedas que ganaron los espectadores se conservan.",
+"Where to next? Write 1 or 2 in the chat": "¿Adónde vamos ahora? Escribe 1 o 2 en el chat",
+"Where to next? Write 1, 2 or 3 in the chat": "¿Adónde vamos ahora? Escribe 1, 2 o 3 en el chat"
 },
 "fr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Essayez sans passer en direct.</1> Chaque overlay a ses boutons de test, et « Événements de test » dans l'onglet Live envoie de faux cadeaux, follows et messages.",
@@ -5288,7 +5338,17 @@
 "Tournament night": "Soirée de tournoi",
 "Giant gumballs": "Boules de chewing-gum géantes",
 "Sugar rush": "Euphorie sucrée",
-"Fog machine": "Machine à fumée"
+"Fog machine": "Machine à fumée",
+"Small": "Petit",
+"Large": "Grand",
+"Every level has three stars: one for each size you have cleaned it in, small, medium and large. Your fastest round is kept for each of them.": "Chaque niveau a trois étoiles : une pour chaque taille dans laquelle vous l'avez nettoyé, petit, moyen et grand. Votre manche la plus rapide est gardée pour chacune.",
+"Fastest rounds: small {0}, medium {1}, large {2}": "Manches les plus rapides : petit {0}, moyen {1}, grand {2}",
+"In this place and this size": "Dans ce lieu et dans cette taille",
+"On a tour, the chat chooses the next place at the end of a round: 1, 2 or 3": "En tournée, le chat choisit le prochain lieu à la fin de chaque manche : 1, 2 ou 3",
+"The chat has chosen: {0}": "Le chat a choisi : {0}",
+"The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "Le jeu revient à la première manche et oublie ses manches les plus rapides et ses étoiles. Les spectateurs gardent les pièces qu'ils ont gagnées.",
+"Where to next? Write 1 or 2 in the chat": "On va où ensuite ? Écrivez 1 ou 2 dans le chat",
+"Where to next? Write 1, 2 or 3 in the chat": "On va où ensuite ? Écrivez 1, 2 ou 3 dans le chat"
 },
 "pt": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Experimente sem entrar ao vivo.</1> Todos os overlays têm botões de teste, e “Eventos de teste” na aba Live envia presentes, seguidores e mensagens de chat fictícios.",
@@ -5817,7 +5877,17 @@
 "Giant gumballs": "Bolas de chiclete gigantes",
 "Swarm of bats": "Revoada de morcegos",
 "Fog machine": "Máquina de fumaça",
-"free": "grátis"
+"free": "grátis",
+"Small": "Pequeno",
+"Large": "Grande",
+"Every level has three stars: one for each size you have cleaned it in, small, medium and large. Your fastest round is kept for each of them.": "Cada nível tem três estrelas: uma para cada tamanho em que você o limpou, pequeno, médio e grande. A sua rodada mais rápida fica guardada para cada um.",
+"Fastest rounds: small {0}, medium {1}, large {2}": "Rodadas mais rápidas: pequeno {0}, médio {1}, grande {2}",
+"In this place and this size": "Neste lugar e neste tamanho",
+"On a tour, the chat chooses the next place at the end of a round: 1, 2 or 3": "Em um passeio, o chat escolhe o próximo lugar no fim de cada rodada: 1, 2 ou 3",
+"The chat has chosen: {0}": "O chat escolheu: {0}",
+"The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "O jogo volta à primeira rodada e esquece as rodadas mais rápidas e as estrelas. As moedas que os espectadores ganharam continuam com eles.",
+"Where to next? Write 1 or 2 in the chat": "Para onde agora? Escreva 1 ou 2 no chat",
+"Where to next? Write 1, 2 or 3 in the chat": "Para onde agora? Escreva 1, 2 ou 3 no chat"
 },
 "it": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Aggiungi gli overlay al tuo programma di streaming.</1> In OBS: Sorgenti → + → Browser, poi incolla il link dell'overlay. In TikTok LIVE Studio: Aggiungi sorgente → Link. Trovi tutti i link nella scheda Overlays.",
@@ -6370,7 +6440,17 @@
 "Closing time": "Ora di chiusura",
 "Runaway snooker balls": "Bilie da snooker in fuga",
 "Tournament night": "Serata di torneo",
-"Swarm of bats": "Stormo di pipistrelli"
+"Swarm of bats": "Stormo di pipistrelli",
+"Small": "Piccolo",
+"Large": "Grande",
+"Every level has three stars: one for each size you have cleaned it in, small, medium and large. Your fastest round is kept for each of them.": "Ogni livello ha tre stelle: una per ogni dimensione in cui l'hai pulito, piccolo, medio e grande. Per ognuna resta salvato il tuo round più veloce.",
+"Fastest rounds: small {0}, medium {1}, large {2}": "Round più veloci: piccolo {0}, medio {1}, grande {2}",
+"In this place and this size": "In questo posto e con questa dimensione",
+"On a tour, the chat chooses the next place at the end of a round: 1, 2 or 3": "In tour, alla fine di un round la chat sceglie il posto successivo: 1, 2 o 3",
+"The chat has chosen: {0}": "La chat ha scelto: {0}",
+"The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "Il gioco torna al primo round e dimentica i round più veloci e le stelle. Le monete guadagnate restano agli spettatori.",
+"Where to next? Write 1 or 2 in the chat": "Dove andiamo adesso? Scrivete 1 o 2 in chat",
+"Where to next? Write 1, 2 or 3 in the chat": "Dove andiamo adesso? Scrivete 1, 2 o 3 in chat"
 },
 "pl": {
 "+{0} light-years #few": "+{0} lata świetlne",
@@ -7033,7 +7113,17 @@
 "Runaway snooker balls": "Uciekające bile snookerowe",
 "Tournament night": "Wieczór turniejowy",
 "Hay from the loft": "Siano ze strychu",
-"Autumn storm": "Jesienna wichura"
+"Autumn storm": "Jesienna wichura",
+"Small": "Mały",
+"Large": "Duży",
+"Every level has three stars: one for each size you have cleaned it in, small, medium and large. Your fastest round is kept for each of them.": "Każdy poziom ma trzy gwiazdki: po jednej za każdy rozmiar, w którym został posprzątany, mały, średni i duży. Dla każdego zapisywana jest najszybsza runda.",
+"Fastest rounds: small {0}, medium {1}, large {2}": "Najszybsze rundy: mały {0}, średni {1}, duży {2}",
+"In this place and this size": "W tym miejscu i w tym rozmiarze",
+"On a tour, the chat chooses the next place at the end of a round: 1, 2 or 3": "Na trasie czat wybiera następne miejsce na koniec rundy: 1, 2 lub 3",
+"The chat has chosen: {0}": "Czat wybrał: {0}",
+"The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "Gra wraca do pierwszej rundy i zapomina najszybsze rundy oraz gwiazdki. Monety zdobyte przez widzów pozostają bez zmian.",
+"Where to next? Write 1 or 2 in the chat": "Dokąd teraz? Napiszcie na czacie 1 lub 2",
+"Where to next? Write 1, 2 or 3 in the chat": "Dokąd teraz? Napiszcie na czacie 1, 2 lub 3"
 },
 "tr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Canlı yayına geçmeden deneyin.</1> Her overlayin Test düğmeleri var; Live sekmesindeki “Test olayları” ise deneme amaçlı hediye, takip ve sohbet mesajı gönderir.",
@@ -7609,7 +7699,17 @@
 "Closing time": "Kapanış saati",
 "Runaway snooker balls": "Kontrolden çıkmış snooker topları",
 "Tournament night": "Turnuva gecesi",
-"Runaway spinning tops": "Kontrolden çıkmış topaçlar"
+"Runaway spinning tops": "Kontrolden çıkmış topaçlar",
+"Small": "Küçük",
+"Large": "Büyük",
+"Every level has three stars: one for each size you have cleaned it in, small, medium and large. Your fastest round is kept for each of them.": "Her seviyenin üç yıldızı vardır: temizlediğiniz her boyut için bir tane, küçük, orta ve büyük. Her biri için en hızlı turunuz saklanır.",
+"Fastest rounds: small {0}, medium {1}, large {2}": "En hızlı turlar: küçük {0}, orta {1}, büyük {2}",
+"In this place and this size": "Bu yerde ve bu boyutta",
+"On a tour, the chat chooses the next place at the end of a round: 1, 2 or 3": "Gezide, tur sonunda bir sonraki yeri sohbet seçer: 1, 2 veya 3",
+"The chat has chosen: {0}": "Sohbetin seçimi: {0}",
+"The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "Oyun birinci tura döner, en hızlı turlar ve yıldızlar silinir. İzleyicilerin kazandığı jetonlar onlarda kalır.",
+"Where to next? Write 1 or 2 in the chat": "Sırada neresi var? Sohbete 1 veya 2 yazın",
+"Where to next? Write 1, 2 or 3 in the chat": "Sırada neresi var? Sohbete 1, 2 veya 3 yazın"
 },
 "ru": {
 "+{0} light-years #few": "+{0} световых года",
@@ -8274,7 +8374,17 @@
 "Runaway snooker balls": "Сбежавшие снукерные шары",
 "Tournament night": "Турнирный вечер",
 "Tossed bouquets": "Летящие букеты",
-"Horns and headlights": "Гудки и фары"
+"Horns and headlights": "Гудки и фары",
+"Small": "Маленькое",
+"Large": "Большое",
+"Every level has three stars: one for each size you have cleaned it in, small, medium and large. Your fastest round is kept for each of them.": "У каждого уровня три звезды: по одной за каждый размер, в котором вы навели чистоту, — маленький, средний и большой. Для каждого хранится ваш самый быстрый раунд.",
+"Fastest rounds: small {0}, medium {1}, large {2}": "Самые быстрые раунды: маленький {0}, средний {1}, большой {2}",
+"In this place and this size": "В этом месте и в этом размере",
+"On a tour, the chat chooses the next place at the end of a round: 1, 2 or 3": "В туре чат выбирает следующее место в конце раунда: 1, 2 или 3",
+"The chat has chosen: {0}": "Чат выбрал: {0}",
+"The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "Игра вернётся к первому раунду и забудет самые быстрые раунды и звёзды. Заработанные монеты останутся у зрителей.",
+"Where to next? Write 1 or 2 in the chat": "Куда дальше? Напишите в чат 1 или 2",
+"Where to next? Write 1, 2 or 3 in the chat": "Куда дальше? Напишите в чат 1, 2 или 3"
 },
 "id": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Coba dulu tanpa live.</1> Setiap overlay punya tombol Tes, dan “Event tes” di tab Live mengirim gift, follow, dan pesan chat bohongan.",
@@ -8894,7 +9004,18 @@
 "Runaway snooker balls": "Bola snooker tak terkendali",
 "Tournament night": "Malam turnamen",
 "Balloon festival": "Festival balon udara",
-"A cloud of mosquitoes": "Segerombolan nyamuk"
+"A cloud of mosquitoes": "Segerombolan nyamuk",
+"Small": "Kecil",
+"Large": "Besar",
+"Every level has three stars: one for each size you have cleaned it in, small, medium and large. Your fastest round is kept for each of them.": "Setiap level punya tiga bintang: satu untuk setiap ukuran yang sudah Anda bersihkan, kecil, sedang, dan besar. Ronde tercepat Anda disimpan untuk masing-masing.",
+"Fastest rounds: small {0}, medium {1}, large {2}": "Ronde tercepat: kecil {0}, sedang {1}, besar {2}",
+"In this place and this size": "Di tempat ini dan dengan ukuran ini",
+"On a tour, the chat chooses the next place at the end of a round: 1, 2 or 3": "Dalam tur, chat memilih tempat berikutnya di akhir ronde: 1, 2, atau 3",
+"The chat has chosen: {0}": "Chat telah memilih: {0}",
+"The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "Game kembali ke ronde pertama dan melupakan ronde tercepat serta bintangnya. Koin yang diperoleh penonton tetap milik mereka.",
+"Where to next? Write 1 or 2 in the chat": "Ke mana selanjutnya? Tulis 1 atau 2 di chat",
+"Where to next? Write 1, 2 or 3 in the chat": "Ke mana selanjutnya? Tulis 1, 2, atau 3 di chat",
+"The jungle has had this temple for a thousand years: moss lies on it in thick cushions, with ferns and young trees. Under it is a floor nobody alive has seen, with the feathered serpent in its middle. Two monkeys watch. Gifts bring banana peels, a cloud of mosquitoes or wake the temple.": "Sudah seribu tahun kuil ini dikuasai hutan: lumut menutupinya setebal bantal, bersama pakis dan pohon-pohon muda. Di bawahnya ada lantai yang belum pernah dilihat siapa pun yang masih hidup, dengan ular berbulu di tengahnya. Dua ekor monyet menonton. Gift membawa kulit pisang, segerombolan nyamuk, atau membangunkan kuil."
 },
 "nl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Voeg overlays toe aan je streamprogramma.</1> In OBS: Bronnen → + → Browser, en plak daar de link van de overlay. In TikTok LIVE Studio: Bron toevoegen → Link. Alle links staan op het tabblad Overlays.",
@@ -9388,7 +9509,17 @@
 "Runaway snooker balls": "Op hol geslagen snookerballen",
 "Tournament night": "Toernooiavond",
 "Sugar rush": "Suikerrush",
-"Summer storm": "Zomeronweer"
+"Summer storm": "Zomeronweer",
+"Small": "Klein",
+"Large": "Groot",
+"Every level has three stars: one for each size you have cleaned it in, small, medium and large. Your fastest round is kept for each of them.": "Elk level heeft drie sterren: één voor elke grootte waarin je het hebt schoongemaakt, klein, middelgroot en groot. Van elk wordt je snelste ronde bewaard.",
+"Fastest rounds: small {0}, medium {1}, large {2}": "Snelste rondes: klein {0}, middelgroot {1}, groot {2}",
+"In this place and this size": "Op deze plek en in deze grootte",
+"On a tour, the chat chooses the next place at the end of a round: 1, 2 or 3": "Op een rondreis kiest de chat aan het einde van een ronde de volgende plek: 1, 2 of 3",
+"The chat has chosen: {0}": "De chat heeft gekozen: {0}",
+"The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "Het spel gaat terug naar ronde één en vergeet de snelste rondes en de sterren. Munten die kijkers hebben verdiend, houden ze.",
+"Where to next? Write 1 or 2 in the chat": "Waar gaan we nu heen? Typ 1 of 2 in de chat",
+"Where to next? Write 1, 2 or 3 in the chat": "Waar gaan we nu heen? Typ 1, 2 of 3 in de chat"
 },
 "uk": {
 "+{0} light-years #few": "+{0} світлові роки",
@@ -9974,7 +10105,17 @@
 "Runaway snooker balls": "Снукерні кулі-втікачки",
 "Tournament night": "Турнірний вечір",
 "Runaway spinning tops": "Дзиґи-втікачки",
-"Tossed bouquets": "Летючі букети"
+"Tossed bouquets": "Летючі букети",
+"Small": "Малий",
+"Large": "Великий",
+"Every level has three stars: one for each size you have cleaned it in, small, medium and large. Your fastest round is kept for each of them.": "Кожен рівень має три зірки: по одній за кожен розмір, у якому ви навели чистоту, — малий, середній і великий. Для кожного зберігається ваш найшвидший раунд.",
+"Fastest rounds: small {0}, medium {1}, large {2}": "Найшвидші раунди: малий {0}, середній {1}, великий {2}",
+"In this place and this size": "У цьому місці та в цьому розмірі",
+"On a tour, the chat chooses the next place at the end of a round: 1, 2 or 3": "У турі чат обирає наступне місце наприкінці раунду: 1, 2 або 3",
+"The chat has chosen: {0}": "Чат обрав: {0}",
+"The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "Гра повернеться до першого раунду й забуде найшвидші раунди та зірки. Монети, які заробили глядачі, залишаться.",
+"Where to next? Write 1 or 2 in the chat": "Куди далі? Напишіть у чат 1 або 2",
+"Where to next? Write 1, 2 or 3 in the chat": "Куди далі? Напишіть у чат 1, 2 або 3"
 },
 "ms": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Tambah overlay pada program penstriman anda.</1> Dalam OBS: Sumber → + → Pelayar (Browser), kemudian tampal pautan overlay. Dalam TikTok LIVE Studio: Add Source → Link. Semua pautan ada dalam tab Overlays.",
@@ -10493,7 +10634,17 @@
 "Runaway snooker balls": "Bola snuker melarikan diri",
 "Tournament night": "Malam kejohanan",
 "Balloon festival": "Pesta belon udara panas",
-"A cloud of mosquitoes": "Sekawan nyamuk"
+"A cloud of mosquitoes": "Sekawan nyamuk",
+"Small": "Kecil",
+"Large": "Besar",
+"Every level has three stars: one for each size you have cleaned it in, small, medium and large. Your fastest round is kept for each of them.": "Setiap tahap ada tiga bintang: satu untuk setiap saiz yang telah anda bersihkan, kecil, sederhana dan besar. Pusingan terpantas anda disimpan bagi setiap satu.",
+"Fastest rounds: small {0}, medium {1}, large {2}": "Pusingan terpantas: kecil {0}, sederhana {1}, besar {2}",
+"In this place and this size": "Di tempat ini dan dengan saiz ini",
+"On a tour, the chat chooses the next place at the end of a round: 1, 2 or 3": "Semasa lawatan, penonton memilih tempat seterusnya pada akhir pusingan: 1, 2 atau 3",
+"The chat has chosen: {0}": "Pilihan penonton: {0}",
+"The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "Permainan kembali ke pusingan pertama dan melupakan pusingan terpantas serta bintangnya. Syiling yang diperoleh penonton kekal milik mereka.",
+"Where to next? Write 1 or 2 in the chat": "Ke mana selepas ini? Tulis 1 atau 2 dalam sembang",
+"Where to next? Write 1, 2 or 3 in the chat": "Ke mana selepas ini? Tulis 1, 2 atau 3 dalam sembang"
 },
 "vi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Dùng thử mà không cần phát trực tiếp.</1> Lớp phủ nào cũng có nút thử, còn “Sự kiện thử nghiệm” trong tab Live sẽ gửi quà, lượt theo dõi và tin nhắn giả lập.",
@@ -11082,7 +11233,17 @@
 "There is a lanyard in the brushes": "Có dây đeo thẻ mắc vào chổi",
 "Closing time": "Giờ đóng cửa",
 "Runaway snooker balls": "Bi snooker chạy loạn",
-"Tournament night": "Đêm thi đấu"
+"Tournament night": "Đêm thi đấu",
+"Small": "Nhỏ",
+"Large": "Lớn",
+"Every level has three stars: one for each size you have cleaned it in, small, medium and large. Your fastest round is kept for each of them.": "Mỗi màn có ba ngôi sao: một sao cho mỗi kích thước bạn đã dọn sạch, nhỏ, trung bình và lớn. Ván nhanh nhất của bạn được lưu riêng cho từng kích thước.",
+"Fastest rounds: small {0}, medium {1}, large {2}": "Ván nhanh nhất: nhỏ {0}, trung bình {1}, lớn {2}",
+"In this place and this size": "Ở nơi này và với kích thước này",
+"On a tour, the chat chooses the next place at the end of a round: 1, 2 or 3": "Khi đi vòng quanh, chat chọn nơi tiếp theo vào cuối ván: 1, 2 hoặc 3",
+"The chat has chosen: {0}": "Chat đã chọn: {0}",
+"The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "Trò chơi trở về ván đầu tiên và quên các ván nhanh nhất cùng các ngôi sao. Xu người xem đã kiếm được vẫn giữ nguyên.",
+"Where to next? Write 1 or 2 in the chat": "Đi đâu tiếp đây? Viết 1 hoặc 2 vào chat",
+"Where to next? Write 1, 2 or 3 in the chat": "Đi đâu tiếp đây? Viết 1, 2 hoặc 3 vào chat"
 },
 "th": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>เพิ่มโอเวอร์เลย์ลงในโปรแกรมสตรีมของคุณ</1> ใน OBS: Sources (แหล่งที่มา) → + → Browser (เบราว์เซอร์) แล้ววางลิงก์ของโอเวอร์เลย์ ใน TikTok LIVE Studio: Add Source → Link ลิงก์ทั้งหมดอยู่ในแท็บ Overlays",
@@ -11670,7 +11831,17 @@
 "There is a lanyard in the brushes": "มีสายคล้องคอติดอยู่ในแปรง",
 "Closing time": "ถึงเวลาปิดร้าน",
 "Runaway snooker balls": "ลูกสนุกเกอร์กลิ้งเตลิด",
-"Tournament night": "คืนแข่งทัวร์นาเมนต์"
+"Tournament night": "คืนแข่งทัวร์นาเมนต์",
+"Small": "เล็ก",
+"Large": "ใหญ่",
+"Every level has three stars: one for each size you have cleaned it in, small, medium and large. Your fastest round is kept for each of them.": "ทุกด่านมีดาวสามดวง: หนึ่งดวงสำหรับแต่ละขนาดที่คุณทำความสะอาดแล้ว เล็ก กลาง และใหญ่ ระบบจะเก็บรอบที่เร็วที่สุดของคุณไว้ในแต่ละขนาด",
+"Fastest rounds: small {0}, medium {1}, large {2}": "รอบที่เร็วที่สุด: เล็ก {0}, กลาง {1}, ใหญ่ {2}",
+"In this place and this size": "ในสถานที่นี้และขนาดนี้",
+"On a tour, the chat chooses the next place at the end of a round: 1, 2 or 3": "ในทัวร์ แชทจะเลือกสถานที่ต่อไปเมื่อจบรอบ: 1, 2 หรือ 3",
+"The chat has chosen: {0}": "แชทเลือกแล้ว: {0}",
+"The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "เกมจะกลับไปรอบที่หนึ่งและลืมรอบที่เร็วที่สุดกับดาวทั้งหมด ส่วนเหรียญที่ผู้ชมได้รับยังอยู่กับเขา",
+"Where to next? Write 1 or 2 in the chat": "ไปไหนกันต่อดี? พิมพ์ 1 หรือ 2 ในแชท",
+"Where to next? Write 1, 2 or 3 in the chat": "ไปไหนกันต่อดี? พิมพ์ 1, 2 หรือ 3 ในแชท"
 },
 "ko": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>라이브를 시작하지 않고도 사용해 볼 수 있습니다.</1> 모든 오버레이에 테스트 버튼이 있으며, Live 탭의 \"테스트 이벤트\"로 가상의 선물, 팔로우, 채팅 메시지를 보낼 수 있습니다.",
@@ -12299,7 +12470,18 @@
 "Tournament night": "토너먼트의 밤",
 "Sugar rush": "슈가 러시",
 "Children's birthday": "어린이 생일 파티",
-"Barn dance": "헛간 댄스파티"
+"Barn dance": "헛간 댄스파티",
+"Small": "소",
+"Large": "대",
+"Every level has three stars: one for each size you have cleaned it in, small, medium and large. Your fastest round is kept for each of them.": "레벨마다 별이 세 개 있습니다. 소, 중, 대 크기에서 각각 청소를 마치면 하나씩 받습니다. 최단 라운드도 크기마다 따로 기록됩니다.",
+"Fastest rounds: small {0}, medium {1}, large {2}": "최단 라운드: 소 {0}, 중 {1}, 대 {2}",
+"In this place and this size": "이 장소와 이 크기에서",
+"On a tour, the chat chooses the next place at the end of a round: 1, 2 or 3": "투어에서는 라운드가 끝나면 채팅이 다음 장소를 고릅니다: 1, 2 또는 3",
+"The chat has chosen: {0}": "채팅의 선택: {0}",
+"The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "게임이 1라운드로 돌아가고 최단 라운드 기록과 별이 지워집니다. 시청자가 번 코인은 그대로 유지됩니다.",
+"Where to next? Write 1 or 2 in the chat": "다음은 어디로 갈까요? 채팅에 1 또는 2를 써 주세요",
+"Where to next? Write 1, 2 or 3 in the chat": "다음은 어디로 갈까요? 채팅에 1, 2 또는 3을 써 주세요",
+"Medium": "중"
 },
 "ro": {
 "+{0} light-years #few": "+{0} ani-lumină",
@@ -12902,7 +13084,17 @@
 "There is a lanyard in the brushes": "Există un șnur de ecuson în perii",
 "Closing time": "Ora închiderii",
 "Runaway snooker balls": "Bile de snooker fugare",
-"Tournament night": "Seară de turneu"
+"Tournament night": "Seară de turneu",
+"Small": "Mică",
+"Large": "Mare",
+"Every level has three stars: one for each size you have cleaned it in, small, medium and large. Your fastest round is kept for each of them.": "Fiecare nivel are trei stele: câte una pentru fiecare mărime în care l-ai curățat, mică, medie și mare. Pentru fiecare se păstrează cea mai rapidă rundă a ta.",
+"Fastest rounds: small {0}, medium {1}, large {2}": "Cele mai rapide runde: mică {0}, medie {1}, mare {2}",
+"In this place and this size": "În acest loc și la această mărime",
+"On a tour, the chat chooses the next place at the end of a round: 1, 2 or 3": "Într-un tur, chatul alege următorul loc la sfârșitul rundei: 1, 2 sau 3",
+"The chat has chosen: {0}": "Chatul a ales: {0}",
+"The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "Jocul revine la prima rundă și uită cele mai rapide runde și stelele. Monedele câștigate de spectatori le rămân.",
+"Where to next? Write 1 or 2 in the chat": "Unde mergem acum? Scrieți 1 sau 2 în chat",
+"Where to next? Write 1, 2 or 3 in the chat": "Unde mergem acum? Scrieți 1, 2 sau 3 în chat"
 },
 "cs": {
 "+{0} light-years #few": "+{0} světelné roky",
@@ -13437,7 +13629,17 @@
 "Runaway snooker balls": "Splašené snookerové koule",
 "Tournament night": "Turnajový večer",
 "Autumn storm": "Podzimní vichřice",
-"Swarm of bats": "Hejno netopýrů"
+"Swarm of bats": "Hejno netopýrů",
+"Small": "Malá",
+"Large": "Velká",
+"Every level has three stars: one for each size you have cleaned it in, small, medium and large. Your fastest round is kept for each of them.": "Každá úroveň má tři hvězdy: jednu za každou velikost, ve které jste ji uklidili, malou, střední a velkou. U každé se uchová vaše nejrychlejší kolo.",
+"Fastest rounds: small {0}, medium {1}, large {2}": "Nejrychlejší kola: malá {0}, střední {1}, velká {2}",
+"In this place and this size": "Na tomto místě a v této velikosti",
+"On a tour, the chat chooses the next place at the end of a round: 1, 2 or 3": "Na cestě vybírá další místo na konci kola chat: 1, 2 nebo 3",
+"The chat has chosen: {0}": "Chat vybral: {0}",
+"The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "Hra se vrátí k prvnímu kolu a zapomene nejrychlejší kola i hvězdy. Mince, které diváci vydělali, jim zůstanou.",
+"Where to next? Write 1 or 2 in the chat": "Kam teď? Napište do chatu 1 nebo 2",
+"Where to next? Write 1, 2 or 3 in the chat": "Kam teď? Napište do chatu 1, 2 nebo 3"
 },
 "sv": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Testa utan att gå live.</1> Varje overlay har testknappar, och ”Testhändelser” på fliken Live skickar påhittade gåvor, följare och chattmeddelanden.",
@@ -13951,7 +14153,17 @@
 "Closing time": "Stängningsdags",
 "Runaway snooker balls": "Snookerbollar på rymmen",
 "Tournament night": "Turneringskväll",
-"Summer storm": "Sommaråska"
+"Summer storm": "Sommaråska",
+"Small": "Liten",
+"Large": "Stor",
+"Every level has three stars: one for each size you have cleaned it in, small, medium and large. Your fastest round is kept for each of them.": "Varje nivå har tre stjärnor: en för varje storlek du har städat den i, liten, mellan och stor. Din snabbaste runda sparas för var och en.",
+"Fastest rounds: small {0}, medium {1}, large {2}": "Snabbaste rundor: liten {0}, mellan {1}, stor {2}",
+"In this place and this size": "På den här platsen och i den här storleken",
+"On a tour, the chat chooses the next place at the end of a round: 1, 2 or 3": "På en rundtur väljer chatten nästa plats i slutet av en runda: 1, 2 eller 3",
+"The chat has chosen: {0}": "Chatten har valt: {0}",
+"The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "Spelet går tillbaka till runda ett och glömmer sina snabbaste rundor och sina stjärnor. Mynt som tittarna har tjänat får de behålla.",
+"Where to next? Write 1 or 2 in the chat": "Vart ska vi nu? Skriv 1 eller 2 i chatten",
+"Where to next? Write 1, 2 or 3 in the chat": "Vart ska vi nu? Skriv 1, 2 eller 3 i chatten"
 },
 "el": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Προσθέστε overlays στο πρόγραμμα του stream σας.</1> Στο OBS: Πηγές → + → Browser και επικολλήστε τον σύνδεσμο του overlay. Στο TikTok LIVE Studio: Add Source → Link. Όλοι οι σύνδεσμοι βρίσκονται στην καρτέλα «Overlays».",
@@ -14478,7 +14690,17 @@
 "Closing time": "Ώρα κλεισίματος",
 "Runaway snooker balls": "Μπάλες σνούκερ που το έσκασαν",
 "Tournament night": "Βραδιά τουρνουά",
-"Balloon festival": "Γιορτή αερόστατων"
+"Balloon festival": "Γιορτή αερόστατων",
+"Small": "Μικρό",
+"Large": "Μεγάλο",
+"Every level has three stars: one for each size you have cleaned it in, small, medium and large. Your fastest round is kept for each of them.": "Κάθε επίπεδο έχει τρία αστέρια: ένα για κάθε μέγεθος στο οποίο το καθαρίσατε, μικρό, μεσαίο και μεγάλο. Για καθένα κρατιέται ο πιο γρήγορος γύρος σας.",
+"Fastest rounds: small {0}, medium {1}, large {2}": "Πιο γρήγοροι γύροι: μικρό {0}, μεσαίο {1}, μεγάλο {2}",
+"In this place and this size": "Σε αυτό το μέρος και σε αυτό το μέγεθος",
+"On a tour, the chat chooses the next place at the end of a round: 1, 2 or 3": "Στην περιήγηση, το chat διαλέγει το επόμενο μέρος στο τέλος κάθε γύρου: 1, 2 ή 3",
+"The chat has chosen: {0}": "Το chat διάλεξε: {0}",
+"The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "Το παιχνίδι γυρίζει στον πρώτο γύρο και ξεχνά τους πιο γρήγορους γύρους και τα αστέρια. Τα νομίσματα που κέρδισαν οι θεατές μένουν δικά τους.",
+"Where to next? Write 1 or 2 in the chat": "Πού πάμε μετά; Γράψτε 1 ή 2 στο chat",
+"Where to next? Write 1, 2 or 3 in the chat": "Πού πάμε μετά; Γράψτε 1, 2 ή 3 στο chat"
 },
 "hu": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Próbáld ki élő adás nélkül.</1> Minden overlayhez vannak tesztgombok, a Live lapon pedig a „Tesztesemények” kitalált ajándékokat, követéseket és chatüzeneteket küld.",
@@ -15020,7 +15242,17 @@
 "Runaway snooker balls": "Elszabadult snookergolyók",
 "Tournament night": "Versenyest",
 "Balloon festival": "Hőlégballon-fesztivál",
-"Poltergeist": "Kopogószellem"
+"Poltergeist": "Kopogószellem",
+"Small": "Kicsi",
+"Large": "Nagy",
+"Every level has three stars: one for each size you have cleaned it in, small, medium and large. Your fastest round is kept for each of them.": "Minden szintnek három csillaga van: egy-egy minden méretért, amelyben kitakarítottad: kicsi, közepes és nagy. Mindegyiknél megmarad a leggyorsabb köröd.",
+"Fastest rounds: small {0}, medium {1}, large {2}": "Leggyorsabb körök: kicsi {0}, közepes {1}, nagy {2}",
+"In this place and this size": "Ezen a helyszínen és ebben a méretben",
+"On a tour, the chat chooses the next place at the end of a round: 1, 2 or 3": "Körutazáson a kör végén a chat választja ki a következő helyszínt: 1, 2 vagy 3",
+"The chat has chosen: {0}": "A chat választása: {0}",
+"The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "A játék visszatér az első körhöz, és elfelejti a leggyorsabb köröket és a csillagokat. A nézők megszerzett érméi megmaradnak.",
+"Where to next? Write 1 or 2 in the chat": "Hová menjünk most? Írjatok 1-est vagy 2-est a chatbe",
+"Where to next? Write 1, 2 or 3 in the chat": "Hová menjünk most? Írjatok 1-est, 2-est vagy 3-ast a chatbe"
 },
 "hi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>बिना लाइव हुए इसे आज़माएँ।</1> हर ओवरले में टेस्ट बटन हैं, और Live टैब का “टेस्ट इवेंट” बटन नकली गिफ़्ट, फ़ॉलो और चैट संदेश भेजता है।",
@@ -15669,7 +15901,17 @@
 "Closing time": "बंद होने का समय",
 "Runaway snooker balls": "बेकाबू स्नूकर गेंदें",
 "Tournament night": "टूर्नामेंट की रात",
-"Flying cannonballs": "तोप के उड़ते गोले"
+"Flying cannonballs": "तोप के उड़ते गोले",
+"Small": "छोटा",
+"Large": "बड़ा",
+"Every level has three stars: one for each size you have cleaned it in, small, medium and large. Your fastest round is kept for each of them.": "हर लेवल के तीन सितारे हैं: हर उस आकार के लिए एक जिसमें आपने उसे साफ़ किया है, छोटा, मीडियम और बड़ा। हर आकार का आपका सबसे तेज़ राउंड याद रखा जाता है।",
+"Fastest rounds: small {0}, medium {1}, large {2}": "सबसे तेज़ राउंड: छोटा {0}, मीडियम {1}, बड़ा {2}",
+"In this place and this size": "इस जगह और इस आकार में",
+"On a tour, the chat chooses the next place at the end of a round: 1, 2 or 3": "सैर में राउंड के अंत में चैट अगली जगह चुनती है: 1, 2 या 3",
+"The chat has chosen: {0}": "चैट ने चुना: {0}",
+"The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "गेम पहले राउंड पर लौट जाएगा और अपने सबसे तेज़ राउंड और सितारे भूल जाएगा। दर्शकों के कमाए कॉइन उन्हीं के पास रहते हैं।",
+"Where to next? Write 1 or 2 in the chat": "अब कहाँ चलें? चैट में 1 या 2 लिखें",
+"Where to next? Write 1, 2 or 3 in the chat": "अब कहाँ चलें? चैट में 1, 2 या 3 लिखें"
 },
 "zh-CN": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不开播也能试用。</1>每个叠加层都有测试按钮，“Live”页面的“测试事件”可以发送虚拟的礼物、关注和聊天消息。",
@@ -16244,7 +16486,18 @@
 "Closing time": "打烊时间",
 "Runaway snooker balls": "失控的斯诺克球",
 "Tournament night": "锦标赛之夜",
-"Balloon festival": "热气球节"
+"Balloon festival": "热气球节",
+"Small": "小",
+"Large": "大",
+"Every level has three stars: one for each size you have cleaned it in, small, medium and large. Your fastest round is kept for each of them.": "每个关卡有三颗星：小、中、大三种场地，每打扫干净一种就得到一颗。每种大小都会保留您最快的一轮。",
+"Fastest rounds: small {0}, medium {1}, large {2}": "最快一轮：小 {0}，中 {1}，大 {2}",
+"In this place and this size": "在这个地方、这种大小下",
+"On a tour, the chat chooses the next place at the end of a round: 1, 2 or 3": "巡游时，每轮结束由观众选择下一个地方：1、2 或 3",
+"The chat has chosen: {0}": "观众选择了：{0}",
+"The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "游戏会回到第一轮，并清除各项最快一轮的纪录和星星。观众已获得的硬币会保留。",
+"Where to next? Write 1 or 2 in the chat": "接下来去哪儿？在聊天里发 1 或 2",
+"Where to next? Write 1, 2 or 3 in the chat": "接下来去哪儿？在聊天里发 1、2 或 3",
+"Medium": "中"
 },
 "terms": {
 "de": {

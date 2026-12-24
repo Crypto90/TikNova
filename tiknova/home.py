@@ -48,4 +48,4 @@ def _other(coins: int) -> tuple[str, int]:
 
 game = hosted.Played("home", "VacuumAdventure", HELP, TROUBLE, NAMES, GIFTS, MOST, _other, {"follow": "helper", "share": "helper", "subscribe": "turbo", "tap": "helper"}, DECKS, peak="tornado", skins=SKINS)
 levels.order = DECKS                  # a level that came later is not in here: it says itself what it is (tiknova/levels_cards.py)
-game.known, game.playable, game.about = levels.every, levels.playable, levels.about       # living room and garden are free, the others are bought (tiknova/levels.py)
+game.known, game.playable, game.about, game.face = levels.every, levels.playable, levels.about, levels.face       # living room and garden are free, the others are bought (tiknova/levels.py)

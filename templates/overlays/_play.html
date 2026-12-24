@@ -43,7 +43,7 @@
 #legend li b { font-weight: 800; color: #fff; } #legend li i { font-style: normal; color: #a5a8d8; overflow: hidden; text-overflow: ellipsis; }
 #best { display: none; } #side { display: contents; }
 #best h4 { font-size: .56rem; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; color: #a5a8d8; }
-#best ol { list-style: none; margin-top: .35rem; display: grid; gap: .3rem; } #best li { display: flex; align-items: center; gap: .45rem; font-size: .68rem; font-weight: 800; }
+#best ol { list-style: none; margin-top: .35rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .3rem; } #best li { display: flex; align-items: center; gap: .45rem; font-size: .68rem; font-weight: 800; }
 #best li .who { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } #best li .did { color: #fde68a; } #best .none { font-size: .62rem; color: #a5a8d8; }
 #line { top: 10.6rem; }
 #card .sub + ol { margin-top: .9rem; }
@@ -86,7 +86,7 @@
     <div id="line"></div>
     <div id="howto"></div>
   </div>
-  <div id="veil"><div id="card" class="tn-glass"><h1 id="won"></h1><div class="sub" id="won-sub"></div><ol id="podium"></ol><div id="won-worst"></div><div class="next tn-tabular" id="next"></div></div></div>
+  <div id="veil"><div id="card" class="tn-glass"><h1 id="won"></h1><div class="sub" id="won-sub"></div><ol id="podium"></ol><div id="won-worst"></div>{% block card %}{% endblock %}<div class="next tn-tabular" id="next"></div></div></div>
   <div id="paused"></div>
   {% block cover %}{% endblock %}
 </div>

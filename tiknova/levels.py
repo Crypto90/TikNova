@@ -199,6 +199,12 @@ def about(level: str) -> dict:
     return {"card": levels_cards.about(card, i18n.audience())} if card else {}
 
 
+def face(level: str) -> dict:
+    """How a level looks when the chat votes for the next one: its picture, and for one that came later its name as well."""
+    card = newer().get(level)
+    return {"picture": f"/levels/home/{level}/picture?{card['mark']}", "name": levels_cards.about(card, i18n.audience())["name"]} if card else {"picture": f"/static/img/levels/{level}.webp"}
+
+
 def waits(level: str) -> bool:
     """Whether a level cannot be here before the app is updated: it needs something this version of the game does not have."""
     return not ready(level) and _listed()[0].get(level, {}).get("needs", 1) > info.GAME

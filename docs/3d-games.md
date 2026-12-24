@@ -60,6 +60,14 @@ In the workshop the D-pad or the stick goes from one thing to the next, × or A 
 
 On Linux the system has to allow programs to speak with a DualSense directly, or its triggers stay light: the package `steam-devices` (Debian, Ubuntu, Mint) or `game-devices-udev` sees to that. Where SDL is missing, the game uses what the browser knows about controllers: it steers, but Firefox cannot make one vibrate and no browser makes a trigger heavy.
 
+## Stars, records and the vote of the chat
+
+This is the same in both games.
+
+**Three stars for every place.** A place has one for each size you have cleaned it in: small, medium and large. The winners' card shows them, and in VacuumAdventure so do the tiles under **Levels**. Your fastest round is kept for each place and each size; rest the mouse on the stars to see the times. If you change the size in the middle of a round, that round sets no record. **New season** clears records and stars.
+
+**The chat chooses where it goes next.** On a tour, the winners' card shows up to three places at the end of a round. Viewers write **1**, **2** or **3** in the chat; everybody has one vote, and the last one counts. The celebration takes 34 seconds instead of 24 then, because viewers see your stream a few seconds late. If nobody votes, the tour goes on as before. Only places you can play are offered, picked at random from those you have not been to for a while; with only the two free levels of VacuumAdventure the chat chooses between these two, so it can also stay where it is. If the connection to TikTok is lost, the clock waits for it, two minutes at most. There is no vote if you have chosen a place to stay in, or while a Chat Poll runs, because its answers are the same numbers. A switch under **The game** turns the vote off altogether.
+
 ## Station Shine
 
 ![Station Shine: the Observatory under its dome, with the ringed planet outside and the lanes a cleaning crew has left in the dust](screenshots/game-shine-deck.jpg)

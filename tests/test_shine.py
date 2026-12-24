@@ -1,12 +1,14 @@
 """Station Shine, and what the server does for every 3D game: one window plays, gifts reach it as effects, a won round pays."""
 import json
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
 
-from tiknova import economy, play, shine
-from tiknova.core import app
+from tiknova import economy, engine, play, shine, standstill
+from tiknova.core import app, cfg_set
 
 GAME = shine.game
 
@@ -236,13 +238,272 @@ def test_a_clean_deck_is_a_round_won_the_best_helpers_earn_coins_and_the_window_
     last = done["state"]["last"]
     assert [(w["nickname"], w["coins"]) for w in last["winners"]] == [("Mia", 40), ("Max", 20), ("Luna", 10)]
     assert last["record"] and last["seconds"] == 301 and last["worst"][0]["nickname"] == "Jonas" and last["helpers"] == 3
-    assert done["state"]["phase"] == "won" and done["state"]["left"] == GAME.PAUSE_SECONDS and done["state"]["won"] == 1 and done["state"]["record"] == 301
+    assert done["state"]["phase"] == "won" and done["state"]["left"] == GAME.VOTE_SECONDS and done["state"]["won"] == 1 and done["state"]["record"] == 301
     assert [data["event"] for name, data in page.events() if name == "shine_updated"] == ["won"]
     with app.app_context():
         assert economy.viewer("mia").coins >= 40 and economy.viewer("luna").coins >= 10
     assert api.post("/api/shine/won", {"page": "one", "seconds": 5})["error"] == "This round is over already."
     after = api.post("/api/shine/begin", {"page": "one"})["state"]
-    assert (after["round"], after["phase"], after["top"], after["record"], after["snapshot"]) == (2, "play", [], 301, "") and after["seed"] != done["state"]["seed"]
+    assert (after["round"], after["phase"], after["top"], after["record"], after["snapshot"]) == (2, "play", [], 0, "") and after["seed"] != done["state"]["seed"]
+
+
+def finish(api, seconds, page="one"):
+    """The round that runs is won after so many seconds."""
+    api.post("/api/shine/report", {"page": page, "total": 1000, "dirt": 10, "elapsed": seconds - 1})
+    return api.post("/api/shine/won", {"page": page, "seconds": seconds, "credits": {}})["state"]
+
+
+def test_every_place_has_a_record_and_a_star_for_each_size(api, game, sockets):
+    api.post("/api/shine/config", {"deck": "zen", "size": "small"})
+    api.post("/api/shine/seat", {"page": "one"})
+    first = finish(api, 90)
+    assert (first["record"], first["stars"], first["last"]["record"], first["last"]["before"]) == (90, ["small"], True, 0)
+    api.post("/api/shine/begin", {"page": "one"})
+    assert state(api)["record"] == 90
+    slower = finish(api, 120)
+    assert slower["record"] == 90 and not slower["last"]["record"]
+    api.post("/api/shine/config", {"size": "large"})                       # another size: a record and a star of its own
+    page = sockets("overlay")
+    api.post("/api/shine/begin", {"page": "one"})
+    assert state(api)["record"] == 0 and state(api)["stars"] == ["small"]
+    large = finish(api, 600)
+    assert (large["record"], large["stars"], large["last"]["before"]) == (600, ["small", "large"], 0)
+    api.post("/api/shine/config", {"deck": "ice"})
+    api.post("/api/shine/begin", {"page": "one"})
+    assert (state(api)["deck"], state(api)["record"], state(api)["stars"]) == ("ice", 0, [])
+    assert api.get("/api/shine")["records"] == {"zen": {"small": 90, "large": 600}}
+    told = [data for name, data in page.events() if name == "shine_updated"]
+    assert all(("records" in data) == (data["event"] in ("won", "round")) for data in told)      # not with every beat
+    api.post("/api/shine/reset")
+    assert api.get("/api/shine")["records"] == {} and state(api)["stars"] == []
+
+
+def test_a_round_whose_size_was_changed_on_the_way_is_no_record(api, game):
+    api.post("/api/shine/config", {"deck": "zen", "size": "large"})
+    api.post("/api/shine/seat", {"page": "one"})
+    api.post("/api/shine/config", {"size": "small"})                       # nobody has played yet: the round is simply a small one
+    assert api.post("/api/shine/seat", {"page": "one"})["success"] and GAME.game["size"] == "small"
+    api.sim(type="chat", username="mia", nickname="Mia", message="hello")
+    api.post("/api/shine/report", {"page": "one", "total": 1000, "dirt": 990, "elapsed": 4})
+    api.post("/api/shine/config", {"size": "medium"})
+    api.post("/api/shine/seat", {"page": "one"})
+    assert GAME.game["size"] == "medium"                                   # somebody has written and four seconds are gone, but the window starts it from the beginning
+    api.post("/api/shine/report", {"page": "one", "total": 1000, "dirt": 400, "elapsed": 40, "snapshot": "AAAA"})
+    api.post("/api/shine/config", {"size": "large"})
+    api.post("/api/shine/seat", {"page": "one"})                           # the window builds the place anew and goes on
+    api.post("/api/shine/config", {"size": "small"})
+    api.post("/api/shine/seat", {"page": "one"})
+    done = finish(api, 50)
+    assert done["phase"] == "won" and not done["last"]["record"] and api.get("/api/shine")["records"] == {}
+
+
+def test_a_game_that_was_saved_by_an_older_version_goes_on(api, game):
+    old = {key: value for key, value in GAME.game.items() if key not in ("records", "been", "asked", "size", "voted", "vote", "votes", "live", "still")}
+
+    def load(**values):
+        with app.app_context():
+            cfg_set("shine_game", {**old, "record": 77, "phase": "play", **values})
+        GAME.forget()
+    load(deck="lagoon")                                                    # nobody has played this round yet, and a place was chosen before the update
+    api.post("/api/shine/config", {"deck": "zen"})
+    assert api.post("/api/shine/seat", {"page": "one"})["state"]["deck"] == "zen"
+    api.post("/api/shine/config", {"deck": "tour"})
+    load(elapsed=12.0)
+    assert state(api)["record"] == 0 and state(api)["vote"] == [] and api.get("/api/shine")["records"] == {}      # nobody knows any more in which place and size the old one was set
+    assert api.post("/api/shine/seat", {"page": "one"})["granted"]
+    done = finish(api, 200)
+    assert done["last"]["record"] and done["record"] == 200
+    assert api.post("/api/shine/begin", {"page": "one"})["success"]
+
+
+def vote(api, who, text):
+    return api.sim(type="chat", username=who, nickname=who.title(), message=text)
+
+
+def test_the_chat_votes_for_the_next_place(api, game, sockets, monkeypatch):
+    read = []
+    monkeypatch.setattr("tiknova.tts.handle_chat", lambda event: read.append(event["message"]))
+    here = state(api)["deck"]
+    vote(api, "mia", "2")                                                  # during a round a number is a message like any other
+    assert read.pop() == "2" and state(api)["vote"] == []
+    choices = finish(api, 90)["vote"]
+    places = [choice["deck"] for choice in choices]
+    assert len(set(places)) == 3 and here not in places and set(places) <= set(shine.DECKS) and all(choice["votes"] == 0 for choice in choices)
+    page = sockets("overlay")
+    for who, text in (("mia", "1"), ("max", "3"), ("luna", " #3 "), ("jonas", "3!"), ("mia", "３"), ("ben", "3\ufe0f\u20e3"), ("lia", "(3)"), ("tom", "3?"), ("yuki", "4"), ("amira", "0"), ("sunny", "1 more please"), ("pete", "22")):
+        vote(api, who, text)
+    assert read == ["4", "0", "1 more please", "22"]                       # what was a vote is not read aloud
+    ticks(game, 1)
+    assert [e["votes"] for e in effects(page) if e["effect"] == "vote"] == [[0, 0, 7]]      # Mia has changed her mind; a number in another script or typed as a picture counts
+    ticks(game, 1)
+    assert not [e for e in effects(page) if e["effect"] == "vote"]         # told once
+    assert [choice["votes"] for choice in state(api)["vote"]] == [0, 0, 7]
+    after = api.post("/api/shine/begin", {"page": "one"})["state"]
+    assert (after["deck"], after["voted"], after["vote"]) == (places[2], True, [])
+    assert api.post("/api/shine/seat", {"page": "one"})["state"]["deck"] == places[2]      # the window is loaded again at once: it stays the place the chat wanted
+
+
+def test_a_vote_that_comes_too_late_is_not_read_aloud_and_wipes_nothing(api, game, sockets, monkeypatch):
+    read = []
+    monkeypatch.setattr("tiknova.tts.handle_chat", lambda event: read.append(event["message"]))
+    finish(api, 90)
+    vote(api, "mia", "2")
+    page = sockets("overlay")
+    api.post("/api/shine/begin", {"page": "one"})                          # before the page was told of Mia's vote
+    ticks(game, 1)
+    assert not [e for e in effects(page) if e["effect"] == "vote"]         # the card that closes keeps its numbers
+    vote(api, "max", "1")
+    vote(api, "luna", "7")
+    assert read == ["7"] and "max" in GAME.game["people"]                  # he saw the card some seconds late
+    ticks(game, GAME.LATE_SECONDS)
+    vote(api, "max", "1")
+    assert read == ["7", "1"]
+
+
+def test_a_number_belongs_to_the_chat_poll_while_one_runs(api, game):
+    api.post("/api/games/poll/config", {"question": "Pizza?", "options": ["Yes", "No", "Maybe"], "seconds": 0})
+    api.post("/api/games/poll/start")
+    done = finish(api, 90)
+    assert done["vote"] == [] and done["left"] == GAME.PAUSE_SECONDS
+    api.post("/api/games/poll/stop")
+    api.post("/api/shine/begin", {"page": "one"})
+    places = [choice["deck"] for choice in finish(api, 90)["vote"]]
+    vote(api, "mia", "2")
+    api.post("/api/games/poll/start")                                      # in the middle of the celebration
+    vote(api, "max", "3")
+    vote(api, "luna", "3")
+    assert [choice["votes"] for choice in state(api)["vote"]] == [0, 1, 0]
+    assert sum(api.post("/api/games/poll/stop")["state"]["counts"]) == 2
+    assert api.post("/api/shine/begin", {"page": "one"})["state"]["deck"] == places[1]
+
+
+def test_what_the_streamer_chooses_ends_the_vote_at_once(api, game):
+    for change, back in (({"deck": "mine"}, {"deck": "tour"}), ({"vote": False}, {"vote": True})):
+        places = [choice["deck"] for choice in finish(api, 90)["vote"]]
+        vote(api, "mia", "2")
+        assert api.post("/api/shine/config", change)["state"]["vote"] == []        # the card does not ask any longer
+        vote(api, "max", "3")
+        assert GAME.game["votes"] == {"mia": 1}
+        assert [choice["deck"] for choice in api.post("/api/shine/config", back)["state"]["vote"]] == places
+        api.post("/api/shine/config", change)
+        after = api.post("/api/shine/begin", {"page": "one"})["state"]
+        assert not after["voted"] and (change.get("deck") in (None, after["deck"]))
+        api.post("/api/shine/config", back)
+
+
+def test_the_time_to_vote_waits_while_the_chat_is_away(api, game):
+    engine.set_connected(True)
+    try:
+        places = [choice["deck"] for choice in finish(api, 90)["vote"]]
+        ticks(game, 4)
+        assert (state(api)["left"], state(api)["held"]) == (30, False)
+        engine.set_connected(True, False)                                  # a gap in the connection
+        ticks(game, 60)
+        held = state(api)
+        assert held["held"] and 29 <= held["left"] <= 31 and not api.post("/api/shine/begin", {"page": "one"})["success"]
+        engine.set_connected(True)
+        ticks(game, 1)
+        vote(api, "mia", "2")
+        back = state(api)
+        assert not back["held"] and 28 <= back["left"] <= 31
+        ticks(game, 5)
+        engine.set_connected(False)                                        # the stream is over: the streamer plays on
+        ticks(game, GAME.HOLD_SECONDS - 5)
+        assert state(api)["held"]
+        ticks(game, 10)
+        assert not state(api)["held"] and 0 < state(api)["left"] < 30
+        ticks(game, 30)
+        assert state(api)["left"] == 0 and api.post("/api/shine/begin", {"page": "one"})["state"]["deck"] == places[1]
+    finally:
+        engine.set_connected(False)
+
+
+def test_a_place_the_streamer_chooses_ends_the_waiting(api, game, sockets):
+    engine.set_connected(True)
+    try:
+        finish(api, 90)
+        ticks(game, 4)
+        engine.set_connected(True, False)
+        ticks(game, 3)
+        assert state(api)["held"]
+        page = sockets("overlay")
+        page.events()
+        api.post("/api/shine/config", {"deck": "zen"})                     # there is nothing left to vote for
+        ticks(game, 1)
+        assert not state(api)["held"] and [data["event"] for name, data in page.events() if name == "shine_updated"][-1] == "clock"
+        ticks(game, GAME.VOTE_SECONDS)
+        assert api.post("/api/shine/begin", {"page": "one"})["state"]["deck"] == "zen"
+    finally:
+        engine.set_connected(False)
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs Node")
+def test_the_window_while_a_won_round_is_celebrated(api, client, game, tmp_path):
+    """Opened late, a chat that is away, TikNova started again, news while a place is built: the real page in Node (tests/world_check.mjs)."""
+    gift(api, "mia", "Rose", coins=5)
+    api.post("/api/shine/report", {"page": "one", "total": 1000, "dirt": 10, "elapsed": 89, "credits": {"mia": [400, 0]}})
+    won = api.post("/api/shine/won", {"page": "one", "seconds": 90, "credits": {"mia": [500, 0]}})["state"]
+    vote(api, "mia", "2")
+    ticks(game, GAME.VOTE_SECONDS + 1)
+    after = api.post("/api/shine/begin", {"page": "one"})["state"]
+    assert won["vote"] and won["last"]["winners"] and after["voted"] and after["phase"] == "play"
+    (tmp_path / "page.html").write_text(client.get("/overlay/shine").get_data(as_text=True), encoding="utf-8")
+    (tmp_path / "states.json").write_text(json.dumps({"won": won, "next": after}), encoding="utf-8")
+    result = subprocess.run(["node", str(Path(__file__).with_name("world_check.mjs")), str(tmp_path / "page.html"), str(tmp_path / "states.json")],
+                            capture_output=True, text=True, encoding="utf-8", timeout=120)
+    assert result.returncode == 0, "\n".join(line for line in result.stdout.splitlines() if not line.startswith("ok")) + result.stderr[-2000:]
+
+
+def test_a_vote_goes_on_after_the_app_was_closed(api, game):
+    places = [choice["deck"] for choice in finish(api, 90)["vote"]]
+    vote(api, "mia", "3")
+    ticks(game, 14)
+    with app.app_context():
+        GAME._save()
+    GAME.forget()
+    standstill.forget()
+    game.now += 3600
+    with app.app_context():
+        GAME.tick()
+    assert 15 <= state(api)["left"] <= 25                                  # as much as was left, give or take the last look at the clock
+    assert not api.post("/api/shine/begin", {"page": "one"})["success"]    # nobody has the seat
+    assert api.post("/api/shine/seat", {"page": "one"})["granted"]
+    assert api.post("/api/shine/begin", {"page": "one"})["state"]["deck"] == places[2]
+
+
+def test_without_a_vote_the_tour_goes_on_and_no_place_comes_twice_in_a_row(api, game):
+    seen = [state(api)["deck"]]
+    for n in range(40):
+        choices = [choice["deck"] for choice in finish(api, 90)["vote"]]
+        if n % 3 == 1:
+            GAME.game["votes"] = {"mia": choices.index(next((deck for deck in choices if deck == shine.DECKS[(n + 2) % 11]), choices[0]))}      # often the one the tour goes to next
+        seen.append(api.post("/api/shine/begin", {"page": "one"})["state"]["deck"])
+        assert (seen[-1] in choices) if n % 3 == 1 else not state(api)["voted"]
+    assert all(one != other for one, other in zip(seen, seen[1:])) and set(seen) == set(shine.DECKS)
+
+
+def test_nobody_votes_where_there_is_nothing_to_choose(api, game, monkeypatch):
+    api.post("/api/shine/config", {"vote": False})
+    done = finish(api, 90)
+    assert done["vote"] == [] and done["left"] == GAME.PAUSE_SECONDS
+    api.post("/api/shine/config", {"vote": True, "enabled": False})        # viewers are not asked for what would not count
+    api.post("/api/shine/begin", {"page": "one"})
+    assert finish(api, 90)["vote"] == []
+    api.post("/api/shine/config", {"enabled": True, "deck": "zen"})        # the streamer stays in one place
+    api.post("/api/shine/begin", {"page": "one"})
+    assert finish(api, 90)["vote"] == []
+    api.post("/api/shine/config", {"deck": "tour"})
+    api.post("/api/shine/begin", {"page": "one"})
+    vote_on = [choice["deck"] for choice in finish(api, 90)["vote"]]
+    vote(api, "mia", "1")
+    api.post("/api/shine/config", {"deck": "mine"})                        # what the streamer chooses meanwhile wins
+    after = api.post("/api/shine/begin", {"page": "one"})["state"]
+    assert len(vote_on) == 3 and after["deck"] == "mine" and not after["voted"]
+    api.post("/api/shine/config", {"deck": "tour"})
+    for many, choices in ((1, 0), (2, 2), (3, 2), (4, 3)):
+        monkeypatch.setattr(GAME, "playable", lambda many=many: shine.DECKS[:many])
+        api.post("/api/shine/new")
+        assert len(finish(api, 90)["vote"]) == choices
 
 
 def test_a_gift_during_the_celebration_is_thanked_and_works_in_the_next_round(api, game, sockets):

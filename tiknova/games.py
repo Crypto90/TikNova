@@ -484,6 +484,12 @@ def _finish_poll(game: dict) -> None:
     _store("poll", game, "ended")
 
 
+def polling() -> bool:
+    """Does a Chat Poll run right now? A lone number in the chat belongs to it then, and to nothing else. Needs an app context."""
+    with _lock:
+        return bool(_load("poll")["running"])
+
+
 def on_message(event: dict) -> bool:
     """Every chat message: a lone number is a vote while a poll runs. Returns True if it was one. Needs an app context."""
     message = (event.get("message") or "").strip()

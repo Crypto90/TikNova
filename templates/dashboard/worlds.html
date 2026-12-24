@@ -29,7 +29,7 @@
                 <div class="tn-stat"><div class="tn-stat-value" data-world-round>1</div><div class="tn-stat-label">Round</div></div>
                 <div class="tn-stat"><div class="tn-stat-value" data-world-dirt>–</div><div class="tn-stat-label">Left to clean</div></div>
                 <div class="tn-stat"><div class="tn-stat-value" data-world-time>–</div><div class="tn-stat-label">Time of this round</div></div>
-                <div class="tn-stat"><div class="tn-stat-value" data-world-record>–</div><div class="tn-stat-label">Fastest round</div></div>
+                <div class="tn-stat" title="In this place and this size"><div class="tn-stat-value" data-world-record>–</div><div class="tn-stat-label">Fastest round</div></div>
             </div>
             <div class="h-2 rounded-full bg-gray-800 overflow-hidden"><div data-world-bar class="h-full bg-amber-400 rounded-full" style="width: 0"></div></div>
             <p class="tn-hint" data-world-note></p>
@@ -68,6 +68,7 @@
         <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
             <label class="tn-switch"><input type="checkbox" name="autopilot" data-change="worlds.config"><span></span> Auto mode: it drives by itself while my hands are off the keys</label>
             <label class="tn-switch"><input type="checkbox" name="hud" data-change="worlds.config"><span></span> Show the display over the game; H does the same there</label>
+            {% if decks %}<label class="tn-switch"><input type="checkbox" name="vote" data-change="worlds.config"><span></span> On a tour, the chat chooses the next place at the end of a round: 1, 2 or 3</label>{% endif %}
             <label class="tn-switch"><input type="checkbox" name="others" data-change="worlds.config"><span></span> Every other gift helps, by its worth</label>
             {% if escalates %}<label class="tn-switch"><input type="checkbox" name="escalate" data-change="worlds.config"><span></span> Gift power: the more gifts, the wilder it gets</label>{% endif %}
         </div>
@@ -260,12 +261,13 @@
                     <button type="button" class="tn-btn-ghost tn-btn-sm w-full justify-center" data-action="app.open" data-url="https://github.com/Crypto90/CryptoPad"><i class="fa-solid fa-arrow-up-right-from-square"></i> Have a look</button></div>
             </div>
         </div>
+        <p class="tn-hint">Every level has three stars: one for each size you have cleaned it in, small, medium and large. Your fastest round is kept for each of them.</p>
         <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3" id="home-gallery">
             {% for key, name, text, told in HOME_LEVELS %}
             <button type="button" class="tn-level" data-place="{{ key }}" data-action="levels.pick">
                 <span class="tn-level-picture" style="background-image: url('/static/img/levels/{{ key }}.webp')"></span>
                 <span class="tn-level-marks"><span class="tn-level-state"></span><span class="tn-level-new hidden">New</span></span>
-                <div class="tn-level-name">{{ name }}</div><div class="tn-level-text">{{ text }}</div><div class="tn-level-told hidden">{{ told }}</div>
+                <div class="tn-level-name">{{ name }}</div><div class="tn-level-stars hidden" data-notranslate></div><div class="tn-level-text">{{ text }}</div><div class="tn-level-told hidden">{{ told }}</div>
             </button>
             {% endfor %}
         </div>

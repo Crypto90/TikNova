@@ -34,17 +34,30 @@
   #switches { position: absolute; right: 0; top: -1.78rem; margin: 0; transform: translateX(-6.4rem); flex-wrap: nowrap; }
   #auto, #music { background: var(--panel, rgba(9, 11, 38, .74)); }      /* they stand on the picture here, and a sky can be as light as they are */
   #legend { background: rgba(9, 11, 38, .66); }
-  #tn-thanks { bottom: 14rem; }                                  /* above the list of gifts, below the winners' card */
 }
 #legend { height: auto; }                                         /* as high as its rows: what tapping and giving do is in it as well */
 @media (orientation: landscape) {
+  #card { zoom: 1.25; }                                          /* the number of a place has to be read from the sofa */
   #map { right: auto; left: 2rem; top: auto; bottom: 4rem; width: 13rem; height: 13rem; }
   #top { width: max-content; min-width: 22.5rem; } #title { white-space: nowrap; }
   #badge { left: calc(100% + .8rem); top: 50%; transform: translateY(-50%); font-size: 1rem; }      /* behind the round, however long the name of the game is */
   #line { top: 4.4rem; }
 }
+/* On the winners' card: a star for every size this place has been cleaned in, and the places the chat can choose from. */
+#stars { display: flex; justify-content: center; gap: 1rem; font-size: .7rem; font-weight: 800; color: #94a3c4; } #stars span { display: flex; align-items: center; gap: .3rem; } #stars .got { color: #fde68a; }
+#stars span::before { content: ""; width: 1rem; height: 1rem; background: currentColor; -webkit-mask: var(--star) center / contain no-repeat; mask: var(--star) center / contain no-repeat; --star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z' fill='none' stroke='%23000' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+#stars .got::before { --star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z' fill='%23000' stroke='%23000' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+#ballot { margin: .9rem 0 .75rem; } #ballot[hidden] { display: none; } #ballot h4 { font-size: .95rem; font-weight: 900; line-height: 1.25; text-wrap: balance; }
+#ballot-list { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .55rem; margin-top: .55rem; }
+.choice { position: relative; display: flex; flex-direction: column; border-radius: .8rem; overflow: hidden; text-align: left; background: rgba(255, 255, 255, .08); box-shadow: 0 0 0 1px rgba(255, 255, 255, .12); transition: box-shadow .25s; }
+.choice.leads { box-shadow: 0 0 0 .14rem #fbbf24, 0 0 1rem rgba(251, 191, 36, .35); }
+.choice i { display: block; aspect-ratio: 16 / 9; background: center / cover; } .choice.plain { padding-top: 2.1rem; }
+.choice b { position: absolute; left: .4rem; top: .4rem; width: 1.75rem; height: 1.75rem; border-radius: 50%; display: grid; place-items: center; font-size: 1.05rem; font-weight: 900; color: #1c1005; background: #fbbf24; box-shadow: 0 .1rem .5rem rgba(0, 0, 0, .5); }
+.choice u { position: absolute; right: .4rem; top: .5rem; padding: .08rem .55rem; border-radius: 1rem; font-size: .8rem; font-weight: 900; text-decoration: none; color: #fff; background: rgba(9, 11, 38, .78); }
+.choice span { flex: 1; padding: .4rem .55rem .45rem; font-size: .7rem; font-weight: 800; line-height: 1.2; } .choice s { display: block; height: .3rem; width: calc(var(--share, 0) * 100%); background: #fbbf24; transition: width .3s; }
 {% block world_style %}{% endblock %}
 {% endblock %}
+{% block card %}<div id="stars"></div><div id="ballot" hidden><h4 id="ballot-word"></h4><div id="ballot-list"></div></div>{% endblock %}
 {% block play_libs %}<script src="/static/js/play3d.js"></script><script src="/static/js/pad.js"></script>{% block world_libs %}{% endblock %}{% endblock %}
 {% block backdrop %}<script type="importmap">{ "imports": { "three": "/static/vendor/three/three.module.js" } }</script><canvas id="scene3d" tabindex="0"></canvas>{% endblock %}
 {% block field %}<canvas id="map" width="560" height="560"></canvas><div id="badge"></div><div id="bare-note"></div><div id="notice"><b id="notice-word"></b><span id="notice-note"></span></div>{% endblock %}
@@ -105,13 +118,39 @@ function away(title, note) {                                     // this page do
   TN.name($("notice-word"), title);
   $("notice-note").textContent = note;
 }
+const SIZE = { small: say("Small"), medium: say("Medium"), large: say("Large") };
+$("stars").append.apply($("stars"), Object.keys(SIZE).map(function (size) { const star = TN.el("span", "", SIZE[size]); star.dataset.size = size; return star; }));
+/** What the chat can choose from while a round that was won is celebrated: a number, a picture and a name for each place. */
+function ballot(vote) {
+  const list = $("ballot-list"), drawn = vote.map(function (one) { return one.deck; }).join(" ");
+  $("ballot").hidden = !vote.length;
+  if (list.dataset.drawn !== drawn) {
+    list.dataset.drawn = drawn;
+    $("ballot-word").textContent = vote.length > 2 ? say("Where to next? Write 1, 2 or 3 in the chat") : say("Where to next? Write 1 or 2 in the chat");
+    list.replaceChildren.apply(list, vote.map(function (one, n) {
+      const choice = TN.el("div", one.picture ? "choice" : "choice plain");
+      if (one.picture) { const picture = TN.el("i", ""); picture.style.backgroundImage = 'url("' + one.picture + '")'; choice.appendChild(picture); }
+      choice.append(TN.el("b", "tn-tabular", String(n + 1)), TN.el("u", "tn-tabular", "0"), TN.el("span", "", one.name || WORLD.places[one.deck]), TN.el("s", ""));
+      return choice;
+    }));
+  }
+  counted(vote.map(function (one) { return one.votes; }));
+}
+function counted(votes) {
+  const all = votes.reduce(function (sum, many) { return sum + many; }, 0), first = all ? votes.indexOf(Math.max.apply(null, votes)) : -1;      // the server takes the first of two with as many, too
+  Array.from($("ballot-list").children).forEach(function (choice, n) {
+    choice.classList.toggle("leads", n === first);
+    choice.querySelector("u").textContent = TN.format(votes[n] || 0);
+    choice.style.setProperty("--share", all ? (votes[n] || 0) / all : 0);
+  });
+}
 function paint(next) {
   state = next;
   stage.classList.toggle("paused", !next.enabled && !!game);
   stage.classList.toggle("over", next.phase === "won" && !!game);
   $("chip").textContent = WORLD.round(next.round);
   $("record").textContent = next.record ? clock(next.record) : "–";
-  ends = next.phase === "won" ? performance.now() + next.left * 1000 : 0;
+  ends = next.phase === "won" && !next.held ? performance.now() + next.left * 1000 : 0;
   switches(); bare(next.hud === false);
   stage.classList.toggle("tuned", playing());
   $("heat").hidden = !next.escalate;
@@ -120,22 +159,36 @@ function paint(next) {
   tapping(next);
   best(next.top, "cleaned");
   if (next.phase === "won" && next.last) {
-    $("won").textContent = next.last.record && next.won > 1 ? say("A new record!") : WORLD.won;
+    $("won").textContent = next.last.record && next.last.before ? say("A new record!") : WORLD.won;
     $("won-sub").textContent = WORLD.took(next.last.round, clock(next.last.seconds));
-    podium($("podium"), next.last.winners, next.currency);
+    const drawn = next.round + ":" + next.seed + JSON.stringify(next.last.winners);
+    if ($("podium").dataset.drawn !== drawn) { $("podium").dataset.drawn = drawn; podium($("podium"), next.last.winners, next.currency); }      // once: the rows slide in anew each time they are made
     const worst = next.last.worst[0];
     $("won-worst").textContent = worst ? say("{0} made the most mess", [worst.nickname]) : "";
+    Array.from($("stars").children).forEach(function (star) { star.classList.toggle("got", next.stars.includes(star.dataset.size)); });
+    ballot(next.vote);
   }
   SFX.hear(next.sound, audible);
 }
 function beat() {
-  if (!state || !game) return;
+  if (!state || !game || late) return;                            // a window that was opened while a won round is celebrated: first it opens, then the next round begins
   const left = ends ? Math.max(0, (ends - performance.now()) / 1000) : 0;
-  $("next").textContent = state.phase === "won" ? WORLD.next(Math.ceil(left)) : "";
+  $("next").textContent = state.phase !== "won" ? "" : state.held ? say("The chat is not connected right now. The clock waits.") : WORLD.next(Math.ceil(left));
   if (state.phase === "won" && ends && left <= 0 && !starting) {  // the celebration is over: this window starts the next round
     starting = true;
-    session.post("begin").then(function (answer) { starting = false; if (answer.success) { ends = 0; anew(answer.state); } });
+    session.post("begin").then(function (answer) {
+      if (answer.success) { starting = false; ends = 0; anew(answer.state); return; }
+      return again();
+    }).catch(function () { starting = false; });
   }
+}
+function again() {                                               // TikNova was started again and has forgotten this window: it sits down once more, and the votes are still there
+  starting = true;
+  return session.post("seat").then(function (seat) {
+    setTimeout(function () { starting = false; }, 1000);
+    if (!seat.success || !seat.granted || late) return;
+    if (seat.state.phase === "won") paint(seat.state); else { ends = 0; anew(seat.state); }
+  });
 }
 setInterval(beat, 250);
 function broken(error) { console.error("[TikNova]", error); away(say("3D is not available here"), say("This window cannot draw 3D graphics. Try the game in your browser or update your graphics driver.")); }
@@ -145,11 +198,11 @@ function where(next) {                                           // the round an
   $("deck-word").textContent = WORLD.round(next.round) + " · " + WORLD.places[next.deck];
 }
 function opened() {                                              // the place is there: the time runs, and what the stream has done meanwhile happens now
-  const waited = late;
+  const waited = late || [];
   late = null;
   game.open();
   if (WORLD.bell) SFX.sample(WORLD.bell, { gain: 0.6 });
-  line(WORLD.opened(WORLD.places[state.deck]), "#c7d2fe");
+  if (state.phase === "play") line(state.voted ? say("The chat has chosen: {0}", [WORLD.places[state.deck]]) : WORLD.opened(WORLD.places[state.deck]), "#c7d2fe");      // not in the celebration: this place is done, and the chat votes for the next one
   waited.forEach(function (said) { said(); });
   if (WORLD.opened_) WORLD.opened_(state);
 }
@@ -205,9 +258,20 @@ guide();
 if (TN.preview) away({{ overlay.name | tojson }}, say("A 3D game runs in a window of its own. Open it with a Play button in the 3D Games tab."));
 else {
   session = P3.session(WORLD.key);
+  const post = session.post;
+  session.post = function (action, data) {                       // the games say every two seconds that they are here, but sit down again by themselves only while a round is played
+    return post(action, data).then(function (answer) {
+      if (action === "report" && !answer.success && game && !late && !starting && state.phase === "won") again();
+      return answer;
+    });
+  };
   P3.load().then(function (THREE) { loading.to(0.07, WORLD.first); return sit(THREE); }).catch(broken);
 }
-TN.on(WORLD.key + "_event", function (data) { if (late) { if (late.length < 200) late.push(function () { game.event(data); }); } else if (game) game.event(data); });
+TN.on(WORLD.key + "_event", function happened(data) {              // what waited is asked again when the place opens: if yet another round has begun by then, it belongs to that one
+  if (data.effect === "vote") counted(data.votes);
+  else if (late) { if (late.length < 200) late.push(function () { happened(data); }); }
+  else if (game) game.event(data);
+});
 TN.on(WORLD.key + "_updated", function updated(data) {
   if (late) { late.push(function () { updated(data); }); return; }
   if (!game) return;
