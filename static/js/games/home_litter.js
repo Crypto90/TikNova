@@ -212,12 +212,12 @@
         draw(one); return one;
       },
       heap: function (kind, x, z, count, radius) { for (let n = 0; n < count; n++) { const a = random() * TAU, d = Math.pow(random(), 0.85) * radius, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; if (P3.gap(o.world, px, pz) > 0.12) litter.add(kind, px, pz); } },
-      step: function (dt, rider, on) {
-        const ROOF = 0.74, under = ground(rider.x, rider.z), sin = Math.sin(rider.heading), cos = Math.cos(rider.heading), pull = on === undefined ? 1 : on, more = Math.max(0, pull - 1), out_ = 1.55 + more, c0 = Math.floor((rider.x - 1.9 - more) / CELL), c1 = Math.floor((rider.x + 1.9 + more) / CELL), r0 = Math.floor((rider.z - 1.9 - more) / CELL), r1 = Math.floor((rider.z + 1.9 + more) / CELL);
+      step: function (dt, rider, on, foot) {                      // foot: how high the robot stands, where that is not the ground there: below a board, or in a hole
+        const ROOF = 0.74, under = foot === undefined ? ground(rider.x, rider.z) : foot, sin = Math.sin(rider.heading), cos = Math.cos(rider.heading), pull = on === undefined ? 1 : on, more = Math.max(0, pull - 1), out_ = 1.55 + more, c0 = Math.floor((rider.x - 1.9 - more) / CELL), c1 = Math.floor((rider.x + 1.9 + more) / CELL), r0 = Math.floor((rider.z - 1.9 - more) / CELL), r1 = Math.floor((rider.z + 1.9 + more) / CELL);
         for (let cx = c0; cx <= c1; cx++) for (let cz = r0; cz <= r1; cz++) {
           const stack = stacks.get(cx * 4096 + cz); if (!stack || !stack.length) continue;
           for (let n = stack.length - 1; n >= 0; n--) {
-            const one = stack[n], dx = one.x - rider.x, dz = one.z - rider.z, far = Math.hypot(dx, dz), ahead = (dx * sin + dz * cos) / (far || 1), k = KINDS[one.kind];
+            const one = stack[n], dx = one.x - rider.x, dz = one.z - rider.z, far = Math.hypot(dx, dz), ahead = (dx * sin + dz * cos) / (far || 1), k = KINDS[one.kind]; if (foot !== undefined && one.y > under + ROOF + 0.25) continue;      // it lies on the board, the robot is below it
             if (far < R + 0.05) { if (k.bed && one.y > under + ROOF) { if (!one.awake && far < R - 0.1) wake(one); continue; } wake(one); touch(one, dx, dz, far, ahead, pull); }      // what lies higher than the robot comes down on its lid
             else if (far < out_ && ahead > 0.55 - more * 0.5 && pull > 0.3 && k.light && random() < dt * 9) { wake(one); const strong = (out_ + 0.15 - far) * 5 * k.light / (1 + more); one.vx -= dx / far * strong; one.vz -= dz / far * strong; one.vy += random() * 1.5 * k.light; one.sa += (random() - 0.5) * 14; one.sc += (random() - 0.5) * 14; }      // the suction plucks at it before the robot is there
             else if (k.bed && far < out_ + 1.1 && ahead > 0.35 && pull > 0.3 && one.flap <= 0 && random() < dt * 6) { wake(one, true); one.flap = 0.3 + random() * 0.4; }      // further off it only trembles

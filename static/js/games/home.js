@@ -59,10 +59,10 @@
     const blocks = [], extras = [];                               // extras: what gifts have thrown in: cans, cushions
     let gulp = 0;
     function press() {
-      feel.press();
+      feel.press(); const ground = place.layer ? place.layer.ground : place.ground;
       const layers = robot.empty(), back = rider.heading + Math.PI, made = place.block ? place.block() : { item: HOME.puck(THREE, layers), shape: new C.Cylinder(0.54, 0.54, 0.52, 20), soft: { r: 0.52, share: 0.06 }, sound: "home-brick" };
       made.item.position.set(rider.x + Math.sin(back) * 1.55, 0.75, rider.z + Math.cos(back) * 1.55); made.item.rotation.y = rider.heading;
-      if (P3.gap(place.world, made.item.position.x, made.item.position.z) < 0.55) made.item.position.set(rider.x, 1.5, rider.z);      // no room behind it: over the top
+      if (P3.gap(place.world, made.item.position.x, made.item.position.z) < 0.55) made.item.position.set(rider.x, 1.5, rider.z); made.item.position.y += ground(made.item.position.x, made.item.position.z);      // no room behind it: over the top
       site.add(made.item); made.body = place.clack(place.bodies.loosen(made.item, made.shape, 0.8, 0.5, made.turn, made.soft), made.sound, 0.4);
       made.body.velocity.set(Math.sin(back) * 1.4, 1.8, Math.cos(back) * 1.4); made.item.scale.setScalar(0.2); blocks.push(made);
       if (blocks.length > 26) { const old = blocks.shift(); place.bodies.remove(old.body); site.root.remove(old.item); if (old.item.userData.away) old.item.userData.away(); }
@@ -280,12 +280,13 @@
     const hiddenFromProbe = function () { return [robot.group, litter.group, bubbles.group, whirl.group, sparks.points, signs].concat(helpers.map(function (one) { return one.group; })); };
     const clockAt = function () { const s = share(); return place.hours[0] + (place.hours[1] - place.hours[0]) * s; };      // the time of day goes with the work
 
+    const foot = function () { return place.dip && place.dip.on ? place.dip.y : place.layer && place.layer.below ? place.layer.ground(rider.x, rider.z) : undefined; };      // where the robot is not on the ground of the place: in a pocket, below a board
     function drive(now, dt) {
       const hands = !state.autopilot || input.idle() < 2, fast = now < turbo, sin = Math.sin(rider.heading), cos = Math.cos(rider.heading), whirls = now < twist;
       let steer = input.steer(), throttle = input.throttle();
-      if (!hands) { if (jam && now >= cranked) crank(); const way = lanes.step(now, dt, rider); steer = way.steer; throttle = way.throttle; }
+      if (!hands) { if (jam && now >= cranked) crank(); const way = place.layer && place.layer.out && place.layer.out(rider) || lanes.step(now, dt, rider); steer = way.steer; throttle = way.throttle; }
       if (hands && (state.autopilot || input.busy())) handled = now;
-      if (place.takes && place.takes(dt, rider, hands && !jam ? throttle : 0)) { work *= Math.exp(-dt * 5); sound.liquid(dt, { took: 0, speed: 0, x: rider.x, z: rider.z }); return 0; }      // a place may take it out of the driver's hands for a moment: it has fallen into a pocket, and comes out of another one
+      if (place.takes && place.takes(dt, rider, hands && !jam ? throttle : 0)) { work *= Math.exp(-dt * 5); litter.step(dt, rider, 0, foot()); sound.liquid(dt, { took: 0, speed: 0, x: rider.x, z: rider.z }); return 0; }      // a place may take it out of the driver's hands for a moment: it has fallen into a pocket, and comes out of another one
       const force = (fast ? 1.35 : 1) * (1 + 0.15 * tapPower) * (1 + 0.2 * wild), r = HOME.BRUSH.r * (fast ? 1.35 : 1) * (1 + 0.22 * wild), bx = rider.x + sin * HOME.BRUSH.z, bz = rider.z + cos * HOME.BRUSH.z;
       let took = 0, drank = 0;
       uneven += (floor.uneven(bx, bz, rider.heading, r) - uneven) * (1 - Math.exp(-dt * 9));      // the hands feel on which side there is more
@@ -300,7 +301,7 @@
       intake.x = rider.x + sin * 0.6; intake.z = rider.z + cos * 0.6;
       if (rider.blow) { feel.bump(rider.blow, rider.heading); rider.blow = null; }      // the hands feel much lighter ones than one hears
       if (rider.jolt > 0.45 && now - knocked > 450) { knocked = now; sound.hit("bump-1", { gain: 0.4 * rider.jolt, felt: true }); }
-      litter.step(dt, rider, jam || place.layer && place.layer.below ? 0 : 1 + (fast ? 0.7 : 0) + 0.9 * wild + 0.3 * tapPower);
+      litter.step(dt, rider, jam || place.layer && place.layer.below ? 0 : 1 + (fast ? 0.7 : 0) + 0.9 * wild + 0.3 * tapPower, foot());
       sound.liquid(dt, { took: drank / 13, speed: rider.speed, x: rider.x, z: rider.z });
       const much = Math.min(1, took / (place.lawn ? 14 : 10) + gulp * 0.5); gulp *= Math.exp(-dt * 5); work += (much - work) * (1 - Math.exp(-dt * 5));
       if (whirls) tornado(now, dt);
@@ -428,7 +429,7 @@
           o.session.post("report", { dirt: Math.round(dirt() * unit), total: TOTAL, elapsed: elapsed, credits: credits });
         } else if (finishing && finale && now >= finale) { finale = 0; floor.wipe(0, 0, 60); litter.clear(); o.session.post("won", { seconds: elapsed, credits: credits }).then(function (answer) { if (!answer.success && finishing && state.phase === "play") finale = performance.now() + 2500; }); }
       } else { if (place.dip && place.dip.on) place.takes(dt, rider, 0);      // the round may end while it falls into a pocket: it still comes out of another one
-        rider.speed *= Math.exp(-dt * 4); rider.vx *= Math.exp(-dt * 4); rider.vz *= Math.exp(-dt * 4); work *= Math.exp(-dt * 6); if (state.phase === "won") { happy += dt * 2.4; washed(dt); litter.step(dt, rider, 0); treasure(now, dt); } }
+        rider.speed *= Math.exp(-dt * 4); rider.vx *= Math.exp(-dt * 4); rider.vz *= Math.exp(-dt * 4); work *= Math.exp(-dt * 6); if (state.phase === "won") { happy += dt * 2.4; washed(dt); litter.step(dt, rider, 0, foot()); treasure(now, dt); } }
       place.bodies.step(dt, rider);
       place.bodies.loose.forEach(function (one) { const b = one.body, v = b.velocity; if (v.x * v.x + v.z * v.z < 0.36 || Math.abs(b.position.x - rider.x) + Math.abs(b.position.z - rider.z) > 24) return; const low = b.aabb.lowerBound, high = b.aabb.upperBound; if (low.y < 0.5) litter.stir(b.position.x, b.position.z, Math.min(high.x - low.x, high.z - low.z) / 2, v.x, v.z, high.y); });      // a ball that rolls through leaves kicks them aside
       cheers.slice().forEach(function (item) { const age = (now - item.born) / 1500; if (age >= 1) { scene.remove(item.sprite); cheers.splice(cheers.indexOf(item), 1); return; } item.sprite.position.y = 1.3 + age * 1.4; item.sprite.material.opacity = Math.min(1, (1 - age) * 2.2); });
