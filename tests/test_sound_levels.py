@@ -61,3 +61,19 @@ def test_the_music_became_louder_and_a_chosen_volume_stays_as_loud(api, game, be
     answer = api.post(f"/api/{game}/config", {"music_volume": 100})
     assert answer["state"]["sound"]["music_volume"] == 100 and "music_scale" not in answer["config"]
     assert api.get(f"/api/{game}")["state"]["sound"]["music_volume"] == 100
+
+
+def test_a_profile_brings_the_volume_back_as_it_was(api):
+    """The mark that says that a volume was turned over belongs to it: without it every profile that is loaded made the music quieter."""
+    api.post("/api/home/config", {"music_volume": 100})
+    api.post("/api/titan/config", {"music_volume": 50})
+    for _ in range(3):
+        api.post("/api/profiles", {"name": "Evening", "replace": True})
+        assert api.post("/api/profiles/load", {"name": "Evening"})["success"]
+        assert [api.get(f"/api/{game}")["state"]["sound"]["music_volume"] for game in ("home", "titan", "lamp")] == [100, 50, 70]
+    with app.app_context():                                                                                # a profile of version 2.3.1 has no mark: turned over once
+        stored = cfg_get("profiles")
+        del stored["Evening"]["settings"]["home"]["music_scale"]
+        cfg_set("profiles", stored)
+    api.post("/api/profiles/load", {"name": "Evening"})
+    assert [api.get("/api/home")["state"]["sound"]["music_volume"] for _ in range(2)] == [70, 70] and api.get("/api/titan")["state"]["sound"]["music_volume"] == 50

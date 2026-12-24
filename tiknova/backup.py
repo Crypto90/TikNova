@@ -71,7 +71,7 @@ def _features() -> dict[str, tuple[dict, tuple]]:
         "minecraft": (integrations.MINECRAFT_DEFAULTS, ("password",)),
         "streamerbot": (integrations.STREAMERBOT_DEFAULTS, ()),
         **{"game_" + game: ({**defaults, **({"options": [""]} if "options" in defaults else {})}, _NOW.get(game, ())) for game, defaults in games.DEFAULTS.items()},
-        **{key: (defaults, ()) for key, (_name, defaults, *_rest) in arcade._GAMES.items()},
+        **{key: ({**defaults, "music_scale": 0}, ()) for key, (_name, defaults, *_rest) in arcade._GAMES.items()},      # the mark of arcade.config: without it a loaded volume would be turned down once more
     }
 
 

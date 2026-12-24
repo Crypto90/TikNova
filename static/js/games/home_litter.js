@@ -4,6 +4,7 @@
 
    HOME.litter(THREE, { floor, world, random, ground, shade, taken, tones, water, float, kinds }) gives { group, add, heap, step, left, count }
      ground(x, z)                       how high the floor is there (a rug)
+     holds(x0, z0, x1, z1)              is something firm between here and there? What the robot pushes would otherwise slip through a thin board
      shade                              how dark it is there (HOME.shade): a piece under the sofa is as dark as the floor it lies on
      tones                              other colours for a kind in this place: { leaf: [[r, g, b], …] }
      water                              it all lies under water: everything sinks slowly
@@ -244,7 +245,7 @@
             if (one.sucked > 0.24) { gone(one, n); continue; }
             draw(one); continue;
           }
-          const falls = one.cell !== null, dx = one.x - rider.x, dz = one.z - rider.z, far = Math.hypot(dx, dz);
+          const falls = one.cell !== null, dx = one.x - rider.x, dz = one.z - rider.z, far = Math.hypot(dx, dz), x0 = one.x, z0 = one.z;
           if (!falls && far < R - 0.04 && one.y > under + ROOF - 0.12 && one.kind !== "hair" && pull > 0) {      // it comes down on the robot's lid: it bounces, or lies there and rides along for a while, until it slides off
             const lid = under + ROOF + one.size * (k.lie || 0.5); one.vy -= HEAVY * dt; if (k.falls && one.vy < -k.falls) one.vy = -k.falls; one.y += one.vy * dt; one.a += one.sa * dt; one.c += one.sc * dt; if (one.y > lid) { one.x += one.vx * dt; one.z += one.vz * dt; draw(one); continue; }
             one.y = lid; one.ride += dt; if (one.vy < -1.4) { one.vy *= -0.34; one.vx += dx / far * 1.4 + (random() - 0.5); one.vz += dz / far * 1.4 + (random() - 0.5); } else one.vy = 0;
@@ -256,6 +257,7 @@
           if (!falls) {
             const air = Math.exp(-dt * (one.kind === "fluff" || k.falls || o.water ? 3 : 0.5)); one.vx *= air; one.vz *= air; one.x += one.vx * dt; one.z += one.vz * dt; one.a += one.sa * dt; one.c += one.sc * dt;
             const gap = P3.gap(o.world, one.x, one.z); if (gap < one.size * 0.6) { const h = 0.05, gx = P3.gap(o.world, one.x + h, one.z) - gap, gz = P3.gap(o.world, one.x, one.z + h) - gap, long = Math.hypot(gx, gz) || 1, nx = gx / long, nz = gz / long, into = one.vx * nx + one.vz * nz; one.x += nx * (one.size * 0.6 - gap); one.z += nz * (one.size * 0.6 - gap); if (into < 0) { one.vx -= nx * into * 1.4; one.vz -= nz * into * 1.4; } }
+            if (o.holds && !one.sucked && o.holds(x0, z0, one.x, one.z)) { one.x = x0; one.z = z0; one.vx *= -0.3; one.vz *= -0.3; }
           }
           one.y += one.vy * dt;
           if (one.y <= bottom) {
@@ -278,7 +280,8 @@
         function touch(one, dx, dz, far, ahead, strong) {
           if (one.sucked) return;
           if (ahead > 0.1 && strong > 0.3 && random() > 0.03 || far < 0.7) { one.sucked = 0.0001; one.vx = one.vz = 0; return; }      // under the bumper and in
-          const nx = dx / (far || 1), nz = dz / (far || 1), out = R + 0.06; one.x = rider.x + nx * out; one.z = rider.z + nz * out;      // the flank: it is pushed aside; now and then a side brush throws one
+          const nx = dx / (far || 1), nz = dz / (far || 1), out = R + 0.06; if (o.holds && o.holds(one.x, one.z, rider.x + nx * out, rider.z + nz * out)) { one.vx = one.vz = 0; if (strong > 0.3) one.sucked = 0.0001; return; }      // jammed between the robot and something firm: in with it
+          one.x = rider.x + nx * out; one.z = rider.z + nz * out;      // the flank: it is pushed aside; now and then a side brush throws one
           const kick = 0.6 + (ahead > 0.1 ? 2.6 : 0) * random(); one.vx = rider.vx * 0.8 + nx * kick; one.vz = rider.vz * 0.8 + nz * kick; if (ahead > 0.1) one.vy = 1.2 + random() * 1.6; one.thrown = true;
         }
       },
