@@ -127,6 +127,152 @@ def test_closing_the_window_ends_a_game_in_a_window_of_its_own_too(api, toolkit)
     fake = toolkit()
     fake.while_open = lambda: api.post("/api/play/open", {"game": "lamp"})
     assert launcher._open_window("http://127.0.0.1/", launcher._NoSplash()) and fake.left == []
+    assert api.get("/api/play")["remembered"] == [] and play.cfg_get(play.PLACES)["lamp"] == {"x": 10, "y": 10, "width": 1000, "height": 700}      # and it is known where the game was
+
+
+class Screens(Toolkit):
+    """Two screens, and windows that say like pywebview where they are and how big. The second one is lower and stands on the right."""
+    def __init__(self, system):
+        super().__init__()
+        self.system, self.made, self.filled, self.scale = system, [], False, 1
+        first, second = (0, 0, 1920, 1080), (1920, 280, 1280, 800)
+        if system == "darwin":                          # counted from the lower left corner of the first one
+            second = (1920, 0, 1280, 800)
+        self.screens = [types.SimpleNamespace(x=x, y=y, width=w, height=h) for x, y, w, h in (first, second)]
+        main = super().create_window("TikNova", "http://127.0.0.1/")
+        main.events.shown.set()
+
+    def create_window(self, title, url, width=0, height=0, x=None, y=None, **more):
+        window = super().create_window(title, url)
+        window.resize = lambda w, h: vars(window).update(width=w, height=h)
+        window.show = lambda: None
+        self.made.append({"width": width, "height": height, "x": x, "y": y})
+        self.put(window, 300 if x is None else x, 200 if y is None else y, width, height)
+        return window
+
+    def put(self, window, x, y, width, height):
+        vars(window).update(x=x, y=y, width=width, height=height)
+        if self.system == "darwin":
+            window.y = y - 40                           # counted from the screen that was in front, which need not be the first one
+            frame = types.SimpleNamespace(origin=types.SimpleNamespace(x=x, y=1080 - y - height), size=types.SimpleNamespace(width=width, height=height))
+            window.native = types.SimpleNamespace(frame=lambda: frame, styleMask=lambda: 15 | self.filled << 14)
+        elif self.system == "linux":
+            window.y = y + 30                           # below its title bar
+            window.native = types.SimpleNamespace(frameGeometry=None, x=lambda: x, y=lambda: y, isFullScreen=lambda: self.filled)
+        else:
+            window.native = types.SimpleNamespace(_scale=self.scale, is_fullscreen=self.filled)
+
+    def close(self, window):
+        window.events.closing.set()
+        self.windows.remove(window)
+
+
+@pytest.fixture()
+def screens(monkeypatch, request):
+    from tiknova import window
+    monkeypatch.setattr(sys, "platform", request.param)
+    monkeypatch.setattr(window, "IS_LINUX", request.param == "linux")
+    monkeypatch.setattr(play, "_windows", {})
+    fake = Screens(request.param)
+    monkeypatch.setitem(sys.modules, "webview", fake)
+    return fake
+
+
+every_system = pytest.mark.parametrize("screens", ["win32", "darwin", "linux"], indirect=True)
+
+
+@every_system
+def test_a_game_opens_where_its_window_was_and_as_big(api, screens, sockets):
+    page = sockets("dashboard")
+    assert api.get("/api/play")["remembered"] == []
+    assert api.post("/api/play/open", {"game": "home", "shape": "last"})["window"] == "app"
+    assert screens.made[-1] == {"width": 1280, "height": 720, "x": None, "y": None}      # nothing is known yet
+    page.events()
+    screens.put(screens.windows[-1], 2000, 340, 1000, 640)                             # dragged to the second screen
+    screens.close(screens.windows[-1])
+    assert ("play_windows", {"remembered": ["home"]}) in [(name, data) for name, data in page.events()] and api.get("/api/play")["remembered"] == ["home"]
+    for _ in range(3):                                                                  # and it neither wanders nor grows
+        api.post("/api/play/open", {"game": "home", "shape": "last"})
+        assert screens.made[-1] == {"width": 1000, "height": 640, "x": 2000, "y": 340}
+        screens.close(screens.windows[-1])
+    api.post("/api/play/open", {"game": "home", "shape": "portrait"})
+    assert screens.made[-1] == {"width": 540, "height": 960, "x": None, "y": None}
+    api.post("/api/play/open", {"game": "shine", "shape": "last"})
+    assert screens.made[-1]["width"] == 1280                                            # every game has its own
+
+
+@every_system
+def test_a_window_in_front_again_stays_as_it_is(api, screens):
+    api.post("/api/play/open", {"game": "home", "shape": "landscape"})
+    screens.put(screens.windows[-1], 40, 50, 900, 700)
+    api.post("/api/play/open", {"game": "home", "shape": "last"})
+    assert len(screens.made) == 1 and (screens.windows[-1].width, screens.windows[-1].height) == (900, 700)
+    api.post("/api/play/open", {"game": "home", "shape": "portrait"})
+    assert (screens.windows[-1].width, screens.windows[-1].height) == (540, 960)
+
+
+@every_system
+@pytest.mark.parametrize("filled", [(0, 0, 1920, 1080), (0, 32, 1920, 1048), (-32000, -32000, 160, 28)])           # the second one is a MacBook with a camera in its screen
+def test_a_window_that_fills_the_screen_or_is_minimised_keeps_its_last_place(api, screens, filled):
+    api.post("/api/play/open", {"game": "home", "shape": "landscape"})
+    window = screens.windows[-1]
+    screens.put(window, 100, 120, 1100, 800)
+
+    def toggle():
+        screens.filled = filled[0] == 0
+        screens.put(window, *filled)
+    window.toggle_fullscreen = toggle
+    assert api.post("/api/play/fullscreen", {"game": "home"})["success"]
+    screens.close(window)
+    api.post("/api/play/open", {"game": "home", "shape": "last"})
+    assert screens.made[-1] == {"width": 1100, "height": 800, "x": 100, "y": 120}
+
+
+@pytest.mark.parametrize("screens", ["win32"], indirect=True)
+def test_a_screen_that_windows_enlarges_counts_in_other_numbers_than_a_window(api, screens):
+    """At 150 % the first screen reaches to 1280, and what lies right of it is the second one."""
+    screens.scale = 1.5
+    screens.put(screens.windows[0], 10, 10, 900, 600)
+    api.post("/api/play/open", {"game": "home", "shape": "landscape"})
+    screens.put(screens.windows[-1], 1500, 300, 640, 480)
+    screens.close(screens.windows[-1])
+    api.post("/api/play/open", {"game": "home", "shape": "last"})
+    assert screens.made[-1] == {"width": 640, "height": 480, "x": 1500, "y": 300}
+    screens.close(screens.windows[-1])
+    del screens.screens[1]
+    api.post("/api/play/open", {"game": "home", "shape": "last"})
+    assert screens.made[-1] == {"width": 640, "height": 480, "x": None, "y": None}
+
+
+@every_system
+def test_a_window_of_a_screen_that_is_gone_comes_up_in_the_middle(api, screens):
+    api.post("/api/play/open", {"game": "home", "shape": "landscape"})
+    screens.put(screens.windows[-1], 2100, 300, 1000, 640)
+    screens.close(screens.windows[-1])
+    del screens.screens[1]
+    screens.screens[0].width, screens.screens[0].height = 900, 1080
+    api.post("/api/play/open", {"game": "home", "shape": "last"})
+    assert screens.made[-1] == {"width": 900, "height": 640, "x": None, "y": None}
+
+
+def test_a_place_that_cannot_be_kept_does_not_stop_the_closing(api, toolkit, monkeypatch):
+    fake = toolkit()
+    fake.while_open = lambda: api.post("/api/play/open", {"game": "lamp"})
+    monkeypatch.setattr(play, "_window", lambda _game: 1 / 0)
+    from tiknova.core import get_settings, app as flask_app
+    assert launcher._open_window("http://127.0.0.1/", launcher._NoSplash())
+    with flask_app.app_context():
+        assert (get_settings().window_width, get_settings().window_x) == (1000, 10)          # and the main window still keeps its own
+
+
+def test_real_windows_come_back_where_they_were():
+    """With the real toolkit, on whatever system this runs: GitHub does it on all four before a release."""
+    pytest.importorskip("webview")
+    done = subprocess.run([sys.executable, str(ROOT / "tests" / "real_windows.py")], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=240)
+    if done.returncode == 3:
+        pytest.skip("no window can be opened here: " + done.stdout.strip()[-300:])
+    assert done.returncode == 0, done.stdout + done.stderr
+    print(done.stdout)
 
 
 def test_the_window_keeps_what_the_dashboard_remembers(toolkit):

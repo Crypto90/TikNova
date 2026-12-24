@@ -184,16 +184,6 @@ def _in_words(text: str) -> str:
         return text
 
 
-def _on_a_screen(webview, x, y, width) -> bool:
-    """Whether the title bar of a window at this place can be reached on one of the screens there are now."""
-    if x is None or y is None:
-        return False
-    try:
-        return any(s.x - width + 120 <= x <= s.x + s.width - 120 and s.y - 10 <= y <= s.y + s.height - 60 for s in webview.screens)
-    except Exception:  # noqa: BLE001 - no toolkit: there will be no window either
-        return False
-
-
 def _stream_would_notice() -> bool:
     """Whether TikNova ending now would take something off a stream: TikTok is connected, or an overlay or a dock is open."""
     from tiknova import tiktok
@@ -213,7 +203,7 @@ def _open_window(url: str, splash) -> bool:
         import webview
     except Exception:  # noqa: BLE001 - pywebview missing or no GUI backend
         return False
-    from tiknova import i18n, paths, server
+    from tiknova import i18n, paths, play, server
 
     with app.app_context():
         settings = get_settings()
@@ -221,7 +211,7 @@ def _open_window(url: str, splash) -> bool:
         x, y = settings.window_x, settings.window_y
     if width < 400 or height < 300:
         width, height = 1280, 800
-    if not _on_a_screen(webview, x, y, width):      # a screen that is gone, or a place stored while the window was minimised
+    if not desktop.on_a_screen(webview, x, y, width):      # a screen that is gone, or a place stored while the window was minimised
         x = y = None                                # centred
     shown = threading.Event()
     try:
@@ -256,6 +246,8 @@ def _open_window(url: str, splash) -> bool:
         except Exception as error:  # noqa: BLE001 - closing must always work
             logger.error("Could not ask before closing: %s", error)
         server.save_everything()                    # here as well: Cmd+Q on a Mac ends the process without coming back to main()
+        for game in play.PLAYABLE:                  # its window goes with this one
+            play.remember(game)
         try:
             with app.app_context():
                 width, height, x, y = window.width, window.height, window.x, window.y

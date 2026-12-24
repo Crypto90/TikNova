@@ -136,3 +136,61 @@ else:
     answer = {}
 print(json.dumps(answer))
 '''
+
+
+class Playlist:
+    """The streamer's own list in the app, as tiknova/spotify.py sees it on any system, with a clock that the test moves. ``late``: for so
+    many seconds after a change the title is new and the time still that of the song before, as the media controls of Windows may have it.
+    ``slow``: the other way round, the old song stands at its end. ``silent(from, to)``: between these times it says that it does not play."""
+    every = 1.0
+    can = {"play", "pause", "next", "previous", "seek", "start"}
+
+    def __init__(self, clock, position=0.0, playing=True, late=0, repeat=False, slow=0):
+        self.clock, self.song, self.position, self.playing, self.late, self.repeat = clock, SONGS[0], position, playing, late, repeat
+        self.since, self.listed, self.orders, self.old, self.slow, self.gap = clock.now, 0, [], None, slow, (0, 0)
+
+    def silent(self, start, end):
+        self.gap = (self.clock.now + start, self.clock.now + end)
+
+    def move(self):
+        passed, self.since = self.clock.now - self.since, self.clock.now
+        self.position += passed if self.playing else 0
+        while self.position >= self.song[3]:
+            rest = self.position - self.song[3]
+            if not self.repeat:
+                self.listed = (self.listed + 1) % 2     # the first two songs are the list, the third one is never on it
+            self._change(SONGS[self.listed], rest)
+
+    def _change(self, song, position=0.0):
+        self.old = (self.clock.now, self.position, self.song[3])
+        self.song, self.position = song, position
+
+    def read(self):
+        self.move()
+        position, length = self.position, self.song[3]
+        before = SONGS[1 - self.listed]
+        if self.old and self.clock.now - self.old[0] < self.slow:
+            return self._says(before, before[3], before[3])
+        if self.old and self.clock.now - self.old[0] < self.late:
+            position, length = min(self.old[1] + self.clock.now - self.old[0], self.old[2]), self.old[2]
+        return self._says(self.song, position, length)
+
+    def _says(self, song, position, length):
+        playing = self.playing and not self.gap[0] <= self.clock.now < self.gap[1]
+        return {"playing": playing, "uri": "spotify:track:" + song[0], "title": song[1], "artist": song[2], "album": "Test Album", "cover": "https://i.scdn.co/x",
+                "duration": float(length), "position": float(position), "volume": 50, "shuffle": False, "repeat": "off"}
+
+    def act(self, action, value):
+        self.move()
+        self.orders.append(action)
+        if action in ("play", "pause"):
+            self.playing = action == "play"
+        elif action == "seek":
+            self.position = value
+        elif action == "start":
+            self._change(next(song for song in SONGS if value.endswith(song[0])))
+            self.playing = True
+        else:
+            self.listed = (self.listed + 1) % 2
+            self._change(SONGS[self.listed])
+        return True

@@ -10,7 +10,7 @@ import fake_spotify
 import pytest
 
 from tiknova import music, songs, spotify
-from tiknova.core import app, cfg_set
+from tiknova.core import Song, app, cfg_set, db
 
 FIRST, SECOND, THIRD = ("spotify:track:" + song[0] for song in fake_spotify.SONGS)
 REAL = {name: getattr(spotify, name) for name in ("_system", "cli_path", "_process_runs")}      # conftest.py takes them away from every test
@@ -649,3 +649,237 @@ def test_the_length_limit_counts_for_spotify_links(monkeypatch):
     monkeypatch.setattr(songs.requests, "get", lambda *_a, **_k: types.SimpleNamespace(text=page, raise_for_status=lambda: None, status_code=200, ok=True))
     track = songs.spotify_track("https://open.spotify.com/track/" + THIRD[14:])
     assert (track["title"], track["channel"], track["duration"]) == ("Long", "Artist", 5400)
+
+
+# ── A request lets the song in Spotify finish ────────────────────────────────
+
+
+@pytest.fixture()
+def beside(api, client, run_now, monkeypatch):
+    """TikNova beside a Spotify that plays the streamer's own list, on every system. go(seconds) lets time pass with a player open in OBS."""
+    clock = types.SimpleNamespace(now=5000.0)
+    page = {"song": 0, "position": 0, "title": ""}
+
+    def start(in_app=False, wait=True, **how):
+        app_ = fake_spotify.Playlist(clock, **how)
+        monkeypatch.setattr(music, "clock", lambda: clock.now)
+        monkeypatch.setattr(spotify, "clock", lambda: clock.now)
+        monkeypatch.setattr(spotify, "_system", lambda: app_)
+        monkeypatch.setattr(spotify, "_backend", app_)
+        monkeypatch.setattr(spotify, "cli_path", lambda: "")
+        monkeypatch.setattr(spotify, "ready", lambda: spotify._state["running"])      # on Windows only with spotify_cli, which is not here
+        monkeypatch.setattr(spotify, "_aside", lambda work: work())
+        found = {"app": lambda text: [{"video_id": SECOND if text == "two" else THIRD, "platform": "spotify", "title": text, "duration": 240}], "page": lambda text: [{"video_id": "yt" + text, "title": text, "duration": 60}]}
+        monkeypatch.setattr(songs, "find", lambda text: found["app" if in_app else "page"](text))
+        api.post("/api/songs/config", {"wait_spotify": wait, "in_spotify": in_app})
+        go(2)
+        return app_
+
+    def go(seconds):
+        for _ in range(seconds):
+            clock.now += 1
+            refresh()                                                  # the app looks at Spotify in a thread of its own
+            answer = client.get(f"/api/widget_sync?page=obs1&song={page['song']}&position={page['position']}&duration={60 if page['song'] else 0}").get_json()
+            if answer["command"] != "play":
+                page.update(song=0, position=0, title="")
+            elif answer["song"]["id"] != page["song"]:
+                page.update(song=answer["song"]["id"], position=0, title=answer["song"]["title"])
+            elif answer["playback_state"] == "playing":
+                page["position"] += 1
+                if page["position"] >= 60:
+                    api.post("/api/mark_played", {"id": page["song"]})
+                    page.update(song=0, position=0, title="")
+            tick()
+    return types.SimpleNamespace(start=start, go=go, page=page, clock=clock, ask=lambda name: api.sim(type="chat", username="v" + name, message="!sr " + name),
+                                 titles=lambda: [song["title"] for song in api.get("/api/queue")["queue"]])
+
+
+def test_without_the_setting_a_request_starts_at_once(beside):
+    own = beside.start(wait=False, position=50)
+    beside.ask("one")
+    beside.go(3)
+    assert beside.page["title"] == "one" and not own.playing and own.song[1] == "Morning Orbit"
+
+
+def test_a_request_waits_until_the_song_in_spotify_is_over(beside):
+    own = beside.start(position=100)
+    beside.ask("one")
+    beside.ask("two")
+    beside.go(90)
+    assert own.playing and own.orders == [] and beside.page["title"] == "" and beside.titles() == ["one", "two"]
+    beside.go(12)
+    assert beside.page["title"] == "one" and not own.playing and own.song[1].startswith("Second")      # the first song was heard to its end
+    beside.go(62)
+    assert beside.page["title"] == "two" and own.orders == ["pause"]    # those that wait play in a row, not after one more song each
+    beside.go(70)
+    assert beside.titles() == [] and own.playing and own.song[1].startswith("Second") and own.orders == ["pause", "play"]
+    beside.ask("three")
+    beside.go(30)
+    assert own.playing and beside.titles() == ["three"] and beside.page["title"] == ""      # and the next one waits again
+
+
+def test_a_request_in_the_app_waits_too(beside):
+    own = beside.start(in_app=True, position=150)
+    beside.ask("one")
+    beside.go(40)
+    assert own.orders == [] and own.song[1] == "Morning Orbit" and beside.titles() == ["one"]
+    beside.go(12)
+    assert own.orders == ["start"] and own.song[1] == "Third Rock" and own.playing
+
+
+@pytest.mark.parametrize("what", ["play now", "play", "paused", "skipped", "switched off"])
+def test_what_ends_the_waiting_early(api, beside, what):
+    own = beside.start(position=20)
+    beside.ask("one")
+    beside.go(5)
+    assert beside.page["title"] == "" and own.playing
+    if what == "play now":
+        api.post("/api/music/play_now", {"value": api.get("/api/queue")["queue"][0]["id"]})
+    elif what == "play":
+        api.post("/api/music/toggle")
+    elif what == "paused":
+        own.act("pause", None)
+    elif what == "skipped":
+        own.act("next", None)
+    else:
+        api.post("/api/songs/config", {"wait_spotify": False})
+    beside.go(7 if what == "paused" else 4)
+    assert beside.page["title"] == "one" and not own.playing
+
+
+@pytest.mark.parametrize("in_app", [False, True])
+def test_a_song_the_streamer_starts_meanwhile_is_let_finish_too(api, beside, in_app):
+    own = beside.start(in_app=in_app, position=20)
+    beside.ask("one")
+    beside.go(5)
+    api.post("/api/spotify/start", {"value": "spotify:track:" + "b" * 22})
+    beside.go(170)
+    assert own.playing and own.song[1].startswith("Second") and own.orders == ["start"] and beside.titles() == ["one"] and beside.page["title"] == ""
+    beside.go(15)
+    assert own.orders == (["start", "start"] if in_app else ["start", "pause"])      # at its end it is the turn of the request
+    assert own.song[1] == "Third Rock" if in_app else beside.page["title"] == "one"
+
+
+def test_a_start_that_fails_is_no_choice(client, beside, monkeypatch):
+    own = beside.start(position=180)
+    beside.ask("one")
+    beside.go(2)
+    monkeypatch.setattr(spotify, "play", lambda _uri: (_ for _ in ()).throw(spotify.SpotifyError("Spotify is not running.")))
+    client.post("/api/spotify/start", json={"value": "spotify:track:" + "b" * 22})
+    beside.go(22)
+    assert beside.page["title"] == "one" and not own.playing
+
+
+@pytest.mark.parametrize("in_app", [False, True])
+@pytest.mark.parametrize("at", [100, 176])
+def test_a_moment_of_silence_is_not_the_end_of_the_song(beside, in_app, at):
+    """A slow line: Spotify says for two seconds that it does not play, in the middle of a song or while it loads the next one."""
+    own = beside.start(in_app=in_app, position=at)
+    beside.ask("one")
+    own.silent(20, 23)
+    beside.go(19)
+    assert own.orders == [] and beside.titles() == ["one"]
+    beside.go(200 - at)
+    assert own.orders == (["start"] if in_app else ["pause"]) and not (own.playing and beside.page["title"])
+    beside.go(80 if not in_app else 250)
+    assert own.playing and beside.titles() == []       # and afterwards the streamer's own music goes on
+
+
+def test_music_goes_on_after_a_change_of_songs_that_shows_late(beside):
+    own = beside.start(position=180, slow=6)
+    beside.ask("one")
+    beside.go(30)
+    assert beside.page["title"] == "one" and not own.playing
+    beside.go(70)
+    assert own.playing and own.orders == ["pause", "play"]
+
+
+def test_a_request_beside_spotify_takes_no_turn(api, beside, monkeypatch):
+    """Spotify is not paused for songs from YouTube, so one of them is no reason to cut the streamer's song off for the next request."""
+    own = beside.start(in_app=True, position=20)
+    api.post("/api/songs/config", {"hold_spotify": False})
+    with app.app_context():
+        db.session.add(Song(title="page", video_id="yt", platform="youtube", duration=60, requester="v1"))
+        db.session.commit()
+    beside.go(5)
+    assert beside.page["title"] == "page" and own.playing
+    beside.ask("one")
+    beside.go(80)
+    assert beside.titles() == ["one"] and own.orders == [] and own.song[1] == "Morning Orbit"
+
+
+@pytest.mark.parametrize("what", ["paused", "play"])
+def test_a_player_in_the_background_is_woken_when_the_waiting_is_over(api, beside, sockets, what):
+    page = sockets("dashboard")
+    own = beside.start(position=20)
+    beside.ask("one")
+    beside.go(3)
+    assert beside.page["title"] == ""
+    page.events()
+    own.act("pause", None) if what == "paused" else api.post("/api/music/play")
+    for _ in range(6):                                 # nobody asks meanwhile
+        beside.clock.now += 1
+        refresh()
+        tick()
+    assert "music_ask" in [name for name, _data in page.events()]
+
+
+def test_play_pressed_before_the_player_is_open_counts(api, beside):
+    own = beside.start(position=20)
+    beside.ask("one")
+    beside.clock.now += 20                             # the player is closed
+    refresh()
+    tick()
+    assert music.where() == ""
+    api.post("/api/music/play")
+    tick()
+    beside.go(3)
+    assert beside.page["title"] == "one" and not own.playing
+
+
+def test_a_song_on_repeat_does_not_keep_the_requests_waiting(beside):
+    own = beside.start(position=170, repeat=True)
+    beside.ask("one")
+    beside.go(25)
+    assert own.playing and beside.page["title"] == ""
+    beside.go(10)
+    assert beside.page["title"] == "one" and not own.playing
+
+
+def test_one_failed_look_does_not_cut_the_song_off(beside, monkeypatch):
+    own = beside.start(position=20)
+    monkeypatch.setattr(spotify, "_process_runs", lambda: True)
+    beside.ask("one")
+    beside.go(5)
+    real = own.read
+    monkeypatch.setattr(own, "read", lambda: (_ for _ in ()).throw(TimeoutError()))
+    beside.go(4)
+    assert beside.page["title"] == "" and own.orders == []
+    monkeypatch.setattr(own, "read", real)
+    beside.go(5)
+    assert beside.page["title"] == "" and own.playing
+
+
+@pytest.mark.parametrize("late", [0, 2, 3, 4])
+@pytest.mark.parametrize("at", [190, 193, 195])
+@pytest.mark.parametrize("wait", [False, True])
+def test_a_time_that_comes_late_does_not_end_a_request(beside, wait, at, late):
+    """The title was new, the time still that of the song before, which was at its end. The request was taken for over after two seconds."""
+    own = beside.start(in_app=True, wait=wait, position=at, late=late)
+    beside.ask("one")
+    beside.go(20)
+    assert own.song[1] == "Third Rock" and beside.titles() == ["one"] and own.orders == ["start"]
+
+
+@pytest.mark.parametrize("after", [1, 2, 3, 6])
+def test_what_the_streamer_picks_right_after_a_start_plays_on(beside, after):
+    """Also while the time is still that of the song before: this is no end of the request, and the next one must not start over it."""
+    own = beside.start(in_app=True, wait=False, position=100, late=3)
+    beside.ask("one")
+    beside.ask("two")
+    while "start" not in own.orders:
+        beside.go(1)
+    beside.go(after)
+    own.act("next", None)
+    beside.go(10)
+    assert own.orders == ["start", "next"] and own.song[1] != "Third Rock" and own.playing and beside.titles() == ["two"]

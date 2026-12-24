@@ -106,6 +106,7 @@
     if (next && next.platform === "spotify" && !spotify.running) return html`The next song waits for the Spotify app. Open Spotify, or remove the song.`;
     if (next && next.platform !== "spotify" && !where && stuck) return html`The song player does not reach YouTube. It tries again by itself. Is this computer online?`;
     if (next && next.platform !== "spotify" && !where && !settings.here) return html`Songs wait: no player is open in OBS. <button type="button" class="tn-btn-primary tn-btn-sm mt-2" data-action="music.playHere"><i class="fa-solid fa-volume-high"></i> Play them on this computer</button>`;
+    if (!song && !paused && next && settings.wait_spotify && spotify.playing && (next.platform === "spotify" || (settings.hold_spotify && where))) return html`The next request starts when the song in Spotify is over. <button type="button" class="tn-btn-primary tn-btn-sm mt-2" data-action="music.rest"><i class="fa-solid fa-play"></i> Play now</button>`;
     return null;
   }
   TN.whyQuiet = whyQuiet;
@@ -348,6 +349,7 @@
   // ── Settings ─────────────────────────────────────────────────────────────
   function fillSettings() {
     TN.form.fill("#music-settings", settings);
+    $("#music-wait").classList.toggle("hidden", !settings.hold_spotify && !settings.in_spotify);      // both at once: then nothing has to wait
     $("#music-no-requests").classList.toggle("hidden", !settings.in_spotify || !spotify.running || spotify.requests);
   }
   TN.on("music.settings", function () { fillSettings(); TN.modal.open("music-modal"); });

@@ -82,6 +82,7 @@ def _open(address: str) -> None:
 
 _cli_lock = threading.Lock()
 _cli_seen = {"at": -1e9, "path": ""}
+_picked = {"at": -1e9}      # when the streamer last started a song or a list here
 _BIGGER = {"ab67616d00004851": "ab67616d00001e02"}      # the address of a cover holds its size; the small one is blurred on today's screens
 
 
@@ -448,6 +449,7 @@ def forget() -> None:
         _volume.update(at=-1e9, value=None, read=None)
         _hold.update(on=False, asked=-1e9, mark="", looking=0.0, tries=0)
         _cli_seen.update(at=-1e9, path="")
+        _picked["at"] = -1e9
 
 
 def _allowed() -> bool:
@@ -556,6 +558,8 @@ def refresh() -> dict:
         with _lock:
             _state.update(new)                        # never empty in between: ready() and others read it without the lock
             _read_at = now
+            if _hold["on"] and not new["playing"] and mark(new) and now - _hold["asked"] < 8:
+                _hold["mark"] = mark(new)             # paused at a change of songs, it may show the new one only now
             _tell()
         return dict(new)
 
@@ -705,6 +709,13 @@ def play(uri: str) -> None:
         _open(uri)
 
 
+def picked() -> bool:
+    """Whether the streamer has just chosen what plays now, in TikNova. Asked once for each choice: then it is no longer new."""
+    new = clock() - _picked["at"] < 12
+    _picked["at"] = -1e9
+    return new
+
+
 # ── Being quiet while a requested song plays ─────────────────────────────────
 
 
@@ -842,6 +853,7 @@ def api_spotify_action(action):
     value = body().get("value")
     try:
         if action == "start":
+            _picked["at"] = clock()                     # before it is asked: the new title may be seen before the answer is here
             play(to_uri(str(value or "")))
         elif action == "queue":
             uri = to_uri(str(value or ""))
@@ -861,6 +873,8 @@ def api_spotify_action(action):
         else:
             control(action, value)
     except SpotifyError as error:
+        if action == "start":
+            _picked["at"] = -1e9
         return fail(str(error))
     return ok(spotify=public())
 

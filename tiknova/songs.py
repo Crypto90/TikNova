@@ -25,6 +25,7 @@ DEFAULTS = {
     "volume": 100,         # of the songs, not of alerts and speech
     "here": True,          # with no player open in OBS, the open dashboard plays the songs
     "hold_spotify": True,  # Spotify pauses while a requested song plays, and goes on afterwards
+    "wait_spotify": False, # a request waits until the song that plays in Spotify is over, instead of starting at once
     "in_spotify": False,   # requests play in the Spotify app instead
     "panel": True,         # the music panel on the Live page
     "log_spotify": True,   # songs the streamer plays in Spotify are listed in the history as well
@@ -405,7 +406,7 @@ def api_songs_config():
             changes["fan_level"] = as_int(data["fan_level"], 1, 1, 1000)
         if "volume" in data:
             changes["volume"] = as_int(data["volume"], 100, 0, 100)
-        for key in ("here", "hold_spotify", "in_spotify", "log_spotify", "panel", "answer", "speech_words"):
+        for key in ("here", "hold_spotify", "wait_spotify", "in_spotify", "log_spotify", "panel", "answer", "speech_words"):
             if key in data:
                 changes[key] = bool(data[key])
         for key in ("blocked_words", "blocked_viewers"):

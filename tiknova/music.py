@@ -5,8 +5,8 @@ one inside the dashboard. So requests also work for somebody who streams from a 
 speakers. Only one page plays: it holds the seat, OBS comes first, and a page that takes over goes on where the other one was.
 
 A song can also be one for the Spotify app (tiknova/spotify.py). Then this module starts it there, watches it and ends it. While a
-page plays a song, Spotify's own music is paused and goes on afterwards, so two songs are never heard at once. What the streamer
-does by hand always wins.
+page plays a song, Spotify's own music is paused and goes on afterwards, so two songs are never heard at once. The streamer
+decides whether a request starts at once or lets the song in Spotify finish first. What the streamer does by hand always wins.
 """
 import threading
 import time
@@ -20,6 +20,8 @@ from .core import now as utc
 SILENT_AFTER = 8       # seconds without a word from the player in OBS: it is closed
 HERE_SILENT_AFTER = 75 # the same for the dashboard: a browser lets a page in the background speak only once a minute
 START_WITHIN = 12      # seconds the Spotify app has to begin with a song
+NO_LENGTH = 600        # seconds a request waits at most for a song whose length Spotify does not say
+PAUSE = 4              # seconds Spotify may be silent, for example while it loads the next song, before its music counts as stopped
 clock = time.monotonic
 
 _lock = songs.lock
@@ -28,7 +30,9 @@ _seat = ""
 _FRESH = {"song": 0, "position": 0.0, "duration": 0.0, "at": 0.0, "blocked": False}
 _now = dict(_FRESH)
 _seek = {"n": 0, "to": 0.0}
-_app = {"song": 0, "since": 0.0, "before": "", "mark": "", "left": None, "was_playing": False, "seen": 0.0, "wait": 0.0, "tries": 0}      # the request that plays in the Spotify app
+_app = {"song": 0, "since": 0.0, "before": "", "mark": "", "left": None, "was_playing": False, "seen": 0.0, "wait": 0.0, "tries": 0, "fits": False}      # the request that plays in the Spotify app
+_NO_TURN = {"open": False, "mark": "", "uri": "", "since": 0.0, "left": None, "end": 0.0, "seen": -1e9, "asked": -1e9}
+_turn = dict(_NO_TURN)      # the streamer's own song that a request lets finish. "open": it is the requests' turn, until none is left
 _quiet_since = 0.0
 _left = {"id": 0}      # songs up to this number were waiting when TikNova was started: on this computer they wait for the streamer
 _own = {"mark": "", "since": None, "heard": 0.0, "at": 0.0, "listed": False}      # the streamer's own music in Spotify
@@ -49,7 +53,8 @@ def forget() -> None:
         _left["id"] = 0
         _now.update(_FRESH)
         _seek.update(n=0, to=0.0)
-        _app.update(song=0, since=0.0, before="", mark="", left=None, was_playing=False, seen=0.0, wait=0.0, tries=0)
+        _app.update(song=0, since=0.0, before="", mark="", left=None, was_playing=False, seen=0.0, wait=0.0, tries=0, fits=False)
+        _turn.update(_NO_TURN)
         _own.update(mark="", since=None, heard=0.0, at=0.0, listed=False)
         _stuck.clear()
         _told["stuck"] = False
@@ -137,6 +142,8 @@ def _play_the_rest() -> None:
 def _begin(song: Song) -> None:
     song.is_playing, song.played_at = True, utc()
     db.session.commit()
+    if song.platform == "spotify" or songs.config()["hold_spotify"]:      # else it plays beside the streamer's music and has taken nobody's turn
+        _turn["open"] = True
     _now.update(_FRESH, song=song.id, at=clock())
     songs.broadcast()
 
@@ -248,8 +255,8 @@ def api_widget_sync():
             song = None
         if song is None:
             first = _next()
-            if first is None or first.platform == "spotify" or (settings["hold_spotify"] and not paused() and not spotify.hold()):
-                return ok(**answer)                  # nothing to do, or Spotify is just being paused: the next question gets the song
+            if first is None or first.platform == "spotify" or (settings["hold_spotify"] and not paused() and (_own_song_first(first) or not spotify.hold())):
+                return ok(**answer)                  # nothing to do, Spotify may finish its song or is just being paused: a later question gets the song
             song = first
             _begin(song)
         elif song.platform == "spotify":              # the app plays it, the player in OBS still says what it is
@@ -278,13 +285,71 @@ def api_widget_sync():
         return ok(**answer)
 
 
+# ── The streamer's own song goes first ───────────────────────────────────────
+
+
+def _own_song_first(song: Song) -> bool:
+    """Whether this request has to wait because the streamer's own music plays in Spotify and may finish its song."""
+    settings = songs.config()
+    if _turn["open"] or not settings["wait_spotify"] or not (song.platform == "spotify" or settings["hold_spotify"]):
+        return False
+    state = spotify.snapshot()
+    return state["playing"] or (state["running"] and clock() - _turn["seen"] < (PAUSE if state["title"] else 10))      # 10: it did not answer this time, no reason to cut in
+
+
+def _let_finish(song: Song | None, now: float) -> float:
+    """Follow the streamer's own song while a request waits for its end. Returns when to look again, or 0 when requests may start.
+    From then on it is their turn until none is left, so several in a row do not each wait for another song."""
+    if song is None:
+        if now - _turn["asked"] > 30 or not Song.query.filter_by(is_played=False).first():      # else play was pressed, and the player is just being opened
+            _turn.update(_NO_TURN)
+        return 0.0
+    if _turn["open"] or not songs.config()["wait_spotify"]:
+        return 0.0
+    state = spotify.refresh()
+    if state["playing"]:
+        _turn["seen"] = now
+    if not _own_song_first(song):
+        if _turn["mark"]:                              # it was waited for, and then somebody stopped it or the list came to its end
+            _turn["open"] = True
+            _wake(song)
+        return 0.0
+    if not state["playing"]:
+        return 0.5
+    mark, left = spotify.mark(state), state["duration"] - state["position"] if state["duration"] else None
+    if not _turn["mark"]:
+        _turn.update(mark=mark, uri=state["uri"], since=now, left=None, end=0.0)
+    elif mark == _turn["mark"] or (state["uri"] and state["uri"] == _turn["uri"]):
+        again = _turn["left"] is not None and _turn["left"] < 4 and state["position"] < 4 and state["duration"] > 8      # it is set to repeat
+        _turn["end"] = (_turn["end"] or now) if left is not None and left < 0.2 else 0.0      # the same, where the time is counted here
+        if again or (_turn["end"] and now - _turn["end"] >= 3) or (left is None and now - _turn["since"] > NO_LENGTH):
+            _turn["open"] = True
+        elif now - _turn["since"] >= 3:                # before that, the time may still be the one of the song before
+            _turn["left"] = left
+    elif spotify.picked():                             # not its end: the streamer has chosen another one, and that one is let finish
+        _turn.update(mark=mark, uri=state["uri"], since=now, left=None, end=0.0)
+    else:
+        _turn["open"] = True
+    if not _turn["open"]:
+        return 0.25 if left is not None and left < 2.5 else 1.0
+    if song.platform == "spotify" or spotify.hold():
+        _wake(song)
+    return 0.0
+
+
+def _wake(song: Song) -> None:
+    """A page in the background asks for work only once a minute."""
+    if song.platform != "spotify":
+        emit("music_ask", {}, to="dashboard")
+
+
 # ── Songs in the Spotify app ─────────────────────────────────────────────────
 
 
 def _begin_in_app(song: Song, follows: bool = False) -> None:
     """``follows``: right after another request, so what the app plays at this moment is not the streamer's own music."""
     state = spotify.snapshot()
-    _app.update(song=song.id, since=clock(), before=spotify.mark(state), mark="", left=None, seen=clock(), was_playing=_app["was_playing"] if follows else state["playing"] or spotify.held())
+    _app.update(song=song.id, since=clock(), before=spotify.mark(state), mark="", left=None, seen=clock(), fits=False, was_playing=_app["was_playing"] if follows else state["playing"] or spotify.held())
     _begin(song)
     _set_paused(False)
     try:
@@ -352,9 +417,14 @@ def _watch_app(song: Song, now: float) -> float:
             return 0.3
         else:
             return 0.4
+    fitted = _app["fits"]
+    if not _app["fits"]:                               # the title can be new and the time still that of the song before, which may have been at its end
+        _app["fits"] = state["position"] <= now - _app["since"] + 5 or now - _app["since"] > 10
+        if not _app["fits"]:
+            state.update(position=0.0, duration=0.0)
     left = (state["duration"] or 0) - state["position"]
     # Some versions play the same song again at its end, or stop at its beginning. Both mean: it is over.
-    if mark != _app["mark"] and not state["ad"] and (_app["left"] or 0) > 15:      # not its end (a crossfade takes 12 s at most): the streamer chose something else
+    if mark != _app["mark"] and not state["ad"] and (not fitted or (_app["left"] or 0) > 15):      # not its end (it has just begun, or a crossfade, which takes 12 s at most): the streamer chose something else
         _app.update(song=0, mark="", was_playing=False)
         _cut(song)
         _set_paused(True)
@@ -410,6 +480,11 @@ def tick(now: float | None = None) -> float:
                 _set_paused(True)
             return 1.0
         first = _next() if song is None else None      # a song nobody plays any more, because its page was closed, stays where it is
+        if song is None and not paused():
+            wait = _let_finish(first, now)
+            if wait:
+                _note_own(now)
+                return wait
         if first is not None and first.platform == "spotify" and not paused() and now >= _app["wait"]:
             _begin_in_app(first)
             return 0.4
@@ -460,6 +535,9 @@ def control(action: str, value=None) -> str | None:
             stop = (song is not None and not paused()) if action == "toggle" else action == "pause"
             if not stop:
                 _play_the_rest()
+                if song is None:                       # pressed while a request waits for the end of a song in Spotify: now
+                    _turn.update(open=True, asked=clock())
+                    emit("music_ask", {}, to="dashboard")
             if song is not None and song.platform == "spotify":
                 spotify.control("pause" if stop else "play")
             elif not stop and song is not None and songs.config()["hold_spotify"]:

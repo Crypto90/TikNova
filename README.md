@@ -87,7 +87,7 @@ The Live tab is made to stay open while you stream: activity and chat side by si
 - **What has to go, goes.** Next to every chat message, here, in the Chat Log and in the chat dock, one button takes it off the stream, together with its speech and its alert. Another ignores the viewer altogether: nothing of theirs is shown, read or counted any more, and they leave the rankings and an open giveaway. A message a moderator deletes on TikTok leaves the stream as well.
 - **Song requests** with everything a player needs: search, play now, up next, a jump to any place in the song, volume.
 - **No OBS needed for them.** While the song player is open in OBS, it plays the requests on your stream. When it is not, TikNova plays them on the computer it runs on. So you can stream from your phone and let the songs come out of your speakers.
-- **Spotify beside it.** When the Spotify app runs on the same computer, TikNova shows what it plays and controls it, without a login. It pauses for a request and goes on afterwards. On Windows and macOS you can also search Spotify, see what comes next, open your playlists and let requests play in Spotify; that needs Spotify 1.3 or newer. On Linux, paste a link to a song or search in Spotify itself. Mind that Spotify's music is licensed for private listening, not for live streams.
+- **Spotify beside it.** When the Spotify app runs on the same computer, TikNova shows what it plays and controls it, without a login. It pauses for a request and goes on afterwards. If you like, a request waits until the song that is playing is over. On Windows and macOS you can also search Spotify, see what comes next, open your playlists and let requests play in Spotify; that needs Spotify 1.3 or newer. On Linux, paste a link to a song or search in Spotify itself. Mind that Spotify's music is licensed for private listening, not for live streams.
 - **A history** of every song that was played, with who asked for it and when it started.
 
 ## Speech, a chatbot and song requests
@@ -154,7 +154,7 @@ One more game in the Arcade is yours to play: in **Lamplighter** you fly a ship 
 
 ## 3D Games you play yourself
 
-Full 3D games where you are the player and your viewers are not: they help you or get in your way, with gifts, and you choose which gift does what. Each game is a handful of places built in detail, runs in a window of its own that you can make as big as you like (or fullscreen), and has an auto mode for when you want to talk to chat. Few games, each of them polished: [the 3D games page](docs/3d-games.md) describes them.
+Full 3D games where you are the player and your viewers are not: they help you or get in your way, with gifts, and you choose which gift does what. Each game is a handful of places built in detail, runs in a window of its own that you can make as big as you like (or fullscreen) and that opens again where you left it ("Play as last time"), and has an auto mode for when you want to talk to chat. Few games, each of them polished: [the 3D games page](docs/3d-games.md) describes them.
 
 ![Station Shine](docs/screenshots/game-shine-deck.jpg)
 

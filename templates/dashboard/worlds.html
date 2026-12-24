@@ -14,6 +14,7 @@
             <h4 class="tn-hero-name">{{ names.game(name) }}</h4>
             {{ caller("hero") }}
             <div class="flex flex-wrap gap-2 pt-2">
+                <button type="button" class="tn-btn-primary hidden" data-action="worlds.play" data-shape="last" data-last-window="{{ id }}" title="The window opens where it was, as big as you left it."><i class="fa-solid fa-clock-rotate-left"></i> Play as last time</button>
                 <button type="button" class="tn-btn-primary" data-action="worlds.play" data-shape="landscape"><i class="fa-solid fa-play"></i> Play in a wide window</button>
                 <button type="button" class="tn-btn-primary" data-action="worlds.play" data-shape="portrait"><i class="fa-solid fa-mobile-screen"></i> Play in a tall window</button>
             </div>

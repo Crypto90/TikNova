@@ -176,6 +176,60 @@ def start_options() -> dict:
     return {"gui": "qt", "icon": paths.resource("static", "icon.png")} if IS_LINUX else {}
 
 
+# ── Where a window was ───────────────────────────────────────────────────────
+
+
+def _screens(webview) -> list[tuple]:
+    """x, y, width and height of every screen, in the numbers of a window's own place: from the top left corner of the first screen."""
+    screens = list(webview.screens)
+    if sys.platform == "darwin":                                    # a Mac counts upwards
+        return [(s.x, screens[0].height - s.y - s.height, s.width, s.height) for s in screens]
+    if sys.platform == "win32":                                     # real pixels, while a window counts in enlarged ones (at 150 % a screen of 1920 has 1280)
+        scale = next((getattr(w.native, "_scale", 1) for w in getattr(webview, "windows", ()) if getattr(w, "native", None)), 1)
+        return [(s.x / scale, s.y / scale, s.width / scale, s.height / scale) for s in screens]
+    return [(s.x, s.y, s.width, s.height) for s in screens]
+
+
+def on_a_screen(webview, x, y, width) -> bool:
+    """Whether the title bar of a window at this place can be reached on one of the screens there are now."""
+    if x is None or y is None:
+        return False
+    try:
+        return any(left - width + 120 <= x <= left + wide - 120 and top - 10 <= y <= top + high - 60 for left, top, wide, high in _screens(webview))
+    except Exception:  # noqa: BLE001 - no toolkit: there will be no window either
+        return False
+
+
+def _fills_the_screen(native) -> bool:
+    """Asked instead of measured: next to the camera of a MacBook a window that fills the screen is lower than the screen."""
+    if sys.platform == "darwin":
+        return bool(hasattr(native, "styleMask") and native.styleMask() & (1 << 14))           # NSWindowStyleMaskFullScreen
+    return bool(native.isFullScreen() if hasattr(native, "isFullScreen") else getattr(native, "is_fullscreen", False))
+
+
+def place_of(webview, window) -> dict | None:
+    """Where a window is and how big, in the numbers create_window() takes back. None while it is minimised or fills the screen."""
+    width, height, x, y = window.width, window.height, window.x, window.y
+    native = getattr(window, "native", None)
+    if sys.platform == "darwin" and hasattr(native, "frame"):       # pywebview counts from the screen that was in front when the window was made
+        frame = native.frame()
+        x, y = frame.origin.x, webview.screens[0].height - frame.origin.y - frame.size.height
+    elif IS_LINUX and hasattr(native, "frameGeometry"):             # and here without the title bar: the window would sink a little every time
+        x, y = native.x(), native.y()
+    if min(width, height) < 300 or x <= -10000 or _fills_the_screen(native):       # minimised: Windows says -32000 and 160 by 28
+        return None
+    return {"x": int(x), "y": int(y), "width": int(width), "height": int(height)}
+
+
+def as_it_was(webview, place: dict) -> dict:
+    """What create_window() needs to put a window back. On a screen that is gone it comes up in the middle, and never bigger than the screen."""
+    size = {"width": place["width"], "height": place["height"]}
+    if on_a_screen(webview, place["x"], place["y"], place["width"]):
+        return {**size, "x": place["x"], "y": place["y"], **({"screen": webview.screens[0]} if sys.platform == "darwin" else {})}      # the screen place_of() counts from
+    first = next(iter(_screens(webview)), None)
+    return {"width": min(size["width"], int(first[2])), "height": min(size["height"], int(first[3]))} if first else size
+
+
 # ── The window of an installed browser ───────────────────────────────────────
 
 

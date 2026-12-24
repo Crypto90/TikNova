@@ -2217,7 +2217,12 @@
 "triggers that push back": "Trigger mit Widerstand",
 "vibration": "Vibration",
 "vibration in the triggers": "Vibration in den Triggern",
-"wireless": "kabellos"
+"wireless": "kabellos",
+"Let the song in Spotify finish first": "Den laufenden Song in Spotify erst zu Ende spielen",
+"A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "Ein Songwunsch wartet, bis der laufende Song in Spotify zu Ende ist. Ausgeschaltet startet er sofort. „Jetzt abspielen“ wartet nie.",
+"The next request starts when the song in Spotify is over.": "Der nächste Songwunsch startet, wenn der Song in Spotify zu Ende ist.",
+"Play as last time": "Spielen wie zuletzt",
+"The window opens where it was, as big as you left it.": "Das Fenster öffnet sich dort, wo es zuletzt war, und so groß, wie Sie es verlassen haben."
 },
 "tl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Idagdag ang mga overlay sa streaming program mo.</1> Sa OBS: Sources → + → Browser, tapos i-paste ang link ng overlay. Sa TikTok LIVE Studio: Add Source → Link. Nasa tab na Overlays ang lahat ng link.",
@@ -2767,7 +2772,12 @@
 "triggers that push back": "mga trigger na may resistensiya",
 "vibration": "vibration",
 "vibration in the triggers": "vibration sa mga trigger",
-"wireless": "wireless"
+"wireless": "wireless",
+"Let the song in Spotify finish first": "Patapusin muna ang kanta sa Spotify",
+"A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "Naghihintay ang request hanggang matapos ang kantang tumutugtog sa Spotify. Kapag naka-off ito, magsisimula ito agad. Hindi kailanman naghihintay ang “I-play ngayon”.",
+"The next request starts when the song in Spotify is over.": "Magpe-play ang susunod na request kapag natapos ang kanta sa Spotify.",
+"Play as last time": "Maglaro tulad ng dati",
+"The window opens where it was, as big as you left it.": "Magbubukas ang window kung saan ito huling naroon, sa laki na iniwan mo."
 },
 "zh-TW": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不用開播也能試用。</1>每個疊加層都有「測試」按鈕，「Live」分頁的「測試事件」可以送出虛構的禮物、追蹤和留言。",
@@ -3334,7 +3344,12 @@
 "triggers that push back": "有阻力的扳機",
 "vibration": "震動",
 "vibration in the triggers": "扳機震動",
-"wireless": "無線"
+"wireless": "無線",
+"Let the song in Spotify finish first": "先讓 Spotify 的歌曲播完",
+"A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "點播歌曲會等 Spotify 正在播放的歌曲結束後再播放。關閉後會立即播放。「立即播放」從不等待。",
+"The next request starts when the song in Spotify is over.": "Spotify 的歌曲播完後，會播放下一首點播歌曲。",
+"Play as last time": "沿用上次的視窗遊玩",
+"The window opens where it was, as big as you left it.": "視窗會在上次的位置開啟，大小也和您上次離開時一樣。"
 },
 "ja": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>配信しなくても試せます。</1>どのオーバーレイにもテストボタンがあり、「Live」タブの「テストイベント」ではダミーのギフト、フォロー、コメントを送信できます。",
@@ -3995,7 +4010,12 @@
 "triggers that push back": "抵抗を感じるトリガー",
 "vibration": "振動",
 "vibration in the triggers": "トリガーの振動",
-"wireless": "ワイヤレス"
+"wireless": "ワイヤレス",
+"Let the song in Spotify finish first": "Spotifyの曲を先に最後まで再生する",
+"A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "リクエストは、Spotifyで再生中の曲が終わるまで待機します。オフにすると、すぐに再生されます。「今すぐ再生」は待たずに再生します。",
+"The next request starts when the song in Spotify is over.": "次のリクエストは、Spotifyの曲が終わると再生されます。",
+"Play as last time": "前回と同じウィンドウでプレイ",
+"The window opens where it was, as big as you left it.": "ウィンドウは前回と同じ場所に、前回と同じ大きさで開きます。"
 },
 "es": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Pruébalo sin transmitir en vivo.</1> Todos los overlays tienen botones de prueba, y “Eventos de prueba” en la pestaña Live envía regalos, seguidores y mensajes de chat ficticios.",
@@ -4630,7 +4650,12 @@
 "triggers that push back": "gatillos con resistencia",
 "vibration": "vibración",
 "vibration in the triggers": "vibración en los gatillos",
-"wireless": "inalámbrico"
+"wireless": "inalámbrico",
+"Let the song in Spotify finish first": "Dejar que termine antes la canción de Spotify",
+"A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "Una solicitud espera a que termine la canción que suena en Spotify. Si está desactivado, empieza enseguida. “Reproducir ahora” nunca espera.",
+"The next request starts when the song in Spotify is over.": "La siguiente solicitud empieza cuando termine la canción de Spotify.",
+"Play as last time": "Jugar como la última vez",
+"The window opens where it was, as big as you left it.": "La ventana se abre donde estaba y con el tamaño que le dejó."
 },
 "fr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Essayez sans passer en direct.</1> Chaque overlay a ses boutons de test, et « Événements de test » dans l'onglet Live envoie de faux cadeaux, follows et messages.",
@@ -5199,7 +5224,12 @@
 "triggers that push back": "gâchettes à résistance",
 "vibration": "vibration",
 "vibration in the triggers": "vibration dans les gâchettes",
-"wireless": "sans fil"
+"wireless": "sans fil",
+"Let the song in Spotify finish first": "Laisser d'abord finir la chanson dans Spotify",
+"A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "Une demande attend la fin de la chanson en cours dans Spotify. Si cette option est désactivée, elle démarre tout de suite. « Lire maintenant » n'attend jamais.",
+"The next request starts when the song in Spotify is over.": "La prochaine demande démarre à la fin de la chanson dans Spotify.",
+"Play as last time": "Jouer comme la dernière fois",
+"The window opens where it was, as big as you left it.": "La fenêtre s’ouvre là où elle était, à la taille où vous l’avez laissée."
 },
 "pt": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Experimente sem entrar ao vivo.</1> Todos os overlays têm botões de teste, e “Eventos de teste” na aba Live envia presentes, seguidores e mensagens de chat fictícios.",
@@ -5710,7 +5740,12 @@
 "triggers that push back": "gatilhos com resistência",
 "vibration": "vibração",
 "vibration in the triggers": "vibração nos gatilhos",
-"wireless": "sem fio"
+"wireless": "sem fio",
+"Let the song in Spotify finish first": "Deixar a música do Spotify terminar antes",
+"A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "Um pedido espera a música que está tocando no Spotify terminar. Desativado, ele começa na hora. “Tocar agora” nunca espera.",
+"The next request starts when the song in Spotify is over.": "O próximo pedido começa quando a música no Spotify terminar.",
+"Play as last time": "Jogar como da última vez",
+"The window opens where it was, as big as you left it.": "A janela abre onde estava, com o tamanho em que você a deixou."
 },
 "it": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Aggiungi gli overlay al tuo programma di streaming.</1> In OBS: Sorgenti → + → Browser, poi incolla il link dell'overlay. In TikTok LIVE Studio: Aggiungi sorgente → Link. Trovi tutti i link nella scheda Overlays.",
@@ -6248,7 +6283,12 @@
 "triggers that push back": "grilletti con resistenza",
 "vibration": "vibrazione",
 "vibration in the triggers": "vibrazione nei grilletti",
-"wireless": "senza fili"
+"wireless": "senza fili",
+"Let the song in Spotify finish first": "Lascia prima finire il brano in Spotify",
+"A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "Una richiesta aspetta che finisca il brano in riproduzione in Spotify. Se è disattivato, parte subito. “Riproduci ora” non aspetta mai.",
+"The next request starts when the song in Spotify is over.": "La prossima richiesta parte quando finisce il brano in Spotify.",
+"Play as last time": "Gioca come l'ultima volta",
+"The window opens where it was, as big as you left it.": "La finestra si apre dov'era, con le dimensioni che le avevi dato."
 },
 "pl": {
 "+{0} light-years #few": "+{0} lata świetlne",
@@ -6895,7 +6935,12 @@
 "triggers that push back": "spusty z oporem",
 "vibration": "wibracje",
 "vibration in the triggers": "wibracje w spustach",
-"wireless": "bezprzewodowo"
+"wireless": "bezprzewodowo",
+"Let the song in Spotify finish first": "Najpierw dokończ piosenkę w Spotify",
+"A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "Zamówiona piosenka czeka, aż skończy się ta, która gra w Spotify. Gdy opcja jest wyłączona, włącza się od razu. „Odtwórz teraz” nigdy nie czeka.",
+"The next request starts when the song in Spotify is over.": "Następna zamówiona piosenka włączy się, gdy skończy się ta w Spotify.",
+"Play as last time": "Graj jak ostatnio",
+"The window opens where it was, as big as you left it.": "Okno otwiera się tam, gdzie było, w takim rozmiarze, w jakim je zostawiono."
 },
 "tr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Canlı yayına geçmeden deneyin.</1> Her overlayin Test düğmeleri var; Live sekmesindeki “Test olayları” ise deneme amaçlı hediye, takip ve sohbet mesajı gönderir.",
@@ -7456,7 +7501,12 @@
 "triggers that push back": "direnç gösteren tetikler",
 "vibration": "titreşim",
 "vibration in the triggers": "tetiklerde titreşim",
-"wireless": "kablosuz"
+"wireless": "kablosuz",
+"Let the song in Spotify finish first": "Önce Spotify'daki şarkı bitsin",
+"A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "Bir istek, Spotify'da çalan şarkının bitmesini bekler. Kapalıyken hemen başlar. “Hemen çal” hiç beklemez.",
+"The next request starts when the song in Spotify is over.": "Sonraki istek, Spotify'daki şarkı bitince başlar.",
+"Play as last time": "Son seferki gibi oyna",
+"The window opens where it was, as big as you left it.": "Pencere son bulunduğu yerde ve bıraktığınız boyutta açılır."
 },
 "ru": {
 "+{0} light-years #few": "+{0} световых года",
@@ -8105,7 +8155,12 @@
 "triggers that push back": "курки с сопротивлением",
 "vibration": "вибрация",
 "vibration in the triggers": "вибрация в курках",
-"wireless": "без провода"
+"wireless": "без провода",
+"Let the song in Spotify finish first": "Сначала дать песне в Spotify доиграть",
+"A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "Заказ ждёт, пока закончится песня, которая играет в Spotify. Если выключено, он включается сразу. «Включить сейчас» никогда не ждёт.",
+"The next request starts when the song in Spotify is over.": "Следующий заказ включится, когда закончится песня в Spotify.",
+"Play as last time": "Играть как в прошлый раз",
+"The window opens where it was, as big as you left it.": "Окно откроется там, где было, и того же размера, каким вы его оставили."
 },
 "id": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Coba dulu tanpa live.</1> Setiap overlay punya tombol Tes, dan “Event tes” di tab Live mengirim gift, follow, dan pesan chat bohongan.",
@@ -8709,7 +8764,12 @@
 "triggers that push back": "pelatuk dengan tahanan",
 "vibration": "getaran",
 "vibration in the triggers": "getaran di pelatuk",
-"wireless": "nirkabel"
+"wireless": "nirkabel",
+"Let the song in Spotify finish first": "Biarkan lagu di Spotify selesai dulu",
+"A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "Lagu permintaan menunggu sampai lagu yang sedang diputar di Spotify selesai. Jika dimatikan, lagu langsung diputar. “Putar sekarang” tidak pernah menunggu.",
+"The next request starts when the song in Spotify is over.": "Permintaan berikutnya diputar setelah lagu di Spotify selesai.",
+"Play as last time": "Main seperti terakhir kali",
+"The window opens where it was, as big as you left it.": "Jendela terbuka di tempat terakhirnya, sebesar saat Anda meninggalkannya."
 },
 "nl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Voeg overlays toe aan je streamprogramma.</1> In OBS: Bronnen → + → Browser, en plak daar de link van de overlay. In TikTok LIVE Studio: Bron toevoegen → Link. Alle links staan op het tabblad Overlays.",
@@ -9187,7 +9247,12 @@
 "triggers that push back": "triggers met weerstand",
 "vibration": "trilling",
 "vibration in the triggers": "trilling in de triggers",
-"wireless": "draadloos"
+"wireless": "draadloos",
+"Let the song in Spotify finish first": "Het nummer in Spotify eerst laten aflopen",
+"A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "Een verzoek wacht tot het nummer dat in Spotify speelt is afgelopen. Staat dit uit, dan start het meteen. “Nu afspelen” wacht nooit.",
+"The next request starts when the song in Spotify is over.": "Het volgende verzoek start als het nummer in Spotify is afgelopen.",
+"Play as last time": "Spelen zoals de vorige keer",
+"The window opens where it was, as big as you left it.": "Het venster opent waar het was, zo groot als je het hebt achtergelaten."
 },
 "uk": {
 "+{0} light-years #few": "+{0} світлові роки",
@@ -9757,7 +9822,12 @@
 "triggers that push back": "курки з опором",
 "vibration": "вібрація",
 "vibration in the triggers": "вібрація в курках",
-"wireless": "без дроту"
+"wireless": "без дроту",
+"Let the song in Spotify finish first": "Спершу дати пісні у Spotify дограти",
+"A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "Запит чекає, доки закінчиться пісня, яка грає у Spotify. Якщо вимкнено, він вмикається одразу. «Увімкнути зараз» ніколи не чекає.",
+"The next request starts when the song in Spotify is over.": "Наступний запит увімкнеться, коли закінчиться пісня у Spotify.",
+"Play as last time": "Грати як минулого разу",
+"The window opens where it was, as big as you left it.": "Вікно відкриється там, де було, і того самого розміру, яким ви його залишили."
 },
 "ms": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Tambah overlay pada program penstriman anda.</1> Dalam OBS: Sumber → + → Pelayar (Browser), kemudian tampal pautan overlay. Dalam TikTok LIVE Studio: Add Source → Link. Semua pautan ada dalam tab Overlays.",
@@ -10260,7 +10330,12 @@
 "triggers that push back": "picu dengan rintangan",
 "vibration": "getaran",
 "vibration in the triggers": "getaran pada picu",
-"wireless": "tanpa wayar"
+"wireless": "tanpa wayar",
+"Let the song in Spotify finish first": "Biar lagu di Spotify habis dahulu",
+"A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "Lagu permintaan menunggu sehingga lagu yang sedang dimainkan di Spotify habis. Jika dimatikan, lagu terus dimainkan. “Main sekarang” tidak pernah menunggu.",
+"The next request starts when the song in Spotify is over.": "Permintaan seterusnya dimainkan selepas lagu di Spotify habis.",
+"Play as last time": "Main seperti kali terakhir",
+"The window opens where it was, as big as you left it.": "Tetingkap dibuka di tempat terakhirnya, sebesar semasa anda meninggalkannya."
 },
 "vi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Dùng thử mà không cần phát trực tiếp.</1> Lớp phủ nào cũng có nút thử, còn “Sự kiện thử nghiệm” trong tab Live sẽ gửi quà, lượt theo dõi và tin nhắn giả lập.",
@@ -10835,7 +10910,12 @@
 "triggers that push back": "cò bấm có lực cản",
 "vibration": "rung",
 "vibration in the triggers": "rung ở cò bấm",
-"wireless": "không dây"
+"wireless": "không dây",
+"Let the song in Spotify finish first": "Để bài trong Spotify phát hết trước",
+"A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "Bài được yêu cầu sẽ chờ đến khi bài đang phát trong Spotify kết thúc. Khi tắt, bài sẽ phát ngay. “Phát ngay” không bao giờ chờ.",
+"The next request starts when the song in Spotify is over.": "Bài yêu cầu tiếp theo sẽ phát khi bài trong Spotify kết thúc.",
+"Play as last time": "Chơi như lần trước",
+"The window opens where it was, as big as you left it.": "Cửa sổ mở ra ở đúng vị trí cũ, với kích thước như khi bạn rời đi."
 },
 "th": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>เพิ่มโอเวอร์เลย์ลงในโปรแกรมสตรีมของคุณ</1> ใน OBS: Sources (แหล่งที่มา) → + → Browser (เบราว์เซอร์) แล้ววางลิงก์ของโอเวอร์เลย์ ใน TikTok LIVE Studio: Add Source → Link ลิงก์ทั้งหมดอยู่ในแท็บ Overlays",
@@ -11409,7 +11489,12 @@
 "triggers that push back": "ไกที่มีแรงต้าน",
 "vibration": "การสั่น",
 "vibration in the triggers": "การสั่นที่ไก",
-"wireless": "ไร้สาย"
+"wireless": "ไร้สาย",
+"Let the song in Spotify finish first": "ให้เพลงใน Spotify เล่นจบก่อน",
+"A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "เพลงที่ขอจะรอจนเพลงที่กำลังเล่นใน Spotify จบ หากปิดไว้ เพลงที่ขอจะเริ่มทันที “เล่นเลย” ไม่ต้องรอ",
+"The next request starts when the song in Spotify is over.": "เพลงถัดไปที่ขอไว้จะเริ่มเมื่อเพลงใน Spotify จบ",
+"Play as last time": "เล่นแบบครั้งก่อน",
+"The window opens where it was, as big as you left it.": "หน้าต่างจะเปิดตรงที่เดิม และมีขนาดเท่ากับตอนที่คุณปิดไป"
 },
 "ko": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>라이브를 시작하지 않고도 사용해 볼 수 있습니다.</1> 모든 오버레이에 테스트 버튼이 있으며, Live 탭의 \"테스트 이벤트\"로 가상의 선물, 팔로우, 채팅 메시지를 보낼 수 있습니다.",
@@ -12021,7 +12106,12 @@
 "triggers that push back": "저항이 있는 트리거",
 "vibration": "진동",
 "vibration in the triggers": "트리거 진동",
-"wireless": "무선"
+"wireless": "무선",
+"Let the song in Spotify finish first": "Spotify에서 재생 중인 곡을 먼저 끝까지 재생",
+"A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "요청곡은 Spotify에서 재생 중인 곡이 끝날 때까지 기다립니다. 끄면 바로 재생됩니다. \"지금 재생\"은 기다리지 않습니다.",
+"The next request starts when the song in Spotify is over.": "Spotify의 곡이 끝나면 다음 요청곡이 재생됩니다.",
+"Play as last time": "지난번처럼 플레이",
+"The window opens where it was, as big as you left it.": "창이 지난번 위치에서 마지막 크기 그대로 열립니다."
 },
 "ro": {
 "+{0} light-years #few": "+{0} ani-lumină",
@@ -12610,7 +12700,12 @@
 "triggers that push back": "declanșatoare cu rezistență",
 "vibration": "vibrație",
 "vibration in the triggers": "vibrație în declanșatoare",
-"wireless": "fără fir"
+"wireless": "fără fir",
+"Let the song in Spotify finish first": "Lasă întâi să se termine melodia din Spotify",
+"A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "O cerere așteaptă până se termină melodia care se redă în Spotify. Dacă opțiunea e dezactivată, pornește imediat. „Redă acum” nu așteaptă niciodată.",
+"The next request starts when the song in Spotify is over.": "Următoarea cerere pornește când se termină melodia din Spotify.",
+"Play as last time": "Joacă la fel ca data trecută",
+"The window opens where it was, as big as you left it.": "Fereastra se deschide unde era, la dimensiunea la care ai lăsat-o."
 },
 "cs": {
 "+{0} light-years #few": "+{0} světelné roky",
@@ -13129,7 +13224,12 @@
 "triggers that push back": "spouště s odporem",
 "vibration": "vibrace",
 "vibration in the triggers": "vibrace ve spouštích",
-"wireless": "bezdrátově"
+"wireless": "bezdrátově",
+"Let the song in Spotify finish first": "Nechat skladbu ve Spotify nejdřív dohrát",
+"A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "Vyžádaná skladba počká, až dohraje ta, která právě hraje ve Spotify. Když je to vypnuté, spustí se hned. „Přehrát teď“ nikdy nečeká.",
+"The next request starts when the song in Spotify is over.": "Další vyžádaná skladba se spustí, až dohraje ta ve Spotify.",
+"Play as last time": "Hrát jako naposledy",
+"The window opens where it was, as big as you left it.": "Okno se otevře tam, kde bylo, a tak velké, jak jste ho nechali."
 },
 "sv": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Testa utan att gå live.</1> Varje overlay har testknappar, och ”Testhändelser” på fliken Live skickar påhittade gåvor, följare och chattmeddelanden.",
@@ -13628,7 +13728,12 @@
 "triggers that push back": "avtryckare med motstånd",
 "vibration": "vibration",
 "vibration in the triggers": "vibration i avtryckarna",
-"wireless": "trådlös"
+"wireless": "trådlös",
+"Let the song in Spotify finish first": "Låt låten i Spotify spela klart först",
+"A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "En förfrågan väntar tills låten som spelas i Spotify är slut. Är det avstängt startar den direkt. ”Spela nu” väntar aldrig.",
+"The next request starts when the song in Spotify is over.": "Nästa förfrågan startar när låten i Spotify är slut.",
+"Play as last time": "Spela som förra gången",
+"The window opens where it was, as big as you left it.": "Fönstret öppnas där det var, lika stort som du lämnade det."
 },
 "el": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Προσθέστε overlays στο πρόγραμμα του stream σας.</1> Στο OBS: Πηγές → + → Browser και επικολλήστε τον σύνδεσμο του overlay. Στο TikTok LIVE Studio: Add Source → Link. Όλοι οι σύνδεσμοι βρίσκονται στην καρτέλα «Overlays».",
@@ -14140,7 +14245,12 @@
 "triggers that push back": "σκανδάλες με αντίσταση",
 "vibration": "δόνηση",
 "vibration in the triggers": "δόνηση στις σκανδάλες",
-"wireless": "ασύρματα"
+"wireless": "ασύρματα",
+"Let the song in Spotify finish first": "Να τελειώνει πρώτα το τραγούδι στο Spotify",
+"A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "Ένα αίτημα περιμένει να τελειώσει το τραγούδι που παίζει στο Spotify. Όταν είναι απενεργοποιημένο, ξεκινά αμέσως. Η «Αναπαραγωγή τώρα» δεν περιμένει ποτέ.",
+"The next request starts when the song in Spotify is over.": "Το επόμενο αίτημα ξεκινά όταν τελειώσει το τραγούδι στο Spotify.",
+"Play as last time": "Παιχνίδι όπως την τελευταία φορά",
+"The window opens where it was, as big as you left it.": "Το παράθυρο ανοίγει εκεί που ήταν, στο μέγεθος που το αφήσατε."
 },
 "hu": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Próbáld ki élő adás nélkül.</1> Minden overlayhez vannak tesztgombok, a Live lapon pedig a „Tesztesemények” kitalált ajándékokat, követéseket és chatüzeneteket küld.",
@@ -14666,7 +14776,12 @@
 "triggers that push back": "ellenálló ravaszok",
 "vibration": "rezgés",
 "vibration in the triggers": "rezgés a ravaszokban",
-"wireless": "vezeték nélkül"
+"wireless": "vezeték nélkül",
+"Let the song in Spotify finish first": "A Spotifyban szóló dal előbb érjen véget",
+"A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "A kért dal megvárja, amíg véget ér a Spotifyban szóló dal. Kikapcsolva azonnal elindul. A „Lejátszás most” sosem vár.",
+"The next request starts when the song in Spotify is over.": "A következő kért dal akkor indul, amikor a Spotifyban szóló dal véget ér.",
+"Play as last time": "Játék úgy, mint legutóbb",
+"The window opens where it was, as big as you left it.": "Az ablak ott nyílik meg, ahol legutóbb volt, és akkora lesz, amekkorának hagyta."
 },
 "hi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>बिना लाइव हुए इसे आज़माएँ।</1> हर ओवरले में टेस्ट बटन हैं, और Live टैब का “टेस्ट इवेंट” बटन नकली गिफ़्ट, फ़ॉलो और चैट संदेश भेजता है।",
@@ -15300,7 +15415,12 @@
 "triggers that push back": "दबाव देने वाले ट्रिगर",
 "vibration": "कंपन",
 "vibration in the triggers": "ट्रिगर में कंपन",
-"wireless": "वायरलेस"
+"wireless": "वायरलेस",
+"Let the song in Spotify finish first": "पहले Spotify का गाना पूरा होने दें",
+"A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "अनुरोध तब तक रुकता है जब तक Spotify में चल रहा गाना खत्म न हो जाए। बंद होने पर यह तुरंत शुरू होता है। “अभी चलाएँ” कभी इंतज़ार नहीं करता।",
+"The next request starts when the song in Spotify is over.": "अगला अनुरोध Spotify का गाना खत्म होने पर शुरू होगा।",
+"Play as last time": "पिछली बार की तरह खेलें",
+"The window opens where it was, as big as you left it.": "विंडो वहीं खुलती है जहाँ वह पिछली बार थी, और उतनी ही बड़ी जितनी आपने छोड़ी थी।"
 },
 "zh-CN": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不开播也能试用。</1>每个叠加层都有测试按钮，“Live”页面的“测试事件”可以发送虚拟的礼物、关注和聊天消息。",
@@ -15860,7 +15980,12 @@
 "triggers that push back": "带阻力的扳机",
 "vibration": "振动",
 "vibration in the triggers": "扳机振动",
-"wireless": "无线"
+"wireless": "无线",
+"Let the song in Spotify finish first": "先让 Spotify 里的歌播完",
+"A request waits until the song that is playing in Spotify is over. When this is off, it starts at once. “Play now” never waits.": "点的歌会等 Spotify 正在播放的歌曲结束后再播放。关闭后会立即播放。“立即播放”从不等待。",
+"The next request starts when the song in Spotify is over.": "Spotify 里的歌播完后，会播放下一首点的歌。",
+"Play as last time": "按上次的窗口玩",
+"The window opens where it was, as big as you left it.": "窗口会在上次的位置打开，大小也和您上次离开时一样。"
 },
 "terms": {
 "de": {

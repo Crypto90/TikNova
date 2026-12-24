@@ -673,6 +673,9 @@ const TN = (function () {
     socket.on("play_tts", player.speech);
     socket.on("audio_control", function (data) { player.control(data.do); });
     socket.on("chat_removed", player.forget);
+    const lastWindows = function (told) { $$("[data-last-window]").forEach(function (button) { button.classList.toggle("hidden", !told.remembered.includes(button.dataset.lastWindow)); }); };
+    socket.on("play_windows", lastWindows);                      // a game was closed: from now on its window can be opened as it was
+    api("/api/play").then(lastWindows).catch(function () {});
     socket.on("connect", function () { loadStatus().catch(function () {}); });  // again after every reconnect
     loadStatus().catch(function () {});
 
