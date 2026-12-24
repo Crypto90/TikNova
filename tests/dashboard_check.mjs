@@ -42,6 +42,7 @@ function server(more) {
     if (at === "/api/tts/config") return { config: {}, voices: [] };
     if (at === "/api/dictation") return { dictation: { able: true, ready: Boolean(say.model), stage: "", percent: 0, error: "", name: "Whisper small", megabytes: 190, seconds: 60 } };
     if (at === "/api/dictation/text") return { text: "thank you" };
+    if (at === "/api/overlays/links") { if (method === "POST") say.studio = body.studio; return { studio: Boolean(say.studio), ready: true }; }
     if (at === "/api/worldclock") return { config: { places: [], on_live: true }, hours: [], languages: [], most: 12 };
     if (at === "/api/giveaway") return { config: { rule_id: 1 }, state: { phase: "idle", winners: [], refused: {}, count: 0, left: 0 } };
     return { presets: say.presets, entrants: [], history: [], sounds: [], files: [], voices: [], scenes: [], sources: [], profiles: [], overlays: [], games: {}, users: [], log: [] };
@@ -397,6 +398,19 @@ await part(async () => {
   page.key("Enter"); page.type("next"); await page.settle(); check("or names it when the next one is being typed", field.value === "next" && page.trouble().includes("Not said: Hi"), page.trouble());
   says = { reply: { language_name: "Spanish", corrected: "" } }; page.write("Hola"); page.key("Enter"); page.mouse(row(0)); await page.settle();
   check("an answer that is said does not write over the viewer picked since", page.$("#answer-to").textContent === "To U1" && page.trouble() === "", page.$("#answer-to").textContent);
+});
+
+await part(async () => {
+  const page = await start(), link = () => page.$("#wheel-url").value, named = "http://tiknova.gamernova.net", pick = (studio) => page.mouse(page.$('#links-for button[data-studio="' + studio + '"]'));
+  await page.tab("wheel"); check("the links are for OBS at first", link().endsWith("/overlay/wheel") && !link().startsWith(named), link());
+  page.news("overlay_links", { studio: true }); check("a choice in another window changes the links that are shown", link().startsWith(named) && link().endsWith("/overlay/wheel"), link());
+  page.news("overlay_links", { studio: false }); await page.tab("overlays"); await page.settle();
+  check("no word about the address while the links are for OBS", !page.shows("links-ready") && !page.shows("links-missing"));
+  page.said.hold = "/api/overlays/links"; pick(1); await page.settle(); check("the links follow at once, also when looking up the name takes long", link().startsWith(named) && !page.shows("links-ready"), link());
+  const late = page.said.held.splice(0); page.said.hold = null; pick(0); await page.settle(); late.forEach((go) => go()); await page.settle();
+  check("an answer that was overtaken by a click no longer counts", !link().startsWith(named) && !page.shows("links-ready"), link());
+  pick(1); await page.settle(); check("LIVE Studio is told that the address is found", link().startsWith(named) && page.shows("links-ready") && !page.shows("links-missing"), link());
+  const again = await start({ studio: true }); await again.tab("overlays"); await again.settle(); await again.tab("wheel"); check("the choice is there again after a start", again.$("#wheel-url").value.startsWith(named), again.$("#wheel-url").value);
 });
 
 console.log(failed ? failed + " failed" : "all fine");

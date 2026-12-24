@@ -1,7 +1,7 @@
 /* Wheel of Fortune tab. Segment edits are saved a moment after typing stops. */
 "use strict";
 (function () {
-  const { $, $$, html, raw, setHTML, api, post, overlayUrl } = TN;
+  const { $, $$, html, raw, setHTML, api, post, overlayUrl, linkUrl } = TN;
   const CHANCE_MOST = 100000;                                         // the same limit as in tiknova/wheel.py
   let rules = [], currency = "Coins";
   const COLORS = ["#f5b301", "#0ea5a4", "#2563eb", "#e11d48", "#7c3aed", "#0891b2", "#db2777", "#65a30d"];
@@ -58,7 +58,7 @@
 
   TN.tab("wheel", {
     init() {
-      $("#wheel-url").value = overlayUrl("/overlay/wheel");
+      $("#wheel-url").value = linkUrl("/overlay/wheel");
       TN.socket.on("wheel_waiting", waiting);
       TN.socket.on("wheel_result", function (result) {
         $("#wheel-last").textContent = TN.t(result.triggered_by ? "Last result: {0} (spun by {1})" : "Last result: {0}", [result.label, result.triggered_by]);

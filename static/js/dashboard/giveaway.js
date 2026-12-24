@@ -1,7 +1,7 @@
 /* Giveaway tab: the settings on the left, what happens right now on the right. */
 "use strict";
 (function () {
-  const { $, $$, html, raw, setHTML, api, post, fmt, overlayUrl } = TN;
+  const { $, $$, html, raw, setHTML, api, post, fmt, overlayUrl, linkUrl } = TN;
   const PHASES = { idle: "not running", open: "open", closed: "entries closed", draw: "drawing", claim: "waiting for the winners", done: "finished" };
   const REASONS = { followers: "{0} not following", subscribers: "{0} without a subscription", fan_club: "{0} not in the Fan Club, or below its level", level: "{0} below the level", minutes: "{0} watched too briefly",
     blocked: "{0} blocked", moderator: "{0} moderators", winner: "{0} won lately", full: "{0} came too late", coins: "{0} short of coins" };
@@ -67,7 +67,7 @@
 
   TN.tab("giveaway", {
     init() {
-      $("#giveaway-url").value = overlayUrl("/overlay/giveaway");
+      $("#giveaway-url").value = linkUrl("/overlay/giveaway");
       TN.socket.on("giveaway_updated", function (data) {
         if (!shown()) { state = data.state; return; }
         render(data.state);

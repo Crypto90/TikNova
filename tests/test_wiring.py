@@ -169,7 +169,7 @@ def test_every_sound_of_the_house_robot_is_recorded():
     asked = set(re.findall(r'(?:sound\.run|sound\.hit|\brun|\bhit)\("(home-[a-z]+)"', pages)) | set(re.findall(r'(?:[nN]oise|cry|sound|hum):\s*\[?"(home-[a-z]+)"', pages))
     assert len(asked) >= 45, "the names of the sounds were not found, the pattern is broken"
     files = {name + "-" + str(take) for name in asked if name in takes for take in range(1, int(takes[name]) + 1)} | {name for name in asked if name not in takes}
-    missing = sorted(name for name in files if not os.path.isfile(os.path.join(ROOT, "static", "sounds", "play", name + ".mp3")))
+    missing = sorted(name for name in files if not any(os.path.isfile(os.path.join(ROOT, *file)) for file in (("static", "sounds", "play", name + ".mp3"), ("paid", "home", "sounds", name + ".mp3"), ("paid", "home", "sounds", name + "-1.mp3"))))      # a level that is sold brings its own
     assert not missing, f"recorded sounds of the house robot that scripts/game_sounds.py has not made: {missing}"
 
 

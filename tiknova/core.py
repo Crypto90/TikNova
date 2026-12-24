@@ -28,7 +28,7 @@ from werkzeug.exceptions import HTTPException
 
 from . import paths
 
-VERSION = "2.3.4"
+VERSION = "2.3.5"
 
 # ── Logging ──────────────────────────────────────────────────────────────────
 
@@ -128,6 +128,19 @@ def iso(value: datetime | None) -> str | None:
 
 _LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
 
+# TikTok LIVE Studio takes no link to localhost or 127.0.0.1, so the overlays also answer to a name of ours that DNS leads to this
+# computer. In a network that is not theirs somebody else could answer for that name, so a page under it gets what an overlay shows
+# and nothing more: no dashboard, no keys, no settings. What is not named here is refused. A game of the arcade adds itself
+# (arcade.register); tests/test_overlay_address.py finds an address an overlay needs that is missing.
+OVERLAY_HOST = "tiknova.gamernova.net"
+OVERLAY_READS = {"/api/" + name for name in ("game/current", "gifts", "giveaway", "giveaway/pool", "goals", "i18n", "interactions", "lastx", "leaderboard",
+                                             "overlays/coinjar", "stats", "timer", "wheel", "widget_sync", "widgets/socials")}
+_OVERLAY_FILES = re.compile(r"/(?:overlay|static|user/sounds|user/media|tts|avatars|levels/home)/.+|/widget|/i18n\.js|/api/games/[a-z]+")
+# What the pages of the three games that are played in them send, and the music overlay. Not "try", "new" or "reset": those are buttons of
+# the dashboard. Of its settings a game's page may change only the switches it shows itself.
+_OVERLAY_SENDS = re.compile(r"/api/(?:home|shine)/(?:seat|leave|report|won|begin|pulse|config)|/api/lamp/(?:steer|goto|flare|crack|config)|/api/mark_played")
+_OVERLAY_SETS = {"autopilot", "ambience", "music_volume", "hud", "skin", "paint", "light"}
+
 
 def _hostname(value: str) -> str:
     try:
@@ -136,15 +149,32 @@ def _hostname(value: str) -> str:
         return ""
 
 
+def under_the_name() -> bool:
+    """Whether this request came under the name for TikTok LIVE Studio, so from an overlay and never from the dashboard."""
+    return _hostname(request.host) == OVERLAY_HOST
+
+
 @app.before_request
 def _local_requests_only():
     """The server holds stream keys and tokens. Refuse anything that does not
     come from this machine's own pages (DNS rebinding, cross-site forms)."""
-    if _hostname(request.host) not in _LOCAL_HOSTS:
+    host, ours = _hostname(request.host), _LOCAL_HOSTS
+    if host == OVERLAY_HOST:
+        ours = {OVERLAY_HOST}                           # a page under this name reaches nothing under the others, and they send nothing here
+        if request.method in ("GET", "HEAD"):
+            allowed = request.path in OVERLAY_READS or _OVERLAY_FILES.fullmatch(request.path)
+        else:
+            allowed = request.method == "POST" and _OVERLAY_SENDS.fullmatch(request.path)
+            if allowed and request.path.endswith("/config"):
+                sent = request.get_json(silent=True)
+                allowed = isinstance(sent, dict) and set(sent) <= _OVERLAY_SETS
+        if not allowed:
+            abort(403)
+    elif host not in _LOCAL_HOSTS:
         abort(403)
     if request.method not in ("GET", "HEAD", "OPTIONS"):
         origin = request.headers.get("Origin")
-        if origin and (urlsplit(origin).hostname or "").lower() not in _LOCAL_HOSTS:
+        if origin and _hostname(urlsplit(origin).netloc) not in ours:
             abort(403)
         if request.headers.get("Sec-Fetch-Site") == "cross-site":
             abort(403)
@@ -216,9 +246,9 @@ _EVERYTHING = "gets everything"       # the room of the pages that have not said
 
 @socketio.on("connect")
 def _socket_connect():
-    if _hostname(request.host) not in _LOCAL_HOSTS:      # the same rule as for the pages (_local_requests_only)
+    host, role = _hostname(request.host), (request.args.get("role") or "overlay")[:32]
+    if host not in _LOCAL_HOSTS and (host != OVERLAY_HOST or role in ("dashboard", "dock")):      # the same rule as for the pages (_local_requests_only)
         return False
-    role = (request.args.get("role") or "overlay")[:32]
     with _roles_lock:
         _roles[request.sid] = role
         if role.startswith("alerts") and request.args.get("v"):       # a page of an earlier version does not say it, and all of those play, as they did
@@ -272,7 +302,7 @@ def _socket_pass_on(clips):
             return
     for clip in clips[:40] if isinstance(clips, list) else []:
         if isinstance(clip, list) and len(clip) == 2 and clip[0] in ("play_sound", "play_tts") and isinstance(clip[1], dict) \
-                and re.match(r"/(?!/)", str(clip[1].get("url") or "")):        # a clip of this app, from no other address
+                and re.match(r"/(?:tts|user/sounds)/", str(clip[1].get("url") or "")):        # a clip of this app, from no other address
             emit_audio(clip[0], clip[1])
 
 

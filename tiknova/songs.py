@@ -484,7 +484,7 @@ def api_mark_played():
             if song.is_playing:                        # else another scene has said so already
                 from . import music                    # it imports this module
                 music.could_not_play(song)
-        elif song:
+        elif song and song.is_playing:                 # else another scene has said so already, or it still waits
             song.is_played, song.is_playing = True, False
             db.session.commit()
             broadcast()

@@ -19,6 +19,9 @@ function dice() {
   return Object.create(Math, { random: { value: random } });
 }
 
+/** The levels that came after the app bring what is felt there themselves (HOME.FEEL.places.<level> in their own script). They are sold: paid/ is never in the repository. */
+const PAID = path.join(root, "paid/home/js"), FRESH = (fs.existsSync(PAID) ? fs.readdirSync(PAID) : []).map((name) => fs.readFileSync(path.join(PAID, name), "utf8")).filter((text) => /HOME\.FEEL\.places\.\w+ = /.test(text)), BROUGHT = FRESH.flatMap((text) => [...text.matchAll(/HOME\.FEEL\.places\.(\w+) = /g)].map((one) => one[1]));
+
 /** A page of its own: { PAD, HOME, P3, pad, said, frame(n), server(event, data), now, browser: { front, pads } } */
 function page(options = {}) {
   const world = { now: 1000, said: [], heard: {}, frames: [], timers: [], browser: { front: true, pads: [] }, listeners: {} };
@@ -26,6 +29,9 @@ function page(options = {}) {
   const document = { hasFocus: () => world.browser.front, activeElement: null };
   const names = { window, document, Math: dice(), performance: { now: () => world.now }, navigator: { getGamepads: () => world.browser.pads }, requestAnimationFrame: (run) => world.frames.push(run), setInterval: (run, ms) => world.timers.push([run, ms, world.now + ms]), clearInterval: () => {} };
   for (const file of ["static/js/pad.js", "static/js/play3d.js", "static/js/games/home_feel.js", "static/js/games/home_touch.js", "static/js/games/shine_feel.js"]) new Function(...Object.keys(names), fs.readFileSync(path.join(root, file), "utf8"))(...Object.values(names));
+  const tables = new Proxy(window.HOME, { get: (all, name) => (all[name] === undefined && /^[A-Z]+$/.test(String(name)) ? (all[name] = {}) : all[name]) }), theirs = { ...names, window: Object.assign(Object.create(window), { HOME: tables }) };      // (the tables this page does not have are empty)
+  for (const text of FRESH) new Function(...Object.keys(theirs), text)(...Object.values(theirs));
+  for (const name of BROUGHT) if (!window.HOME.FEEL.places[name]) try { tables.PLACES[name]({}).next(); } catch { /* it fills its tables first and then finds no room to build in */ }
   Object.assign(world, { window, document, PAD: window.PAD, HOME: window.HOME, SHINE: window.SHINE, P3: window.P3 });
   world.fire = (name, event = {}) => (world.listeners[name] || []).forEach((run) => run(event));
   world.server = (event, data) => (world.heard[event] || []).forEach((run) => run(data));
@@ -236,7 +242,7 @@ function robot(place, what = {}, pad = PS5, config = SOFT) {
 { // ── A place without a feel of its own is not finished ──
   // Everything there is, read from the scripts: also from the levels that are sold, where this computer has them (paid/ is never in the repository).
   const world = page(), folder = (dir) => (fs.existsSync(path.join(root, dir)) ? fs.readdirSync(path.join(root, dir)).filter((name) => /^home_\w+\.js$/.test(name) && name !== "home_touch.js").map((name) => fs.readFileSync(path.join(root, dir, name), "utf8")) : []);
-  const scripts = [...folder("static/js/games"), ...folder("paid/home/js")], named = (what) => [...new Set(scripts.flatMap((text) => [...text.matchAll(what)].map((one) => one[1])))], FEEL = world.HOME.FEEL, order = [...scripts.join("\n").match(/HOME\.ORDER = \[(.*?)\]/)[1].matchAll(/"(\w+)"/g)].map((one) => one[1]);
+  const scripts = [...folder("static/js/games"), ...folder("paid/home/js")], named = (what) => [...new Set(scripts.flatMap((text) => [...text.matchAll(what)].map((one) => one[1])))], FEEL = world.HOME.FEEL, order = [...scripts.join("\n").match(/HOME\.ORDER = \[(.*?)\]/)[1].matchAll(/"(\w+)"/g)].map((one) => one[1]).concat(BROUGHT);
   const lacks = order.filter((name) => { const one = FEEL.places[name]; return !one || !FEEL.floors[one.floor] || one.under && !FEEL.floors[one.under] || !["wall", "stuff", "post"].every((part) => FEEL.bumps[one[part]]) || !FEEL.darks[one.dark] || !(one.beat && one.beat[0] > 100) || !one.whirl; });
   check("every place says what it is made of, how it beats and how it storms (HOME.FEEL.places in home_touch.js)", order.length >= 40 && !lacks.length, lacks); check("and there is none that nobody can play", Object.keys(FEEL.places).every((name) => order.includes(name)), Object.keys(FEEL.places).filter((name) => !order.includes(name)));
   const same = (of) => { const seen = {}; order.forEach((name) => (seen[JSON.stringify(of(FEEL.places[name] || {}, name))] ||= []).push(name)); return Object.values(seen).filter((names) => names.length > 1); };
@@ -246,7 +252,7 @@ function robot(place, what = {}, pad = PS5, config = SOFT) {
   const murk = fs.readFileSync(path.join(root, "static/js/games/home_murk.js"), "utf8"), sorts = [...murk.match(/HOME\.MURK = \{([\s\S]*?)\n  \};/)[1].matchAll(/^    (\w+): \{ tone:/gm)].map((one) => one[1]); check("everything that takes the sight", sorts.length >= 20 && !without(sorts, FEEL.weather).length, without(sorts, FEEL.weather));
   const caught = Object.keys(FEEL.jams).map((name) => { const one = robot("living", { gifts: { jam: name } }), felt = one.held(120, { jam: true }); return JSON.stringify(felt.map((now) => Math.round(now.feel[0] * 40))); }); check("a scarf is not a chain", new Set(caught).size > caught.length * 0.8, [new Set(caught).size, caught.length]);
   const storms = Object.keys(FEEL.weather).map((name) => { const felt = robot("living").go(400, { veil: 1, murk: name, gust: 0.6 }); return [name, mean(felt, 0) + mean(felt, 1), top(felt)]; }); check("every weather is felt, and none takes over", storms.every((one) => one[1] > 0.01 && one[1] < 0.25 && one[2] < 0.6), storms.filter((one) => !(one[1] > 0.01 && one[1] < 0.25 && one[2] < 0.6)));
-  const sound = fs.readFileSync(path.join(root, "static/js/games/home_feel.js"), "utf8"), known = new Set([...sound.matchAll(/"((?:home|bump|pop)-[a-z0-9]+)"/g)].map((one) => one[1])), typed = Object.entries(FEEL.places).flatMap(([name, one]) => ["runs", "near", "hits"].flatMap((part) => Object.keys(one[part] || {}).filter((what) => !known.has(what)).map((what) => name + ": " + what))); check("what a place says about a sound is about one that exists", !typed.length, typed);
+  const sound = fs.readFileSync(path.join(root, "static/js/games/home_feel.js"), "utf8"), own = path.join(root, "paid/home/sounds"), known = new Set([...sound.matchAll(/"((?:home|bump|pop)-[a-z0-9]+)"/g)].map((one) => one[1]).concat(fs.existsSync(own) ? fs.readdirSync(own).map((name) => name.replace(/(-\d+)?\.mp3$/, "")) : [])), typed = Object.entries(FEEL.places).flatMap(([name, one]) => ["runs", "near", "hits"].flatMap((part) => Object.keys(one[part] || {}).filter((what) => !known.has(what)).map((what) => name + ": " + what))); check("what a place says about a sound is about one that exists", !typed.length, typed);
 }
 { // ── Running into something ──
   const hit = (blow, place = "living", pad = PS5, config = SOFT, heading = 0) => { const one = robot(place, {}, pad, config); one.go(20, { moves: 0 }, null); const from = one.it.felt().length; one.feel.bump({ nx: 0, nz: -1, what: null, soft: false, ...blow }, heading); one.it.frame(40, () => one.feel.step(one.it.now, 0.016, { ...calm, ...one.at, heading, moves: 0 })); return one.it.felt().slice(from); };

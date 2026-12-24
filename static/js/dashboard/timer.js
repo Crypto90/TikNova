@@ -1,7 +1,7 @@
 /* Subathon Timer tab. The server owns the time; this page only draws it. */
 "use strict";
 (function () {
-  const { $, $$, html, setHTML, api, post, overlayUrl } = TN;
+  const { $, $$, html, setHTML, api, post, overlayUrl, linkUrl } = TN;
   function giftRow(entry) {
     return html`<div class="grid grid-cols-[1fr_110px_32px] gap-2 items-center" data-gift-time>
       <input class="tn-input" data-field="gift" list="gift-names" value="${entry.gift}" placeholder="Gift name" data-change="timer.save" aria-label="Gift">
@@ -44,7 +44,7 @@
   }
   TN.tab("timer", {
     init() {
-      $("#timer-url").value = overlayUrl("/overlay/timer");
+      $("#timer-url").value = linkUrl("/overlay/timer");
       TN.socket.on("timer_updated", function (next) { apply(next, false); });
       TN.socket.on("timer_ended", function () { TN.toast("The subathon timer reached zero.", "info"); });
     },

@@ -644,7 +644,7 @@ const seen = { socket: { on(event, run) { sockets[event] = run; } },
     if (selector === '[name="autopilot"]' && !root.name.includes("lamp")) return null;
     return selector === "iframe" ? null : box(root ? root.name + " " + selector : selector); },
   $$() { return []; }, html(parts) { return parts.join(""); }, raw(text) { return text; }, setHTML() {}, avatar() { return ""; },
-  overlayUrl(url) { return url; }, fmt: { num: String, duration: String }, t(text, values) { return text.replace(/\{(\d)\}/g, function (_all, i) { return values[i]; }); },
+  overlayUrl(url) { return url; }, linkUrl(url) { return url; }, fmt: { num: String, duration: String }, t(text, values) { return text.replace(/\{(\d)\}/g, function (_all, i) { return values[i]; }); },
   count(n, one, many) { return (n === 1 ? one : many).replace("{0}", n); }, toast() {}, confirm() { confirms++; return Promise.resolve(confirmed); },
   form: { read() { return { volume: 30, autopilot: false, level: 1, sound: true }; }, fill() {} }, typing() {}, levels() {},
   tab(_name, page) { tab = page; }, on(name, run) { handlers[name] = run; },

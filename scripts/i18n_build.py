@@ -47,7 +47,7 @@ FEW = ("cs", "pl", "ro", "ru", "uk")
 V0, V1, HOLE = "⁣", "⁤", "\u0001"
 BRAND = {"TikNova", "TikTok", "OBS", "Discord", "Minecraft", "Streamer.bot", "YouTube", "Spotify", "Streamlabs", "GitHub", "Ko-fi", "gamernova.net"}
 # Words that are the same in every language: names of services and gifts, and streaming words nobody translates.
-KEEP = {"Twitch", "Telegram", "Instagram", "Facebook", "Snapchat", "Kick", "Microsoft", "Likeathon", "Cyberpunk", "Synthwave", "Anime", "Neon",
+KEEP = {"Twitch", "TikTok LIVE Studio", "Telegram", "Instagram", "Facebook", "Snapchat", "Kick", "Microsoft", "Likeathon", "Cyberpunk", "Synthwave", "Anime", "Neon",
         "Chatbot", "Hotkeys", "Overlays", "Overlay", "Likes", "Live", "Chat", "Stream", "Token", "Server", "Port", "Timer", "Banner", "Text-to-Speech",
         "Rose", "Lion", "Corgi", "Galaxy", "Whale", "Rocket", "Dragon", "Crown", "Swan", "Doughnut", "Perfume", "Confetti", "Money Gun", "Sports Car",
         "Heart Me", "Finger Heart", "Hand Hearts", "Ice Cream Cone", "Paper Crane", "Train", "TikTok Universe", "Bling", "Escape", "Enter", "Space", "WhatsApp", "X",

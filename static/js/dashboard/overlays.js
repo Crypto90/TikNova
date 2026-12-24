@@ -1,7 +1,7 @@
 /* Overlays tab: a gallery built from the server's overlay list (tiknova/pages.py). */
 "use strict";
 (function () {
-  const { $, $$, html, raw, setHTML, api, post, overlayUrl } = TN;
+  const { $, $$, html, raw, setHTML, api, post, overlayUrl, linkUrl } = TN;
   let overlays = [];
   let observer = null;
 
@@ -51,7 +51,7 @@
   }
   function refresh(cardNode, reloadPreview) {
     const current = settings(cardNode);
-    $("[data-url]", cardNode).value = overlayUrl(current.overlay.path, current.params);
+    $("[data-url]", cardNode).value = linkUrl(current.overlay.path, current.params);
     $("[data-changed]", cardNode).classList.toggle("hidden", !Object.keys(current.params).length);
     const frame = $("iframe", cardNode);
     if (frame && reloadPreview) frame.src = overlayUrl(current.overlay.path, Object.assign({ preview: 1 }, current.params));
@@ -83,6 +83,22 @@
     });
     $("#overlays-live").textContent = total ? TN.count(total, "{0} overlay open in OBS", "{0} overlays open in OBS") : "No overlay is open in OBS yet";
   }
+
+  // ── Links for OBS or for TikTok LIVE Studio ────────────────────────────
+  let asked = 0;                                                 // looking up a name can take a while: an answer that was overtaken by a click no longer counts
+  async function lookUp(request) {
+    const mine = ++asked, told = await request;
+    if (mine !== asked) return;
+    TN.linksFor(told.studio);
+    $("#links-ready").classList.toggle("hidden", !told.studio || !told.ready);
+    $("#links-missing").classList.toggle("hidden", !told.studio || told.ready);
+  }
+  TN.on("overlays.links", async function (button) {
+    const before = Boolean(document.documentElement.dataset.links), studio = button.dataset.studio === "1";
+    TN.linksFor(studio);
+    if (!studio) $$("#links-ready, #links-missing").forEach(function (line) { line.classList.add("hidden"); });
+    try { await lookUp(post("/api/overlays/links", { studio: studio })); } catch (error) { TN.linksFor(before); throw error; }
+  });
 
   // ── Social media list ──────────────────────────────────────────────────
   const PLACES = { tiktok: "TikTok", instagram: "Instagram", youtube: "YouTube", twitch: "Twitch", discord: "Discord", x: "X", facebook: "Facebook",
@@ -174,7 +190,7 @@
       }, { root: $("#main-content"), rootMargin: "200px" });
       $$("[data-overlay]").forEach(function (cardNode) { observer.observe(cardNode); });
       paintLive((await api("/api/status", { quiet: true })).clients || {});
-      await Promise.all([loadExtras(), paintRules()]);
+      await Promise.all([loadExtras(), paintRules(), lookUp(api("/api/overlays/links"))]);
     },
     hide() {
       if (observer) observer.disconnect();

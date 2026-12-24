@@ -5,13 +5,14 @@
 listed here is reachable, configurable and testable without extra code.
 """
 import random
+import socket
 import threading
 import time
 
 from flask import abort, redirect, render_template, request, send_from_directory, url_for
 
 from . import i18n, paths
-from .core import VERSION, app, as_int, body, cfg_get, cfg_set, emit, fail, get_settings, ok
+from .core import OVERLAY_HOST, VERSION, app, as_int, body, cfg_get, cfg_set, emit, fail, get_settings, ok
 from .state import session
 
 _GIFT = {"type": "gift", "gift": "Rose", "diamonds": 1, "count": 5}
@@ -506,7 +507,7 @@ def overlay_path(overlay: dict) -> str:
 
 @app.route("/")
 def page_dashboard():
-    return i18n.localize_html(render_template("dashboard.html", version=VERSION))
+    return i18n.localize_html(render_template("dashboard.html", version=VERSION, links=OVERLAY_HOST if cfg_get("overlay_links", LINKS)["studio"] else "", links_host=OVERLAY_HOST))
 
 
 @app.route("/api/overlays")
@@ -543,6 +544,28 @@ def _options(overlay: dict, values) -> dict:
         if value != default:
             result[key] = value
     return result
+
+
+LINKS = {"studio": False}      # whether the links are for TikTok LIVE Studio, which takes none to localhost
+
+
+def _name_leads_here() -> bool:
+    """Whether this computer finds itself under the name of the links for LIVE Studio. A router or an ad blocker may refuse a
+    name that leads to the computer itself; a line in the hosts file helps then."""
+    try:
+        return {found[4][0] for found in socket.getaddrinfo(OVERLAY_HOST, None, socket.AF_INET)} == {"127.0.0.1"}
+    except OSError:
+        return False
+
+
+@app.route("/api/overlays/links", methods=["GET", "POST"])
+def api_overlay_links():
+    """For which program the dashboard shows the links of the overlays."""
+    if request.method == "POST":
+        cfg_set("overlay_links", {"studio": bool(body().get("studio"))})
+        emit("overlay_links", cfg_get("overlay_links", LINKS), to="dashboard")      # another window of it shows links as well
+    studio = cfg_get("overlay_links", LINKS)["studio"]
+    return ok(studio=studio, ready=studio and _name_leads_here())
 
 
 @app.route("/api/overlays/<overlay_id>/options", methods=["POST"])

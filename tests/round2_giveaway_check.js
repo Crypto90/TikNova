@@ -167,7 +167,7 @@ async function chances() {                                          // the Wheel
   };
   const rows = [row("Jackpot"), row("50 Stars")];
   const $ = function (name, inside) { return inside ? inside.parts[name] : nodes[name] = nodes[name] || new Node(); };
-  const TN = { $: $, $$: function () { return rows; }, html: String.raw, raw: String, setHTML: function (_name, text) { markup = text; }, overlayUrl: String, t: function (text, values) { return text.replace("{0}", values && values[0]); },
+  const TN = { $: $, $$: function () { return rows; }, html: String.raw, raw: String, setHTML: function (_name, text) { markup = text; }, overlayUrl: String, linkUrl: String, t: function (text, values) { return text.replace("{0}", values && values[0]); },
     count: String, toast() {}, confirm() {}, mark() {}, typing() {}, refuse: function (why) { return new Error(why); }, debounce: function (fn) { saves = fn; return function () {}; }, socket: { on() {} }, tab: function (_name, own) { tab = own; }, on: function (name, fn) { handlers[name] = fn; },
     api: async function (url) { return url === "/api/wheel" ? { wheel: { segments: [{ label: "Jackpot", color: "#112233", weight: 1 }] }, waiting: { count: 0, left_over: 0, names: [] }, currency: "Stars" } : { rules: [] }; },
     post: async function (_url, data) { segments = data.segments; return { wheel: { segments: data.segments.map(function (s) { return Object.assign({}, s, { weight: Math.min(100000, s.weight) }); }) } }; },
@@ -193,7 +193,7 @@ async function chances() {                                          // the Wheel
 async function missed() {                                           // the Timer tab: what is said about an end nobody saw
   const nodes = {}, $ = function (name) { return nodes[name] = nodes[name] || new Node(); }, heard = {};
   let tab = null, timer = { running: false, remaining: 0, server_time: 0, ends_at: 0, on_end_rule: 0, missed_end: 0, gift_times: [], default_seconds: 60, max_seconds: 0 };
-  const TN = { $: $, $$: function () { return []; }, html: String.raw, setHTML() {}, overlayUrl: String, t: function (text, values) { return text.replace("{0}", values && values[0]); }, form: { fill() {}, read() { return {}; } }, toast() {},
+  const TN = { $: $, $$: function () { return []; }, html: String.raw, setHTML() {}, overlayUrl: String, linkUrl: String, t: function (text, values) { return text.replace("{0}", values && values[0]); }, form: { fill() {}, read() { return {}; } }, toast() {},
     api: async function (url) { return url === "/api/timer" ? { timer: timer } : { rules: [] }; }, socket: { on: function (name, fn) { heard[name] = fn; } }, tab: function (_name, own) { tab = own; }, on() {}, debounce: function (fn) { return fn; }, fillRules: async function () {}, gifts: { check() {} } };
   vm.runInNewContext(fs.readFileSync(path.join(ROOT, "static", "js", "dashboard", "timer.js"), "utf8"), { TN: TN, setInterval() {}, clearInterval() {}, Date: { now: function () { return 0; } }, console: console });
   tab.init();

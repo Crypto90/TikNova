@@ -7,7 +7,19 @@
     <div>
         <h4 class="text-brand-300 font-bold mb-1">How overlays get onto your stream</h4>
         <p>Pick the options you like, copy the link and add it as a <b>Browser Source</b> in OBS (or as a <b>Link</b> source in TikTok LIVE Studio) with the size shown on the card. Every overlay has a transparent background. The Test buttons send a real event through TikNova, so you see exactly what your viewers would see.</p>
-        <p class="mt-2">Is an overlay in OBS already? Paste its link into the link field of its card, and the card takes over its options.</p>
+        <div class="flex flex-wrap items-center gap-2 mt-3" id="links-for" data-host="{{ links_host }}">
+            <span class="tn-label mb-0 mr-1">Links for</span>
+            <button type="button" class="mu-tab{% if not links %} active{% endif %}" data-action="overlays.links" data-studio="0" aria-pressed="{{ 'false' if links else 'true' }}">OBS</button>
+            <button type="button" class="mu-tab{% if links %} active{% endif %}" data-action="overlays.links" data-studio="1" aria-pressed="{{ 'true' if links else 'false' }}">TikTok LIVE Studio</button>
+        </div>
+        <p class="mt-2">TikTok LIVE Studio refuses links to localhost and 127.0.0.1. Choose it here, and every overlay link in TikNova gets an address that it accepts.</p>
+        <p class="mt-2 text-emerald-300 hidden" id="links-ready"><i class="fa-solid fa-circle-check"></i> This computer finds the address. Copy the links again and put them into TikTok LIVE Studio.</p>
+        <div class="mt-2 space-y-2 hidden" id="links-missing">
+            <p class="text-amber-300"><i class="fa-solid fa-triangle-exclamation"></i> This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\Windows\System32\drivers\etc\hosts.</p>
+            <div class="tn-url max-w-md"><input id="links-host" readonly value="127.0.0.1 {{ links_host }}" data-notranslate aria-label="Line for the hosts file"><button type="button" class="tn-btn-primary" data-action="app.copy" data-source="#links-host" title="Copy"><i class="fa-solid fa-copy"></i></button></div>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="overlays.links" data-studio="1"><i class="fa-solid fa-rotate"></i> Check again</button>
+        </div>
+        <p class="mt-3">Is an overlay in OBS already? Paste its link into the link field of its card, and the card takes over its options.</p>
         <p class="mt-2">Start TikNova before OBS. If OBS was first, an overlay can stay empty: load it again with this button, or in OBS with Properties → Refresh cache of current page. Once OBS is set up under Integrations, TikNova does this by itself at every start.</p>
         <button type="button" class="tn-btn-ghost tn-btn-sm mt-3" data-action="integrations.reloadOverlays"><i class="fa-solid fa-rotate"></i> Load empty overlays again</button>
     </div>

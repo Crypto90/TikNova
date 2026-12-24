@@ -4,7 +4,7 @@
    buttons and the questions asked before its bigger actions. */
 "use strict";
 (function () {
-  const { $, $$, html, raw, setHTML, api, post, fmt, overlayUrl, avatar } = TN;
+  const { $, $$, html, raw, setHTML, api, post, fmt, overlayUrl, linkUrl, avatar } = TN;
   const VIEWERS = [["luna", "Luna"], ["max", "Max"], ["mia", "Mia"], ["yuki", "Yuki"], ["sunny", "Sunny"], ["jonas", "Jonas"], ["amira", "Amira"], ["pixel_pete", "Pixel Pete"]];
   const known = {};                                             // per game: its settings as stored
   let current = "titan", listening = false, turn = 0, timer = 0, beats = 0, asking = false, applied = 0;
@@ -507,7 +507,7 @@
       button.classList.toggle("tn-btn-ghost", button.dataset.game !== id);
     });
     $("[data-game-listen]", panel(id)).checked = listening;
-    $("[data-game-url]", panel(id)).value = overlayUrl("/overlay/" + id);
+    $("[data-game-url]", panel(id)).value = linkUrl("/overlay/" + id);
     if (GAMES[id].opened) GAMES[id].opened();
     apply(id, await api("/api/" + id));
     fill(id);

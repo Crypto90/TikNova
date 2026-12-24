@@ -2241,7 +2241,14 @@
 "The chat has chosen: {0}": "Der Chat hat gewählt: {0}",
 "The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "Das Spiel geht zurück zur ersten Runde und vergisst seine schnellsten Runden und seine Sterne. Münzen, die Zuschauer verdient haben, bleiben ihnen.",
 "Where to next? Write 1 or 2 in the chat": "Wohin als Nächstes? Schreibt 1 oder 2 in den Chat",
-"Where to next? Write 1, 2 or 3 in the chat": "Wohin als Nächstes? Schreibt 1, 2 oder 3 in den Chat"
+"Where to next? Write 1, 2 or 3 in the chat": "Wohin als Nächstes? Schreibt 1, 2 oder 3 in den Chat",
+"Links for": "Links für",
+"TikTok LIVE Studio refuses links to localhost and 127.0.0.1. Choose it here, and every overlay link in TikNova gets an address that it accepts.": "TikTok LIVE Studio nimmt keine Links zu localhost und 127.0.0.1 an. Wählen Sie es hier aus, dann bekommt jeder Overlay-Link in TikNova eine Adresse, die es annimmt.",
+"This computer finds the address. Copy the links again and put them into TikTok LIVE Studio.": "Dieser Computer findet die Adresse. Kopieren Sie die Links noch einmal und fügen Sie sie in TikTok LIVE Studio ein.",
+"This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Dieser Computer findet die Adresse noch nicht. Manche Router und Werbeblocker lehnen sie ab. Fügen Sie diese Zeile am Ende der Hosts-Datei ein und speichern Sie sie. Öffnen Sie dazu unter Windows den Editor als Administrator und darin die Datei C:\\Windows\\System32\\drivers\\etc\\hosts.",
+"Line for the hosts file": "Zeile für die Hosts-Datei",
+"Check again": "Noch einmal prüfen",
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Für TikTok LIVE Studio wählen Sie es zuerst im Tab Overlays neben „Links für“ aus."
 },
 "tl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Idagdag ang mga overlay sa streaming program mo.</1> Sa OBS: Sources → + → Browser, tapos i-paste ang link ng overlay. Sa TikTok LIVE Studio: Add Source → Link. Nasa tab na Overlays ang lahat ng link.",
@@ -2816,7 +2823,14 @@
 "The chat has chosen: {0}": "Pinili ng chat: {0}",
 "The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "Babalik ang laro sa unang round at mabubura ang pinakamabilis na mga round at ang mga bituin. Mananatili sa mga viewer ang mga coin na nakuha nila.",
 "Where to next? Write 1 or 2 in the chat": "Saan tayo susunod? Isulat ang 1 o 2 sa chat",
-"Where to next? Write 1, 2 or 3 in the chat": "Saan tayo susunod? Isulat ang 1, 2 o 3 sa chat"
+"Where to next? Write 1, 2 or 3 in the chat": "Saan tayo susunod? Isulat ang 1, 2 o 3 sa chat",
+"Links for": "Mga link para sa",
+"TikTok LIVE Studio refuses links to localhost and 127.0.0.1. Choose it here, and every overlay link in TikNova gets an address that it accepts.": "Hindi tinatanggap ng TikTok LIVE Studio ang mga link sa localhost at 127.0.0.1. Piliin ito rito, at bawat overlay link sa TikNova ay magkakaroon ng address na tinatanggap nito.",
+"This computer finds the address. Copy the links again and put them into TikTok LIVE Studio.": "Nahahanap ng computer na ito ang address. Kopyahin ulit ang mga link at ilagay sa TikTok LIVE Studio.",
+"This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Hindi pa nahahanap ng computer na ito ang address. May mga router at ad blocker na tumatanggi rito. Idagdag ang linyang ito sa dulo ng hosts file at i-save. Sa Windows, buksan ang Notepad bilang administrator at saka ang file na C:\\Windows\\System32\\drivers\\etc\\hosts.",
+"Line for the hosts file": "Linya para sa hosts file",
+"Check again": "Suriin ulit",
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Para sa TikTok LIVE Studio, piliin muna ito sa tabi ng “Mga link para sa” sa tab na Overlays."
 },
 "zh-TW": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不用開播也能試用。</1>每個疊加層都有「測試」按鈕，「Live」分頁的「測試事件」可以送出虛構的禮物、追蹤和留言。",
@@ -3408,7 +3422,14 @@
 "The chat has chosen: {0}": "聊天室選了：{0}",
 "The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "遊戲會回到第一輪，並忘記各項最快的一輪和星星。觀眾賺到的金幣會保留。",
 "Where to next? Write 1 or 2 in the chat": "接下來去哪裡？在聊天室輸入 1 或 2",
-"Where to next? Write 1, 2 or 3 in the chat": "接下來去哪裡？在聊天室輸入 1、2 或 3"
+"Where to next? Write 1, 2 or 3 in the chat": "接下來去哪裡？在聊天室輸入 1、2 或 3",
+"Links for": "連結用於",
+"TikTok LIVE Studio refuses links to localhost and 127.0.0.1. Choose it here, and every overlay link in TikNova gets an address that it accepts.": "TikTok LIVE Studio 不接受指向 localhost 和 127.0.0.1 的連結。在這裡選擇它，TikNova 中的每個疊加層連結都會換成它接受的位址。",
+"This computer finds the address. Copy the links again and put them into TikTok LIVE Studio.": "這台電腦找得到這個位址。請重新複製連結並放入 TikTok LIVE Studio。",
+"This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "這台電腦還找不到這個位址。有些路由器和廣告封鎖工具會拒絕它。請在 hosts 檔案的結尾加上這一行並儲存。在 Windows 上，請以系統管理員身分開啟記事本，再開啟檔案 C:\\Windows\\System32\\drivers\\etc\\hosts。",
+"Line for the hosts file": "要加入 hosts 檔案的一行",
+"Check again": "再檢查一次",
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "要用於 TikTok LIVE Studio，請先在 Overlays 分頁的「連結用於」旁邊選擇它。"
 },
 "ja": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>配信しなくても試せます。</1>どのオーバーレイにもテストボタンがあり、「Live」タブの「テストイベント」ではダミーのギフト、フォロー、コメントを送信できます。",
@@ -4093,7 +4114,14 @@
 "The chat has chosen: {0}": "チャットが選んだ場所: {0}",
 "The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "ゲームはラウンド1に戻り、最速ラウンドの記録と星も消えます。視聴者が獲得したコインは残ります。",
 "Where to next? Write 1 or 2 in the chat": "次はどこへ行く？チャットに1か2と書いてね",
-"Where to next? Write 1, 2 or 3 in the chat": "次はどこへ行く？チャットに1、2、3のどれかを書いてね"
+"Where to next? Write 1, 2 or 3 in the chat": "次はどこへ行く？チャットに1、2、3のどれかを書いてね",
+"Links for": "リンクの用途",
+"TikTok LIVE Studio refuses links to localhost and 127.0.0.1. Choose it here, and every overlay link in TikNova gets an address that it accepts.": "TikTok LIVE Studio は localhost や 127.0.0.1 へのリンクを受け付けません。ここで選ぶと、TikNova のすべてのオーバーレイのリンクが、受け付けられるアドレスになります。",
+"This computer finds the address. Copy the links again and put them into TikTok LIVE Studio.": "このコンピューターでアドレスが見つかりました。リンクをもう一度コピーして、TikTok LIVE Studio に入れてください。",
+"This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "このコンピューターではまだアドレスが見つかりません。ルーターや広告ブロッカーによっては拒否されます。hosts ファイルの最後にこの行を追加して保存してください。Windows では、メモ帳を管理者として開き、そこで C:\\Windows\\System32\\drivers\\etc\\hosts を開きます。",
+"Line for the hosts file": "hosts ファイルに追加する行",
+"Check again": "もう一度確認",
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "TikTok LIVE Studio の場合は、先に Overlays タブの「リンクの用途」の横で選んでください。"
 },
 "es": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Pruébalo sin transmitir en vivo.</1> Todos los overlays tienen botones de prueba, y “Eventos de prueba” en la pestaña Live envía regalos, seguidores y mensajes de chat ficticios.",
@@ -4752,7 +4780,14 @@
 "The chat has chosen: {0}": "El chat ha elegido: {0}",
 "The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "El juego vuelve a la primera ronda y olvida sus rondas más rápidas y sus estrellas. Las monedas que ganaron los espectadores se conservan.",
 "Where to next? Write 1 or 2 in the chat": "¿Adónde vamos ahora? Escribe 1 o 2 en el chat",
-"Where to next? Write 1, 2 or 3 in the chat": "¿Adónde vamos ahora? Escribe 1, 2 o 3 en el chat"
+"Where to next? Write 1, 2 or 3 in the chat": "¿Adónde vamos ahora? Escribe 1, 2 o 3 en el chat",
+"Links for": "Enlaces para",
+"TikTok LIVE Studio refuses links to localhost and 127.0.0.1. Choose it here, and every overlay link in TikNova gets an address that it accepts.": "TikTok LIVE Studio rechaza los enlaces a localhost y 127.0.0.1. Elígelo aquí y todos los enlaces de overlays de TikNova tendrán una dirección que acepta.",
+"This computer finds the address. Copy the links again and put them into TikTok LIVE Studio.": "Esta computadora encuentra la dirección. Copia los enlaces otra vez y ponlos en TikTok LIVE Studio.",
+"This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Esta computadora todavía no encuentra la dirección. Algunos routers y bloqueadores de anuncios la rechazan. Agrega esta línea al final del archivo hosts y guárdalo. En Windows, abre el Bloc de notas como administrador y luego el archivo C:\\Windows\\System32\\drivers\\etc\\hosts.",
+"Line for the hosts file": "Línea para el archivo hosts",
+"Check again": "Comprobar otra vez",
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Para TikTok LIVE Studio, elígelo primero junto a “Enlaces para” en la pestaña Overlays."
 },
 "fr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Essayez sans passer en direct.</1> Chaque overlay a ses boutons de test, et « Événements de test » dans l'onglet Live envoie de faux cadeaux, follows et messages.",
@@ -5348,7 +5383,14 @@
 "The chat has chosen: {0}": "Le chat a choisi : {0}",
 "The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "Le jeu revient à la première manche et oublie ses manches les plus rapides et ses étoiles. Les spectateurs gardent les pièces qu'ils ont gagnées.",
 "Where to next? Write 1 or 2 in the chat": "On va où ensuite ? Écrivez 1 ou 2 dans le chat",
-"Where to next? Write 1, 2 or 3 in the chat": "On va où ensuite ? Écrivez 1, 2 ou 3 dans le chat"
+"Where to next? Write 1, 2 or 3 in the chat": "On va où ensuite ? Écrivez 1, 2 ou 3 dans le chat",
+"Links for": "Liens pour",
+"TikTok LIVE Studio refuses links to localhost and 127.0.0.1. Choose it here, and every overlay link in TikNova gets an address that it accepts.": "TikTok LIVE Studio refuse les liens vers localhost et 127.0.0.1. Choisissez-le ici, et chaque lien d’overlay de TikNova reçoit une adresse qu’il accepte.",
+"This computer finds the address. Copy the links again and put them into TikTok LIVE Studio.": "Cet ordinateur trouve l’adresse. Copiez de nouveau les liens et collez-les dans TikTok LIVE Studio.",
+"This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Cet ordinateur ne trouve pas encore l’adresse. Certains routeurs et bloqueurs de publicité la refusent. Ajoutez cette ligne à la fin du fichier hosts et enregistrez-le. Sous Windows, ouvrez le Bloc-notes en tant qu’administrateur, puis le fichier C:\\Windows\\System32\\drivers\\etc\\hosts.",
+"Line for the hosts file": "Ligne pour le fichier hosts",
+"Check again": "Vérifier de nouveau",
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Pour TikTok LIVE Studio, choisissez-le d’abord à côté de « Liens pour » dans l’onglet Overlays."
 },
 "pt": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Experimente sem entrar ao vivo.</1> Todos os overlays têm botões de teste, e “Eventos de teste” na aba Live envia presentes, seguidores e mensagens de chat fictícios.",
@@ -5887,7 +5929,14 @@
 "The chat has chosen: {0}": "O chat escolheu: {0}",
 "The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "O jogo volta à primeira rodada e esquece as rodadas mais rápidas e as estrelas. As moedas que os espectadores ganharam continuam com eles.",
 "Where to next? Write 1 or 2 in the chat": "Para onde agora? Escreva 1 ou 2 no chat",
-"Where to next? Write 1, 2 or 3 in the chat": "Para onde agora? Escreva 1, 2 ou 3 no chat"
+"Where to next? Write 1, 2 or 3 in the chat": "Para onde agora? Escreva 1, 2 ou 3 no chat",
+"Links for": "Links para",
+"TikTok LIVE Studio refuses links to localhost and 127.0.0.1. Choose it here, and every overlay link in TikNova gets an address that it accepts.": "O TikTok LIVE Studio recusa links para localhost e 127.0.0.1. Escolha-o aqui, e todos os links de overlays no TikNova recebem um endereço que ele aceita.",
+"This computer finds the address. Copy the links again and put them into TikTok LIVE Studio.": "Este computador encontra o endereço. Copie os links de novo e coloque-os no TikTok LIVE Studio.",
+"This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Este computador ainda não encontra o endereço. Alguns roteadores e bloqueadores de anúncios o recusam. Adicione esta linha no final do arquivo hosts e salve. No Windows, abra o Bloco de Notas como administrador e depois o arquivo C:\\Windows\\System32\\drivers\\etc\\hosts.",
+"Line for the hosts file": "Linha para o arquivo hosts",
+"Check again": "Verificar de novo",
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Para o TikTok LIVE Studio, escolha-o primeiro ao lado de “Links para” na aba Overlays."
 },
 "it": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Aggiungi gli overlay al tuo programma di streaming.</1> In OBS: Sorgenti → + → Browser, poi incolla il link dell'overlay. In TikTok LIVE Studio: Aggiungi sorgente → Link. Trovi tutti i link nella scheda Overlays.",
@@ -6450,7 +6499,14 @@
 "The chat has chosen: {0}": "La chat ha scelto: {0}",
 "The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "Il gioco torna al primo round e dimentica i round più veloci e le stelle. Le monete guadagnate restano agli spettatori.",
 "Where to next? Write 1 or 2 in the chat": "Dove andiamo adesso? Scrivete 1 o 2 in chat",
-"Where to next? Write 1, 2 or 3 in the chat": "Dove andiamo adesso? Scrivete 1, 2 o 3 in chat"
+"Where to next? Write 1, 2 or 3 in the chat": "Dove andiamo adesso? Scrivete 1, 2 o 3 in chat",
+"Links for": "Link per",
+"TikTok LIVE Studio refuses links to localhost and 127.0.0.1. Choose it here, and every overlay link in TikNova gets an address that it accepts.": "TikTok LIVE Studio rifiuta i link a localhost e 127.0.0.1. Sceglilo qui e ogni link degli overlay in TikNova avrà un indirizzo che accetta.",
+"This computer finds the address. Copy the links again and put them into TikTok LIVE Studio.": "Questo computer trova l’indirizzo. Copia di nuovo i link e inseriscili in TikTok LIVE Studio.",
+"This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Questo computer non trova ancora l’indirizzo. Alcuni router e ad blocker lo rifiutano. Aggiungi questa riga alla fine del file hosts e salvalo. Su Windows apri Blocco note come amministratore e poi il file C:\\Windows\\System32\\drivers\\etc\\hosts.",
+"Line for the hosts file": "Riga per il file hosts",
+"Check again": "Controlla di nuovo",
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Per TikTok LIVE Studio, sceglilo prima accanto a “Link per” nella scheda Overlays."
 },
 "pl": {
 "+{0} light-years #few": "+{0} lata świetlne",
@@ -7123,7 +7179,14 @@
 "The chat has chosen: {0}": "Czat wybrał: {0}",
 "The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "Gra wraca do pierwszej rundy i zapomina najszybsze rundy oraz gwiazdki. Monety zdobyte przez widzów pozostają bez zmian.",
 "Where to next? Write 1 or 2 in the chat": "Dokąd teraz? Napiszcie na czacie 1 lub 2",
-"Where to next? Write 1, 2 or 3 in the chat": "Dokąd teraz? Napiszcie na czacie 1, 2 lub 3"
+"Where to next? Write 1, 2 or 3 in the chat": "Dokąd teraz? Napiszcie na czacie 1, 2 lub 3",
+"Links for": "Linki dla",
+"TikTok LIVE Studio refuses links to localhost and 127.0.0.1. Choose it here, and every overlay link in TikNova gets an address that it accepts.": "TikTok LIVE Studio odrzuca linki do localhost i 127.0.0.1. Wybierz go tutaj, a każdy link overlayu w TikNova otrzyma adres, który program przyjmuje.",
+"This computer finds the address. Copy the links again and put them into TikTok LIVE Studio.": "Ten komputer znajduje adres. Skopiuj linki jeszcze raz i wstaw je do TikTok LIVE Studio.",
+"This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Ten komputer jeszcze nie znajduje adresu. Niektóre routery i programy blokujące reklamy go odrzucają. Dodaj ten wiersz na końcu pliku hosts i zapisz plik. W systemie Windows otwórz Notatnik jako administrator, a w nim plik C:\\Windows\\System32\\drivers\\etc\\hosts.",
+"Line for the hosts file": "Wiersz do pliku hosts",
+"Check again": "Sprawdź ponownie",
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Aby użyć TikTok LIVE Studio, najpierw wybierz go obok „Linki dla” na karcie Overlays."
 },
 "tr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Canlı yayına geçmeden deneyin.</1> Her overlayin Test düğmeleri var; Live sekmesindeki “Test olayları” ise deneme amaçlı hediye, takip ve sohbet mesajı gönderir.",
@@ -7709,7 +7772,14 @@
 "The chat has chosen: {0}": "Sohbetin seçimi: {0}",
 "The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "Oyun birinci tura döner, en hızlı turlar ve yıldızlar silinir. İzleyicilerin kazandığı jetonlar onlarda kalır.",
 "Where to next? Write 1 or 2 in the chat": "Sırada neresi var? Sohbete 1 veya 2 yazın",
-"Where to next? Write 1, 2 or 3 in the chat": "Sırada neresi var? Sohbete 1, 2 veya 3 yazın"
+"Where to next? Write 1, 2 or 3 in the chat": "Sırada neresi var? Sohbete 1, 2 veya 3 yazın",
+"Links for": "Bağlantılar şunun için:",
+"TikTok LIVE Studio refuses links to localhost and 127.0.0.1. Choose it here, and every overlay link in TikNova gets an address that it accepts.": "TikTok LIVE Studio, localhost ve 127.0.0.1 bağlantılarını kabul etmez. Burada onu seçin; TikNova’daki her overlay bağlantısı kabul ettiği bir adres alır.",
+"This computer finds the address. Copy the links again and put them into TikTok LIVE Studio.": "Bu bilgisayar adresi buluyor. Bağlantıları yeniden kopyalayıp TikTok LIVE Studio’ya ekleyin.",
+"This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Bu bilgisayar adresi henüz bulamıyor. Bazı yönlendiriciler ve reklam engelleyiciler onu reddeder. Bu satırı hosts dosyasının sonuna ekleyip kaydedin. Windows’ta Not Defteri’ni yönetici olarak açın, ardından C:\\Windows\\System32\\drivers\\etc\\hosts dosyasını açın.",
+"Line for the hosts file": "Hosts dosyası için satır",
+"Check again": "Yeniden denetle",
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "TikTok LIVE Studio için önce Overlays sekmesinde “Bağlantılar şunun için” yanında onu seçin."
 },
 "ru": {
 "+{0} light-years #few": "+{0} световых года",
@@ -8384,7 +8454,14 @@
 "The chat has chosen: {0}": "Чат выбрал: {0}",
 "The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "Игра вернётся к первому раунду и забудет самые быстрые раунды и звёзды. Заработанные монеты останутся у зрителей.",
 "Where to next? Write 1 or 2 in the chat": "Куда дальше? Напишите в чат 1 или 2",
-"Where to next? Write 1, 2 or 3 in the chat": "Куда дальше? Напишите в чат 1, 2 или 3"
+"Where to next? Write 1, 2 or 3 in the chat": "Куда дальше? Напишите в чат 1, 2 или 3",
+"Links for": "Ссылки для",
+"TikTok LIVE Studio refuses links to localhost and 127.0.0.1. Choose it here, and every overlay link in TikNova gets an address that it accepts.": "TikTok LIVE Studio не принимает ссылки на localhost и 127.0.0.1. Выберите его здесь, и каждая ссылка оверлея в TikNova получит адрес, который он принимает.",
+"This computer finds the address. Copy the links again and put them into TikTok LIVE Studio.": "Этот компьютер находит адрес. Скопируйте ссылки ещё раз и вставьте их в TikTok LIVE Studio.",
+"This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Этот компьютер пока не находит адрес. Некоторые роутеры и блокировщики рекламы его не пропускают. Добавьте эту строку в конец файла hosts и сохраните его. В Windows откройте Блокнот от имени администратора, а в нём файл C:\\Windows\\System32\\drivers\\etc\\hosts.",
+"Line for the hosts file": "Строка для файла hosts",
+"Check again": "Проверить ещё раз",
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Для TikTok LIVE Studio сначала выберите его рядом с «Ссылки для» на вкладке Overlays."
 },
 "id": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Coba dulu tanpa live.</1> Setiap overlay punya tombol Tes, dan “Event tes” di tab Live mengirim gift, follow, dan pesan chat bohongan.",
@@ -9015,7 +9092,14 @@
 "The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "Game kembali ke ronde pertama dan melupakan ronde tercepat serta bintangnya. Koin yang diperoleh penonton tetap milik mereka.",
 "Where to next? Write 1 or 2 in the chat": "Ke mana selanjutnya? Tulis 1 atau 2 di chat",
 "Where to next? Write 1, 2 or 3 in the chat": "Ke mana selanjutnya? Tulis 1, 2, atau 3 di chat",
-"The jungle has had this temple for a thousand years: moss lies on it in thick cushions, with ferns and young trees. Under it is a floor nobody alive has seen, with the feathered serpent in its middle. Two monkeys watch. Gifts bring banana peels, a cloud of mosquitoes or wake the temple.": "Sudah seribu tahun kuil ini dikuasai hutan: lumut menutupinya setebal bantal, bersama pakis dan pohon-pohon muda. Di bawahnya ada lantai yang belum pernah dilihat siapa pun yang masih hidup, dengan ular berbulu di tengahnya. Dua ekor monyet menonton. Gift membawa kulit pisang, segerombolan nyamuk, atau membangunkan kuil."
+"The jungle has had this temple for a thousand years: moss lies on it in thick cushions, with ferns and young trees. Under it is a floor nobody alive has seen, with the feathered serpent in its middle. Two monkeys watch. Gifts bring banana peels, a cloud of mosquitoes or wake the temple.": "Sudah seribu tahun kuil ini dikuasai hutan: lumut menutupinya setebal bantal, bersama pakis dan pohon-pohon muda. Di bawahnya ada lantai yang belum pernah dilihat siapa pun yang masih hidup, dengan ular berbulu di tengahnya. Dua ekor monyet menonton. Gift membawa kulit pisang, segerombolan nyamuk, atau membangunkan kuil.",
+"Links for": "Tautan untuk",
+"TikTok LIVE Studio refuses links to localhost and 127.0.0.1. Choose it here, and every overlay link in TikNova gets an address that it accepts.": "TikTok LIVE Studio menolak tautan ke localhost dan 127.0.0.1. Pilih di sini, dan setiap tautan overlay di TikNova mendapat alamat yang diterimanya.",
+"This computer finds the address. Copy the links again and put them into TikTok LIVE Studio.": "Komputer ini menemukan alamatnya. Salin lagi tautannya dan masukkan ke TikTok LIVE Studio.",
+"This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Komputer ini belum menemukan alamatnya. Beberapa router dan pemblokir iklan menolaknya. Tambahkan baris ini di akhir file hosts lalu simpan. Di Windows, buka Notepad sebagai administrator, lalu buka file C:\\Windows\\System32\\drivers\\etc\\hosts.",
+"Line for the hosts file": "Baris untuk file hosts",
+"Check again": "Periksa lagi",
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Untuk TikTok LIVE Studio, pilih dulu di samping “Tautan untuk” di tab Overlays."
 },
 "nl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Voeg overlays toe aan je streamprogramma.</1> In OBS: Bronnen → + → Browser, en plak daar de link van de overlay. In TikTok LIVE Studio: Bron toevoegen → Link. Alle links staan op het tabblad Overlays.",
@@ -9519,7 +9603,14 @@
 "The chat has chosen: {0}": "De chat heeft gekozen: {0}",
 "The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "Het spel gaat terug naar ronde één en vergeet de snelste rondes en de sterren. Munten die kijkers hebben verdiend, houden ze.",
 "Where to next? Write 1 or 2 in the chat": "Waar gaan we nu heen? Typ 1 of 2 in de chat",
-"Where to next? Write 1, 2 or 3 in the chat": "Waar gaan we nu heen? Typ 1, 2 of 3 in de chat"
+"Where to next? Write 1, 2 or 3 in the chat": "Waar gaan we nu heen? Typ 1, 2 of 3 in de chat",
+"Links for": "Links voor",
+"TikTok LIVE Studio refuses links to localhost and 127.0.0.1. Choose it here, and every overlay link in TikNova gets an address that it accepts.": "TikTok LIVE Studio weigert links naar localhost en 127.0.0.1. Kies het hier, dan krijgt elke overlaylink in TikNova een adres dat het wel accepteert.",
+"This computer finds the address. Copy the links again and put them into TikTok LIVE Studio.": "Deze computer vindt het adres. Kopieer de links opnieuw en zet ze in TikTok LIVE Studio.",
+"This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Deze computer vindt het adres nog niet. Sommige routers en adblockers weigeren het. Voeg deze regel toe aan het einde van het hosts-bestand en sla het op. Open in Windows Kladblok als administrator en daarin het bestand C:\\Windows\\System32\\drivers\\etc\\hosts.",
+"Line for the hosts file": "Regel voor het hosts-bestand",
+"Check again": "Opnieuw controleren",
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Kies TikTok LIVE Studio eerst naast “Links voor” op het tabblad Overlays."
 },
 "uk": {
 "+{0} light-years #few": "+{0} світлові роки",
@@ -10115,7 +10206,14 @@
 "The chat has chosen: {0}": "Чат обрав: {0}",
 "The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "Гра повернеться до першого раунду й забуде найшвидші раунди та зірки. Монети, які заробили глядачі, залишаться.",
 "Where to next? Write 1 or 2 in the chat": "Куди далі? Напишіть у чат 1 або 2",
-"Where to next? Write 1, 2 or 3 in the chat": "Куди далі? Напишіть у чат 1, 2 або 3"
+"Where to next? Write 1, 2 or 3 in the chat": "Куди далі? Напишіть у чат 1, 2 або 3",
+"Links for": "Посилання для",
+"TikTok LIVE Studio refuses links to localhost and 127.0.0.1. Choose it here, and every overlay link in TikNova gets an address that it accepts.": "TikTok LIVE Studio не приймає посилання на localhost і 127.0.0.1. Виберіть його тут, і кожне посилання оверлея в TikNova отримає адресу, яку він приймає.",
+"This computer finds the address. Copy the links again and put them into TikTok LIVE Studio.": "Цей комп’ютер знаходить адресу. Скопіюйте посилання ще раз і вставте їх у TikTok LIVE Studio.",
+"This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Цей комп’ютер поки не знаходить адресу. Деякі роутери та блокувальники реклами її не пропускають. Додайте цей рядок у кінець файлу hosts і збережіть його. У Windows відкрийте Блокнот від імені адміністратора, а в ньому файл C:\\Windows\\System32\\drivers\\etc\\hosts.",
+"Line for the hosts file": "Рядок для файлу hosts",
+"Check again": "Перевірити ще раз",
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Для TikTok LIVE Studio спочатку виберіть його поруч із «Посилання для» на вкладці Overlays."
 },
 "ms": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Tambah overlay pada program penstriman anda.</1> Dalam OBS: Sumber → + → Pelayar (Browser), kemudian tampal pautan overlay. Dalam TikTok LIVE Studio: Add Source → Link. Semua pautan ada dalam tab Overlays.",
@@ -10644,7 +10742,14 @@
 "The chat has chosen: {0}": "Pilihan penonton: {0}",
 "The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "Permainan kembali ke pusingan pertama dan melupakan pusingan terpantas serta bintangnya. Syiling yang diperoleh penonton kekal milik mereka.",
 "Where to next? Write 1 or 2 in the chat": "Ke mana selepas ini? Tulis 1 atau 2 dalam sembang",
-"Where to next? Write 1, 2 or 3 in the chat": "Ke mana selepas ini? Tulis 1, 2 atau 3 dalam sembang"
+"Where to next? Write 1, 2 or 3 in the chat": "Ke mana selepas ini? Tulis 1, 2 atau 3 dalam sembang",
+"Links for": "Pautan untuk",
+"TikTok LIVE Studio refuses links to localhost and 127.0.0.1. Choose it here, and every overlay link in TikNova gets an address that it accepts.": "TikTok LIVE Studio menolak pautan ke localhost dan 127.0.0.1. Pilih di sini, dan setiap pautan overlay dalam TikNova mendapat alamat yang diterimanya.",
+"This computer finds the address. Copy the links again and put them into TikTok LIVE Studio.": "Komputer ini menemui alamat itu. Salin semula pautan dan masukkan ke dalam TikTok LIVE Studio.",
+"This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Komputer ini belum menemui alamat itu. Sesetengah penghala dan penyekat iklan menolaknya. Tambahkan baris ini di hujung fail hosts dan simpan. Dalam Windows, buka Notepad sebagai pentadbir, kemudian buka fail C:\\Windows\\System32\\drivers\\etc\\hosts.",
+"Line for the hosts file": "Baris untuk fail hosts",
+"Check again": "Semak semula",
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Untuk TikTok LIVE Studio, pilih dahulu di sebelah “Pautan untuk” dalam tab Overlays."
 },
 "vi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Dùng thử mà không cần phát trực tiếp.</1> Lớp phủ nào cũng có nút thử, còn “Sự kiện thử nghiệm” trong tab Live sẽ gửi quà, lượt theo dõi và tin nhắn giả lập.",
@@ -11243,7 +11348,14 @@
 "The chat has chosen: {0}": "Chat đã chọn: {0}",
 "The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "Trò chơi trở về ván đầu tiên và quên các ván nhanh nhất cùng các ngôi sao. Xu người xem đã kiếm được vẫn giữ nguyên.",
 "Where to next? Write 1 or 2 in the chat": "Đi đâu tiếp đây? Viết 1 hoặc 2 vào chat",
-"Where to next? Write 1, 2 or 3 in the chat": "Đi đâu tiếp đây? Viết 1, 2 hoặc 3 vào chat"
+"Where to next? Write 1, 2 or 3 in the chat": "Đi đâu tiếp đây? Viết 1, 2 hoặc 3 vào chat",
+"Links for": "Liên kết cho",
+"TikTok LIVE Studio refuses links to localhost and 127.0.0.1. Choose it here, and every overlay link in TikNova gets an address that it accepts.": "TikTok LIVE Studio từ chối các liên kết đến localhost và 127.0.0.1. Hãy chọn ở đây, và mọi liên kết lớp phủ trong TikNova sẽ có một địa chỉ mà nó chấp nhận.",
+"This computer finds the address. Copy the links again and put them into TikTok LIVE Studio.": "Máy tính này tìm thấy địa chỉ. Hãy sao chép lại các liên kết và đưa chúng vào TikTok LIVE Studio.",
+"This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Máy tính này chưa tìm thấy địa chỉ. Một số bộ định tuyến và trình chặn quảng cáo từ chối nó. Hãy thêm dòng này vào cuối tệp hosts rồi lưu lại. Trên Windows, mở Notepad với quyền quản trị viên rồi mở tệp C:\\Windows\\System32\\drivers\\etc\\hosts.",
+"Line for the hosts file": "Dòng cho tệp hosts",
+"Check again": "Kiểm tra lại",
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Với TikTok LIVE Studio, trước tiên hãy chọn nó bên cạnh “Liên kết cho” trong tab Overlays."
 },
 "th": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>เพิ่มโอเวอร์เลย์ลงในโปรแกรมสตรีมของคุณ</1> ใน OBS: Sources (แหล่งที่มา) → + → Browser (เบราว์เซอร์) แล้ววางลิงก์ของโอเวอร์เลย์ ใน TikTok LIVE Studio: Add Source → Link ลิงก์ทั้งหมดอยู่ในแท็บ Overlays",
@@ -11841,7 +11953,14 @@
 "The chat has chosen: {0}": "แชทเลือกแล้ว: {0}",
 "The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "เกมจะกลับไปรอบที่หนึ่งและลืมรอบที่เร็วที่สุดกับดาวทั้งหมด ส่วนเหรียญที่ผู้ชมได้รับยังอยู่กับเขา",
 "Where to next? Write 1 or 2 in the chat": "ไปไหนกันต่อดี? พิมพ์ 1 หรือ 2 ในแชท",
-"Where to next? Write 1, 2 or 3 in the chat": "ไปไหนกันต่อดี? พิมพ์ 1, 2 หรือ 3 ในแชท"
+"Where to next? Write 1, 2 or 3 in the chat": "ไปไหนกันต่อดี? พิมพ์ 1, 2 หรือ 3 ในแชท",
+"Links for": "ลิงก์สำหรับ",
+"TikTok LIVE Studio refuses links to localhost and 127.0.0.1. Choose it here, and every overlay link in TikNova gets an address that it accepts.": "TikTok LIVE Studio ไม่รับลิงก์ไปยัง localhost และ 127.0.0.1 เลือกที่นี่ แล้วลิงก์โอเวอร์เลย์ทุกอันใน TikNova จะได้ที่อยู่ที่โปรแกรมนี้ยอมรับ",
+"This computer finds the address. Copy the links again and put them into TikTok LIVE Studio.": "คอมพิวเตอร์เครื่องนี้หาที่อยู่เจอแล้ว คัดลอกลิงก์อีกครั้งแล้วใส่ใน TikTok LIVE Studio",
+"This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "คอมพิวเตอร์เครื่องนี้ยังหาที่อยู่ไม่เจอ เราเตอร์และตัวบล็อกโฆษณาบางตัวปฏิเสธที่อยู่นี้ เพิ่มบรรทัดนี้ที่ท้ายไฟล์ hosts แล้วบันทึก บน Windows ให้เปิด Notepad ในฐานะผู้ดูแลระบบ แล้วเปิดไฟล์ C:\\Windows\\System32\\drivers\\etc\\hosts",
+"Line for the hosts file": "บรรทัดสำหรับไฟล์ hosts",
+"Check again": "ตรวจสอบอีกครั้ง",
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "สำหรับ TikTok LIVE Studio ให้เลือกก่อนที่ข้าง “ลิงก์สำหรับ” ในแท็บ Overlays"
 },
 "ko": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>라이브를 시작하지 않고도 사용해 볼 수 있습니다.</1> 모든 오버레이에 테스트 버튼이 있으며, Live 탭의 \"테스트 이벤트\"로 가상의 선물, 팔로우, 채팅 메시지를 보낼 수 있습니다.",
@@ -12481,7 +12600,14 @@
 "The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "게임이 1라운드로 돌아가고 최단 라운드 기록과 별이 지워집니다. 시청자가 번 코인은 그대로 유지됩니다.",
 "Where to next? Write 1 or 2 in the chat": "다음은 어디로 갈까요? 채팅에 1 또는 2를 써 주세요",
 "Where to next? Write 1, 2 or 3 in the chat": "다음은 어디로 갈까요? 채팅에 1, 2 또는 3을 써 주세요",
-"Medium": "중"
+"Medium": "중",
+"Links for": "링크 대상",
+"TikTok LIVE Studio refuses links to localhost and 127.0.0.1. Choose it here, and every overlay link in TikNova gets an address that it accepts.": "TikTok LIVE Studio는 localhost와 127.0.0.1 링크를 받지 않습니다. 여기에서 선택하면 TikNova의 모든 오버레이 링크가 이 프로그램이 받아들이는 주소로 바뀝니다.",
+"This computer finds the address. Copy the links again and put them into TikTok LIVE Studio.": "이 컴퓨터에서 주소를 찾았습니다. 링크를 다시 복사해 TikTok LIVE Studio에 넣으세요.",
+"This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "이 컴퓨터에서 아직 주소를 찾지 못합니다. 일부 공유기와 광고 차단기가 이 주소를 거부합니다. hosts 파일 끝에 이 줄을 추가하고 저장하세요. Windows에서는 메모장을 관리자 권한으로 연 다음 C:\\Windows\\System32\\drivers\\etc\\hosts 파일을 여세요.",
+"Line for the hosts file": "hosts 파일에 넣을 줄",
+"Check again": "다시 확인",
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "TikTok LIVE Studio를 쓰려면 먼저 Overlays 탭의 “링크 대상” 옆에서 선택하세요."
 },
 "ro": {
 "+{0} light-years #few": "+{0} ani-lumină",
@@ -13094,7 +13220,14 @@
 "The chat has chosen: {0}": "Chatul a ales: {0}",
 "The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "Jocul revine la prima rundă și uită cele mai rapide runde și stelele. Monedele câștigate de spectatori le rămân.",
 "Where to next? Write 1 or 2 in the chat": "Unde mergem acum? Scrieți 1 sau 2 în chat",
-"Where to next? Write 1, 2 or 3 in the chat": "Unde mergem acum? Scrieți 1, 2 sau 3 în chat"
+"Where to next? Write 1, 2 or 3 in the chat": "Unde mergem acum? Scrieți 1, 2 sau 3 în chat",
+"Links for": "Linkuri pentru",
+"TikTok LIVE Studio refuses links to localhost and 127.0.0.1. Choose it here, and every overlay link in TikNova gets an address that it accepts.": "TikTok LIVE Studio refuză linkurile către localhost și 127.0.0.1. Alege-l aici și fiecare link de overlay din TikNova primește o adresă pe care o acceptă.",
+"This computer finds the address. Copy the links again and put them into TikTok LIVE Studio.": "Acest computer găsește adresa. Copiază din nou linkurile și pune-le în TikTok LIVE Studio.",
+"This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Acest computer nu găsește încă adresa. Unele routere și programe de blocare a reclamelor o refuză. Adaugă această linie la sfârșitul fișierului hosts și salvează-l. În Windows, deschide Notepad ca administrator și apoi fișierul C:\\Windows\\System32\\drivers\\etc\\hosts.",
+"Line for the hosts file": "Linie pentru fișierul hosts",
+"Check again": "Verifică din nou",
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Pentru TikTok LIVE Studio, alege-l mai întâi lângă „Linkuri pentru” în fila Overlays."
 },
 "cs": {
 "+{0} light-years #few": "+{0} světelné roky",
@@ -13639,7 +13772,14 @@
 "The chat has chosen: {0}": "Chat vybral: {0}",
 "The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "Hra se vrátí k prvnímu kolu a zapomene nejrychlejší kola i hvězdy. Mince, které diváci vydělali, jim zůstanou.",
 "Where to next? Write 1 or 2 in the chat": "Kam teď? Napište do chatu 1 nebo 2",
-"Where to next? Write 1, 2 or 3 in the chat": "Kam teď? Napište do chatu 1, 2 nebo 3"
+"Where to next? Write 1, 2 or 3 in the chat": "Kam teď? Napište do chatu 1, 2 nebo 3",
+"Links for": "Odkazy pro",
+"TikTok LIVE Studio refuses links to localhost and 127.0.0.1. Choose it here, and every overlay link in TikNova gets an address that it accepts.": "TikTok LIVE Studio odmítá odkazy na localhost a 127.0.0.1. Vyberte ho zde a každý odkaz na overlay v TikNova dostane adresu, kterou přijímá.",
+"This computer finds the address. Copy the links again and put them into TikTok LIVE Studio.": "Tento počítač adresu najde. Zkopírujte odkazy znovu a vložte je do TikTok LIVE Studia.",
+"This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Tento počítač adresu zatím nenajde. Některé routery a blokátory reklam ji odmítají. Přidejte tento řádek na konec souboru hosts a uložte ho. Ve Windows otevřete Poznámkový blok jako správce a v něm soubor C:\\Windows\\System32\\drivers\\etc\\hosts.",
+"Line for the hosts file": "Řádek do souboru hosts",
+"Check again": "Zkontrolovat znovu",
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Pro TikTok LIVE Studio ho nejdřív vyberte vedle „Odkazy pro“ na kartě Overlays."
 },
 "sv": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Testa utan att gå live.</1> Varje overlay har testknappar, och ”Testhändelser” på fliken Live skickar påhittade gåvor, följare och chattmeddelanden.",
@@ -14163,7 +14303,14 @@
 "The chat has chosen: {0}": "Chatten har valt: {0}",
 "The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "Spelet går tillbaka till runda ett och glömmer sina snabbaste rundor och sina stjärnor. Mynt som tittarna har tjänat får de behålla.",
 "Where to next? Write 1 or 2 in the chat": "Vart ska vi nu? Skriv 1 eller 2 i chatten",
-"Where to next? Write 1, 2 or 3 in the chat": "Vart ska vi nu? Skriv 1, 2 eller 3 i chatten"
+"Where to next? Write 1, 2 or 3 in the chat": "Vart ska vi nu? Skriv 1, 2 eller 3 i chatten",
+"Links for": "Länkar för",
+"TikTok LIVE Studio refuses links to localhost and 127.0.0.1. Choose it here, and every overlay link in TikNova gets an address that it accepts.": "TikTok LIVE Studio tar inte emot länkar till localhost och 127.0.0.1. Välj det här, så får varje overlay-länk i TikNova en adress som det godtar.",
+"This computer finds the address. Copy the links again and put them into TikTok LIVE Studio.": "Den här datorn hittar adressen. Kopiera länkarna igen och lägg in dem i TikTok LIVE Studio.",
+"This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Den här datorn hittar inte adressen än. Vissa routrar och annonsblockerare avvisar den. Lägg till den här raden i slutet av hosts-filen och spara den. I Windows öppnar du Anteckningar som administratör och sedan filen C:\\Windows\\System32\\drivers\\etc\\hosts.",
+"Line for the hosts file": "Rad till hosts-filen",
+"Check again": "Kontrollera igen",
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "För TikTok LIVE Studio väljer du det först bredvid ”Länkar för” på fliken Overlays."
 },
 "el": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Προσθέστε overlays στο πρόγραμμα του stream σας.</1> Στο OBS: Πηγές → + → Browser και επικολλήστε τον σύνδεσμο του overlay. Στο TikTok LIVE Studio: Add Source → Link. Όλοι οι σύνδεσμοι βρίσκονται στην καρτέλα «Overlays».",
@@ -14700,7 +14847,14 @@
 "The chat has chosen: {0}": "Το chat διάλεξε: {0}",
 "The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "Το παιχνίδι γυρίζει στον πρώτο γύρο και ξεχνά τους πιο γρήγορους γύρους και τα αστέρια. Τα νομίσματα που κέρδισαν οι θεατές μένουν δικά τους.",
 "Where to next? Write 1 or 2 in the chat": "Πού πάμε μετά; Γράψτε 1 ή 2 στο chat",
-"Where to next? Write 1, 2 or 3 in the chat": "Πού πάμε μετά; Γράψτε 1, 2 ή 3 στο chat"
+"Where to next? Write 1, 2 or 3 in the chat": "Πού πάμε μετά; Γράψτε 1, 2 ή 3 στο chat",
+"Links for": "Σύνδεσμοι για",
+"TikTok LIVE Studio refuses links to localhost and 127.0.0.1. Choose it here, and every overlay link in TikNova gets an address that it accepts.": "Το TikTok LIVE Studio δεν δέχεται συνδέσμους προς localhost και 127.0.0.1. Επιλέξτε το εδώ και κάθε σύνδεσμος overlay στο TikNova θα έχει μια διεύθυνση που δέχεται.",
+"This computer finds the address. Copy the links again and put them into TikTok LIVE Studio.": "Αυτός ο υπολογιστής βρίσκει τη διεύθυνση. Αντιγράψτε ξανά τους συνδέσμους και βάλτε τους στο TikTok LIVE Studio.",
+"This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Αυτός ο υπολογιστής δεν βρίσκει ακόμη τη διεύθυνση. Ορισμένα ρούτερ και προγράμματα αποκλεισμού διαφημίσεων την απορρίπτουν. Προσθέστε αυτή τη γραμμή στο τέλος του αρχείου hosts και αποθηκεύστε το. Στα Windows ανοίξτε το Σημειωματάριο ως διαχειριστής και μετά το αρχείο C:\\Windows\\System32\\drivers\\etc\\hosts.",
+"Line for the hosts file": "Γραμμή για το αρχείο hosts",
+"Check again": "Έλεγχος ξανά",
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Για το TikTok LIVE Studio, επιλέξτε το πρώτα δίπλα στο «Σύνδεσμοι για» στην καρτέλα Overlays."
 },
 "hu": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Próbáld ki élő adás nélkül.</1> Minden overlayhez vannak tesztgombok, a Live lapon pedig a „Tesztesemények” kitalált ajándékokat, követéseket és chatüzeneteket küld.",
@@ -15252,7 +15406,14 @@
 "The chat has chosen: {0}": "A chat választása: {0}",
 "The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "A játék visszatér az első körhöz, és elfelejti a leggyorsabb köröket és a csillagokat. A nézők megszerzett érméi megmaradnak.",
 "Where to next? Write 1 or 2 in the chat": "Hová menjünk most? Írjatok 1-est vagy 2-est a chatbe",
-"Where to next? Write 1, 2 or 3 in the chat": "Hová menjünk most? Írjatok 1-est, 2-est vagy 3-ast a chatbe"
+"Where to next? Write 1, 2 or 3 in the chat": "Hová menjünk most? Írjatok 1-est, 2-est vagy 3-ast a chatbe",
+"Links for": "Linkek ehhez:",
+"TikTok LIVE Studio refuses links to localhost and 127.0.0.1. Choose it here, and every overlay link in TikNova gets an address that it accepts.": "A TikTok LIVE Studio nem fogad el a localhostra és a 127.0.0.1-re mutató linkeket. Válaszd ki itt, és a TikNova minden overlay-linkje olyan címet kap, amelyet elfogad.",
+"This computer finds the address. Copy the links again and put them into TikTok LIVE Studio.": "Ez a számítógép megtalálja a címet. Másold ki újra a linkeket, és illeszd be őket a TikTok LIVE Studióba.",
+"This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Ez a számítógép még nem találja a címet. Egyes routerek és reklámblokkolók elutasítják. Írd ezt a sort a hosts fájl végére, és mentsd el. Windowson nyisd meg a Jegyzettömböt rendszergazdaként, majd benne ezt a fájlt: C:\\Windows\\System32\\drivers\\etc\\hosts.",
+"Line for the hosts file": "Sor a hosts fájlba",
+"Check again": "Ellenőrzés újra",
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "A TikTok LIVE Studióhoz előbb válaszd ki az Overlays lapon a „Linkek ehhez” mellett."
 },
 "hi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>बिना लाइव हुए इसे आज़माएँ।</1> हर ओवरले में टेस्ट बटन हैं, और Live टैब का “टेस्ट इवेंट” बटन नकली गिफ़्ट, फ़ॉलो और चैट संदेश भेजता है।",
@@ -15911,7 +16072,14 @@
 "The chat has chosen: {0}": "चैट ने चुना: {0}",
 "The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "गेम पहले राउंड पर लौट जाएगा और अपने सबसे तेज़ राउंड और सितारे भूल जाएगा। दर्शकों के कमाए कॉइन उन्हीं के पास रहते हैं।",
 "Where to next? Write 1 or 2 in the chat": "अब कहाँ चलें? चैट में 1 या 2 लिखें",
-"Where to next? Write 1, 2 or 3 in the chat": "अब कहाँ चलें? चैट में 1, 2 या 3 लिखें"
+"Where to next? Write 1, 2 or 3 in the chat": "अब कहाँ चलें? चैट में 1, 2 या 3 लिखें",
+"Links for": "लिंक किसके लिए",
+"TikTok LIVE Studio refuses links to localhost and 127.0.0.1. Choose it here, and every overlay link in TikNova gets an address that it accepts.": "TikTok LIVE Studio localhost और 127.0.0.1 वाले लिंक स्वीकार नहीं करता। इसे यहाँ चुनें, और TikNova के हर ओवरले लिंक को ऐसा पता मिलेगा जिसे वह स्वीकार करता है।",
+"This computer finds the address. Copy the links again and put them into TikTok LIVE Studio.": "इस कंप्यूटर को पता मिल गया है। लिंक फिर से कॉपी करें और उन्हें TikTok LIVE Studio में डालें।",
+"This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "इस कंप्यूटर को पता अभी नहीं मिल रहा है। कुछ राउटर और विज्ञापन ब्लॉकर इसे अस्वीकार करते हैं। hosts फ़ाइल के अंत में यह पंक्ति जोड़ें और उसे सेव करें। Windows में Notepad को एडमिनिस्ट्रेटर के रूप में खोलें और फिर फ़ाइल C:\\Windows\\System32\\drivers\\etc\\hosts खोलें।",
+"Line for the hosts file": "hosts फ़ाइल के लिए पंक्ति",
+"Check again": "फिर से जाँचें",
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "TikTok LIVE Studio के लिए, पहले Overlays टैब में “लिंक किसके लिए” के पास इसे चुनें।"
 },
 "zh-CN": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不开播也能试用。</1>每个叠加层都有测试按钮，“Live”页面的“测试事件”可以发送虚拟的礼物、关注和聊天消息。",
@@ -16497,7 +16665,14 @@
 "The game goes back to round one and forgets its fastest rounds and its stars. Coins that viewers earned stay with them.": "游戏会回到第一轮，并清除各项最快一轮的纪录和星星。观众已获得的硬币会保留。",
 "Where to next? Write 1 or 2 in the chat": "接下来去哪儿？在聊天里发 1 或 2",
 "Where to next? Write 1, 2 or 3 in the chat": "接下来去哪儿？在聊天里发 1、2 或 3",
-"Medium": "中"
+"Medium": "中",
+"Links for": "链接用于",
+"TikTok LIVE Studio refuses links to localhost and 127.0.0.1. Choose it here, and every overlay link in TikNova gets an address that it accepts.": "TikTok LIVE Studio 不接受指向 localhost 和 127.0.0.1 的链接。在这里选择它，TikNova 中的每个叠加层链接都会换成它接受的地址。",
+"This computer finds the address. Copy the links again and put them into TikTok LIVE Studio.": "这台电脑能找到该地址。请重新复制链接并放入 TikTok LIVE Studio。",
+"This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "这台电脑还找不到该地址。有些路由器和广告拦截器会拒绝它。请在 hosts 文件末尾添加这一行并保存。在 Windows 上，请以管理员身份打开记事本，然后打开文件 C:\\Windows\\System32\\drivers\\etc\\hosts。",
+"Line for the hosts file": "要加入 hosts 文件的一行",
+"Check again": "再次检查",
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "要用于 TikTok LIVE Studio，请先在 Overlays 标签页的“链接用于”旁边选择它。"
 },
 "terms": {
 "de": {

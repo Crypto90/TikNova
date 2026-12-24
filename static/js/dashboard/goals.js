@@ -1,7 +1,7 @@
 /* Goals tab. The table follows the live values over the socket. */
 "use strict";
 (function () {
-  const { $, html, raw, setHTML, api, post, put, del, fmt, overlayUrl } = TN;
+  const { $, html, raw, setHTML, api, post, put, del, fmt, overlayUrl, linkUrl } = TN;
   const TYPES = { follow: "New followers", like: "Likes", gift: "Gift coins", share: "Shares", subscribe: "New subscribers",
     viewers: "Viewers now", points: "Coins earned", custom: "By hand or rules" };
   let goals = [], drawn = "", filled = null;      // drawn: which rows the table has; filled: what the editor was opened with
@@ -76,7 +76,7 @@
     await load();
   });
   TN.on("goals.toggle", function (el) { return put("/api/goals/" + goalOf(el).id, { active: el.checked }); });
-  TN.on("goals.copy", function (el) { return TN.copy(overlayUrl("/overlay/goals", { goal: goalOf(el).id })); });
+  TN.on("goals.copy", function (el) { return TN.copy(linkUrl("/overlay/goals", { goal: goalOf(el).id })); });
   TN.on("goals.reset", async function (el) {
     const g = goalOf(el);
     if (!(await TN.confirm({ title: "Set this goal back to zero?", message: TN.t('"{0}" stands at {1}. This cannot be undone.', [g.name, fmt.num(g.current_value)]), confirmText: "Set to zero" }))) return;

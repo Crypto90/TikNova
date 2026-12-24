@@ -3,7 +3,7 @@
    the tab handles all of them the same way; a game only adds its panel in the page (the `world` macro). */
 "use strict";
 (function () {
-  const { $, $$, html, raw, setHTML, api, post, fmt, overlayUrl, avatar } = TN;
+  const { $, $$, html, raw, setHTML, api, post, fmt, linkUrl, avatar } = TN;
   const WORLDS = ["shine", "home"];                                // a new 3D game is added here and gets a panel in worlds.html
   const PULSE = { shine: function (full) { return TN.t("The pulse is {0}.", full); }, home: function (full) { return TN.t("Deep breath: {0}.", full); } };      // what likes charge up
   const VIEWERS = [["luna", "Luna"], ["max", "Max"], ["mia", "Mia"], ["yuki", "Yuki"], ["sunny", "Sunny"], ["jonas", "Jonas"], ["amira", "Amira"], ["pixel_pete", "Pixel Pete"]];
@@ -68,7 +68,7 @@
       button.classList.toggle("tn-btn-ghost", button.dataset.game !== id);
     });
     $$("[data-world-art]", panel(id)).forEach(function (place) { if (!place.childElementCount) setHTML(place, html`${raw(ART.svg(place.dataset.worldArt, 32))}`); });      // our own drawings (static/js/art.js)
-    $("[data-world-url]", panel(id)).value = overlayUrl("/overlay/" + id);
+    $("[data-world-url]", panel(id)).value = linkUrl("/overlay/" + id);
     apply(id, await api("/api/" + id));
     fill(id);
     if (id === "home") { levels(await api("/api/home/levels")); post("/api/home/levels/look"); }      // the shop is asked once a day what there is; a change comes as "home_levels_updated"

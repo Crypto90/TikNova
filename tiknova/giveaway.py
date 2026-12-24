@@ -28,7 +28,7 @@ import threading
 import time
 
 from . import chatbot, economy, i18n, standstill
-from .core import Viewer, app, as_int, body, cfg_get, cfg_set, cfg_update, db, emit, fail, get_settings, iso, logger, notify, now, ok
+from .core import Viewer, app, as_int, body, cfg_get, cfg_set, cfg_update, db, emit, fail, get_settings, iso, logger, notify, now, ok, under_the_name
 from .state import avatar_for
 
 DEFAULTS = {
@@ -781,7 +781,10 @@ def _entrants() -> list[dict]:
 
 @app.route("/api/giveaway")
 def api_giveaway():
-    return ok(state=public(), config=config())
+    shown = config()
+    if under_the_name():
+        shown.pop("blocked")                            # who may not win is nothing an overlay needs
+    return ok(state=public(), config=shown)
 
 
 @app.route("/api/giveaway/config", methods=["POST"])

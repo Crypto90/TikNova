@@ -3,7 +3,7 @@ import threading
 import time
 from urllib.parse import urlsplit
 
-from .core import cfg_get, cfg_set, get_settings, logger, role_counts
+from .core import OVERLAY_HOST, cfg_get, cfg_set, get_settings, logger, role_counts
 from .obs_socket import ObsPasswordError, ObsRefused, ObsSocket
 
 _lock = threading.RLock()
@@ -175,7 +175,7 @@ def _overlay_of(url: str, port: int) -> str:
     """The name under which the page of this address would be connected, or "" if it is none of ours."""
     try:
         parts = urlsplit(url)
-        ours = parts.scheme == "http" and (parts.hostname or "") in ("127.0.0.1", "localhost", "::1") and (parts.port or 80) == port
+        ours = parts.scheme == "http" and (parts.hostname or "") in ("127.0.0.1", "localhost", "::1", OVERLAY_HOST) and (parts.port or 80) == port
     except ValueError:
         return ""
     path = parts.path.strip("/").split("/")

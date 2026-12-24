@@ -28,7 +28,7 @@ async function goalsPage() {
     },
     typing() {}, html() { return "markup"; }, raw: (x) => x, setHTML(target) { if (target === "#goals-body") builds += 1; }, t: (text) => text,
     api: async () => ({ goals: list() }), post: async (url, body) => { sent.push(["POST", url, body]); return {}; }, put: async (url, body) => { sent.push(["PUT", url, body]); return {}; },
-    fmt: { num: (n) => String(n) }, overlayUrl: (x) => x, on(name, fn) { handlers[name] = fn; }, tab(_name, definition) { tab = definition; }, socket: { on(name, fn) { heard[name] = fn; } },
+    fmt: { num: (n) => String(n) }, overlayUrl: (x) => x, linkUrl: (x) => x, on(name, fn) { handlers[name] = fn; }, tab(_name, definition) { tab = definition; }, socket: { on(name, fn) { heard[name] = fn; } },
     fillRules: async () => {}, form: { read: () => Object.assign({}, form), fill(_id, data) { form = Object.assign({}, data, { rule_id: String(data.rule_id) }); } },
     modal: { open() {}, close() {} }, toast() {}, confirm: async () => confirmed,
   };
@@ -175,7 +175,7 @@ async function refused() {
 async function wheel() {
   const handlers = {}, sent = [], marked = new Map();
   let works = false, soon = null, segments = [{ label: "A", color: "#fff", weight: 1, coins: 0, rule_id: "" }, { label: "B", color: "#fff", weight: 1, coins: 0, rule_id: "" }];
-  const TN = { $: (name, row) => row ? element({ value: name === '[name="label"]' ? row.label : row.weight }) : element(), $$: () => segments, html() {}, raw() {}, setHTML() {}, api: async () => ({}), overlayUrl: (x) => x, tab() {}, on(name, fn) { handlers[name] = fn; }, socket: { on() {} },
+  const TN = { $: (name, row) => row ? element({ value: name === '[name="label"]' ? row.label : row.weight }) : element(), $$: () => segments, html() {}, raw() {}, setHTML() {}, api: async () => ({}), overlayUrl: (x) => x, linkUrl: (x) => x, tab() {}, on(name, fn) { handlers[name] = fn; }, socket: { on() {} },
     form: { read: (what) => Object.assign({}, typeof what === "string" ? { look: "gold" } : what) }, debounce(fn) { return function () { soon = fn; }; }, mark(field, wrong) { marked.set(field, wrong); }, typing() {},
     refuse: (why) => new Error(why), post: async (_url, body) => { if (!works) throw new Error("no"); sent.push(body); return { wheel: body }; } };
   vm.runInNewContext(read("static", "js", "dashboard", "wheel.js"), { TN: TN, console: console, Set: Set, document: {} });

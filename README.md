@@ -15,7 +15,7 @@
 
 ## What it does
 
-TikNova connects to your TikTok LIVE with nothing but your username (no TikTok password) and turns what happens there into things on your stream. All overlays are browser sources for OBS Studio, or link sources for TikTok LIVE Studio. You can try everything without being live: the app sends made-up gifts, follows and chat messages through the same pipeline as real ones.
+TikNova connects to your TikTok LIVE with nothing but your username (no TikTok password) and turns what happens there into things on your stream. All overlays are browser sources for OBS Studio, or link sources for TikTok LIVE Studio (choose it in the Overlays tab: LIVE Studio takes no links to localhost, so they get a name that leads to your own computer). You can try everything without being live: the app sends made-up gifts, follows and chat messages through the same pipeline as real ones.
 
 | | |
 |---|---|

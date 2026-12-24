@@ -1,7 +1,7 @@
 /* Song Requests tab: queue, manual search, limits and the player's look. */
 "use strict";
 (function () {
-  const { $, html, raw, setHTML, api, post, fmt, overlayUrl } = TN;
+  const { $, html, raw, setHTML, api, post, fmt, overlayUrl, linkUrl } = TN;
 
   let noted = "";
   /** Why no song is heard although one waits, with the way out: the same words as in the music panel of the Live page (music.js). */
@@ -51,7 +51,7 @@
     TN.fanField("#songs-fan-field");
     $("#songs-example").textContent = TN.t("{0} song name", [config.config.command]);
     $("#songs-theme").value = settings.theme;
-    $("#songs-url").value = overlayUrl("/widget");
+    $("#songs-url").value = linkUrl("/widget");
     $("#songs-preview").src = overlayUrl("/widget", { preview: 1, theme: settings.theme });
   }
   TN.tab("songs", {

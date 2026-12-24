@@ -394,6 +394,25 @@ const TN = (function () {
     const text = query.toString();
     return window.location.origin + path + (text ? "?" + text : "");
   }
+  /** The link of an overlay as it goes into the streaming program. TikTok LIVE Studio takes no link to localhost; when the links are for it
+      (Overlays tab), they carry a name that leads to this computer as well. Previews in the dashboard stay with overlayUrl. */
+  function linkUrl(path, params) {
+    const host = document.documentElement.dataset.links, link = overlayUrl(path, params);
+    return host ? link.replace(/^http:\/\/(?:\[[^\]]*\]|[^:/]+)/, "http://" + host) : link;
+  }
+  /** The streaming program the links are for was chosen: here, or in another window. The links that are shown already follow. */
+  function linksFor(studio) {
+    const box = $("#links-for");
+    document.documentElement.dataset.links = studio ? box.dataset.host : "";
+    $$("button", box).forEach(function (button) {
+      const chosen = (button.dataset.studio === "1") === studio;
+      button.classList.toggle("active", chosen); button.setAttribute("aria-pressed", String(chosen));
+    });
+    $$(".tn-url input").forEach(function (field) {
+      const path = /^http:\/\/[^/]+(\/overlay\/.+|\/widget(?:\?.*)?)$/.exec(field.value);
+      if (path) field.value = linkUrl(path[1]);
+    });
+  }
   /** Fill a <select> with the user's rules ("Nothing" first) and select one of them. */
   async function fillRules(target, selectedId) {
     const select = typeof target === "string" ? $(target) : target;
@@ -667,6 +686,7 @@ const TN = (function () {
     on("app.copy", function (element) { const source = $(element.dataset.source); return copy(source.value || source.textContent); });
     on("app.tab", function (element) { show(element.dataset.goto); });
 
+    socket.on("overlay_links", function (data) { linksFor(data.studio); });
     socket.on("toast", function (data) { toast(data.message, data.level); });
     socket.on("tiktok_status", function () { loadStatus().catch(function () {}); });
     socket.on("play_sound", player.sound);
@@ -695,7 +715,7 @@ const TN = (function () {
 
   return {
     $: $, $$: $$, esc: esc, html: html, raw: raw, gameName: gameName, setHTML: setHTML, api: api, post: post, put: put, del: del,
-    toast: toast, confirm: confirm, prompt: prompt, copy: copy, modal: modal, form: form, levels: levels, fmt: fmt, overlayUrl: overlayUrl,
+    toast: toast, confirm: confirm, prompt: prompt, copy: copy, modal: modal, form: form, levels: levels, fmt: fmt, overlayUrl: overlayUrl, linkUrl: linkUrl, linksFor: linksFor,
     debounce: debounce, avatar: avatar, tab: tab, show: show, on: on, start: start, socket: socket, play: play,
     mark: mark, refuse: refuse, fillRules: fillRules, fanField: fanField, showList: showList, gather: gather, flushRows: flushRows, t: t, count: count, lang: LANG,
     sendOnce: sendOnce, sending: sending, status: status, loadStatus: loadStatus, renew: renew, typing: typing, handlers: handlers, tabs: tabs,

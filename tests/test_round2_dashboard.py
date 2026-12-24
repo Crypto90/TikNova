@@ -9,7 +9,7 @@ import pytest
 from flask import render_template
 
 from tiknova import pages
-from tiknova.core import VERSION, app
+from tiknova.core import OVERLAY_HOST, VERSION, app
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -23,7 +23,7 @@ def test_the_dashboard_as_a_streamer_uses_it(tmp_path):
     """Dialogs, answers, an app that is gone, growing lists, the docks: the real pages and scripts in Node (tests/dashboard_check.mjs)."""
     docks = {dock["id"]: dock for dock in pages.DOCKS}
     with app.test_request_context("/"):
-        files = {"dashboard": render_template("dashboard.html", version=VERSION), **{name: render_template("dock.html", dock=docks[name]) for name in ("controls", "chat")}}
+        files = {"dashboard": render_template("dashboard.html", version=VERSION, links="", links_host=OVERLAY_HOST), **{name: render_template("dock.html", dock=docks[name]) for name in ("controls", "chat")}}
     for name, page in files.items():
         (tmp_path / f"{name}.html").write_text(page, encoding="utf-8")
     result = subprocess.run(["node", str(ROOT / "tests" / "dashboard_check.mjs"), *(str(tmp_path / f"{name}.html") for name in files)],

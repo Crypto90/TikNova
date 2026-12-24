@@ -26,7 +26,7 @@ thanked at once, kept, and played as soon as the game can use it (``keep`` and
 """
 import time
 
-from .core import app, as_int, cfg_get, cfg_together, cfg_update, emit, ok
+from .core import OVERLAY_READS, app, as_int, cfg_get, cfg_together, cfg_update, emit, ok
 
 MUSIC_SCALE = 2                                      # which volume of the music is stored: see config()
 SWITCHES = {"enabled": False, "sound": True, "volume": 70, "ambience": True, "music_volume": 70}      # ambience: the music (its older name, kept for what is stored)
@@ -45,6 +45,7 @@ def register(key: str, name: str, defaults: dict, announce, carry_on=None) -> No
     """A game makes itself known, so the others can be switched off when it is switched on. ``carry_on`` is what it does
     before a tick to go on where it stopped, if it plans ahead (see go_on)."""
     _GAMES[key] = (name, defaults, announce, carry_on)
+    OVERLAY_READS.add("/api/" + key)
 
 
 def only(key: str, changes: dict) -> list[str]:
