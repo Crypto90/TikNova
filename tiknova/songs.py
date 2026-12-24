@@ -29,6 +29,7 @@ DEFAULTS = {
     "in_spotify": False,   # requests play in the Spotify app instead
     "panel": True,         # the music panel on the Live page
     "log_spotify": True,   # songs the streamer plays in Spotify are listed in the history as well
+    "show_spotify": True,  # and the player in OBS shows their titles
     "answer": True,        # the chatbot tells a viewer why a request was refused
     "speech_words": True,  # the word list of text-to-speech counts for titles too
     "blocked_words": [],   # more words that keep a song out
@@ -174,13 +175,24 @@ def find(text: str) -> list[dict]:
     return resolve(text)
 
 
+ORDER = db.func.coalesce(Song.place, Song.id)      # of the songs that wait
+
+
 def queue() -> list[dict]:
-    songs = Song.query.filter_by(is_played=False).order_by(Song.id.asc()).all()
+    songs = Song.query.filter_by(is_played=False).order_by(ORDER).all()
     return [{
         "id": s.id, "title": s.title, "requester": s.requester, "thumbnail_url": s.thumbnail_url,
         "is_playing": bool(s.is_playing), "duration": s.duration or 0, "video_id": s.video_id, "channel": s.channel,
         "platform": s.platform or "youtube",
     } for s in songs]
+
+
+def to_front(song: Song) -> None:
+    """It plays before everything else that waits."""
+    first = Song.query.filter_by(is_played=False, is_playing=False).order_by(ORDER).first()
+    if not song.is_playing and first is not None and first is not song:
+        song.place = (first.id if first.place is None else first.place) - 1
+        db.session.commit()
 
 
 def broadcast() -> None:
@@ -406,7 +418,7 @@ def api_songs_config():
             changes["fan_level"] = as_int(data["fan_level"], 1, 1, 1000)
         if "volume" in data:
             changes["volume"] = as_int(data["volume"], 100, 0, 100)
-        for key in ("here", "hold_spotify", "wait_spotify", "in_spotify", "log_spotify", "panel", "answer", "speech_words"):
+        for key in ("here", "hold_spotify", "wait_spotify", "in_spotify", "log_spotify", "show_spotify", "panel", "answer", "speech_words"):
             if key in data:
                 changes[key] = bool(data[key])
         for key in ("blocked_words", "blocked_viewers"):
@@ -468,6 +480,14 @@ def api_queue_action():
             elif song and not song.is_played:
                 take_out(song)
             db.session.commit()
+    elif action == "first":                            # it plays before everything else that waits
+        with lock:
+            song = db.session.get(Song, as_int(data.get("id"), 0))
+            if song is None or song.is_played:
+                return fail("That song is not in the queue any more.")
+            to_front(song)
+            from . import music                        # it imports this module
+            music.wanted(song)
     else:
         return fail("Unknown action.")
     broadcast()

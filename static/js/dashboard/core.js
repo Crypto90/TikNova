@@ -160,6 +160,15 @@ const TN = (function () {
     return node;
   }
 
+  let pressedAt = -1000;
+  /** For a button in a row of a list. True: do nothing. It has nothing to do in this row, or this is the second click of a double-click,
+      which would hit another row, because the list was painted again after the first. */
+  function idle(button) {
+    if (button.getAttribute("aria-disabled") === "true" || performance.now() - pressedAt < 400) return true;
+    pressedAt = performance.now();
+    return false;
+  }
+
   function $(selector, root) { return (root || document).querySelector(selector); }
   function $$(selector, root) { return Array.from((root || document).querySelectorAll(selector)); }
 
@@ -715,7 +724,7 @@ const TN = (function () {
 
   return {
     $: $, $$: $$, esc: esc, html: html, raw: raw, gameName: gameName, setHTML: setHTML, api: api, post: post, put: put, del: del,
-    toast: toast, confirm: confirm, prompt: prompt, copy: copy, modal: modal, form: form, levels: levels, fmt: fmt, overlayUrl: overlayUrl, linkUrl: linkUrl, linksFor: linksFor,
+    toast: toast, confirm: confirm, prompt: prompt, copy: copy, modal: modal, form: form, levels: levels, fmt: fmt, overlayUrl: overlayUrl, linkUrl: linkUrl, linksFor: linksFor, idle: idle,
     debounce: debounce, avatar: avatar, tab: tab, show: show, on: on, start: start, socket: socket, play: play,
     mark: mark, refuse: refuse, fillRules: fillRules, fanField: fanField, showList: showList, gather: gather, flushRows: flushRows, t: t, count: count, lang: LANG,
     sendOnce: sendOnce, sending: sending, status: status, loadStatus: loadStatus, renew: renew, typing: typing, handlers: handlers, tabs: tabs,

@@ -31,7 +31,9 @@
         <td><div class="flex items-center gap-3"><img src="${s.thumbnail_url}" alt="" class="w-16 aspect-video object-cover rounded" loading="lazy">
           <div class="min-w-0"><div class="font-bold text-white truncate max-w-md">${s.title}</div><div class="text-xs text-gray-400">${s.channel || ""}</div></div></div></td>
         <td class="text-purple-300">@${s.requester}</td><td class="tabular-nums text-gray-400">${s.duration ? fmt.duration(s.duration) : ""}</td>
-        <td class="text-right whitespace-nowrap"><button type="button" class="tn-icon-btn hover:!text-red-400" data-action="songs.block" title="Never play this song again"><i class="fa-solid fa-ban"></i></button>
+        <td class="text-right whitespace-nowrap"><button type="button" class="tn-icon-btn ${index ? "" : "opacity-20"}" aria-disabled="${!index}" data-action="songs.first" title="Play next" aria-label="Play next"><i class="fa-solid fa-arrow-up"></i></button>
+          <button type="button" class="tn-icon-btn" data-action="songs.play" title="Play now" aria-label="Play now"><i class="fa-solid fa-play"></i></button>
+          <button type="button" class="tn-icon-btn hover:!text-red-400" data-action="songs.block" title="Never play this song again"><i class="fa-solid fa-ban"></i></button>
           <button type="button" class="tn-icon-btn hover:!text-red-400" data-action="songs.remove" title="Remove from queue"><i class="fa-solid fa-xmark"></i></button></td></tr>`; })}`);
     $("#songs-empty").classList.toggle("hidden", waiting.length > 0);
   }
@@ -47,6 +49,7 @@
     paintBlocked(config.config);
     $("#songs-enabled").checked = config.config.enabled;
     $("#songs-here").checked = config.config.here;
+    $("#songs-own").checked = config.config.show_spotify;
     TN.form.fill("#songs-config", Object.assign({}, config.config, { max_minutes: Math.round(config.config.max_duration / 60) }));
     TN.fanField("#songs-fan-field");
     $("#songs-example").textContent = TN.t("{0} song name", [config.config.command]);
@@ -58,7 +61,7 @@
     init() {
       TN.socket.on("queue_update", paintQueue);
       document.addEventListener("tn:music", paintNote);
-      TN.socket.on("music_settings", function (next) { $("#songs-here").checked = next.here; paintBlocked(next); });
+      TN.socket.on("music_settings", function (next) { $("#songs-here").checked = next.here; $("#songs-own").checked = next.show_spotify; paintBlocked(next); });
       TN.socket.on("song_request_result", function (r) { if (!r.success) TN.toast(TN.t("Request by @{0}: {1}", [r.requester, TN.t(r.message)]), "info"); });
     },
     async show() { await Promise.all([loadConfig(), api("/api/queue").then(paintQueue)]); },
@@ -73,9 +76,12 @@
     $("#songs-example").textContent = TN.t("{0} song name", [result.config.command]);
   });
   TN.on("songs.here", function (box) { return post("/api/songs/config", { here: box.checked }); });
+  TN.on("songs.own", function (box) { return post("/api/songs/config", { show_spotify: box.checked }); });
+  TN.on("songs.play", function (button) { if (!TN.idle(button)) return post("/api/music/play_now", { value: Number(button.closest("[data-id]").dataset.id) }); });
+  TN.on("songs.first", function (button) { if (!TN.idle(button)) return post("/api/action", { action: "first", id: Number(button.closest("[data-id]").dataset.id) }); });
   TN.on("songs.control", function (button) { return post("/api/action", { action: button.dataset.do }); });
-  TN.on("songs.remove", function (button) { return post("/api/action", { action: "remove", id: Number(button.closest("[data-id]").dataset.id) }); });
-  TN.on("songs.block", function (button) { return post("/api/songs/block", { id: Number(button.closest("[data-id]").dataset.id) }); });
+  TN.on("songs.remove", function (button) { if (!TN.idle(button)) return post("/api/action", { action: "remove", id: Number(button.closest("[data-id]").dataset.id) }); });
+  TN.on("songs.block", function (button) { if (!TN.idle(button)) return post("/api/songs/block", { id: Number(button.closest("[data-id]").dataset.id) }); });
   TN.on("songs.allow", function (button) { return post("/api/songs/block", { video_id: button.closest("[data-video]").dataset.video, allow: true }); });
   TN.on("songs.blocked", function () { return post("/api/songs/config", TN.form.read("#songs-blocked")); });
   TN.on("songs.clear", async function () {

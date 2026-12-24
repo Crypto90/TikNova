@@ -22,7 +22,7 @@ import time
 
 from flask import Response, request
 
-from .core import app, body, cfg_get, cfg_set, emit, fail, has_role, logger, ok
+from .core import app, as_int, body, cfg_get, cfg_set, emit, fail, has_role, logger, ok
 
 clock = time.monotonic
 URI = re.compile(r"spotify:(?:track|album|playlist|artist|episode|show):[A-Za-z0-9]{22}")
@@ -83,6 +83,8 @@ def _open(address: str) -> None:
 _cli_lock = threading.Lock()
 _cli_seen = {"at": -1e9, "path": ""}
 _picked = {"at": -1e9}      # when the streamer last started a song or a list here
+_began = {"mark": "", "at": -1e9, "last": -1e9}      # the song that plays, and when it was seen playing first and last
+_peek = {"at": -1e9}
 _BIGGER = {"ab67616d00004851": "ab67616d00001e02"}      # the address of a cover holds its size; the small one is blurred on today's screens
 
 
@@ -179,14 +181,55 @@ def search(text: str, limit: int = 10) -> list[dict]:
     return _rows(answer.get("tracks"), lambda item: ", ".join(str(name) for name in item.get("artists") or []))
 
 
-def up_next() -> list[dict]:
-    """What Spotify plays after this song."""
+def _waiting() -> tuple[str, list[dict]]:
+    """The song that plays, and what Spotify plays after it, in its own words. First what was put into the queue by hand, then the list
+    or album goes on."""
     answer = cli("queue", "list")
     current = (answer.get("currently_playing") or {}).get("uri") if isinstance(answer.get("currently_playing"), dict) else None
     rows = answer.get("next_tracks") or []
     if rows and isinstance(rows[0], dict) and rows[0].get("uri") == current and rows[0].get("provider") != "queue":
         rows = rows[1:]                               # the list may begin with the song that plays
-    return _rows(rows[:20], lambda item: item.get("artist"))
+    return str(current or ""), [row for row in rows if isinstance(row, dict) and URI.fullmatch(str(row.get("uri") or ""))]
+
+
+def up_next() -> list[dict]:
+    """The same as a list for the dashboard. ``queued``: somebody put it there by hand."""
+    rows = _waiting()[1][:20]
+    return [{**song, "queued": row.get("provider") == "queue"} for song, row in zip(_rows(rows, lambda item: item.get("artist")), rows, strict=True)]
+
+
+def jump(uri: str, place: int = 0) -> None:
+    """Play one of the songs that come next, now. Starting it by its address would end the list it comes from, so Spotify is led to it:
+    a song further down is put in front of the list and then Spotify goes on to it. What was queued by hand before it is queued again."""
+    with _asking:
+        was_playing = _state["playing"]
+        current, rows = _waiting()
+        listed = 0 <= place < len(rows) and rows[place]["uri"] == uri
+        if uri and uri == current and not listed:     # the button was pressed twice
+            if not was_playing:
+                cli("resume")
+            return
+        if not listed:                                # the list has moved on since it was shown
+            place = next((number for number, row in enumerate(rows) if row["uri"] == uri), -1)
+        queued = next((number for number, row in enumerate(rows) if row.get("provider") != "queue"), len(rows))
+        if place > queued:
+            cli("queue", "add", uri)
+            for _look in range(4):
+                rows_now = _waiting()[1]
+                if len(rows_now) > queued and rows_now[queued]["uri"] == uri:
+                    break
+                time.sleep(0.25)
+            else:
+                place = -1                            # it did not take it where it was expected
+        if place < 0:
+            play(uri)
+            return
+        for _step in range(min(place, queued) + 1):
+            cli("next")
+        for row in rows[:min(place, queued)]:
+            cli("queue", "add", row["uri"])
+        if not was_playing:
+            cli("resume")
 
 
 def playlists() -> list[dict]:
@@ -450,6 +493,8 @@ def forget() -> None:
         _hold.update(on=False, asked=-1e9, mark="", looking=0.0, tries=0)
         _cli_seen.update(at=-1e9, path="")
         _picked["at"] = -1e9
+        _began.update(mark="", at=-1e9, last=-1e9)
+        _peek["at"] = -1e9
 
 
 def _allowed() -> bool:
@@ -558,6 +603,10 @@ def refresh() -> dict:
         with _lock:
             _state.update(new)                        # never empty in between: ready() and others read it without the lock
             _read_at = now
+            if new["playing"]:
+                if mark(new) != _began["mark"]:
+                    _began.update(mark=mark(new), at=clock())
+                _began["last"] = clock()
             if _hold["on"] and not new["playing"] and mark(new) and now - _hold["asked"] < 8:
                 _hold["mark"] = mark(new)             # paused at a change of songs, it may show the new one only now
             _tell()
@@ -766,6 +815,26 @@ def held() -> bool:
     return _hold["on"]
 
 
+def settling() -> bool:
+    """A song has only just begun, and may be skipped or still lack its artist, or Spotify was just told to be quiet."""
+    return _began["last"] - _began["at"] < 0.9 or clock() - _hold["asked"] < 4
+
+
+def seen_lately() -> bool:
+    """Whether the picture is of this moment. If not, somebody has only just begun to watch, and Spotify is asked right away, in the background."""
+    now = clock()
+    if now - _read_at <= getattr(_backend, "every", 2.0) + 1.5:
+        return True
+    if now - _peek["at"] > 2 and (_system() is not None or cli_path()):
+        _peek["at"] = now
+
+        def look():
+            with app.app_context():
+                refresh()
+        _aside(look)
+    return False
+
+
 def taken_back() -> bool:
     """Whether the streamer pressed play in Spotify although a requested song is on."""
     with _lock:
@@ -791,10 +860,12 @@ def _loop() -> None:
         wait = 5.0
         try:
             with app.app_context():
-                watched = has_role("dashboard") or _hold["on"]
+                watched = has_role("dashboard") or has_role("songs") or _hold["on"]      # "songs": the player in OBS shows what plays here
                 if watched or _state["running"]:
                     state = refresh()
                     wait = (getattr(_backend, "every", 2.0) if state["running"] and not state["problem"] and (state["title"] or sys.platform != "win32") else 5.0) if watched else 10.0
+                    if state["playing"] and _began["last"] - _began["at"] < 0.9:
+                        wait = 1.0                    # a new song: the next look says whether it stays
         except Exception:  # noqa: BLE001
             logger.exception("Looking at Spotify failed")
             wait = 15.0
@@ -855,6 +926,9 @@ def api_spotify_action(action):
         if action == "start":
             _picked["at"] = clock()                     # before it is asked: the new title may be seen before the answer is here
             play(to_uri(str(value or "")))
+        elif action == "jump":
+            _picked["at"] = clock()
+            jump(to_uri(str(value or "")), as_int(body().get("place"), 0, 0, 1000))
         elif action == "queue":
             uri = to_uri(str(value or ""))
             if not uri:
@@ -873,7 +947,7 @@ def api_spotify_action(action):
         else:
             control(action, value)
     except SpotifyError as error:
-        if action == "start":
+        if action in ("start", "jump"):
             _picked["at"] = -1e9
         return fail(str(error))
     return ok(spotify=public())

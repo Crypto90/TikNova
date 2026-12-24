@@ -40,6 +40,9 @@ LISTED_AFTER = 20      # seconds a song has to be heard before it counts as play
 STUCK_AFTER = 12       # seconds: a player that does not get to YouTube says so every five
 _stuck: dict[str, float] = {}      # pages that wait for YouTube, and when they said so
 _told = {"stuck": False}
+_watching: dict[str, float] = {}      # pages in OBS that show titles but cannot play yet, and when they asked
+_air = {"key": "", "id": int(time.time())}      # what the player in OBS shows. Every change gets a number no page has seen, also after a restart of TikNova
+_over = {"mark": "", "at": -1e9}      # the last request in the Spotify app, as Spotify calls it, and when it was still on
 
 
 def forget() -> None:
@@ -56,8 +59,13 @@ def forget() -> None:
         _app.update(song=0, since=0.0, before="", mark="", left=None, was_playing=False, seen=0.0, wait=0.0, tries=0, fits=False)
         _turn.update(_NO_TURN)
         _own.update(mark="", since=None, heard=0.0, at=0.0, listed=False)
+        for name in _watching:
+            page_here("songs " + name, "")
+        _watching.clear()
         _stuck.clear()
         _told["stuck"] = False
+        _air["key"] = ""
+        _over.update(mark="", at=-1e9)
 
 
 # ── The seat ─────────────────────────────────────────────────────────────────
@@ -74,6 +82,9 @@ def _drop_silent(now: float) -> None:
     for name in [name for name, page in _pages.items() if now - page["seen"] > (HERE_SILENT_AFTER if page["here"] else SILENT_AFTER)]:
         del _pages[name]
         page_here("songs " + name, "")
+    for name in [name for name, seen in _watching.items() if now - seen > SILENT_AFTER]:
+        del _watching[name]
+        page_here("songs " + name, "")
     if _seat not in _pages:
         _seat = next((name for name, page in _pages.items() if not page["here"]), "")
 
@@ -84,6 +95,7 @@ def _sit_down(name: str, here: bool, now: float) -> bool:
     before = where()
     _pages[name] = {"here": here, "seen": now}
     _stuck.pop(name, None)
+    _watching.pop(name, None)
     if not here:
         page_here("songs " + name, "songs")           # the Overlays tab says that it is open
     _drop_silent(now)
@@ -116,7 +128,7 @@ def playing() -> Song | None:
 
 def _next() -> Song | None:
     """The first waiting song that somebody here can play."""
-    for song in Song.query.filter_by(is_played=False, is_playing=False).order_by(Song.id.asc()).limit(50):
+    for song in Song.query.filter_by(is_played=False, is_playing=False).order_by(songs.ORDER).limit(50):
         if ((song.platform == "spotify" and spotify.ready()) or (song.platform != "spotify" and _seat)) and not _unasked(song):
             return song
     return None
@@ -131,6 +143,12 @@ def _put_back(song: Song) -> None:
     song.is_playing, song.played_at = False, None
     db.session.commit()
     songs.broadcast()
+
+
+def wanted(song: Song) -> None:
+    """The streamer has asked for a song that waits. If it is one from the last time, those need not wait any longer."""
+    if song.id <= _left["id"]:
+        _play_the_rest()
 
 
 def _play_the_rest() -> None:
@@ -223,18 +241,61 @@ def _tell(song: Song) -> None:
     emit("music_position", {"song": song.id, "position": _now["position"], "duration": _now["duration"], "blocked": _now["blocked"], "paused": paused()}, to="dashboard")
 
 
+def _own_song() -> dict | None:
+    """The streamer's own song in Spotify, if it is one for the stream."""
+    state = spotify.snapshot()
+    if not songs.config()["show_spotify"] or not spotify.seen_lately() or not state["playing"] or not state["title"] or state["ad"]:
+        return None
+    if spotify.mark(state) == _over["mark"] and clock() - _over["at"] < 8:
+        return None                                    # a request that is over, and Spotify has not stopped yet
+    return state
+
+
+def _on_air(song: Song | None) -> dict | None:
+    """The title for the player in OBS: the request that plays, or else what the streamer plays in Spotify. ``id`` is another one at
+    every change, whoever or whatever made it, and the page shows a title when it sees a new one."""
+    stopped = paused()
+    unheard = song is not None and song.platform != "spotify" and not where()      # it waits for a player that reaches YouTube
+    own = _own_song() if song is None or stopped or unheard else None
+    if own is not None and spotify.settling():
+        return None                                    # a moment later it is clear what plays
+    if own is not None:
+        key, shown = "own " + spotify.mark(own), {"title": own["title"], "requester": "", "artist": own["artist"], "thumbnail_url": own["cover"] or "/static/icon-96.png"}
+    elif song is not None and (song.platform == "spotify" or where()):
+        cover = song.thumbnail_url or ("/static/icon-96.png" if song.platform == "spotify" else songs._thumb(song.video_id))
+        key = f"request {song.id} {song.created_at}"      # a number alone is given again after the charts were reset
+        if stopped and key != _air["key"]:
+            return None                                # it waits, and nobody hears it: Spotify is only silent for a moment
+        shown = {"title": song.title, "requester": song.requester, "artist": song.channel or "", "thumbnail_url": cover}
+    else:
+        return None
+    if key != _air["key"]:
+        _air.update(key=key, id=_air["id"] + 1)
+    return {"id": _air["id"], "own": own is not None, **shown}
+
+
 @app.route("/api/widget_sync")
 def api_widget_sync():
     """A player page says how far it is and asks what to do. Called every second and a half."""
     now = clock()
     settings = songs.config()
     here = request.args.get("here") == "1"
+
+    def title(song: Song | None) -> dict | None:
+        """For pages that people see. One from before version 2.3.6 brings up the title of a song that it plays itself."""
+        shown = None if here else _on_air(song)
+        return shown if shown and (request.args.get("titles") or (song is not None and song.platform == "spotify" and not shown["own"])) else None
+
     with _lock:
-        if request.args.get("waiting"):                # it is open but YouTube is out of reach, so it cannot ask for a song yet
-            if not here or settings["here"]:
+        if request.args.get("waiting"):                # it is open but YouTube is out of reach, or not there "yet", so it cannot ask for a song
+            if not here:
+                name = str(request.args.get("page") or "obs")[:40]
+                _watching[name] = now
+                page_here("songs " + name, "songs")
+            if request.args["waiting"] != "yet" and (not here or settings["here"]):
                 _stuck[str(request.args.get("page") or "obs")[:40]] = now
                 _tell_stuck(now)
-            return ok()
+            return ok(version=VERSION, language=i18n.audience(), playback_state="paused" if paused() else "playing", show=title(playing()))
         if request.args.get("bye"):                    # the dashboard is closed or loaded again: the next page need not wait for it
             name = str(request.args.get("page") or "")[:40]
             if name in _pages and _pages[name]["here"]:      # a player in OBS says goodbye at every change of scene; its pause is short
@@ -256,11 +317,11 @@ def api_widget_sync():
         if song is None:
             first = _next()
             if first is None or first.platform == "spotify" or (settings["hold_spotify"] and not paused() and (_own_song_first(first) or not spotify.hold())):
-                return ok(**answer)                  # nothing to do, Spotify may finish its song or is just being paused: a later question gets the song
+                return ok(**answer, show=title(None))      # nothing to do, Spotify may finish its song or is just being paused: a later question gets the song
             song = first
             _begin(song)
         elif song.platform == "spotify":              # the app plays it, the player in OBS still says what it is
-            return ok(**answer, show={"id": song.id, "title": song.title, "requester": song.requester, "thumbnail_url": song.thumbnail_url})
+            return ok(**answer, show=title(song))
         elif "page" in request.args and as_int(request.args.get("song"), 0) != song.id and settings["hold_spotify"] and not paused() and not spotify.hold():
             return ok(**answer)                      # the page does not play it yet, and Spotify may have gone on meanwhile
         if _now["song"] != song.id:
@@ -282,7 +343,7 @@ def api_widget_sync():
             _tell(song)
         answer.update(command="play", start=_now["position"] if _now["position"] > 3 else 0,
                       song={"id": song.id, "title": song.title, "video_id": song.video_id, "requester": song.requester, "thumbnail_url": song.thumbnail_url})
-        return ok(**answer)
+        return ok(**answer, show=title(song))
 
 
 # ── The streamer's own song goes first ───────────────────────────────────────
@@ -417,6 +478,7 @@ def _watch_app(song: Song, now: float) -> float:
             return 0.3
         else:
             return 0.4
+    _over.update(mark=_app["mark"], at=now)
     fitted = _app["fits"]
     if not _app["fits"]:                               # the title can be new and the time still that of the song before, which may have been at its end
         _app["fits"] = state["position"] <= now - _app["since"] + 5 or now - _app["since"] > 10
@@ -564,6 +626,7 @@ def control(action: str, value=None) -> str | None:
                 cut_short(song)
                 db.session.commit()
             if chosen.platform == "spotify":
+                songs.to_front(chosen)                 # if Spotify is only just starting, it is tried again before the others
                 _begin_in_app(chosen, follows=ours)
             else:
                 if ours:

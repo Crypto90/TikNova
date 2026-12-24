@@ -203,12 +203,12 @@
     <div id="player" style="position: absolute; left: -9999px;"></div>
     <div id="np-box">
         <div id="np-thumb-container">
-            <img id="np-thumb" src="" alt="" />
+            <img id="np-thumb" alt="" />
         </div>
         <div class="text-content">
             <span class="label">Now Playing</span>
-            <span class="title" id="np-title"></span>
-            <span class="requester" id="np-requester"></span>
+            <span class="title" id="np-title" data-notranslate></span>
+            <span class="requester" id="np-requester" data-notranslate></span>
         </div>
         <div id="pause-indicator">Paused</div>
     </div>
@@ -217,8 +217,9 @@
     <script>
         "use strict";
         // The song request player. It asks the server for the song to play, plays it through the YouTube player, says how far
-        // it is and reports the end. It is the browser source in OBS; with ?here=1 it sits unseen in the dashboard and plays
-        // on the computer's own speakers when none is open in OBS. The server lets only one page play.
+        // it is and reports the end. It shows the title at every change of songs, also of those the streamer plays in Spotify.
+        // It is the browser source in OBS; with ?here=1 it sits unseen in the dashboard and plays on the computer's own speakers
+        // when none is open in OBS. The server lets only one page play.
         const query = new URLSearchParams(window.location.search);
         const isPreview = query.has('preview'), here = query.get('here') === '1', madeBy = {{ version|tojson }};
         const pageId = Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -228,13 +229,23 @@
         let currentSongId = null;
         let pausedByHost = false;
         let hideTimer = null;
-        let ready = false, waited = 0;
-        let seekNumber = null, volume = null, loadedAt = 0, asking = false, shownId = null;
+        let ready = false;
+        const opened = Date.now();
+        let seekNumber = null, volume = null, loadedAt = 0, asking = false, shown = { id: null };
+        try { shown.id = Number(sessionStorage.getItem('tiknova_shown')) || null; sessionStorage.removeItem('tiknova_shown'); } catch (error) { /* it shows the title once more */ }
+        function isUp() { return String(box.style.opacity) === '1'; }
+        /** Loaded again by itself in the middle of a song: its title was shown already. */
+        function loadAgain() { try { if (shown.id && !isUp()) sessionStorage.setItem('tiknova_shown', shown.id); } catch (error) { /* the same */ } window.location.reload(); }
 
-        function showWidget(title, requester, thumbnailUrl, stay) {
-            document.getElementById('np-title').textContent = title;
-            document.getElementById('np-requester').textContent = ((window.TN_I18N || {})["Requested by {0}"] || "Requested by {0}").replace("{0}", '@' + requester);
-            document.getElementById('np-thumb').src = thumbnailUrl;
+        function write(song) {
+            const picture = document.getElementById('np-thumb');
+            document.getElementById('np-title').textContent = song.title;
+            document.getElementById('np-requester').textContent = song.requester ? ((window.TN_I18N || {})["Requested by {0}"] || "Requested by {0}").replace("{0}", '@' + song.requester) : song.artist || '';
+            if (picture.getAttribute('src') !== song.thumbnail_url) picture.src = song.thumbnail_url;
+        }
+        document.getElementById('np-thumb').onerror = function () { if (this.getAttribute('src') !== '/static/icon-96.png') this.src = '/static/icon-96.png'; };
+        function showWidget(song, stay) {
+            write(song);
             box.style.opacity = 1;
             box.style.transform = 'translateY(0)';
             clearTimeout(hideTimer);
@@ -245,7 +256,7 @@
             box.style.transform = 'translateY(20px)';
         }
         async function finishCurrent(failed) {
-            hideWidget();
+            if (!shown.own) hideWidget();
             const finished = currentSongId;
             currentSongId = null;
             if (finished === null) return;
@@ -257,8 +268,11 @@
         }
         /** What the server and the dashboard want to know: which song, how far, and whether the browser keeps it silent. */
         function report() {
-            const said = new URLSearchParams({ page: pageId });
+            const said = new URLSearchParams({ page: pageId, titles: '1' });
             if (here) said.set('here', '1');
+            // Without YouTube it cannot play and asks for no song. It shows titles all the same, and after a while the dashboard
+            // says so instead of leaving the requests waiting without a word.
+            if (!ready) said.set('waiting', Date.now() - opened > 6000 ? '1' : 'yet');
             if (currentSongId !== null && player.getCurrentTime) {
                 const state = player.getPlayerState();
                 said.set('song', currentSongId);
@@ -276,11 +290,11 @@
                 if (sessionStorage.getItem('tiknova_version') === version) return false;
                 sessionStorage.setItem('tiknova_version', version);
             } catch (error) { return false; }
-            window.location.reload();
+            loadAgain();
             return true;
         }
         async function syncWithServer() {
-            if (asking || !player) return;
+            if (asking) return;
             asking = true;
             let data;
             try {
@@ -289,15 +303,23 @@
             finally { asking = false; }
             if (!data.success) return;
             if (data.version !== madeBy && currentSongId === null && !here && renew(data.version)) return;
-            if (data.language && data.language !== window.TN_LANG && currentSongId === null && !here) { window.location.reload(); return; }
+            if (data.language && data.language !== window.TN_LANG && currentSongId === null && !here) { loadAgain(); return; }
             const paused = data.playback_state === 'paused';
+            if (ready) play(data, paused);
+            else if (window.YT && Date.now() - opened > 36000 && !isUp()) { loadAgain(); return; }      // YouTube's script came only in part and does not try again by itself
+            if (!data.show || here) return;
+            const before = shown;
+            shown = data.show;
+            if (shown.id !== before.id) showWidget(shown, false);
+            else if (shown.title !== before.title || shown.artist !== before.artist || shown.thumbnail_url !== before.thumbnail_url) write(shown);      // its picture may come a moment later
+            pauseIndicator.style.display = paused && !shown.own ? 'block' : 'none';
+        }
+        function play(data, paused) {
             if (data.volume !== undefined && data.volume !== volume) { volume = data.volume; player.setVolume(volume); }
             if (paused !== pausedByHost) {
                 pausedByHost = paused;
-                pauseIndicator.style.display = paused ? 'block' : 'none';
                 if (currentSongId !== null) { if (paused) player.pauseVideo(); else { loadedAt = Date.now(); player.playVideo(); } }
             }
-            if (data.show && data.show.id !== shownId) { shownId = data.show.id; showWidget(data.show.title, data.show.requester, data.show.thumbnail_url, false); }      // the Spotify app plays it
             if (data.command === 'play' && data.song) {
                 if (currentSongId !== data.song.id) {
                     currentSongId = data.song.id;
@@ -305,8 +327,6 @@
                     loadedAt = Date.now();
                     player.loadVideoById({ videoId: data.song.video_id, startSeconds: data.start || 0 });
                     if (paused) setTimeout(function () { player.pauseVideo(); }, 500);
-                    showWidget(data.song.title, data.song.requester,
-                        data.song.thumbnail_url || 'https://i.ytimg.com/vi/' + data.song.video_id + '/mqdefault.jpg', false);
                 } else if (data.seek && data.seek.n !== seekNumber) {
                     const later = data.seek.n > seekNumber;      // a smaller number: TikNova was started again and counts from the beginning
                     seekNumber = data.seek.n;
@@ -314,7 +334,7 @@
                 }
             } else if (currentSongId !== null) {
                 player.stopVideo();
-                hideWidget();
+                if (!shown.own) hideWidget();
                 currentSongId = null;
             }
         }
@@ -329,20 +349,12 @@
                 events: {
                     onStateChange: function (event) { if (event.data === YT.PlayerState.ENDED) finishCurrent(false); },
                     onError: function () { finishCurrent(true); },  // a video that cannot be embedded is skipped, and whoever paid for it gets the coins back
-                    onReady: function () { ready = true; setInterval(syncWithServer, 1500); syncWithServer(); },
+                    onReady: function () { ready = true; syncWithServer(); },
                 },
             });
         }
-        /** As long as YouTube is out of reach this page cannot play and asks for no song. The dashboard says so instead of leaving the requests waiting without a word. */
-        function sayStillWaiting() {
-            if (ready) return;
-            fetch('/api/widget_sync?waiting=1&page=' + pageId + (here ? '&here=1' : ''), { cache: 'no-store' }).catch(function () {});
-            waited += 1;
-            if (waited > 6 && window.YT) { window.location.reload(); return; }      // YouTube's script came only in part and does not try again by itself
-            setTimeout(sayStillWaiting, 5000);
-        }
         if (isPreview) {
-            showWidget('Rick Astley - Never Gonna Give You Up', 'tiknova', 'https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg', true);
+            showWidget({ title: 'Rick Astley - Never Gonna Give You Up', requester: 'tiknova', thumbnail_url: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg' }, true);
         } else {
             (function loadApi() {
                 const tag = document.createElement('script');
@@ -350,7 +362,8 @@
                 tag.onerror = function () { tag.remove(); setTimeout(loadApi, 5000); };       // no internet yet
                 document.head.appendChild(tag);
             })();
-            setTimeout(sayStillWaiting, 6000);
+            setInterval(syncWithServer, 1500);
+            syncWithServer();
         }
     </script>
 </body>

@@ -15,7 +15,7 @@ def clock(monkeypatch):
 
 
 def ask(client, page, song=None, position=0, here=False, blocked=False, seek=None):
-    query = f"page={page}" + (f"&seek={seek}" if seek is not None else "") + ("&here=1" if here else "") + (f"&song={song}&position={position}&duration=200" if song else "") + ("&blocked=1" if blocked else "")
+    query = f"titles=1&page={page}" + (f"&seek={seek}" if seek is not None else "") + ("&here=1" if here else "") + (f"&song={song}&position={position}&duration=200" if song else "") + ("&blocked=1" if blocked else "")
     return client.get("/api/widget_sync?" + query).get_json()
 
 
@@ -99,6 +99,61 @@ def test_play_now_pause_and_skip(api, client):
     api.post("/api/music/skip")
     assert ask(client, "obs")["song"]["title"] == "two"
     assert not api.post("/api/music/play_now", {"value": 99999})["success"] and not api.post("/api/music/dance")["success"]
+
+
+def test_a_waiting_song_can_be_moved_to_the_front(api, client):
+    add(api, "one", "two", "three", "four")
+    titles = lambda: [song["title"] for song in api.get("/api/queue")["queue"]]      # noqa: E731
+    number = {song["title"]: song["id"] for song in api.get("/api/queue")["queue"]}
+    assert api.post("/api/action", {"action": "first", "id": number["three"]})["success"] and titles() == ["three", "one", "two", "four"]
+    api.post("/api/action", {"action": "first", "id": number["three"]})
+    api.post("/api/action", {"action": "first", "id": number["four"]})
+    assert titles() == ["four", "three", "one", "two"]
+    assert ask(client, "obs")["song"]["title"] == "four"
+    api.post("/api/action", {"action": "first", "id": number["two"]})
+    api.post("/api/music/skip")
+    assert ask(client, "obs")["song"]["title"] == "two"
+    add(api, "five")
+    assert [title for title in titles() if title != "two"] == ["three", "one", "five"]      # a new one waits at the end
+    assert not api.post("/api/action", {"action": "first", "id": number["four"]})["success"]      # it was played
+
+
+def test_play_next_wakes_the_songs_from_last_time(api, client, monkeypatch):
+    add(api, "one", "two", "three")
+    monkeypatch.setitem(music._left, "id", max(song["id"] for song in api.get("/api/queue")["queue"]))
+    add(api, "four")
+    number = {song["title"]: song["id"] for song in api.get("/api/queue")["queue"]}
+    api.post("/api/action", {"action": "first", "id": number["three"]})
+    assert ask(client, "window", here=True)["song"]["title"] == "three"
+
+
+def test_after_the_charts_were_reset_the_next_title_is_a_new_one(api, client):
+    add(api, "one")
+    first = ask(client, "obs")
+    api.post("/api/mark_played", {"id": first["song"]["id"]})
+    assert ask(client, "obs")["show"] is None
+    api.post("/api/charts/reset")
+    add(api, "two")
+    then = ask(client, "obs")
+    assert then["song"]["id"] == first["song"]["id"] and then["show"]["id"] > first["show"]["id"]      # the row's number is given again
+
+
+def test_a_page_from_before_the_update_is_not_told_the_titles_it_shows_itself(api, client):
+    add(api, "one")
+    assert client.get("/api/widget_sync?page=obs").get_json()["show"] is None and ask(client, "obs")["show"]["title"] == "one"
+
+
+def test_the_title_comes_with_the_song_and_again_with_the_next(api, client):
+    add(api, "one", "two")
+    first = ask(client, "obs")
+    assert first["show"]["title"] == "one" and first["show"]["requester"] and not first["show"]["own"] and first["show"]["thumbnail_url"].startswith("https://i.ytimg.com/")
+    assert ask(client, "scene two")["show"] == first["show"] == ask(client, "obs", first["song"]["id"], 5)["show"]
+    api.post("/api/music/skip")
+    then = ask(client, "obs")["show"]
+    assert then["title"] == "two" and then["id"] > first["show"]["id"]
+    api.post("/api/music/toggle")
+    api.post("/api/music/toggle")
+    assert ask(client, "obs")["show"]["id"] == then["id"]                          # a pause is no change
 
 
 def test_a_player_page_of_an_older_version_still_works(api, client):

@@ -127,11 +127,12 @@
 
   // ── The lists ────────────────────────────────────────────────────────────
   function row(song, under, buttons) {
-    return html`<div class="mu-row" data-id="${song.id || ""}"><img src="${song.thumbnail_url || "/static/icon-96.png"}" alt="" loading="lazy">
+    return html`<div class="mu-row" data-id="${song.id || song.video_id || song.uri || ""}"><img src="${song.thumbnail_url || "/static/icon-96.png"}" alt="" loading="lazy">
       <div class="min-w-0 flex-1"><div class="mu-title" title="${song.title}" data-own-title data-notranslate dir="auto">${song.title}</div><div class="mu-artist">${under}</div></div>${buttons}</div>`;
   }
-  function act(name, index, icon, label) {
-    return html`<button type="button" class="mu-btn" data-action="music.row" data-do="${name}" data-index="${index}" title="${label}" aria-label="${label}"><i class="fa-solid ${icon}"></i></button>`;
+  /** `useless`: it has nothing to do in this row. It stays, so that the buttons stand below each other and the keyboard keeps its place. */
+  function act(name, index, icon, label, useless) {
+    return html`<button type="button" class="mu-btn ${useless ? "opacity-20" : ""}" aria-disabled="${Boolean(useless)}" data-action="music.row" data-do="${name}" data-index="${index}" title="${label}" aria-label="${label}"><i class="fa-solid ${icon}"></i></button>`;
   }
   const VIEWS = { requests: [["next", "Up next"], ["played", "Played"]], spotify: [["next", "Up next"], ["lists", "Playlists"]] };
   function paintHeads() {
@@ -145,6 +146,7 @@
   function paintList() {
     paintHeads();
     const box = $("#music-list"), length = function (song) { return song.duration ? " · " + fmt.duration(song.duration) : ""; };
+    const byHand = isSpotify() && view === "next" ? rows.filter(function (song) { return song.queued; }).length : 0;      // they come first, and Spotify puts a new one behind them
     let content;
     if (view === "found") content = rows.length ? rows.map(function (song, index) {
       return row(song, html`<span data-notranslate>${song.channel}${length(song)}</span>`, html`${act("play", index, "fa-play", TN.t("Play now"))}${isSpotify() && !can("queue") ? "" : act("add", index, "fa-plus", TN.t("Add to the queue"))}`); })
@@ -152,16 +154,17 @@
     else if (view === "lists") content = rows.length ? rows.map(function (list, index) { return row({ title: list.title }, "", act("play", index, "fa-play", TN.t("Play"))); }) : empty("No playlists found.");
     else if (view === "played") content = rows.length ? rows.map(function (song, index) {
       return row(song, html`<span data-notranslate>${song.requester ? html`<b class="text-purple-300">@${song.requester}</b> · ` : ""}${fmt.clock(song.played_at)}</span>`, act("again", index, "fa-rotate-right", TN.t("Play again"))); }) : empty("No songs have been played yet");
-    else if (isSpotify()) content = !spotify.search ? empty("This version of Spotify does not tell what comes next.") : rows.length ? rows.map(function (song) { return row(song, html`<span data-notranslate>${song.channel}${length(song)}</span>`, ""); }) : empty("Nothing is waiting in Spotify.");
+    else if (isSpotify()) content = !spotify.search ? empty("This version of Spotify does not tell what comes next.") : rows.length ? rows.map(function (song, index) {
+      return row(song, html`<span data-notranslate>${song.channel}${length(song)}</span>`, html`${byHand ? act("queue", index, "fa-plus", TN.t("Add to the queue"), index <= byHand) : act("queue", index, "fa-arrow-up", TN.t("Play next"), !index)}${act("jump", index, "fa-play", TN.t("Play now"))}`); }) : empty("Nothing is waiting in Spotify.");
     else {
       rows = waiting();
       content = rows.length ? rows.map(function (song, index) {
-        return row(song, html`<span data-notranslate><b class="text-purple-300">@${song.requester}</b>${length(song)}</span>`, html`${act("play", index, "fa-play", TN.t("Play now"))}${act("remove", index, "fa-xmark", TN.t("Remove from queue"))}`); })
+        return row(song, html`<span data-notranslate><b class="text-purple-300">@${song.requester}</b>${length(song)}</span>`, html`${act("first", index, "fa-arrow-up", TN.t("Play next"), !index)}${act("play", index, "fa-play", TN.t("Play now"))}${act("remove", index, "fa-xmark", TN.t("Remove from queue"))}`); })
         : empty(settings.enabled === false ? "No songs are waiting. Viewers cannot request songs right now; search for one above." : "No requests are waiting. Search for a song above, or let your viewers ask for one.");
     }
-    const had = box.contains(document.activeElement) ? document.activeElement.dataset : null;
-    setHTML(box, html`${content}`);
-    if (had) { const same = $$('[data-do="' + had.do + '"]', box); (same[Math.min(had.index, same.length - 1)] || $("#music-query")).focus(); }
+    const had = box.contains(document.activeElement);
+    setHTML(box, html`${content}`);                         // it keeps the keyboard on the same button of the same song
+    if (had && !box.contains(document.activeElement)) $("#music-query").focus();
   }
   let loading = 0;
   async function openView(next) {
@@ -324,23 +327,32 @@
     } finally { go.disabled = false; go.innerHTML = '<i class="fa-solid fa-magnifying-glass"></i>'; }
   });
   function done(button, text) { button.innerHTML = '<i class="fa-solid fa-check"></i>'; button.disabled = true; TN.toast(text, "success", 1800); }
-  let pressed = null;
+  let working = false;
   TN.on("music.row", async function (button) {
+    if (working || TN.idle(button)) return;
+    working = true;
+    try { await pressRow(button); } finally { working = false; }
+  });
+  async function pressRow(button) {
     const song = rows[Number(button.dataset.index)], what = button.dataset.do;
-    if (!song || pressed === button) return;                 // a double-click is one press
-    pressed = button;
-    setTimeout(function () { pressed = null; }, 1000);
+    if (!song) return;
     if (isSpotify()) {
-      await post("/api/spotify/" + (what === "add" ? "queue" : "start"), { value: song.video_id || song.uri });
+      const order = { add: "queue", queue: "queue", jump: "jump" }[what] || "start", index = Number(button.dataset.index);
+      if (order === "jump") button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';      // Spotify is led there step by step
+      try { await post("/api/spotify/" + order, { value: song.video_id || song.uri, place: index }); }
+      finally { if (order === "jump") button.innerHTML = '<i class="fa-solid fa-play"></i>'; }
       if (what === "add") done(button, "Added to the queue in Spotify.");
+      else if (what === "queue") TN.toast("Added to the queue in Spotify.", "success", 1800);      // the list is painted again: the button stays as it is, and keeps the keyboard
+      if (what === "queue" && isSpotify() && view === "next") await openView("next");
       return;
     }
+    if (what === "first") return post("/api/action", { action: "first", id: song.id });
     if (what === "remove") return post("/api/action", { action: "remove", id: song.id });
     if (what === "again") { await post("/api/history/readd", { id: song.id }); done(button, "Added to the queue."); return; }
     if (what === "add") { await post("/api/add_manual", song); done(button, "Added to the queue."); return; }
     const there = song.id ? song : queue.find(function (s) { return s.video_id === song.video_id; });
     await post("/api/music/play_now", { value: there ? there.id : (await post("/api/add_manual", song)).id });
-  });
+  }
   TN.on("music.rest", function () { return post("/api/music/play"); });
   TN.on("music.allow", function () { return post("/api/spotify/allow"); });
   TN.on("music.unblock", function () { let did = false; try { did = player.contentWindow.tiknovaPlay(); } catch (error) { /* it is just loading */ } if (!did) TN.toast("The song plays in another window of TikNova. Press the button there.", "info"); });

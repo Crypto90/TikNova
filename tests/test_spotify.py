@@ -2,9 +2,11 @@
 Spotify ships with its app."""
 import json
 import shutil
+import subprocess
 import sys
 import time
 import types
+from pathlib import Path
 
 import fake_spotify
 import pytest
@@ -222,7 +224,7 @@ def test_windows_reads_the_media_controls(api, monkeypatch):
 
 
 def ask(client, page, song=None, position=0, here=False):
-    query = f"page={page}" + ("&here=1" if here else "") + (f"&song={song}&position={position}&duration=200" if song else "")
+    query = f"titles=1&page={page}" + ("&here=1" if here else "") + (f"&song={song}&position={position}&duration=200" if song else "")
     return client.get("/api/widget_sync?" + query).get_json()
 
 
@@ -679,7 +681,7 @@ def beside(api, client, run_now, monkeypatch):
         for _ in range(seconds):
             clock.now += 1
             refresh()                                                  # the app looks at Spotify in a thread of its own
-            answer = client.get(f"/api/widget_sync?page=obs1&song={page['song']}&position={page['position']}&duration={60 if page['song'] else 0}").get_json()
+            answer = client.get(f"/api/widget_sync?titles=1&page=obs1&song={page['song']}&position={page['position']}&duration={60 if page['song'] else 0}").get_json()
             if answer["command"] != "play":
                 page.update(song=0, position=0, title="")
             elif answer["song"]["id"] != page["song"]:
@@ -883,3 +885,317 @@ def test_what_the_streamer_picks_right_after_a_start_plays_on(beside, after):
     own.act("next", None)
     beside.go(10)
     assert own.orders == ["start", "next"] and own.song[1] != "Third Rock" and own.playing and beside.titles() == ["two"]
+
+
+# ── What the player in OBS shows, and the list of what comes next ────────────
+
+
+@pytest.fixture()
+def titles(client, beside):
+    """go(seconds) lets time pass and returns the titles that came up on the stream meanwhile."""
+    last = {"id": 0}
+
+    def go(seconds):
+        came = []
+        for _ in range(seconds):
+            beside.go(1)
+            show = client.get("/api/widget_sync?waiting=yet&titles=1&page=second").get_json()["show"]      # a second scene without YouTube shows the same
+            if show and show["id"] != last["id"]:
+                last["id"] = show["id"]
+                came.append((show["title"], show["requester"] or show["artist"]))
+        return came
+    return go
+
+
+ONE, TWO, THREE = ((song[1], song[2]) for song in fake_spotify.SONGS)
+
+
+def test_every_change_of_songs_is_shown_whoever_makes_it(api, beside, titles):
+    own = beside.start(wait=False, position=150)
+    assert titles(3) == [ONE]
+    assert titles(60) == [TWO]                                         # the list moves on by itself
+    own.act("next", None)                                              # pressed in Spotify
+    assert titles(4) == [ONE]
+    assert api.post("/api/spotify/next")["success"] and titles(4) == [TWO]
+    assert api.post("/api/spotify/start", {"value": THIRD})["success"] and titles(4) == [THREE]
+    own.act("pause", None)
+    assert titles(5) == []
+    own.act("play", None)
+    assert titles(5) == []                                             # the same song goes on
+    beside.ask("one")
+    assert titles(6) == [("one", "vone")]
+    assert api.post("/api/music/skip")["success"] and titles(8) == [THREE]      # Spotify goes on
+    beside.ask("one")
+    titles(4)
+    beside.ask("two")
+    assert titles(75) == [("two", "vtwo")] and titles(60) == [THREE]   # one request after the other, and then the streamer's music again
+
+
+def test_songs_that_are_skipped_at_once_do_not_flicker(beside, titles):
+    own = beside.start(wait=False)
+    titles(3)
+    came = []
+    for _ in range(3):
+        own.act("next", None)
+        came += titles(1)
+    assert came + titles(3) == [TWO]
+
+
+def test_what_the_streamer_hears_while_the_requests_are_paused_is_shown(api, beside, titles):
+    own = beside.start(wait=False)
+    titles(3)
+    beside.ask("one")
+    assert titles(6) == [("one", "vone")]
+    own.act("play", None)                                              # in Spotify: that is what they want to hear
+    assert titles(6) == [ONE] and api.get("/api/queue")["playback_state"] == "paused"
+    own.act("next", None)
+    assert titles(4) == [TWO]
+    api.post("/api/music/play")
+    assert titles(6) == [("one", "vone")]
+
+
+@pytest.mark.parametrize("playing", [True, False])
+def test_a_request_in_the_app_is_shown_once_and_with_its_viewer(beside, titles, playing):
+    own = beside.start(in_app=True, wait=False, playing=playing)
+    before = titles(3)
+    assert before == ([ONE] if playing else [])
+    beside.ask("three")
+    assert titles(200) == [("three", "vthree")] and own.song[1] == THREE[0]
+    after = titles(60)
+    assert len(after) == (1 if playing else 0) and THREE not in after  # over: the app's own name for it never comes up
+
+
+@pytest.mark.parametrize("how", ["pause", "gap", "advertisement"])
+def test_a_paused_request_does_not_come_up_when_spotify_is_silent(api, beside, titles, monkeypatch, how):
+    own = beside.start(wait=False)
+    beside.ask("one")
+    titles(6)
+    own.act("play", None)
+    assert titles(6) == [ONE] and api.get("/api/queue")["playback_state"] == "paused"
+    if how == "pause":
+        own.act("pause", None)
+        assert titles(6) == []
+        own.act("play", None)
+        assert titles(6) == []
+    elif how == "gap":
+        own.act("next", None)
+        own.silent(0, 3)
+        assert titles(10) == [TWO]
+    else:
+        real = own.read
+        monkeypatch.setattr(own, "read", lambda: dict(real(), title="Advertisement", artist="", album="", uri="spotify:ad:1"))
+        assert titles(6) == []
+        monkeypatch.setattr(own, "read", real)
+        assert titles(6) == []
+
+
+def test_a_song_skipped_between_two_slow_looks_is_not_shown(client, beside):
+    """On a Mac Spotify is looked at every two seconds."""
+    own, came = beside.start(wait=False), []
+    began = beside.clock.now
+
+    def at(second, look=False, press=False):
+        beside.clock.now = began + second
+        if press:
+            own.act("next", None)
+        if look:
+            refresh()
+        show = ask(client, "obs1")["show"]
+        if show and show["title"] not in came[-1:]:
+            came.append(show["title"])
+    at(0, look=True)
+    at(1.5, look=True)
+    assert came == [ONE[0]]
+    at(10, press=True)
+    at(10.1, look=True)
+    seen = own.song[1]
+    own.act("start", THIRD)                                            # what was seen is over already
+    at(11.3)
+    at(12.1, look=True)
+    at(13.2, look=True)
+    assert seen == TWO[0] and came == [ONE[0], THREE[0]]
+
+
+def test_a_request_that_no_player_can_play_does_not_stand_in_the_way(api, client, beside):
+    own, came = beside.start(wait=False), []
+
+    def watch(seconds):
+        """Only a player that does not reach YouTube is open."""
+        for _ in range(seconds):
+            beside.clock.now += 1
+            refresh()
+            tick()
+            show = client.get("/api/widget_sync?waiting=1&titles=1&page=obs2").get_json()["show"]
+            if show and show["title"] not in came[-1:]:
+                came.append(show["title"])
+    watch(60)                                                          # the page of beside is gone for long
+    beside.ask("one")
+    api.post("/api/music/play_now", {"value": api.get("/api/queue")["queue"][0]["id"]})
+    own.act("play", None)
+    watch(8)
+    own.act("next", None)
+    watch(5)
+    assert came == [ONE[0], TWO[0]]
+
+
+def test_a_page_that_opens_late_does_not_show_the_song_before(client, beside):
+    own = beside.start(wait=False)
+    beside.go(3)
+    own.act("next", None)
+    beside.clock.now += 9                                              # nobody watched: Spotify is looked at every ten seconds
+    assert ask(client, "new")["show"] is None                          # it asks Spotify at once instead
+    beside.clock.now += 1
+    refresh()
+    assert ask(client, "new")["show"]["title"] == TWO[0]
+
+
+def test_play_now_is_tried_again_before_the_others(api, beside, monkeypatch):
+    own = beside.start(in_app=True, wait=False, playing=False)
+    api.post("/api/music/pause")
+    beside.ask("two")
+    beside.ask("three")
+    number = {song["title"]: song["id"] for song in api.get("/api/queue")["queue"]}
+    real, tried = own.act, []
+
+    def act(action, value):
+        if action == "start":
+            tried.append(value)
+            if len(tried) == 1:
+                raise OSError("busy")
+        return real(action, value)
+    monkeypatch.setattr(own, "act", act)
+    monkeypatch.setattr(spotify, "_open", lambda uri: (_ for _ in ()).throw(spotify.SpotifyError("busy")))
+    api.post("/api/music/play_now", {"value": number["three"]})
+    beside.go(8)
+    assert tried == [THIRD, THIRD] and own.song[1] == THREE[0]
+
+
+def test_the_streamer_can_keep_their_own_songs_off_the_stream(api, beside, titles):
+    beside.start(wait=False)
+    api.post("/api/songs/config", {"show_spotify": False})
+    assert titles(5) == []
+    beside.ask("one")
+    assert titles(5) == [("one", "vone")]
+    api.post("/api/songs/config", {"show_spotify": True})
+    api.post("/api/music/skip")
+    assert titles(8) == [ONE]
+
+
+def test_an_advertisement_is_not_shown(beside, titles, monkeypatch):
+    own = beside.start(wait=False)
+    titles(3)
+    real = own.read
+    monkeypatch.setattr(own, "read", lambda: dict(real(), title="Advertisement", artist="", album="", uri="spotify:ad:1"))
+    assert titles(5) == []
+
+
+def test_the_cover_of_windows_reaches_the_stream(client, beside, monkeypatch):
+    own = beside.start(wait=False)
+    real = own.read
+    monkeypatch.setattr(own, "read", lambda: dict(real(), cover=""))
+    beside.go(3)
+    first = ask(client, "obs1")["show"]
+    assert first["thumbnail_url"] == "/static/icon-96.png"
+    monkeypatch.setattr(own, "read", lambda: dict(real(), cover="/api/spotify/cover?of=1"))      # the picture comes a little later
+    beside.go(1)
+    then = ask(client, "obs1")["show"]
+    assert then["thumbnail_url"] == "/api/spotify/cover?of=1" and then["id"] == first["id"]
+
+
+def test_the_app_is_followed_while_only_the_player_in_obs_is_open(client, monkeypatch):
+    looked = []
+    monkeypatch.setattr(spotify, "refresh", lambda: looked.append(1) or dict(spotify._NOTHING))
+
+    def stop(_seconds):
+        raise SystemExit
+    monkeypatch.setattr(spotify.time, "sleep", stop)
+    with pytest.raises(SystemExit):
+        spotify._loop()
+    assert not looked
+    for number, said in enumerate(("", "&waiting=yet", "&waiting=1")):      # also when it does not reach YouTube
+        client.get("/api/widget_sync?titles=1&page=obs1" + said)
+        with pytest.raises(SystemExit):
+            spotify._loop()
+        assert len(looked) == number + 1
+        with app.app_context():
+            music.tick(music.clock() + 1000)                           # and it is forgotten when it is gone
+        with pytest.raises(SystemExit):
+            spotify._loop()
+        assert len(looked) == number + 1
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
+def test_the_page_in_obs_brings_up_every_title_once():
+    root = Path(__file__).resolve().parents[1]
+    result = subprocess.run(["node", str(root / "tests/widget_check.mjs"), str(root / "templates/widget.html")], capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert result.returncode == 0, "\n".join(line for line in result.stdout.splitlines() if not line.startswith("ok")) + result.stderr[-1500:]
+
+
+class Queue:
+    """spotify_cli in front of an app with a list and with songs that were queued by hand. ``deaf``: it takes no new ones."""
+
+    def __init__(self, queued, rest, deaf=False):
+        self.now, self.queued, self.rest, self.deaf, self.asked = "a", list(queued), list(rest), deaf, []
+
+    def __call__(self, *words, **_flags):
+        self.asked.append(" ".join(words))
+        if words == ("queue", "list"):
+            return {"currently_playing": {"uri": self.uri(self.now)}, "next_tracks": [{"uri": self.uri(name), "name": name, "artist": "x", "provider": "queue" if number < len(self.queued) else "context"}
+                                                                                      for number, name in enumerate(self.queued + self.rest)]}
+        if words[:2] == ("queue", "add") and not self.deaf:
+            self.queued.append(words[2][-1])
+        elif words == ("next",):
+            self.now = (self.queued or self.rest).pop(0)
+        elif words[0] == "play":
+            self.now = words[1][-1]
+        return {}
+
+    @staticmethod
+    def uri(name):
+        return "spotify:track:" + name * 22
+
+
+@pytest.mark.parametrize("queued, rest, chosen, left", [
+    ("", "bcde", "b", "cde"), ("", "bcde", "d", "bcde"), ("q", "bcd", "q", "bcd"), ("qr", "bcd", "r", "qbcd"), ("qr", "bcd", "b", "qrcd"), ("qr", "bcd", "d", "qrbcd")])
+def test_a_song_further_down_plays_now_and_the_list_goes_on(api, monkeypatch, queued, rest, chosen, left):
+    app_ = Queue(queued, rest)
+    monkeypatch.setattr(spotify, "cli", app_)
+    monkeypatch.setitem(spotify._state, "running", True)
+    monkeypatch.setitem(spotify._state, "playing", True)
+    rows = api.get("/api/spotify/browse?what=queue")["queue"]
+    assert [row["queued"] for row in rows] == [True] * len(queued) + [False] * len(rest)
+    place = next(number for number, row in enumerate(rows) if row["title"] == chosen)
+    assert api.post("/api/spotify/jump", {"value": rows[place]["video_id"], "place": place})["success"]
+    assert app_.now == chosen and "".join(app_.queued + app_.rest) == left and "resume" not in app_.asked
+
+
+def test_a_second_press_does_not_start_the_song_again(api, monkeypatch):
+    app_ = Queue("", "bcb")
+    monkeypatch.setattr(spotify, "cli", app_)
+    monkeypatch.setitem(spotify._state, "running", True)
+    monkeypatch.setitem(spotify._state, "playing", True)
+    for _press in range(2):
+        assert api.post("/api/spotify/jump", {"value": Queue.uri("b"), "place": 0})["success"]
+    assert app_.now == "b" and app_.rest == ["c", "b"] and app_.asked == ["queue list", "next", "queue list"]
+
+
+def test_the_song_that_plays_can_be_played_again_from_the_list(api, monkeypatch):
+    app_ = Queue("a", "bca")
+    monkeypatch.setattr(spotify, "cli", app_)
+    monkeypatch.setitem(spotify._state, "running", True)
+    monkeypatch.setitem(spotify._state, "playing", True)
+    assert api.post("/api/spotify/jump", {"value": Queue.uri("a"), "place": 0})["success"]
+    assert app_.now == "a" and app_.queued == [] and app_.asked == ["queue list", "next"]
+
+
+def test_a_list_that_moved_on_or_does_not_obey_still_plays_the_song(api, monkeypatch):
+    app_ = Queue("", "bcd")
+    monkeypatch.setattr(spotify, "cli", app_)
+    monkeypatch.setattr(spotify, "cli_path", lambda: "x")
+    monkeypatch.setitem(spotify._state, "running", True)
+    assert api.post("/api/spotify/jump", {"value": Queue.uri("c"), "place": 0})["success"]
+    assert app_.now == "c" and app_.rest == ["b", "c", "d"] and app_.asked[-1] == "resume"      # it was paused
+    app_.deaf = True
+    assert api.post("/api/spotify/jump", {"value": Queue.uri("d"), "place": 2})["success"] and app_.now == "d"
+    assert api.post("/api/spotify/jump", {"value": Queue.uri("z"), "place": 1})["success"] and app_.now == "z"      # not on the list any more
+    assert not api.post("/api/spotify/jump", {"value": "nonsense"})["success"]

@@ -32,6 +32,7 @@ function server(more) {
     if (at === "/api/actions") { if (method === "POST") say.rules.push({ id: say.rules.length + 1, enabled: true, last: null, ...body }); return { rules: [...say.rules] }; }
     if (at === "/api/goals") return { goals: [...say.goals] };
     if (at === "/api/music") return { ...say.music, queue: say.queue, playback_state: "playing" };
+    if (at === "/api/spotify/browse") return { queue: say.up || [] };
     if (at === "/api/queue") return { queue: say.queue, playback_state: "playing" };
     if (at === "/api/songs/config") return { config: { enabled: true, here: false, command: "!sr", max_duration: 600 } };
     if (at === "/api/translate/config") return { languages: [{ code: "en", name: "English" }, { code: "es", name: "Spanish" }], config: { my_language: "en", my_language_name: "English", autocorrect: false, reply_speak: true, voices: {} } };
@@ -348,6 +349,32 @@ await part(async () => {
   check("the Songs tab says that no player is open", page.shows("songs-note") && $("#songs-note").textContent.includes("no player is open in OBS") && !$("#songs-now").textContent.includes("automatically"), [$("#songs-now").textContent, $("#songs-note").textContent]);
   page.news("music_player", { where: "obs" }); check("and stops when one is", !page.shows("songs-note"));
   said.queue = [{ ...song, platform: "spotify" }]; page.news("queue_update", { queue: said.queue, playback_state: "playing" }); check("a song for Spotify waits for Spotify", $("#songs-note").textContent.includes("Spotify app"), $("#songs-note").textContent);
+});
+// ── What comes next can be played and moved, in both lists ───────────────────
+await part(async () => {
+  const songs = ["a", "b", "c"].map((name, n) => ({ id: n + 1, title: "Song " + name, platform: "youtube", requester: "mia", video_id: name, is_playing: false })), spotify = { running: true, can: ["queue"], search: true, title: "Now", artist: "X", playing: true, position: 0, duration: 200 };
+  const page = await start({ queue: songs, music: { where: "obs", left: 0, settings: { here: false }, spotify, position: {} } }), { $, said } = page, row = (n) => page.document.querySelectorAll("#music-list .mu-row")[n];
+  const buttons = (n) => [...row(n).querySelectorAll("[data-do]")].map((button) => button.dataset.do + (button.getAttribute("aria-disabled") === "true" ? "-" : "")).join(" "), press = async (n, what) => { page.mouse(row(n).querySelector(`[data-do="${what}"]`)); await page.settle(); await page.pass(1100); };
+  check("the first request has no way further up", buttons(0) === "first- play remove" && buttons(2) === "first play remove", [buttons(0), buttons(2)]);
+  await press(0, "first"); check("and that button does nothing there", !page.posts("/api/action").length);
+  await press(2, "first"); check("a request goes to the front", JSON.stringify(page.posts("/api/action").at(-1).body) === '{"action":"first","id":3}', page.posts("/api/action"));
+  await press(1, "play"); check("or plays now", page.posts("/api/music/play_now").at(-1).body.value === 2);
+  const focused = () => { const at = page.document.activeElement, home = at.closest("[data-id]"); return home && home.dataset.id + " " + (at.dataset.do || at.dataset.action); }, order = (...ids) => { said.queue = ids.map((id) => songs[id - 1]); page.news("queue_update", { queue: said.queue, playback_state: "playing" }); };
+  row(1).querySelector('[data-do="first"]').focus(); order(3, 1, 2); order(1, 3, 2);
+  check("the keyboard stays with the song when the list changes", focused() === "2 first", focused());
+  page.mouse(row(2).querySelector('[data-do="first"]')); order(2, 1, 3); await page.pass(150); page.mouse(row(2).querySelector('[data-do="first"]')); await page.settle();
+  check("a double-click moves one song", page.posts("/api/action").length === 2 && page.posts("/api/action").at(-1).body.id === 2, page.posts("/api/action")); order(1, 2, 3); await page.pass(1000);
+  said.up = ["d", "e", "f"].map((name) => ({ video_id: "spotify:track:" + name, title: "List " + name, channel: "X", duration: 60, queued: name !== "f" }));
+  page.mouse($('#music [data-source="spotify"]')); await page.settle();
+  check("Spotify's own list has buttons as well", [0, 1, 2].map(buttons).join("|") === "queue- jump|queue- jump|queue- jump", [0, 1, 2].map(buttons));
+  await press(2, "jump"); check("a song further down plays now", JSON.stringify(page.posts("/api/spotify/jump").at(-1).body) === '{"value":"spotify:track:f","place":2}', page.posts("/api/spotify/jump"));
+  said.up = said.up.map((song) => ({ ...song, queued: false })); page.mouse($('#music [data-source="requests"]')); await page.settle(); page.mouse($('#music [data-source="spotify"]')); await page.settle();
+  check("without a queue a song can be the next", [0, 1, 2].map(buttons).join("|") === "queue- jump|queue jump|queue jump" && row(1).querySelector("[data-do=queue]").title === "Play next", [0, 1, 2].map(buttons));
+  said.up = [{ ...said.up[2], queued: true }, ...said.up]; await press(2, "queue");
+  check("and the list shows it", page.posts("/api/spotify/queue").at(-1).body.value === "spotify:track:f" && row(0).textContent.includes("List f") && buttons(3) === "queue jump" && row(3).querySelector("[data-do=queue]").title === "Add to the queue", row(0).textContent);
+  page.mouse($("#tab-songs")); await page.settle(); page.news("queue_update", { queue: songs, playback_state: "playing" });
+  page.mouse($('#songs-queue tr[data-id="3"] [data-action="songs.first"]')); page.mouse($('#songs-queue tr[data-id="1"] [data-action="songs.play"]')); await page.pass(500); page.mouse($('#songs-queue tr[data-id="2"] [data-action="songs.play"]')); await page.settle();
+  check("the Songs tab does the same, and the second click of a double-click nothing", page.posts("/api/action").length === 3 && page.posts("/api/music/play_now").length === 2);
 });
 // ── The docks in OBS ─────────────────────────────────────────────────────────
 const dock = async (file, answer) => {

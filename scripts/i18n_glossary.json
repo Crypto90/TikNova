@@ -2248,7 +2248,9 @@
 "This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Dieser Computer findet die Adresse noch nicht. Manche Router und Werbeblocker lehnen sie ab. Fügen Sie diese Zeile am Ende der Hosts-Datei ein und speichern Sie sie. Öffnen Sie dazu unter Windows den Editor als Administrator und darin die Datei C:\\Windows\\System32\\drivers\\etc\\hosts.",
 "Line for the hosts file": "Zeile für die Hosts-Datei",
 "Check again": "Noch einmal prüfen",
-"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Für TikTok LIVE Studio wählen Sie es zuerst im Tab Overlays neben „Links für“ aus."
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Für TikTok LIVE Studio wählen Sie es zuerst im Tab Overlays neben „Links für“ aus.",
+"Play next": "Als Nächstes abspielen",
+"Show the songs you play in the Spotify app on the stream too": "Auch die Songs, die Sie in der Spotify-App hören, im Stream anzeigen"
 },
 "tl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Idagdag ang mga overlay sa streaming program mo.</1> Sa OBS: Sources → + → Browser, tapos i-paste ang link ng overlay. Sa TikTok LIVE Studio: Add Source → Link. Nasa tab na Overlays ang lahat ng link.",
@@ -2830,7 +2832,9 @@
 "This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Hindi pa nahahanap ng computer na ito ang address. May mga router at ad blocker na tumatanggi rito. Idagdag ang linyang ito sa dulo ng hosts file at i-save. Sa Windows, buksan ang Notepad bilang administrator at saka ang file na C:\\Windows\\System32\\drivers\\etc\\hosts.",
 "Line for the hosts file": "Linya para sa hosts file",
 "Check again": "Suriin ulit",
-"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Para sa TikTok LIVE Studio, piliin muna ito sa tabi ng “Mga link para sa” sa tab na Overlays."
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Para sa TikTok LIVE Studio, piliin muna ito sa tabi ng “Mga link para sa” sa tab na Overlays.",
+"Play next": "I-play kasunod",
+"Show the songs you play in the Spotify app on the stream too": "Ipakita rin sa stream ang mga kantang pinapatugtog mo sa Spotify app"
 },
 "zh-TW": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不用開播也能試用。</1>每個疊加層都有「測試」按鈕，「Live」分頁的「測試事件」可以送出虛構的禮物、追蹤和留言。",
@@ -3429,7 +3433,9 @@
 "This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "這台電腦還找不到這個位址。有些路由器和廣告封鎖工具會拒絕它。請在 hosts 檔案的結尾加上這一行並儲存。在 Windows 上，請以系統管理員身分開啟記事本，再開啟檔案 C:\\Windows\\System32\\drivers\\etc\\hosts。",
 "Line for the hosts file": "要加入 hosts 檔案的一行",
 "Check again": "再檢查一次",
-"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "要用於 TikTok LIVE Studio，請先在 Overlays 分頁的「連結用於」旁邊選擇它。"
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "要用於 TikTok LIVE Studio，請先在 Overlays 分頁的「連結用於」旁邊選擇它。",
+"Play next": "下一首播放",
+"Show the songs you play in the Spotify app on the stream too": "你在 Spotify 應用程式播放的歌曲也顯示在直播中"
 },
 "ja": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>配信しなくても試せます。</1>どのオーバーレイにもテストボタンがあり、「Live」タブの「テストイベント」ではダミーのギフト、フォロー、コメントを送信できます。",
@@ -4121,7 +4127,9 @@
 "This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "このコンピューターではまだアドレスが見つかりません。ルーターや広告ブロッカーによっては拒否されます。hosts ファイルの最後にこの行を追加して保存してください。Windows では、メモ帳を管理者として開き、そこで C:\\Windows\\System32\\drivers\\etc\\hosts を開きます。",
 "Line for the hosts file": "hosts ファイルに追加する行",
 "Check again": "もう一度確認",
-"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "TikTok LIVE Studio の場合は、先に Overlays タブの「リンクの用途」の横で選んでください。"
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "TikTok LIVE Studio の場合は、先に Overlays タブの「リンクの用途」の横で選んでください。",
+"Play next": "次に再生",
+"Show the songs you play in the Spotify app on the stream too": "Spotifyアプリで自分が再生している曲も配信に表示する"
 },
 "es": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Pruébalo sin transmitir en vivo.</1> Todos los overlays tienen botones de prueba, y “Eventos de prueba” en la pestaña Live envía regalos, seguidores y mensajes de chat ficticios.",
@@ -4787,7 +4795,9 @@
 "This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Esta computadora todavía no encuentra la dirección. Algunos routers y bloqueadores de anuncios la rechazan. Agrega esta línea al final del archivo hosts y guárdalo. En Windows, abre el Bloc de notas como administrador y luego el archivo C:\\Windows\\System32\\drivers\\etc\\hosts.",
 "Line for the hosts file": "Línea para el archivo hosts",
 "Check again": "Comprobar otra vez",
-"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Para TikTok LIVE Studio, elígelo primero junto a “Enlaces para” en la pestaña Overlays."
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Para TikTok LIVE Studio, elígelo primero junto a “Enlaces para” en la pestaña Overlays.",
+"Play next": "Reproducir a continuación",
+"Show the songs you play in the Spotify app on the stream too": "Mostrar también en el stream las canciones que reproduces en la app de Spotify"
 },
 "fr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Essayez sans passer en direct.</1> Chaque overlay a ses boutons de test, et « Événements de test » dans l'onglet Live envoie de faux cadeaux, follows et messages.",
@@ -5390,7 +5400,9 @@
 "This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Cet ordinateur ne trouve pas encore l’adresse. Certains routeurs et bloqueurs de publicité la refusent. Ajoutez cette ligne à la fin du fichier hosts et enregistrez-le. Sous Windows, ouvrez le Bloc-notes en tant qu’administrateur, puis le fichier C:\\Windows\\System32\\drivers\\etc\\hosts.",
 "Line for the hosts file": "Ligne pour le fichier hosts",
 "Check again": "Vérifier de nouveau",
-"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Pour TikTok LIVE Studio, choisissez-le d’abord à côté de « Liens pour » dans l’onglet Overlays."
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Pour TikTok LIVE Studio, choisissez-le d’abord à côté de « Liens pour » dans l’onglet Overlays.",
+"Play next": "Lire ensuite",
+"Show the songs you play in the Spotify app on the stream too": "Afficher aussi sur le stream les chansons que vous écoutez dans l'application Spotify"
 },
 "pt": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Experimente sem entrar ao vivo.</1> Todos os overlays têm botões de teste, e “Eventos de teste” na aba Live envia presentes, seguidores e mensagens de chat fictícios.",
@@ -5936,7 +5948,9 @@
 "This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Este computador ainda não encontra o endereço. Alguns roteadores e bloqueadores de anúncios o recusam. Adicione esta linha no final do arquivo hosts e salve. No Windows, abra o Bloco de Notas como administrador e depois o arquivo C:\\Windows\\System32\\drivers\\etc\\hosts.",
 "Line for the hosts file": "Linha para o arquivo hosts",
 "Check again": "Verificar de novo",
-"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Para o TikTok LIVE Studio, escolha-o primeiro ao lado de “Links para” na aba Overlays."
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Para o TikTok LIVE Studio, escolha-o primeiro ao lado de “Links para” na aba Overlays.",
+"Play next": "Tocar em seguida",
+"Show the songs you play in the Spotify app on the stream too": "Mostrar na live também as músicas que você toca no app do Spotify"
 },
 "it": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Aggiungi gli overlay al tuo programma di streaming.</1> In OBS: Sorgenti → + → Browser, poi incolla il link dell'overlay. In TikTok LIVE Studio: Aggiungi sorgente → Link. Trovi tutti i link nella scheda Overlays.",
@@ -6506,7 +6520,9 @@
 "This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Questo computer non trova ancora l’indirizzo. Alcuni router e ad blocker lo rifiutano. Aggiungi questa riga alla fine del file hosts e salvalo. Su Windows apri Blocco note come amministratore e poi il file C:\\Windows\\System32\\drivers\\etc\\hosts.",
 "Line for the hosts file": "Riga per il file hosts",
 "Check again": "Controlla di nuovo",
-"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Per TikTok LIVE Studio, sceglilo prima accanto a “Link per” nella scheda Overlays."
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Per TikTok LIVE Studio, sceglilo prima accanto a “Link per” nella scheda Overlays.",
+"Play next": "Riproduci dopo",
+"Show the songs you play in the Spotify app on the stream too": "Mostra nello stream anche i brani che ascolti nell'app Spotify"
 },
 "pl": {
 "+{0} light-years #few": "+{0} lata świetlne",
@@ -7186,7 +7202,9 @@
 "This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Ten komputer jeszcze nie znajduje adresu. Niektóre routery i programy blokujące reklamy go odrzucają. Dodaj ten wiersz na końcu pliku hosts i zapisz plik. W systemie Windows otwórz Notatnik jako administrator, a w nim plik C:\\Windows\\System32\\drivers\\etc\\hosts.",
 "Line for the hosts file": "Wiersz do pliku hosts",
 "Check again": "Sprawdź ponownie",
-"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Aby użyć TikTok LIVE Studio, najpierw wybierz go obok „Linki dla” na karcie Overlays."
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Aby użyć TikTok LIVE Studio, najpierw wybierz go obok „Linki dla” na karcie Overlays.",
+"Play next": "Odtwórz jako następną",
+"Show the songs you play in the Spotify app on the stream too": "Pokazuj na streamie także piosenki, które odtwarzasz w aplikacji Spotify"
 },
 "tr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Canlı yayına geçmeden deneyin.</1> Her overlayin Test düğmeleri var; Live sekmesindeki “Test olayları” ise deneme amaçlı hediye, takip ve sohbet mesajı gönderir.",
@@ -7779,7 +7797,9 @@
 "This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Bu bilgisayar adresi henüz bulamıyor. Bazı yönlendiriciler ve reklam engelleyiciler onu reddeder. Bu satırı hosts dosyasının sonuna ekleyip kaydedin. Windows’ta Not Defteri’ni yönetici olarak açın, ardından C:\\Windows\\System32\\drivers\\etc\\hosts dosyasını açın.",
 "Line for the hosts file": "Hosts dosyası için satır",
 "Check again": "Yeniden denetle",
-"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "TikTok LIVE Studio için önce Overlays sekmesinde “Bağlantılar şunun için” yanında onu seçin."
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "TikTok LIVE Studio için önce Overlays sekmesinde “Bağlantılar şunun için” yanında onu seçin.",
+"Play next": "Sıradaki olarak çal",
+"Show the songs you play in the Spotify app on the stream too": "Spotify uygulamasında çaldığınız şarkıları da yayında göster"
 },
 "ru": {
 "+{0} light-years #few": "+{0} световых года",
@@ -8461,7 +8481,9 @@
 "This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Этот компьютер пока не находит адрес. Некоторые роутеры и блокировщики рекламы его не пропускают. Добавьте эту строку в конец файла hosts и сохраните его. В Windows откройте Блокнот от имени администратора, а в нём файл C:\\Windows\\System32\\drivers\\etc\\hosts.",
 "Line for the hosts file": "Строка для файла hosts",
 "Check again": "Проверить ещё раз",
-"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Для TikTok LIVE Studio сначала выберите его рядом с «Ссылки для» на вкладке Overlays."
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Для TikTok LIVE Studio сначала выберите его рядом с «Ссылки для» на вкладке Overlays.",
+"Play next": "Включить следующей",
+"Show the songs you play in the Spotify app on the stream too": "Показывать на стриме и песни, которые вы включаете в приложении Spotify"
 },
 "id": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Coba dulu tanpa live.</1> Setiap overlay punya tombol Tes, dan “Event tes” di tab Live mengirim gift, follow, dan pesan chat bohongan.",
@@ -9099,7 +9121,9 @@
 "This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Komputer ini belum menemukan alamatnya. Beberapa router dan pemblokir iklan menolaknya. Tambahkan baris ini di akhir file hosts lalu simpan. Di Windows, buka Notepad sebagai administrator, lalu buka file C:\\Windows\\System32\\drivers\\etc\\hosts.",
 "Line for the hosts file": "Baris untuk file hosts",
 "Check again": "Periksa lagi",
-"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Untuk TikTok LIVE Studio, pilih dulu di samping “Tautan untuk” di tab Overlays."
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Untuk TikTok LIVE Studio, pilih dulu di samping “Tautan untuk” di tab Overlays.",
+"Play next": "Putar berikutnya",
+"Show the songs you play in the Spotify app on the stream too": "Tampilkan juga lagu yang Anda putar di aplikasi Spotify pada stream"
 },
 "nl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Voeg overlays toe aan je streamprogramma.</1> In OBS: Bronnen → + → Browser, en plak daar de link van de overlay. In TikTok LIVE Studio: Bron toevoegen → Link. Alle links staan op het tabblad Overlays.",
@@ -9610,7 +9634,9 @@
 "This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Deze computer vindt het adres nog niet. Sommige routers en adblockers weigeren het. Voeg deze regel toe aan het einde van het hosts-bestand en sla het op. Open in Windows Kladblok als administrator en daarin het bestand C:\\Windows\\System32\\drivers\\etc\\hosts.",
 "Line for the hosts file": "Regel voor het hosts-bestand",
 "Check again": "Opnieuw controleren",
-"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Kies TikTok LIVE Studio eerst naast “Links voor” op het tabblad Overlays."
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Kies TikTok LIVE Studio eerst naast “Links voor” op het tabblad Overlays.",
+"Play next": "Hierna afspelen",
+"Show the songs you play in the Spotify app on the stream too": "Ook de nummers die je in de Spotify-app afspeelt op de stream tonen"
 },
 "uk": {
 "+{0} light-years #few": "+{0} світлові роки",
@@ -10213,7 +10239,9 @@
 "This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Цей комп’ютер поки не знаходить адресу. Деякі роутери та блокувальники реклами її не пропускають. Додайте цей рядок у кінець файлу hosts і збережіть його. У Windows відкрийте Блокнот від імені адміністратора, а в ньому файл C:\\Windows\\System32\\drivers\\etc\\hosts.",
 "Line for the hosts file": "Рядок для файлу hosts",
 "Check again": "Перевірити ще раз",
-"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Для TikTok LIVE Studio спочатку виберіть його поруч із «Посилання для» на вкладці Overlays."
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Для TikTok LIVE Studio спочатку виберіть його поруч із «Посилання для» на вкладці Overlays.",
+"Play next": "Увімкнути наступною",
+"Show the songs you play in the Spotify app on the stream too": "Показувати на стримі й пісні, які ви вмикаєте в програмі Spotify"
 },
 "ms": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Tambah overlay pada program penstriman anda.</1> Dalam OBS: Sumber → + → Pelayar (Browser), kemudian tampal pautan overlay. Dalam TikTok LIVE Studio: Add Source → Link. Semua pautan ada dalam tab Overlays.",
@@ -10749,7 +10777,9 @@
 "This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Komputer ini belum menemui alamat itu. Sesetengah penghala dan penyekat iklan menolaknya. Tambahkan baris ini di hujung fail hosts dan simpan. Dalam Windows, buka Notepad sebagai pentadbir, kemudian buka fail C:\\Windows\\System32\\drivers\\etc\\hosts.",
 "Line for the hosts file": "Baris untuk fail hosts",
 "Check again": "Semak semula",
-"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Untuk TikTok LIVE Studio, pilih dahulu di sebelah “Pautan untuk” dalam tab Overlays."
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Untuk TikTok LIVE Studio, pilih dahulu di sebelah “Pautan untuk” dalam tab Overlays.",
+"Play next": "Main selepas ini",
+"Show the songs you play in the Spotify app on the stream too": "Paparkan juga lagu yang anda mainkan dalam apl Spotify pada strim"
 },
 "vi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Dùng thử mà không cần phát trực tiếp.</1> Lớp phủ nào cũng có nút thử, còn “Sự kiện thử nghiệm” trong tab Live sẽ gửi quà, lượt theo dõi và tin nhắn giả lập.",
@@ -11355,7 +11385,9 @@
 "This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Máy tính này chưa tìm thấy địa chỉ. Một số bộ định tuyến và trình chặn quảng cáo từ chối nó. Hãy thêm dòng này vào cuối tệp hosts rồi lưu lại. Trên Windows, mở Notepad với quyền quản trị viên rồi mở tệp C:\\Windows\\System32\\drivers\\etc\\hosts.",
 "Line for the hosts file": "Dòng cho tệp hosts",
 "Check again": "Kiểm tra lại",
-"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Với TikTok LIVE Studio, trước tiên hãy chọn nó bên cạnh “Liên kết cho” trong tab Overlays."
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Với TikTok LIVE Studio, trước tiên hãy chọn nó bên cạnh “Liên kết cho” trong tab Overlays.",
+"Play next": "Phát tiếp theo",
+"Show the songs you play in the Spotify app on the stream too": "Hiện cả các bài bạn phát trong ứng dụng Spotify trên stream"
 },
 "th": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>เพิ่มโอเวอร์เลย์ลงในโปรแกรมสตรีมของคุณ</1> ใน OBS: Sources (แหล่งที่มา) → + → Browser (เบราว์เซอร์) แล้ววางลิงก์ของโอเวอร์เลย์ ใน TikTok LIVE Studio: Add Source → Link ลิงก์ทั้งหมดอยู่ในแท็บ Overlays",
@@ -11960,7 +11992,9 @@
 "This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "คอมพิวเตอร์เครื่องนี้ยังหาที่อยู่ไม่เจอ เราเตอร์และตัวบล็อกโฆษณาบางตัวปฏิเสธที่อยู่นี้ เพิ่มบรรทัดนี้ที่ท้ายไฟล์ hosts แล้วบันทึก บน Windows ให้เปิด Notepad ในฐานะผู้ดูแลระบบ แล้วเปิดไฟล์ C:\\Windows\\System32\\drivers\\etc\\hosts",
 "Line for the hosts file": "บรรทัดสำหรับไฟล์ hosts",
 "Check again": "ตรวจสอบอีกครั้ง",
-"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "สำหรับ TikTok LIVE Studio ให้เลือกก่อนที่ข้าง “ลิงก์สำหรับ” ในแท็บ Overlays"
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "สำหรับ TikTok LIVE Studio ให้เลือกก่อนที่ข้าง “ลิงก์สำหรับ” ในแท็บ Overlays",
+"Play next": "เล่นเป็นเพลงถัดไป",
+"Show the songs you play in the Spotify app on the stream too": "แสดงเพลงที่คุณเล่นในแอป Spotify บนสตรีมด้วย"
 },
 "ko": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>라이브를 시작하지 않고도 사용해 볼 수 있습니다.</1> 모든 오버레이에 테스트 버튼이 있으며, Live 탭의 \"테스트 이벤트\"로 가상의 선물, 팔로우, 채팅 메시지를 보낼 수 있습니다.",
@@ -12607,7 +12641,9 @@
 "This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "이 컴퓨터에서 아직 주소를 찾지 못합니다. 일부 공유기와 광고 차단기가 이 주소를 거부합니다. hosts 파일 끝에 이 줄을 추가하고 저장하세요. Windows에서는 메모장을 관리자 권한으로 연 다음 C:\\Windows\\System32\\drivers\\etc\\hosts 파일을 여세요.",
 "Line for the hosts file": "hosts 파일에 넣을 줄",
 "Check again": "다시 확인",
-"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "TikTok LIVE Studio를 쓰려면 먼저 Overlays 탭의 “링크 대상” 옆에서 선택하세요."
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "TikTok LIVE Studio를 쓰려면 먼저 Overlays 탭의 “링크 대상” 옆에서 선택하세요.",
+"Play next": "다음에 재생",
+"Show the songs you play in the Spotify app on the stream too": "Spotify 앱에서 직접 재생하는 노래도 방송에 표시"
 },
 "ro": {
 "+{0} light-years #few": "+{0} ani-lumină",
@@ -13227,7 +13263,9 @@
 "This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Acest computer nu găsește încă adresa. Unele routere și programe de blocare a reclamelor o refuză. Adaugă această linie la sfârșitul fișierului hosts și salvează-l. În Windows, deschide Notepad ca administrator și apoi fișierul C:\\Windows\\System32\\drivers\\etc\\hosts.",
 "Line for the hosts file": "Linie pentru fișierul hosts",
 "Check again": "Verifică din nou",
-"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Pentru TikTok LIVE Studio, alege-l mai întâi lângă „Linkuri pentru” în fila Overlays."
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Pentru TikTok LIVE Studio, alege-l mai întâi lângă „Linkuri pentru” în fila Overlays.",
+"Play next": "Redă în continuare",
+"Show the songs you play in the Spotify app on the stream too": "Arată pe stream și melodiile pe care le asculți în aplicația Spotify"
 },
 "cs": {
 "+{0} light-years #few": "+{0} světelné roky",
@@ -13779,7 +13817,9 @@
 "This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Tento počítač adresu zatím nenajde. Některé routery a blokátory reklam ji odmítají. Přidejte tento řádek na konec souboru hosts a uložte ho. Ve Windows otevřete Poznámkový blok jako správce a v něm soubor C:\\Windows\\System32\\drivers\\etc\\hosts.",
 "Line for the hosts file": "Řádek do souboru hosts",
 "Check again": "Zkontrolovat znovu",
-"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Pro TikTok LIVE Studio ho nejdřív vyberte vedle „Odkazy pro“ na kartě Overlays."
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Pro TikTok LIVE Studio ho nejdřív vyberte vedle „Odkazy pro“ na kartě Overlays.",
+"Play next": "Přehrát jako další",
+"Show the songs you play in the Spotify app on the stream too": "Zobrazovat ve streamu i skladby, které přehráváte v aplikaci Spotify"
 },
 "sv": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Testa utan att gå live.</1> Varje overlay har testknappar, och ”Testhändelser” på fliken Live skickar påhittade gåvor, följare och chattmeddelanden.",
@@ -14310,7 +14350,9 @@
 "This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Den här datorn hittar inte adressen än. Vissa routrar och annonsblockerare avvisar den. Lägg till den här raden i slutet av hosts-filen och spara den. I Windows öppnar du Anteckningar som administratör och sedan filen C:\\Windows\\System32\\drivers\\etc\\hosts.",
 "Line for the hosts file": "Rad till hosts-filen",
 "Check again": "Kontrollera igen",
-"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "För TikTok LIVE Studio väljer du det först bredvid ”Länkar för” på fliken Overlays."
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "För TikTok LIVE Studio väljer du det först bredvid ”Länkar för” på fliken Overlays.",
+"Play next": "Spela härnäst",
+"Show the songs you play in the Spotify app on the stream too": "Visa även låtarna du spelar i Spotify-appen på streamen"
 },
 "el": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Προσθέστε overlays στο πρόγραμμα του stream σας.</1> Στο OBS: Πηγές → + → Browser και επικολλήστε τον σύνδεσμο του overlay. Στο TikTok LIVE Studio: Add Source → Link. Όλοι οι σύνδεσμοι βρίσκονται στην καρτέλα «Overlays».",
@@ -14854,7 +14896,9 @@
 "This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Αυτός ο υπολογιστής δεν βρίσκει ακόμη τη διεύθυνση. Ορισμένα ρούτερ και προγράμματα αποκλεισμού διαφημίσεων την απορρίπτουν. Προσθέστε αυτή τη γραμμή στο τέλος του αρχείου hosts και αποθηκεύστε το. Στα Windows ανοίξτε το Σημειωματάριο ως διαχειριστής και μετά το αρχείο C:\\Windows\\System32\\drivers\\etc\\hosts.",
 "Line for the hosts file": "Γραμμή για το αρχείο hosts",
 "Check again": "Έλεγχος ξανά",
-"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Για το TikTok LIVE Studio, επιλέξτε το πρώτα δίπλα στο «Σύνδεσμοι για» στην καρτέλα Overlays."
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "Για το TikTok LIVE Studio, επιλέξτε το πρώτα δίπλα στο «Σύνδεσμοι για» στην καρτέλα Overlays.",
+"Play next": "Αναπαραγωγή στη συνέχεια",
+"Show the songs you play in the Spotify app on the stream too": "Εμφάνιση στο stream και των τραγουδιών που παίζετε στην εφαρμογή Spotify"
 },
 "hu": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Próbáld ki élő adás nélkül.</1> Minden overlayhez vannak tesztgombok, a Live lapon pedig a „Tesztesemények” kitalált ajándékokat, követéseket és chatüzeneteket küld.",
@@ -15413,7 +15457,9 @@
 "This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "Ez a számítógép még nem találja a címet. Egyes routerek és reklámblokkolók elutasítják. Írd ezt a sort a hosts fájl végére, és mentsd el. Windowson nyisd meg a Jegyzettömböt rendszergazdaként, majd benne ezt a fájlt: C:\\Windows\\System32\\drivers\\etc\\hosts.",
 "Line for the hosts file": "Sor a hosts fájlba",
 "Check again": "Ellenőrzés újra",
-"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "A TikTok LIVE Studióhoz előbb válaszd ki az Overlays lapon a „Linkek ehhez” mellett."
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "A TikTok LIVE Studióhoz előbb válaszd ki az Overlays lapon a „Linkek ehhez” mellett.",
+"Play next": "Lejátszás következőként",
+"Show the songs you play in the Spotify app on the stream too": "A Spotify alkalmazásban lejátszott dalaid is jelenjenek meg a streamen"
 },
 "hi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>बिना लाइव हुए इसे आज़माएँ।</1> हर ओवरले में टेस्ट बटन हैं, और Live टैब का “टेस्ट इवेंट” बटन नकली गिफ़्ट, फ़ॉलो और चैट संदेश भेजता है।",
@@ -16079,7 +16125,9 @@
 "This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "इस कंप्यूटर को पता अभी नहीं मिल रहा है। कुछ राउटर और विज्ञापन ब्लॉकर इसे अस्वीकार करते हैं। hosts फ़ाइल के अंत में यह पंक्ति जोड़ें और उसे सेव करें। Windows में Notepad को एडमिनिस्ट्रेटर के रूप में खोलें और फिर फ़ाइल C:\\Windows\\System32\\drivers\\etc\\hosts खोलें।",
 "Line for the hosts file": "hosts फ़ाइल के लिए पंक्ति",
 "Check again": "फिर से जाँचें",
-"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "TikTok LIVE Studio के लिए, पहले Overlays टैब में “लिंक किसके लिए” के पास इसे चुनें।"
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "TikTok LIVE Studio के लिए, पहले Overlays टैब में “लिंक किसके लिए” के पास इसे चुनें।",
+"Play next": "इसके बाद चलाएँ",
+"Show the songs you play in the Spotify app on the stream too": "आप Spotify ऐप में जो गाने चलाते हैं, उन्हें भी स्ट्रीम पर दिखाएँ"
 },
 "zh-CN": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不开播也能试用。</1>每个叠加层都有测试按钮，“Live”页面的“测试事件”可以发送虚拟的礼物、关注和聊天消息。",
@@ -16672,7 +16720,9 @@
 "This computer does not find the address yet. Some routers and ad blockers refuse it. Add this line at the end of the hosts file and save it. On Windows, open Notepad as administrator and then the file C:\\Windows\\System32\\drivers\\etc\\hosts.": "这台电脑还找不到该地址。有些路由器和广告拦截器会拒绝它。请在 hosts 文件末尾添加这一行并保存。在 Windows 上，请以管理员身份打开记事本，然后打开文件 C:\\Windows\\System32\\drivers\\etc\\hosts。",
 "Line for the hosts file": "要加入 hosts 文件的一行",
 "Check again": "再次检查",
-"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "要用于 TikTok LIVE Studio，请先在 Overlays 标签页的“链接用于”旁边选择它。"
+"For TikTok LIVE Studio, first choose it next to “Links for” in the Overlays tab.": "要用于 TikTok LIVE Studio，请先在 Overlays 标签页的“链接用于”旁边选择它。",
+"Play next": "下一首播放",
+"Show the songs you play in the Spotify app on the stream too": "您在 Spotify 应用中播放的歌也显示在直播中"
 },
 "terms": {
 "de": {

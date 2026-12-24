@@ -28,7 +28,7 @@ from werkzeug.exceptions import HTTPException
 
 from . import paths
 
-VERSION = "2.3.5"
+VERSION = "2.3.6"
 
 # ── Logging ──────────────────────────────────────────────────────────────────
 
@@ -134,7 +134,7 @@ _LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
 # (arcade.register); tests/test_overlay_address.py finds an address an overlay needs that is missing.
 OVERLAY_HOST = "tiknova.gamernova.net"
 OVERLAY_READS = {"/api/" + name for name in ("game/current", "gifts", "giveaway", "giveaway/pool", "goals", "i18n", "interactions", "lastx", "leaderboard",
-                                             "overlays/coinjar", "stats", "timer", "wheel", "widget_sync", "widgets/socials")}
+                                             "overlays/coinjar", "spotify/cover", "stats", "timer", "wheel", "widget_sync", "widgets/socials")}
 _OVERLAY_FILES = re.compile(r"/(?:overlay|static|user/sounds|user/media|tts|avatars|levels/home)/.+|/widget|/i18n\.js|/api/games/[a-z]+")
 # What the pages of the three games that are played in them send, and the music overlay. Not "try", "new" or "reset": those are buttons of
 # the dashboard. Of its settings a game's page may change only the switches it shows itself.
@@ -401,6 +401,7 @@ class Song(db.Model):
     played_at = db.Column(db.DateTime, nullable=True)     # started playing; empty for songs from before this column was there
     paid = db.Column(db.Integer, default=0)               # coins the viewer gave for it and would get back
     cancelled = db.Column(db.Boolean, default=False)      # taken back, removed or not playable: nobody heard it, so no chart counts it
+    place = db.Column(db.Integer, nullable=True)          # where it waits in the queue, if the streamer moved it; else its number says so
 
 
 class PlaybackState(db.Model):
