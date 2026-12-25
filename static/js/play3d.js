@@ -17,6 +17,7 @@
    P3.label(THREE, text, colour)  a name that floats in the scene and always faces the camera
    P3.tag(THREE, who, colour)     a viewer in the scene: the profile picture in a ring, and the name under it
    P3.names                       all names that float in the scene, and names.apart(true): every picture hangs them up itself
+   P3.names.face(paint)           for a thing with a viewer's picture or letter on it: paint(secret) paints it anew, without them if secret; → away()
    P3.Stars(THREE, count, far)    stars that are points of light and twinkle, not dots in a picture
    P3.Mirror(THREE, extras, …)    what a polished floor reflects, and P3.polish(material, …): a floor that shows it
    P3.Spring(stiff, damp)         a value that swings to where it should be, as a thing on a spring does
@@ -377,7 +378,11 @@
   /** The names that float in the scene. While there is one picture they are a part of it. Where one drawing makes several pictures (kit.cuts), they are
       taken out of it: a name would be cut in two at the edge of one of them, and not every picture shows them. Then every picture hangs them up itself. */
   const hung = new Set(); let apart = false;
-  P3.names = { all: hung, apart: function (on) { apart = !!on; hung.forEach(function (sprite) { sprite.layers.mask = apart ? 0 : 1; }); } };
+  P3.names = { all: hung, apart: function (on) { apart = !!on; hung.forEach(function (sprite) { sprite.layers.mask = apart ? 0 : 1; }); },
+    /** A viewer's picture that is painted on a thing of the scene cannot be taken out of one picture alone: while any of them shows nothing from the viewers' platform, it
+        is painted nowhere. paint(secret) is called whenever that changes. → what to call when the thing is gone */
+    secret: false, faces: new Set(), face: function (paint) { P3.names.faces.add(paint); return function () { P3.names.faces.delete(paint); }; },
+    hide: function (on) { if (P3.names.secret === !!on) return; P3.names.secret = !!on; P3.names.faces.forEach(function (paint) { paint(P3.names.secret); }); } };
   const hang = function (sprite, canvas) {
     const look = sprite.material; sprite.userData.canvas = canvas; sprite.layers.mask = apart ? 0 : 1; hung.add(sprite);
     sprite.addEventListener("added", function () { hung.add(sprite); });      // one that was away for a while and comes back

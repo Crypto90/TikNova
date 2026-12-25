@@ -199,6 +199,7 @@ def test_the_titles_are_the_same_everywhere():
     """A streaming program looks for a window by its title or its kind."""
     source = (ROOT / "windows" / "GameWindow.cs").read_text(encoding="utf-8")
     assert "Frame = Overlapped & ~0x00050000" in source and "Frame | ClipChildren" in source                       # no edges to pull at
+    assert "how | Native.Shown)" in source and "ShowWindow(window, 8)" not in source                               # shown where it belongs, behind the game: ShowWindow would lift it over it
     page = (ROOT / "templates" / "overlays" / "_world.html").read_text(encoding="utf-8")
     assert play.picture_title("home", "tall") == "VacuumAdventure TikTok" and play.picture_title("shine", "wide") == "Station Shine Twitch"
     assert 'word = kind == "tall" ? "TikTok" : "Twitch";' in source and 'Game.Name + " " + word' in source and "string name = Game.Program + word;" in source

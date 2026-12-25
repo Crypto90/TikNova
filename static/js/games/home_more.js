@@ -99,17 +99,19 @@
     const group = new THREE.Group(), canvas = document.createElement("canvas"), g = canvas.getContext("2d"), family = getComputedStyle(document.body).fontFamily, name = String(who.nickname || who.username || "?"); canvas.width = canvas.height = 256;
     const face = new THREE.CanvasTexture(canvas); face.colorSpace = THREE.SRGBColorSpace;
     let gone = false;
-    const draw = function (picture) {
-      g.fillStyle = "#e8b429"; g.fillRect(0, 0, 256, 256); g.lineWidth = 6; g.strokeStyle = "#a8740f"; g.beginPath(); g.arc(128, 128, 104, 0, TAU); g.stroke(); g.strokeStyle = "#ffe48a"; g.lineWidth = 3; g.beginPath(); g.arc(128, 128, 110, 0, TAU); g.stroke();
+    let photo = null; const P3 = window.P3;
+    const draw = function (secret) {                               // secret: another picture of the game shows nothing from the viewers' platform (static/js/pictures.js), and the coin is in every picture
+      const picture = secret ? null : photo; g.fillStyle = "#e8b429"; g.fillRect(0, 0, 256, 256); g.lineWidth = 6; g.strokeStyle = "#a8740f"; g.beginPath(); g.arc(128, 128, 104, 0, TAU); g.stroke(); g.strokeStyle = "#ffe48a"; g.lineWidth = 3; g.beginPath(); g.arc(128, 128, 110, 0, TAU); g.stroke();
       if (picture) { g.save(); g.beginPath(); g.arc(128, 128, 96, 0, TAU); g.clip(); g.drawImage(picture, 32, 32, 192, 192); g.restore(); }
+      else if (secret) { g.fillStyle = "#8a5c06"; g.beginPath(); for (let n = 0; n < 10; n++) { const a = n * Math.PI / 5 - Math.PI / 2, r = n % 2 ? 30 : 72; g.lineTo(128 + Math.cos(a) * r, 130 + Math.sin(a) * r); } g.closePath(); g.fill(); }
       else { g.fillStyle = "#8a5c06"; g.font = "900 130px " + family; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText((Array.from(name)[0] || "?").toUpperCase(), 128, 138); }
       face.needsUpdate = true;
     };
-    draw(null);
-    if (who.avatar_url) { const picture = new Image(); picture.crossOrigin = "anonymous"; picture.addEventListener("load", function () { if (!gone) draw(picture); }); picture.src = who.avatar_url; }
+    const names = P3 && P3.names, forget = names && names.face ? names.face(draw) : function () {}; draw(!!(names && names.secret));
+    if (who.avatar_url) { const picture = new Image(); picture.crossOrigin = "anonymous"; picture.addEventListener("load", function () { if (!gone) { photo = picture; draw(!!(names && names.secret)); } }); picture.src = who.avatar_url; }
     const gold = new THREE.MeshStandardMaterial({ color: 0xe9b32a, roughness: 0.28, metalness: 0.85, emissive: 0x3a2600, emissiveIntensity: 0.5 }), side = new THREE.MeshStandardMaterial({ map: face, roughness: 0.35, metalness: 0.35, emissive: 0xffffff, emissiveMap: face, emissiveIntensity: 0.16 });
     const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.07, 48), [gold, side, side]); coin.castShadow = coin.receiveShadow = true; group.add(coin);
-    return { group: group, coin: coin, away: function () { gone = true; face.dispose(); gold.dispose(); side.dispose(); coin.geometry.dispose(); } };
+    return { group: group, coin: coin, away: function () { gone = true; forget(); face.dispose(); gold.dispose(); side.dispose(); coin.geometry.dispose(); } };
   };
 
   /** layers: what HOME.robot's empty() gives: [{ colour: [r, g, b], much }], the oldest first. */

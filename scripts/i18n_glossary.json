@@ -2479,12 +2479,14 @@
 "The windows open with the game and come back where they were. They keep their size, so they always fit the stream: 1080 × 1920 for TikTok, 1920 × 1080 for Twitch, or 1920 × 810 in 21:9. You only move them; switch \"As large as the stream\" off, and they are smaller in the same shape. In TikTok LIVE Studio or OBS, choose the window with the name of the game and \"TikTok\" or \"Twitch\" behind it, and put your webcam on the free place. They go on when the game covers them; only do not minimise the window of the game, or everything stands still. Drag the webcam in the drawing, and pull its corner to make it larger.": "Die Fenster öffnen sich mit dem Spiel und kommen dort wieder, wo sie waren. Ihre Größe ist fest, deshalb passen sie immer zum Stream: 1080 × 1920 für TikTok, 1920 × 1080 für Twitch oder 1920 × 810 in 21:9. Sie verschieben sie nur; schalten Sie „So groß wie der Stream“ aus, sind sie kleiner und haben dasselbe Format. Wählen Sie in TikTok LIVE Studio oder OBS das Fenster mit dem Namen des Spiels und „TikTok“ oder „Twitch“ dahinter und legen Sie Ihre Webcam auf den freien Platz. Die Bilder laufen weiter, wenn das Spiel sie verdeckt; nur minimieren sollten Sie das Fenster des Spiels nicht, sonst steht alles still. Ziehen Sie die Webcam in der Zeichnung an ihren Platz und an der Ecke größer.",
 "There is no such picture.": "Dieses Bild gibt es nicht.",
 "This picture belongs to the window of the game. Open the game, and it comes by itself.": "Dieses Bild gehört zum Fenster des Spiels. Öffnen Sie das Spiel, dann kommt es von selbst.",
-"Twitch does not allow a stream to mix in what happens on other platforms. \"Nothing from TikTok\" leaves out names, gifts, likes and votes. What a gift does in the game is still seen, and Twitch's rules do not say whether that counts.": "Twitch erlaubt nicht, dass ein Stream einmischt, was auf anderen Plattformen passiert. „Nichts von TikTok“ lässt Namen, Geschenke, Likes und Abstimmungen weg. Was ein Geschenk im Spiel bewirkt, ist trotzdem zu sehen, und ob das zählt, sagen die Regeln von Twitch nicht.",
+"Twitch does not allow a stream to mix in what happens on other platforms. \"Nothing from TikTok\" leaves out names, gifts, likes and votes. What a gift does in the game is still seen, and Twitch's rules do not say whether that counts.": "Twitch erlaubt nicht, in einem Stream zu zeigen, was auf anderen Plattformen passiert. „Nichts von TikTok“ lässt Namen, Geschenke, Likes und Abstimmungen weg. Was ein Geschenk im Spiel bewirkt, ist trotzdem zu sehen, und ob das zählt, sagen die Regeln von Twitch nicht.",
 "What it shows": "Was es zeigt",
 "Where I put it": "Wo ich sie hinlege",
 "Wide picture for Twitch": "Breites Bild für Twitch",
 "Your webcam": "Ihre Webcam",
-"Your webcam: drag it, or move it with the arrow keys and make it larger with Shift": "Ihre Webcam: Ziehen Sie sie, oder bewegen Sie sie mit den Pfeiltasten und machen Sie sie mit der Umschalttaste größer"
+"Your webcam: drag it, or move it with the arrow keys and make it larger with Shift": "Ihre Webcam: Ziehen Sie sie, oder bewegen Sie sie mit den Pfeiltasten und machen Sie sie mit der Umschalttaste größer",
+"The windows open with the game and come back where they were. Close one, and it is switched off here. In TikTok LIVE Studio or OBS, choose the window with the name of the game and \"TikTok\" or \"Twitch\" behind it, and put your webcam on the free place. Drag the webcam in the drawing, and pull its corner to make it larger. Do not minimise the window of the game, or everything stands still.": "Die Fenster öffnen sich mit dem Spiel und kommen dort wieder, wo sie waren. Schließen Sie eines, ist es hier ausgeschaltet. Wählen Sie in TikTok LIVE Studio oder OBS das Fenster mit dem Namen des Spiels und „TikTok“ oder „Twitch“ dahinter und legen Sie Ihre Webcam auf den freien Platz. Ziehen Sie die Webcam in der Zeichnung an ihren Platz und an der Ecke größer. Minimieren Sie das Fenster des Spiels nicht, sonst steht alles still.",
+"Look at the preview of your streaming program before you go live. If a picture is cut off there at the edge of the screen, switch \"As large as the stream\" off: its window is smaller then, in the same shape.": "Sehen Sie sich vor dem Stream die Vorschau in Ihrem Streaming-Programm an. Ist ein Bild dort am Bildschirmrand abgeschnitten, schalten Sie „So groß wie der Stream“ aus: Dann ist sein Fenster kleiner und hat dasselbe Format."
 },
 "tl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Idagdag ang mga overlay sa streaming program mo.</1> Sa OBS: Sources → + → Browser, tapos i-paste ang link ng overlay. Sa TikTok LIVE Studio: Add Source → Link. Nasa tab na Overlays ang lahat ng link.",
@@ -3184,7 +3186,12 @@
 "Wide picture for Twitch": "Malapad na larawan para sa Twitch",
 "One game, two streams": "Isang laro, dalawang stream",
 "Closer, for a slower computer": "Mas malapit, para sa mas mabagal na computer",
-"Nothing from TikTok": "Walang galing sa TikTok"
+"Nothing from TikTok": "Walang galing sa TikTok",
+"As large as the stream, even over the edge of the screen": "Kasinlaki ng stream, kahit lampas sa gilid ng screen",
+"The windows open with the game and come back where they were. Close one, and it is switched off here. In TikTok LIVE Studio or OBS, choose the window with the name of the game and \"TikTok\" or \"Twitch\" behind it, and put your webcam on the free place. Drag the webcam in the drawing, and pull its corner to make it larger. Do not minimise the window of the game, or everything stands still.": "Bumubukas ang mga window kasama ng laro at bumabalik sa dati nilang puwesto. Kapag isinara mo ang isa, naka-off na ito rito. Sa TikTok LIVE Studio o OBS, piliin ang window na may pangalan ng laro at \"TikTok\" o \"Twitch\" sa dulo, at ilagay ang webcam mo sa bakanteng lugar. I-drag ang webcam sa drawing, at hilahin ang sulok nito para lumaki. Huwag i-minimize ang window ng laro, kundi hihinto ang lahat.",
+"Look at the preview of your streaming program before you go live. If a picture is cut off there at the edge of the screen, switch \"As large as the stream\" off: its window is smaller then, in the same shape.": "Tingnan ang preview sa streaming program mo bago ka mag-live. Kung may larawang putol doon sa gilid ng screen, i-off ang \"Kasinlaki ng stream\": liliit ang window nito, pero pareho pa rin ang hugis.",
+"Twitch does not allow a stream to mix in what happens on other platforms. \"Nothing from TikTok\" leaves out names, gifts, likes and votes. What a gift does in the game is still seen, and Twitch's rules do not say whether that counts.": "Hindi pinapayagan ng Twitch na ihalo sa isang stream ang nangyayari sa ibang mga platform. Inaalis ng \"Walang galing sa TikTok\" ang mga pangalan, regalo, like at boto. Makikita pa rin ang nagagawa ng isang regalo sa laro, at hindi sinasabi ng mga patakaran ng Twitch kung kasama iyon.",
+"How much of the game": "Gaano karami sa laro ang makikita"
 },
 "zh-TW": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不用開播也能試用。</1>每個疊加層都有「測試」按鈕，「Live」分頁的「測試事件」可以送出虛構的禮物、追蹤和留言。",
@@ -3902,7 +3909,11 @@
 "Wide picture for Twitch": "Twitch 寬螢幕畫面",
 "One game, two streams": "一個遊戲，兩場直播",
 "Closer, for a slower computer": "拉近，適合較慢的電腦",
-"Nothing from TikTok": "不顯示 TikTok 的內容"
+"Nothing from TikTok": "不顯示 TikTok 的內容",
+"As large as the stream, even over the edge of the screen": "與直播畫面一樣大，即使超出螢幕邊緣",
+"The windows open with the game and come back where they were. Close one, and it is switched off here. In TikTok LIVE Studio or OBS, choose the window with the name of the game and \"TikTok\" or \"Twitch\" behind it, and put your webcam on the free place. Drag the webcam in the drawing, and pull its corner to make it larger. Do not minimise the window of the game, or everything stands still.": "視窗會隨遊戲一起開啟，並回到原來的位置。關閉其中一個，它在這裡也會隨之關閉。在 TikTok LIVE Studio 或 OBS 中，選擇遊戲名稱後面帶有「TikTok」或「Twitch」的視窗，並把網路攝影機放在空出的位置。在示意圖中拖曳攝影機，拉動它的一角可以放大。請不要將遊戲視窗最小化，否則一切都會停住。",
+"Look at the preview of your streaming program before you go live. If a picture is cut off there at the edge of the screen, switch \"As large as the stream\" off: its window is smaller then, in the same shape.": "開播前請先查看直播軟體中的預覽。如果畫面在螢幕邊緣被截斷，請關閉「與直播畫面一樣大」：視窗會變小，形狀保持不變。",
+"Twitch does not allow a stream to mix in what happens on other platforms. \"Nothing from TikTok\" leaves out names, gifts, likes and votes. What a gift does in the game is still seen, and Twitch's rules do not say whether that counts.": "Twitch 不允許在直播中混入其他平台上發生的事情。「不顯示 TikTok 的內容」會去掉名字、禮物、按讚和投票。禮物在遊戲中的效果仍然看得到，Twitch 的規則沒有說明這是否算在內。"
 },
 "ja": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>配信しなくても試せます。</1>どのオーバーレイにもテストボタンがあり、「Live」タブの「テストイベント」ではダミーのギフト、フォロー、コメントを送信できます。",
@@ -4716,7 +4727,11 @@
 "Wide picture for Twitch": "Twitch用の横長画面",
 "One game, two streams": "1つのゲームで2つの配信",
 "Closer, for a slower computer": "近めの表示（遅いパソコン向け）",
-"Nothing from TikTok": "TikTokのものは表示しない"
+"Nothing from TikTok": "TikTokのものは表示しない",
+"As large as the stream, even over the edge of the screen": "配信と同じ大きさ（画面の端からはみ出してもよい）",
+"The windows open with the game and come back where they were. Close one, and it is switched off here. In TikTok LIVE Studio or OBS, choose the window with the name of the game and \"TikTok\" or \"Twitch\" behind it, and put your webcam on the free place. Drag the webcam in the drawing, and pull its corner to make it larger. Do not minimise the window of the game, or everything stands still.": "ウィンドウはゲームと一緒に開き、前回の場所に戻ります。閉じると、ここでもオフになります。TikTok LIVE StudioまたはOBSで、ゲーム名の後ろに「TikTok」または「Twitch」と付いたウィンドウを選び、空いている場所にWebカメラを置いてください。図の中のWebカメラはドラッグで動かし、角を引っ張ると大きくなります。ゲームのウィンドウは最小化しないでください。最小化すると、すべてが止まります。",
+"Look at the preview of your streaming program before you go live. If a picture is cut off there at the edge of the screen, switch \"As large as the stream\" off: its window is smaller then, in the same shape.": "配信を始める前に、配信ソフトのプレビューを確認してください。映像が画面の端で切れている場合は「配信と同じ大きさ」をオフにしてください。同じ形のまま、ウィンドウが小さくなります。",
+"Twitch does not allow a stream to mix in what happens on other platforms. \"Nothing from TikTok\" leaves out names, gifts, likes and votes. What a gift does in the game is still seen, and Twitch's rules do not say whether that counts.": "Twitch では、他のプラットフォームで発生していることをストリームに混ぜることはできません。 「TikTokのものは表示しない」では、名前、ギフト、いいね、投票は除外されます。ゲーム内でギフトが何をするかはまだ確認されており、Twitchのルールではそれが重要かどうかについては規定されていない。"
 },
 "es": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Pruébalo sin transmitir en vivo.</1> Todos los overlays tienen botones de prueba, y “Eventos de prueba” en la pestaña Live envía regalos, seguidores y mensajes de chat ficticios.",
@@ -5506,7 +5521,11 @@
 "Only the game": "Solo el juego",
 "What it shows": "Lo que muestra",
 "The whole view": "Toda la vista",
-"21:9, with room for your layout below": "21:9, con espacio para tu diseño debajo"
+"21:9, with room for your layout below": "21:9, con espacio para tu diseño debajo",
+"As large as the stream, even over the edge of the screen": "Tan grande como el stream, aunque sobresalga de la pantalla",
+"The windows open with the game and come back where they were. Close one, and it is switched off here. In TikTok LIVE Studio or OBS, choose the window with the name of the game and \"TikTok\" or \"Twitch\" behind it, and put your webcam on the free place. Drag the webcam in the drawing, and pull its corner to make it larger. Do not minimise the window of the game, or everything stands still.": "Las ventanas se abren con el juego y vuelven a donde estaban. Si cierras una, se desactiva aquí. En TikTok LIVE Studio u OBS, elige la ventana con el nombre del juego seguido de «TikTok» o «Twitch» y pon tu cámara web en el lugar libre. Arrastra la cámara en el dibujo y tira de su esquina para agrandarla. No minimices la ventana del juego o todo se quedará parado.",
+"Look at the preview of your streaming program before you go live. If a picture is cut off there at the edge of the screen, switch \"As large as the stream\" off: its window is smaller then, in the same shape.": "Mira la vista previa de tu programa de streaming antes de empezar el directo. Si una imagen aparece cortada en el borde de la pantalla, desactiva «Tan grande como el stream»: su ventana será más pequeña, con la misma forma.",
+"Twitch does not allow a stream to mix in what happens on other platforms. \"Nothing from TikTok\" leaves out names, gifts, likes and votes. What a gift does in the game is still seen, and Twitch's rules do not say whether that counts.": "Twitch no permite que una transmisión se mezcle con lo que sucede en otras plataformas. \"Nada de TikTok\" deja fuera nombres, regalos, me gusta y votos. Aún se ve lo que hace un regalo en el juego, y las reglas de Twitch no dicen si eso cuenta."
 },
 "fr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Essayez sans passer en direct.</1> Chaque overlay a ses boutons de test, et « Événements de test » dans l'onglet Live envoie de faux cadeaux, follows et messages.",
@@ -6227,7 +6246,11 @@
 "Wide picture for Twitch": "Image large pour Twitch",
 "One game, two streams": "Un jeu, deux streams",
 "Closer, for a slower computer": "Plus près, pour un ordinateur plus lent",
-"Nothing from TikTok": "Rien de TikTok"
+"Nothing from TikTok": "Rien de TikTok",
+"As large as the stream, even over the edge of the screen": "Aussi grand que le stream, même au-delà du bord de l’écran",
+"The windows open with the game and come back where they were. Close one, and it is switched off here. In TikTok LIVE Studio or OBS, choose the window with the name of the game and \"TikTok\" or \"Twitch\" behind it, and put your webcam on the free place. Drag the webcam in the drawing, and pull its corner to make it larger. Do not minimise the window of the game, or everything stands still.": "Les fenêtres s’ouvrent avec le jeu et reviennent là où elles étaient. Si vous en fermez une, elle est désactivée ici. Dans TikTok LIVE Studio ou OBS, choisissez la fenêtre qui porte le nom du jeu suivi de « TikTok » ou « Twitch », et placez votre webcam à l’endroit libre. Faites glisser la webcam dans le dessin et tirez son coin pour l’agrandir. Ne réduisez pas la fenêtre du jeu, sinon tout s’arrête.",
+"Look at the preview of your streaming program before you go live. If a picture is cut off there at the edge of the screen, switch \"As large as the stream\" off: its window is smaller then, in the same shape.": "Regardez l’aperçu de votre logiciel de streaming avant de passer en direct. Si une image y est coupée au bord de l’écran, désactivez « Aussi grand que le stream » : sa fenêtre devient plus petite, avec le même format.",
+"Twitch does not allow a stream to mix in what happens on other platforms. \"Nothing from TikTok\" leaves out names, gifts, likes and votes. What a gift does in the game is still seen, and Twitch's rules do not say whether that counts.": "Twitch ne permet pas à un flux de se mélanger à ce qui se passe sur d'autres plateformes. \"Rien de TikTok\" laisse de côté les noms, les cadeaux, les likes et les votes. Ce qu'un cadeau fait dans le jeu est toujours visible, et les règles de Twitch ne disent pas si cela compte."
 },
 "pt": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Experimente sem entrar ao vivo.</1> Todos os overlays têm botões de teste, e “Eventos de teste” na aba Live envia presentes, seguidores e mensagens de chat fictícios.",
@@ -6891,7 +6914,11 @@
 "Wide picture for Twitch": "Imagem larga para a Twitch",
 "One game, two streams": "Um jogo, duas streams",
 "Closer, for a slower computer": "Mais perto, para um computador mais lento",
-"Nothing from TikTok": "Nada do TikTok"
+"Nothing from TikTok": "Nada do TikTok",
+"As large as the stream, even over the edge of the screen": "Tão grande quanto a stream, mesmo além da borda da tela",
+"The windows open with the game and come back where they were. Close one, and it is switched off here. In TikTok LIVE Studio or OBS, choose the window with the name of the game and \"TikTok\" or \"Twitch\" behind it, and put your webcam on the free place. Drag the webcam in the drawing, and pull its corner to make it larger. Do not minimise the window of the game, or everything stands still.": "As janelas abrem com o jogo e voltam para onde estavam. Se você fechar uma, ela é desligada aqui. No TikTok LIVE Studio ou no OBS, escolha a janela com o nome do jogo seguido de “TikTok” ou “Twitch” e coloque sua webcam no lugar livre. Arraste a webcam no desenho e puxe o canto para aumentá-la. Não minimize a janela do jogo, senão tudo para.",
+"Look at the preview of your streaming program before you go live. If a picture is cut off there at the edge of the screen, switch \"As large as the stream\" off: its window is smaller then, in the same shape.": "Veja a prévia no seu programa de streaming antes de entrar ao vivo. Se uma imagem aparecer cortada na borda da tela, desligue “Tão grande quanto a stream”: a janela fica menor, com o mesmo formato.",
+"Twitch does not allow a stream to mix in what happens on other platforms. \"Nothing from TikTok\" leaves out names, gifts, likes and votes. What a gift does in the game is still seen, and Twitch's rules do not say whether that counts.": "Twitch não permite que um stream misture o que acontece em outras plataformas. “Nada do TikTok” deixa de fora nomes, presentes, curtidas e votos. O que um presente faz no jogo ainda é visto, e as regras do Twitch não dizem se isso conta."
 },
 "it": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Aggiungi gli overlay al tuo programma di streaming.</1> In OBS: Sorgenti → + → Browser, poi incolla il link dell'overlay. In TikTok LIVE Studio: Aggiungi sorgente → Link. Trovi tutti i link nella scheda Overlays.",
@@ -7581,7 +7608,11 @@
 "Wide picture for Twitch": "Immagine larga per Twitch",
 "One game, two streams": "Un gioco, due stream",
 "Closer, for a slower computer": "Più vicino, per un computer più lento",
-"Nothing from TikTok": "Niente da TikTok"
+"Nothing from TikTok": "Niente da TikTok",
+"As large as the stream, even over the edge of the screen": "Grande quanto lo stream, anche oltre il bordo dello schermo",
+"The windows open with the game and come back where they were. Close one, and it is switched off here. In TikTok LIVE Studio or OBS, choose the window with the name of the game and \"TikTok\" or \"Twitch\" behind it, and put your webcam on the free place. Drag the webcam in the drawing, and pull its corner to make it larger. Do not minimise the window of the game, or everything stands still.": "Le finestre si aprono con il gioco e tornano dov’erano. Se ne chiudi una, qui viene disattivata. In TikTok LIVE Studio o OBS scegli la finestra con il nome del gioco seguito da «TikTok» o «Twitch» e metti la webcam nel posto libero. Trascina la webcam nel disegno e tira il suo angolo per ingrandirla. Non ridurre a icona la finestra del gioco, altrimenti si ferma tutto.",
+"Look at the preview of your streaming program before you go live. If a picture is cut off there at the edge of the screen, switch \"As large as the stream\" off: its window is smaller then, in the same shape.": "Guarda l’anteprima nel tuo programma di streaming prima di andare in diretta. Se lì un’immagine è tagliata al bordo dello schermo, disattiva «Grande quanto lo stream»: la sua finestra diventa più piccola, con lo stesso formato.",
+"Twitch does not allow a stream to mix in what happens on other platforms. \"Nothing from TikTok\" leaves out names, gifts, likes and votes. What a gift does in the game is still seen, and Twitch's rules do not say whether that counts.": "Twitch non consente a uno streaming di mescolarsi a ciò che accade su altre piattaforme. \"Niente da TikTok\" esclude nomi, regali, Mi piace e voti. L'effetto di un regalo nel gioco è ancora visibile e le regole di Twitch non dicono se conta."
 },
 "pl": {
 "+{0} light-years #few": "+{0} lata świetlne",
@@ -8381,7 +8412,11 @@
 "Wide picture for Twitch": "Szeroki obraz dla Twitcha",
 "One game, two streams": "Jedna gra, dwa streamy",
 "Closer, for a slower computer": "Bliżej, dla wolniejszego komputera",
-"Nothing from TikTok": "Nic z TikToka"
+"Nothing from TikTok": "Nic z TikToka",
+"As large as the stream, even over the edge of the screen": "Tak duży jak stream, nawet poza krawędź ekranu",
+"The windows open with the game and come back where they were. Close one, and it is switched off here. In TikTok LIVE Studio or OBS, choose the window with the name of the game and \"TikTok\" or \"Twitch\" behind it, and put your webcam on the free place. Drag the webcam in the drawing, and pull its corner to make it larger. Do not minimise the window of the game, or everything stands still.": "Okna otwierają się razem z grą i wracają tam, gdzie były. Jeśli zamkniesz jedno z nich, zostanie tutaj wyłączone. W TikTok LIVE Studio lub OBS wybierz okno z nazwą gry i słowem „TikTok” lub „Twitch” za nią, a kamerę umieść na wolnym miejscu. Przeciągnij kamerę na rysunku i pociągnij za jej róg, aby ją powiększyć. Nie minimalizuj okna gry, bo wszystko się zatrzyma.",
+"Look at the preview of your streaming program before you go live. If a picture is cut off there at the edge of the screen, switch \"As large as the stream\" off: its window is smaller then, in the same shape.": "Zanim rozpoczniesz transmisję, sprawdź podgląd w swoim programie do streamowania. Jeśli obraz jest tam ucięty na krawędzi ekranu, wyłącz „Tak duży jak stream”: okno będzie wtedy mniejsze, o tym samym kształcie.",
+"Twitch does not allow a stream to mix in what happens on other platforms. \"Nothing from TikTok\" leaves out names, gifts, likes and votes. What a gift does in the game is still seen, and Twitch's rules do not say whether that counts.": "Twitch nie pozwala, aby transmisja strumieniowa mieszała się z tym, co dzieje się na innych platformach. „Nic z TikToka” pomija nazwiska, prezenty, polubienia i głosy. Wciąż widać, co prezent robi w grze, a zasady Twitcha nie mówią, czy to się liczy."
 },
 "tr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Canlı yayına geçmeden deneyin.</1> Her overlayin Test düğmeleri var; Live sekmesindeki “Test olayları” ise deneme amaçlı hediye, takip ve sohbet mesajı gönderir.",
@@ -9092,7 +9127,11 @@
 "Wide picture for Twitch": "Twitch için geniş görüntü",
 "One game, two streams": "Bir oyun, iki yayın",
 "Closer, for a slower computer": "Daha yakın, yavaş bilgisayarlar için",
-"Nothing from TikTok": "TikTok’tan hiçbir şey"
+"Nothing from TikTok": "TikTok’tan hiçbir şey",
+"As large as the stream, even over the edge of the screen": "Yayın kadar büyük, ekranın kenarını aşsa bile",
+"The windows open with the game and come back where they were. Close one, and it is switched off here. In TikTok LIVE Studio or OBS, choose the window with the name of the game and \"TikTok\" or \"Twitch\" behind it, and put your webcam on the free place. Drag the webcam in the drawing, and pull its corner to make it larger. Do not minimise the window of the game, or everything stands still.": "Pencereler oyunla birlikte açılır ve eski yerlerine geri döner. Birini kapatırsanız burada da kapanır. TikTok LIVE Studio veya OBS'de, oyunun adından sonra \"TikTok\" veya \"Twitch\" yazan pencereyi seçin ve web kameranızı boş yere koyun. Çizimdeki web kamerasını sürükleyin, büyütmek için köşesinden çekin. Oyunun penceresini simge durumuna küçültmeyin, yoksa her şey durur.",
+"Look at the preview of your streaming program before you go live. If a picture is cut off there at the edge of the screen, switch \"As large as the stream\" off: its window is smaller then, in the same shape.": "Canlı yayına başlamadan önce yayın programınızın önizlemesine bakın. Bir görüntü orada ekranın kenarında kesiliyorsa \"Yayın kadar büyük\" seçeneğini kapatın: penceresi aynı biçimde, daha küçük olur.",
+"Twitch does not allow a stream to mix in what happens on other platforms. \"Nothing from TikTok\" leaves out names, gifts, likes and votes. What a gift does in the game is still seen, and Twitch's rules do not say whether that counts.": "Twitch, bir yayının diğer platformlarda olup bitenlere karışmasına izin vermez. \"TikTok’tan hiçbir şey\" isimleri, hediyeleri, beğenileri ve oyları dışarıda bırakıyor. Oyunda bir hediyenin ne işe yaradığı hala görülüyor ve Twitch'in kuralları bunun önemli olup olmadığını söylemiyor."
 },
 "ru": {
 "+{0} light-years #few": "+{0} световых года",
@@ -9896,7 +9935,11 @@
 "Wide picture for Twitch": "Широкая картинка для Twitch",
 "One game, two streams": "Одна игра, два стрима",
 "Closer, for a slower computer": "Ближе, для медленного компьютера",
-"Nothing from TikTok": "Ничего из TikTok"
+"Nothing from TikTok": "Ничего из TikTok",
+"As large as the stream, even over the edge of the screen": "Размером со стрим, даже за край экрана",
+"The windows open with the game and come back where they were. Close one, and it is switched off here. In TikTok LIVE Studio or OBS, choose the window with the name of the game and \"TikTok\" or \"Twitch\" behind it, and put your webcam on the free place. Drag the webcam in the drawing, and pull its corner to make it larger. Do not minimise the window of the game, or everything stands still.": "Окна открываются вместе с игрой и возвращаются туда, где были. Если закрыть одно из них, оно выключится и здесь. В TikTok LIVE Studio или OBS выберите окно с названием игры и словом «TikTok» или «Twitch» после него и поставьте веб-камеру на свободное место. Перетащите веб-камеру на рисунке, а чтобы увеличить её, потяните за угол. Не сворачивайте окно игры, иначе всё остановится.",
+"Look at the preview of your streaming program before you go live. If a picture is cut off there at the edge of the screen, switch \"As large as the stream\" off: its window is smaller then, in the same shape.": "Перед эфиром посмотрите предпросмотр в своей программе для стрима. Если картинка там обрезана по краю экрана, выключите «Размером со стрим»: окно станет меньше, а форма останется прежней.",
+"Twitch does not allow a stream to mix in what happens on other platforms. \"Nothing from TikTok\" leaves out names, gifts, likes and votes. What a gift does in the game is still seen, and Twitch's rules do not say whether that counts.": "Twitch не позволяет потоку смешиваться с тем, что происходит на других платформах. «Ничего из TikTok» не учитывает имена, подарки, лайки и голоса. Что делает подарок в игре, еще известно, и в правилах Twitch не сказано, имеет ли это значение."
 },
 "id": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Coba dulu tanpa live.</1> Setiap overlay punya tombol Tes, dan “Event tes” di tab Live mengirim gift, follow, dan pesan chat bohongan.",
@@ -10654,7 +10697,11 @@
 "One game, two streams": "Satu game, dua siaran",
 "Closer, for a slower computer": "Lebih dekat, untuk komputer yang lebih lambat",
 "Nothing from TikTok": "Tidak ada dari TikTok",
-"Shape": "Format"
+"Shape": "Format",
+"As large as the stream, even over the edge of the screen": "Sebesar siaran, bahkan melewati tepi layar",
+"The windows open with the game and come back where they were. Close one, and it is switched off here. In TikTok LIVE Studio or OBS, choose the window with the name of the game and \"TikTok\" or \"Twitch\" behind it, and put your webcam on the free place. Drag the webcam in the drawing, and pull its corner to make it larger. Do not minimise the window of the game, or everything stands still.": "Jendela terbuka bersama gim dan kembali ke tempatnya semula. Jika Anda menutup salah satunya, jendela itu dimatikan di sini. Di TikTok LIVE Studio atau OBS, pilih jendela dengan nama gim dan \"TikTok\" atau \"Twitch\" di belakangnya, lalu letakkan webcam Anda di tempat kosong. Seret webcam di gambar, dan tarik sudutnya untuk memperbesarnya. Jangan minimalkan jendela gim, atau semuanya berhenti.",
+"Look at the preview of your streaming program before you go live. If a picture is cut off there at the edge of the screen, switch \"As large as the stream\" off: its window is smaller then, in the same shape.": "Lihat pratinjau di program streaming Anda sebelum mulai siaran. Jika gambar terpotong di tepi layar, matikan \"Sebesar siaran\": jendelanya menjadi lebih kecil dengan bentuk yang sama.",
+"Twitch does not allow a stream to mix in what happens on other platforms. \"Nothing from TikTok\" leaves out names, gifts, likes and votes. What a gift does in the game is still seen, and Twitch's rules do not say whether that counts.": "Twitch tidak mengizinkan aliran untuk mencampurkan apa yang terjadi di platform lain. \"Tidak ada dari TikTok\" tidak mencantumkan nama, hadiah, suka, dan suara. Fungsi hadiah dalam game masih terlihat, dan aturan Twitch tidak menyatakan apakah itu penting."
 },
 "nl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Voeg overlays toe aan je streamprogramma.</1> In OBS: Bronnen → + → Browser, en plak daar de link van de overlay. In TikTok LIVE Studio: Bron toevoegen → Link. Alle links staan op het tabblad Overlays.",
@@ -11283,7 +11330,11 @@
 "Wide picture for Twitch": "Breed beeld voor Twitch",
 "One game, two streams": "Eén spel, twee streams",
 "Closer, for a slower computer": "Dichterbij, voor een tragere computer",
-"Nothing from TikTok": "Niets van TikTok"
+"Nothing from TikTok": "Niets van TikTok",
+"As large as the stream, even over the edge of the screen": "Zo groot als de stream, ook over de rand van het scherm",
+"The windows open with the game and come back where they were. Close one, and it is switched off here. In TikTok LIVE Studio or OBS, choose the window with the name of the game and \"TikTok\" or \"Twitch\" behind it, and put your webcam on the free place. Drag the webcam in the drawing, and pull its corner to make it larger. Do not minimise the window of the game, or everything stands still.": "De vensters openen met het spel en komen terug waar ze waren. Sluit je er een, dan staat het hier uit. Kies in TikTok LIVE Studio of OBS het venster met de naam van het spel en ‘TikTok’ of ‘Twitch’ erachter, en zet je webcam op de vrije plek. Sleep de webcam in de tekening en trek aan de hoek om hem groter te maken. Minimaliseer het venster van het spel niet, anders staat alles stil.",
+"Look at the preview of your streaming program before you go live. If a picture is cut off there at the edge of the screen, switch \"As large as the stream\" off: its window is smaller then, in the same shape.": "Bekijk het voorbeeld in je streamingprogramma voordat je live gaat. Is een beeld daar aan de rand van het scherm afgesneden, zet dan ‘Zo groot als de stream’ uit: het venster is dan kleiner, met dezelfde vorm.",
+"Twitch does not allow a stream to mix in what happens on other platforms. \"Nothing from TikTok\" leaves out names, gifts, likes and votes. What a gift does in the game is still seen, and Twitch's rules do not say whether that counts.": "Twitch staat niet toe dat een stream zich mengt met wat er op andere platforms gebeurt. Bij ‘Niets van TikTok’ worden namen, cadeaus, likes en stemmen weggelaten. Wat een geschenk in de game doet, zie je nog steeds, en de regels van Twitch zeggen niet of dat telt."
 },
 "uk": {
 "+{0} light-years #few": "+{0} світлові роки",
@@ -12008,7 +12059,11 @@
 "Wide picture for Twitch": "Широка картинка для Twitch",
 "One game, two streams": "Одна гра, два стріми",
 "Closer, for a slower computer": "Ближче, для повільного комп’ютера",
-"Nothing from TikTok": "Нічого з TikTok"
+"Nothing from TikTok": "Нічого з TikTok",
+"As large as the stream, even over the edge of the screen": "Завбільшки зі стрім, навіть за край екрана",
+"The windows open with the game and come back where they were. Close one, and it is switched off here. In TikTok LIVE Studio or OBS, choose the window with the name of the game and \"TikTok\" or \"Twitch\" behind it, and put your webcam on the free place. Drag the webcam in the drawing, and pull its corner to make it larger. Do not minimise the window of the game, or everything stands still.": "Вікна відкриваються разом із грою і повертаються туди, де були. Якщо закрити одне з них, воно вимкнеться і тут. У TikTok LIVE Studio або OBS виберіть вікно з назвою гри та словом «TikTok» або «Twitch» після неї і поставте вебкамеру на вільне місце. Перетягніть вебкамеру на малюнку, а щоб збільшити її, потягніть за кут. Не згортайте вікно гри, інакше все зупиниться.",
+"Look at the preview of your streaming program before you go live. If a picture is cut off there at the edge of the screen, switch \"As large as the stream\" off: its window is smaller then, in the same shape.": "Перед ефіром перегляньте попередній перегляд у своїй програмі для стриму. Якщо картинка там обрізана по краю екрана, вимкніть «Завбільшки зі стрім»: вікно стане меншим, а форма залишиться тією самою.",
+"Twitch does not allow a stream to mix in what happens on other platforms. \"Nothing from TikTok\" leaves out names, gifts, likes and votes. What a gift does in the game is still seen, and Twitch's rules do not say whether that counts.": "Twitch не дозволяє потоку змішуватися з тим, що відбувається на інших платформах. «Нічого з TikTok» не включає імена, подарунки, лайки та голоси. Те, що робить подарунок у грі, все ще видно, і в правилах Twitch не вказано, чи це зараховується."
 },
 "ms": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Tambah overlay pada program penstriman anda.</1> Dalam OBS: Sumber → + → Pelayar (Browser), kemudian tampal pautan overlay. Dalam TikTok LIVE Studio: Add Source → Link. Semua pautan ada dalam tab Overlays.",
@@ -12664,7 +12719,11 @@
 "One game, two streams": "Satu permainan, dua siaran",
 "Closer, for a slower computer": "Lebih dekat, untuk komputer yang lebih perlahan",
 "Nothing from TikTok": "Tiada apa-apa dari TikTok",
-"Shape": "Bentuk"
+"Shape": "Bentuk",
+"As large as the stream, even over the edge of the screen": "Sebesar siaran, walaupun melepasi tepi skrin",
+"The windows open with the game and come back where they were. Close one, and it is switched off here. In TikTok LIVE Studio or OBS, choose the window with the name of the game and \"TikTok\" or \"Twitch\" behind it, and put your webcam on the free place. Drag the webcam in the drawing, and pull its corner to make it larger. Do not minimise the window of the game, or everything stands still.": "Tetingkap dibuka bersama permainan dan kembali ke tempat asalnya. Jika anda menutup satu, ia dimatikan di sini. Dalam TikTok LIVE Studio atau OBS, pilih tetingkap dengan nama permainan dan \"TikTok\" atau \"Twitch\" di belakangnya, dan letakkan kamera web anda di tempat kosong. Seret kamera web dalam lukisan, dan tarik sudutnya untuk membesarkannya. Jangan minimumkan tetingkap permainan, jika tidak semuanya terhenti.",
+"Look at the preview of your streaming program before you go live. If a picture is cut off there at the edge of the screen, switch \"As large as the stream\" off: its window is smaller then, in the same shape.": "Lihat pratonton dalam program penstriman anda sebelum bersiaran langsung. Jika gambar terpotong di tepi skrin, matikan \"Sebesar siaran\": tetingkapnya menjadi lebih kecil dalam bentuk yang sama.",
+"Twitch does not allow a stream to mix in what happens on other platforms. \"Nothing from TikTok\" leaves out names, gifts, likes and votes. What a gift does in the game is still seen, and Twitch's rules do not say whether that counts.": "Twitch tidak membenarkan strim mencampurkan apa yang berlaku pada platform lain. \"Tiada apa-apa dari TikTok\" meninggalkan nama, hadiah, suka dan undian. Apa yang dilakukan oleh hadiah dalam permainan masih dilihat, dan peraturan Twitch tidak menyatakan sama ada itu penting."
 },
 "vi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Dùng thử mà không cần phát trực tiếp.</1> Lớp phủ nào cũng có nút thử, còn “Sự kiện thử nghiệm” trong tab Live sẽ gửi quà, lượt theo dõi và tin nhắn giả lập.",
@@ -13392,7 +13451,11 @@
 "One game, two streams": "Một trò chơi, hai buổi phát",
 "Closer, for a slower computer": "Gần hơn, cho máy tính chậm hơn",
 "Nothing from TikTok": "Không có gì từ TikTok",
-"Your webcam": "Webcam của bạn"
+"Your webcam": "Webcam của bạn",
+"As large as the stream, even over the edge of the screen": "Lớn bằng buổi phát, kể cả vượt ra ngoài mép màn hình",
+"The windows open with the game and come back where they were. Close one, and it is switched off here. In TikTok LIVE Studio or OBS, choose the window with the name of the game and \"TikTok\" or \"Twitch\" behind it, and put your webcam on the free place. Drag the webcam in the drawing, and pull its corner to make it larger. Do not minimise the window of the game, or everything stands still.": "Các cửa sổ mở cùng trò chơi và trở lại chỗ cũ. Nếu bạn đóng một cửa sổ, nó cũng được tắt ở đây. Trong TikTok LIVE Studio hoặc OBS, hãy chọn cửa sổ có tên trò chơi kèm \"TikTok\" hoặc \"Twitch\" phía sau, rồi đặt webcam của bạn vào chỗ trống. Kéo webcam trong hình vẽ, và kéo góc của nó để phóng to. Đừng thu nhỏ cửa sổ trò chơi xuống thanh tác vụ, nếu không mọi thứ sẽ dừng lại.",
+"Look at the preview of your streaming program before you go live. If a picture is cut off there at the edge of the screen, switch \"As large as the stream\" off: its window is smaller then, in the same shape.": "Hãy xem bản xem trước trong chương trình phát của bạn trước khi lên sóng. Nếu hình ảnh bị cắt ở mép màn hình, hãy tắt \"Lớn bằng buổi phát\": cửa sổ sẽ nhỏ hơn, vẫn giữ nguyên tỷ lệ.",
+"Twitch does not allow a stream to mix in what happens on other platforms. \"Nothing from TikTok\" leaves out names, gifts, likes and votes. What a gift does in the game is still seen, and Twitch's rules do not say whether that counts.": "Twitch không cho phép luồng kết hợp với những gì xảy ra trên các nền tảng khác. \"Không có gì từ TikTok\" bỏ qua tên, quà tặng, lượt thích và phiếu bầu. Những gì một món quà trong trò chơi vẫn được nhìn thấy và các quy tắc của Twitch không cho biết liệu điều đó có được tính hay không."
 },
 "th": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>เพิ่มโอเวอร์เลย์ลงในโปรแกรมสตรีมของคุณ</1> ใน OBS: Sources (แหล่งที่มา) → + → Browser (เบราว์เซอร์) แล้ววางลิงก์ของโอเวอร์เลย์ ใน TikTok LIVE Studio: Add Source → Link ลิงก์ทั้งหมดอยู่ในแท็บ Overlays",
@@ -14116,7 +14179,11 @@
 "Wide picture for Twitch": "ภาพกว้างสำหรับ Twitch",
 "One game, two streams": "หนึ่งเกม สองสตรีม",
 "Closer, for a slower computer": "ใกล้ขึ้น สำหรับคอมพิวเตอร์ที่ช้ากว่า",
-"Nothing from TikTok": "ไม่มีอะไรจาก TikTok"
+"Nothing from TikTok": "ไม่มีอะไรจาก TikTok",
+"As large as the stream, even over the edge of the screen": "ใหญ่เท่าสตรีม แม้จะเลยขอบจอ",
+"The windows open with the game and come back where they were. Close one, and it is switched off here. In TikTok LIVE Studio or OBS, choose the window with the name of the game and \"TikTok\" or \"Twitch\" behind it, and put your webcam on the free place. Drag the webcam in the drawing, and pull its corner to make it larger. Do not minimise the window of the game, or everything stands still.": "หน้าต่างจะเปิดพร้อมเกมและกลับไปอยู่ที่เดิม ถ้าคุณปิดหน้าต่างใด หน้าต่างนั้นจะถูกปิดที่นี่ด้วย ใน TikTok LIVE Studio หรือ OBS ให้เลือกหน้าต่างที่มีชื่อเกมตามด้วย \"TikTok\" หรือ \"Twitch\" แล้ววางเว็บแคมของคุณในที่ว่าง ลากเว็บแคมในภาพวาด และดึงมุมเพื่อขยาย อย่าย่อหน้าต่างเกม ไม่เช่นนั้นทุกอย่างจะหยุดนิ่ง",
+"Look at the preview of your streaming program before you go live. If a picture is cut off there at the edge of the screen, switch \"As large as the stream\" off: its window is smaller then, in the same shape.": "ดูตัวอย่างในโปรแกรมสตรีมของคุณก่อนเริ่มไลฟ์ ถ้าภาพถูกตัดที่ขอบจอ ให้ปิด \"ใหญ่เท่าสตรีม\" แล้วหน้าต่างจะเล็กลงในสัดส่วนเดิม",
+"Twitch does not allow a stream to mix in what happens on other platforms. \"Nothing from TikTok\" leaves out names, gifts, likes and votes. What a gift does in the game is still seen, and Twitch's rules do not say whether that counts.": "Twitch ไม่อนุญาตให้สตรีมปะปนกับสิ่งที่เกิดขึ้นบนแพลตฟอร์มอื่น \"ไม่มีอะไรจาก TikTok\" ไม่เปิดเผยชื่อ ของขวัญ ไลค์ และโหวต การให้ของขวัญในเกมยังคงปรากฏให้เห็นอยู่ และกฎของ Twitch ไม่ได้บอกว่าจะนับหรือไม่"
 },
 "ko": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>라이브를 시작하지 않고도 사용해 볼 수 있습니다.</1> 모든 오버레이에 테스트 버튼이 있으며, Live 탭의 \"테스트 이벤트\"로 가상의 선물, 팔로우, 채팅 메시지를 보낼 수 있습니다.",
@@ -14883,7 +14950,11 @@
 "Wide picture for Twitch": "Twitch용 가로 화면",
 "One game, two streams": "게임 하나로 방송 두 개",
 "Closer, for a slower computer": "더 가까이, 느린 컴퓨터용",
-"Nothing from TikTok": "TikTok 관련 내용 없음"
+"Nothing from TikTok": "TikTok 관련 내용 없음",
+"As large as the stream, even over the edge of the screen": "방송 화면과 같은 크기, 화면 밖으로 나가도 됨",
+"The windows open with the game and come back where they were. Close one, and it is switched off here. In TikTok LIVE Studio or OBS, choose the window with the name of the game and \"TikTok\" or \"Twitch\" behind it, and put your webcam on the free place. Drag the webcam in the drawing, and pull its corner to make it larger. Do not minimise the window of the game, or everything stands still.": "창은 게임과 함께 열리고 원래 있던 자리로 돌아옵니다. 하나를 닫으면 여기에서도 꺼집니다. TikTok LIVE Studio나 OBS에서 게임 이름 뒤에 \"TikTok\" 또는 \"Twitch\"가 붙은 창을 선택하고 웹캠을 빈 자리에 놓으세요. 그림 안의 웹캠을 끌어서 옮기고, 모서리를 당기면 커집니다. 게임 창을 최소화하지 마세요. 최소화하면 모두 멈춥니다.",
+"Look at the preview of your streaming program before you go live. If a picture is cut off there at the edge of the screen, switch \"As large as the stream\" off: its window is smaller then, in the same shape.": "방송을 시작하기 전에 방송 프로그램의 미리보기를 확인하세요. 화면 가장자리에서 그림이 잘려 있으면 \"방송 화면과 같은 크기\"를 끄세요. 그러면 창이 같은 비율로 작아집니다.",
+"Twitch does not allow a stream to mix in what happens on other platforms. \"Nothing from TikTok\" leaves out names, gifts, likes and votes. What a gift does in the game is still seen, and Twitch's rules do not say whether that counts.": "Twitch는 다른 플랫폼에서 일어나는 일이 스트림에 섞이는 것을 허용하지 않습니다. \"TikTok 관련 내용 없음\"에는 이름, 선물, 좋아요 및 투표가 제외됩니다. 게임에서 선물이 어떤 역할을 하는지는 여전히 볼 수 있으며 Twitch의 규칙에서는 그것이 중요한지 여부를 밝히지 않습니다."
 },
 "ro": {
 "+{0} light-years #few": "+{0} ani-lumină",
@@ -15624,7 +15695,11 @@
 "Wide picture for Twitch": "Imagine lată pentru Twitch",
 "One game, two streams": "Un joc, două streamuri",
 "Closer, for a slower computer": "Mai aproape, pentru un computer mai lent",
-"Nothing from TikTok": "Nimic de pe TikTok"
+"Nothing from TikTok": "Nimic de pe TikTok",
+"As large as the stream, even over the edge of the screen": "La fel de mare ca streamul, chiar și peste marginea ecranului",
+"The windows open with the game and come back where they were. Close one, and it is switched off here. In TikTok LIVE Studio or OBS, choose the window with the name of the game and \"TikTok\" or \"Twitch\" behind it, and put your webcam on the free place. Drag the webcam in the drawing, and pull its corner to make it larger. Do not minimise the window of the game, or everything stands still.": "Ferestrele se deschid odată cu jocul și revin unde erau. Dacă închizi una, este dezactivată aici. În TikTok LIVE Studio sau OBS, alege fereastra cu numele jocului urmat de „TikTok” sau „Twitch” și pune camera web pe locul liber. Trage camera web în desen și trage de colțul ei ca să o mărești. Nu minimiza fereastra jocului, altfel totul se oprește.",
+"Look at the preview of your streaming program before you go live. If a picture is cut off there at the edge of the screen, switch \"As large as the stream\" off: its window is smaller then, in the same shape.": "Uită-te la previzualizarea din programul tău de streaming înainte să intri live. Dacă o imagine este tăiată acolo la marginea ecranului, dezactivează „La fel de mare ca streamul”: fereastra ei va fi mai mică, cu aceeași formă.",
+"Twitch does not allow a stream to mix in what happens on other platforms. \"Nothing from TikTok\" leaves out names, gifts, likes and votes. What a gift does in the game is still seen, and Twitch's rules do not say whether that counts.": "Twitch nu permite unui flux să se amestece cu ceea ce se întâmplă pe alte platforme. „Nimic de pe TikTok” omite nume, cadouri, aprecieri și voturi. Ce face un cadou în joc încă se vede, iar regulile Twitch nu spun dacă asta contează."
 },
 "cs": {
 "+{0} light-years #few": "+{0} světelné roky",
@@ -16298,7 +16373,11 @@
 "Wide picture for Twitch": "Široký obraz pro Twitch",
 "One game, two streams": "Jedna hra, dva streamy",
 "Closer, for a slower computer": "Blíž, pro pomalejší počítač",
-"Nothing from TikTok": "Nic z TikToku"
+"Nothing from TikTok": "Nic z TikToku",
+"As large as the stream, even over the edge of the screen": "Velké jako stream, i přes okraj obrazovky",
+"The windows open with the game and come back where they were. Close one, and it is switched off here. In TikTok LIVE Studio or OBS, choose the window with the name of the game and \"TikTok\" or \"Twitch\" behind it, and put your webcam on the free place. Drag the webcam in the drawing, and pull its corner to make it larger. Do not minimise the window of the game, or everything stands still.": "Okna se otevřou společně s hrou a vrátí se tam, kde byla. Když jedno zavřete, zde se vypne. V TikTok LIVE Studiu nebo OBS vyberte okno s názvem hry a slovem „TikTok“ nebo „Twitch“ za ním a webkameru umístěte na volné místo. Webkameru v nákresu přetáhněte a tažením za roh ji zvětšíte. Okno hry neminimalizujte, jinak se všechno zastaví.",
+"Look at the preview of your streaming program before you go live. If a picture is cut off there at the edge of the screen, switch \"As large as the stream\" off: its window is smaller then, in the same shape.": "Než začnete vysílat, podívejte se na náhled ve svém streamovacím programu. Pokud je tam obraz na okraji obrazovky uříznutý, vypněte „Velké jako stream“: okno pak bude menší, ve stejném tvaru.",
+"Twitch does not allow a stream to mix in what happens on other platforms. \"Nothing from TikTok\" leaves out names, gifts, likes and votes. What a gift does in the game is still seen, and Twitch's rules do not say whether that counts.": "Twitch nedovoluje, aby se stream míchal s tím, co se děje na jiných platformách. „Nic z TikToku“ vynechává jména, dárky, lajky a hlasy. Co dar ve hře dělá, je stále vidět a pravidla Twitche neříkají, zda se to počítá."
 },
 "sv": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Testa utan att gå live.</1> Varje overlay har testknappar, och ”Testhändelser” på fliken Live skickar påhittade gåvor, följare och chattmeddelanden.",
@@ -16949,7 +17028,11 @@
 "Wide picture for Twitch": "Bred bild för Twitch",
 "One game, two streams": "Ett spel, två streamar",
 "Closer, for a slower computer": "Närmare, för en långsammare dator",
-"Nothing from TikTok": "Inget från TikTok"
+"Nothing from TikTok": "Inget från TikTok",
+"As large as the stream, even over the edge of the screen": "Lika stor som streamen, även utanför skärmens kant",
+"The windows open with the game and come back where they were. Close one, and it is switched off here. In TikTok LIVE Studio or OBS, choose the window with the name of the game and \"TikTok\" or \"Twitch\" behind it, and put your webcam on the free place. Drag the webcam in the drawing, and pull its corner to make it larger. Do not minimise the window of the game, or everything stands still.": "Fönstren öppnas med spelet och kommer tillbaka där de var. Stänger du ett av dem stängs det av här. Välj i TikTok LIVE Studio eller OBS fönstret med spelets namn följt av ”TikTok” eller ”Twitch”, och lägg din webbkamera på den lediga platsen. Dra webbkameran i ritningen och dra i hörnet för att göra den större. Minimera inte spelets fönster, för då stannar allt.",
+"Look at the preview of your streaming program before you go live. If a picture is cut off there at the edge of the screen, switch \"As large as the stream\" off: its window is smaller then, in the same shape.": "Titta på förhandsvisningen i ditt streamingprogram innan du går live. Om en bild är avskuren där vid skärmens kant stänger du av ”Lika stor som streamen”: då blir fönstret mindre, med samma form.",
+"Twitch does not allow a stream to mix in what happens on other platforms. \"Nothing from TikTok\" leaves out names, gifts, likes and votes. What a gift does in the game is still seen, and Twitch's rules do not say whether that counts.": "Twitch tillåter inte att en ström blandas in i vad som händer på andra plattformar. \"Inget från TikTok\" utelämnar namn, presenter, gilla-markeringar och röster. Vad en gåva gör i spelet ser man fortfarande, och Twitchs regler säger inte om det räknas."
 },
 "el": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Προσθέστε overlays στο πρόγραμμα του stream σας.</1> Στο OBS: Πηγές → + → Browser και επικολλήστε τον σύνδεσμο του overlay. Στο TikTok LIVE Studio: Add Source → Link. Όλοι οι σύνδεσμοι βρίσκονται στην καρτέλα «Overlays».",
@@ -17611,7 +17694,11 @@
 "Wide picture for Twitch": "Πλατιά εικόνα για το Twitch",
 "One game, two streams": "Ένα παιχνίδι, δύο stream",
 "Closer, for a slower computer": "Πιο κοντά, για πιο αργό υπολογιστή",
-"Nothing from TikTok": "Τίποτα από το TikTok"
+"Nothing from TikTok": "Τίποτα από το TikTok",
+"As large as the stream, even over the edge of the screen": "Όσο μεγάλο και το stream, ακόμα και πέρα από την άκρη της οθόνης",
+"The windows open with the game and come back where they were. Close one, and it is switched off here. In TikTok LIVE Studio or OBS, choose the window with the name of the game and \"TikTok\" or \"Twitch\" behind it, and put your webcam on the free place. Drag the webcam in the drawing, and pull its corner to make it larger. Do not minimise the window of the game, or everything stands still.": "Τα παράθυρα ανοίγουν μαζί με το παιχνίδι και επιστρέφουν εκεί που ήταν. Αν κλείσετε ένα, απενεργοποιείται εδώ. Στο TikTok LIVE Studio ή στο OBS επιλέξτε το παράθυρο με το όνομα του παιχνιδιού και τη λέξη «TikTok» ή «Twitch» από πίσω και βάλτε την κάμερά σας στον ελεύθερο χώρο. Σύρετε την κάμερα στο σχέδιο και τραβήξτε τη γωνία της για να μεγαλώσει. Μην ελαχιστοποιήσετε το παράθυρο του παιχνιδιού, γιατί θα σταματήσουν όλα.",
+"Look at the preview of your streaming program before you go live. If a picture is cut off there at the edge of the screen, switch \"As large as the stream\" off: its window is smaller then, in the same shape.": "Πριν βγείτε ζωντανά, δείτε την προεπισκόπηση στο πρόγραμμα μετάδοσης. Αν εκεί μια εικόνα κόβεται στην άκρη της οθόνης, απενεργοποιήστε το «Όσο μεγάλο και το stream»: το παράθυρό της γίνεται μικρότερο, στο ίδιο σχήμα.",
+"Twitch does not allow a stream to mix in what happens on other platforms. \"Nothing from TikTok\" leaves out names, gifts, likes and votes. What a gift does in the game is still seen, and Twitch's rules do not say whether that counts.": "Το Twitch δεν επιτρέπει σε μια ροή να αναμιγνύεται με ό,τι συμβαίνει σε άλλες πλατφόρμες. Το \"Τίποτα από το TikTok\" αφήνει εκτός ονόματα, δώρα, likes και ψήφους. Το τι κάνει ένα δώρο στο παιχνίδι φαίνεται ακόμα και οι κανόνες του Twitch δεν λένε αν αυτό μετράει."
 },
 "hu": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Próbáld ki élő adás nélkül.</1> Minden overlayhez vannak tesztgombok, a Live lapon pedig a „Tesztesemények” kitalált ajándékokat, követéseket és chatüzeneteket küld.",
@@ -18291,7 +18378,11 @@
 "One game, two streams": "Egy játék, két stream",
 "Closer, for a slower computer": "Közelebb, lassabb számítógéphez",
 "Nothing from TikTok": "Semmi a TikTokról",
-"21:9, with room for your layout below": "21:9, alatta hely az elrendezésednek"
+"21:9, with room for your layout below": "21:9, alatta hely az elrendezésednek",
+"As large as the stream, even over the edge of the screen": "Akkora, mint a stream, akár a képernyő szélén túl is",
+"The windows open with the game and come back where they were. Close one, and it is switched off here. In TikTok LIVE Studio or OBS, choose the window with the name of the game and \"TikTok\" or \"Twitch\" behind it, and put your webcam on the free place. Drag the webcam in the drawing, and pull its corner to make it larger. Do not minimise the window of the game, or everything stands still.": "Az ablakok a játékkal együtt nyílnak meg, és oda térnek vissza, ahol voltak. Ha bezár egyet, az itt is kikapcsol. A TikTok LIVE Studióban vagy az OBS-ben válassza azt az ablakot, amelyen a játék neve után „TikTok” vagy „Twitch” áll, és tegye a webkameráját a szabad helyre. A rajzon húzza a helyére a webkamerát, a sarkánál fogva pedig nagyíthatja. Ne kicsinyítse le a játék ablakát, különben minden megáll.",
+"Look at the preview of your streaming program before you go live. If a picture is cut off there at the edge of the screen, switch \"As large as the stream\" off: its window is smaller then, in the same shape.": "Élő adás előtt nézze meg az előnézetet a streamelő programjában. Ha ott egy kép a képernyő szélénél le van vágva, kapcsolja ki ezt: „Akkora, mint a stream”. Az ablak ekkor kisebb lesz, ugyanolyan alakban.",
+"Twitch does not allow a stream to mix in what happens on other platforms. \"Nothing from TikTok\" leaves out names, gifts, likes and votes. What a gift does in the game is still seen, and Twitch's rules do not say whether that counts.": "A Twitch nem engedi, hogy egy adatfolyam keveredjen a más platformokon zajló eseményekbe. A „Semmi a TikTokról” felirat kihagyja a neveket, ajándékokat, kedveléseket és szavazatokat. Még mindig látható, hogy mit csinál egy ajándék a játékban, és a Twitch szabályai nem mondják el, hogy ez számít-e."
 },
 "hi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>बिना लाइव हुए इसे आज़माएँ।</1> हर ओवरले में टेस्ट बटन हैं, और Live टैब का “टेस्ट इवेंट” बटन नकली गिफ़्ट, फ़ॉलो और चैट संदेश भेजता है।",
@@ -19078,7 +19169,11 @@
 "Closer, for a slower computer": "ज़्यादा पास से, धीमे कंप्यूटर के लिए",
 "Nothing from TikTok": "TikTok से कुछ नहीं",
 "Bottom left": "नीचे बाएँ",
-"Bottom right": "नीचे दाएँ"
+"Bottom right": "नीचे दाएँ",
+"As large as the stream, even over the edge of the screen": "स्ट्रीम जितनी बड़ी, स्क्रीन के किनारे से बाहर भी",
+"The windows open with the game and come back where they were. Close one, and it is switched off here. In TikTok LIVE Studio or OBS, choose the window with the name of the game and \"TikTok\" or \"Twitch\" behind it, and put your webcam on the free place. Drag the webcam in the drawing, and pull its corner to make it larger. Do not minimise the window of the game, or everything stands still.": "विंडो गेम के साथ खुलती हैं और वहीं वापस आती हैं जहाँ वे थीं। किसी एक को बंद करने पर वह यहाँ भी बंद हो जाती है। TikTok LIVE Studio या OBS में वह विंडो चुनें जिसमें गेम के नाम के बाद \"TikTok\" या \"Twitch\" लिखा है, और अपना वेबकैम खाली जगह पर रखें। चित्र में वेबकैम को खींचकर रखें और उसका कोना खींचकर उसे बड़ा करें। गेम की विंडो को मिनिमाइज़ न करें, नहीं तो सब कुछ रुक जाता है।",
+"Look at the preview of your streaming program before you go live. If a picture is cut off there at the edge of the screen, switch \"As large as the stream\" off: its window is smaller then, in the same shape.": "लाइव जाने से पहले अपने स्ट्रीमिंग प्रोग्राम का प्रीव्यू देखें। अगर वहाँ कोई तस्वीर स्क्रीन के किनारे पर कटी हुई है, तो \"स्ट्रीम जितनी बड़ी\" को बंद करें: तब उसकी विंडो छोटी होगी, उसी आकार-अनुपात में।",
+"Twitch does not allow a stream to mix in what happens on other platforms. \"Nothing from TikTok\" leaves out names, gifts, likes and votes. What a gift does in the game is still seen, and Twitch's rules do not say whether that counts.": "ट्विच किसी स्ट्रीम को अन्य प्लेटफ़ॉर्म पर जो होता है उसमें मिश्रण करने की अनुमति नहीं देता है। \"टिकटॉक से कुछ भी नहीं\" नाम, उपहार, पसंद और वोट छोड़ देता है। खेल में एक उपहार क्या करता है यह अभी भी देखा जाता है, और ट्विच के नियम यह नहीं बताते हैं कि यह मायने रखता है या नहीं।"
 },
 "zh-CN": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不开播也能试用。</1>每个叠加层都有测试按钮，“Live”页面的“测试事件”可以发送虚拟的礼物、关注和聊天消息。",
@@ -19790,7 +19885,11 @@
 "Wide picture for Twitch": "Twitch 宽屏画面",
 "One game, two streams": "一个游戏，两场直播",
 "Closer, for a slower computer": "拉近，适合较慢的电脑",
-"Nothing from TikTok": "不显示 TikTok 的内容"
+"Nothing from TikTok": "不显示 TikTok 的内容",
+"As large as the stream, even over the edge of the screen": "与直播画面一样大，即使超出屏幕边缘",
+"The windows open with the game and come back where they were. Close one, and it is switched off here. In TikTok LIVE Studio or OBS, choose the window with the name of the game and \"TikTok\" or \"Twitch\" behind it, and put your webcam on the free place. Drag the webcam in the drawing, and pull its corner to make it larger. Do not minimise the window of the game, or everything stands still.": "窗口会随游戏一起打开，并回到原来的位置。关闭其中一个，它在这里也会随之关闭。在 TikTok LIVE Studio 或 OBS 中，选择游戏名称后面带有“TikTok”或“Twitch”的窗口，并把摄像头放在空出的位置。在示意图中拖动摄像头，拉动它的一角可以放大。请不要最小化游戏窗口，否则一切都会停住。",
+"Look at the preview of your streaming program before you go live. If a picture is cut off there at the edge of the screen, switch \"As large as the stream\" off: its window is smaller then, in the same shape.": "开播前请先查看直播软件中的预览。如果画面在屏幕边缘被截断，请关闭“与直播画面一样大”：窗口会变小，形状保持不变。",
+"Twitch does not allow a stream to mix in what happens on other platforms. \"Nothing from TikTok\" leaves out names, gifts, likes and votes. What a gift does in the game is still seen, and Twitch's rules do not say whether that counts.": "Twitch 不允许在直播中混入其他平台上发生的事情。“不显示 TikTok 的内容”会去掉名字、礼物、点赞和投票。礼物在游戏中的效果仍然看得到，Twitch 的规则没有说明这是否算在内。"
 },
 "terms": {
 "de": {

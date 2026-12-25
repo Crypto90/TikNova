@@ -199,6 +199,8 @@ function celebrate(left, held = false, from = STATES.won) {
   check("and what is said on the line is said in both", second.errors.length === 0 && s("#line").textContent !== "" && s("#line").textContent === it.page.$("#line").textContent, [s("#line").textContent, second.errors]);
   const sets = main.PICTURES; it.page.news("play_pictures", { pictures: { ...PICTURES_SET, tall: { ...PICTURES_SET.tall, on: true, shows: "plain", cam: "none" } } }); await on(0.5);
   check("the streamer changes what it shows: at once, and the game's own window stays as it is", s("#stage").classList.contains("plain") && s("#stage").style.top === "0px" && !it.page.$("#stage").classList.contains("plain"), s("#stage").className);
+  it.page.news("play_pictures", { pictures: { ...PICTURES_SET, tall: { ...PICTURES_SET.tall, on: true, shows: "none", cam: "none" } } }); await on(0.5);
+  check("only the game: also without the winners, the votes and the thanks, which a display that is switched off still shows", ["plain", "bare"].every((one) => s("#stage").classList.contains(one)), s("#stage").className);
   main.closed = true; let shut = 0; page.close = () => { shut += 1; }; await second.pass(1000); check("the game is closed: this window closes, too", shut > 0);
 }
 console.log(failed ? `${failed} failed` : "all fine");
