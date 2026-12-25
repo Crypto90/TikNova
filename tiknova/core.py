@@ -230,9 +230,16 @@ def _errors_as_json(error):
 def body() -> dict:
     """The JSON body of the current request, always a dict."""
     data = request.get_json(silent=True)
-    if data and b"\\ud" in request.get_data().lower():      # half a sign, as is left of an emoji that was cut in two: it could be stored, but never be sent or saved to a file again
-        data = json.loads(json.dumps(data, ensure_ascii=False).encode("utf-8", "replace"))
-    return data if isinstance(data, dict) else {}
+    if not isinstance(data, dict):
+        return {}
+    text = json.dumps(data, ensure_ascii=False)
+    whole = whole_signs(text)
+    return data if whole == text else json.loads(whole)
+
+
+def whole_signs(text: str) -> str:
+    """The text without half signs, as are left of an emoji that was cut in two: they can be stored, but never be sent or saved to a file again."""
+    return text.encode("utf-8", "replace").decode("utf-8")
 
 
 logged: dict[str, float] = {}                 # when a line that may come over and over was last let into the log
@@ -259,7 +266,7 @@ def as_int(value, default: int = 0, minimum: int | None = None, maximum: int | N
         number = max(minimum, number)
     if maximum is not None:
         number = min(maximum, number)
-    return number if number is None else min(LARGEST, number)      # None: what whoever asks wants to get for something that is no number
+    return number if number is None else max(-LARGEST, min(LARGEST, number))      # None: what whoever asks wants to get for something that is no number
 
 
 # ── Connected pages ──────────────────────────────────────────────────────────

@@ -654,6 +654,8 @@ def gate(environ, start_response):
         return _live(inside, start_response, line, device["id"])
     try:
         with _turn(inside[SECOND_DOOR], way):
+            if device and not _still_in(device["id"]):       # it may have been removed while its request waited
+                raise _No(401, NOT_KNOWN, scan=True)
             if way is None or way.gives is None:
                 return app(inside, start_response)
             answer = _shaped(way, Response.from_app(app, inside, buffered=True))
@@ -668,7 +670,9 @@ def gate(environ, start_response):
 @contextlib.contextmanager
 def _turn(device: str, way: Way | None):
     """What a device asks for waits until there is room for it. So a hundred slow requests of a phone take nothing away from the stream."""
-    needs = {device: WORK_EACH, "all of them": WORK_ALL} | ({"looks": WORK_LOOKS} if way is not None and way.pace is LOOKS else {})
+    needs = {device: WORK_EACH, "all of them": WORK_ALL}
+    if way is not None and way.pace is LOOKS:            # one after the other, so that a device does not keep the others from looking
+        needs |= {"looks": WORK_LOOKS, "looks of " + device: 1}
     with _room:
         if not _room.wait_for(lambda: all(_at_work[name] < most for name, most in needs.items()), WORK_WAIT):
             raise _No(429, TOO_MUCH)

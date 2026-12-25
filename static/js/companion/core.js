@@ -165,14 +165,17 @@
       at most. node.set(value) is what the computer says: it does not pull the slider from under the finger. */
   CP.slider = function (label, send) {
     const slider = el("input"), node = CP.box("volume", CP.sign("low", 24), slider, CP.sign("loud", 24));
-    let turning = 0, sent = 0, timer = 0;
+    let turning = 0, sent = 0, timer = 0, busy = false, next = null;
     slider.type = "range"; slider.min = 0; slider.max = 100;
     slider.setAttribute("aria-label", label);
     function show(value) { slider.value = value; slider.style.setProperty("--at", value + "%"); }
     async function run(value) {
-      sent = Date.now();
+      if (busy) { next = value; return; }             // a slow computer gets where the finger is now, not every place it has been
+      busy = true; sent = Date.now();
       const result = await send(value);
+      busy = false;
       if (result && result.success === false) CP.problem(result.error);
+      if (next !== null) { value = next; next = null; run(value); }
     }
     slider.addEventListener("input", function () {
       const value = Number(slider.value);

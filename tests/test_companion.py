@@ -595,6 +595,20 @@ def _open_line(door: str, start: str, *headers: str) -> socket.socket:
     return line
 
 
+def _until(true, seconds=5.0) -> None:
+    deadline = time.monotonic() + seconds
+    while not true() and time.monotonic() < deadline:
+        time.sleep(0.02)
+    assert true()
+
+
+def _raw_post(door: str, path: str, key: str, sent: bytes) -> str:
+    """A request whose line may be cut while it waits: what came back until then."""
+    line = _open_line(door, "POST " + path, f"Cookie: {companion.COOKIE}={key}", "Content-Type: application/json", f"Content-Length: {len(sent)}")
+    line.sendall(sent)
+    return _rest(line) or "cut"
+
+
 def _rest(line: socket.socket) -> str:
     said = b""
     try:
@@ -617,6 +631,26 @@ def test_a_request_that_was_under_way_when_its_device_was_removed_changes_nothin
         pass
     assert " 200 " not in _rest(line)[:20]
     assert api.get("/api/timer")["timer"]["remaining"] == before
+
+
+def test_a_request_that_waited_while_its_device_was_removed_changes_nothing(api, door, monkeypatch):
+    """There was no room for it yet when it was let in, and when there was, its device was gone."""
+    ran, go = [], threading.Event()
+    monkeypatch.setitem(app.view_functions, "api_chat", lambda: go.wait(8) and core.ok(total=0, messages=[]))
+    monkeypatch.setitem(app.view_functions, "api_chatbot_say", lambda: ran.append(1) or core.ok())
+    monkeypatch.setattr(companion, "WORK_EACH", 1)
+    phone, answers = enter(api, door), []
+    first = threading.Thread(target=lambda: phone.get("/api/chat"))
+    first.start()
+    _until(lambda: companion._at_work["looks"])
+    second = threading.Thread(target=lambda: answers.append(_raw_post(door, "/api/chatbot/say", phone.key(), b'{"text": "hi"}')))
+    second.start()
+    time.sleep(0.4)
+    api.post("/api/companion/remove", id=api.get("/api/companion")["devices"][0]["id"])
+    go.set()
+    first.join(10)
+    second.join(10)
+    assert not ran and answers and " 200 " not in answers[0][:20]
 
 
 def test_a_live_connection_that_begins_while_its_device_is_removed_does_not_stay(api, door, monkeypatch):
@@ -752,6 +786,25 @@ def test_slow_requests_of_a_device_leave_room_for_the_stream(api, door, monkeypa
     assert phones[0].post("/api/translate", text="hi").status_code == 200 and not companion._at_work, "and afterwards there is room again"
 
 
+def test_one_device_that_looks_through_everything_leaves_room_for_another(api, door, monkeypatch):
+    go = threading.Event()
+    slow = [True]
+    monkeypatch.setitem(app.view_functions, "api_chat", lambda: (slow[0] and go.wait(8)) or core.ok(total=0, messages=[]))
+    monkeypatch.setattr(companion, "WORK_WAIT", 1)
+    busy, other = enter(api, door), enter(api, door, agent="Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X)")
+    asked = [threading.Thread(target=lambda: busy.get("/api/chat?search=a")) for _ in range(5)]
+    for one in asked:
+        one.start()
+    _until(lambda: companion._at_work["looks"])
+    time.sleep(0.2)
+    assert companion._at_work["looks"] == 1
+    slow[0] = False
+    assert other.get("/api/chat").status_code == 200
+    go.set()
+    for one in asked:
+        one.join(10)
+
+
 def test_half_a_sign_breaks_nothing(api, door):
     """An emoji cut in two is no text. It was stored, and from then on neither the list nor the backup could be sent."""
     phone = enter(api, door)
@@ -762,6 +815,11 @@ def test_half_a_sign_breaks_nothing(api, door):
     core.cfg_set("ignored", {"old": "Old \ud83c"})             # as an older version stored it
     assert phone.get("/api/ignored").json()["viewers"] == [{"username": "old", "nickname": "Old ?"}]
     assert b"Old ?" in app.test_client().get("/api/backup/export").data
+    core.cfg_set("ignored", {"old\ud83c": "Old"})
+    assert api.post("/api/ignored", username="old\ud83c", remove=True)["viewers"] == [], "and it can be taken off the list"
+    for raw in (b'{"username": "bad\xed\xa0\xbd"}', '{"username": "bad\\ud83d"}'.encode("utf-16-le")):      # the same half sign, written in other ways
+        phone.browser.post(door + "/api/ignored", data=raw, headers={"Origin": door, "Content-Type": "application/json"}, timeout=10)
+        assert all(name.encode("utf-8") for name in core.cfg_get("ignored"))
 
 
 def test_a_failure_behind_the_gate_is_told_as_one(api, door, monkeypatch):

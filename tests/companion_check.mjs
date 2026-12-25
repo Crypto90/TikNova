@@ -517,6 +517,16 @@ await part(async () => {
   slider.focus(); page.write("44"); await page.pass(300);
   check("and its own volume", page.posts("/api/spotify/volume")[0].body.value === 44);
 });
+await part(async () => {
+  const slow = '{ const quick = fetch; fetch = window.fetch = async (url, init) => { const answer = await quick(url, init); if (init && init.method === "POST" && url === "/api/songs/config") await new Promise((done) => { window.letGo = done; }); return answer; }; }';
+  const page = await start({}, { store: { tiknova_companion: '{"tab":"music"}' }, code: slow }), slider = page.$(".volume").querySelector("input"), loud = () => page.posts("/api/songs/config").map((call) => call.body.volume).join();
+  for (const value of ["30", "35", "40", "45"]) { slider.focus(); page.write(value); await page.pass(300); }
+  check("a slow computer is asked for one volume at a time", loud() === "30", loud());
+  page.window.letGo(); await page.pass(300);
+  check("and then for where the finger is now, not for every place it has been", loud() === "30,45", loud());
+  page.window.letGo(); await page.pass(300);
+  check("and for nothing more", loud() === "30,45" && page.errors.length === 0, [loud(), page.errors]);
+});
 const APP = { running: true, search: true, can: ["next", "pause", "play", "previous", "queue", "repeat", "seek", "shuffle", "start", "volume"], playing: true, title: "Song", artist: "Artist", cover: "", ad: false, volume: 20, position: 30, duration: 200, shuffle: false, repeat: "off" };
 /** The area Music, and short names for what is in it. */
 async function music(more = {}) {

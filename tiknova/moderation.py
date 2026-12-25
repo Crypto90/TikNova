@@ -13,7 +13,7 @@ from contextlib import contextmanager
 
 from flask import request
 
-from .core import ChatMessage, app, as_int, body, cfg_get, cfg_set, db, emit, fail, ok
+from .core import ChatMessage, app, as_int, body, cfg_get, cfg_set, db, emit, fail, ok, whole_signs
 from .state import lastx_all, lastx_set, session
 
 REMEMBERED = 1000                                   # messages TikTok can still take back
@@ -135,7 +135,7 @@ def api_ignored():
         if not username:
             return fail("Enter the viewer's TikTok username.")
         if data.get("remove"):
-            cfg_set("ignored", {name: shown for name, shown in ignored().items() if name != username.lower()})
+            cfg_set("ignored", {name: shown for name, shown in ignored().items() if whole_signs(name) != username.lower()})
             emit("leaderboard_changed", {})
         else:
             ignore(username, " ".join(str(data.get("nickname") or "").split())[:80])
