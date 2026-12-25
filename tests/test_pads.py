@@ -177,7 +177,7 @@ def test_the_page_side():
     assert result.returncode == 0, result.stdout[-3000:] + result.stderr[-2000:]
 
 
-@pytest.mark.skipif(not shutil.which("node"), reason="needs Node")
+@pytest.mark.skipif(not shutil.which("node") or not (ROOT / "node_modules" / "three").is_dir(), reason="needs Node and npm install")
 def test_the_levels_the_owner_tuned_still_feel_like_that():
     """The living room and the garden, driven through dirty and clean: the measure every other level is held against. A new level is checked by its name."""
     result = subprocess.run(["node", str(ROOT / "tests" / "home_feel_check.mjs"), "living", "garden"], capture_output=True, text=True, timeout=900)

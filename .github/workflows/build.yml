@@ -39,7 +39,7 @@ jobs:
       - name: Every page in a browser, and the 3D games
         env:
           TIKNOVA_BROWSER_TESTS: required       # without this the tests skip themselves where no browser is installed
-        run: python -m pytest tests/test_browser.py tests/test_play3d.py -q
+        run: python -m pytest tests/test_browser.py tests/test_play3d.py tests/test_pads.py::test_the_levels_the_owner_tuned_still_feel_like_that -q
 
   build:
     strategy:
