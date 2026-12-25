@@ -15,6 +15,7 @@ A build that cannot do that is not released. Uses only the standard library.
 import argparse
 import contextlib
 import functools
+import http.client
 import http.server
 import json
 import os
@@ -63,7 +64,7 @@ def wait_for(what: str, test, seconds: float):
             result = test()
             if result:
                 return result
-        except (OSError, ValueError):
+        except (OSError, ValueError, http.client.HTTPException):       # the last one: it ended in the middle of an answer
             pass
         time.sleep(1)
     raise SystemExit(f"FAILED: {what} did not happen within {int(seconds)} seconds")
@@ -170,7 +171,7 @@ def main() -> None:
         def restarted():
             try:
                 now = call("/api/app")
-            except OSError:
+            except (OSError, http.client.HTTPException):
                 return False                       # between the two copies
             if now["started_at"] != about["started_at"]:
                 return now
