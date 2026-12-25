@@ -22,6 +22,7 @@ from tiknova import gamewindow, picturewindow  # noqa: E402
 from tiknova import window as desktop  # noqa: E402
 
 LOOK = float(sys.argv[1]) if len(sys.argv) > 1 else 0
+in_turn = sys.platform.startswith("linux") or "in-turn" in sys.argv[2:]
 result = {"code": 3, "said": "nothing was shown within 60 seconds"}
 heard, moved, wants, refused = {}, [], [], []
 
@@ -33,7 +34,7 @@ const look = async function () {
   const want = await (await fetch("/want")).json();
   if (want === "close" && other) other.close();
   if (want === "open") { film = null; other = window.open("/view?view=tall&app=1", "other", "popup=1,width=300,height=500"); tell({ opened: !!other }); }
-  if (want === "both") { two = ["tall", "wide"].map(function (kind) { return window.open("/view?view=" + kind + "&app=1", "two" + kind, "popup=1,width=300,height=300"); }); }
+  if (/^open /.test(want)) want.split(" ").slice(1).forEach(function (kind) { two.push(window.open("/view?view=" + kind + "&app=1", "two" + kind, "popup=1,width=300,height=300")); });
   if (want === "neither") two.forEach(function (one) { if (one) one.close(); });
   if (two.length) tell({ two: two.map(function (one) { return !one ? "no window" : one.closed ? "closed" : [one.innerWidth, one.innerHeight]; }) });
   if (other) tell({ closed: other.closed, there: !!(other.closed ? 0 : other.ready), size: other.closed ? null : [other.innerWidth, other.innerHeight, other.devicePixelRatio], hidden: other.closed ? null : other.document.hidden, frames: other.closed ? null : other.frames_ });
@@ -76,6 +77,14 @@ def until(what, why: str, seconds: float = 20):
     raise AssertionError(f"{why}; heard {heard}, moved {moved[-3:]}")
 
 
+def locked() -> bool:
+    """Is the screen of this Mac locked?"""
+    if sys.platform != "darwin":
+        return False
+    from Quartz import CGSessionCopyCurrentDictionary
+    return bool((CGSessionCopyCurrentDictionary() or {}).get("CGSSessionScreenIsLocked"))
+
+
 def check(main):
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Pages)
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -104,11 +113,19 @@ def check(main):
                     refused.append(kind)
 
         # Both at once, as when a game starts with both switched on: two requests announce them in the same moment, and nothing has been made ready yet.
+        # Qt does not say which one it is asked for, so there the last one announced has to be the one that comes: one after the other, as static/js/pictures.js does it everywhere.
         ask = [threading.Thread(target=expect, args=(there, None, kind)) for kind, there in (("tall", {"width": 270, "height": 480}), ("wide", {"width": 480, "height": 270}))]
-        [one.start() for one in ask]
-        [one.join(20) for one in ask]
+        if in_turn:
+            for one, kind, size in zip(ask, ("tall", "wide"), ([270, 480], [480, 270]), strict=True):
+                one.start()
+                one.join(20)
+                wants.append("open " + kind)
+                until(lambda: refused or size in (heard.get("two") or []), f"the {kind} one did not open in its size")  # noqa: B023 - asked before the next turn
+        else:
+            [one.start() for one in ask]
+            [one.join(20) for one in ask]
+            wants.append("open tall wide")
         assert not refused, f"no way to open {refused}"
-        wants.append("both")
         until(lambda: heard.get("two") == [[270, 480], [480, 270]], "not both of them opened, each in its own size")
         print("both at once", heard["two"])
         wants.append("neither")
@@ -187,7 +204,10 @@ def covered(address):
         time.sleep(.05)
     print("covered: hidden", heard["hidden"], "·", round((heard["frames"] - frames) / (time.monotonic() - began)), "pictures a second ·", len(colours), "different ones seen in 3 seconds")
     assert not heard["hidden"] and heard["frames"] > frames + 60, "it stops while another window lies on top of it"
-    assert len(colours) > 5, "its picture stands still while another window lies on top of it"
+    if locked():                                     # then macOS slows down the game itself, with nothing on top of it just the same (measured 25 Dec 2026): this says nothing about the pictures
+        print("the screen is locked, so how fluent it is cannot be judged")
+    else:
+        assert len(colours) > 5, "its picture stands still while another window lies on top of it"
     over.destroy()
 
 
