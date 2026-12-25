@@ -88,7 +88,7 @@ class Played:
     def __init__(self, key: str, name: str, helps: tuple, troubles: tuple, names: dict, gift_names: dict, most: dict, others, support: dict, decks: tuple = (), peak: str = "", skins: tuple = ()):
         self.key, self.name, self.helps, self.troubles, self.effects = key, name, helps, troubles, helps + troubles
         self.names, self.most, self.others, self.support = names, most, others, support
-        self.decks = decks          # the places a round can be played in; "tour" goes through all of them, a new one every round
+        self.decks = decks          # the places a round can be played in; "tour" goes through all of them, a new one every round, by chance
         self.skins = skins          # how what the streamer drives can look; with it go two colours of their choice ("": the skin's own)
         self.peak = peak            # the effect that happens when gift power is full; a game without one stays as calm as it is
         self.defaults = {**arcade.SWITCHES, **({"escalate": True} if peak else {}), "size": "medium", "quality": "high", "autopilot": False, "hud": True, "others": True, "coins": 50, "taps": 100, **({"deck": "tour", "vote": True} if decks else {}), **({"skin": skins[0], "paint": "", "light": ""} if skins else {}), **defaults(gift_names)}
@@ -108,6 +108,7 @@ class Played:
         self.watched = standstill.Watch()
         arcade.register(key, name, self.defaults, lambda: self.announce("config"))
         app.add_url_rule(f"/api/{key}", f"api_{key}", self._api_state)
+        app.add_url_rule(f"/api/{key}/places", f"api_{key}_places", self._api_places)
         app.add_url_rule(f"/api/{key}/config", f"api_{key}_config", self._api_config, methods=["POST"])
         app.add_url_rule(f"/api/{key}/<action>", f"api_{key}_action", self._api_action, methods=["POST"])
 
@@ -120,25 +121,37 @@ class Played:
         chosen_deck = self.config()["deck"] if self.decks else ""
         return chosen_deck if chosen_deck in self.playable() else ""
 
-    def _deck(self, number: int, last: str = "") -> str:
-        """Where a round is played: in the place the streamer chose, or in the next one of the tour. The place of the last
-        round is left out: the chat may have voted for the one that comes next anyway."""
-        if not self.decks or self._asked():
-            return self._asked()
-        playable = self.playable()
-        return next((deck for deck in (playable[(number - 1) % len(playable)], playable[number % len(playable)]) if deck != last), last)
+    def _next(self, game: dict) -> str:
+        """The place the streamer has set for the next round, or nothing: then the chat, the tour or the place they stay in decides."""
+        return game.get("next", "") if self.decks and game.get("next") in self.playable() else ""
+
+    def _tour(self, game: dict) -> str:
+        """Where the tour goes: by chance to a place nobody has played in since it began. When all of them have had their turn, it begins again."""
+        if not self.decks:
+            return ""
+        here, playable = game.get("deck"), self.playable()
+        rest = [deck for deck in playable if deck != here and deck not in game.get("toured", [])]
+        if not rest:
+            game["toured"] = []
+            rest = [deck for deck in playable if deck != here] or list(playable)
+        return self.rng.choice(rest)
+
+    @staticmethod
+    def _begun(game: dict) -> bool:
+        """Whether anybody has done anything in this round. One that nobody has touched is simply the place that stands ready."""
+        return game["phase"] != "play" or bool(game["elapsed"] or game["snapshot"] or game["people"])
 
     def _size(self) -> str:
         size = self.config()["size"]
         return size if size in SIZES else "medium"
 
-    def _round(self, number: int, last: str = "", elected: str = "") -> dict:
-        """What a new round starts with. "asked" and "size" are how the streamer had set the game when it began."""
-        return {"round": number, "deck": elected or self._deck(number, last), "asked": self._asked(), "size": self._size(), "voted": bool(elected), "vote": [], "votes": {}, "live": False, "still": 0.0,
+    def _round(self, number: int, deck: str, voted: bool = False) -> dict:
+        """What a new round starts with. "size" is how the streamer had set the game when it began."""
+        return {"round": number, "deck": deck, "size": self._size(), "voted": voted, "vote": [], "votes": {}, "live": False, "still": 0.0,
                 "seed": self.rng.randrange(1, 2 ** 31), "phase": "play", "ends_at": 0.0, "total": 0, "dirt": 0, "elapsed": 0.0, "people": {}, "named": [], "taps": {}, "snapshot": ""}
 
     def _fresh(self) -> dict:
-        return {**self._round(1), "meter": 0.0, "cost": self.FIRST_COST, "ready": False, "records": {}, "been": [], "won": 0, "last": None}
+        return {**self._round(1, self._asked() or (self.playable()[0] if self.decks else "")), "next": "", "toured": [], "guests": {}, "meter": 0.0, "cost": self.FIRST_COST, "ready": False, "records": {}, "been": [], "won": 0, "last": None}
 
     @staticmethod
     def _times(game: dict) -> dict:
@@ -147,10 +160,7 @@ class Played:
 
     def _load(self) -> dict:
         if self.game is None:
-            stored = cfg_get(self.key + "_game", {})
-            self.game = {**self._fresh(), **stored}
-            if stored and "asked" not in stored:            # saved before there was a vote: where it was to be played is not known, see take_seat
-                del self.game["asked"]
+            self.game = {**self._fresh(), **cfg_get(self.key + "_game", {})}
         return self.game
 
     def _save(self) -> None:
@@ -199,7 +209,7 @@ class Played:
             deck = game.get("deck") if game.get("deck") in self.known() else next(iter(self.decks), "")      # a round that was saved before there were decks is played in the first one
             state = {
                 "enabled": bool(settings["enabled"]), "open": self.open(), "round": game["round"], "seed": game["seed"], "phase": game["phase"],
-                "deck": deck, **self.about(deck),
+                "deck": deck, **self.about(deck), "begun": self._begun(game), "next": self._next(game), "stay": self._asked(), "after": "same" if self._asked() else "vote" if self.decks and settings.get("vote") else "tour",
                 "left": round(max(0.0, game["ends_at"] - standstill.now_of(game, now)), 1) if game["phase"] == "won" else 0, "held": game["phase"] == "won" and bool(game.get("still")), "total": game["total"], "dirt": game["dirt"], "elapsed": round(game["elapsed"], 1),
                 "record": self._times(game).get(game.get("size", self._size()), 0), "stars": [size for size in SIZES if size in self._times(game)], "won": game["won"],
                 "voted": bool(game.get("voted")), "vote": [{"deck": choice, "votes": votes, **self.face(choice)} for choice, votes in zip(self._choices(game) if settings["enabled"] else [], self._counted(game))], "meter": round(min(1.0, game["meter"]), 3), "ready": bool(game["ready"]),
@@ -315,10 +325,10 @@ class Played:
     # ── The chat votes for the next place ───────────────────────────────────
     def _ballot(self, game: dict) -> list[str]:
         """The places the chat can choose from when a round is won: up to three, drawn from the six nobody has played in for longest.
-        None if the streamer stays in one place, has switched the vote or the whole game off for viewers or has only one place, and
-        none while a Chat Poll runs: the same numbers are its answers."""
+        None if the streamer has set the next place or stays in one, has switched the vote or the whole game off for viewers or has
+        only one place, and none while a Chat Poll runs: the same numbers are its answers."""
         playable, settings = self.playable() if self.decks else (), self.config()
-        if len(playable) < 2 or self._asked() or not (settings["enabled"] and settings.get("vote")) or games.polling():
+        if len(playable) < 2 or self._next(game) or self._asked() or not (settings["enabled"] and settings.get("vote")) or games.polling():
             return []
         been = {deck: at for at, deck in enumerate([*game.get("been", []), game["deck"]])}
         others = [deck for deck in playable if deck != game["deck"]] if len(playable) > 2 else list(playable)
@@ -333,7 +343,7 @@ class Played:
 
     def _choices(self, game: dict) -> list[str]:
         """What the chat can still choose from: nothing any more as soon as the streamer chooses a place or switches the vote off."""
-        return [] if self._asked() or not self.config().get("vote") else game.get("vote", [])
+        return [] if self._next(game) or self._asked() or not self.config().get("vote") else game.get("vote", [])
 
     @staticmethod
     def _number(event: dict) -> int:
@@ -445,8 +455,11 @@ class Played:
         if not isinstance(credits, dict):
             return
         for username, numbers in list(credits.items())[:self.PEOPLE_MOST]:
-            person = game["people"].get(str(username))
-            if person and isinstance(numbers, (list, tuple)) and len(numbers) == 2:
+            if not isinstance(numbers, (list, tuple)) or len(numbers) != 2:
+                continue
+            guest = game.get("guests", {}).get(str(username))      # a gift of the round before can still be at work in this one
+            person = game["people"].get(str(username)) or (self._person(game, guest) if guest and any(as_int(number, 0, 0) for number in numbers) else None)
+            if person:
                 counts = person.setdefault("windows", {"": [person["cleaned"], person["dirtied"]]})
                 counts[self.seat["page"]] = [as_int(numbers[0], 0, 0), as_int(numbers[1], 0, 0)]
                 person.update(cleaned=sum(count[0] for count in counts.values()), dirtied=sum(count[1] for count in counts.values()))
@@ -462,11 +475,13 @@ class Played:
         self.marks["charged"] = 0.0
         game = self._load()
         closed = bool(game.get("deck")) and game["deck"] not in self.playable()      # it was open when the round began
-        untouched = game["phase"] == "play" and not (game["elapsed"] or game["snapshot"] or game["people"])      # nobody has played here yet: what was chosen since counts at once
-        changed = game["asked"] != self._asked() if "asked" in game else game.get("deck") != self._deck(game["round"])
-        if self.decks and (closed or untouched and changed):
-            game.update(self._round(game["round"], (game.get("been") or [""])[-1]))
+        stay = self._asked()
+        if closed or stay and stay != game["deck"] and not self._begun(game):      # nobody has played here yet: the place the streamer wants to stay in counts at once
+            game.update(self._round(game["round"], stay or self._next(game) or self._tour(game)))
+            if game["deck"] == game["next"]:
+                game["next"] = ""
             self._save()
+            self.announce("round")                          # a window that still shows the place from before builds this one
         elif game["phase"] == "play" and not game["snapshot"]:
             game["size"] = self._size()                     # without a picture of the dirt the window begins from the start, whoever has written or given something meanwhile
         elif game["phase"] == "play" and game.get("size", self._size()) != self._size():
@@ -486,7 +501,7 @@ class Played:
             return problem
         game = self._load()
         self.seat["at"] = self.clock()
-        if game["phase"] == "play" and "dirt" in data:      # a window that only says "I am here" (the game is paused) changes nothing
+        if game["phase"] == "play" and "dirt" in data and data.get("seed", game["seed"]) == game["seed"]:      # a window that only says "I am here" (the game is paused) changes nothing, and neither does one that has not heard of the new round yet
             game.update(total=as_int(data.get("total"), game["total"], 0), dirt=as_int(data.get("dirt"), game["dirt"], 0), elapsed=max(0.0, float(data.get("elapsed") or 0)))
             self._credit(game, data.get("credits"))
             snapshot = data.get("snapshot")
@@ -505,7 +520,7 @@ class Played:
         if problem:
             return problem
         settings, game = self.config(), self._load()
-        if game["phase"] != "play":
+        if game["phase"] != "play" or data.get("seed", game["seed"]) != game["seed"]:
             return "This round is over already."
         self._credit(game, data.get("credits"))
         best, first = self._best(game, "cleaned"), as_int(settings["coins"], 50, 0)
@@ -528,10 +543,20 @@ class Played:
         logger.info("%s round %s won in %s seconds%s", self.name, game["round"], seconds, ", a record" if record else "")
         return None
 
-    def _begin(self, game: dict, number: int) -> None:
-        last = game.get("deck") or ""
+    def _begin(self, game: dict, place: str = "") -> None:
+        """The next round: in this place, or else where the streamer has set it, where the chat wants to go, where the streamer
+        stays, or on with the tour."""
+        last, wanted, elected = game.get("deck") or "", self._next(game), "" if place else self._elected(game)
         self.marks.update(late=len(game.get("vote", [])), late_until=self.clock() + self.LATE_SECONDS, held=0.0)
-        game.update(self._round(number, last, self._elected(game)), been=[*game.get("been", []), last][-200:])
+        number = game["round"]
+        if self._begun(game) or not place:                  # a place that stood ready and was swapped for another one has not been played in
+            number += 1
+            game.update(been=[*game.get("been", []), last][-200:], toured=[deck for deck in game.get("toured", []) if deck != last] + [last])
+        deck = place or wanted or elected or self._asked() or self._tour(game)
+        game["guests"] = {name: {"username": name, "nickname": person["nickname"], "avatar_remote": person["avatar"]} for name, person in game["people"].items()} or game.get("guests", {})
+        if self._asked() not in ("", deck):                 # who stays in one place stays in the new one from now on
+            cfg_update(self.key, {"deck": deck}, self.defaults)
+        game.update(self._round(number, deck, bool(elected)), next="" if deck == wanted else wanted)
         self._save()
         self.announce("round")
 
@@ -543,7 +568,7 @@ class Played:
         game = self._load()
         if game["phase"] != "won" or game.get("still"):
             return "The round is still running."
-        self._begin(game, game["round"] + 1)
+        self._begin(game)
         return None
 
     # ── What the streamer can do ────────────────────────────────────────────
@@ -580,9 +605,32 @@ class Played:
         return None
 
     def new(self, _data: dict) -> str | None:
-        """Start a new round; the one that was running does not count."""
-        game = self._load()
-        self._begin(game, game["round"] + 1)
+        """On to the next round at once; the one that was running does not count."""
+        self._begin(self._load())
+        return None
+
+    def play(self, data: dict) -> str | None:
+        """The streamer wants to play in this place now. A round that is running, here or elsewhere, does not count."""
+        game, deck = self._load(), str(data.get("deck") or "")
+        if deck not in self.playable():
+            return "This level is not open on this computer."
+        if deck != game["deck"] or self._begun(game):
+            self._begin(game, deck)
+        elif self._asked() not in ("", deck):               # it stands ready, but the streamer had wanted to stay in another place
+            cfg_update(self.key, {"deck": deck}, self.defaults)
+            self.announce("config")
+        return None
+
+    def then(self, data: dict) -> str | None:
+        """What comes after the round that runs: this place, or a random one every round ("tour"), or nothing in particular any more."""
+        deck = str(data.get("deck") or "")
+        if deck not in ("", "tour", *self.playable()):
+            return "This level is not open on this computer."
+        if deck == "tour":
+            cfg_update(self.key, {"deck": "tour"}, self.defaults)
+        self._load()["next"] = "" if deck == "tour" else deck
+        self._save()
+        self.announce("config")
         return None
 
     def reset(self, _data: dict) -> str | None:
@@ -599,6 +647,10 @@ class Played:
     def _api_state(self):
         return ok(state=self.public(), config=self.config(), records=self.records())
 
+    def _api_places(self):
+        """What can be played on this computer, for the list in the game's own window."""
+        return ok(places=[{"deck": deck, **self.face(deck)} for deck in self.playable()], records=self.records())
+
     def _api_config(self):
         data, current = body(), self.config()
         changes = {**arcade.switches(data), **arcade.numbers(data, current, {"coins": (0, 100000), "taps": (0, 100000)})}
@@ -607,7 +659,7 @@ class Played:
             changes["size"] = data["size"]
         if data.get("quality") in QUALITIES:
             changes["quality"] = data["quality"]
-        if self.decks and data.get("deck") in ("tour", *self.playable()):      # from the next round on
+        if self.decks and data.get("deck") in ("tour", *self.playable()):      # where the rounds after this one are played: always there, or a new place every round
             changes["deck"] = data["deck"]
         if self.decks and "vote" in data:
             changes["vote"] = bool(data["vote"])
@@ -626,7 +678,7 @@ class Played:
             return ok(state=self.public(), config=self.config(), stopped=stopped)
 
     def _api_action(self, action):
-        actions = {"seat": self.take_seat, "leave": self.leave, "report": self.report, "won": self.won, "begin": self.begin, "pulse": self.pulse, "try": self.try_, "new": self.new, "reset": self.reset}
+        actions = {"seat": self.take_seat, "leave": self.leave, "report": self.report, "won": self.won, "begin": self.begin, "pulse": self.pulse, "try": self.try_, "new": self.new, "play": self.play, "then": self.then, "reset": self.reset}
         if action not in actions:
             return fail("Unknown action.", 404)
         with self.lock:

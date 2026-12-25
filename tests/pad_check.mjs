@@ -179,13 +179,19 @@ const mean = (list, n) => list.reduce((sum, one) => sum + one.feel[n], 0) / Math
 }
 { // ── A dialog ──
   const it = page(), clicked = [], buttons = [[0, 0], [100, 0], [200, 0], [0, 60], [100, 60], [50, 200]].map(([left, top], n) => ({ n, disabled: false, classes: new Set(), classList: { add(name) { this.of.classes.add(name); }, remove(name) { this.of.classes.delete(name); } }, getClientRects: () => [1], getBoundingClientRect: () => ({ left, top, width: 80, height: 40 }), focus() { it.document.activeElement = this; }, click() { clicked.push(n); } }));
-  buttons.forEach((button) => { button.classList.of = button; }); const box = { querySelectorAll: () => buttons, contains: (one) => buttons.includes(one) }; let back = 0, moved = 0;
+  buttons.forEach((button) => { button.classList.of = button; }); const box = { querySelectorAll: () => buttons, contains: (one) => buttons.includes(one) }; buttons.forEach((button) => { button.parentNode = box; }); let back = 0, moved = 0;
   it.join(PS5); it.hold([1]); buttons[5].focus(); it.pad.menu(box, { back: () => { back += 1; }, moved: () => { moved += 1; } }); const at = () => buttons.findIndex((button) => button.classes.has("pad-at"));
   it.frame(60); check("a stick still held from driving does not run through the dialog", at() === 5 && it.pad.steer() === 0, at()); it.hold([]);
   const go = (...way) => { way.forEach((one) => { it.hold([], [one]); it.hold([]); }); return at(); };
   check("up goes to the nearest one above", go("up") === 3 || at() === 4, at()); check("and on to the next row", go("up") < 3); go("left", "left"); check("at the edge it stays", at() === 0, at()); check("right", go("right") === 1); check("down", go("down") === 4);
   it.hold([-1]); it.hold([]); check("the stick does the same", at() === 3, at()); it.hold([0, -1]); it.frame(60); check("held it goes on, to the edge", at() === 0); it.hold([]); it.hold([1]); it.frame(45); check("held it goes on, not too fast", at() === 2); it.hold([]);
   go("south"); check("the lower button chooses", clicked.join() === "2", clicked); check("moving is told", moved > 6); go("east"); check("the right one closes", back === 1);
+  const row = [[0, 0], [100, 0], [0, 60], [100, 60]].map(([left, top], n) => ({ n, disabled: false, getClientRects: () => [1], getBoundingClientRect: () => ({ left, top, width: 80, height: 40 }) })), tiles = { querySelectorAll: () => row, contains: (one) => row.includes(one) }, _in = row.forEach((one) => { one.parentNode = tiles; }), next = (from, x, y) => { const to = it.PAD.beside(tiles, row[from], x, y); return to ? to.n : -1; };
+  check("the arrow keys go the same way in a list, and at the end of a row they stay", [next(0, 1, 0), next(1, 1, 0), next(1, 0, 1), next(2, 1, 0), next(2, 0, -1), next(3, 0, 1)].join() === "1,-1,3,3,0,-1", [next(0, 1, 0), next(1, 1, 0), next(1, 0, 1), next(2, 1, 0), next(2, 0, -1), next(3, 0, 1)]);
+  const group = (places, n) => { const own = { contains: (one) => own.of.includes(one) }; own.of = places.map(([left, top, height = 40]) => ({ n: n++, parentNode: own, disabled: false, getClientRects: () => [1], getBoundingClientRect: () => ({ left, top, width: 80, height }) })); return own.of; };
+  const long = [...group([[200, 40, 20]], 0), ...group([[0, -60], [200, -60], [0, 60], [200, 60]], 1)], list = { querySelectorAll: () => long, contains: (one) => long.includes(one) }, up = (from) => { const to = it.PAD.beside(list, long[from], 0, -1); return to ? to.n : -1; };
+  check("up in a list that is scrolled: the row behind its head, not the button that closes it, which comes after the last row", up(4) === 2 && up(3) === 1 && it.PAD.beside(list, long[2], 0, 1).n === 4, [up(4), up(3)]);
+  it.pad.leave(); check("keys or the mouse take over: the mark is gone", at() === -1 && !it.pad.used);
   it.pad.menu(null); check("closed: the mark is gone and it steers again", at() === -1); it.hold([1]); check("steers", it.pad.steer() === 1);
 }
 { // ── The browser's own way ──

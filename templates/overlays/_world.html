@@ -5,7 +5,7 @@
    A game fills in: world_style (its colours and its loading screen), world_libs (its scripts), cover (the loading screen) and
    world_words, where it says WORLD (its key, its words, how it starts), EFFECT (what every effect is called, its drawing, what the stream is told)
    and WORDS_OF (the words its script puts on the screen). WORLD.keys and WORLD.buttons(name) say what steers it, by the keys and by a controller
-   (static/js/pad.js), WORLD.hammer and WORLD.hammers how a jam is cleared, WORLD.feel how it feels in the hands. Its script gives what SHINE.start and HOME.start give (static/js/games/). #}
+   (static/js/pad.js); WORLD.steered(pad) gives its buttons more to do, WORLD.aside() closes a panel of its own when the list of levels opens, WORLD.hammer and WORLD.hammers how a jam is cleared, WORLD.feel how it feels in the hands. Its script gives what SHINE.start and HOME.start give (static/js/games/). #}
 {% block play_style %}
 #scene3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
 #field { inset: 0; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; }
@@ -55,7 +55,26 @@
 .choice b { position: absolute; left: .4rem; top: .4rem; width: 1.75rem; height: 1.75rem; border-radius: 50%; display: grid; place-items: center; font-size: 1.05rem; font-weight: 900; color: #1c1005; background: #fbbf24; box-shadow: 0 .1rem .5rem rgba(0, 0, 0, .5); }
 .choice u { position: absolute; right: .4rem; top: .5rem; padding: .08rem .55rem; border-radius: 1rem; font-size: .8rem; font-weight: 900; text-decoration: none; color: #fff; background: rgba(9, 11, 38, .78); }
 .choice span { flex: 1; padding: .4rem .55rem .45rem; font-size: .7rem; font-weight: 800; line-height: 1.2; } .choice s { display: block; height: .3rem; width: calc(var(--share, 0) * 100%); background: #fbbf24; transition: width .3s; }
+/* The levels (L, or a controller): chosen without leaving the game, which waits behind them. */
+#choice { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; gap: .9rem; padding: 1.4rem 1.25rem 1.1rem; background: rgba(7, 9, 24, .96); color: #fff; } #choice[hidden], #choice-ask[hidden] { display: none; }
+#choice button { cursor: pointer; font: inherit; color: inherit; border: 0; } #choice button:focus-visible, #choice .pad-at { outline: .2rem solid #7fe9ff; outline-offset: .15rem; }
+#choice-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; } #choice h2 { font-size: 1.5rem; font-weight: 900; line-height: 1.1; } #choice-close { padding: .35rem 1rem; border-radius: 2rem; font-size: .8rem; font-weight: 800; background: rgba(255, 255, 255, .13); }
+#choice-list { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(9.6rem, 1fr)); grid-auto-rows: max-content; gap: .7rem; padding: .3rem; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .3) transparent; }
+.place { position: relative; display: flex; flex-direction: column; border-radius: .8rem; overflow: hidden; text-align: left; background: rgba(255, 255, 255, .09); } .place i { display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 9; background: center / cover; } .place i svg { width: 2.4rem; height: 2.4rem; }
+.place.tour i { background: linear-gradient(135deg, #2f84ff, #7c3aed 55%, #db2777); } .place span { padding: .45rem .6rem .5rem; font-size: .82rem; font-weight: 800; line-height: 1.2; }
+.place b { position: absolute; left: .4rem; top: .4rem; padding: .12rem .55rem; border-radius: 1rem; font-size: .66rem; font-weight: 900; } .place.now { box-shadow: inset 0 0 0 .14rem #34d399; } .place.now b { color: #052e16; background: #34d399; } .place.next { box-shadow: inset 0 0 0 .14rem #fbbf24; } .place.next b { color: #1c1005; background: #fbbf24; } .place b:empty { display: none; }
+#choice-ask { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(5, 7, 18, .72); } #choice-box { width: min(26rem, 88%); padding: 1rem; border-radius: 1.2rem; background: #151a35; box-shadow: 0 1rem 3rem rgba(0, 0, 0, .6); display: grid; gap: .6rem; }
+#choice-picture { aspect-ratio: 16 / 9; border-radius: .8rem; background: center / cover; } #choice-name { font-size: 1.3rem; font-weight: 900; line-height: 1.15; } #choice-note { font-size: .78rem; line-height: 1.4; color: #c3cfe8; } #choice-note:empty { display: none; }
+#choice-box button { padding: .7rem 1rem; border-radius: .8rem; font-size: 1rem; font-weight: 900; background: rgba(255, 255, 255, .12); } #choice-box #choice-now { color: #06281b; background: #34d399; }
+@media (orientation: landscape) { #choice { padding: 2rem 2.4rem 1.6rem; } #choice h2 { font-size: 2rem; } #choice-list { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; } #choice-close { font-size: 1rem; } .place span { font-size: 1.05rem; } .place b { font-size: .85rem; } #choice-box { width: 34rem; } }
 {% block world_style %}{% endblock %}
+{% endblock %}
+{% block over %}
+<div id="choice" hidden role="dialog" aria-labelledby="choice-title">
+  <div id="choice-head"><h2 id="choice-title"></h2><button type="button" id="choice-close"></button></div>
+  <div id="choice-list"></div>
+  <div id="choice-ask" hidden><div id="choice-box"><div id="choice-picture"></div><div id="choice-name"></div><button type="button" id="choice-now"></button><button type="button" id="choice-next"></button><button type="button" id="choice-back"></button><p id="choice-note"></p></div></div>
+</div>
 {% endblock %}
 {% block card %}<div id="stars"></div><div id="ballot" hidden><h4 id="ballot-word"></h4><div id="ballot-list"></div></div>{% endblock %}
 {% block play_libs %}<script src="/static/js/play3d.js"></script><script src="/static/js/pad.js"></script>{% block world_libs %}{% endblock %}{% endblock %}
@@ -87,7 +106,8 @@ let late = null;                                                 // while a plac
 printed = function (button, key) { return pad && pad.used && pad.pad ? pad.name(button) : key; };
 function guide() {
   const own = pad && pad.used && pad.pad;
-  $("howto").textContent = (own ? WORLD.buttons(pad.name) : WORLD.keys) + " · " + say("{0} hides the display", [printed("east", "H")]);
+  $("howto").textContent = (own ? WORLD.buttons(pad.name) : WORLD.keys) + " · " + say("{0} hides the display", [printed("east", "H")]) + (own && WORLD.steered ? "" : " · " + say("{0}: levels", [printed("start", "L")]));      // where Start already does something else, the way to the levels is in there
+  $("choice-close").textContent = say("{0}: back to the game", [printed("east", "Esc")]);
   $("meter-key").textContent = printed("south", say("Space"));
   $("prompt-note").textContent = own ? WORLD.hammers.replace("{0}", pad.name("south")) : WORLD.hammer;
   if (state) switches();
@@ -118,6 +138,77 @@ function away(title, note) {                                     // this page do
   TN.name($("notice-word"), title);
   $("notice-note").textContent = note;
 }
+// ── The levels, chosen in the game's own window ──
+const choice = { open: false, asked: "", places: [], waiting: [] };
+const titled = function (deck) { const one = choice.places.find(function (place) { return place.deck === deck; }); return (one && one.name) || WORLD.places[deck]; };
+/** What the game is told: as long as the list is open it stands still, as if it was switched off. */
+const seen = function (next) { return choice.open ? Object.assign({}, next, { enabled: false }) : next; };
+function choosing(on) {
+  if (choice.open === on || (on && (!game || late || stage.classList.contains("away")))) return;
+  if (on && WORLD.aside) WORLD.aside();
+  choice.open = on; choice.asked = ""; $("choice").hidden = !on; $("choice-ask").hidden = true;
+  if (game && !late) game.state(seen(Object.assign({}, state)));
+  if (!on) {
+    if (pad) pad.menu(null);
+    choice.waiting.splice(0).forEach(function (data) { if (late) late.push(function () { game.event(data); }); else game.event(data); });      // what the stream has done meanwhile happens now
+    $("scene3d").focus(); return;
+  }
+  $("choice-list").dataset.drawn = ""; offered();
+  fetch("/api/" + WORLD.key + "/places").then(function (answer) { return answer.json(); }).then(function (told) { choice.places = told.places; if (choice.open) offered(); }).catch(function () { choosing(false); });
+}
+function offered() {
+  const list = $("choice-list"), at = document.activeElement, before = list.contains(at) ? at.dataset.deck : at === $("choice-close") && list.children.length > 1 ? "" : state.deck;      // the levels are there a moment after the list: until then the focus has had nowhere else to go
+  const tour = state.after !== "same" && !state.next, drawn = JSON.stringify([state.deck, state.next, tour, choice.places]);
+  if (list.dataset.drawn === drawn) return;                      // the game reports every two seconds: a list that is made anew each time jumps under the hand
+  list.dataset.drawn = drawn;
+  const tile = function (deck, name, picture, mark, word) {
+    const one = document.createElement("button"), i = TN.el("i", ""); one.type = "button"; one.className = "place " + mark; one.dataset.deck = deck;
+    if (picture) i.style.backgroundImage = 'url("' + picture + '")'; else { one.classList.add("tour"); i.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3.5c5 0 6 10 11 10H21M3 17h3.5c1.8 0 3-1.300 4-3M13.500 9.500c1-1.500 2.200-2.500 4-2.500H21M18.500 4.500L21 7l-2.500 2.500M18.500 14.500L21 17l-2.500 2.500"/></svg>'; }
+    one.append(i, TN.el("b", "", word), TN.el("span", "", name));
+    one.addEventListener("click", function () { if (deck === "tour") { choosing(false); session.post("then", { deck: "tour" }).then(function (answer) { if (answer.success) line(answer.state.after === "vote" ? say("The tour goes on, and the chat votes") : say("The tour goes on, by chance")); }); } else asking(deck); });
+    return one;
+  };
+  list.replaceChildren.apply(list, [tile("tour", say("Random tour"), "", tour ? "next" : "", tour ? say("Next") : "")].concat(choice.places.map(function (one) {
+    const mark = one.deck === state.deck ? "now" : one.deck === state.next ? "next" : "";
+    return tile(one.deck, titled(one.deck), one.picture, mark, mark === "now" ? say("Playing now") : mark ? say("Next") : "");
+  })));
+  if (!choice.asked) { const here = Array.from(list.children).find(function (one) { return one.dataset.deck === before; }); if (here) here.focus(); into($("choice"), function () { choosing(false); }); }      // the controller begins where the focus is: that first
+}
+const into = function (element, back) { if (pad) pad.menu(element, { back: back }); };
+function asking(deck) {                                          // one of them: now, or after this round
+  const one = choice.places.find(function (place) { return place.deck === deck; }), here = deck === state.deck, waits = deck === state.next;
+  choice.asked = deck; $("choice-picture").style.backgroundImage = one && one.picture ? 'url("' + one.picture + '")' : ""; $("choice-name").textContent = titled(deck);
+  $("choice-now").textContent = here ? say("Start over") : say("Play here now"); $("choice-next").textContent = waits ? say("Do not play it next") : here ? say("Once more after this round") : say("Play it next"); $("choice-back").textContent = say("Back");
+  $("choice-note").textContent = state.phase === "play" ? say("If you start now, the round that is running does not count.") : "";
+  $("choice-ask").hidden = false; $("choice-now").focus(); into($("choice-ask"), asked);
+}
+function asked() {                                               // back to the list, where they were
+  const deck = choice.asked; choice.asked = ""; $("choice-ask").hidden = true;
+  const from = Array.from($("choice-list").children).find(function (one) { return one.dataset.deck === deck; }); if (from) from.focus();
+  into($("choice"), function () { choosing(false); });
+}
+$("choice-title").textContent = say("Levels");
+$("choice-close").addEventListener("click", function () { choosing(false); });
+$("choice-back").addEventListener("click", asked);
+$("choice-now").addEventListener("click", function () {      // the list closes with the round: what the stream has given meanwhile happens in the new place
+  session.post("play", { deck: choice.asked }).then(function (answer) { if (answer.success && answer.state.seed !== state.seed) anew(answer.state); else choosing(false); });
+});
+$("choice-next").addEventListener("click", function () {
+  const deck = choice.asked, waits = deck === state.next; choosing(false);
+  session.post("then", { deck: waits ? "" : deck }).then(function (answer) { if (answer.success && !waits) line(say("Next: {0}", [titled(deck)])); });
+});
+// While the list is open, its keys are its own: the game, which listens after this, does not drive with them. F still fills the screen.
+window.addEventListener("keydown", function (event) {
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (!choice.open) { if (event.code === "KeyL" && !event.repeat && !(event.target && event.target.tagName === "INPUT")) { choosing(true); if (choice.open) event.stopImmediatePropagation(); } return; }
+  if (event.code === "KeyF" || event.code === "Tab" || event.key === "Shift") return;
+  event.stopImmediatePropagation(); if (pad) pad.leave();
+  if (event.code === "Escape" || event.code === "KeyL") { event.preventDefault(); if (event.repeat) return; if (choice.asked) asked(); else choosing(false); return; }
+  const way = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] }[event.code];
+  if (!way) { if (event.repeat) event.preventDefault(); return; }      // Enter and Space press the button the focus is on, as everywhere; held down they press only once
+  event.preventDefault();
+  const next = PAD.beside(choice.asked ? $("choice-ask") : $("choice"), document.activeElement, way[0], way[1]); if (next) next.focus();
+}, true);
 const SIZE = { small: say("Small"), medium: say("Medium"), large: say("Large") };
 $("stars").append.apply($("stars"), Object.keys(SIZE).map(function (size) { const star = TN.el("span", "", SIZE[size]); star.dataset.size = size; return star; }));
 /** What the chat can choose from while a round that was won is celebrated: a number, a picture and a name for each place. */
@@ -174,7 +265,7 @@ function beat() {
   if (!state || !game || late) return;                            // a window that was opened while a won round is celebrated: first it opens, then the next round begins
   const left = ends ? Math.max(0, (ends - performance.now()) / 1000) : 0;
   $("next").textContent = state.phase !== "won" ? "" : state.held ? say("The chat is not connected right now. The clock waits.") : WORLD.next(Math.ceil(left));
-  if (state.phase === "won" && ends && left <= 0 && !starting) {  // the celebration is over: this window starts the next round
+  if (state.phase === "won" && ends && left <= 0 && !starting && !choice.open) {  // the celebration is over: this window starts the next round, unless the streamer is just choosing it
     starting = true;
     session.post("begin").then(function (answer) {
       if (answer.success) { starting = false; ends = 0; anew(answer.state); return; }
@@ -209,6 +300,7 @@ function opened() {                                              // the place is
 function anew(next) {                                            // a new round: the loading screen closes, the next place is built behind it, and it opens again
   if (shift === next.round + ":" + next.seed) return;
   late = late || [];
+  choosing(false);
   where(next);
   loading.close().then(function () { paint(next); return P3.build(game.round(next), loading.to); }).then(function () { return loading.open(); }).then(opened).catch(broken);
 }
@@ -216,6 +308,7 @@ function begin(THREE, answer, extras, cannon) {
   where(answer.state);
   pad = PAD.open({ say: function (what, data) { TN.socket.volatile.emit(what, data); }, hear: TN.on, table: WORLD.feel });      // volatile: what it felt like while the app was away is of no use later
   if (WORLD.steered) WORLD.steered(pad);
+  const start = pad.pressed && pad.pressed.start; if (pad.pressed) pad.pressed.start = function () { if (choice.open) choosing(false); else if (start) start(); else choosing(true); };
   paint(answer.state);
   pad.changed(guide);
   return P3.build(WORLD.start(THREE, {
@@ -259,9 +352,11 @@ if (TN.preview) away({{ overlay.name | tojson }}, say("A 3D game runs in a windo
 else {
   session = P3.session(WORLD.key);
   const post = session.post;
-  session.post = function (action, data) {                       // the games say every two seconds that they are here, but sit down again by themselves only while a round is played
+  session.post = function (action, data) {                       // the games say every two seconds that they are here, but sit down again by themselves only while a round is played, not while the list of levels is open
+    if (action === "report" && late) data = {};                  // the next place is being built: what the last one still has to say belongs to a round that is over
+    if ((action === "report" || action === "won") && state) data = Object.assign({ seed: state.seed }, data);      // which round it speaks of: the server may have begun another one that this window has not heard of yet
     return post(action, data).then(function (answer) {
-      if (action === "report" && !answer.success && game && !late && !starting && state.phase === "won") again();
+      if (action === "report" && !answer.success && game && !late && !starting && (state.phase === "won" || choice.open)) again();
       if (action === "won" && !answer.success) post("seat");     // the last dirt went while TikNova was away: the game says so again in a moment, and is heard then
       return answer;
     });
@@ -271,14 +366,15 @@ else {
 TN.on(WORLD.key + "_event", function happened(data) {              // what waited is asked again when the place opens: if yet another round has begun by then, it belongs to that one
   if (data.effect === "vote") counted(data.votes);
   else if (late) { if (late.length < 200) late.push(function () { happened(data); }); }
+  else if (choice.open && !["charge", "tap", "heat"].includes(data.effect)) { if (choice.waiting.length < 200) choice.waiting.push(data); }      // the game stands still
   else if (game) game.event(data);
 });
 TN.on(WORLD.key + "_updated", function updated(data) {
   if (late) { late.push(function () { updated(data); }); return; }
   if (!game) return;
   if (data.event === "round") { anew(data.state); return; }
-  if (game.state(data.state)) { window.location.reload(); return; }      // another size or picture quality: everything is built anew
-  paint(data.state);
+  if (game.state(seen(data.state))) { window.location.reload(); return; }      // another size or picture quality: everything is built anew
+  paint(data.state); if (choice.open) offered();
   if (data.event === "won") { game.won();  FX.cannons({ count: 110, colors: ["#fbbf24", "#fde68a", "#ffffff", "#a5f3fc"] }); }
 });
 {% endblock %}

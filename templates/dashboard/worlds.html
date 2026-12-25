@@ -1,10 +1,11 @@
 {# 3D Games tab: the full 3D games the streamer plays themselves (tiknova/hosted.py). A 3D game runs in a window of
    its own, so there is no preview here: the tab starts the window, shows how the round stands and holds the
    settings. What every game has comes from the macro below and is handled the same way in worlds.js; a game adds
-   its description, its test buttons and its list of gifts. #}
+   its description, its levels, its test buttons and its list of gifts. The order is what the streamer needs first: what runs now
+   and what comes next, then the levels to choose from, and after that everything that is read once. #}
 {% import "dashboard/_sound.html" as sound %}
 {% import "_names.html" as names %}
-{% macro world(id, name, icon, tint, decks=(), escalates=false, pulse="Fire the pulse") %}
+{% macro world(id, name, icon, tint, decks, pictures, escalates=false, pulse="Fire the pulse") %}
 <div class="hidden space-y-6" data-world="{{ id }}">
     <section class="tn-hero">
         <img class="tn-hero-picture" src="/static/img/heroes/{{ id }}.webp" width="1920" height="785" alt="">
@@ -13,13 +14,77 @@
         <div class="tn-hero-words">
             <h4 class="tn-hero-name">{{ names.game(name) }}</h4>
             {{ caller("hero") }}
-            <div class="flex flex-wrap gap-2 pt-2">
-                <button type="button" class="tn-btn-primary hidden" data-action="worlds.play" data-shape="last" data-last-window="{{ id }}" title="The window opens where it was, as big as you left it."><i class="fa-solid fa-clock-rotate-left"></i> Play as last time</button>
-                <button type="button" class="tn-btn-primary" data-action="worlds.play" data-shape="landscape"><i class="fa-solid fa-play"></i> Play in a wide window</button>
-                <button type="button" class="tn-btn-primary" data-action="worlds.play" data-shape="portrait"><i class="fa-solid fa-mobile-screen"></i> Play in a tall window</button>
-            </div>
         </div>
     </section>
+    <div class="grid lg:grid-cols-5 gap-6">
+        <section class="tn-now lg:col-span-3" data-world-now>
+            <span class="tn-now-picture" data-now-picture></span>
+            <div class="tn-now-words">
+                <div class="tn-now-word text-emerald-300" data-now-word></div>
+                <h4 class="tn-now-name" data-now-name data-notranslate></h4>
+                <div class="tn-now-bar"><div data-world-bar style="width: 0"></div></div>
+                <p class="text-sm text-gray-200" data-now-note></p>
+                <div class="flex flex-wrap gap-2 pt-2">
+                    <button type="button" class="tn-btn-primary" data-action="worlds.play"><i class="fa-solid fa-play"></i> <span data-now-play></span></button>
+                    <button type="button" class="tn-btn-ghost" data-action="worlds.again" data-now-again>Start over</button>
+                </div>
+                <div class="tn-seg" role="group" aria-label="Window of the game">
+                    <button type="button" class="hidden" data-action="worlds.shape" data-shape="last" data-last-window="{{ id }}" title="The window opens where it was, as big as you left it."><i class="fa-solid fa-clock-rotate-left"></i> Window as last time</button>
+                    <button type="button" data-action="worlds.shape" data-shape="landscape"><i class="fa-solid fa-display"></i> Wide window</button>
+                    <button type="button" data-action="worlds.shape" data-shape="portrait"><i class="fa-solid fa-mobile-screen"></i> Tall window</button>
+                </div>
+            </div>
+        </section>
+        <section class="tn-card lg:col-span-2 flex flex-col gap-3" data-world-next>
+            <div class="tn-now-word text-amber-300">Next</div>
+            <div class="flex items-center gap-4">
+                <span class="tn-next-picture" data-next-picture><i class="fa-solid" data-next-icon></i></span>
+                <div class="min-w-0"><div class="text-lg font-extrabold text-white leading-tight" data-next-name></div><p class="tn-hint" data-next-note></p></div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="worlds.do" data-do="new"><i class="fa-solid fa-forward-step"></i> On to the next level</button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="worlds.then" data-deck="" data-next-clear><i class="fa-solid fa-xmark"></i> Do not play it next</button>
+            </div>
+            <div class="mt-auto pt-2 space-y-2">
+                <span class="tn-label">And after that</span>
+                <div class="tn-seg" role="group" aria-label="And after that">
+                    <button type="button" data-action="worlds.after" data-after="tour"><i class="fa-solid fa-shuffle"></i> Random tour</button>
+                    <button type="button" data-action="worlds.after" data-after="same"><i class="fa-solid fa-repeat"></i> Same level</button>
+                </div>
+                <label class="tn-switch"><input type="checkbox" name="vote" data-change="worlds.vote"><span></span> On the tour, the chat votes for the next level</label>
+            </div>
+        </section>
+    </div>
+    <div class="tn-card space-y-4" data-world-levels>
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h4 class="tn-card-title mb-0"><i class="fa-solid fa-map text-emerald-300"></i> Levels <span class="tn-badge" data-levels-count></span></h4>
+            <div class="flex flex-wrap gap-1.5" role="group" aria-label="Which levels are shown">
+                <button type="button" class="tn-chip" data-action="worlds.filter" data-filter="all" aria-pressed="true">All</button>
+                <button type="button" class="tn-chip" data-action="worlds.filter" data-filter="mine" aria-pressed="false">Mine</button>
+                <button type="button" class="tn-chip" data-action="worlds.filter" data-filter="new" aria-pressed="false">New</button>
+                <button type="button" class="tn-chip" data-action="worlds.filter" data-filter="starless" aria-pressed="false">No star yet</button>
+            </div>
+            <input type="search" class="tn-input w-full sm:w-52 sm:ml-auto" data-levels-search data-input="worlds.search" placeholder="Search" aria-label="Search for a level" autocomplete="off">
+        </div>
+        <p class="tn-hint" data-levels-note></p>
+        <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3" id="{{ id }}-gallery" data-gallery>
+            <button type="button" class="tn-level tn-level-tour" data-place="tour" data-action="worlds.tour" aria-pressed="false">
+                <span class="tn-level-picture"><i class="fa-solid fa-shuffle"></i></span>
+                <span class="tn-level-marks"><span class="tn-level-mark hidden" data-mark="next">On</span></span>
+                <div class="tn-level-name">Random tour</div><div class="tn-level-text">Another level every round, by chance. None comes twice until you have had them all.</div>
+            </button>
+            {% for key, name, text, told in decks %}
+            <button type="button" class="tn-level" data-place="{{ key }}" data-action="levels.pick">
+                <span class="tn-level-picture" style="background-image: url('/static/img/{{ pictures }}/{{ key }}.webp')"></span>
+                <span class="tn-level-marks"><span class="tn-level-mark hidden"></span><span class="tn-level-state hidden"></span><span class="tn-level-new hidden">New</span></span>
+                <div class="tn-level-name">{{ name }}</div><div class="tn-level-stars hidden" data-notranslate></div><div class="tn-level-text">{{ text }}</div><div class="tn-level-told hidden">{{ told }}</div>
+            </button>
+            {% endfor %}
+        </div>
+        <p class="tn-empty hidden" data-levels-none>No level fits. Try another word or show all of them.</p>
+        <p class="tn-hint">Every level has three stars: one for each size you have cleaned it in, small, medium and large. Your fastest round is kept for each of them.</p>
+    </div>
+    {{ caller("shop") }}
     <div class="grid xl:grid-cols-3 gap-6 items-start">
         <div class="tn-card space-y-4 xl:col-span-2">
             <h4 class="tn-card-title"><i class="fa-solid {{ icon }} {{ tint }}"></i> How it works</h4>
@@ -31,12 +96,10 @@
                 <div class="tn-stat"><div class="tn-stat-value" data-world-time>–</div><div class="tn-stat-label">Time of this round</div></div>
                 <div class="tn-stat" title="In this place and this size"><div class="tn-stat-value" data-world-record>–</div><div class="tn-stat-label">Fastest round</div></div>
             </div>
-            <div class="h-2 rounded-full bg-gray-800 overflow-hidden"><div data-world-bar class="h-full bg-amber-400 rounded-full" style="width: 0"></div></div>
             <p class="tn-hint" data-world-note></p>
             <div class="space-y-1 text-sm" data-world-helpers></div>
             <div class="flex flex-wrap gap-2">
                 <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="worlds.do" data-do="pulse">{{ pulse }}</button>
-                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="worlds.do" data-do="new">New round</button>
                 <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="worlds.do" data-do="reset">New season</button>
             </div>
         </div>
@@ -52,14 +115,11 @@
             </div>
         </div>
     </div>
-    {{ caller("levels") }}
     <div class="tn-card space-y-4" data-world-form>
         <h4 class="tn-card-title"><i class="fa-solid fa-sliders text-brand-300"></i> The game</h4>
         <div class="grid sm:grid-cols-3 gap-3">
             <div><label class="tn-label" for="{{ id }}-size">Size of the place</label>
                 <select class="tn-input" id="{{ id }}-size" name="size" data-change="worlds.config"><option value="small">Small: a short round</option><option value="medium">Medium</option><option value="large">Large: a long round</option></select></div>
-            {% if decks %}<div><label class="tn-label" for="{{ id }}-deck">Where you play, from the next round on</label>
-                <select class="tn-input" id="{{ id }}-deck" name="deck" data-change="worlds.config"><option value="tour">A tour: another place every round</option>{% for deck in decks %}<option value="{{ deck[0] }}">{{ deck[1] }}</option>{% endfor %}</select></div>{% endif %}
             <div><label class="tn-label" for="{{ id }}-quality">Picture</label>
                 <select class="tn-input" id="{{ id }}-quality" name="quality" data-change="worlds.config"><option value="high">Fine: shadows and sharp edges</option><option value="low">Fast: for an older computer</option></select></div>
             <div><label class="tn-label" for="{{ id }}-coins">Coins for the best helper</label><input class="tn-input" id="{{ id }}-coins" name="coins" type="number" min="0" data-change="worlds.config"></div>
@@ -68,7 +128,6 @@
         <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
             <label class="tn-switch"><input type="checkbox" name="autopilot" data-change="worlds.config"><span></span> Auto mode: it drives by itself while my hands are off the keys</label>
             <label class="tn-switch"><input type="checkbox" name="hud" data-change="worlds.config"><span></span> Show the display over the game; H does the same there</label>
-            {% if decks %}<label class="tn-switch"><input type="checkbox" name="vote" data-change="worlds.config"><span></span> On a tour, the chat chooses the next place at the end of a round: 1, 2 or 3</label>{% endif %}
             <label class="tn-switch"><input type="checkbox" name="others" data-change="worlds.config"><span></span> Every other gift helps, by its worth</label>
             {% if escalates %}<label class="tn-switch"><input type="checkbox" name="escalate" data-change="worlds.config"><span></span> Gift power: the more gifts, the wilder it gets</label>{% endif %}
         </div>
@@ -101,7 +160,21 @@
     <button type="button" class="tn-btn-ghost" data-action="worlds.pick" data-game="home"><i class="fa-solid fa-house-chimney text-amber-300"></i> {{ names.game("VacuumAdventure") }}</button>
 </div>
 
-{% call(part) world("shine", "Station Shine", "fa-satellite", "text-cyan-300", [("observatory", "Observatory: under the stars"), ("lagoon", "Lagoon: a pearl, fish and jellyfish"), ("cargo", "Cargo bay: containers and walls of crates"), ("candy", "Candy kitchen: a cake with sixteen candles"), ("reactor", "Reactor: plasma, pylons and arcs"), ("biodome", "Biodome: a garden with a great tree"), ("ice", "Ice cave: snowmen, penguins and northern lights"), ("music", "Music hall: strings of light that play when you drive through them"), ("zen", "Zen garden: cherry trees and paper lanterns"), ("mine", "Crystal mine: carts that run over your head"), ("arcade", "Game deck: bumpers, pins and dominoes")], true) %}
+{# The decks of Station Shine: key, name, one line about it. The same names as in templates/overlays/shine.html. #}
+{% set SHINE_DECKS = [
+    ("observatory", "Observatory", "Under the stars", ""),
+    ("lagoon", "Lagoon", "A pearl, fish and jellyfish", ""),
+    ("cargo", "Cargo bay", "Containers and walls of crates", ""),
+    ("candy", "Candy kitchen", "A cake with sixteen candles", ""),
+    ("reactor", "Reactor", "Plasma, pylons and arcs", ""),
+    ("biodome", "Biodome", "A garden with a great tree", ""),
+    ("ice", "Ice cave", "Snowmen, penguins and northern lights", ""),
+    ("music", "Music hall", "Strings of light that play when you drive through them", ""),
+    ("zen", "Zen garden", "Cherry trees and paper lanterns", ""),
+    ("mine", "Crystal mine", "Carts that run over your head", ""),
+    ("arcade", "Game deck", "Bumpers, pins and dominoes", ""),
+] %}
+{% call(part) world("shine", "Station Shine", "fa-satellite", "text-cyan-300", SHINE_DECKS, "decks", true) %}
 {% if part == "hero" %}
             <p class="tn-hero-slogan">One little pod. A whole station full of stardust.</p>
             <p class="tn-hero-line">A calm 3D game in space: polish the glass deck until it mirrors the stars, while your viewers help and cause trouble.</p>
@@ -215,7 +288,7 @@
     ("billiard", "Giant billiard table", "Blue chalk, balls that roll and pockets to fall into",
         "The robot has shrunk and cleans a billiard table in a bar after closing time. Blue chalk lies ankle-deep on the green cloth, and the balls are twice as high as the robot: they roll, clack and drop into the pockets, and the robot can fall in, too. Gifts bring runaway snooker balls or a tournament night."),
 ] %}
-{% call(part) world("home", "VacuumAdventure", "fa-house-chimney", "text-amber-300", HOME_LEVELS, true, "Take a deep breath") %}
+{% call(part) world("home", "VacuumAdventure", "fa-house-chimney", "text-amber-300", HOME_LEVELS, "levels", true, "Take a deep breath") %}
 {% if part == "hero" %}
             <p class="tn-hero-slogan">One little robot. So many messy worlds.</p>
             <p class="tn-hero-line">A cosy 3D game about making things clean: for yourself, or live with viewers who help and cause trouble.</p>
@@ -227,12 +300,9 @@
             {% endfor %}
             <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="worlds.sim" data-kind="chat">A viewer writes</button>
             <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="worlds.sim" data-kind="like">25 likes</button>
-{% elif part == "levels" %}
+{% elif part == "shop" %}
     <div class="tn-card space-y-4" id="home-levels">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            <h4 class="tn-card-title mb-0"><i class="fa-solid fa-map text-emerald-300"></i> Levels <span class="tn-badge" id="home-levels-count"></span></h4>
-            <span class="tn-hint" id="home-levels-note"></span>
-        </div>
+        <h4 class="tn-card-title mb-0"><i class="fa-solid fa-key text-amber-300"></i> More levels and your code</h4>
         <div id="home-shop" class="space-y-3">
             <p class="tn-hint">Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.</p>
             <div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-3" id="home-offers"></div>
@@ -260,16 +330,6 @@
                     <p class="tn-hint flex-1">Shows your controller live in OBS, every button and stick. A membership adds every controller skin that is sold, and each new one on Fridays.</p>
                     <button type="button" class="tn-btn-ghost tn-btn-sm w-full justify-center" data-action="app.open" data-url="https://github.com/Crypto90/CryptoPad"><i class="fa-solid fa-arrow-up-right-from-square"></i> Have a look</button></div>
             </div>
-        </div>
-        <p class="tn-hint">Every level has three stars: one for each size you have cleaned it in, small, medium and large. Your fastest round is kept for each of them.</p>
-        <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3" id="home-gallery">
-            {% for key, name, text, told in HOME_LEVELS %}
-            <button type="button" class="tn-level" data-place="{{ key }}" data-action="levels.pick">
-                <span class="tn-level-picture" style="background-image: url('/static/img/levels/{{ key }}.webp')"></span>
-                <span class="tn-level-marks"><span class="tn-level-state"></span><span class="tn-level-new hidden">New</span></span>
-                <div class="tn-level-name">{{ name }}</div><div class="tn-level-stars hidden" data-notranslate></div><div class="tn-level-text">{{ text }}</div><div class="tn-level-told hidden">{{ told }}</div>
-            </button>
-            {% endfor %}
         </div>
     </div>
 {% elif part == "gifts" %}

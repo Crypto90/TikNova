@@ -28,7 +28,7 @@ from werkzeug.exceptions import HTTPException
 
 from . import paths
 
-VERSION = "2.3.6"
+VERSION = "2.3.7"
 
 # ── Logging ──────────────────────────────────────────────────────────────────
 
@@ -135,10 +135,10 @@ _LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
 OVERLAY_HOST = "tiknova.gamernova.net"
 OVERLAY_READS = {"/api/" + name for name in ("game/current", "gifts", "giveaway", "giveaway/pool", "goals", "i18n", "interactions", "lastx", "leaderboard",
                                              "overlays/coinjar", "spotify/cover", "stats", "timer", "wheel", "widget_sync", "widgets/socials")}
-_OVERLAY_FILES = re.compile(r"/(?:overlay|static|user/sounds|user/media|tts|avatars|levels/home)/.+|/widget|/i18n\.js|/api/games/[a-z]+")
-# What the pages of the three games that are played in them send, and the music overlay. Not "try", "new" or "reset": those are buttons of
+_OVERLAY_FILES = re.compile(r"/(?:overlay|static|user/sounds|user/media|tts|avatars|levels/home)/.+|/widget|/i18n\.js|/api/games/[a-z]+|/api/(?:home|shine)/places")
+# What the pages of the three games that are played in them send, and the music overlay ("play" and "then": the list of levels in the game's window). Not "try", "new" or "reset": those are buttons of
 # the dashboard. Of its settings a game's page may change only the switches it shows itself.
-_OVERLAY_SENDS = re.compile(r"/api/(?:home|shine)/(?:seat|leave|report|won|begin|pulse|config)|/api/lamp/(?:steer|goto|flare|crack|config)|/api/mark_played")
+_OVERLAY_SENDS = re.compile(r"/api/(?:home|shine)/(?:seat|leave|report|won|begin|play|then|pulse|config)|/api/lamp/(?:steer|goto|flare|crack|config)|/api/mark_played")
 _OVERLAY_SETS = {"autopilot", "ambience", "music_volume", "hud", "skin", "paint", "light"}
 
 

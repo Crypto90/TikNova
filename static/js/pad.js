@@ -244,6 +244,26 @@
     };
   }
 
+  /** From the button the focus is on to the next one that way, by where they stand on the screen; the first one if the focus is on none of them, nothing if there is none that way.
+      What stands in the same group comes first: in a long list that is scrolled, the row above can lie behind the button that closes it.
+      To the left and the right only what stands in the same row counts: at the end of a row the way does not lead somewhere else. */
+  PAD.beside = function (element, now, x, y) {
+    const all = Array.from(element.querySelectorAll("button")).filter(function (button) { return !button.disabled && button.getClientRects().length; }), from = all.indexOf(now) >= 0 ? now : null;
+    let best = from || all[0], least = Infinity;
+    if (from && (x || y)) {
+      const middle = function (button) { const box = button.getBoundingClientRect(); return [box.left + box.width / 2, box.top + box.height / 2, box.height / 2]; }, here = middle(from); best = null;
+      [from.parentNode, element].some(function (group) {
+        all.forEach(function (button) {
+          if (!group.contains(button)) return;
+          const there = middle(button), dx = there[0] - here[0], dy = there[1] - here[1], along = dx * x + dy * y, off = Math.abs(dx * y) + Math.abs(dy * x);
+          if (along > (y ? Math.max(4, Math.min(here[2], there[2])) : 4) && (y || off < here[2] + there[2]) && along + off * 2.4 < least) { least = along + off * 2.4; best = button; }
+        });
+        return best;
+      });
+    }
+    return best;
+  };
+
   // ── One page's controller ──────────────────────────────────────────────
 
   const AWAY = 60000;      // a controller nobody has touched for this long lies on the table, and does not rattle there
@@ -278,14 +298,8 @@
       if (closed) { pad.feel.quiet(); still(); } else { before = performance.now(); front = document.hasFocus(); fronted = before; hello(); requestAnimationFrame(turn); }
     };
 
-    /** From the button the focus is on to the next one that way, by where they stand on the screen. */
     function go(x, y) {
-      const all = Array.from(dialog.element.querySelectorAll("button")).filter(function (button) { return !button.disabled && button.getClientRects().length; }), from = all.indexOf(document.activeElement) >= 0 ? document.activeElement : null;
-      let best = from || all[0], least = Infinity;
-      if (from && (x || y)) {
-        const middle = function (button) { const box = button.getBoundingClientRect(); return [box.left + box.width / 2, box.top + box.height / 2]; }, here_ = middle(from); best = null;
-        all.forEach(function (button) { const there = middle(button), dx = there[0] - here_[0], dy = there[1] - here_[1], along = dx * x + dy * y, off = Math.abs(dx * y) + Math.abs(dy * x); if (along > 4 && along + off * 2.4 < least) { least = along + off * 2.4; best = button; } });
-      }
+      const best = PAD.beside(dialog.element, document.activeElement, x, y);
       if (!best) return;
       if (at) at.classList.remove("pad-at");
       if (best !== at && (x || y)) pad.feel.hit("menu");
@@ -387,7 +401,8 @@
     o.hear("pad_now", function (next) { now_ = next; if (!closed && front && state.config.on && own() && next.down.some(function (button) { return down.indexOf(button) < 0; })) look(); });      // a press is not left for the next frame: it may be over by then
     window.addEventListener("focus", function () { if (!front && !closed) focus(true); });
     window.addEventListener("blur", function () { if (front && !closed) focus(false); });
-    ["keydown", "pointerdown"].forEach(function (name) { window.addEventListener(name, function () { touched(false); if (at) { at.classList.remove("pad-at"); at = null; } }, true); });
+    pad.leave = function () { touched(false); if (at) { at.classList.remove("pad-at"); at = null; } };      // keys or the mouse take over
+    ["keydown", "pointerdown"].forEach(function (name) { window.addEventListener(name, pad.leave, true); });
     setInterval(hello, 2000); hello();
     if (!closed) requestAnimationFrame(turn);
     return pad;

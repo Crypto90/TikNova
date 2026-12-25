@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 import app as launcher
-from tiknova import install, play, updater
+from tiknova import hosted, install, play, updater
 from tiknova.core import app, cfg_get, cfg_set, logger
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -173,6 +173,7 @@ def screens(monkeypatch, request):
     monkeypatch.setattr(sys, "platform", request.param)
     monkeypatch.setattr(window, "IS_LINUX", request.param == "linux")
     monkeypatch.setattr(play, "_windows", {})
+    monkeypatch.setattr(play, "_closed", {})
     fake = Screens(request.param)
     monkeypatch.setitem(sys.modules, "webview", fake)
     return fake
@@ -207,8 +208,28 @@ def test_a_window_in_front_again_stays_as_it_is(api, screens):
     screens.put(screens.windows[-1], 40, 50, 900, 700)
     api.post("/api/play/open", {"game": "home", "shape": "last"})
     assert len(screens.made) == 1 and (screens.windows[-1].width, screens.windows[-1].height) == (900, 700)
+    assert api.post("/api/play/open", {"game": "home", "shape": "front"})["window"] == "app"             # the button of a game that is open already
+    assert len(screens.made) == 1 and (screens.windows[-1].width, screens.windows[-1].height) == (900, 700)
+    assert api.post("/api/play/open", {"game": "shine", "shape": "front"})["window"] == "elsewhere" and len(screens.made) == 1      # it runs in OBS: no second one is opened
     api.post("/api/play/open", {"game": "home", "shape": "portrait"})
     assert (screens.windows[-1].width, screens.windows[-1].height) == (540, 960)
+
+
+@every_system
+def test_a_window_closed_a_moment_ago_comes_back_as_it_was(api, screens, monkeypatch):
+    """For some seconds the game still counts as open, so the dashboard only asks for its window to come to the front."""
+    now = [100.0]
+    monkeypatch.setattr(play, "time", types.SimpleNamespace(monotonic=lambda: now[0]))
+    api.post("/api/play/open", {"game": "home", "shape": "landscape"})
+    screens.put(screens.windows[-1], 40, 50, 900, 700)
+    screens.close(screens.windows[-1])
+    now[0] += 5
+    assert api.post("/api/play/open", {"game": "home", "shape": "front"})["window"] == "app"
+    assert len(screens.made) == 2 and screens.made[-1] == {"width": 900, "height": 700, "x": 40, "y": 50}
+    screens.close(screens.windows[-1])
+    now[0] += play.JUST_CLOSED
+    assert api.post("/api/play/open", {"game": "home", "shape": "front"})["window"] == "elsewhere" and len(screens.made) == 2      # by now it is another window that plays: in OBS or in a browser
+    assert play.JUST_CLOSED > hosted.Played.SEAT_SECONDS
 
 
 @every_system

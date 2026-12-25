@@ -58,11 +58,12 @@ def test_two_big_gifts_in_a_quiet_chat_bring_the_tornado(api, sockets):
 
 
 def test_a_tour_goes_through_all_places_and_the_streamer_can_stay_in_one(api):
+    open_ = [one["deck"] for one in api.get("/api/home/places")["places"]]
     seen = []
-    for _ in range(len(home.DECKS) + 1):
+    for _ in range(len(open_) + 1):
         seen.append(api.get("/api/home")["state"]["deck"])
         api.post("/api/home/new")
-    assert tuple(seen[:-1]) == home.DECKS and seen[-1] == seen[0]
+    assert seen[0] == "living" and sorted(seen[:-1]) == sorted(open_) and set(home.DECKS) <= set(open_)      # by chance, and none twice until all of them have had their turn
     api.post("/api/home/config", {"deck": "garden"})
     for _ in range(3):
         api.post("/api/home/new")

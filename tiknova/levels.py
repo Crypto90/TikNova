@@ -10,8 +10,8 @@ Living room and garden are part of the app. Every other level is a pack the shop
 
 Everything is checked on this computer, with the public halves of the project's keys, so what is there can be played without
 a connection. A pack is only unpacked if the signed list names exactly its contents. The shop is asked when somebody looks at the
-levels in the dashboard (for the list with the prices, which says nothing about who asks) and when a code is redeemed, and from
-then on once a day; before that this module talks to nobody.
+levels in the dashboard (for the list with the prices, which says nothing about who asks: the first time after every start, then
+once an hour at most) and when a code is redeemed, and from then on once a day; before that this module talks to nobody.
 
 **Everything that is sold can change without a new version of the app.** The signed list names a checksum for every pack: a level
 that was made better is fetched again, by everybody who has it. A pack that needs a newer game than this one waits, and the old one
@@ -49,6 +49,7 @@ FREE_FILES = Path(paths.resource("static", "models", "home"))
 TIMEOUT, PACK_TIMEOUT = 20, 120
 MOST_JSON, MOST_PACK, MOST_FILES = 2 * 1024 * 1024, 80 * 1024 * 1024, 1000
 NEW_FOR = 7 * 86400                                             # seconds a level is marked as new after the day it came out
+LOOK_EVERY = 3600                                               # seconds between asking the shop what there is while somebody looks at the levels
 CHECK_EVERY, RENEW_WITHIN, TRIES = 24 * 3600, 10 * 86400, 4    # seconds between looking after what was bought; how long before its end a membership is renewed; how often a pack is tried again after half an hour
 _CODE = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
 _PROOF = re.compile(rb'\{"v":1,"inst":"([A-Za-z0-9_-]{43})","item":"level:([a-z0-9-]{1,40})","iat":(\d{1,12}),"exp":(\d{1,12})\}\Z')
@@ -58,7 +59,7 @@ _FILE = re.compile(r"(?!.*\.\.)(?:js/home_[a-z0-9_]+(?:\.kit)?\.js|sounds/home-[
 _lock = threading.RLock()
 _fetching = threading.Lock()                                    # one download at a time
 _busy = {"level": "", "done": 0, "of": 0, "error": ""}
-_seen = {"late": 0, "tried": frozenset(), "failed": {}, "replaced": 0}        # levels that need a newer app; what is missing and does not have to be asked for before the next daily look; how often in a row a pack did not arrive; packs that were replaced since the start
+_seen = {"late": 0, "tried": frozenset(), "failed": {}, "replaced": 0, "looked": False}        # levels that need a newer app; what is missing and does not have to be asked for before the next daily look; how often in a row a pack did not arrive; packs that were replaced since the start; whether the shop's list came since then
 order: tuple = info.FREE                                        # the levels this app was made with, set by tiknova/home.py; ``every`` knows the later ones too
 clock = time.time                                               # tests put their own clock here
 
@@ -447,6 +448,7 @@ def _catalogue() -> dict:
     if listed.get("engine") != info.ENGINE:
         raise ShopError("The shop's list of levels is for another version of TikNova.")
     _keep(said)
+    _seen["looked"] = True
     _change(shop=listed.get("shop") if isinstance(listed.get("shop"), dict) else {}, looked=clock())
     return {entry["id"]: entry for entry in listed["levels"]}
 
@@ -559,14 +561,16 @@ def fetch_soon() -> None:
     threading.Thread(target=work, name="tiknova-levels", daemon=True).start()
 
 
-def _due(last: float) -> bool:
-    """Whether a day has passed since then. A time that has not come yet is from a clock that was wrong, and does not count."""
-    return not 0 <= clock() - last < CHECK_EVERY
+def _due(last: float, every: int = CHECK_EVERY) -> bool:
+    """Whether so much time has passed since then. A time that has not come yet is from a clock that was wrong, and does not count."""
+    return not 0 <= clock() - last < every
 
 
 def look_soon() -> bool:
-    """Somebody looks at the levels: once a day the shop is asked what there is and what it costs. Whether it is asked now."""
-    if not info.PACK_KEY or not (_due(_kept()["looked"]) or not LIST.is_file()) or all(level in info.FREE or _workshop(level) for level in every()):
+    """Somebody looks at the levels: the shop is asked what there is and what it costs, the first time after every start of the app and
+    then once an hour at most. What is new and belongs to this installation is fetched right away. Whether the shop is asked now."""
+    due = not _seen["looked"] or _due(_kept()["looked"], LOOK_EVERY) or not LIST.is_file()
+    if not info.PACK_KEY or not due or all(level in info.FREE or _workshop(level) for level in every()):
         return False
 
     def work():
@@ -574,6 +578,8 @@ def look_soon() -> bool:
             try:
                 _catalogue()
                 tell()
+                if _missing() - _seen["tried"]:
+                    fetch_soon()
             except Exception as error:  # noqa: BLE001 - what the app knows itself is shown then
                 logger.info("VacuumAdventure: the shop's list could not be read: %s", error)
     threading.Thread(target=work, name="tiknova-levels-look", daemon=True).start()

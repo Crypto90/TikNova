@@ -51,7 +51,7 @@ function server(more) {
   return say;
 }
 async function start(more = {}, options = {}) {
-  const said = server({ language: options.language || "en", ...more }), page = open(HTML, SCRIPTS, said.answer, { store: { tiknova_welcome_seen: "1" }, ...options });
+  const said = server({ language: options.language || "en", ...more }), page = open(HTML, SCRIPTS, (...asked) => said.answer(...asked), { store: { tiknova_welcome_seen: "1" }, ...options });
   page.said = said;
   page.window.TN.start();
   await page.settle();
@@ -438,6 +438,89 @@ await part(async () => {
   check("an answer that was overtaken by a click no longer counts", !link().startsWith(named) && !page.shows("links-ready"), link());
   pick(1); await page.settle(); check("LIVE Studio is told that the address is found", link().startsWith(named) && page.shows("links-ready") && !page.shows("links-missing"), link());
   const again = await start({ studio: true }); await again.tab("overlays"); await again.settle(); await again.tab("wheel"); check("the choice is there again after a start", again.$("#wheel-url").value.startsWith(named), again.$("#wheel-url").value);
+});
+
+// ── The 3D games: what runs, what comes next, and choosing a level ──
+await part(async () => {
+  const level = (id, more) => ({ id, state: "free", ready: true, waits: false, new: false, shots: 0, ...more });
+  const worlds = {}, posts = [], fresh = (deck) => ({ enabled: true, open: false, begun: false, phase: "play", round: 1, seed: 1, deck, next: "", stay: "", after: "vote", total: 0, dirt: 0, elapsed: 0, record: 0, helpers: 0, meter: 0, ready: false, top: [], worst: [], vote: [], size: "medium", autopilot: false, hud: true, sound: { on: true, volume: 50, music: true, music_volume: 50 } });
+  worlds.shine = { state: fresh("observatory"), config: { enabled: true, vote: true, deck: "tour" }, records: {} }; worlds.home = { state: fresh("living"), config: { enabled: true, vote: true, deck: "tour" }, records: { living: { medium: 200 } } };
+  const shop = { levels: [level("living"), level("garden"), level("market", { state: "locked", new: true }), level("japan", { state: "yours" }), level("aquarium", { state: "locked", name: "The great aquarium", line: "Fish and corals", told: "A big tank.", picture: "/levels/home/aquarium/picture?1" })], credits: 0, redeemed: false, member: 0, ended: 0, offers: [], price: "5 €", membership: "", standalone: "", media: "https://example.test/", busy: { level: "", done: 0, of: 0, error: "" }, late: false, own: false };
+  let window = "app", remembered = [];
+  const page = await start(), known = page.said.answer, box = () => page.$('[data-world="home"]');
+  page.said.answer = async (url, body, method) => {
+    if (method === "POST") posts.push([url, body]);
+    if (url === "/api/home/levels") return structuredClone(shop);
+    if (url === "/api/play") return { remembered };
+    if (url === "/api/play/open") return { window: body.shape === "front" && window === "browser" ? "elsewhere" : window };
+    const [, id, what] = url.match(/^\/api\/(home|shine)(?:\/(\w+))?$/) || []; if (!id) return known(url, body, method);
+    const it = worlds[id];
+    if (what === "play") Object.assign(it.state, { deck: body.deck, begun: false, elapsed: 0, seed: it.state.seed + 1 }); if (what === "then") { it.state.next = body.deck === "tour" ? "" : body.deck; if (body.deck === "tour") { it.state.after = "vote"; it.state.stay = ""; } }
+    if (what === "config") { Object.assign(it.config, body); it.state.stay = it.config.deck !== "tour" ? it.config.deck : ""; it.state.after = it.state.stay ? "same" : it.config.vote ? "vote" : "tour"; }
+    return structuredClone(it);
+  };
+  const text = (what) => box().querySelector(what).textContent, tile = (id) => box().querySelector('[data-place="' + id + '"]'), marks = () => box().querySelectorAll(".tn-level").filter((one) => one.dataset.mark).map((one) => one.dataset.place + ":" + one.dataset.mark).join(" "), shows = (what) => !box().querySelector(what).closest(".hidden"), sent = (end) => posts.filter(([url]) => url.endsWith(end)).map(([, body]) => body);
+  await page.tab("worlds"); page.mouse(page.$('#worlds-picker [data-game="home"]')); await page.settle();
+  check("the level that stands ready is named and marked, and the tour comes next", text("[data-now-word]") === "Ready" && text("[data-now-name]") === "Living room" && marks() === "tour:next living:now" && text("[data-next-name]") === "The chat votes", [text("[data-now-word]"), text("[data-now-name]"), marks(), text("[data-next-name]")]);
+  check("nothing asks to start over what nobody has begun", !shows("[data-now-again]") && text("[data-now-play]") === "Start playing");
+  Object.assign(worlds.home.state, { begun: true, total: 1000, dirt: 910, elapsed: 21 }); page.news("home_updated", { event: "beat", state: structuredClone(worlds.home.state) });
+  check("a round that was left says how far it is", text("[data-now-word]") === "Started" && text("[data-now-note]").startsWith("9% clean") && shows("[data-now-again]") && text("[data-now-play]") === "Play on", text("[data-now-note]"));
+
+  page.mouse(tile("garden")); await page.settle();
+  check("a click on a level opens its window and changes nothing yet", page.shows("level-modal") && page.$("#level-title").textContent === "Garden" && posts.filter(([url]) => /play|then|config/.test(url)).length === 0, posts);
+  check("there it can be played now or next, and it says what that ends", page.$("#level-now").textContent === "Play here now" && page.$("#level-next").textContent === "Play it next" && page.$("#level-play-note").textContent.includes("Living room") && !page.shows("level-over") && !page.shows("level-buy"));
+  page.mouse(page.$("#level-now").closest("button"), undefined, false, 2); await page.settle(); check("the second click of a double-click on a tile does not begin it", page.shows("level-modal") && !sent("/play").length);
+  page.mouse(page.$("#level-next-button")); await page.settle();
+  check("played next: set, marked, and the tour comes after that", !page.shows("level-modal") && sent("/then").at(-1).deck === "garden" && marks() === "tour:later living:now garden:next" && text("[data-next-name]") === "Garden" && shows("[data-next-clear]"), [marks(), text("[data-next-name]")]);
+  page.mouse(tile("japan")); await page.settle(); page.mouse(page.$("#level-now").closest("button")); await page.settle();
+  check("played now: this level begins, and its window opens", sent("/play").at(-1).deck === "japan" && sent("/play/open").at(-1).shape === "landscape" && marks() === "tour:later garden:next japan:now", [sent("/play"), marks()]);
+  page.mouse(box().querySelector("[data-next-clear]")); await page.settle(); check("what was set can be taken back", sent("/then").at(-1).deck === "" && !shows("[data-next-clear]") && marks() === "tour:next japan:now", marks());
+
+  page.mouse(box().querySelector('[data-after="same"]')); await page.settle();
+  check("the same level again: the tour is off, and the switch of the vote rests", sent("/config").at(-1).deck === "japan" && marks() === "japan:now" && text("[data-next-name]") === "Japanese house" && box().querySelector("[name='vote']").disabled, marks());
+  page.mouse(tile("tour")); await page.settle(); check("its tile switches the tour on again", sent("/then").at(-1).deck === "tour" && marks() === "tour:next japan:now" && !page.shows("level-modal"), marks());
+
+  worlds.home.state.open = true; page.news("home_updated", { event: "open", state: structuredClone(worlds.home.state) }); check("while the window is open the button leads to it", text("[data-now-word]") === "Playing now" && text("[data-now-play]") === "To the game");
+  page.mouse(box().querySelector('[data-action="worlds.play"]')); await page.settle(); check("and it only comes to the front, as big as it is", sent("/play/open").at(-1).shape === "front");
+  window = "browser"; page.mouse(box().querySelector('[data-action="worlds.play"]')); await page.settle(); check("a game that runs in a browser or in OBS is not opened twice", page.toasts().includes("open already"), page.toasts());
+
+  // the window as last time: once it has been closed, every way to play opens it where it was and as big as it was
+  const pressed = () => box().querySelectorAll("[data-shape]").filter((one) => one.getAttribute("aria-pressed") === "true").map((one) => one.dataset.shape).join(), play = async () => { page.mouse(box().querySelector('[data-action="worlds.play"]')); await page.settle(); return sent("/play/open").at(-1).shape; };
+  window = "app"; worlds.home.state.open = false; page.news("home_updated", { event: "open", state: structuredClone(worlds.home.state) });
+  check("before the first time there is nothing to repeat: a wide window", !shows('[data-shape="last"]') && pressed() === "landscape" && await play() === "landscape", pressed());
+  page.news("play_windows", { remembered: ["home"] }); check("a window that was closed is offered as last time, and that is the choice", shows('[data-shape="last"]') && pressed() === "last", pressed());
+  check("Start playing opens it so, without another click", await play() === "last" && await play() === "last");
+  page.mouse(tile("garden")); await page.settle(); page.mouse(page.$("#level-now").closest("button")); await page.settle(); check("and so does Play here now", sent("/play/open").at(-1).shape === "last" && sent("/play").at(-1).deck === "garden");
+  page.mouse(box().querySelector('[data-shape="portrait"]')); check("another shape counts for one time", pressed() === "portrait" && await play() === "portrait" && pressed() === "last" && await play() === "last", pressed());
+
+  const shown = () => box().querySelectorAll(".tn-level").filter((one) => !one.classList.contains("hidden")).map((one) => one.dataset.place), chip = (what) => page.mouse(box().querySelector('[data-filter="' + what + '"]'));
+  check("a level newer than the app has a tile as well, and the count says what is open", tile("aquarium") && tile("aquarium").querySelector(".tn-level-name").textContent === "The great aquarium" && !tile("aquarium").dataset.mark, text("[data-levels-count]"));
+  chip("new"); check("only the new ones", shown().join() === "market", shown()); chip("starless"); check("only those without a star that are mine", !shown().includes("living") && !shown().includes("market") && shown().includes("garden"), shown());
+  chip("all"); const field = box().querySelector("[data-levels-search]"); field.focus(); page.write("aqua"); check("a word finds a level", shown().join() === "aquarium", shown()); page.write("zzz"); check("and says so when there is none", shown().length === 0 && shows("[data-levels-none]")); page.write(""); check("without a word all are there again, the tour first", shown()[0] === "tour" && shown().length > 40, shown().length);
+  Object.assign(worlds.home.state, { begun: true, total: 1000, dirt: 400, elapsed: 50 }); page.news("home_updated", { event: "beat", state: structuredClone(worlds.home.state) }); const plays = sent("/play").length;
+  page.mouse(tile("garden")); await page.settle(); page.mouse(page.$("#level-over")); await page.settle(); check("to start over is asked first, here as well", page.shows("confirm-modal") && sent("/play").length === plays);
+  page.mouse(page.$("#confirm-ok")); await page.settle(); check("and then it does", sent("/play").length === plays + 1 && !page.shows("level-modal"), sent("/play").length);
+  Object.assign(worlds.home.state, { phase: "won", open: true }); page.news("home_updated", { event: "won", state: structuredClone(worlds.home.state) }); const promise = text("[data-now-note]"); worlds.home.state.open = false; page.news("home_updated", { event: "open", state: structuredClone(worlds.home.state) });
+  check("a window closed in the celebration: nothing begins in a moment", promise.includes("in a moment") && text("[data-now-note]") === "Everything is clean", [promise, text("[data-now-note]")]);
+  Object.assign(worlds.home.state, { phase: "play", begun: false }); page.news("home_updated", { event: "round", state: structuredClone(worlds.home.state) });
+  Object.assign(worlds.home.state, { stay: "japan", after: "same" }); page.news("home_updated", { event: "config", state: structuredClone(worlds.home.state) });
+  check("nobody has begun: the place the streamer stays in is the one that opens", text("[data-now-name]") === "Japanese house" && marks() === "japan:now", [text("[data-now-name]"), marks()]);
+  Object.assign(worlds.home.state, { stay: "", after: "vote" }); page.news("home_updated", { event: "config", state: structuredClone(worlds.home.state) });
+  page.mouse(tile("market")); await page.settle(); check("a level that is locked can only be bought", page.shows("level-buy") && !page.shows("level-play") && !page.shows("level-load"));
+  shop.levels[2].state = "yours"; shop.levels[2].ready = false; page.news("home_levels_updated", structuredClone(shop)); check("bought while its window is open: it says that it has to be downloaded", !page.shows("level-buy") && page.shows("level-load"));
+  shop.busy.error = "A level did not arrive whole. Try again."; page.news("home_levels_updated", structuredClone(shop)); check("a download that failed says why, in the same window", page.$("#level-load").textContent.includes("did not arrive whole")); shop.busy.error = "";
+  shop.levels[2].ready = true; page.news("home_levels_updated", structuredClone(shop)); check("and once it is here, it can be played", page.shows("level-play") && !page.shows("level-load"));
+
+  page.mouse(page.document.querySelector('[data-close="level-modal"]')); await page.settle();
+  Object.assign(worlds.home.state, { deck: "aquarium", begun: true, open: false, next: "", after: "vote" }); page.news("home_updated", { event: "round", state: structuredClone(worlds.home.state) });
+  check("a round in a level that is closed by now is not offered: another one opens", text("[data-now-word]") === "Ready" && text("[data-now-name]") === "A random level" && text("[data-now-play]") === "Start playing" && !shows("[data-now-again]") && marks() === "tour:next", [text("[data-now-word]"), text("[data-now-name]"), marks()]);
+  check("and there is none to stay in", box().querySelector('[data-after="same"]').disabled);
+  Object.assign(worlds.home.state, { deck: "japan", begun: false, next: "market" }); page.news("home_updated", { event: "config", state: structuredClone(worlds.home.state) }); const set = marks(); worlds.home.state.next = ""; worlds.home.state.deck = "living"; shop.levels[2].state = shop.levels[3].state = "locked"; page.news("home_levels_updated", structuredClone(shop)); await page.settle();
+  check("levels that are closed while the tab is open: what was set for later is asked again", set === "tour:later japan:now market:next" && marks() === "tour:next living:now", [set, marks()]);
+  page.mouse(page.$('#worlds-picker [data-game="shine"]')); await page.settle();
+  const deck = page.$('[data-world="shine"] [data-place="zen"]'); page.mouse(deck); await page.settle();
+  check("Station Shine is chosen the same way", page.shows("level-modal") && page.$("#level-title").textContent === "Zen garden" && page.shows("level-play") && !page.shows("level-buy") && !page.shows("level-take"));
+  page.mouse(page.$("#level-now").closest("button")); await page.settle(); check("and begins there", posts.some(([url, body]) => url === "/api/shine/play" && body.deck === "zen"));
 });
 
 console.log(failed ? failed + " failed" : "all fine");

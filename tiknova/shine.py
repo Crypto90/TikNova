@@ -45,3 +45,4 @@ def _other(coins: int) -> tuple[str, int]:
 
 
 game = hosted.Played("shine", "Station Shine", HELP, TROUBLE, NAMES, GIFTS, MOST, _other, {"follow": "drone", "share": "drone", "subscribe": "turbo", "tap": "drone"}, DECKS, peak="zero")
+game.face = lambda deck: {"picture": f"/static/img/decks/{deck}.webp"}      # how a deck looks when the chat votes and where the streamer chooses one

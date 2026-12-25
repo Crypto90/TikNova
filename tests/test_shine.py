@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from tiknova import economy, engine, play, shine, standstill
-from tiknova.core import app, cfg_set
+from tiknova.core import app, cfg_set, cfg_update
 
 GAME = shine.game
 
@@ -128,15 +128,126 @@ def test_gift_power_follows_what_this_chat_gives_and_can_be_switched_off(api, ga
 
 def test_every_shift_is_on_another_deck_or_on_the_one_the_streamer_chose(api, game):
     seen = [state(api)["deck"]]
-    for _ in range(len(shine.DECKS)):
+    for _ in range(3 * len(shine.DECKS) - 1):
         seen.append(api.post("/api/shine/new")["state"]["deck"])
-    assert tuple(seen[:-1]) == shine.DECKS and seen[-1] == seen[0]
+    tours = [seen[n:n + len(shine.DECKS)] for n in range(0, len(seen), len(shine.DECKS))]
+    assert seen[0] == shine.DECKS[0] and all(set(tour) == set(shine.DECKS) for tour in tours)      # by chance, but none twice until all of them have had their turn
+    assert all(one != other for one, other in zip(seen, seen[1:])) and tours[0] != tours[1]
     api.post("/api/shine/config", {"deck": "zen"})
     assert state(api)["deck"] == seen[-1]                                  # not in the middle of a round
     assert api.post("/api/shine/new")["state"]["deck"] == "zen" and api.post("/api/shine/new")["state"]["deck"] == "zen"
     assert api.post("/api/shine/config", {"deck": "moon"})["config"]["deck"] == "zen"
     GAME.game["deck"] = "gone"                                             # a saved round from a version with other decks
     assert state(api)["deck"] == shine.DECKS[0]
+
+
+def began(api, page="one", seconds=12):
+    """Somebody has played for a while."""
+    api.post("/api/shine/report", {"page": page, "total": 1000, "dirt": 900, "elapsed": seconds, "snapshot": "AAEC"})
+
+
+def test_the_level_that_is_chosen_is_the_one_that_opens(api, game):
+    began(api)
+    api.post("/api/shine/leave", {"page": "one"})
+    after = api.post("/api/shine/play", {"deck": "zen"})["state"]          # another one, while a round was left unfinished
+    assert (after["deck"], after["round"], after["begun"]) == ("zen", 2, False)
+    seat = api.post("/api/shine/seat", {"page": "two"})["state"]
+    assert (seat["deck"], seat["snapshot"], seat["seed"]) == ("zen", "", after["seed"])
+    api.post("/api/shine/leave", {"page": "two"})
+    api.post("/api/shine/seat", {"page": "three"})
+    assert api.post("/api/shine/play", {"deck": "zen"})["state"]["seed"] == after["seed"]      # it stands ready: nothing is built anew
+    swapped = api.post("/api/shine/play", {"deck": "ice"})["state"]
+    assert (swapped["deck"], swapped["round"]) == ("ice", 2) and "zen" not in GAME.game["toured"]      # nobody has played in the zen garden: it still has its turn on the tour
+    began(api, "three")
+    again = api.post("/api/shine/play", {"deck": "ice"})["state"]          # started over
+    assert (again["deck"], again["round"], again["begun"]) == ("ice", 3, False) and again["seed"] != swapped["seed"]
+    assert api.post("/api/shine/play", {"deck": "moon"})["error"] == "This level is not open on this computer." and state(api)["seed"] == again["seed"]
+
+
+def test_what_the_streamer_sets_next_comes_without_a_vote_and_then_the_chat_votes_again(api, game, sockets):
+    began(api)
+    page = sockets("overlay")
+    told = api.post("/api/shine/then", {"deck": "zen"})["state"]
+    assert (told["next"], told["after"], told["deck"]) == ("zen", "vote", shine.DECKS[0])
+    assert [data["event"] for name, data in page.events() if name == "shine_updated"] == ["config"]
+    assert finish(api, 90)["vote"] == [] and state(api)["left"] == GAME.PAUSE_SECONDS
+    after = api.post("/api/shine/begin", {"page": "one"})["state"]
+    assert (after["deck"], after["next"], after["voted"]) == ("zen", "", False)
+    places = [choice["deck"] for choice in finish(api, 90)["vote"]]        # nothing is set any more: the chat has its say
+    vote(api, "mia", "2")
+    assert len(places) == 3 and api.post("/api/shine/then", {"deck": "mine"})["state"]["vote"] == []      # the streamer decides while it votes
+    assert [choice["votes"] for choice in api.post("/api/shine/then", {"deck": ""})["state"]["vote"]] == [0, 1, 0]      # and takes it back
+    api.post("/api/shine/then", {"deck": "mine"})
+    after = api.post("/api/shine/begin", {"page": "one"})["state"]
+    assert (after["deck"], after["voted"]) == ("mine", False)
+    assert not api.post("/api/shine/then", {"deck": "moon"})["success"] and state(api)["next"] == ""
+
+
+def test_who_stays_in_one_place_moves_with_what_they_choose(api, game):
+    api.post("/api/shine/config", {"deck": state(api)["deck"]})
+    began(api)
+    api.post("/api/shine/then", {"deck": "zen"})
+    assert state(api)["after"] == "same" and finish(api, 90)["vote"] == []
+    assert [api.post("/api/shine/begin", {"page": "one"})["state"]["deck"], finish(api, 90)["next"], api.post("/api/shine/begin", {"page": "one"})["state"]["deck"]] == ["zen", "", "zen"]
+    api.post("/api/shine/play", {"deck": "ice"})
+    assert api.post("/api/shine/seat", {"page": "one"})["state"]["deck"] == "ice" and api.get("/api/shine")["config"]["deck"] == "ice"
+    api.post("/api/shine/then", {"deck": "zen"})
+    tour = api.post("/api/shine/then", {"deck": "tour"})                   # the tile of the tour: a new place every round again, and nothing set
+    assert (tour["state"]["after"], tour["state"]["next"], tour["state"]["deck"], tour["config"]["deck"]) == ("vote", "", "ice", "tour")
+    assert api.post("/api/shine/config", {"vote": False})["state"]["after"] == "tour"
+
+
+def test_what_was_given_just_before_another_level_counts_in_it(api, game):
+    """A gift that waited while the streamer chose a level is at work in the new one: who gave it is one of its helpers."""
+    began(api)
+    gift(api, "mia", "Rose")
+    api.post("/api/shine/play", {"deck": "zen"})
+    assert not state(api)["begun"]                                         # a place that stands ready is not begun by somebody from before
+    api.post("/api/shine/report", {"page": "one", "total": 1000, "dirt": 500, "elapsed": 9, "credits": {"mia": [400, 0], "nobody": [90, 0]}})
+    assert [(one["username"], one["nickname"], one["cleaned"]) for one in state(api)["top"]] == [("mia", "Mia", 400)]
+
+
+def test_a_place_that_stands_ready_is_the_one_the_streamer_chooses(api, game):
+    """An older version kept the place to stay in only for the next round: then another one stood ready."""
+    ready = state(api)["deck"]
+    cfg_update("shine", {"deck": "zen"}, GAME.defaults)
+    assert (state(api)["deck"], state(api)["stay"], state(api)["after"]) == (ready, "zen", "same")
+    api.post("/api/shine/play", {"deck": ready})
+    assert state(api)["stay"] == ready and api.post("/api/shine/seat", {"page": "one"})["state"]["deck"] == ready
+
+
+def test_a_window_hears_that_its_level_was_closed(api, game, sockets, monkeypatch):
+    api.post("/api/shine/play", {"deck": "zen"})
+    began(api)
+    page = sockets("overlay")
+    monkeypatch.setattr(GAME, "playable", lambda: shine.DECKS[:1])         # TikNova was started again, and the membership has ended
+    assert api.post("/api/shine/seat", {"page": "one"})["state"]["deck"] == shine.DECKS[0]
+    told = [data for name, data in page.events() if name == "shine_updated"]
+    assert [(data["event"], data["state"]["deck"]) for data in told] == [("round", shine.DECKS[0])]
+
+
+def test_a_place_that_is_set_but_not_open_any_more_does_not_come(api, game, monkeypatch):
+    api.post("/api/shine/then", {"deck": "zen"})
+    monkeypatch.setattr(GAME, "playable", lambda: shine.DECKS[:3])         # a membership has ended
+    assert state(api)["next"] == "" and api.post("/api/shine/new")["state"]["deck"] in shine.DECKS[1:3]
+
+
+def test_a_window_that_has_not_heard_of_the_new_round_says_nothing_about_it(api, game):
+    old = state(api)["seed"]
+    api.post("/api/shine/play", {"deck": "zen"})
+    began(api)
+    api.post("/api/shine/play", {"deck": "ice"})
+    assert api.post("/api/shine/report", {"page": "one", "seed": old, "total": 1000, "dirt": 5, "elapsed": 300, "snapshot": "AAAA"})["success"] and state(api)["open"]
+    assert (state(api)["elapsed"], state(api)["begun"], GAME.game["snapshot"]) == (0, False, "")
+    assert not api.post("/api/shine/won", {"page": "one", "seed": old, "seconds": 5})["success"] and state(api)["phase"] == "play"
+    assert api.post("/api/shine/won", {"page": "one", "seed": state(api)["seed"], "seconds": 5})["success"]
+
+
+def test_the_list_in_the_games_window_has_every_deck_with_its_picture(api, game):
+    told = api.get("/api/shine/places")
+    assert tuple(one["deck"] for one in told["places"]) == shine.DECKS and told["records"] == {}
+    root = Path(__file__).resolve().parent.parent
+    assert all((root / one["picture"].lstrip("/")).is_file() for one in told["places"])
 
 
 def test_the_page_has_the_same_decks_as_the_server():
@@ -298,7 +409,7 @@ def test_a_round_whose_size_was_changed_on_the_way_is_no_record(api, game):
 
 
 def test_a_game_that_was_saved_by_an_older_version_goes_on(api, game):
-    old = {key: value for key, value in GAME.game.items() if key not in ("records", "been", "asked", "size", "voted", "vote", "votes", "live", "still")}
+    old = {key: value for key, value in GAME.game.items() if key not in ("records", "been", "next", "toured", "size", "voted", "vote", "votes", "live", "still")}
 
     def load(**values):
         with app.app_context():

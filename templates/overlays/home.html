@@ -54,7 +54,7 @@
 #garage .skins button[aria-pressed="true"] { background: rgba(255, 201, 140, .26); box-shadow: inset 0 0 0 2px #ffc98c; }
 #garage .tones { display: flex; flex-wrap: wrap; gap: .42rem; } #garage .tones button, #garage .tones label { position: relative; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--tone); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); } #garage .tones [aria-pressed="true"], #garage .tones label.on { box-shadow: 0 0 0 2px #1e171b, 0 0 0 4px #ffc98c; }
 #garage .tones .own { background: linear-gradient(135deg, var(--tone) 46%, #1e171b 46% 54%, #f0eeea 54%); } #garage .tones label { background: conic-gradient(#f44, #fd4, #4d6, #4cf, #64f, #f4c, #f44); cursor: pointer; } #garage .tones input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-#garage .go { width: 100%; margin-top: 1rem; padding: .7rem; border-radius: .8rem; background: #ffc46b; color: #2a1a0c; font-size: 1.05rem; font-weight: 900; } #garage p { margin-top: .5rem; font-size: .72rem; line-height: 1.4; color: #d6c3b2; text-align: center; }
+#garage .go { width: 100%; margin-top: 1rem; padding: .7rem; border-radius: .8rem; background: #ffc46b; color: #2a1a0c; font-size: 1.05rem; font-weight: 900; } #garage .levels { margin-top: .5rem; padding: .55rem; background: rgba(255, 236, 214, .14); color: inherit; font-size: .9rem; } #garage p { margin-top: .5rem; font-size: .72rem; line-height: 1.4; color: #d6c3b2; text-align: center; }
 #stage.garage .panel, #stage.garage #chip, #stage.garage #howto, #stage.garage #legend, #stage.garage #best, #stage.garage #map, #stage.garage #line { opacity: 0; }
 @media (orientation: landscape) { #garage { left: auto; right: 4%; bottom: auto; top: 50%; width: 27rem; transform: translateY(-50%); } }
 {% endblock %}
@@ -66,7 +66,7 @@
   <div class="skins" id="garage-skins" role="group"></div>
   <h3 id="garage-paint-word"></h3><div class="tones" id="garage-paint" role="group"></div>
   <h3 id="garage-light-word"></h3><div class="tones" id="garage-light" role="group"></div>
-  <button type="button" class="go" id="garage-go"></button>
+  <button type="button" class="go" id="garage-go"></button><button type="button" class="go levels" id="garage-levels"></button>
   <p id="garage-note"></p>
 </div>
 <div id="loading" role="status">
@@ -197,7 +197,7 @@ function dressing() {
 }
 function dress(change) { Object.assign(garage.chosen, change); garage.left = 60; dressing(); if (state && game) { Object.assign(state, change); game.wear(garage.chosen); } fetch("/api/home/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(change) }); }
 function workshop(on) {
-  if (!game || garage.open === on) return;
+  if (!game || garage.open === on || on && choice.open) return;
   garage.open = on; garage.left = 60; $("garage").hidden = !on; stage.classList.toggle("garage", on); game.garage(on);
   if (on) $("garage-go").focus({ preventScroll: true });
   if (pad) pad.menu(on ? $("garage") : null, { back: function () { workshop(false); }, moved: function () { garage.left = 60; } });
@@ -207,6 +207,8 @@ WORLD.steered = function (pad) { pad.pressed.start = function () { workshop(!gar
 WORLD.opened_ = function (next) { if (!garage.seen && !next.autopilot && next.elapsed < 1) workshop(true); garage.seen = true; };
 $("garage-title").textContent = say("Your robot"); $("garage-paint-word").textContent = say("Colour"); $("garage-light-word").textContent = say("Ring of light"); $("garage-go").textContent = say("Start cleaning");
 $("garage-go").addEventListener("click", function () { workshop(false); });
+$("garage-levels").textContent = say("Another level"); $("garage-levels").addEventListener("click", function () { choosing(true); });
+WORLD.aside = function () { workshop(false); };
 Object.keys(SKINS).forEach(function (key) {
   const button = document.createElement("button"), c = document.createElement("canvas"), g = c.getContext("2d"), skin = HOME.SKINS[key]; button.type = "button"; button.dataset.skin = key; c.width = c.height = 160; g.fillStyle = skin.paint; g.fillRect(0, 0, 160, 160); g.save(); g.translate(80, 80); g.scale(0.17, 0.17); if (skin.lid) skin.lid(g, skin.paint); g.restore();
   g.strokeStyle = skin.light; g.lineWidth = 7; g.beginPath(); g.arc(80, 80, 72, 0, 7); g.stroke(); g.fillStyle = "#17181c"; g.beginPath(); g.arc(80, 80, 22, 0, 7); g.fill(); g.fillStyle = skin.paint; g.beginPath(); g.arc(80, 80, 17, 0, 7); g.fill();

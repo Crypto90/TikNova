@@ -124,6 +124,7 @@ def shop(monkeypatch, tmp_path):
     monkeypatch.setattr(levels, "PACKS", tmp_path / "levels" / "home")
     monkeypatch.setattr(levels, "LIST", tmp_path / "levels" / "list.json")
     monkeypatch.setattr(levels, "clock", lambda: NOW)
+    monkeypatch.setitem(levels._seen, "looked", False)                                  # the app was just started
     monkeypatch.setattr(levels, "fetch_soon", lambda: levels.fetch_missing())           # in the same thread: a test can look at once
     monkeypatch.setattr(levels.requests, "post", shop.post)
     monkeypatch.setattr(levels.requests, "get", shop.get)
@@ -346,7 +347,7 @@ def test_prices_items_and_the_other_app_come_from_the_shop(api, shop, monkeypatc
     assert told["offers"] == [{"id": "ten", "levels": 10, "price": "15 €", "kofi": "abc123def4", "url": "https://ko-fi.com/s/abc123def4"}]
     assert told["price"] == "5 €" and told["standalone"] == "https://vacuumadventure.com/"
     with app.app_context():
-        assert levels.look_soon() is False                      # once a day is enough
+        assert levels.look_soon() is False                      # the list has just come
     for address in ("https://vacuumadventure.com.example.org/", "https://github.com/Crypto90/VacuumAdventureX", "javascript:alert(1)", None):
         assert info.shop({"standalone": address})["standalone"] == info.STANDALONE
 
@@ -513,7 +514,7 @@ def test_whoever_has_all_levels_gets_a_new_one_by_itself_and_keeps_it_without_a_
     levels._read_signed.cache_clear()
     assert open_ones(api)[-1] == "pinball" and api.get("/api/home/levels")["levels"][-1]["name"] == "Pinball machine"
     api.post("/api/home/config", {"enabled": True})
-    decks = {api.post("/api/home/new")["state"]["deck"] for _ in range(len(home.DECKS) + 1)}
+    decks = {api.get("/api/home")["state"]["deck"], *(api.post("/api/home/new")["state"]["deck"] for _ in home.DECKS)}
     assert decks == {*home.DECKS, "pinball"}                                    # the tour goes there too
 
 
@@ -538,6 +539,54 @@ def test_the_shop_is_asked_when_no_list_was_kept_as_after_an_update_from_an_olde
         assert levels.look_soon() is False and not asked                        # looked a moment ago
         levels.LIST.unlink()
         assert levels.look_soon() is True and asked == ["tiknova-levels-look"]
+
+
+@pytest.fixture
+def opened(monkeypatch):
+    """Somebody opens the levels: whether the shop was asked. What the app does in a thread of its own then is done when this comes back."""
+    monkeypatch.setattr(levels.threading, "Thread", lambda target, **what: type("Now", (), {"start": lambda self: target()})())
+
+    def opened():
+        with app.app_context():
+            return levels.look_soon()
+    return opened
+
+
+def test_new_levels_show_after_a_start_and_within_an_hour_not_only_the_next_day(api, shop, opened, tmp_path, monkeypatch):
+    def later(seconds):
+        monkeypatch.setattr(levels, "clock", lambda: NOW + seconds)
+
+    look(api)
+    shop.cards["pinball"] = write_card(tmp_path / "cards")
+    shop.pack("pinball", {"js/home_pinball.js": b"1"})                          # it comes out a moment after somebody looked
+    later(levels.LOOK_EVERY - 1)
+    assert opened() is False and "pinball" not in states(api)                   # the shop is not asked with every click
+    monkeypatch.setitem(levels._seen, "looked", False)                          # but the app was started anew
+    assert opened() is True and states(api)["pinball"] == "locked"
+    assert opened() is False
+    shop.cards["zoo"] = write_card(tmp_path / "cards", "zoo")
+    shop.pack("zoo", {"js/home_zoo.js": b"1"})
+    later(2 * levels.LOOK_EVERY)                                                # and one that stays open looks again after an hour
+    assert opened() is True and states(api)["zoo"] == "locked"
+    assert levels.LOOK_EVERY <= 3600
+
+
+def test_without_a_connection_the_next_look_asks_again(api, shop, opened, monkeypatch):
+    look(api)
+    monkeypatch.setitem(levels._seen, "looked", False)
+    shop.reachable = False
+    assert opened() is True and opened() is True and states(api)["japan"] == "locked"        # nothing came: it stays due, and the levels stay as they were
+    shop.reachable = True
+    assert opened() is True and opened() is False
+
+
+def test_whoever_has_all_levels_gets_a_new_one_when_the_levels_are_opened(api, shop, opened, tmp_path, monkeypatch):
+    shop.codes[CODE]["levels"] = ["all"]
+    api.post("/api/home/levels/redeem", {"code": CODE})
+    shop.cards["pinball"] = write_card(tmp_path / "cards")
+    shop.pack("pinball", {"js/home_pinball.js": b"1"})
+    monkeypatch.setattr(levels, "clock", lambda: NOW + levels.LOOK_EVERY)
+    assert opened() is True and open_ones(api) == (*home.DECKS, "pinball")      # not only with the daily look
 
 
 def test_a_card_that_is_just_being_written_does_not_stop_the_owners_copy(api, tmp_path, monkeypatch):

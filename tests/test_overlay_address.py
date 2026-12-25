@@ -43,6 +43,7 @@ def test_an_overlay_finds_everything_it_needs():
     for what in posts - {"config"}:
         assert any(let_in(f"/api/{game}/{what}", "POST", Origin=f"http://{OVERLAY_HOST}:5000") for game in ("home", "lamp")), what
     assert let_in("/api/mark_played", "POST") and let_in("/api/shine/leave", "POST")
+    assert all(let_in(f"/api/{game}/{what}", "POST") for game in ("home", "shine") for what in ("play", "then")) and let_in("/api/shine/places")      # the list of levels in the game's window
     for sent in ({"autopilot": True}, {"ambience": True, "music_volume": 60}, {"hud": False}, {"skin": "x", "paint": "y"}, {"light": "auto"}):
         assert let_in("/api/home/config", "POST", sent=sent), sent
 
@@ -60,7 +61,8 @@ def test_nothing_else_answers_under_the_name():
         "/overlay/<overlay_id>", "/overlay/goals/<int:goal_id>", "/widget", "/static/<path:filename>", "/i18n.js", "/user/sounds/<path:filename>", "/user/media/<path:filename>",
         "/tts/<path:filename>", "/avatars/<path:filename>", "/levels/home/<level>/scripts", "/levels/home/<level>/picture", "/levels/home/<level>/<path:name>",
         "/api/games/<game>", "/api/game/current", "/api/gifts", "/api/giveaway", "/api/giveaway/pool", "/api/goals", "/api/i18n", "/api/interactions", "/api/lastx", "/api/leaderboard",
-        "/api/overlays/coinjar", "/api/spotify/cover", "/api/stats", "/api/timer", "/api/wheel", "/api/widget_sync", "/api/widgets/socials"}
+        "/api/overlays/coinjar", "/api/spotify/cover", "/api/stats", "/api/timer", "/api/wheel", "/api/widget_sync", "/api/widgets/socials",
+        "/api/home/places", "/api/shine/places"}
     assert sends == {"/api/home/config", "/api/shine/config", "/api/lamp/config", "/api/mark_played"}
     for game in ("home", "shine", "lamp"):                                    # the buttons of the dashboard, and settings no page shows
         assert not any(let_in(f"/api/{game}/{what}", "POST", sent={}) for what in ("try", "new", "night", "reset", "levels", "x"))

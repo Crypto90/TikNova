@@ -475,7 +475,7 @@
     </form>
 </div>
 
-{# A level of VacuumAdventure before it is bought: its film, large pictures, what waits there and what it costs (static/js/dashboard/worlds.js) #}
+{# A level of a 3D game: its film and large pictures, what waits there, how fast it was, and what can be done with it: play it now, play it next, or buy it (static/js/dashboard/worlds.js) #}
 <div id="level-modal" class="tn-modal hidden" role="dialog" aria-modal="true" aria-labelledby="level-title">
     <div class="tn-modal-box max-w-6xl">
         <div class="tn-modal-head"><span class="flex items-center gap-3"><span id="level-title"></span><span class="tn-badge !bg-brand-500 !text-white" id="level-new">New</span></span>
@@ -492,6 +492,15 @@
                 <p class="text-gray-300 leading-relaxed" id="level-told"></p>
             </div>
             <div class="space-y-3">
+                <div class="space-y-3" id="level-play">
+                    <button type="button" class="tn-btn-primary w-full justify-center !py-3 !text-base" data-action="levels.now"><i class="fa-solid fa-play"></i> <span id="level-now"></span></button>
+                    <button type="button" class="tn-btn-ghost w-full justify-center" data-action="levels.over" id="level-over"><i class="fa-solid fa-rotate-left"></i> Start over</button>
+                    <button type="button" class="tn-btn-ghost w-full justify-center" data-action="levels.next" id="level-next-button"><i class="fa-solid fa-forward-step"></i> <span id="level-next"></span></button>
+                    <p class="tn-hint" id="level-play-note"></p>
+                    <div class="tn-stat text-left space-y-1" id="level-times"></div>
+                </div>
+                <div class="space-y-3" id="level-load"><p class="tn-hint">This level is yours, but its files are not on this computer yet.</p>
+                    <button type="button" class="tn-btn-primary w-full justify-center" data-action="levels.load"><i class="fa-solid fa-download"></i> Download it now</button></div>
                 <p class="tn-hint" id="level-waits">This level needs a newer version of this app. Update it first.</p>
                 <button type="button" class="tn-btn-primary w-full justify-center" data-action="levels.take" id="level-take"><i class="fa-solid fa-hand-pointer"></i> Choose this one</button>
                 <div class="space-y-3" id="level-buy">

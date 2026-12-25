@@ -38,8 +38,8 @@ class Node {
     return !event.defaultPrevented;
   }
 }
-class Text extends Node { constructor(page, text) { super(page); this.nodeType = 3; this.nodeValue = text; } }
-class Event { constructor(type, more) { Object.assign(this, { type, bubbles: true, isTrusted: true }, more); } preventDefault() { this.defaultPrevented = true; } stopPropagation() { this.stopped = true; } }
+class Text extends Node { constructor(page, text) { super(page); this.nodeType = 3; this.nodeValue = text; } cloneNode() { return new Text(this.page, this.nodeValue); } }
+class Event { constructor(type, more) { Object.assign(this, { type, bubbles: true, isTrusted: true }, more); } preventDefault() { this.defaultPrevented = true; } stopPropagation() { this.stopped = true; } stopImmediatePropagation() { this.stopped = true; } }
 class CustomEvent extends Event { constructor(type, more) { super(type, { bubbles: false, ...more }); } }
 
 class Element extends Node {
@@ -57,6 +57,7 @@ class Element extends Node {
   get type() { return this.attributes.type || (this.tagName === "INPUT" ? "text" : this.tagName === "BUTTON" ? "submit" : ""); } set type(value) { this.attributes.type = value; }
   get name() { return this.attributes.name || ""; } get title() { return this.attributes.title || ""; } set title(value) { this.setAttribute("title", value); }
   get disabled() { return "disabled" in this.attributes; } set disabled(on) { if (on) this.attributes.disabled = ""; else delete this.attributes.disabled; }
+  get hidden() { return "hidden" in this.attributes; } set hidden(on) { if (on) this.attributes.hidden = ""; else delete this.attributes.hidden; }
   get checked() { return this.ticked ?? "checked" in this.attributes; } set checked(on) { this.ticked = Boolean(on); }
   get value() {
     if (this.tagName === "SELECT") { const all = this.querySelectorAll("option"), one = all.find((option) => option.value === this.chosen) || all.find((option) => "selected" in option.attributes) || all[0]; return one ? one.value : ""; }
@@ -74,6 +75,7 @@ class Element extends Node {
   insertAdjacentHTML(where, html) { this.put(parse(this.page, html), where === "afterbegin" ? 0 : undefined); }
   appendChild(node) { this.put([node]); return node; } append(...nodes) { this.put(nodes); } prepend(...nodes) { this.put(nodes, 0); }
   replaceChildren(...nodes) { this.clear(); this.put(nodes); }
+  cloneNode(deep) { const twin = new Element(this.page, this.tagName, { ...this.attributes }); if (deep) twin.put(this.nodes.map((node) => node.cloneNode(true))); return twin; }
   matches(selector) { return selects(selector)(this); }
   closest(selector) { for (let node = this; node && node.nodeType === 1; node = node.parentNode) if (node.matches(selector)) return node; return null; }
   querySelectorAll(selector) { const found = []; const walk = (node) => node.nodes.forEach((child) => { if (child.nodeType === 1) { if (child.matches(selector)) found.push(child); walk(child); } }); walk(this); return found; }
@@ -89,7 +91,7 @@ class Element extends Node {
   get selectionStart() { return null; } get selectionEnd() { return null; } click() { if (!this.disabled) this.dispatchEvent(new Event("click")); }      // the cursor stands at the end
   setRangeText(text, from, to) { this.value = this.value.slice(0, from) + text + this.value.slice(to); } setSelectionRange() {}
   get defaultValue() { return this.tagName === "TEXTAREA" ? this.textContent : this.attributes.value || ""; }
-  blur() { if (this.page.document.activeElement === this) this.page.document.activeElement = this.page.document.body; } select() {} play() { return Promise.resolve(); } pause() {}
+  blur() { if (this.page.document.activeElement === this) this.page.document.activeElement = this.page.document.body; } select() {} play() { return Promise.resolve(); } pause() {} load() {}
 }
 
 /** A selector as a question to an element. Each is read once. */
@@ -190,13 +192,13 @@ export function open(html, scripts, answer, more = {}) {
     },
     news(name, data) { (page.socket.on[name] || []).forEach((run) => run(data)); },
     /** A press and a release of the mouse. A click goes to what holds both places; on a Mac a button does not take the focus. */
-    mouse(from, to = from, mac = false) {
+    mouse(from, to = from, mac = false, detail = 1) {      // detail: 2 is the second click of a double-click
       from.dispatchEvent(new Event("mousedown"));
       const stop = from.closest("a[href], button, input, select, textarea, [tabindex]"), takes = stop && !(mac && stop.matches("button, input[type=checkbox]")) ? stop : stop && mac ? stop.parentElement.closest("[tabindex]") : stop;
       if (takes) takes.focus({ preventScroll: true }); else document.activeElement.blur();
       to.dispatchEvent(new Event("mouseup"));
       let both = from; while (!both.contains(to)) both = both.parentNode;
-      both.dispatchEvent(new Event("click"));
+      both.dispatchEvent(new Event("click", { detail }));
       const button = both.closest ? both.closest("button") : null, form = button && button.type === "submit" ? button.closest("form") : null;
       if (form) form.dispatchEvent(new Event("submit"));
     },

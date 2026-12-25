@@ -4,9 +4,9 @@ Full 3D games that you play yourself. Your viewers do not play: they help you or
 
 ## How a 3D game works
 
-- **You are the player.** Drive with W A S D or the arrow keys. Space sets off what likes have charged (a pulse, or a deep breath), F switches to fullscreen, and H hides everything that is written over the game (on a controller the right one of the four buttons: circle, B), until you press it again. Drag with the mouse to turn the camera, the wheel zooms, and C changes it (behind you, close to the brushes, from above, or a slow round across the whole place).
+- **You are the player.** Drive with W A S D or the arrow keys. Space sets off what likes have charged (a pulse, or a deep breath), F switches to fullscreen, and H hides everything that is written over the game (on a controller the right one of the four buttons: circle, B), until you press it again. Drag with the mouse to turn the camera, the wheel zooms, and C changes it (behind you, close to the brushes, from above, or a slow round across the whole place). L opens the list of levels.
 - **Auto mode is a switch.** Press Q in the game, or flip the switch in the 3D Games tab, and the game drives by itself whenever your hands are off the keys. Press Q again and it only moves when you do.
-- **It runs in a window of its own.** Open it with "Play in a wide window" or "Play in a tall window" in the 3D Games tab, drag it to any size, and capture that window in OBS or TikTok LIVE Studio. A tall window fits a portrait stream. A 3D game runs in one window at a time; a second one says where the game is running. Gifts only count while the game is open.
+- **It runs in a window of its own.** "Start playing" in the 3D Games tab opens it. Drag it to any place and size, and capture that window in OBS or TikTok LIVE Studio. From the second time on it opens exactly where it was, as big as you left it ("Window as last time"); below the button you can also choose a wide or a tall window. A tall window fits a portrait stream. A 3D game runs in one window at a time; a second one says where the game is running. Gifts only count while the game is open.
 - **You choose which gift does what.** Every game has effects that help and effects that make trouble. Type the gift for each one in the tab; an effect without a gift is off, and a gift can do one thing only. The game shows the list on stream. A gift that is not in the list helps by its worth, unless you switch that off.
 - **Free for everybody.** The first message of a viewer puts their name into the game, and a follow or a share sends a helper for a short while.
 - **Tapping counts.** Likes charge up what you set off with Space. While your viewers keep tapping, **tap power** fills up and the game goes faster for as long as they do; whoever taps sees their name rise in the game. Every hundred likes of one viewer send a helper in that viewer's name, which can earn them coins like any other helper. You set the number in the tab; 0 switches it off.
@@ -15,6 +15,16 @@ Full 3D games that you play yourself. Your viewers do not play: they help you or
 - **Game sounds and game music are two things.** Each has a switch and a volume of its own in the settings of the game. If you play music of your own on the stream, switch the game's off (or press M in the game): the robot, the dirt and the gifts are still heard.
 - **A controller works, too.** Plug one in or pair it, and the game finds it. You feel what is under the wheels; how strongly, or not at all, you choose in the 3D Games tab ([more](#playing-with-a-controller)).
 - **Picture.** "Fine" has shadows, a floor that really mirrors, and glow around everything that shines; the game adjusts its own sharpness so that it runs smoothly. "Fast" leaves those out for an older computer.
+
+## Choosing a level
+
+This is the same in both games.
+
+- **What runs, and what comes next.** Two cards at the top of the tab say it: the level that is being played (or stands ready, or was started and left), and the one that follows.
+- **Click a level** to look at it. "Play here now" starts there at once; a round that is running elsewhere is over then and does not count. "Play it next" lets the round go on and goes there when it is won. The level that runs has a green mark, the next one a yellow one.
+- **The random tour** is the first tile. It takes another level every round, by chance, and none comes twice until you have had them all. If you would rather stay in one place, choose "Same level".
+- **Your choice counts first.** What you have set as next comes, whatever the chat wants. If you have set nothing, [the chat votes](#stars-records-and-the-vote-of-the-chat), and if nobody votes, chance decides.
+- **In the game's window**, L opens the same list (Start on a controller in Station Shine, "Another level" in the workshop of VacuumAdventure). The game stands still while it is open, and gifts that arrive meanwhile happen when you close it.
 
 ## Playing with a controller
 
@@ -27,9 +37,9 @@ Full 3D games that you play yourself. Your viewers do not play: they help you or
 | Change the camera | □ | X | Y |
 | Auto mode | △ | Y | X |
 | Music | Create | View | − |
-| Workshop (VacuumAdventure) | Options | Menu | + |
+| Workshop (VacuumAdventure), list of levels (Station Shine) | Options | Menu | + |
 
-In the workshop the D-pad or the stick goes from one thing to the next, × or A chooses, and ○ or B closes it. As soon as you touch the controller, the game names its buttons instead of the keys, the way they are printed on yours. Keyboard and mouse keep working beside it.
+In the workshop and in the list of levels the D-pad or the stick goes from one thing to the next, × or A chooses, and ○ or B closes it. As soon as you touch the controller, the game names its buttons instead of the keys, the way they are printed on yours. Keyboard and mouse keep working beside it.
 
 **What you feel.** Every level feels different, in both games. You feel the joints between planks, tiles and cobbles as the wheels go over them, but not while you drive along them; snow is soft, sand and syrup hold the wheels back, ice slides. Fine dust is hardly there, so everything bigger stands out: a crisp cracks, a coin rings on, a shard is sharp, a wad of cotton is a soft push. What falls beside the robot is felt on that side, what falls at the other end of the place is not.
 
@@ -64,9 +74,9 @@ On Linux the system has to allow programs to speak with a DualSense directly, or
 
 This is the same in both games.
 
-**Three stars for every place.** A place has one for each size you have cleaned it in: small, medium and large. The winners' card shows them, and in VacuumAdventure so do the tiles under **Levels**. Your fastest round is kept for each place and each size; rest the mouse on the stars to see the times. If you change the size in the middle of a round, that round sets no record. **New season** clears records and stars.
+**Three stars for every place.** A place has one for each size you have cleaned it in: small, medium and large. The winners' card shows them, and so do the tiles under **Levels**. Your fastest round is kept for each place and each size; rest the mouse on the stars to see the times. If you change the size in the middle of a round, that round sets no record. **New season** clears records and stars.
 
-**The chat chooses where it goes next.** On a tour, the winners' card shows up to three places at the end of a round. Viewers write **1**, **2** or **3** in the chat; everybody has one vote, and the last one counts. The celebration takes 34 seconds instead of 24 then, because viewers see your stream a few seconds late. If nobody votes, the tour goes on as before. Only places you can play are offered, picked at random from those you have not been to for a while; with only the two free levels of VacuumAdventure the chat chooses between these two, so it can also stay where it is. If the connection to TikTok is lost, the clock waits for it, two minutes at most. There is no vote if you have chosen a place to stay in, or while a Chat Poll runs, because its answers are the same numbers. A switch under **The game** turns the vote off altogether.
+**The chat chooses where it goes next.** On a tour, the winners' card shows up to three places at the end of a round. Viewers write **1**, **2** or **3** in the chat; everybody has one vote, and the last one counts. The celebration takes 34 seconds instead of 24 then, because viewers see your stream a few seconds late. If nobody votes, the tour goes on by chance. Only places you can play are offered, picked at random from those you have not been to for a while; with only the two free levels of VacuumAdventure the chat chooses between these two, so it can also stay where it is. If the connection to TikTok is lost, the clock waits for it, two minutes at most. There is no vote if you have set the next level yourself or stay in the same one, or while a Chat Poll runs, because its answers are the same numbers. A switch at the top of the tab turns the vote off altogether.
 
 ## Station Shine
 
@@ -135,9 +145,9 @@ You drive a classic round robot through real places and leave them clean. There 
 
 Living room and garden are free and part of TikNova. The other places are sold on [Ko-fi](https://ko-fi.com/crypto90): a single one for 3 €, five for 10 €, all of them for 25 €, those that are still to come included. What you bought stays yours for good, and with one or five you pick your levels in the app. Members of the project on Ko-fi (4 € a month) can play all of them for as long as the membership runs.
 
-Ko-fi sends a code by e-mail. Enter it in the tab **3D Games**, under **Levels** of VacuumAdventure: the levels are downloaded then and can be played without a connection. A code works in six places; every app on every computer counts as one, and **Remove this computer** frees its place again. **Code lost?** sends a new one to the address you used on Ko-fi. When a level is improved later, the app fetches the better version by itself, usually within a day; you need no new code for it.
+Ko-fi sends a code by e-mail. Enter it in the tab **3D Games**, on the page of VacuumAdventure below the levels, under **More levels and your code**: the levels are downloaded then and can be played without a connection. A code works in six places; every app on every computer counts as one, and **Remove this computer** frees its place again. **Code lost?** sends a new one to the address you used on Ko-fi. When a level is improved later, the app fetches the better version by itself, usually within a day; you need no new code for it.
 
-**New levels come by themselves.** The app looks once a day what there is. A new level appears under **Levels** with its name in your language, and is marked as new for seven days; TikNova does not have to be updated for it. If a level needs something this version cannot do yet, it says so and waits for the next update. **Have a look before you buy:** a level plays its film when the mouse is over it, and a click on one that is locked opens the film, large pictures and what waits there. They come from vacuumadventure.com, so this needs a connection.
+**New levels come by themselves.** The app looks what there is when you open the levels, the first time after every start and then once an hour at most. A new level appears under **Levels** with its name in your language, and is marked as new for seven days; TikNova does not have to be updated for it. If a level needs something this version cannot do yet, it says so and waits for the next update. **Have a look before you buy:** a level plays its film when the mouse is over it, and a click on one that is locked opens the film, large pictures and what waits there. They come from vacuumadventure.com, so this needs a connection.
 
 **One purchase, more than one app.** VacuumAdventure is also being made as an app of its own, without TikNova, with Station Shine as a free extra. Levels you bought and a membership work in both, with the same code. A membership also covers the project's other apps:
 

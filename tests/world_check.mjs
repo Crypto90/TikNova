@@ -8,6 +8,7 @@ import { open } from "./mini_dom.mjs";
 
 const JS = path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), "static/js/"), HTML = fs.readFileSync(process.argv[2], "utf8"), STATES = JSON.parse(fs.readFileSync(process.argv[3], "utf8"));
 const OWN = [...HTML.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]).find((code) => code.includes("const WORLD"));
+const PLACES = ["observatory", "lagoon", "cargo", "candy"];
 let failed = 0;
 const check = (what, fine, more) => { if (!fine) failed++; console.log((fine ? "ok   " : "FAIL ") + what + (fine || more === undefined ? "" : "  " + JSON.stringify(more))); };
 
@@ -18,32 +19,36 @@ const BROWSER = `
 const AROUND = `
   const any = function () { return new Proxy(function () {}, { get: function (_it, key) { return key === Symbol.toPrimitive ? function () { return 0; } : key === "then" ? undefined : any(); }, apply: function () { return any(); } }); };
   SFX = any(); FX = any(); PLAY = any(); ART.medal = function () { return "<svg></svg>"; };
-  PAD = { open: function () { return { used: false, pad: null, changed: function () {}, name: String }; } };`;
+  MENU = []; FROM = ""; LEFT = 0; PAD = { open: function () { return PAD.one = { used: false, pad: null, pressed: {}, changed: function () {}, name: String, menu: function (box, how) { MENU.push(box ? box.id : ""); if (box && !box.contains(document.activeElement)) box.querySelector("button").focus(); FROM = document.activeElement.dataset.deck || document.activeElement.id; }, leave: function () { LEFT += 1; } }; },
+    beside: function (box, now, x, y) { const all = Array.from(box.querySelectorAll("button")); return all[all.indexOf(now) + x + 3 * y] || null; } };      // three in a row`;
 /** A game that takes three seconds to build a place, notes in which round something happened, and says every two seconds that it is here. */
 const GAME = `
   P3.load = P3.extras = P3.physics = P3.shapes = function () { return Promise.resolve({}); };
-  HAPPENED = []; BUILT = [];
+  HAPPENED = []; BUILT = []; ON = [];
   SHINE = { FEEL: {}, start: function* (_three, given) {
     let state;
     const place = function* (next) { yield [0.5, "dust"]; yield new Promise(function (done) { setTimeout(done, 3000); }); state = next; BUILT.push(next.round); };
     yield* place(given.state);
     setInterval(function () { given.session.post("report", {}); }, 2000);
     CLEAN = function () { given.session.post("won", { seconds: 5 }).then(function (answer) { if (!answer.success) setTimeout(CLEAN, 2500); }); };      // the last dirt is gone: said again until the server has heard it
-    return { round: place, open: function () {}, won: function () {}, state: function (next) { state = next; return false; }, event: function (data) { HAPPENED.push([state.round, data.effect]); } };
+    return { round: place, open: function () {}, won: function () {}, state: function (next) { state = next; ON.push(next.enabled); return false; }, event: function (data) { HAPPENED.push([state.round, data.effect]); } };
   } };`;
 
 /** The window, opened while `left` seconds of the celebration remain. The server knows one seat, and forgets it when it is started again. */
-function celebrate(left, held = false) {
-  const it = { seat: "", round: structuredClone(STATES.won), ends: left * 1000, held, asked: [], lines: new Set() };
+function celebrate(left, held = false, from = STATES.won) {
+  const it = { seat: "", round: structuredClone(from), said: [], ends: left * 1000, held, asked: [], lines: new Set() };
   it.state = () => ({ ...structuredClone(it.round), held: it.held, left: it.round.phase === "won" ? Math.max(0, it.ends - it.page.time) / 1000 : 0 });
   it.begin = () => { it.round = { ...structuredClone(STATES.next), round: it.round.round + 1, seed: it.round.seed + 1 }; };
   it.page = open(HTML, [{ code: BROWSER }, JS + "overlay.js", { code: AROUND }, JS + "play3d.js", { code: GAME }, { code: OWN }], (url, body) => {
     const what = url.split("/").pop();
     if (!url.startsWith("/api/shine/")) return {};
-    it.asked.push([what, it.page.time]);
+    it.asked.push([what, it.page.time]); it.said.push([what, body]);
+    if (what === "places") return { places: PLACES.map((deck) => ({ deck, picture: "/static/img/decks/" + deck + ".webp" })), records: {} };
     if (what === "seat") { it.seat = body.page; return { granted: true, state: it.state() }; }
     if (it.seat !== body.page) return { success: false, error: "This window does not play the game." };
     if (what === "won") { it.round = { ...structuredClone(STATES.won), round: it.round.round, seed: it.round.seed }; it.ends = it.page.time + 30000; setTimeout(() => it.page.news("shine_updated", { event: "won", state: it.state() })); return {}; }
+    if (what === "then") { it.round.next = body.deck === "tour" ? "" : body.deck; if (body.deck === "tour") it.round.after = "vote"; return { state: it.state() }; }
+    if (what === "play") { it.begin(); Object.assign(it.round, { deck: body.deck, next: "", voted: false }); return { state: it.state() }; }
     if (what !== "begin") return {};
     if (it.held || it.state().left > 0 || it.round.phase !== "won") return { success: false };
     it.begin();
@@ -132,6 +137,48 @@ function celebrate(left, held = false) {
   it.event({ effect: "drone", who: { username: "mia", nickname: "Mia" }, times: 1 });
   await it.pass(20);
   check("a gift for the new round happens in the new round", JSON.stringify(it.page.window.HAPPENED) === JSON.stringify([[last, "drone"]]) && !it.away(), [last, it.page.window.HAPPENED, it.page.window.BUILT, it.page.errors]);
+}
+
+// ── The list of levels in the game's window ──
+{
+  const it = celebrate(0, false, { ...STATES.next, deck: "lagoon", next: "", after: "vote" }), page = it.page, own = page.window, $ = page.$;
+  const press = async (code, key = code) => { own.dispatchEvent(new own.Event("keydown", { code, key })); await it.pass(0.25); }, enter = async () => { page.key("Enter"); await it.pass(0.25); };
+  const open = () => !$("#choice").hidden, at = () => page.document.activeElement.dataset.deck || page.document.activeElement.id, marks = () => $("#choice-list").children.map((one) => one.dataset.deck + (/ (now|next)/.exec(one.className) || [""])[0].replace(" ", ":")).join(" "), last = (what) => (it.said.filter(([name]) => name === what).at(-1) || [])[1];
+  await press("KeyL"); check("there is no list while the game is still being built", !open());
+  await it.pass(8); await press("KeyL");
+  check("L opens the list, on the level that is being played, with the tour first", open() && at() === "lagoon" && marks() === "tour:next observatory lagoon:now cargo candy", [open(), at(), marks()]);
+  check("the game stands still meanwhile", own.ON.at(-1) === false && own.MENU.at(-1) === "choice", own.ON);
+  it.event({ effect: "drone", who: { username: "mia", nickname: "Mia" }, times: 1 }); await it.news("config");
+  check("a gift waits until the list is closed", own.HAPPENED.length === 0 && own.ON.at(-1) === false);
+  check("the controller begins on that level, not on the button that closes the list", own.FROM === "lagoon", own.FROM);
+  const drawn = $("#choice-list").children[2], menus = own.MENU.length; await it.news("beat"); await it.news("beat");
+  check("a report changes nothing in it: it does not jump under the hand", $("#choice-list").children[2] === drawn && own.MENU.length === menus);
+  $("#choice-close").focus(); it.round.next = "candy"; await it.news("config"); check("something new is shown, and the focus stays where it is", marks() === "tour observatory lagoon:now cargo candy:next" && at() === "choice-close", [marks(), at()]);
+  it.round.next = ""; await it.news("config"); $("#choice-list").children[2].focus();
+  await press("ArrowRight"); check("the arrows go from level to level", at() === "cargo", at()); check("and the controller's mark is gone", own.LEFT > 0);
+  await enter(); check("a level asks: now or next", !$("#choice-ask").hidden && at() === "choice-now" && own.FROM === "choice-now" && $("#choice-now").textContent === "Play here now" && $("#choice-next").textContent === "Play it next", at());
+  if (own.dispatchEvent(new own.Event("keydown", { code: "Enter", key: "Enter", repeat: true }))) page.key("Enter"); await it.pass(0.25); check("Enter held down answers nothing", open() && !$("#choice-ask").hidden && !last("play"));
+  await press("Escape"); check("Esc goes back one step, to the same level", open() && $("#choice-ask").hidden && at() === "cargo" && own.FROM === "cargo", at());
+  await enter(); $("#choice-next").focus(); await enter();
+  check("next: the server is told, the list closes, and the line says it", !open() && last("then").deck === "cargo" && [...it.lines].some((said) => said.startsWith("Next: ")) && own.ON.at(-1) !== false, [...it.lines]);
+  check("and the gift happens now", own.HAPPENED.length === 1 && own.BUILT.length === 1, own.HAPPENED);
+  await it.news("config"); await press("KeyL"); check("the list marks it", marks() === "tour observatory lagoon:now cargo:next candy", marks());
+  it.round.after = "same"; await it.news("config"); it.lines.clear(); $("#choice-list").children[0].focus(); await enter(); await it.pass(1); check("the tile of the tour switches the tour on, and says who chooses from now on", !open() && last("then").deck === "tour" && it.lines.has("The tour goes on, and the chat votes"), [...it.lines]);
+  await it.news("config"); page.window.PAD.one.pressed.start(); await it.pass(0.25); check("Start on the controller opens it", open()); page.window.PAD.one.pressed.start(); await it.pass(0.25); check("and closes it", !open() && own.MENU.at(-1) === "");
+  await press("KeyL"); it.event({ effect: "drone", who: { username: "tom", nickname: "Tom" }, times: 1 }); $("#choice-list").children[4].focus(); await enter(); await enter(); await it.pass(8);
+  check("now: that level is built, and what was given meanwhile happens there", last("play").deck === "candy" && own.BUILT.length === 2 && !open() && own.HAPPENED.at(-1)[0] === it.round.round && own.HAPPENED.length === 2 && !it.away(), [own.BUILT, own.HAPPENED, page.errors]);
+}
+{ // TikNova is started again while the list is open
+  const it = celebrate(0, false, { ...STATES.next, deck: "lagoon", next: "", after: "vote" }), own = it.page.window; await it.pass(8);
+  own.dispatchEvent(new own.Event("keydown", { code: "KeyL", key: "l" })); await it.pass(1); it.restart(); await it.pass(5);
+  check("the window takes its seat again, and the list stays open", it.seat !== "" && !it.page.$("#choice").hidden && own.BUILT.length === 1 && !it.away(), [it.seat, own.BUILT]);
+}
+{ // the list is open when the celebration ends
+  const it = celebrate(12), own = it.page.window; await it.pass(8);
+  own.dispatchEvent(new own.Event("keydown", { code: "KeyL", key: "l" })); await it.pass(12);
+  check("no round begins while the streamer is choosing", !it.page.$("#choice").hidden && !it.since("begin", 0).length && own.BUILT.length === 1, own.BUILT);
+  own.dispatchEvent(new own.Event("keydown", { code: "Escape", key: "Escape" })); await it.pass(8);
+  check("and it does as soon as the list is closed", it.since("begin", 0).length === 1 && own.BUILT.length === 2 && !it.away(), [own.BUILT, it.page.errors]);
 }
 console.log(failed ? `${failed} failed` : "all fine");
 process.exit(failed ? 1 : 0);

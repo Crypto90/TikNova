@@ -7,6 +7,7 @@ left it. Where TikNova runs without a window of its own (with
 fullscreen by itself there. The page offers the fullscreen button in both cases; in a preview and in OBS it does
 not show it.
 """
+import time
 import webbrowser
 
 from flask import request
@@ -18,6 +19,8 @@ PLAYABLE = {"lamp": "Lamplighter", "shine": "Station Shine", "home": "VacuumAdve
 SHAPES = {"landscape": (1280, 720), "portrait": (540, 960)}
 PLACES = "play_windows"                              # game -> where its window was, and how big
 _windows: dict = {}                                 # game -> its window in the app
+_closed: dict = {}                                  # game -> when that window was closed
+JUST_CLOSED = 8.0                                   # a little longer than a game still counts as open after that (hosted.py, SEAT_SECONDS)
 
 
 def _toolkit():
@@ -51,6 +54,11 @@ def remember(game: str) -> None:
         logger.warning("Could not keep the place of the game window: %s", error)
 
 
+def _closing(game: str) -> None:
+    remember(game)
+    _closed[game] = time.monotonic()
+
+
 @app.route("/api/play")
 def api_play():
     """The games whose window can be opened as it was the last time."""
@@ -59,17 +67,27 @@ def api_play():
 
 @app.route("/api/play/open", methods=["POST"])
 def api_play_open():
-    """Open a game the streamer plays in a window of its own. Answers where it opened: "app" or "browser"."""
+    """Open a game the streamer plays in a window of its own. Answers where it opened: "app" or "browser". The shape "front" opens
+    nothing: a window that is there comes to the front, as big as it is; a game that runs in a browser or in OBS is "elsewhere".
+    One that was closed a moment ago still counts as open for the dashboard: it comes back as it was."""
     data = body()
     game = str(data.get("game") or "")
     if game not in PLAYABLE:
         return fail("There is no such game to play.", 404)
-    width, height = SHAPES.get(data.get("shape"), SHAPES["landscape"])
+    shape = data.get("shape")
+    if shape == "front":
+        window = _window(game)
+        if window:
+            window.show()
+        if window or time.monotonic() - _closed.get(game, -JUST_CLOSED) >= JUST_CLOSED:
+            return ok(window="app" if window else "elsewhere")
+        shape = "last"
+    width, height = SHAPES.get(shape, SHAPES["landscape"])
     url = request.host_url.rstrip("/") + "/overlay/" + game
     toolkit = _toolkit()
     if toolkit:
         try:
-            window, last = _window(game), data.get("shape") == "last"
+            window, last = _window(game), shape == "last"
             if window:                                # it is open already: the streamer gets it back in front, in the shape they asked for
                 if not last:
                     window.resize(width, height)
@@ -78,7 +96,7 @@ def api_play_open():
                 known = cfg_get(PLACES).get(game) if last else None
                 place = desktop.as_it_was(toolkit, known) if known else {"width": width, "height": height}
                 _windows[game] = window = toolkit.create_window("TikNova · " + PLAYABLE[game], url + "?app=1", **place, min_size=(360, 360), background_color="#050917")
-                window.events.closing += lambda: remember(game)
+                window.events.closing += lambda: _closing(game)
             return ok(window="app")
         except Exception as error:  # noqa: BLE001 - a toolkit that cannot open a second window
             logger.warning("The game window could not be opened in the app (%s); using the browser", error)
