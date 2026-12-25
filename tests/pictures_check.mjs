@@ -114,11 +114,11 @@ for (const [w, h] of [[1280, 720], [1920, 1080], [540, 960]]) {
 
 // 5. The windows: a game that plays, and the ones it opens.
 const stage = (more) => {
-  const pictures = { tall: set({ on: false }), wide: set({ on: false, shows: "plain" }) }, heard = {}, opened = [];
+  const pictures = { tall: set({ on: false }), wide: set({ on: false, shows: "plain" }) }, heard = {}, opened = [], order = [];
   const main = Window(Object.assign({ KeyboardEvent: function (type, how) { return Object.assign({ type, defaultPrevented: false }, how); } }, more)), canvas = Node_("canvas", main.document); main.document.body.appendChild(canvas); canvas.clientWidth = 1280; canvas.clientHeight = 720;
   main.TN = { on: (name, run) => { heard[name] = run; } };
-  main.open = (address, name) => { if (main.refuses) return null; const win = Window({ innerWidth: 540, innerHeight: 960, opener: main, location: { search: address.slice(address.indexOf("?")) }, address, name }); opened.push(win); return win; };
-  const PM = Page(main, (address, sent) => { if (address === "/api/play/picture") return { success: true, window: "app", width: 540, height: 960 }; if (sent) Object.assign(pictures[sent.kind], { on: sent.on }); return { success: true, pictures: JSON.parse(JSON.stringify(pictures)) }; });
+  main.open = (address, name) => { order.push("open " + /view=(\w+)/.exec(address)[1]); if (main.refuses) return null; const win = Window({ innerWidth: 540, innerHeight: 960, opener: main, location: { search: address.slice(address.indexOf("?")) }, address, name }); opened.push(win); return win; };
+  const PM = Page(main, (address, sent) => { if (address === "/api/play/picture") order.push("ask " + sent.kind); if (address === "/api/play/picture") return { success: true, window: "app", width: 540, height: 960 }; if (sent) Object.assign(pictures[sent.kind], { on: sent.on }); return { success: true, pictures: JSON.parse(JSON.stringify(pictures)) }; });
   const kit = boot(main, canvas), loading = PM.mirrored({ to() {}, open() { return Promise.resolve(); }, close() { return Promise.resolve(); }, away() {}, back() {} });
   const sets = async (kind, how) => { Object.assign(pictures[kind], how); heard.play_pictures({ pictures: JSON.parse(JSON.stringify(pictures)) }); await rest(5); };
   /** The page of a window that was opened comes up. */
@@ -127,7 +127,7 @@ const stage = (more) => {
     ["map", "set", "where", "paint", "counted", "line", "cannons", "hud", "count", "loading"].forEach((what) => { show[what] = (...told) => seen.push([what, ...told]); });
     win.lost = 0; PV.join(show, () => { win.lost += 1; }); win.seen = seen; win.sheet = sheet; win.show = show; return PV;
   };
-  return { main, canvas, PM, kit, heard, opened, pictures, sets, loads, loading, play: async () => { PM.play({ game: "home", canvas, map: Node_("canvas", main.document), words: { open: "Open" } }); await rest(5); } };
+  return { main, canvas, PM, kit, heard, opened, order, pictures, sets, loads, loading, play: async () => { PM.play({ game: "home", canvas, map: Node_("canvas", main.document), words: { open: "Open" } }); await rest(5); } };
 };
 {
   const it = stage(); it.PM.tell("where", { deck: "living" }); await it.play();
@@ -185,6 +185,9 @@ const stage = (more) => {
 }
 {
   const it = stage({ obsstudio: {} }); it.pictures.tall.on = true; await it.play(); check("a game that is a source in OBS opens no windows and shows no button", it.opened.length === 0 && it.main.document.body.children.length === 1);
+  // Both at once, as when a game starts with both switched on: each is announced and opened before the next one is announced, because Qt does not say which one it is asked for.
+  const both = stage(); both.pictures.tall.on = both.pictures.wide.on = true; await both.play(); await rest(20);
+  check("two pictures at once open one after the other, each right after it was announced", both.order.join() === "ask tall,open tall,ask wide,open wide" && both.opened.length === 2, both.order);
   // A window of a browser can be pulled larger: it goes back to the shape of the stream.
   for (const [kind, app, w, h] of [["tall", false, 540, 960], ["wide", false, 960, 540], ["tall", true, 540, 960]]) {
     const asked = [], opener = { closed: false, PICTURES: { has: () => false, joined: (_win, _kind, show) => { opener.show = show; return true; } } }, win = Window({ innerWidth: w, innerHeight: h, outerWidth: w, outerHeight: h + 28, opener, location: { search: "?view=" + kind + (app ? "&app=1" : "") } });

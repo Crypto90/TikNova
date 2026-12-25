@@ -8,6 +8,7 @@ question is replaced here, for the one window that is expected (``expect``); eve
 The streamer plays in fullscreen, and then these windows lie behind it: they have to go on all the same, because another program captures
 them. A Mac stops drawing a window nobody sees; that is switched off for the game and its pictures while there are any.
 """
+import re
 import sys
 import threading
 import time
@@ -16,7 +17,7 @@ from .core import logger
 
 WAITS = 20.0                                         # the page opens its window right after it has asked; a question that comes later is another one
 _lock = threading.RLock()
-_expected: dict = {}                                 # id() of the window of a game -> the Picture that comes next
+_expected: dict = {}                                 # (id() of the window of a game, kind) -> the Picture that comes next
 _open: dict = {}                                     # (id() of the window of a game, kind) -> Picture; the Picture keeps that window, so the number stays its own
 
 
@@ -56,19 +57,22 @@ class Picture:
 def expect(owner, kind: str, title: str, place: dict, whole, moved) -> bool:
     """The page in the window ``owner`` (of pywebview) is about to open this picture. False: this system has no way to show it."""
     try:
-        _system().ready()
+        with _lock:                                  # both pictures are asked for in the same moment, by two requests: the toolkit is made ready once
+            _system().ready()
     except Exception as error:  # noqa: BLE001 - a toolkit that is built differently from the ones known here
         logger.warning("The other pictures of a game cannot be shown here: %s", error)
         return False
     with _lock:
-        _expected[id(owner)] = Picture(owner, kind, title, place, whole, moved)
+        _expected.pop((id(owner), kind), None)       # so that it is the last one, also when it was asked for before and never came
+        _expected[(id(owner), kind)] = Picture(owner, kind, title, place, whole, moved)
     return True
 
 
-def _come(owner) -> Picture | None:
-    """The picture that is expected in this moment, once."""
+def _come(owner, kind: str = "") -> Picture | None:
+    """The picture that is expected in this moment, once. Without a kind the one that was announced last: the page announces the next one only when this one is open."""
     with _lock:
-        picture = _expected.pop(id(owner), None)
+        waiting = [key for key in _expected if key[0] == id(owner) and kind in ("", key[1])]      # a dict keeps the order they came in
+        picture = _expected.pop(waiting[-1]) if waiting else None
         if not picture or time.monotonic() - picture.at > WAITS:
             return None
         if old := _open.get((id(owner), picture.kind)):
@@ -89,7 +93,8 @@ def resize(owner, kind: str, place: dict, whole) -> None:
 def close(owner) -> None:
     """The game is closed, and its pictures with it."""
     with _lock:
-        _expected.pop(id(owner), None)
+        for key in [key for key in _expected if key[0] == id(owner)]:
+            del _expected[key]
         mine = [picture for picture in _open.values() if picture.owner is owner]
     for picture in mine:
         _system().close(picture)
@@ -150,7 +155,8 @@ class _Mac:
 
         def webView_createWebViewWithConfiguration_forNavigationAction_windowFeatures_(self, view, config, action, features):
             there = cocoa.BrowserView.get_instance("webview", view)
-            picture = _come(there.pywebview_window) if there and "view=" in str(action.request().URL().query() or "") else None
+            asked = re.search(r"\bview=(\w+)", str(action.request().URL().query() or ""))
+            picture = _come(there.pywebview_window, asked[1]) if there and asked else None
             return _Mac.build(picture, view, config) if picture else before(self, view, config, action, features)
 
         cocoa.BrowserView.BrowserDelegate.webView_createWebViewWithConfiguration_forNavigationAction_windowFeatures_ = webView_createWebViewWithConfiguration_forNavigationAction_windowFeatures_

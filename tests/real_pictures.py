@@ -23,16 +23,19 @@ from tiknova import window as desktop  # noqa: E402
 
 LOOK = float(sys.argv[1]) if len(sys.argv) > 1 else 0
 result = {"code": 3, "said": "nothing was shown within 60 seconds"}
-heard, moved, wants = {}, [], []
+heard, moved, wants, refused = {}, [], [], []
 
 GAME = """<!DOCTYPE html><title>game</title><body style="margin:0;background:#050917"><canvas id="c" width="600" height="600" style="width:100vw;height:100vh"></canvas><script>
-const g = document.getElementById("c").getContext("2d"); let other = null, shown = 0, film = null;
+const g = document.getElementById("c").getContext("2d"); let other = null, shown = 0, film = null, two = [];
 const tell = function (what) { fetch("/say", { method: "POST", body: JSON.stringify(what) }); };
 setInterval(function () { shown += 1; g.fillStyle = "hsl(" + shown * 3 % 360 + " 80% 50%)"; g.fillRect(0, 0, 600, 600); }, 16);
 const look = async function () {
   const want = await (await fetch("/want")).json();
   if (want === "close" && other) other.close();
   if (want === "open") { film = null; other = window.open("/view?view=tall&app=1", "other", "popup=1,width=300,height=500"); tell({ opened: !!other }); }
+  if (want === "both") { two = ["tall", "wide"].map(function (kind) { return window.open("/view?view=" + kind + "&app=1", "two" + kind, "popup=1,width=300,height=300"); }); }
+  if (want === "neither") two.forEach(function (one) { if (one) one.close(); });
+  if (two.length) tell({ two: two.map(function (one) { return !one ? "no window" : one.closed ? "closed" : [one.innerWidth, one.innerHeight]; }) });
   if (other) tell({ closed: other.closed, there: !!(other.closed ? 0 : other.ready), size: other.closed ? null : [other.innerWidth, other.innerHeight, other.devicePixelRatio], hidden: other.closed ? null : other.document.hidden, frames: other.closed ? null : other.frames_ });
   if (other && !other.closed && other.ready && !film && document.getElementById("c").captureStream) { film = other.document.createElement("video"); film.muted = true; film.style.cssText = "width:100vw;height:100vh;object-fit:fill"; other.document.body.appendChild(film); film.srcObject = document.getElementById("c").captureStream(); film.play(); }
   if (film && !other.closed) { const g2 = document.createElement("canvas").getContext("2d", { willReadFrequently: true }); g2.canvas.width = g2.canvas.height = 1; g2.drawImage(film, 0, 0, 1, 1); tell({ film: film.currentTime, colour: Array.from(g2.getImageData(0, 0, 1, 1).data).join() }); }
@@ -87,8 +90,8 @@ def check(main):
             game = gamewindow.GameWindow(program, address, place, lambda _w: None, lambda _w: None, note)
             assert game.appeared(), "the game's window did not appear"
 
-            def expect(there, dots=None):
-                game.picture("tall", there, dots)
+            def expect(there, dots=None, kind="tall"):
+                game.picture(kind, there, dots)
         else:
             if sys.platform == "win32":
                 raise AssertionError("needs the programs: python scripts/build_game_windows.py")
@@ -96,8 +99,20 @@ def check(main):
             assert game.events.shown.wait(40), "a second window did not appear"
             game.events.closed += lambda: picturewindow.close(game)               # as in tiknova/play.py
 
-            def expect(there, dots=None):
-                assert picturewindow.expect(game, "tall", "VacuumAdventure TikTok", there, dots, note), "no way to open another picture"
+            def expect(there, dots=None, kind="tall"):
+                if not picturewindow.expect(game, kind, "VacuumAdventure " + {"tall": "TikTok", "wide": "Twitch"}[kind], there, dots, note):
+                    refused.append(kind)
+
+        # Both at once, as when a game starts with both switched on: two requests announce them in the same moment, and nothing has been made ready yet.
+        ask = [threading.Thread(target=expect, args=(there, None, kind)) for kind, there in (("tall", {"width": 270, "height": 480}), ("wide", {"width": 480, "height": 270}))]
+        [one.start() for one in ask]
+        [one.join(20) for one in ask]
+        assert not refused, f"no way to open {refused}"
+        wants.append("both")
+        until(lambda: heard.get("two") == [[270, 480], [480, 270]], "not both of them opened, each in its own size")
+        print("both at once", heard["two"])
+        wants.append("neither")
+        until(lambda: heard.get("two") == ["closed", "closed"], "the game does not see that both are closed")
 
         def open_it(*how):
             moved.clear()
