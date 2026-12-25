@@ -53,8 +53,8 @@ def test_the_door_lets_through_what_the_pages_ask_for(walk):
         way = companion.way_of(method, path)
         if way is None:
             refused.append(f"{method} {path}")
-        elif set(fields) - set(way.takes):
-            dropped.append(f"{method} {path} {sorted(set(fields) - set(way.takes))}")
+        elif wrong := {name: value for name, value in fields.items() if name not in way.takes or not companion.fits(value, way.takes[name])}:
+            dropped.append(f"{method} {path} {wrong}")
     assert not refused and not dropped, (refused, dropped)
 
 

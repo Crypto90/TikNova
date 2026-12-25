@@ -37,7 +37,7 @@ function server(more = {}) {
   say.answer = async (url, body, method) => {
     if (say.gone) throw new Error("gone");
     const at = url.split("?")[0];
-    calls.push([method, at, body === undefined ? [] : Object.keys(body)]);
+    calls.push([method, at, body === undefined ? {} : body]);
     if (say.away) return { success: false, status: 401, error: "" };
     if (say.refuse[at]) return { success: false, error: say.refuse[at] };
     if (at === "/api/status") return { state: "connected", username: "me", error: "", began: 1797999000, stats: { viewers: 12, peak_viewers: 40, likes: 900, diamonds: 50, followers: 3, gifts: 4, shares: 1, subscribers: 0 } };
@@ -46,7 +46,7 @@ function server(more = {}) {
     if (at === "/api/chat") return { messages: [...say.chat].reverse() };
     if (at === "/api/events") return { events: [] };
     if (at === "/api/music") return { queue: say.songs, playback_state: "playing", settings: { enabled: true, volume: 60, here: true }, where: "songs", stuck: false, spotify: say.spotify, position: { song: 4, position: 10, duration: 100, blocked: false } };
-    if (at === "/api/search") return { results: [{ video_id: "zzz", title: "Found", channel: "C", duration: 60, thumbnail_url: "", platform: "youtube", secret: "x" }] };
+    if (at === "/api/search") return { results: [{ video_id: "dQw4w9WgXcQ", title: "Found", channel: "C", duration: 60, thumbnail_url: "", platform: "youtube", secret: "x" }] };
     if (at === "/api/add_manual") return { id: 9, title: "Found" };
     if (at === "/api/actions") return { rules: say.rules };
     if (at === "/api/giveaway") return { state: say.give, config: {} };
@@ -284,7 +284,7 @@ await part(async () => {
   const door = async (hash, answers, code = "") => {
     const asked = { me: 0, pair: [] };
     const page = open(DOOR, [{ code: MISSING.code + code }, ...scripts(DOOR, /companion\//)], async (url, body, method) => {
-      calls.push([method, url, body === undefined ? [] : Object.keys(body)]);
+      calls.push([method, url, body === undefined ? {} : body]);
       if (url === "/companion/me") return answers.known && asked.me++ >= answers.known - 1 ? {} : { success: false, status: 401 };
       asked.pair.push(body); return answers.pair || {};
     }, { hash });

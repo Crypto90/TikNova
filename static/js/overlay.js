@@ -11,7 +11,7 @@
   const screen = parseInt(params.get("screen"), 10) || 1;
   const role = preview ? "preview" : (page.role || "overlay") + (page.role === "alerts" && screen > 1 ? "-" + screen : "");
   const query = { role: role, v: page.version || "" };
-  const socket = page.door ? io(page.door, { query: query }) : io({ query: query });       // the Companion has a line of its own (tiknova/companion.py)
+  const socket = page.door ? io(page.door, { query: query, transports: ["websocket"] }) : io({ query: query });       // the Companion has a line of its own, and its door lets nothing else through (tiknova/companion.py)
 
   // The browser says when a page is hidden, and so does OBS, which lets a source that is not shown run on without calling it
   // hidden. OBS says nothing to a page that opens while its scene is away: its first word that the page is shown tells both.

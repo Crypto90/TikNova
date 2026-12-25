@@ -13,9 +13,12 @@ first, pages, API and live connection alike:
   not named there. Of the answer it gets the named fields and no others.
 * Events reach it over a Socket.IO namespace of its own (``SPACE``), again only the named ones with their named fields.
   The one of the dashboard and the overlays refuses whoever came through this door.
+* It has an end: a request in bytes and in seconds, a live connection in the size and number of its messages, and both in how many
+  there are. So nobody in the network can fill the memory or the log of the app, with a code or without.
 
 So something new is out of reach until it is written into the lists below, and tests/test_companion.py holds them to it.
 """
+import contextlib
 import hashlib
 import hmac
 import io
@@ -27,6 +30,7 @@ import socket
 import sys
 import threading
 import time
+from collections import deque
 from typing import NamedTuple
 
 from flask import render_template, request as flask_request
@@ -50,7 +54,10 @@ DEVICES_MOST = 12
 FORGET_AFTER = 90 * 86400                                # a device that was not here for so long has to be let in again
 COOKIE_SECONDS = 400 * 86400                             # as long as browsers keep one
 BODY_MOST = 64 * 1024
-SLOW_SECONDS = 20                                        # a request that takes longer to arrive is dropped
+HEAD_MOST = 32 * 1024                                    # the lines before the body, all of them together
+MESSAGE_MOST = 64 * 1024                                 # one message of a live connection
+MESSAGES, MESSAGES_SECONDS = 100, 10                     # so many of them in so many seconds are more than any page sends
+SLOW_SECONDS = 20                                        # a request that takes longer to arrive, as a whole, is dropped
 SILENT_SECONDS = 70                                      # a live connection is asked for a sign of life every 25 seconds
 LINES_EACH, LINES_ALL = 40, 160                          # connections from one address, and from all of them
 LOOK_SECONDS = 5
@@ -63,7 +70,7 @@ clock = time.time                                        # tests put their own c
 # The shape of an answer: True is everything there is (a number, a text, a list of texts), a dict names the fields that go
 # through, and a list with one shape in it stands for a list of such things.
 
-ALL = True
+ALL = True                                               # for a field of a request: any text or number, never a list or another dict
 STATS = {name: ALL for name in ("started_at", "began", "viewers", "peak_viewers", "likes", "diamonds", "gifts", "followers", "shares", "subscribers", "messages")}
 CLOCK = {name: ALL for name in ("running", "remaining", "ends_at", "server_time", "added")}
 GOALS = [{name: ALL for name in ("id", "name", "goal_type", "target_value", "current_value", "active")}]
@@ -85,13 +92,16 @@ class Way(NamedTuple):
     method: str
     path: re.Pattern
     gives: object                  # the shape of its answer; None: a file, passed on as it is
-    takes: dict = {}               # field of the request -> the values it may have, or ALL
+    takes: dict = {}               # field of the request -> the values it may have, the form a text must have, or ALL
     why: bool = True               # whether a refusal of the app is passed on word for word; what a rule says could hold an address with a key in it
 
 
 def _way(method: str, path: str, gives, takes: dict | None = None, why: bool = True) -> Way:
     return Way(method, re.compile(path), gives, takes or {}, why)
 
+
+_SONG = re.compile(r"[A-Za-z0-9_-]{6,20}|spotify:[a-z]+:[A-Za-z0-9]{10,40}")           # YouTube, Spotify
+_PICTURE = re.compile(r"https://[^\s\"'<>]{1,240}|/static/icon-96\.png|")                 # never an address of the app: it would be asked for wherever the picture is shown
 
 WAYS = (
     # The files of the page itself: the same for everybody, they are in the public repository.
@@ -124,7 +134,7 @@ WAYS = (
     _way("POST", r"/api/songs/config", {"config": {"enabled": ALL, "volume": ALL}}, {"enabled": ALL, "volume": ALL}),
     _way("POST", r"/api/action", DONE, {"action": ("remove", "first"), "id": ALL}),
     _way("POST", r"/api/search", {"results": [SONG]}, {"query": ALL}),
-    _way("POST", r"/api/add_manual", {"title": ALL, "id": ALL}, {name: ALL for name in ("video_id", "platform", "title", "channel", "duration", "thumbnail_url")}),
+    _way("POST", r"/api/add_manual", {"title": ALL, "id": ALL}, {"video_id": _SONG, "platform": ("youtube", "spotify"), "title": ALL, "channel": ALL, "duration": ALL, "thumbnail_url": _PICTURE}),
     _way("POST", r"/api/spotify/(?:play|pause|next|previous)", DONE),
     _way("POST", r"/api/spotify/volume", DONE, {"value": ALL}),
     # Controls
@@ -188,6 +198,15 @@ def only(value, shape):
     if isinstance(shape, list):
         return [only(item, shape[0]) for item in value] if isinstance(value, list) else []
     return {name: only(value[name], inner) for name, inner in shape.items() if name in value} if isinstance(value, dict) else None
+
+
+def fits(value, allowed) -> bool:
+    """Whether a field of a request may have this value."""
+    if allowed is ALL:
+        return value is None or isinstance(value, (str, int, float))
+    if isinstance(allowed, re.Pattern):
+        return isinstance(value, str) and bool(allowed.fullmatch(value))
+    return value in allowed
 
 
 def way_of(method: str, path: str) -> Way | None:
@@ -306,6 +325,8 @@ def _new_code() -> None:
 def _use_code(given: str, address: str) -> str | None:
     """Take the code. Returns why not, or None. It works once."""
     now, typed = clock(), re.sub(r"[\s-]", "", given).upper()
+    if not re.fullmatch(f"[{CODE_LETTERS}]{{{CODE_LENGTH}}}", typed):
+        typed = ""                                       # no code at all: a wrong one like any other
     with _lock:
         for old in [one for one, times in _wrong.items() if now - times[-1] > WRONG_SECONDS]:
             del _wrong[old]
@@ -346,6 +367,9 @@ def _json(data: dict, status: int = 200) -> Response:
     return Response(json.dumps(data, ensure_ascii=False), status, {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}, mimetype="application/json")
 
 
+NOT_KNOWN = "This device is not connected. Scan the code on the computer."
+
+
 def _same_network(address: str) -> bool:
     try:
         return not ipaddress.ip_address(address.split("%")[0]).is_global
@@ -374,26 +398,40 @@ def _look(request: Request) -> tuple[Way | None, dict | None, bytes]:
     path = request.path
     if path != request.environ.get("PATH_INFO"):                             # two strokes in a row, signs that are none: nothing the page asks for
         raise _No(403, "The Companion cannot do that. Use the computer for it.")
-    if path in ("/", PAGE, PAGE + "/pair") or FILES.fullmatch(path) or path == "/i18n.js":
-        return None, _device_of(request.cookies.get(COOKIE, "")), request.get_data() if changes else b""
-    device = _device_of(request.cookies.get(COOKIE, ""))
-    if device is None:
-        raise _No(401, "This device is not connected. Scan the code on the computer.", scan=True)
-    if path in (PAGE + "/me", PAGE + "/leave") or path == "/socket.io/":
-        return None, device, request.get_data() if changes else b""
-    way = way_of(request.method, path)
-    if way is None:
-        logger.info("Companion: %s %s is not open to devices", request.method, path[:80])
-        raise _No(403, "The Companion cannot do that. Use the computer for it.")
-    brought = request.get_data() if changes else b""
-    if brought:
-        try:
-            fields = json.loads(brought) if request.mimetype == "application/json" else None
-        except ValueError:
-            fields = None
-        if not isinstance(fields, dict) or any(name not in way.takes or (way.takes[name] is not ALL and value not in way.takes[name]) for name, value in fields.items()):
+    key, way = request.cookies.get(COOKIE, ""), None
+    for_all = path in ("/", PAGE, PAGE + "/pair", "/i18n.js") or bool(FILES.fullmatch(path))
+    device = _device_of(key)
+    if device is None and not for_all:
+        raise _No(401, NOT_KNOWN, scan=True)
+    if path == "/socket.io/":
+        # As a WebSocket only. The other way of Socket.IO opens a session with every request and closes the line behind it, so nobody
+        # could count them. And no number of a session: the page never names one, and it could be that of somebody else.
+        if request.method != "GET" or request.headers.get("Upgrade", "").lower() != "websocket" or "sid" in request.args:
+            raise _No(403, "The Companion cannot do that. Use the computer for it.")
+    elif not for_all and path not in (PAGE + "/me", PAGE + "/leave"):
+        way = way_of(request.method, path)
+        if way is None:
+            logger.info("Companion: %s %s is not open to devices", request.method, path[:80])
+            raise _No(403, "The Companion cannot do that. Use the computer for it.")
+    if not changes:
+        return way, device, b""
+    brought = request.get_data()
+    device = _device_of(key)                                                 # it may have been removed while the rest was on its way
+    if device is None and not for_all:
+        raise _No(401, NOT_KNOWN, scan=True)
+    if way is not None and brought:
+        fields = _fields(request, brought)
+        if fields is None or any(name not in way.takes or not fits(value, way.takes[name]) for name, value in fields.items()):
             raise _No(403, "The Companion cannot do that. Use the computer for it.")
     return way, device, brought
+
+
+def _fields(request: Request, brought: bytes) -> dict | None:
+    try:
+        fields = json.loads(brought) if request.mimetype == "application/json" else None
+    except (ValueError, RecursionError):                 # the second one: a list in a list in a list, thousands of times
+        return None
+    return fields if isinstance(fields, dict) else None
 
 
 def _page(request: Request, device: dict | None) -> Response:
@@ -416,11 +454,7 @@ def _hand_over(answer: Response, key: str) -> None:
 
 def _pair(request: Request, device: dict | None, brought: bytes) -> Response:
     """{code, touch} lets a device in."""
-    try:
-        data = json.loads(brought) if request.mimetype == "application/json" else {}
-    except ValueError:
-        data = {}
-    data = data if isinstance(data, dict) else {}
+    data = _fields(request, brought) or {}
     problem = _use_code(str(data.get("code") or "")[:40], request.remote_addr or "")
     if problem:
         raise _No(403, problem)
@@ -465,6 +499,17 @@ def _leave(device: str) -> None:
     _tell()
 
 
+_trouble = {"at": 0.0}
+
+
+def _note_trouble() -> None:
+    """Into the log with it, once a minute: whoever finds a way to cause it over and over does not get to push everything else out of there."""
+    now = time.monotonic()
+    if not _trouble["at"] or now - _trouble["at"] > 60:
+        _trouble["at"] = now
+        logger.exception("Companion: a request could not be answered")
+
+
 def gate(environ, start_response):
     """Everything that comes in through the second door (WSGI)."""
     request, line = Request(environ), environ.get("werkzeug.socket")
@@ -479,7 +524,7 @@ def gate(environ, start_response):
     except (RequestEntityTooLarge, HTTPException) as error:
         return _json({"success": False, "error": "That did not work."}, error.code or 400)(environ, start_response)
     except Exception:  # noqa: BLE001 - whatever goes wrong here, nobody gets through
-        logger.exception("Companion: a request could not be answered")
+        _note_trouble()
         return _json({"success": False, "error": "Something went wrong. Details are in the app log."}, 500)(environ, start_response)
     if answer is not None:
         return answer(environ, start_response)
@@ -500,6 +545,10 @@ def _live(inside: dict, start_response, line, device: str):
     with _lock:
         if line is not None:
             _lines[line] = device
+    # Whoever removes a device takes it off the list first and looks for its lines then. So this looks at the list after its line is marked:
+    # one of the two always sees the other.
+    if not _still_in(device):
+        return _json({"success": False, "error": NOT_KNOWN, "scan": True}, 401)(inside, start_response)
     if line is not None:
         line.settimeout(SILENT_SECONDS)
     try:
@@ -513,6 +562,33 @@ def _live(inside: dict, start_response, line, device: str):
                 line.settimeout(SLOW_SECONDS)
         except OSError:
             pass
+
+
+def _still_in(device: str) -> bool:
+    with app.app_context():
+        return any(one["id"] == device for one in _devices())
+
+
+class _Words(socketio.server.eio._async["websocket"]):
+    """A live connection of a device: its messages have an end, and there are not endlessly many of them. Those of the app's own pages stay as they are."""
+
+    def __call__(self, environ, start_response):
+        self.times = deque(maxlen=MESSAGES) if SECOND_DOOR in environ else None
+        if self.times is not None:
+            self.server_args = {**self.server_args, "max_message_size": MESSAGE_MOST}
+        return super().__call__(environ, start_response)
+
+    def wait(self):
+        said = super().wait()
+        if self.times is not None and said is not None:
+            self.times.append(time.monotonic())
+            if len(self.times) == MESSAGES and self.times[-1] - self.times[0] < MESSAGES_SECONDS:
+                self.close()
+                return None
+        return said
+
+
+socketio.server.eio._async = {**socketio.server.eio._async, "websocket": _Words}
 
 
 def _shaped(way: Way, answer: Response) -> Response:
@@ -535,6 +611,10 @@ def _socket_connect():
         return False
     with _lock:
         _here[flask_request.sid] = device
+    if not _still_in(device):                            # removed in this very moment, see _live
+        with _lock:
+            _here.pop(flask_request.sid, None)
+        return False
     socketio.emit("app_version", {"version": VERSION}, to=flask_request.sid, namespace=SPACE)      # a page from before an update loads itself again (overlay.js)
     _tell()
     return None
@@ -620,9 +700,40 @@ def serves_at(port: int) -> None:
     _main["port"] = port
 
 
+class _Sip(io.RawIOBase):
+    """What arrives on a line: so much and no more, in so many seconds altogether. After that it is as if the other side had nothing more to
+    say, so nobody holds a line open with one letter a minute, and nobody fills the memory. A live connection reads its line itself."""
+
+    def __init__(self, line: socket.socket):
+        self.line, self.left, self.until = line, HEAD_MOST + BODY_MOST, time.monotonic() + SLOW_SECONDS
+
+    def readable(self) -> bool:
+        return True
+
+    def readinto(self, into) -> int:
+        seconds = self.until - time.monotonic()
+        if self.left <= 0 or seconds <= 0:
+            return 0
+        try:
+            self.line.settimeout(seconds)
+            number = self.line.recv_into(memoryview(into)[:self.left])
+        except TimeoutError:
+            return 0
+        finally:
+            with contextlib.suppress(OSError):
+                self.line.settimeout(SLOW_SECONDS)       # for the answer
+        self.left -= number
+        return number
+
+
 class _Handler(WSGIRequestHandler):
-    timeout = SLOW_SECONDS                               # nobody holds a line open by sending one letter a minute
+    timeout = SLOW_SECONDS
     server_version, sys_version = "TikNova", ""
+
+    def setup(self):
+        super().setup()
+        self.rfile.close()
+        self.rfile = io.BufferedReader(_Sip(self.connection))
 
     def log_request(self, code="-", size="-"):
         """Not a line for every request."""
@@ -767,7 +878,7 @@ def forget() -> None:
         for memory in (_seen, _here, _wrong):
             memory.clear()
         _code.update(text="", until=0.0, wrong=0)
-        _noted["at"] = 0.0
+        _noted["at"] = _trouble["at"] = 0.0
         _state["problem"] = ""
 
 

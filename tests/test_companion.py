@@ -1,5 +1,6 @@
 """The Companion (tiknova/companion.py): a phone gets what is named for it, and nothing else. What leaves the computer here is
 the point of most of these tests, so they ask over the real listener wherever that is where a mistake would show."""
+import contextlib
 import json
 import re
 import socket
@@ -492,6 +493,128 @@ def test_lines_that_say_nothing_do_not_fill_the_door(api, door, monkeypatch):
     finally:
         for line in lines:
             line.close()
+
+
+# ── Who means harm ───────────────────────────────────────────────────────────
+
+def _open_line(door: str, start: str, *headers: str) -> socket.socket:
+    """A line of its own, with what a browser would never send."""
+    host = door.removeprefix("http://")
+    line = socket.create_connection(("127.0.0.1", int(host.rsplit(":", 1)[1])), timeout=10)
+    line.sendall("\r\n".join([f"{start} HTTP/1.1", f"Host: {host}", f"Origin: {door}", *headers, "", ""]).encode())
+    return line
+
+
+def _rest(line: socket.socket) -> str:
+    said = b""
+    try:
+        while part := line.recv(65536):
+            said += part
+    except ConnectionError:
+        pass
+    line.close()
+    return said.decode(errors="replace")
+
+
+def test_a_request_that_was_under_way_when_its_device_was_removed_changes_nothing(api, door):
+    phone, before = enter(api, door), api.get("/api/timer")["timer"]["remaining"]
+    line = _open_line(door, "POST /api/timer/add", f"Cookie: {companion.COOKIE}={phone.key()}", "Content-Type: application/json", "Content-Length: 16")
+    time.sleep(0.3)                                              # the server knows the device by now, and waits for the rest
+    api.post("/api/companion/remove", id=api.get("/api/companion")["devices"][0]["id"])
+    try:
+        line.sendall(b'{"seconds": 777}')
+    except ConnectionError:
+        pass
+    assert " 200 " not in _rest(line)[:20]
+    assert api.get("/api/timer")["timer"]["remaining"] == before
+
+
+def test_a_live_connection_that_begins_while_its_device_is_removed_does_not_stay(api, door, monkeypatch):
+    phone = enter(api, door)
+    with monkeypatch.context() as moment:                        # after the gate has looked, before the line is marked
+        moment.setattr(companion, "_was_here", lambda device: companion._remove(device))
+        with pytest.raises(simple_websocket.ConnectionError):
+            phone.live()
+    assert not companion._here
+    phone, looks = enter(api, door), iter([True, False])         # the same a moment later, before its page is let in
+    monkeypatch.setattr(companion, "_still_in", lambda device: next(looks))
+    line = phone.live()
+    line.send("40/companion,")
+    assert any(text.startswith("44/companion") for text in heard(line)) and not companion._here
+
+
+def test_nobody_fills_the_memory(api, door):
+    line, sent = _open_line(door, "GET /nothing", "Content-Length: 30000000"), 0
+    with pytest.raises(OSError):                                 # the door stops reading and closes the line
+        for _ in range(480):
+            line.sendall(b"x" * 65536)
+            sent += 65536
+    line.close()
+    assert sent < 20_000_000
+    endless = _open_line(door, "GET /companion", "X-Long: " + "x" * 200_000)
+    assert " 200 " not in _rest(endless)[:20]
+
+
+def test_a_request_has_to_arrive_in_time_as_a_whole(api, door, monkeypatch):
+    monkeypatch.setattr(companion, "SLOW_SECONDS", 1)
+    line, began = _open_line(door, "POST /companion/pair", "Content-Type: application/json", "Content-Length: 5000"), time.time()
+    with pytest.raises(OSError):
+        while time.time() - began < 8:                           # a letter now and then does not keep it open
+            line.sendall(b"x")
+            time.sleep(0.2)
+    line.close()
+    assert time.time() - began < 5
+
+
+def test_the_live_connection_is_a_websocket_and_nothing_else(api, door):
+    """The other way of Socket.IO opens a session with every request and leaves no line behind that could be counted."""
+    phone = enter(api, door)
+    assert phone.get("/socket.io/?EIO=4&transport=polling").status_code == 403
+    assert phone.browser.post(door + "/socket.io/?EIO=4&transport=polling&sid=x", data="40", headers={"Origin": door}, timeout=10).status_code == 403
+    upgrade = {"Connection": "Upgrade", "Upgrade": "websocket", "Sec-WebSocket-Version": "13", "Sec-WebSocket-Key": "dGhlIHNhbXBsZSBub25jZQ=="}
+    assert phone.get("/socket.io/?EIO=4&transport=websocket&sid=x", headers=upgrade).status_code == 403, "the session of somebody else"
+    assert "transports: [\"websocket\"]" in (ROOT / "static" / "js" / "overlay.js").read_text(encoding="utf-8")
+
+
+def test_messages_of_a_live_connection_have_an_end(api, door):
+    phone = enter(api, door)
+    line = phone.live()
+    line.send("x" * (companion.MESSAGE_MOST + 1))
+    assert heard(line)[-1] == "closed"
+    line = phone.live()
+    line.send("40/companion,")
+    heard(line)
+    with contextlib.suppress(simple_websocket.ConnectionClosed, OSError):
+        for _ in range(companion.MESSAGES + 5):
+            line.send('42/companion,["listen",[]]')
+    assert heard(line)[-1] == "closed"
+
+
+def test_nonsense_does_not_fill_the_log(api, door, caplog):
+    api.post("/api/companion/code")
+    deep = Phone(door).browser.post(door + "/companion/pair", data="[" * 60000, headers={"Origin": door, "Content-Type": "application/json"}, timeout=10)
+    assert deep.status_code == 403
+    odd = Phone(door).browser.post(door + "/companion/pair", data='{"code":"\\ud800"}', headers={"Origin": door, "Content-Type": "application/json"}, timeout=10)
+    assert odd.status_code == 403 and companion._code["wrong"] == 2, "it counts like every other wrong code"
+    assert not [record for record in caplog.records if record.exc_info]
+    phone = enter(api, door)
+    assert phone.browser.post(door + "/api/timer/add", data='{"seconds":' + "[" * 60000, headers={"Origin": door, "Content-Type": "application/json"}, timeout=10).status_code == 403
+    for _ in range(5):
+        try:
+            raise ValueError("something new")
+        except ValueError:
+            companion._note_trouble()
+    assert len([record for record in caplog.records if record.exc_info]) == 1, "once a minute is enough"
+
+
+def test_a_song_from_a_device_brings_no_address_of_the_app(api, door):
+    phone = enter(api, door)
+    song = {"video_id": "dQw4w9WgXcQ", "platform": "youtube", "title": "A song", "channel": "Somebody", "duration": 212, "thumbnail_url": "https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg"}
+    for wrong in ({"thumbnail_url": "/api/widget_sync?page=x"}, {"thumbnail_url": "http://127.0.0.1:5000/api/x"}, {"thumbnail_url": "//evil.example/x"}, {"thumbnail_url": "https://x/" + "x" * 300},
+                  {"video_id": "x" * 60000}, {"video_id": "../../x"}, {"video_id": ["dQw4w9WgXcQ"]}, {"title": {"a": 1}}, {"platform": "file"}):
+        assert phone.post("/api/add_manual", **{**song, **wrong}).status_code == 403, wrong
+    assert phone.post("/api/add_manual", **song).json()["success"]
+    assert api.get("/api/queue")["queue"][0]["thumbnail_url"] == song["thumbnail_url"]
 
 
 # ── The network ──────────────────────────────────────────────────────────────
