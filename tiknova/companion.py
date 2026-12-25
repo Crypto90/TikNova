@@ -1,0 +1,833 @@
+"""The Companion: TikNova on a phone or tablet that stands beside the streamer.
+
+TikNova holds stream keys and tokens, so its pages answer on this computer only (``_local_requests_only`` in core.py), and
+that stays as it is. The Companion has a door of its own: a second listener on the address this computer has in the local
+network, shut until the streamer opens it. In front of that door stands ``gate``. Everything a phone sends passes it
+first, pages, API and live connection alike:
+
+* It has to name this address as its Host, and as its Origin when it changes something. A website cannot do that, not
+  even one whose name is made to lead here (DNS rebinding).
+* It has to come from a device the streamer has let in. The QR code holds a code that works once and for a few minutes;
+  whoever brings it gets a random key of their own in a cookie no script can read. Only the key's hash is stored.
+* What it asks for has to be named in ``WAYS``. What is not named is refused, and so is every field of a request that is
+  not named there. Of the answer it gets the named fields and no others.
+* Events reach it over a Socket.IO namespace of its own (``SPACE``), again only the named ones with their named fields.
+  The one of the dashboard and the overlays refuses whoever came through this door.
+
+So something new is out of reach until it is written into the lists below, and tests/test_companion.py holds them to it.
+"""
+import hashlib
+import hmac
+import io
+import ipaddress
+import json
+import re
+import secrets
+import socket
+import sys
+import threading
+import time
+from typing import NamedTuple
+
+from flask import render_template, request as flask_request
+from flask_socketio import join_room
+from werkzeug.exceptions import HTTPException, RequestEntityTooLarge
+from werkzeug.serving import ThreadedWSGIServer, WSGIRequestHandler
+from werkzeug.wrappers import Request, Response
+
+from . import arcade, i18n, play, qr
+from .core import SECOND_DOOR, VERSION, app, as_int, body, cfg_get, cfg_set, cfg_update, emit, fail, logger, notify, ok, onlookers, socketio
+
+SPACE = "/companion"
+PAGE = "/companion"
+COOKIE = "tiknova_companion"
+FIRST_PORT, PORTS = 5050, 40
+CODE_SECONDS = 300
+CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"        # none that looks like another: no I, O, 0 and 1
+CODE_LENGTH = 8
+WRONG_EACH, WRONG_ALL, WRONG_SECONDS = 5, 15, 600        # wrong codes: from one address, for one code, and how long they count
+DEVICES_MOST = 12
+FORGET_AFTER = 90 * 86400                                # a device that was not here for so long has to be let in again
+COOKIE_SECONDS = 400 * 86400                             # as long as browsers keep one
+BODY_MOST = 64 * 1024
+SLOW_SECONDS = 20                                        # a request that takes longer to arrive is dropped
+SILENT_SECONDS = 70                                      # a live connection is asked for a sign of life every 25 seconds
+LINES_EACH, LINES_ALL = 40, 160                          # connections from one address, and from all of them
+LOOK_SECONDS = 5
+
+DEFAULTS = {"on": False, "port": 0, "address": "", "card": ""}      # address, card: the one the streamer chose, and the network card it belongs to
+clock = time.time                                        # tests put their own clock here
+
+
+# ── What a device may ask for ────────────────────────────────────────────────
+# The shape of an answer: True is everything there is (a number, a text, a list of texts), a dict names the fields that go
+# through, and a list with one shape in it stands for a list of such things.
+
+ALL = True
+STATS = {name: ALL for name in ("started_at", "began", "viewers", "peak_viewers", "likes", "diamonds", "gifts", "followers", "shares", "subscribers", "messages")}
+CLOCK = {name: ALL for name in ("running", "remaining", "ends_at", "server_time", "added")}
+GOALS = [{name: ALL for name in ("id", "name", "goal_type", "target_value", "current_value", "active")}]
+MESSAGE = {name: ALL for name in ("id", "username", "nickname", "avatar_url", "message", "translated", "language", "language_name", "is_command", "created_at")}
+SONG = {name: ALL for name in ("id", "title", "requester", "thumbnail_url", "is_playing", "duration", "video_id", "channel", "platform", "uri")}
+SPOTIFY = {name: ALL for name in ("running", "playing", "title", "artist", "cover", "position", "duration", "volume", "ad", "can", "search")}
+PERSON = {name: ALL for name in ("username", "nickname", "avatar_url")}
+GIVEAWAY = {**{name: ALL for name in ("phase", "number", "prize", "prize_coins", "word", "count", "left", "paused", "held")},
+            "winners": [{**PERSON, "status": ALL, "left": ALL, "shows_in": ALL}]}
+WORLD = {**{name: ALL for name in ("enabled", "open", "round", "phase", "deck", "begun", "next", "stay", "after", "left", "total", "dirt", "elapsed", "ready", "meter", "autopilot", "won")},
+         "card": {"name": ALL}}
+SMALL_GAME = {name: ALL for name in ("running", "wins", "target", "count", "total", "remaining", "question")}
+GAME_KEYS = "|".join(key for key in ("battle", "coinmatch", "wingoal", "likeathon", "pointsdrop", "penalty", "poll"))
+DONE: dict = {}                                          # it worked, and that is all there is to say
+
+
+class Way(NamedTuple):
+    """One address of the app a device may use."""
+    method: str
+    path: re.Pattern
+    gives: object                  # the shape of its answer; None: a file, passed on as it is
+    takes: dict = {}               # field of the request -> the values it may have, or ALL
+    why: bool = True               # whether a refusal of the app is passed on word for word; what a rule says could hold an address with a key in it
+
+
+def _way(method: str, path: str, gives, takes: dict | None = None, why: bool = True) -> Way:
+    return Way(method, re.compile(path), gives, takes or {}, why)
+
+
+WAYS = (
+    # The files of the page itself: the same for everybody, they are in the public repository.
+    _way("GET", r"/i18n\.js", None),
+    _way("GET", r"/avatars/[^/]+", None),
+    _way("GET", r"/static/img/(?:levels|decks)/[a-z0-9_-]+\.webp", None),
+    _way("GET", r"/levels/home/[a-z0-9_-]+/picture", None),
+    _way("GET", r"/api/spotify/cover", None),
+    _way("GET", r"/api/i18n", {"language": ALL, "audience": ALL, "version": ALL}),
+    # Live
+    _way("GET", r"/api/status", {"version": ALL, "username": ALL, "state": ALL, "connected": ALL, "error": ALL, "stats": STATS}),
+    _way("POST", r"/api/tiktok/connect", {"state": ALL}),
+    _way("GET", r"/api/timer", {"timer": CLOCK}),
+    _way("POST", r"/api/timer/(?:start|pause|reset)", {"timer": CLOCK}),
+    _way("POST", r"/api/timer/add", {"timer": CLOCK}, {"seconds": ALL}),
+    _way("GET", r"/api/goals", {"goals": GOALS}),
+    # Chat and activity
+    _way("GET", r"/api/chat", {"more": ALL, "messages": [MESSAGE]}),
+    _way("POST", r"/api/chat/remove", DONE, {"id": ALL, "all": ALL}),
+    _way("POST", r"/api/ignored", DONE, {"username": ALL, "nickname": ALL}),
+    _way("POST", r"/api/translate/reply", {"reply": {name: ALL for name in ("translated", "corrected", "language", "language_name", "to", "spoken", "shown", "note")}},
+         {"text": ALL, "username": ALL, "language": ALL}),
+    _way("GET", r"/api/events", {"events": [{"id": ALL, "type": ALL, **PERSON, "created_at": ALL,
+                                             "data": {name: ALL for name in ("gift", "repeat_count", "diamonds", "gift_image", "label")} | {"to_guest": {"nickname": ALL}}}]}),
+    # Music
+    _way("GET", r"/api/music", {"queue": [SONG], "playback_state": ALL, "where": ALL, "stuck": ALL, "left": ALL, "spotify": SPOTIFY,
+                                "position": {name: ALL for name in ("song", "position", "duration", "blocked")}, "settings": {name: ALL for name in ("enabled", "volume", "here")}}),
+    _way("POST", r"/api/music/(?:toggle|play|pause|skip)", DONE),
+    _way("POST", r"/api/music/play_now", DONE, {"value": ALL}),
+    _way("POST", r"/api/songs/config", {"config": {"enabled": ALL, "volume": ALL}}, {"enabled": ALL, "volume": ALL}),
+    _way("POST", r"/api/action", DONE, {"action": ("remove", "first"), "id": ALL}),
+    _way("POST", r"/api/search", {"results": [SONG]}, {"query": ALL}),
+    _way("POST", r"/api/add_manual", {"title": ALL, "id": ALL}, {name: ALL for name in ("video_id", "platform", "title", "channel", "duration", "thumbnail_url")}),
+    _way("POST", r"/api/spotify/(?:play|pause|next|previous)", DONE),
+    _way("POST", r"/api/spotify/volume", DONE, {"value": ALL}),
+    # Controls
+    _way("GET", r"/api/actions", {"rules": [{"id": ALL, "name": ALL, "enabled": ALL}]}),
+    _way("POST", r"/api/actions/\d+/run", DONE, why=False),
+    _way("POST", r"/api/wheel/spin", {"queued": ALL}),
+    _way("POST", r"/api/audio/(?:skip|clear)", DONE),
+    _way("GET", r"/api/giveaway", {"state": GIVEAWAY}),
+    _way("POST", r"/api/giveaway/(?:open|close|draw)", {"state": GIVEAWAY}),
+    _way("GET", r"/api/games", {"games": {key: SMALL_GAME for key in GAME_KEYS.split("|")}}),
+    _way("POST", rf"/api/games/(?:{GAME_KEYS})/(?:start|stop)", {"game": ALL, "state": SMALL_GAME}),
+    _way("POST", r"/api/games/wingoal/add", {"game": ALL, "state": SMALL_GAME}, {"amount": ALL}),
+    # Games
+    _way("GET", r"/api/arcade", {"running": {"key": ALL, "name": ALL}, "games": [{"key": ALL, "name": ALL}]}),
+    _way("POST", r"/api/rounds/start", DONE),
+    _way("POST", r"/api/(?:titan/rally|comet/start|comet/boost|treasure/refill|skyline/storm|island/wave|guard/wave|guard/repair|stardrop/bonus|pond/frenzy|pond/weather|lamp/flare|lamp/crack)", DONE),
+    _way("POST", r"/api/drift/wheel", DONE, {"side": ("left", "right")}),
+    _way("POST", r"/api/versus/move", DONE, {"column": ALL}),
+    _way("GET", r"/api/play", {"remembered": ALL}),
+    _way("POST", r"/api/play/open", {"window": ALL}, {"game": tuple(play.PLAYABLE), "shape": ("front", "last", "landscape", "portrait")}),
+    _way("GET", r"/api/(?:shine|home)", {"state": WORLD}),
+    _way("POST", r"/api/(?:shine|home)/(?:play|then)", {"state": WORLD}, {"deck": ALL}),
+    _way("POST", r"/api/(?:shine|home)/(?:new|pulse)", {"state": WORLD}),
+    _way("GET", r"/api/(?:shine|home)/places", {"places": [{"deck": ALL, "name": ALL, "picture": ALL}]}),
+)
+_SWITCH = {"state": {"enabled": ALL}}                     # a game is switched on and off through its settings: that one field and no other
+
+# What the page itself is made of. It is shown before a device is known, or nobody could enter a code.
+FILES = re.compile(r"/static/(?:js/companion/[a-z]+\.js|js/(?:overlay|art|socket\.io\.min)\.js|css/companion\.css|img/companion/[a-z0-9_-]+\.(?:webp|mp4|png|svg)|icon-96\.png)")
+
+EVENTS = {
+    "stats": STATS,
+    "tiktok_status": {"state": ALL, "error": ALL},
+    "timer_updated": CLOCK,
+    "goals_updated": {"goals": GOALS},
+    "chat_message": MESSAGE,
+    "chat_translated": {name: ALL for name in ("id", "translated", "language", "language_name")},
+    "chat_removed": {"ids": ALL, "usernames": ALL, "all": ALL},
+    "live_event": {"type": ALL, **PERSON, **{name: ALL for name in ("id", "gift", "count", "diamonds_total", "gift_image", "label", "created_at")}, "to_guest": {"nickname": ALL}},
+    "queue_update": {"queue": [SONG], "playback_state": ALL},
+    "music_position": {name: ALL for name in ("song", "position", "duration", "blocked", "paused")},
+    "music_player": {"where": ALL},
+    "music_settings": {"enabled": ALL, "volume": ALL, "here": ALL},
+    "spotify_state": SPOTIFY,
+    "giveaway_updated": {"state": GIVEAWAY, "event": ALL},
+    "giveaway_entered": {"count": ALL},
+    "game_updated": {"game": ALL, "state": SMALL_GAME},
+    "arcade_changed": {"game": ALL, "enabled": ALL},
+    "home_updated": {"state": WORLD},
+    "shine_updated": {"state": WORLD},
+    "home_levels_updated": DONE,
+    "setup_loaded": DONE,
+    "language_changed": {"language": ALL, "audience": ALL},
+}
+
+
+def only(value, shape):
+    """Of ``value`` what ``shape`` names, and nothing else."""
+    if shape is ALL:
+        return value
+    if isinstance(shape, list):
+        return [only(item, shape[0]) for item in value] if isinstance(value, list) else []
+    return {name: only(value[name], inner) for name, inner in shape.items() if name in value} if isinstance(value, dict) else None
+
+
+def way_of(method: str, path: str) -> Way | None:
+    """How a device may use this address, or None if it may not."""
+    asked = "GET" if method == "HEAD" else method
+    found = next((way for way in WAYS if way.method == asked and way.path.fullmatch(path)), None)
+    if found is None and asked == "POST" and (game := re.fullmatch(r"/api/([a-z]+)/config", path)) and game.group(1) in arcade.names():
+        return Way("POST", re.compile(re.escape(path)), _SWITCH, {"enabled": (True, False)})
+    return found
+
+
+# ── Devices ──────────────────────────────────────────────────────────────────
+
+_lock = threading.RLock()
+_seen: dict[str, float] = {}                             # device -> when it last asked for something
+_noted = {"at": 0.0}                                     # when that was written down
+_here: dict[str, str] = {}                               # live connection -> device
+_lines: dict[socket.socket, str] = {}                    # every connection that is open right now -> the device it was let in as, or ""
+_code = {"text": "", "until": 0.0, "wrong": 0}
+_wrong: dict[str, list[float]] = {}                      # address -> when it tried a wrong code
+
+
+def _devices() -> list[dict]:
+    """Every device the streamer has let in. Needs an app context, as everything about settings does."""
+    kept = cfg_get("companion_devices", {"list": []})["list"]
+    return [device for device in kept if clock() - max(device["seen"], _seen.get(device["id"], 0)) < FORGET_AFTER]
+
+
+def _hash(key: str) -> str:
+    return hashlib.sha256(key.encode()).hexdigest()
+
+
+def _device_of(key: str) -> dict | None:
+    if not key or len(key) > 100:
+        return None
+    given = _hash(key)
+    return next((device for device in _devices() if hmac.compare_digest(device["hash"], given)), None)
+
+
+def _was_here(device: str) -> None:
+    now = clock()
+    _seen[device] = now
+    if now - _noted["at"] > 300:                         # the rest is written down when TikNova ends
+        save()
+
+
+def save() -> None:
+    """Write down when each device was here last. Needs an app context."""
+    with _lock:
+        _noted["at"] = clock()
+        devices = _devices()
+        if any(_seen.get(device["id"], 0) > device["seen"] for device in devices):
+            cfg_set("companion_devices", {"list": [{**device, "seen": int(max(device["seen"], _seen.get(device["id"], 0)))} for device in devices]})
+
+
+def _name(agent: str, touch: bool) -> str:
+    """What the device calls itself. An iPad says that it is a Mac, only a Mac has no screen to touch."""
+    for sign, name in (("iPhone", "iPhone"), ("iPad", "iPad"), ("Android", "Android phone" if "Mobile" in agent else "Android tablet"), ("Macintosh", "iPad" if touch else "Mac"), ("Windows", "Windows"), ("Linux", "Linux")):
+        if sign in agent:
+            return name
+    return "Device"
+
+
+def _let(agent: str, touch: bool) -> tuple[dict, str]:
+    """A new device. Returns it and its key, which nobody can look up again."""
+    key, wanted = secrets.token_urlsafe(32), _name(agent, touch)
+    with _lock:
+        devices = _devices()
+        taken = {device["name"] for device in devices}
+        name = next(name for name in [wanted, *(f"{wanted} {number}" for number in range(2, 99))] if name not in taken)
+        device = {"id": secrets.token_hex(6), "name": name, "hash": _hash(key), "added": int(clock()), "seen": int(clock())}
+        if len(devices) >= DEVICES_MOST:                 # the one that was away for longest makes room
+            _remove(min(devices, key=lambda one: max(one["seen"], _seen.get(one["id"], 0)))["id"])
+            devices = _devices()
+        cfg_set("companion_devices", {"list": [*devices, device]})
+    return device, key
+
+
+def _remove(device: str) -> bool:
+    """Forget a device and cut it off at once. Needs an app context."""
+    with _lock:
+        devices = _devices()
+        left = [one for one in devices if one["id"] != device]
+        cfg_set("companion_devices", {"list": left})
+        _seen.pop(device, None)
+    _cut(device)
+    return len(left) < len(devices)
+
+
+def _cut(device: str | None = None) -> None:
+    """End every connection of a device, or of all: first in the words of Socket.IO, so that its page knows at once, then the line itself."""
+    with _lock:
+        pages = [sid for sid, owner in _here.items() if device is None or owner == device]
+        lines = [line for line, owner in _lines.items() if device is None or owner == device]
+    for sid in pages:
+        try:
+            socketio.server.disconnect(sid, namespace=SPACE)
+        except Exception as error:  # noqa: BLE001 - it may be gone already
+            logger.info("Companion: a connection was closed already (%s)", error)
+    if pages:
+        time.sleep(0.1)                                  # for these words to leave. Nothing is heard or answered on the lines any more.
+    for line in lines:
+        try:
+            line.shutdown(socket.SHUT_RDWR)
+        except OSError:                                  # gone already
+            pass
+
+
+# ── The code that lets a device in ───────────────────────────────────────────
+
+def _new_code() -> None:
+    with _lock:
+        _code.update(text="".join(secrets.choice(CODE_LETTERS) for _ in range(CODE_LENGTH)), until=clock() + CODE_SECONDS, wrong=0)
+
+
+def _use_code(given: str, address: str) -> str | None:
+    """Take the code. Returns why not, or None. It works once."""
+    now, typed = clock(), re.sub(r"[\s-]", "", given).upper()
+    with _lock:
+        for old in [one for one, times in _wrong.items() if now - times[-1] > WRONG_SECONDS]:
+            del _wrong[old]
+        tried = [at for at in _wrong.get(address, []) if now - at <= WRONG_SECONDS]
+        if len(tried) >= WRONG_EACH:
+            return "Too many wrong codes. Wait ten minutes, then try again."
+        right = bool(_code["text"]) and hmac.compare_digest(typed.encode(), _code["text"].encode())
+        if right and now <= _code["until"]:
+            _code.update(text="", until=0.0)
+            _wrong.pop(address, None)
+            return None
+        if right:
+            _code.update(text="", until=0.0)
+            return "This code has expired. Show a new one on the computer."
+        _wrong[address] = [*tried, now]
+        _code["wrong"] += 1
+        spoiled = bool(_code["text"]) and _code["wrong"] >= WRONG_ALL
+        if spoiled:
+            _code.update(text="", until=0.0)
+    if spoiled:
+        logger.warning("Companion: the code was withdrawn after %s wrong ones", WRONG_ALL)
+        notify("Somebody in your network tried wrong codes for the Companion. The code was withdrawn; show a new one if it was you.", "error")
+        _tell()
+    return "This code is not right. Codes work once and for five minutes."
+
+
+# ── The gate ─────────────────────────────────────────────────────────────────
+
+class _No(Exception):
+    """A request that goes no further, with the answer it gets."""
+
+    def __init__(self, status: int, text: str, **more):
+        super().__init__(text)
+        self.answer = _json({"success": False, "error": text, **more}, status)
+
+
+def _json(data: dict, status: int = 200) -> Response:
+    return Response(json.dumps(data, ensure_ascii=False), status, {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}, mimetype="application/json")
+
+
+def _same_network(address: str) -> bool:
+    try:
+        return not ipaddress.ip_address(address.split("%")[0]).is_global
+    except ValueError:
+        return False
+
+
+def _look(request: Request) -> tuple[Way | None, dict | None, bytes]:
+    """Whether this request goes on. Returns the way it takes (None for the live connection and the files of the page), its device
+    and what it brought; whoever may not pass gets a ``_No``."""
+    door = _door
+    if door is None:
+        raise _No(503, "The Companion is switched off.")
+    if not _same_network(request.remote_addr or ""):
+        raise _No(403, "Only devices in the same network can connect.")
+    here = f"{door.address}:{door.port}"
+    if (request.environ.get("HTTP_HOST") or "") != here:                     # a website whose name was made to lead here says its own
+        raise _No(403, "This address is not the one of TikNova.")
+    origin, changes = request.environ.get("HTTP_ORIGIN"), request.method not in ("GET", "HEAD")
+    if (origin is not None or changes) and origin != "http://" + here:       # browsers send it with everything that changes something
+        raise _No(403, "This does not come from the Companion.")
+    if request.method not in ("GET", "HEAD", "POST"):
+        raise _No(405, "That did not work.")
+    if "HTTP_TRANSFER_ENCODING" in request.environ or as_int(request.environ.get("CONTENT_LENGTH") or 0, BODY_MOST + 1) > BODY_MOST:
+        raise _No(413, "This is too big.")
+    path = request.path
+    if path != request.environ.get("PATH_INFO"):                             # two strokes in a row, signs that are none: nothing the page asks for
+        raise _No(403, "The Companion cannot do that. Use the computer for it.")
+    if path in ("/", PAGE, PAGE + "/pair") or FILES.fullmatch(path) or path == "/i18n.js":
+        return None, _device_of(request.cookies.get(COOKIE, "")), request.get_data() if changes else b""
+    device = _device_of(request.cookies.get(COOKIE, ""))
+    if device is None:
+        raise _No(401, "This device is not connected. Scan the code on the computer.", scan=True)
+    if path in (PAGE + "/me", PAGE + "/leave") or path == "/socket.io/":
+        return None, device, request.get_data() if changes else b""
+    way = way_of(request.method, path)
+    if way is None:
+        logger.info("Companion: %s %s is not open to devices", request.method, path[:80])
+        raise _No(403, "The Companion cannot do that. Use the computer for it.")
+    brought = request.get_data() if changes else b""
+    if brought:
+        try:
+            fields = json.loads(brought) if request.mimetype == "application/json" else None
+        except ValueError:
+            fields = None
+        if not isinstance(fields, dict) or any(name not in way.takes or (way.takes[name] is not ALL and value not in way.takes[name]) for name, value in fields.items()):
+            raise _No(403, "The Companion cannot do that. Use the computer for it.")
+    return way, device, brought
+
+
+def _page(request: Request, device: dict | None) -> Response:
+    """The app itself, or for a device that is not known the page that asks for the code."""
+    text = i18n.localize_html(render_template("companion.html" if device else "companion_door.html", version=VERSION, playable=play.PLAYABLE))
+    here = request.environ["HTTP_HOST"]
+    answer = Response(text, 200, {
+        "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer",
+        "Content-Security-Policy": f"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src 'self'; connect-src 'self' ws://{here}; "
+                                   "base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    }, mimetype="text/html")
+    if device:                                           # it stays let in for as long as it is used
+        _hand_over(answer, request.cookies[COOKIE])
+    return answer
+
+
+def _hand_over(answer: Response, key: str) -> None:
+    answer.set_cookie(COOKIE, key, max_age=COOKIE_SECONDS, path="/", httponly=True, samesite="Strict")
+
+
+def _pair(request: Request, device: dict | None, brought: bytes) -> Response:
+    """{code, touch} lets a device in."""
+    try:
+        data = json.loads(brought) if request.mimetype == "application/json" else {}
+    except ValueError:
+        data = {}
+    data = data if isinstance(data, dict) else {}
+    problem = _use_code(str(data.get("code") or "")[:40], request.remote_addr or "")
+    if problem:
+        raise _No(403, problem)
+    if device:                                           # it was let in already, and is not listed twice
+        answer = _json({"success": True, "name": device["name"]})
+    else:
+        device, key = _let(request.headers.get("User-Agent", ""), data.get("touch") is True)
+        logger.info("Companion: %s was let in", device["name"])
+        notify(f"{device['name']} is connected to the Companion.", "success")
+        answer = _json({"success": True, "name": device["name"]})
+        _hand_over(answer, key)
+    _was_here(device["id"])
+    _tell()
+    return answer
+
+
+def _own(request: Request, device: dict | None, brought: bytes) -> Response | None:
+    """What the Companion answers itself. None: the app does."""
+    if request.path == "/":
+        return Response("", 302, {"Location": PAGE})
+    if request.path == PAGE:
+        return _page(request, device)
+    if request.path == PAGE + "/pair":
+        if request.method != "POST":
+            raise _No(405, "That did not work.")
+        return _pair(request, device, brought)
+    if request.path == PAGE + "/me":
+        return _json({"success": True, "name": device["name"], "version": VERSION})
+    if request.path == PAGE + "/leave":
+        if request.method != "POST":
+            raise _No(405, "That did not work.")
+        answer = _json({"success": True})
+        answer.delete_cookie(COOKIE, path="/", httponly=True, samesite="Strict")
+        threading.Timer(0.3, _leave, (device["id"],)).start()                # after it has its answer
+        return answer
+    return None
+
+
+def _leave(device: str) -> None:
+    with app.app_context():
+        _remove(device)
+    _tell()
+
+
+def gate(environ, start_response):
+    """Everything that comes in through the second door (WSGI)."""
+    request, line = Request(environ), environ.get("werkzeug.socket")
+    try:
+        with app.app_context():
+            way, device, brought = _look(request)
+            if device:
+                _was_here(device["id"])
+            answer = _own(request, device, brought)
+    except _No as no:
+        return no.answer(environ, start_response)
+    except (RequestEntityTooLarge, HTTPException) as error:
+        return _json({"success": False, "error": "That did not work."}, error.code or 400)(environ, start_response)
+    except Exception:  # noqa: BLE001 - whatever goes wrong here, nobody gets through
+        logger.exception("Companion: a request could not be answered")
+        return _json({"success": False, "error": "Something went wrong. Details are in the app log."}, 500)(environ, start_response)
+    if answer is not None:
+        return answer(environ, start_response)
+    # On it goes to the app, which knows only its own address. The mark says where the request came from; a header cannot set it.
+    main = f"127.0.0.1:{_main['port']}"
+    inside = {key: value for key, value in environ.items() if key not in ("HTTP_ORIGIN", "HTTP_COOKIE", "HTTP_REFERER") and not key.startswith("HTTP_X_FORWARDED")}
+    inside.update({"HTTP_HOST": main, "SERVER_NAME": "127.0.0.1", "SERVER_PORT": str(_main["port"]), "wsgi.input": io.BytesIO(brought), "CONTENT_LENGTH": str(len(brought)),
+                   SECOND_DOOR: device["id"] if device else ""})
+    if way is None and request.path == "/socket.io/":
+        return _live(inside, start_response, line, device["id"])
+    if way is None or way.gives is None:
+        return app(inside, start_response)
+    return _shaped(way, Response.from_app(app, inside, buffered=True))(environ, start_response)
+
+
+def _live(inside: dict, start_response, line, device: str):
+    """The live connection. It lasts, so the line is known as this device's, to be cut when the device is removed."""
+    with _lock:
+        if line is not None:
+            _lines[line] = device
+    if line is not None:
+        line.settimeout(SILENT_SECONDS)
+    try:
+        return app(inside, start_response)
+    finally:
+        with _lock:
+            if line in _lines:
+                _lines[line] = ""
+        try:
+            if line is not None:
+                line.settimeout(SLOW_SECONDS)
+        except OSError:
+            pass
+
+
+def _shaped(way: Way, answer: Response) -> Response:
+    """The app's answer with the fields that are named, and no others."""
+    data = answer.get_json(silent=True)
+    if not isinstance(data, dict):
+        return _json({"success": False, "error": "That did not work."}, 502)
+    if not data.get("success"):
+        said = str(data.get("error") or "That did not work.") if way.why else "This did not work. The dashboard says what went wrong."
+        return _json({"success": False, "error": said}, answer.status_code if answer.status_code >= 400 else 400)
+    return _json({"success": True, **only(data, way.gives)}, answer.status_code)
+
+
+# ── Live news ────────────────────────────────────────────────────────────────
+
+@socketio.on("connect", namespace=SPACE)
+def _socket_connect():
+    device = flask_request.environ.get(SECOND_DOOR)
+    if not device:                                       # not through the gate: nobody has asked for a key
+        return False
+    with _lock:
+        _here[flask_request.sid] = device
+    socketio.emit("app_version", {"version": VERSION}, to=flask_request.sid, namespace=SPACE)      # a page from before an update loads itself again (overlay.js)
+    _tell()
+    return None
+
+
+@socketio.on("disconnect", namespace=SPACE)
+def _socket_disconnect():
+    with _lock:
+        device = _here.pop(flask_request.sid, "")
+    if device:
+        _seen[device] = clock()
+        _tell()
+
+
+@socketio.on("listen", namespace=SPACE)
+def _socket_listen(events):
+    """The page names the events it wants. It gets those that are named in ``EVENTS`` and is not told about the others."""
+    for event in events[:200] if isinstance(events, list) else []:
+        if isinstance(event, str) and event in EVENTS:
+            join_room(event)
+
+
+def _pass_on(event: str, payload, to: str | None = None) -> None:
+    """Every event the app sends comes by here (core.emit)."""
+    if _here and event in EVENTS and to != "dock":       # what goes to the dashboard and to the docks is said once for each of them
+        socketio.emit(event, only(payload or {}, EVENTS[event]), to=event, namespace=SPACE)
+
+
+onlookers.append(_pass_on)
+
+
+# ── Addresses ────────────────────────────────────────────────────────────────
+
+_NOT_REAL = re.compile(r"(?:utun|tun|tap|wg|ppp|ipsec|tailscale|zt|docker|br-|veth|virbr|vmnet|vboxnet|bridge|awdl|llw|gif|stf|lo)\d*|.*(?:virtual|vethernet|vmware|vpn|wsl|hyper-v|loopback|wireguard|tap-|nordlynx|zerotier|tailscale).*", re.IGNORECASE)
+
+
+def _way_out() -> str:
+    """The address this computer uses towards the internet. Nothing is sent: only the way is asked for."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+        try:
+            probe.connect(("192.0.2.1", 9))              # an address nobody has (RFC 5737)
+            return probe.getsockname()[0]
+        except OSError:
+            return ""
+
+
+def addresses() -> list[dict]:
+    """The addresses of this computer in its networks, the one a phone most likely reaches first."""
+    out, found = _way_out(), []
+    try:
+        import psutil
+        cards = {name: [entry.address for entry in entries if entry.family == socket.AF_INET] for name, entries in psutil.net_if_addrs().items()}
+        states = psutil.net_if_stats()
+        cards = {name: known for name, known in cards.items() if name not in states or states[name].isup}
+    except Exception as error:  # noqa: BLE001 - without it there is still the one address
+        logger.info("Companion: the network cards cannot be listed (%s)", error)
+        cards = {"": [out] if out else []}
+    for name, known in cards.items():
+        for address in known:
+            number = ipaddress.ip_address(address)
+            if number.is_loopback or number.is_link_local or number.is_global or number.is_unspecified:      # 169.254…: a card that got no address
+                continue
+            found.append({"address": address, "card": name, "virtual": bool(_NOT_REAL.fullmatch(name))})
+    return sorted(found, key=lambda one: (one["virtual"], one["address"] != out, not one["address"].startswith("192.168."), one["address"]))
+
+
+def _pick(known: list[dict], settings: dict) -> dict | None:
+    """The address the streamer chose; if it has changed, the new one of the same network card; else the likeliest."""
+    return (next((one for one in known if one["address"] == settings["address"]), None)
+            or next((one for one in known if settings["card"] and one["card"] == settings["card"]), None) or (known[0] if known else None))
+
+
+# ── The second listener ──────────────────────────────────────────────────────
+
+_main = {"port": 5000}                                   # where the app itself answers (server.serve)
+_door: "_Door | None" = None
+_state = {"problem": ""}
+_turning = threading.RLock()                             # one change of the door at a time
+
+
+def serves_at(port: int) -> None:
+    """The app says where it answers itself."""
+    _main["port"] = port
+
+
+class _Handler(WSGIRequestHandler):
+    timeout = SLOW_SECONDS                               # nobody holds a line open by sending one letter a minute
+    server_version, sys_version = "TikNova", ""
+
+    def log_request(self, code="-", size="-"):
+        """Not a line for every request."""
+
+    def log(self, type, message, *args):  # noqa: A002 - its name in werkzeug
+        """Whoever sends nonsense does not fill the log."""
+
+
+class _Door(ThreadedWSGIServer):
+    daemon_threads = True
+
+    def __init__(self, address: str, port: int):
+        listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            if sys.platform == "win32":                  # no other program may take the port over
+                listener.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            else:
+                listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            listener.bind((address, port))
+            listener.listen(64)
+            super().__init__(address, port, gate, _Handler, fd=listener.fileno())
+        finally:
+            listener.close()                             # werkzeug works on a copy of it
+        self.address = address
+        threading.Thread(target=self.serve_forever, kwargs={"poll_interval": 0.2}, name="tiknova-companion", daemon=True).start()
+
+    def verify_request(self, request, client_address) -> bool:
+        with _lock:
+            lines = list(_lines)
+            if len(lines) >= LINES_ALL:
+                return False
+            _lines[request] = ""
+        return sum(1 for line in lines if _peer(line) == client_address[0]) < LINES_EACH or self._let_go(request)
+
+    @staticmethod
+    def _let_go(request) -> bool:
+        with _lock:
+            _lines.pop(request, None)
+        return False
+
+    def shutdown_request(self, request) -> None:
+        self._let_go(request)
+        super().shutdown_request(request)
+
+    def shut(self) -> None:
+        self.shutdown()
+        self.server_close()
+
+
+def _peer(line: socket.socket) -> str:
+    try:
+        return line.getpeername()[0]
+    except OSError:
+        return ""
+
+
+def _open() -> None:
+    """Open the door, or open it at the new address. Needs an app context."""
+    global _door
+    with _turning:
+        settings = cfg_get("companion", DEFAULTS)
+        place = _pick(addresses(), settings)
+        if not settings["on"]:
+            return
+        if place is None:
+            _shut()
+            _state["problem"] = "This computer is in no network right now."
+            return
+        if _door is not None and _door.address == place["address"]:
+            _state["problem"] = ""
+            return
+        _shut()
+        wanted, problem = as_int(settings["port"], 0, 0, 65535), None
+        for port in dict.fromkeys([*([wanted] if wanted else []), *range(FIRST_PORT, FIRST_PORT + PORTS)]):
+            if port == _main["port"]:
+                continue
+            try:
+                _door = _Door(place["address"], port)
+                break
+            except OSError as error:
+                problem = error
+        if _door is None:
+            said, _state["problem"] = _state["problem"], "The listener could not be opened. Is another program or a firewall in the way?"
+            if said != _state["problem"]:                # it is tried again every few seconds
+                logger.error("Companion: the listener could not be opened at %s: %s", place["address"], problem)
+            return
+        _state["problem"] = ""
+        if port != wanted:
+            cfg_update("companion", {"port": port}, DEFAULTS)
+        logger.info("The Companion answers at http://%s:%s", place["address"], port)
+
+
+def _shut() -> None:
+    """Close the door and end every connection that came through it."""
+    global _door
+    with _turning:
+        door, _door = _door, None
+        with _lock:
+            _code.update(text="", until=0.0)
+        if door is None:
+            return
+        _cut()
+        door.shut()
+        _cut()                                           # one that came in just before
+        logger.info("The Companion is closed")
+
+
+def _watch() -> None:
+    """A laptop changes its network, the router gives out another address: the door goes along."""
+    while True:
+        time.sleep(LOOK_SECONDS)
+        try:
+            with app.app_context():
+                before = (_door and _door.address, _state["problem"])
+                if cfg_get("companion", DEFAULTS)["on"]:
+                    _open()
+                if before != (_door and _door.address, _state["problem"]):
+                    _tell()
+        except Exception:  # noqa: BLE001
+            logger.exception("Companion: the look at the network failed")
+            time.sleep(30)
+
+
+def start_background() -> None:
+    with app.app_context():
+        try:
+            _open()
+        except Exception:  # noqa: BLE001 - TikNova starts without it
+            logger.exception("Companion: it could not be opened")
+    threading.Thread(target=_watch, name="tiknova-companion-look", daemon=True).start()
+
+
+def shut_down() -> None:
+    """TikNova ends."""
+    _shut()
+
+
+def forget() -> None:
+    """Drop everything kept in memory (tests)."""
+    _shut()
+    with _lock:
+        for memory in (_seen, _here, _wrong):
+            memory.clear()
+        _code.update(text="", until=0.0, wrong=0)
+        _noted["at"] = 0.0
+        _state["problem"] = ""
+
+
+# ── For the dashboard ────────────────────────────────────────────────────────
+
+def public() -> dict:
+    """What the dashboard shows. Needs an app context."""
+    settings, known = cfg_get("companion", DEFAULTS), addresses()
+    with _lock:
+        here = set(_here.values())
+        return {"on": bool(settings["on"]), "problem": _state["problem"], "address": _door.address if _door else "", "port": _door.port if _door else 0, "addresses": known,
+                "code": _code["text"] != "" and clock() <= _code["until"], "system": sys.platform,
+                "devices": [{"id": device["id"], "name": device["name"], "added": device["added"], "seen": max(device["seen"], int(_seen.get(device["id"], 0))), "here": device["id"] in here}
+                            for device in sorted(_devices(), key=lambda one: -one["added"])]}
+
+
+def _tell() -> None:
+    with app.app_context():
+        emit("companion_updated", public(), to="dashboard")
+
+
+@app.route("/api/companion")
+def api_companion():
+    return ok(**public())
+
+
+@app.route("/api/companion/config", methods=["POST"])
+def api_companion_config():
+    """{on} opens or closes the door, {address} chooses the network it is opened in."""
+    data = body()
+    if "address" in data:
+        chosen = next((one for one in addresses() if one["address"] == data["address"]), None)
+        if chosen is None:
+            return fail("This computer does not have this address any more.")
+        cfg_update("companion", {"address": chosen["address"], "card": chosen["card"]}, DEFAULTS)
+    if "on" in data:
+        cfg_update("companion", {"on": bool(data["on"])}, DEFAULTS)
+        if not data["on"]:
+            _shut()
+            _state["problem"] = ""
+    _open()
+    _tell()
+    return ok(**public())
+
+
+@app.route("/api/companion/code", methods=["POST"])
+def api_companion_code():
+    """A new code for one device, as a QR code and to be typed. The one before stops working."""
+    with _turning:
+        if _door is None:
+            return fail(_state["problem"] or "Switch the Companion on first.")
+        _new_code()
+        address = f"http://{_door.address}:{_door.port}"
+        return ok(rows=qr.rows(f"{address}{PAGE}#{_code['text']}"), code=_code["text"][:4] + "-" + _code["text"][4:], address=address, seconds=CODE_SECONDS)
+
+
+@app.route("/api/companion/remove", methods=["POST"])
+def api_companion_remove():
+    if not _remove(str(body().get("id") or "")):
+        return fail("This device is not in the list any more.")
+    _tell()
+    return ok(**public())
+

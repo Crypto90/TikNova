@@ -142,6 +142,11 @@ _OVERLAY_SENDS = re.compile(r"/api/(?:home|shine)/(?:seat|leave|report|won|begin
 _OVERLAY_SETS = {"autopilot", "ambience", "music_volume", "hud", "skin", "paint", "light"}
 
 
+# A phone or tablet of the streamer comes in through a second door (tiknova/companion.py), and only through its gate: that one decides
+# what it may ask for, and marks what it lets through with this name in the request's environment. A header can never set it.
+SECOND_DOOR = "tiknova.second_door"
+
+
 def _hostname(value: str) -> str:
     try:
         return (urlsplit("//" + value).hostname or "").lower()
@@ -249,6 +254,8 @@ def _socket_connect():
     host, role = _hostname(request.host), (request.args.get("role") or "overlay")[:32]
     if host not in _LOCAL_HOSTS and (host != OVERLAY_HOST or role in ("dashboard", "dock")):      # the same rule as for the pages (_local_requests_only)
         return False
+    if SECOND_DOOR in request.environ:                  # the Companion hears its own selection, in a namespace of its own
+        return False
     with _roles_lock:
         _roles[request.sid] = role
         if role.startswith("alerts") and request.args.get("v"):       # a page of an earlier version does not say it, and all of those play, as they did
@@ -347,9 +354,14 @@ def page_here(name: str, role: str) -> None:
         socketio.emit("clients_changed", role_counts(), to="dashboard")
 
 
+onlookers: list = []                 # who else is told about every event: function(event, payload, to). The Companion passes its selection on
+
+
 def emit(event: str, payload=None, to: str | None = None) -> None:
     """Send an event to the pages of one role (``to``), or to every page that listens for it."""
     socketio.emit(event, payload if payload is not None else {}, to=to or [_EVERYTHING, "hears " + event])
+    for tell in onlookers:
+        tell(event, payload, to)
 
 
 def emit_audio(event: str, payload: dict) -> None:

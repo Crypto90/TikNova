@@ -8,7 +8,7 @@ import sys
 import threading
 import time
 
-from . import (actions, arcade, backup, chatbot, clash, comet, dictation, drift, economy, engine, eventfeed, gamedetect, games, gifts, giveaway, goals, hotkeys, i18n,  # noqa: F401
+from . import (actions, arcade, backup, chatbot, clash, comet, companion, dictation, drift, economy, engine, eventfeed, gamedetect, games, gifts, giveaway, goals, hotkeys, i18n,  # noqa: F401
                guard, guess, home, hosted, integrations, island, lamp, levels, logbook, media, misc, moderation, music, obs, pads, pages, play, pond, quiz, remote, room, rounds, shine, skyline, songs, spotify, sprint, standstill, stardrop, stream, streams, tiktok, timer, titan, translate, treasure, tts, updater, vault, versus, wheel, widgets, worldclock)
 from .core import app, cfg_get, cfg_update, ensure_schema, logger
 from .state import lastx_save
@@ -63,13 +63,14 @@ def start_background() -> None:
     tiktok.start_background()
     updater.start_background()
     logbook.start_background()
+    companion.start_background()
 
 
 def save_everything(seconds: float = 3.0) -> None:
     """Before TikNova ends: write down what the games keep in memory between two saves, so nobody who entered, voted or
     played in the last seconds is forgotten. A save that hangs must not keep the app open, hence the limit."""
     def write() -> None:
-        for step in [goals.settle, engine.save_likes, lastx_save, room.save, streams.note, games.save_votes, giveaway.save_changes, standstill.write_down, *(functools.partial(_save_game, game) for game in engine.ARCADE)]:
+        for step in [goals.settle, engine.save_likes, lastx_save, room.save, streams.note, games.save_votes, giveaway.save_changes, companion.save, standstill.write_down, *(functools.partial(_save_game, game) for game in engine.ARCADE)]:
             try:
                 with app.app_context():
                     step()
@@ -154,6 +155,7 @@ def serve(listener: socket.socket) -> None:
     from werkzeug.serving import make_server
 
     port = listener.getsockname()[1]
+    companion.serves_at(port)
     logger.info("TikNova is serving on http://127.0.0.1:%s", port)
     logging.getLogger("werkzeug").setLevel(logging.WARNING)      # a line per request would show keys that are part of an address
     threading.Thread(target=obs.refresh_at_start, args=(port,), name="tiknova-obs-start", daemon=True).start()

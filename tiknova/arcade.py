@@ -215,10 +215,13 @@ def word(value, fallback: str) -> str:
     return "".join(str(value).strip().lower().lstrip("!").split())[:20] or fallback
 
 
+def names() -> dict[str, str]:
+    """Every full-page game there is: {key: name}."""
+    return {key: name for key, (name, *_rest) in _GAMES.items()}
+
+
 @app.route("/api/arcade")
 def api_arcade():
-    """The game that runs now, for the Controls dock."""
-    for key, (name, defaults, *_rest) in _GAMES.items():
-        if cfg_get(key, defaults)["enabled"]:
-            return ok(running={"key": key, "name": name})
-    return ok(running=None)
+    """The game that runs now, for the Controls dock, and all there are, for the Companion."""
+    running = next(({"key": key, "name": name} for key, (name, defaults, *_rest) in _GAMES.items() if cfg_get(key, defaults)["enabled"]), None)
+    return ok(running=running, games=[{"key": key, "name": name} for key, name in names().items()])

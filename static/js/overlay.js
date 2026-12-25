@@ -10,7 +10,8 @@
   // The alerts overlay for screen 2 to 8 has a role of its own ("alerts-2"): only the one for screen 1 plays the sounds.
   const screen = parseInt(params.get("screen"), 10) || 1;
   const role = preview ? "preview" : (page.role || "overlay") + (page.role === "alerts" && screen > 1 ? "-" + screen : "");
-  const socket = io({ query: { role: role, v: page.version || "" } });
+  const query = { role: role, v: page.version || "" };
+  const socket = page.door ? io(page.door, { query: query }) : io({ query: query });       // the Companion has a line of its own (tiknova/companion.py)
 
   // The browser says when a page is hidden, and so does OBS, which lets a source that is not shown run on without calling it
   // hidden. OBS says nothing to a page that opens while its scene is away: its first word that the page is shown tells both.

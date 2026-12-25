@@ -473,6 +473,7 @@ def _run(args, lock, splash) -> None:
         except KeyboardInterrupt:
             pass
     pads.stop()
+    server.companion.shut_down()
     server.tiktok.shut_down()
     state.finish()                                  # a song that is being looked up may have to be given back
     server.save_everything()

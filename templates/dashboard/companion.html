@@ -1,0 +1,84 @@
+{# Phone & Tablet: switches the Companion on, shows the code that lets a device in, and lists the devices (tiknova/companion.py).
+   data-system: only shown on this kind of computer. #}
+<div class="tn-head">
+    <h3 class="tn-title"><i class="fa-solid fa-mobile-screen-button text-cyan-300"></i> Phone &amp; Tablet</h3>
+    <span class="tn-badge" id="companion-state">Off</span>
+</div>
+<div class="tn-info">
+    <div class="tn-info-icon"><i class="fa-solid fa-mobile-screen-button"></i></div>
+    <div>
+        <h4 class="text-brand-300 font-bold mb-1">TikNova on a second screen</h4>
+        <p>Put a phone or a tablet next to you: chat with translation, gifts, music, your own rules as big buttons, giveaway, timer and games. For everybody whose only monitor is filled by the game. No app has to be installed, the device only needs its browser and the same Wi-Fi.</p>
+    </div>
+</div>
+<div class="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+    <div class="flex flex-col gap-6">
+        <div class="tn-card space-y-4 hidden" id="companion-off">
+            <h4 class="tn-card-title"><i class="fa-solid fa-power-off text-cyan-300"></i> Before you switch it on</h4>
+            <ul class="list-disc pl-5 space-y-2 text-sm text-gray-300">
+                <li>TikNova then answers in your own network, too. From the internet it cannot be reached.</li>
+                <li>Only devices you let in with a code can use it, and you can remove each of them at any time.</li>
+                <li>Stream key, passwords, files and settings stay on this computer. A device cannot see or change them.</li>
+                <li>What travels between the device and this computer is not encrypted. Use it at home, not in a Wi-Fi you share with strangers.</li>
+            </ul>
+            <p class="text-sm text-amber-200 hidden" data-system="win32"><i class="fa-solid fa-shield-halved"></i> Windows may ask now whether TikNova may be reached in your network. Tick private networks and choose Allow, otherwise no device gets through.</p>
+            <p class="text-sm text-amber-200 hidden" data-system="darwin"><i class="fa-solid fa-shield-halved"></i> If the firewall of your Mac is on, it asks now whether TikNova may accept incoming connections. Choose Allow, otherwise no device gets through.</p>
+            <button type="button" class="tn-btn-primary" data-action="companion.on"><i class="fa-solid fa-power-off"></i> Switch on</button>
+        </div>
+        <div class="tn-card space-y-4 hidden" id="companion-on">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <h4 class="tn-card-title mb-0"><i class="fa-solid fa-qrcode text-cyan-300"></i> Connect a device</h4>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="companion.off"><i class="fa-solid fa-power-off"></i> Switch off</button>
+            </div>
+            <p class="text-sm text-red-300 hidden" id="companion-problem"></p>
+            <div class="space-y-4" id="companion-ready">
+                <p class="text-sm text-gray-300">Scan the code with the camera of the phone or tablet and open the link. The device stays connected from then on, also after a restart.</p>
+                <button type="button" class="tn-btn-primary" id="companion-show" data-action="companion.code"><i class="fa-solid fa-qrcode"></i> Show the code</button>
+                <div class="flex flex-wrap items-center gap-5 hidden" id="companion-code">
+                    <div class="bg-white rounded-xl w-56 h-56 shrink-0 overflow-hidden" id="companion-qr" role="img" aria-label="QR code with the address and the code"></div>
+                    <div class="space-y-2 min-w-0">
+                        <p class="tn-label mb-0">Or open this address and type the code</p>
+                        <p class="font-mono text-brand-300 break-all" id="companion-address" data-notranslate></p>
+                        <p class="font-mono text-3xl font-bold text-white" id="companion-typed" data-notranslate></p>
+                        <p class="tn-hint"><span id="companion-left"></span> It lets in one device.</p>
+                        <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="companion.code"><i class="fa-solid fa-rotate"></i> New code</button>
+                    </div>
+                </div>
+                <div class="hidden" id="companion-networks">
+                    <label class="tn-label" for="companion-network">Address of this computer</label>
+                    <select class="tn-input" id="companion-network" data-change="companion.network" data-notranslate></select>
+                    <p class="tn-hint mt-1">This computer is in more than one network. If the device cannot open the link, choose another address and scan again.</p>
+                </div>
+            </div>
+        </div>
+        <div class="tn-card space-y-3 hidden" id="companion-help">
+            <h4 class="tn-card-title"><i class="fa-solid fa-circle-question text-cyan-300"></i> The device does not get through?</h4>
+            <ul class="list-disc pl-5 space-y-2 text-sm text-gray-300">
+                <li>Phone and computer have to be in the same network. Mobile data does not work, and neither does a guest Wi-Fi: it keeps its devices apart from yours.</li>
+                <li>Switch off a VPN on the phone and on this computer, or allow it to reach the local network.</li>
+                <li>Some routers keep all Wi-Fi devices apart. The setting is called AP isolation, client isolation or something like it, and it has to be off.</li>
+                <li class="hidden" data-system="win32">Windows Security → Firewall &amp; network protection → Allow an app through firewall: TikNova needs a tick at private networks. If your network is set to public, change it to private under Settings → Network &amp; internet.</li>
+                <li class="hidden" data-system="darwin">System Settings → Network → Firewall → Options: TikNova has to be allowed to accept incoming connections.</li>
+                <li class="hidden" data-system="linux">If a firewall runs on this computer, open this port in it for your own network: <code id="companion-port" data-notranslate></code></li>
+                <li>The address has to begin with http, not https. Some browsers change it by themselves; then type it in again.</li>
+                <li>Your computer has another address since the last time? Then scan a new code. In the settings of most routers you can give the computer an address that stays.</li>
+            </ul>
+        </div>
+    </div>
+    <div class="flex flex-col gap-6">
+        <div class="tn-card space-y-3">
+            <h4 class="tn-card-title"><i class="fa-solid fa-tablet-screen-button text-cyan-300"></i> Your devices</h4>
+            <div class="space-y-2" id="companion-devices"></div>
+            <p class="tn-hint">Remove a device and it is out at once, even while it is connected.</p>
+        </div>
+        <div class="tn-card space-y-3 hidden" id="companion-tips">
+            <h4 class="tn-card-title"><i class="fa-solid fa-lightbulb text-cyan-300"></i> Good to know</h4>
+            <ul class="list-disc pl-5 space-y-2 text-sm text-gray-300">
+                <li>Upright the phone shows one area at a time. Sideways and on a tablet two or three stand side by side: touch the name of an area to put another one there. Every device remembers its own choice.</li>
+                <li>The screen stays on from your first touch, without a sound. If it goes dark all the same, set the automatic lock of the device to Never while you stream, and keep it on its charger.</li>
+                <li>Add the page to the home screen of the device, and one touch opens it. On an iPhone or iPad it then has no address bar, and it asks for a code once more.</li>
+                <li>A connected device can use your buttons, answer in chat and moderate. Remove it here when you give it away or lose it.</li>
+            </ul>
+        </div>
+    </div>
+</div>

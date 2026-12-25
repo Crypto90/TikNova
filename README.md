@@ -90,6 +90,17 @@ The Live tab is made to stay open while you stream: activity and chat side by si
 - **Spotify beside it.** When the Spotify app runs on the same computer, TikNova shows what it plays and controls it, without a login. It pauses for a request and goes on afterwards. If you like, a request waits until the song that is playing is over. The song player shows the title on your stream at every change of songs, your own ones in Spotify included, unless you switch that off. On Windows and macOS you can also search Spotify, see what comes next and play any of it now, open your playlists and let requests play in Spotify; that needs Spotify 1.3 or newer. On Linux, paste a link to a song or search in Spotify itself. Mind that Spotify's music is licensed for private listening, not for live streams.
 - **A history** of every song that was played, with who asked for it and when it started.
 
+## A second screen: your phone or tablet
+
+One monitor, and the game fills it? Put a phone or a tablet beside you. Open **Phone & Tablet** in the dashboard, switch it on and scan the QR code. No app has to be installed, and nothing goes over the internet: the page comes from your computer, through your own Wi-Fi.
+
+![The Companion on a tablet](docs/screenshots/companion-tablet.jpg)
+
+- **Made for fingers.** Live figures, chat with translation and answers, activity, music, your own rules as big buttons, timer, giveaway, wheel, and the games with their next level. Upright a phone shows one area at a time, sideways and on a tablet two or three stand side by side, and you say which.
+- **Only what it needs.** A device is let in with a code that works once, and you can throw it out at any time. Stream key, passwords, files and settings cannot be reached from it. It is off until you switch it on.
+
+[How to connect a device, and what to do if it does not get through](docs/companion.md).
+
 ## Speech, a chatbot and song requests
 
 | | |
@@ -221,7 +232,7 @@ On Linux the window comes with Qt WebEngine, which is among the requirements. On
 
 ## Where your data lives
 
-Everything you create stays on your computer, in one folder: `%LOCALAPPDATA%\TikNova` on Windows, `~/Library/Application Support/TikNova` on macOS, `~/.local/share/TikNova` on Linux. The app only talks to the services a feature needs: GitHub to look for updates, gamernova.net for the levels of VacuumAdventure (when you look at them in the dashboard or have bought some), vacuumadventure.com for the film and the pictures of a level (when the mouse rests on it or you open it), TikTok LIVE (through the EulerStream signing service), the text-to-speech voice services, the translation services (only when you use the translator, answer a viewer or switch chat translation on; if they cannot check the spelling of an answer, LanguageTool is asked), YouTube for song requests, Spotify's public page of a song when somebody requests a Spotify link and Spotify's picture server for covers, Steam's picture server for the "now playing" overlay when a Steam game runs, Streamlabs when you use the Stream Key tab, and whatever you connect yourself (OBS, Discord, Minecraft, Streamer.bot, webhooks). The local server only answers the computer it runs on.
+Everything you create stays on your computer, in one folder: `%LOCALAPPDATA%\TikNova` on Windows, `~/Library/Application Support/TikNova` on macOS, `~/.local/share/TikNova` on Linux. The app only talks to the services a feature needs: GitHub to look for updates, gamernova.net for the levels of VacuumAdventure (when you look at them in the dashboard or have bought some), vacuumadventure.com for the film and the pictures of a level (when the mouse rests on it or you open it), TikTok LIVE (through the EulerStream signing service), the text-to-speech voice services, the translation services (only when you use the translator, answer a viewer or switch chat translation on; if they cannot check the spelling of an answer, LanguageTool is asked), YouTube for song requests, Spotify's public page of a song when somebody requests a Spotify link and Spotify's picture server for covers, Steam's picture server for the "now playing" overlay when a Steam game runs, Streamlabs when you use the Stream Key tab, and whatever you connect yourself (OBS, Discord, Minecraft, Streamer.bot, webhooks). The local server only answers the computer it runs on, unless you switch on the [Companion](docs/companion.md): then devices you have let in reach a small part of it from your own network.
 
 Chat messages and events are kept until you clear them or say under Settings how long they may stay.
 
@@ -300,6 +311,7 @@ How the code is laid out:
 | `tiknova/logbook.py` | How long chat and events are kept, and giving the disk its space back |
 | `tiknova/i18n.py`, `static/i18n/` | The app in other languages: one file per language, keyed by the English text |
 | `scripts/i18n_build.py` | Collects every text of the app and fills the language files (corrections: `scripts/i18n_glossary.json`) |
+| `tiknova/companion.py`, `templates/companion.html`, `static/js/companion/` | The Companion for phone and tablet: a second listener in the local network with a list of what a device may do, the code that lets one in, and its page; `tiknova/qr.py` draws the code |
 | `tiknova/pages.py` | The overlay list; the dashboard's gallery is built from it |
 | `templates/overlays/` | One page per overlay, on a shared runtime (`static/js/overlay.js`, `fx.js`, `art.js`) |
 | `templates/dashboard/`, `static/js/dashboard/` | One partial and one script per dashboard tab |

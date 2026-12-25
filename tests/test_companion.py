@@ -1,0 +1,593 @@
+"""The Companion (tiknova/companion.py): a phone gets what is named for it, and nothing else. What leaves the computer here is
+the point of most of these tests, so they ask over the real listener wherever that is where a mistake would show."""
+import json
+import re
+import socket
+import threading
+import time
+from pathlib import Path
+
+import pytest
+import requests
+import simple_websocket
+
+from tiknova import companion, core, obs, play, qr
+from tiknova.core import app, cfg_get, cfg_set, db, emit
+
+ROOT = Path(__file__).resolve().parent.parent
+PHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
+
+
+def _free_port() -> int:
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
+
+
+@pytest.fixture
+def api(client):
+    """The dashboard: post(path, field=value) and get(path), with the status looked at as well."""
+    class Dashboard:
+        @staticmethod
+        def post(path, expect=200, **fields):
+            answer = client.post(path, json=fields)
+            assert answer.status_code == expect, (path, answer.status_code, answer.get_data(as_text=True)[:300])
+            return answer.get_json()
+
+        @staticmethod
+        def get(path):
+            answer = client.get(path)
+            assert answer.status_code == 200, (path, answer.status_code)
+            return answer.get_json()
+
+        def sim(self, **event):
+            return self.post("/api/simulate", **event)
+    return Dashboard()
+
+
+@pytest.fixture
+def door(api, monkeypatch):
+    """The Companion, switched on. In these tests the network is this computer alone."""
+    monkeypatch.setattr(companion, "addresses", lambda: [{"address": "127.0.0.1", "card": "en0", "virtual": False}])
+    monkeypatch.setattr(companion, "FIRST_PORT", _free_port())
+    for name in ("_send_packet", "_send_eio_packet"):        # an earlier test's made-up page keeps the server from sending to real ones
+        monkeypatch.setattr(core.socketio.server, name, getattr(type(core.socketio.server), name).__get__(core.socketio.server))
+    state = api.post("/api/companion/config", on=True)
+    assert state["address"] == "127.0.0.1" and state["port"] and not state["problem"], state
+    yield f"http://127.0.0.1:{state['port']}"
+    companion.forget()
+
+
+class Line(simple_websocket.Client):
+    def handshake(self):
+        self.host = f"{self.host}:{self.port}"               # as every browser names it
+        super().handshake()
+
+
+class Phone:
+    """A device as the server sees it: its cookies, its browser's name, and the Origin a browser always sends along."""
+
+    def __init__(self, address: str, agent: str = PHONE):
+        self.address, self.browser = address, requests.Session()
+        self.browser.headers.update({"User-Agent": agent})
+        self.browser.trust_env = False
+
+    def get(self, path, **more):
+        return self.browser.get(self.address + path, timeout=10, allow_redirects=False, **more)
+
+    def post(self, path, origin=None, **fields):
+        return self.browser.post(self.address + path, json=fields, headers={"Origin": origin or self.address}, timeout=10, allow_redirects=False)
+
+    def key(self):
+        return self.browser.cookies.get(companion.COOKIE)
+
+    def live(self):
+        """The live connection of the page, up to where it hears its first event."""
+        line = Line(self.address.replace("http", "ws") + "/socket.io/?EIO=4&transport=websocket",
+                                       headers={"Cookie": f"{companion.COOKIE}={self.key()}", "Origin": self.address})
+        assert line.receive(timeout=5).startswith("0")
+        return line
+
+
+def enter(api, address, **more) -> Phone:
+    phone = Phone(address, **more)
+    answer = phone.post("/companion/pair", code=api.post("/api/companion/code")["code"], touch=True)
+    assert answer.status_code == 200, answer.text
+    return phone
+
+
+def heard(line, seconds=5.0) -> list:
+    """What came over a live connection until it was quiet for a moment or was closed."""
+    found = []
+    try:
+        while (text := line.receive(timeout=seconds)) is not None:
+            found.append(text)
+            seconds = 0.5
+    except simple_websocket.ConnectionClosed:
+        found.append("closed")
+    return found
+
+
+# ── Shut, open, and the code ─────────────────────────────────────────────────
+
+def test_the_door_is_shut_until_the_streamer_opens_it(api):
+    state = api.get("/api/companion")
+    assert state["on"] is False and state["port"] == 0 and state["devices"] == [] and companion._door is None
+    assert "Switch the Companion on first" in api.post("/api/companion/code", expect=400)["error"]
+
+
+def test_a_code_lets_one_device_in_and_works_once(api, door):
+    shown = api.post("/api/companion/code")
+    assert re.fullmatch(r"[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}", shown["code"]) and shown["address"] == door and shown["seconds"] == 300
+    first, second = Phone(door), Phone(door)
+    assert first.get("/api/status").status_code == 401
+    answer = first.post("/companion/pair", code=shown["code"], touch=True)
+    assert answer.json() == {"success": True, "name": "iPhone"}
+    cookie = answer.headers["Set-Cookie"]
+    assert "HttpOnly" in cookie and "SameSite=Strict" in cookie and "Path=/" in cookie
+    assert first.get("/api/status").status_code == 200
+    assert second.post("/companion/pair", code=shown["code"]).status_code == 403, "a code works once"
+    assert second.get("/api/status").status_code == 401
+    # Only the hash of the key is kept, and the dashboard is not told even that.
+    with app.app_context():
+        kept = json.dumps(cfg_get("companion_devices"))
+    assert first.key() not in kept and companion._hash(first.key()) in kept
+    listed = api.get("/api/companion")["devices"]
+    assert [device["name"] for device in listed] == ["iPhone"] and set(listed[0]) == {"id", "name", "added", "seen", "here"}
+
+
+def test_a_code_expires_and_a_new_one_ends_the_one_before(api, door, monkeypatch):
+    old, phone = api.post("/api/companion/code")["code"], Phone(door)
+    new = api.post("/api/companion/code")["code"]
+    assert phone.post("/companion/pair", code=old).status_code == 403
+    later = time.time() + 301
+    monkeypatch.setattr(companion, "clock", lambda: later)
+    answer = phone.post("/companion/pair", code=new)
+    assert answer.status_code == 403 and "expired" in answer.json()["error"]
+    assert api.get("/api/companion")["code"] is False
+    assert phone.get("/api/status").status_code == 401
+
+
+def test_a_code_may_be_typed_as_people_type(api, door):
+    code = api.post("/api/companion/code")["code"]
+    assert Phone(door).post("/companion/pair", code=" " + code.lower().replace("-", " ") + " ").status_code == 200
+
+
+def test_wrong_codes_are_counted(api, door, monkeypatch):
+    phone, code = Phone(door), api.post("/api/companion/code")["code"]
+    for _ in range(5):
+        assert "not right" in phone.post("/companion/pair", code="AAAA-AAAA").json()["error"]
+    assert "Too many" in phone.post("/companion/pair", code=code).json()["error"], "even the right one has to wait now"
+    now = time.time()
+    monkeypatch.setattr(companion, "clock", lambda: now + 601)
+    assert "expired" in phone.post("/companion/pair", code=code).json()["error"]
+    assert phone.post("/companion/pair", code=api.post("/api/companion/code")["code"]).status_code == 200
+
+
+def test_many_wrong_codes_from_everywhere_end_the_code(api, door):
+    code = api.post("/api/companion/code")["code"].replace("-", "")
+    for number in range(companion.WRONG_ALL):
+        assert companion._use_code("WRONG", f"192.168.1.{number}")
+    assert "not right" in Phone(door).post("/companion/pair", code=code).json()["error"]
+    assert api.get("/api/companion")["code"] is False
+
+
+def test_a_device_that_scans_again_is_not_listed_twice(api, door):
+    phone = enter(api, door)
+    before = phone.key()
+    assert phone.post("/companion/pair", code=api.post("/api/companion/code")["code"]).status_code == 200
+    assert phone.key() == before and len(api.get("/api/companion")["devices"]) == 1
+
+
+def test_devices_have_names_one_can_tell_apart(api, door):
+    enter(api, door), enter(api, door)
+    enter(api, door, agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.5 Safari/605.1.15")
+    enter(api, door, agent="Mozilla/5.0 (Linux; Android 15; SM-X710) AppleWebKit/537.36 Chrome/143.0 Safari/537.36")
+    assert sorted(device["name"] for device in api.get("/api/companion")["devices"]) == ["Android tablet", "iPad", "iPhone", "iPhone 2"]
+
+
+def test_the_longest_absent_device_makes_room_and_who_never_comes_is_forgotten(api, door, monkeypatch):
+    with app.app_context():
+        for number in range(companion.DEVICES_MOST):
+            companion._let(PHONE, True)
+        assert len(companion._devices()) == companion.DEVICES_MOST
+        first = companion._devices()[0]["id"]
+        companion._let(PHONE, True)
+        assert len(companion._devices()) == companion.DEVICES_MOST and first not in {device["id"] for device in companion._devices()}
+        later = time.time() + companion.FORGET_AFTER + 1
+        monkeypatch.setattr(companion, "clock", lambda: later)
+        assert companion._devices() == []
+
+
+# ── What is refused ──────────────────────────────────────────────────────────
+
+# Everything a device may ask for, spelled out a second time on purpose: whoever opens a new way has to write it here as well.
+READS = {"/api/status", "/api/timer", "/api/goals", "/api/chat", "/api/events", "/api/music", "/api/actions", "/api/giveaway", "/api/games", "/api/arcade", "/api/play",
+         "/api/shine", "/api/home", "/api/shine/places", "/api/home/places", "/api/i18n", "/api/spotify/cover", "/i18n.js"}
+FILE_READS = {"/avatars/<path:filename>", "/levels/home/<level>/picture"}
+CHANGES = {"/api/tiktok/connect", "/api/timer/start", "/api/timer/pause", "/api/timer/reset", "/api/timer/add", "/api/chat/remove", "/api/ignored", "/api/translate/reply",
+           "/api/music/toggle", "/api/music/play", "/api/music/pause", "/api/music/skip", "/api/music/play_now", "/api/songs/config", "/api/action", "/api/search", "/api/add_manual",
+           "/api/spotify/play", "/api/spotify/pause", "/api/spotify/next", "/api/spotify/previous", "/api/spotify/volume",
+           "/api/actions/7/run", "/api/wheel/spin", "/api/audio/skip", "/api/audio/clear", "/api/giveaway/open", "/api/giveaway/close", "/api/giveaway/draw",
+           *(f"/api/games/{game}/{what}" for game in companion.GAME_KEYS.split("|") for what in ("start", "stop")), "/api/games/wingoal/add",
+           "/api/rounds/start", "/api/titan/rally", "/api/comet/start", "/api/comet/boost", "/api/treasure/refill", "/api/skyline/storm", "/api/island/wave", "/api/guard/wave",
+           "/api/guard/repair", "/api/stardrop/bonus", "/api/pond/frenzy", "/api/pond/weather", "/api/lamp/flare", "/api/lamp/crack", "/api/drift/wheel", "/api/versus/move",
+           "/api/play/open", *(f"/api/{game}/{what}" for game in ("shine", "home") for what in ("play", "then", "new", "pulse"))}
+FILL = {"level": "living", "action": "nonsense", "game": "battle", "what": "clear", "rule_id": "7", "goal_id": "7", "number": "7", "command_id": "7", "given": "key", "username": "mia",
+        "filename": "x.txt", "overlay_id": "alerts", "dock_id": "chat", "name": "x"}
+
+
+def _addresses_of_the_app():
+    """Every address the app knows, with something in its gaps: the one from the lists if there is one, else a word."""
+    for rule in app.url_map.iter_rules():
+        methods = sorted(rule.methods & {"GET", "POST", "PUT", "DELETE"})
+        path = re.sub(r"<(?:[a-z]+:)?([a-z_]+)>", lambda gap: FILL[gap.group(1)], rule.rule)
+        for method in methods:
+            yield method, rule.rule, path
+
+
+def test_every_address_of_the_app_is_shut_unless_it_is_named(api, door):
+    """The whole map of the app, asked for by a device that is let in: only what stands above goes through."""
+    phone, seen = enter(api, door), 0
+    # What may pass is not carried out here; what counts is where the gate says no.
+    passed = {(way.method, path) for way in companion.WAYS for path in (READS if way.method == "GET" else CHANGES) if way.path.fullmatch(path)}
+    assert {path for method, path in passed if method == "GET"} == READS and {path for method, path in passed if method == "POST"} == CHANGES
+    for method, rule, path in _addresses_of_the_app():
+        way = companion.way_of(method, path)
+        allowed = path in (READS if method == "GET" else CHANGES) or rule in FILE_READS or (method == "POST" and re.fullmatch(r"/api/[a-z]+/config", path) and path.split("/")[2] in companion.arcade.names())
+        assert bool(way) == bool(allowed), f"{method} {path} is {'open' if way else 'shut'}"
+        if not way and path != "/" and rule != "/static/<path:filename>":
+            answer = phone.browser.request(method, door + path, headers={"Origin": door}, json={} if method != "GET" else None, timeout=10, allow_redirects=False)
+            assert answer.status_code in (403, 405), f"{method} {path} answered {answer.status_code}"
+            seen += 1
+    assert seen > 150, "the map of the app was not read"
+
+
+CLOSED = ["/api/settings", "/api/stream/settings", "/api/stream/token/saved", "/api/integrations/keys", "/api/integrations/obs", "/api/integrations/discord", "/api/remote",
+          "/api/logs", "/api/backup/export", "/api/profiles", "/api/companion", "/api/economy/users", "/api/app", "/dock/controls", "/overlay/alerts", "/user/sounds/x.mp3",
+          "/user/media/x.png", "/events", "/license", "/widget", "/api/sounds", "/static/js/dashboard/core.js", "/static/css/output.css", "/api/home/levels", "/api/translate/config",
+          "/api//status", "/api/status/", "/API/status", "/static/js/companion/../../../app.py", "/static/js/companion/%2e%2e/core.js", "/remote/key/rule/1", "/%61pi/settings", "http://127.0.0.1/api/settings", "/companion/../api/settings", "/api/status%00", "/api/status%0a", "/api/status;x"]
+
+
+def test_what_holds_keys_files_or_settings_is_out_of_reach(api, door):
+    """With a key and without one, and in the ways a browser would never write an address."""
+    phone = enter(api, door)
+    for path in CLOSED:
+        assert _raw(door, path, phone.key()) in (400, 403), path
+        assert _raw(door, path, None) in (400, 401, 403), path
+
+
+def _raw(door: str, path: str, key: str | None) -> int:
+    """Without the tidying a browser or a library does to an address."""
+    host = door.removeprefix("http://")
+    with socket.create_connection(("127.0.0.1", int(host.split(":")[1])), timeout=10) as line:
+        line.sendall(f"GET {path} HTTP/1.1\r\nHost: {host}\r\nCookie: {companion.COOKIE}={key or ''}\r\nConnection: close\r\n\r\n".encode())
+        return int(line.recv(100).split()[1])
+
+
+def test_the_dashboard_does_not_come_through(api, door):
+    answer = enter(api, door).get("/")
+    assert answer.status_code == 302 and answer.headers["Location"].endswith("/companion")
+
+
+def test_without_a_key_there_is_only_the_page_that_asks_for_the_code(api, door):
+    stranger = Phone(door)
+    page = stranger.get("/companion")
+    assert page.status_code == 200 and "companion/door.js" in page.text and "companion/app.js" not in page.text
+    for path in sorted(READS - {"/i18n.js"}):
+        assert stranger.get(path).status_code == 401, path
+    for path in sorted(CHANGES):
+        assert stranger.post(path).status_code == 401, path
+    stranger.browser.cookies.set(companion.COOKIE, "made-up")
+    assert stranger.get("/api/status").status_code == 401 and stranger.get("/companion/me").status_code == 401
+    assert stranger.get("/socket.io/?EIO=4&transport=polling").status_code == 401
+
+
+def test_another_name_or_another_website_is_refused(api, door):
+    phone = enter(api, door)
+    port = door.rsplit(":", 1)[1]
+    for host in ("evil.example", f"evil.example:{port}", "localhost:" + port, "127.0.0.1", "tiknova.gamernova.net"):
+        assert phone.get("/api/status", headers={"Host": host}).status_code == 403, host
+        assert phone.get("/companion", headers={"Host": host}).status_code == 403, host
+    for origin in ("http://evil.example", "null", f"http://127.0.0.1:{int(port) + 1}", f"https://127.0.0.1:{port}", "http://127.0.0.1"):
+        assert phone.post("/api/timer/start", origin=origin).status_code == 403, origin
+        assert phone.get("/api/status", headers={"Origin": origin}).status_code == 403, origin
+        with pytest.raises(simple_websocket.ConnectionError):
+            Line(door.replace("http", "ws") + "/socket.io/?EIO=4&transport=websocket", headers={"Cookie": f"{companion.COOKIE}={phone.key()}", "Origin": origin})
+    assert phone.browser.post(door + "/api/timer/start", json={}, timeout=10).status_code == 403, "a browser always says where a change comes from"
+    assert api.get("/api/timer")["timer"]["running"] is False
+
+
+def test_only_the_same_network_gets_in(api, door):
+    with app.test_request_context():
+        environ = {"REQUEST_METHOD": "GET", "PATH_INFO": "/companion", "HTTP_HOST": door.removeprefix("http://"), "wsgi.url_scheme": "http", "SERVER_NAME": "x", "SERVER_PORT": "1", "SERVER_PROTOCOL": "HTTP/1.1"}
+    said = []
+    for address, status in (("8.8.8.8", "403"), ("192.168.1.20", "200"), ("100.101.102.103", "200"), ("nonsense", "403")):
+        list(companion.gate({**environ, "REMOTE_ADDR": address}, lambda line, _headers: said.append(line[:3])))
+        assert said[-1] == status, address
+
+
+def test_a_request_may_only_hold_the_fields_that_are_named(api, door):
+    phone = enter(api, door)
+    for path, fields in (("/api/clash/config", {"enabled": True, "sound": False}), ("/api/clash/config", {"enabled": "yes"}), ("/api/songs/config", {"volume": 5, "blocked_words": []}),
+                         ("/api/action", {"action": "clear"}), ("/api/play/open", {"game": "clash"}), ("/api/play/open", {"game": "home", "shape": "x"}), ("/api/timer/start", {"seconds": 5})):
+        assert phone.post(path, **fields).status_code == 403, (path, fields)
+    assert phone.browser.post(door + "/api/clash/config", data='{"enabled": true}', headers={"Origin": door, "Content-Type": "text/plain"}, timeout=10).status_code == 403
+    assert phone.browser.post(door + "/api/clash/config", data='[]', headers={"Origin": door, "Content-Type": "application/json"}, timeout=10).status_code == 403
+    assert phone.browser.post(door + "/api/search", data=b"x" * (companion.BODY_MOST + 1), headers={"Origin": door, "Content-Type": "application/json"}, timeout=10).status_code == 413
+    for method in ("PUT", "DELETE", "PATCH", "OPTIONS"):
+        assert phone.browser.request(method, door + "/api/timer", headers={"Origin": door}, timeout=10).status_code == 405
+    assert api.get("/api/arcade")["running"] is None
+    assert phone.post("/api/clash/config", enabled=True).json() == {"success": True, "state": {"enabled": True}}
+    assert api.get("/api/arcade")["running"]["key"] == "clash"
+
+
+# ── What the answers hold ────────────────────────────────────────────────────
+
+SECRETS = ("hook-secret", "obs-password", "sign-key", "stream-token", "blocked-viewer", "remote-key", "console-password")
+
+
+def _hide_secrets(api):
+    """Something secret wherever TikNova keeps something secret."""
+    with app.app_context():
+        settings = core.get_settings()
+        settings.tiktok_username, settings.obs_ws_password = "nova", "obs-password"
+        db.session.commit()
+        cfg_set("tiktok", {"sign_api_key": "sign-key"})
+        cfg_set("remote", {"key": "remote-key"})
+        cfg_set("stream", {"token": "stream-token"})
+        cfg_set("discord", {"webhook_url": "https://discord.com/api/webhooks/1/hook-secret"})
+        cfg_set("minecraft", {"password": "console-password"})
+        cfg_set("songs", {"blocked_viewers": ["blocked-viewer"]})
+        cfg_set("giveaway", {"blocked": ["blocked-viewer"]})
+    return api.post("/api/actions", name="Horn", trigger_type="gift", trigger={}, action_type="webhook", action={"url": "http://127.0.0.1:9/hook-secret", "method": "POST"})["rule"]["id"]
+
+
+def test_no_answer_and_no_event_holds_a_secret(api, door):
+    rule, phone = _hide_secrets(api), enter(api, door)
+    api.sim(type="chat", username="mia", message="hello")
+    api.sim(type="gift", username="mia", gift="Rose")
+    line = phone.live()
+    line.send("40/companion,")
+    line.send("42/companion," + json.dumps(["listen", [*companion.EVENTS, "toast", "music_settings", "clients_changed", "companion_updated"]]))
+    heard(line)
+    for path in sorted(READS):
+        answer = phone.get(path)
+        assert answer.status_code in (200, 404), path
+        assert not [secret for secret in SECRETS if secret in answer.text], path
+    assert phone.get("/api/actions").json()["rules"] == [{"id": rule, "name": "Horn", "enabled": True}]
+    ran = phone.post(f"/api/actions/{rule}/run")                  # it fails: nobody answers at that address, and the reason would name it
+    assert ran.status_code == 400 and "hook-secret" not in ran.text and "9" not in ran.json()["error"]
+    api.post("/api/songs/config", volume=40)
+    api.post("/api/giveaway/config", prize="A mug")
+    said = "".join(heard(line, 2))
+    assert '"music_settings",{' in said and '"volume":40' in said.replace(" ", "")
+    assert not [secret for secret in SECRETS if secret in said], said
+
+
+def test_only_names_the_fields_that_go_through():
+    shape = {"a": companion.ALL, "list": [{"b": companion.ALL}], "deep": {"c": companion.ALL}}
+    assert companion.only({"a": 1, "x": 2, "list": [{"b": 1, "x": 2}, "odd"], "deep": {"c": [1], "x": 2}}, shape) == {"a": 1, "list": [{"b": 1}, None], "deep": {"c": [1]}}
+    assert companion.only({"a": 1, "list": None, "deep": "text"}, shape) == {"a": 1, "list": [], "deep": None}
+
+
+def test_the_page_gets_what_it_shows(api, door):
+    """The fields are there under the names the page reads them by. A name that changes in the app would leave a gap on the phone."""
+    phone = enter(api, door)
+    api.sim(type="chat", username="mia", message="hello")
+    api.sim(type="gift", username="mia", gift="Rose", count=3)
+    api.post("/api/goals", name="Likes", target_value=50)
+    chat = phone.get("/api/chat?limit=5").json()["messages"][0]
+    assert set(chat) == set(companion.MESSAGE)
+    events = phone.get("/api/events?limit=5").json()["events"]
+    assert {event["type"] for event in events} >= {"gift"} and events[0]["data"]["gift"] == "Rose" and events[0]["data"]["repeat_count"] == 3
+    assert set(phone.get("/api/status").json()["stats"]) == set(companion.STATS)
+    assert set(phone.get("/api/goals").json()["goals"][0]) == set(companion.GOALS[0])
+    assert {"running", "remaining", "ends_at", "server_time"} <= set(phone.get("/api/timer").json()["timer"])
+    music = phone.get("/api/music").json()
+    assert set(music) == {"success", "queue", "playback_state", "where", "stuck", "left", "spotify", "position", "settings"} and set(music["spotify"]) == set(companion.SPOTIFY)
+    assert set(phone.get("/api/giveaway").json()["state"]) == set(companion.GIVEAWAY)
+    home = phone.get("/api/home").json()["state"]
+    assert set(home) == set(companion.WORLD) - {"card"}
+    assert {"living", "garden"} <= {place["deck"] for place in phone.get("/api/home/places").json()["places"]}
+    assert phone.get("/api/games").json()["games"]["wingoal"] == {"wins": 0, "target": 10}
+    assert len(phone.get("/api/arcade").json()["games"]) > 15
+
+
+# ── The live connection ──────────────────────────────────────────────────────
+
+def test_a_device_hears_its_own_selection_and_nothing_of_the_others(api, door):
+    phone = enter(api, door)
+    line = phone.live()
+    line.send("40")                                              # the namespace of the dashboard and the overlays
+    assert any(text.startswith("44") for text in heard(line)), "it was let in where the dashboard is"
+    line.send("40/pads,")
+    assert any(text.startswith("44/pads") for text in heard(line))
+    line.send("40/companion,")
+    assert any("app_version" in text for text in heard(line))
+    line.send('42/companion,["listen",["chat_message","toast","pad_now","companion_updated",7]]')
+    line.send('42["listen",["toast"]]')
+    line.send('42["stage",6]')
+    time.sleep(0.3)
+    api.sim(type="chat", username="mia", message="hello")
+    api.sim(type="follow", username="mia")
+    core.notify("for the dashboard only")
+    said = heard(line)
+    assert [json.loads(text.split(",", 1)[1])[0] for text in said if text.startswith("42/companion,")] == ["chat_message"], said
+    message = json.loads(next(text for text in said if "chat_message" in text).split(",", 1)[1])[1]
+    assert message["message"] == "hello" and set(message) <= set(companion.MESSAGE)
+
+
+def test_the_apps_own_door_does_not_know_the_companion(api, door):
+    """Its namespace is only for who came through the gate."""
+    client = core.socketio.test_client(app, namespace="/companion")
+    assert not client.is_connected("/companion")
+    with app.test_client() as page:
+        for path in ("/companion", "/companion/me", "/companion/pair"):
+            assert page.get(path).status_code == 404
+
+
+def test_a_mark_in_a_header_opens_nothing(api, door):
+    for name in ("tiknova.second_door", "tiknova_second_door", "TIKNOVA.SECOND_DOOR"):
+        assert Phone(door).get("/api/status", headers={name: "x"}).status_code == 401
+    with app.test_client() as page:
+        assert page.get("/api/status", headers={"Host": "192.168.1.5:5050", "tiknova.second_door": "x"}).status_code == 403
+
+
+def test_a_removed_device_is_cut_off_at_once(api, door):
+    phone, other = enter(api, door), enter(api, door)
+    lines = [phone.live(), other.live()]
+    for line in lines:
+        line.send("40/companion,")
+        heard(line)
+    listed = {device["name"]: device for device in api.get("/api/companion")["devices"]}
+    assert listed["iPhone"]["here"] and listed["iPhone 2"]["here"]
+    left = api.post("/api/companion/remove", id=listed["iPhone"]["id"])["devices"]
+    began = time.time()
+    said = heard(lines[0])
+    assert said == ["41/companion,", "closed"], "its page is told, and then the line itself is cut"
+    assert time.time() - began < 1
+    assert [device["name"] for device in left] == ["iPhone 2"]
+    assert phone.get("/api/status").status_code == 401 and phone.post("/api/timer/start").status_code == 401
+    lines[1].send("42/companion," + json.dumps(["listen", ["chat_message"]]))
+    time.sleep(0.2)
+    api.sim(type="chat", username="mia", message="still here")
+    assert any("still here" in text for text in heard(lines[1])), "the other device was cut off with it"
+    assert "not in the list" in api.post("/api/companion/remove", expect=400, id=listed["iPhone"]["id"])["error"]
+
+
+def test_a_device_can_leave_by_itself(api, door):
+    phone = enter(api, door)
+    key = phone.key()
+    answer = phone.post("/companion/leave")
+    assert answer.status_code == 200 and "Max-Age=0" in answer.headers["Set-Cookie"]
+    deadline = time.time() + 5
+    while api.get("/api/companion")["devices"] and time.time() < deadline:
+        time.sleep(0.05)
+    phone.browser.cookies.set(companion.COOKIE, key)
+    assert phone.get("/api/status").status_code == 401
+
+
+def test_switching_off_ends_everything(api, door):
+    phone = enter(api, door)
+    line = phone.live()
+    line.send("40/companion,")
+    heard(line)
+    assert api.post("/api/companion/config", on=False)["port"] == 0
+    assert heard(line)[-1] == "closed"
+    with pytest.raises(requests.ConnectionError):
+        phone.get("/api/status")
+    assert api.post("/api/companion/config", on=True)["port"] == int(door.rsplit(":", 1)[1]), "it comes back where the devices know it"
+    assert phone.get("/api/status").status_code == 200, "and they stay let in"
+
+
+def test_lines_that_say_nothing_do_not_fill_the_door(api, door, monkeypatch):
+    monkeypatch.setattr(companion, "LINES_EACH", 5)
+    port = int(door.rsplit(":", 1)[1])
+    lines = [socket.create_connection(("127.0.0.1", port), timeout=5) for _ in range(8)]
+    try:
+        time.sleep(0.5)
+        with companion._lock:
+            assert len(companion._lines) <= 5
+    finally:
+        for line in lines:
+            line.close()
+
+
+# ── The network ──────────────────────────────────────────────────────────────
+
+def test_the_door_goes_along_when_the_address_changes(api, monkeypatch):
+    known = [{"address": "127.0.0.1", "card": "en0", "virtual": False}]
+    monkeypatch.setattr(companion, "addresses", lambda: known)
+    monkeypatch.setattr(companion, "FIRST_PORT", _free_port())
+    api.post("/api/companion/config", on=True, address="127.0.0.1")
+    first = companion._door
+    with app.app_context():
+        companion._open()
+        assert companion._door is first, "nothing changed, so nothing was opened again"
+        known.clear()
+        companion._open()
+        assert companion._door is None and "in no network" in companion.public()["problem"]
+        known.append({"address": "127.0.0.1", "card": "en1", "virtual": False})
+        companion._open()
+        assert companion._door is not None and companion.public()["problem"] == ""
+    assert "does not have this address" in api.post("/api/companion/config", expect=400, address="10.9.9.9")["error"]
+
+
+def test_which_address_is_offered():
+    home, cable, vpn = ({"address": address, "card": card, "virtual": virtual} for address, card, virtual in
+                        (("192.168.178.20", "en0", False), ("10.0.0.4", "en5", False), ("10.8.0.2", "utun4", True)))
+    pick = lambda **settings: companion._pick([home, cable, vpn], {"address": "", "card": "", **settings})
+    assert pick() is home and pick(address="10.0.0.4", card="en5") is cable
+    assert pick(address="10.0.0.9", card="en5") is cable, "the router gave out another address: the same network card"
+    assert pick(address="1.2.3.4", card="gone") is home and companion._pick([], {"address": "", "card": ""}) is None
+    for name, real in (("en0", True), ("WLAN", True), ("Ethernet 2", True), ("wlp3s0", True), ("Wi-Fi", True), ("utun3", False), ("vEthernet (WSL)", False), ("VirtualBox Host-Only Network", False),
+                       ("docker0", False), ("tailscale0", False), ("NordLynx", False), ("wg0", False)):
+        assert bool(companion._NOT_REAL.fullmatch(name)) is not real, name
+    for one in companion.addresses():
+        assert set(one) == {"address", "card", "virtual"} and not one["address"].startswith("127.")
+
+
+def test_the_app_builds_links_with_its_own_address(api, door, monkeypatch):
+    """A game that is started from the phone opens on the computer, so under the address of the computer itself."""
+    opened, phone = [], enter(api, door)
+    monkeypatch.setattr(play, "_toolkit", lambda: None)
+    monkeypatch.setattr(play.desktop, "open_beside", lambda url, *_size: opened.append(url) or True)
+    monkeypatch.setitem(companion._main, "port", 5021)
+    assert phone.post("/api/play/open", game="home", shape="landscape").json() == {"success": True, "window": "app"}
+    assert opened == ["http://127.0.0.1:5021/overlay/home"]
+
+
+# ── The QR code ──────────────────────────────────────────────────────────────
+
+def _read_qr(rows: list[str]) -> str:
+    """A reader of its own, written against the standard and not against qr.py: it checks the correction of every block instead of trusting it."""
+    width, size = len(rows), (len(rows) - 17) // 4
+    blocks, each, repair = {1: (1, 16, 10), 2: (1, 28, 16), 3: (1, 44, 26), 4: (2, 32, 18), 5: (2, 43, 24), 6: (4, 27, 16)}[size]
+    word = int("".join(rows[8][column] for column in (0, 1, 2, 3, 4, 5, 7, 8)) + rows[7][8] + "".join(rows[row][8] for row in (5, 4, 3, 2, 1, 0)), 2) ^ 0x5412
+    assert word >> 13 == 0, "level M"
+    mask = [lambda i, j: (i + j) % 2, lambda i, j: i % 2, lambda i, j: j % 3, lambda i, j: (i + j) % 3, lambda i, j: (i // 2 + j // 3) % 2, lambda i, j: i * j % 2 + i * j % 3,
+            lambda i, j: (i * j % 2 + i * j % 3) % 2, lambda i, j: ((i + j) % 2 + i * j % 3) % 2][word >> 10 & 7]
+    middle = width - 7
+
+    def text(i, j):
+        eye = (i < 9 and (j < 9 or j >= width - 8)) or (i >= width - 8 and j < 9)
+        return not (eye or i == 6 or j == 6 or (size > 1 and abs(i - middle) <= 2 and abs(j - middle) <= 2))
+    bits, columns = "", [column for column in range(width - 1, 0, -2)]
+    columns = [column if column > 6 else column - 1 for column in columns]
+    for turn, column in enumerate(columns):
+        for i in (range(width - 1, -1, -1) if turn % 2 == 0 else range(width)):
+            for j in (column, column - 1):
+                if j >= 0 and text(i, j):
+                    bits += str(int(rows[i][j]) ^ int(mask(i, j) == 0))
+    laid = [int(bits[at:at + 8], 2) for at in range(0, blocks * (each + repair) * 8, 8)]
+    power = [1]
+    for _ in range(254):
+        power.append(power[-1] << 1 ^ (0x11D if power[-1] & 0x80 else 0))
+    data = []
+    for block in range(blocks):
+        whole = [laid[at * blocks + block] for at in range(each + repair)]
+        for step in range(repair):
+            rest = 0
+            for byte in whole:                            # the block as a polynomial, at a place where it has to be nothing
+                rest = byte ^ (power[(power.index(rest) + step) % 255] if rest else 0)
+            assert rest == 0, "the correction does not fit the block"
+        data += whole[:each]
+    stream = "".join(format(byte, "08b") for byte in data)
+    assert stream[:4] == "0100"
+    return bytes(int(stream[12 + at * 8:20 + at * 8], 2) for at in range(int(stream[4:12], 2))).decode()
+
+
+@pytest.mark.parametrize("length", [1, 14, 15, 26, 27, 42, 43, 62, 63, 84, 85, 106])
+def test_a_qr_code_can_be_read(length):
+    text = ("http://192.168.100.123:5050/companion#ABCD2345-" * 3)[:length]
+    rows = qr.rows(text)
+    assert {len(row) for row in rows} == {len(rows)} and _read_qr(rows) == text
+
+
+def test_the_code_on_the_screen_leads_to_the_page(api, door):
+    shown = api.post("/api/companion/code")
+    assert _read_qr(shown["rows"]) == f"{door}/companion#{shown['code'].replace('-', '')}"
+    assert len(shown["rows"]) <= 33, "small enough to be read from an arm's length"
+    with pytest.raises(ValueError):
+        qr.rows("x" * 107)

@@ -253,6 +253,7 @@ class Session:
         with self.lock:
             return {
                 "started_at": self.started_at,
+                "began": self.began,
                 "viewers": self.viewers,
                 "peak_viewers": self.peak_viewers,
                 "likes": self.likes,

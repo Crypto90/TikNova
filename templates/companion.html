@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en" data-role="companion" data-door="/companion" data-version="{{ version|e }}" data-playable="{{ playable|join(' ')|e }}">
+{#- The Companion: TikNova on the phone or tablet beside the streamer. It is served through a door of its own
+    (tiknova/companion.py), which names every address and every event this page may use. Its scripts are files, never
+    written into the page: the door allows no others. -#}
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+    <meta name="theme-color" content="#0d142b">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="TikNova">
+    <title data-notranslate>TikNova</title>
+    <link rel="icon" href="/static/icon-96.png">
+    <link rel="apple-touch-icon" href="/static/img/companion/icon.png">
+    <link rel="stylesheet" href="/static/css/companion.css">
+</head>
+<body>
+<header id="strip">
+    <div id="air"><span class="dot"></span><span id="air-word"></span><b id="air-time"></b></div>
+    <div id="figures"></div>
+    <button type="button" id="split" class="round" aria-label="Areas side by side"></button>
+    <button type="button" id="gear" class="round" aria-label="This device"></button>
+</header>
+<div id="away" role="status" hidden></div>
+<main id="desk"></main>
+<nav id="bar"></nav>
+<div id="store" hidden></div>
+{#- What the levels are called, as in the dashboard: a level that is added there is here, too. -#}
+{%- from "dashboard/worlds.html" import HOME_LEVELS, SHINE_DECKS %}
+<div id="names" hidden>
+{%- for world, levels in (("home", HOME_LEVELS), ("shine", SHINE_DECKS)) %}{% for level in levels %}<section data-world="{{ world }}" data-deck="{{ level[0] }}"><p>{{ level[1] }}</p><p>{{ level[2] }}</p></section>{% endfor %}{% endfor -%}
+</div>
+<div id="word" role="status"></div>
+<div id="cover" hidden><div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title"><header><h2 id="sheet-title"></h2><button type="button" id="sheet-close" class="round" aria-label="Close"></button></header><div id="sheet-body"></div></div></div>
+<script src="/static/js/socket.io.min.js"></script>
+<script src="/static/js/overlay.js"></script>
+<script src="/static/js/art.js"></script>
+<script src="/i18n.js"></script>
+<script src="/static/js/companion/core.js"></script>
+<script src="/static/js/companion/awake.js"></script>
+<script src="/static/js/companion/live.js"></script>
+<script src="/static/js/companion/chat.js"></script>
+<script src="/static/js/companion/activity.js"></script>
+<script src="/static/js/companion/music.js"></script>
+<script src="/static/js/companion/controls.js"></script>
+<script src="/static/js/companion/games.js"></script>
+<script src="/static/js/companion/app.js"></script>
+</body>
+</html>

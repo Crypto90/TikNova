@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en" data-version="{{ version|e }}">
+{#- The door of the Companion: what a device sees that is not known (tiknova/companion.py). It asks for the code, and nothing else can be done here. -#}
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#070c1c">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="TikNova">
+    <title data-notranslate>TikNova</title>
+    <link rel="icon" href="/static/icon-96.png">
+    <link rel="apple-touch-icon" href="/static/img/companion/icon.png">
+    <link rel="stylesheet" href="/static/css/companion.css">
+</head>
+<body class="door">
+<main class="scroll">
+    <img src="/static/img/companion/icon.png" alt="" width="88" height="88">
+    <h1>Connect this device</h1>
+    <p id="removed" class="why" hidden>This device is not connected any more. It was removed on the computer, or it was not used for a long time.</p>
+    <p class="hint">Open TikNova on your computer, choose Phone &amp; Tablet on the left, and show the code. Scan it with the camera of this device, or type it in here.</p>
+    <form id="form">
+        <label class="under" for="code">Code</label>
+        <input type="text" id="code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="9" placeholder="ABCD-2345" data-notranslate>
+        <button type="submit" class="key main" id="go">Connect</button>
+    </form>
+    <p id="said" role="status"></p>
+</main>
+<script src="/i18n.js"></script>
+<script src="/static/js/companion/door.js"></script>
+</body>
+</html>

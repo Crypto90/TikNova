@@ -38,7 +38,7 @@ os.environ.setdefault("TIKNOVA_DATA_DIR", tempfile.mkdtemp(prefix="tiknova-i18n-
 import requests  # noqa: E402
 from flask import render_template  # noqa: E402
 
-from tiknova import actions, chatbot, i18n, pages, pond, server, skyline, translate, widgets  # noqa: E402,F401
+from tiknova import actions, chatbot, i18n, pages, play, pond, server, skyline, translate, widgets  # noqa: E402,F401
 from tiknova.core import VERSION, app  # noqa: E402
 
 OUT = os.path.join(ROOT, "static", "i18n")
@@ -51,7 +51,7 @@ KEEP = {"Twitch", "TikTok LIVE Studio", "Telegram", "Instagram", "Facebook", "Sn
         "Chatbot", "Hotkeys", "Overlays", "Overlay", "Likes", "Live", "Chat", "Stream", "Token", "Server", "Port", "Timer", "Banner", "Text-to-Speech",
         "Rose", "Lion", "Corgi", "Galaxy", "Whale", "Rocket", "Dragon", "Crown", "Swan", "Doughnut", "Perfume", "Confetti", "Money Gun", "Sports Car",
         "Heart Me", "Finger Heart", "Hand Hearts", "Ice Cream Cone", "Paper Crane", "Train", "TikTok Universe", "Bling", "Escape", "Enter", "Space", "WhatsApp", "X",
-        "ABCD-EFGH-JKLM-NPQR",       # what a code looks like
+        "ABCD-EFGH-JKLM-NPQR", "ABCD-2345",       # what a code looks like
         "Subathon", "Gift Battle", "Coin Match", "Stream Buddies", "Webhook", "Segoe UI", "Showcase", "Points Drop",
         "Arcade", "Titan Raid", "Star Clash", "Comet Run", "Treasure Grid", "Skyline", "Brain Sprint", "Nova Quiz", "Best Guess", "Vault", "Chat versus you", "Last Island", "Nebula Drift", "Gate Guard", "Star Drop", "Moon Pond", "Lamplighter", "Station Shine", "VacuumAdventure", "ControlTogether", "CryptoPad",  # the games and the sister apps keep their names in every language
         "ctrl+shift+a, f9", "ctrl+alt+1", "f9 or ctrl+shift+a or w, w, space", "give {player} diamond {count} say {user} sent {gift}", "!hype",      # to be typed exactly like this
@@ -80,6 +80,8 @@ def from_page() -> list[str]:
         found = i18n.collect_html(render_template("dashboard.html", version=VERSION))
         for dock in pages.DOCKS:
             found += i18n.collect_html(render_template("dock.html", dock=dock))
+        for page in ("companion.html", "companion_door.html"):
+            found += i18n.collect_html(render_template(page, version=VERSION, playable=play.PLAYABLE))
         for overlay in pages.OVERLAYS:
             found += i18n.collect_html(render_template("widget.html", theme="modern", version=VERSION) if overlay.get("path") else render_template(f"overlays/{overlay['id']}.html", overlay=overlay))
     return found
@@ -346,8 +348,9 @@ def said_by_server(source: str) -> list[str]:
 
 
 def scripts() -> list[str]:
-    """The files whose scripts put words on the screen: the dashboard's tabs, the docks for OBS and the overlays."""
+    """The files whose scripts put words on the screen: the dashboard's tabs, the docks for OBS, the Companion and the overlays."""
     return (sorted(glob.glob(os.path.join(ROOT, "static", "js", "dashboard", "*.js"))) + [os.path.join(ROOT, "templates", "dock.html")]
+            + sorted(glob.glob(os.path.join(ROOT, "static", "js", "companion", "*.js")))
             + sorted(glob.glob(os.path.join(ROOT, "templates", "overlays", "*.html"))) + [os.path.join(ROOT, "templates", "widget.html")])
 
 
@@ -359,7 +362,7 @@ def collect() -> list[str]:
         if os.path.basename(path) == "widget.html":
             found += re.findall(r'TN_I18N \|\| \{\}\)\["([^"]+)"\]', source)      # the song player has no overlay.js
             continue
-        if os.sep + "overlays" + os.sep in path:      # an overlay says everything through say(…); the rest of it is drawing
+        if os.path.basename(os.path.dirname(path)) in ("overlays", "companion"):      # they say everything through say(…); the rest of it is drawing
             found += from_calls(source)
         else:
             found += from_templates(source) + from_strings(source) + from_glued(source) + from_calls(source)
