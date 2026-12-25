@@ -147,7 +147,10 @@ const stage = (more) => {
   check("a name in the air hangs in every picture that shows names", sheets.every((s) => s && s.children.length === 1), sheets.map((s) => s && s.children.length).join());
   sprite.position.x = -3; it.kit.scene.updateMatrixWorld(true); it.kit.draw(); check("one that is only in the wide window is not in the tall one", sheets[0].children.length === 1 && sheets[1].children.length === 0);
   sprite.position.x = -2.55; it.kit.scene.updateMatrixWorld(true); it.kit.draw(); const edge = sheets[1].children[0]; check("one at the edge is pushed in and not cut in two", !!edge && parseFloat(/translate\(([-\d.]+)px/.exec(edge.style.transform)[1]) >= 0, edge && edge.style.transform); sprite.position.x = 0; it.kit.scene.updateMatrixWorld(true);
-  await it.sets("tall", { shows: "plain" }); it.kit.draw(); check("a picture that shows nothing of TikTok has no names", sheets[1].children.length === 0 && sheets[0].children.length === 1); await it.sets("tall", { shows: "all" });
+  await it.sets("tall", { shows: "plain" }); it.kit.draw(); check("a picture that shows nothing of TikTok has no names", sheets[1].children.length === 0 && sheets[0].children.length === 1);
+  const told = [], away = it.main.P3.names.face((secret) => told.push(secret)); check("… and what has a viewer's picture on it in the scene itself is told, because all pictures are one drawing", it.main.P3.names.secret === true);
+  await it.sets("tall", { shows: "all" }); await it.sets("tall", { shows: "none" }); await it.sets("tall", { shows: "none" }); check("… each time that changes, and only then, also for a picture with nothing but the game", told.join() === "false,true", told.join());
+  await it.sets("tall", { shows: "all" }); away(); await it.sets("tall", { shows: "plain" }); check("… until it is gone", told.length === 3 && it.main.P3.names.faces.size === 0, told.join()); await it.sets("tall", { shows: "all" });
   // The robot is put aside.
   it.kit.lead = -330; it.kit.draw(); await rest(5); it.kit.draw(); const aside = win.sheet.getContext().calls.at(-1), far = it.kit.wider, wide_ = far.width; check("where the game puts the robot aside, the tall picture goes along", near(aside[1], far.x - 870 * far.dot, 0.01) && near(aside[3], 1080 * far.dot, 0.01) && wide_ === 1280);
   it.kit.lead = -100; it.kit.draw(); check("… and comes back with it, without the drawing being made anew", near(win.sheet.getContext().calls.at(-1)[1], far.x - 640 * far.dot, 0.01) && it.kit.wider === far); it.kit.lead = 0; for (let n = 0; n < 40; n++) it.kit.draw(); await rest(5); it.kit.draw(); check("… and then the drawing is only as large as it has to be", it.kit.wider !== far && near(win.sheet.getContext().calls.at(-1)[1], it.kit.wider.x - 540 * it.kit.wider.dot, 0.01));
@@ -164,6 +167,12 @@ const stage = (more) => {
 {
   const it = stage(); it.pictures.tall.on = true; await it.play(); const win = it.opened[0]; it.loads(win); it.main.closed = true; win.beat();
   check("switched on from the last time: it opens with the game; and it closes with it, and stays switched on", !!win && win.closed && it.pictures.tall.on === true);
+}
+{
+  const it = stage(); it.pictures.wide.on = true; it.pictures.wide.shows = "plain"; await it.play(); const win = it.opened[0]; it.loads(win); check("a coin that lies there while Twitch looks on has no face", it.main.P3.names.secret === true);
+  await it.sets("wide", { on: false }); check("… and has it again when that picture is gone", it.main.P3.names.secret === false);
+  // The page of the game loads anew while its other window stays: that one asks at once, and the settings are not here yet.
+  const late = stage(), sets = [], show = { place: () => Node_("canvas", win.document), set: (one) => sets.push(one) }; late.PM.play({ game: "home", canvas: late.canvas, map: null, words: { open: "" } }); check("a window that asks before the settings are here is not let in, and asks again", late.PM.joined(win, "wide", show) === false && sets.length === 0);
 }
 {
   const it = stage({ refuses: true }); it.pictures.tall.on = it.pictures.wide.on = true; await it.play(); const button = it.main.document.body.children.filter((c) => c.id === "more-pictures");

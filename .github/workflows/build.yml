@@ -103,6 +103,7 @@ jobs:
         run: |
           python scripts/build_game_windows.py
           python tests/real_capture.py          # by itself, so it cannot be left out unseen and what it measured can be read
+          python tests/real_pictures.py         # the same for the other pictures of a game
         shell: bash
       - name: Tests
         shell: bash

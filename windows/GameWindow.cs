@@ -187,9 +187,9 @@ static class GameWindow
     {
         if (gone) return;
         Tell();
-        Picture.CloseAll();
         gone = true;
-        EndSoon();
+        EndSoon();                                                        // first: an engine that hangs while a picture is closed must not keep the program
+        Picture.CloseAll();
         Say("closed");
         CoreWebView2Controller browser = controller;
         controller = null;
@@ -451,8 +451,7 @@ static class GameWindow
                 left = kind == "wide" ? free.Left + Beside : Math.Max(free.Left, free.Right - wide - Beside);
                 top = free.Top + Beside;
             }
-            Native.SetWindowPos(window, filled || Exact ? handle : IntPtr.Zero, left, top, wide, high, there ? how | Native.SameOrder : how);      // one as big as the stream would cover the game, and so would any over a game that fills the screen: they belong behind it
-            if (!there) Native.ShowWindow(window, 8);                     // as it is, without taking the keys
+            Native.SetWindowPos(window, filled || Exact ? handle : IntPtr.Zero, left, top, wide, high, there ? how | Native.SameOrder : how | Native.Shown);      // shown in the same call: ShowWindow would lift it over the game again. One as big as the stream would cover the game, and so would any over a game that fills the screen: they belong behind it
             Inform();
         }
 
@@ -608,7 +607,7 @@ static class GameWindow
 static class Native
 {
     public const uint Destroyed = 0x0002, Focus = 0x0007, Closing = 0x0010, Limits = 0x0024, Changed = 0x0047, MoveBegins = 0x0231, MoveEnds = 0x0232, Turn = 0x8000;
-    public const uint SameSize = 0x0001, SamePlace = 0x0002, SameOrder = 0x0004, Asleep = 0x0010, NewFrame = 0x0020;
+    public const uint SameSize = 0x0001, SamePlace = 0x0002, SameOrder = 0x0004, Asleep = 0x0010, NewFrame = 0x0020, Shown = 0x0040;
 
     public delegate IntPtr Procedure(IntPtr window, uint message, IntPtr first, IntPtr second);
 

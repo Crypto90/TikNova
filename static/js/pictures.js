@@ -120,7 +120,7 @@
   const lay = function () {
     if (!kit) return; const cuts = []; let sharp = 0;
     each(function (one, kind) { const w = one.win.innerWidth, h = one.win.innerHeight; if (w > 40 && h > 40) one.plan = PICTURES.plan(kind, one.set, w, h); one.laid = null; if (one.plan) sharp = Math.max(sharp, one.plan.world[2] * w * (one.win.devicePixelRatio || 1) / (one.plan.cut.x1 - one.plan.cut.x0)); if (one.plan) cuts.push(kind === "tall" ? { x0: one.plan.cut.x0 + Math.min(0, reach), y0: one.plan.cut.y0, x1: one.plan.cut.x1 + Math.max(0, reach), y1: one.plan.cut.y1 } : one.plan.cut); });
-    window.P3.names.apart(cuts.length > 0); kit.cuts(cuts, sharp);
+    window.P3.names.apart(cuts.length > 0); window.P3.names.hide(Array.from(views.values()).some(function (one) { return one.set.shows !== "all"; })); kit.cuts(cuts, sharp);
     if (cuts.length && !sheet) sheet = Sheet(document, given.canvas); else if (!cuts.length && sheet) { sheet.away(); sheet = null; }
     if (!cuts.length && stream) { stream.getTracks().forEach(function (track) { track.stop(); }); stream = null; }
   };
@@ -165,9 +165,9 @@
   if (window.P3) window.P3.booted = function (made) { kit = made; kit.after = drawn; if (views.size) lay(); };      // the game draws
 
   const part = function (kind) { const one = views.get(kind); views.delete(kind); if (one) try { one.win.removeEventListener("resize", one.sized); } catch (error) { /* it is gone */ } lay(); };
-  /** Another window has loaded its page and asks for its picture. */
+  /** Another window has loaded its page and asks for its picture. Not before the settings are here: until then nobody knows what it must not show. */
   PICTURES.joined = function (win, kind, show) {
-    if (!given || !KINDS.includes(kind)) return false; if (views.has(kind)) { if (views.get(kind).win === win && views.get(kind).show === show) return true; part(kind); }
+    if (!given || !KINDS.includes(kind) || !wanted[kind]) return false; if (views.has(kind)) { if (views.get(kind).win === win && views.get(kind).show === show) return true; part(kind); }
     const one = { win: win, show: show, set: wanted[kind] || {}, plan: null, laid: null, film: null, pen: null, sized: function () { if (views.get(kind) === one) lay(); } };
     one.sheet = Sheet(win.document, show.place()); windows.set(kind, win); closed.delete(kind); show.set(one.set);
     if (book.where) show.where.apply(null, book.where); if (book.paint) show.paint.apply(null, book.paint); if (book.count) show.count.apply(null, book.count); if (book.hud) show.hud(book.hud);
