@@ -355,8 +355,10 @@
     function look(now, dt) {
       if (garage) {                                               // the streamer chooses how the robot looks: the camera goes to and fro before it
         const a = corner + Math.sin(now / 2600) * 0.55 + view.yaw, far = (kit.tall ? 5.6 : 4.1) * view.zoom, x = rider.x + Math.sin(a) * far, z = rider.z + Math.cos(a) * far, ease = arrive < 1 ? 1 : 1 - Math.exp(-dt * 4), side = kit.tall ? 0 : 1.0; arrive = 1;
-        camera.up.set(0, 1, 0); camera.position.x += (x - camera.position.x) * ease; camera.position.z += (z - camera.position.z) * ease; camera.position.y += (up + 1.9 + view.pitch * 3 - camera.position.y) * ease; camera.fov += (40 - camera.fov) * ease; camera.updateProjectionMatrix(); camera.lookAt(rider.x + Math.cos(a) * side, up + (kit.tall ? -0.35 : 0.40), rider.z - Math.sin(a) * side); return;
+        camera.up.set(0, 1, 0); camera.position.x += (x - camera.position.x) * ease; camera.position.z += (z - camera.position.z) * ease; camera.position.y += (up + 1.9 + view.pitch * 3 - camera.position.y) * ease; camera.fov += (40 - camera.fov) * ease; camera.updateProjectionMatrix(); camera.lookAt(rider.x + Math.cos(a) * side, up + (kit.tall ? -0.35 : 0.40), rider.z - Math.sin(a) * side);
+        kit.lead = -side / Math.hypot(far, side) * 540 / Math.tan(camera.fov * Math.PI / 360) * Math.min(1, kit.lead / -40 + 0.05); return;      // the robot stands aside, next to the panel; other pictures of the game have no panel
       }
+      if (kit.lead) kit.lead = kit.lead < -1 ? kit.lead * Math.exp(-dt * 4) : 0;
       // the camera: behind the robot, close to it, above it, or on a round through the place
       const free = view.free(), wait = input.busy() ? 700 : 3500, calm = now - handled > 1500;
       if (!free && now - view.at > wait && Math.abs(rider.speed) > 0.4) { view.yaw *= Math.exp(-dt * 2.6); view.pitch *= Math.exp(-dt * 1.2); }

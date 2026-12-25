@@ -33,6 +33,9 @@ for line in sys.stdin:
     if word == "size":
         box[2:] = numbers
         say("place " + " ".join(box))
+    elif word == "picture":                     # another picture of the game: it opens where it is told, or for the first time at 700, 40
+        kind, _how, *there = numbers
+        say("picture " + " ".join([kind, *(there[2:] or ("700", "40")), *there[:2]]))
     elif word == "drag":                        # what the streamer does with the mouse
         box = numbers
         say("place " + " ".join(box))

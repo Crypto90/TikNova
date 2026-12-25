@@ -76,11 +76,12 @@ def _let_through(process: int) -> None:
 class GameWindow:
     """One of these programs while it runs. For play.py it is a window like one of pywebview."""
 
-    def __init__(self, path: str, address: str, place: dict, moved, closed):
+    def __init__(self, path: str, address: str, place: dict, moved, closed, picture_moved=lambda _kind, _place: None):
         """``place`` as create_window() takes it. In a thread of its own ``moved`` is called with this object when the game is shown and
-        whenever its window has another place or size, and ``closed`` when it closes."""
+        whenever its window has another place or size, and ``closed`` when it closes; ``picture_moved`` with the kind and the place of
+        another picture of the game (pictures.py), whose window belongs to the same program."""
         self.open, self.place, self.error = True, None, ""
-        self._moved, self._closed, self._answered = moved, closed, threading.Event()
+        self._moved, self._closed, self._picture_moved, self._answered = moved, closed, picture_moved, threading.Event()
         at = [place["x"], place["y"]] if place.get("x") is not None and place.get("y") is not None else []
         browser = os.path.join(paths.DATA_DIR, "webview-" + os.path.splitext(os.path.basename(path))[0])      # not shared with the dashboard: so the sound of a game can be captured by itself
         self._process = subprocess.Popen([path, address, browser, *map(_number, (place["width"], place["height"], *at))], cwd=os.path.dirname(path), env=desktop.clean_environment(),
@@ -105,6 +106,9 @@ class GameWindow:
                     self.place = dict(zip(("x", "y", "width", "height"), map(float, rest.split())))
                     if self._answered.is_set():
                         self._moved(self)
+                elif word == "picture":              # picture <kind> <x> <y> <width> <height>
+                    kind, *numbers = rest.split()
+                    self._picture_moved(kind, dict(zip(("x", "y", "width", "height"), map(float, numbers))))
                 elif word == "ready":
                     self._answered.set()
                     self._moved(self)
@@ -141,6 +145,12 @@ class GameWindow:
 
     def toggle_fullscreen(self) -> None:
         self._say("fill")
+
+    def picture(self, kind: str, place: dict, dots: tuple | None) -> None:
+        """Where another picture of the game belongs, and how big it is without the window around it: the one its page opens in a moment, or the
+        one that is there. ``dots``: exactly so many dots of the screen instead, also over its edge."""
+        at = [_number(place["x"]), _number(place["y"])] if place.get("x") is not None and place.get("y") is not None else []
+        self._say("picture", kind, "dots" if dots else "inner", *(dots or (_number(place["width"]), _number(place["height"]))), *at)
 
     def destroy(self) -> None:
         """Close it, and see to it that it is gone."""

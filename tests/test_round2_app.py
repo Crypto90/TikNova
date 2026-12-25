@@ -479,8 +479,8 @@ def test_every_game_has_a_program_a_kind_of_window_and_a_title_of_its_own():
 
 def test_the_window_and_tiknova_speak_the_same_words():
     source, other = read("windows", "GameWindow.cs"), read("tiknova", "gamewindow.py")
-    assert {"front", "size", "fill", "close"} == set(re.findall(r'words\[0\] == "(\w+)"', source)) == set(re.findall(r'_say\("(\w+)"', other))
-    assert {"place", "ready", "failed", "closed"} == set(re.findall(r'word == "(\w+)"', other)) == set(re.findall(r'(?:Say\(|Join\(" ", )"(\w+)', source))
+    assert {"front", "size", "fill", "picture", "close"} == set(re.findall(r'words\[0\] == "(\w+)"', source)) == set(re.findall(r'_say\("(\w+)"', other))
+    assert {"place", "ready", "failed", "picture", "closed"} == set(re.findall(r'word == "(\w+)"', other)) == set(re.findall(r'(?:Say\(|Join\(" ", )"(\w+)', source))
 
 
 def test_a_capture_finds_the_game_again():

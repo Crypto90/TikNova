@@ -39,7 +39,7 @@ let failed = 0; const check = (what, right, more) => { if (!right) failed += 1; 
 for (const key of names) try {
   open(key); kept.clear();
   for (round = 1; round <= 3; round++) {
-    const feel = HOME.feel(null), sound = HOME.sound(feel), kit = { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 900), fine: true, tall: false, renderer: { domElement: { height: 720 }, toneMappingExposure: 1, shadowMap: {}, getRenderTarget: () => null, setRenderTarget() {}, getClearColor: (c) => c, getClearAlpha: () => 1, setClearColor() {}, clear() {}, render() {} } };
+    const feel = HOME.feel(null), sound = HOME.sound(feel), kit = { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 900), fine: true, tall: false, over: { x: 1, y: 1 }, lead: 0, renderer: { domElement: { height: 720 }, toneMappingExposure: 1, shadowMap: {}, getRenderTarget: () => null, setRenderTarget() {}, getClearColor: (c) => c, getClearAlpha: () => 1, setClearColor() {}, clear() {}, render() {} } };
     const site = HOME.site(THREE, { kit, C, sky, extras: null, sound, library, seed: 4711, much: 0.6, taken() {} });
     const place = await run(HOME.PLACES[key](site)); site.again(20261222); place.dirty(); if (place.ready) place.ready(); await run(HOME.firm(THREE, C, place, site));
     const thrifty = HOME.spare(THREE, site.root, [place.litter.group]), drawn = new Set(), looks = new Set(), picture = (value) => { if (value && value.isTexture) drawn.add(value); };

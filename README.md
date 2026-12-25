@@ -165,7 +165,7 @@ One more game in the Arcade is yours to play: in **Lamplighter** you fly a ship 
 
 ## 3D Games you play yourself
 
-Full 3D games where you are the player and your viewers are not: they help you or get in your way, with gifts, and you choose which gift does what. Each game is a handful of places built in detail, runs in a window of its own that you can make as big as you like (or fullscreen) and that opens again where you left it, as big as it was, and has an auto mode for when you want to talk to chat. Every place keeps your fastest round and has three stars to earn, and at the end of a round your chat votes where it goes next. Few games, each of them polished: [the 3D games page](docs/3d-games.md) describes them.
+Full 3D games where you are the player and your viewers are not: they help you or get in your way, with gifts, and you choose which gift does what. Each game is a handful of places built in detail, runs in a window of its own that you can make as big as you like (or fullscreen) and that opens again where you left it, as big as it was, and has an auto mode for when you want to talk to chat. Every place keeps your fastest round and has three stars to earn, and at the end of a round your chat votes where it goes next. If you stream to TikTok and Twitch at once, the game shows [a tall and a wide picture of itself](docs/3d-games.md#two-streams-at-once) at the same time, each in a window of its own. Few games, each of them polished: [the 3D games page](docs/3d-games.md) describes them.
 
 ![Station Shine](docs/screenshots/game-shine-deck.jpg)
 
@@ -296,6 +296,7 @@ How the code is laid out:
 | `templates/overlays/_world.html` | The page every 3D game shares: the seat, the loading screen, the panels, the change from one round to the next |
 | `static/js/play3d.js`, `static/vendor/three/` | The 3D games' tool box (a floor of dirt that is real material, driving with collisions, way-finding, grains in the air) and the three.js library it stands on |
 | `tiknova/play.py` | Opens a game the streamer plays in a window of its own, in the app or in the browser |
+| `tiknova/pictures.py`, `static/js/pictures.js`, `tiknova/picturewindow.py` | A tall picture for TikTok and a wide one for Twitch from one running 3D game: what the streamer has set, how one drawing becomes several pictures, and their windows on Mac and Linux |
 | `tiknova/gamewindow.py`, `windows/GameWindow.cs`, `scripts/build_game_windows.py` | On Windows that window is a program with the name of the game, so a streaming program that captures it never takes the dashboard for it |
 | `tiknova/arcade.py`, `templates/overlays/_game.html` | What every full-page game shares: its switches and sound settings, and the base of its page |
 | `static/js/sfx.js`, `static/js/bosses.js` | The games' sound (synthesised for the older games, recorded for the games the streamer plays) and the Titans' drawings |

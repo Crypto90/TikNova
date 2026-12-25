@@ -5,7 +5,9 @@
    A game fills in: world_style (its colours and its loading screen), world_libs (its scripts), cover (the loading screen) and
    world_words, where it says WORLD (its key, its words, how it starts), EFFECT (what every effect is called, its drawing, what the stream is told)
    and WORDS_OF (the words its script puts on the screen). WORLD.keys and WORLD.buttons(name) say what steers it, by the keys and by a controller
-   (static/js/pad.js); WORLD.steered(pad) gives its buttons more to do, WORLD.aside() closes a panel of its own when the list of levels opens, WORLD.hammer and WORLD.hammers how a jam is cleared, WORLD.feel how it feels in the hands. Its script gives what SHINE.start and HOME.start give (static/js/games/). #}
+   (static/js/pad.js); WORLD.steered(pad) gives its buttons more to do, WORLD.aside() closes a panel of its own when the list of levels opens, WORLD.hammer and WORLD.hammers how a jam is cleared, WORLD.feel how it feels in the hands. Its script gives what SHINE.start and HOME.start give (static/js/games/).
+   More pictures than one (static/js/pictures.js): opened with ?view=tall or ?view=wide by the window that plays, this page is another picture of the same game. It asks for no seat,
+   makes no sound and takes no switches: `show` is what it is told. What the game's own window shows is told with PICTURES.tell, so whatever a viewer has to see goes through there. #}
 {% block play_style %}
 #scene3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
 #field { inset: 0; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; }
@@ -13,6 +15,12 @@
 #badge { position: absolute; left: 0; top: 9.2rem; display: none; white-space: nowrap; padding: .2rem .7rem; border-radius: 2rem; font-size: .62rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: #1c1005; background: #fb923c; box-shadow: 0 0 1rem rgba(251, 146, 60, .6); }
 #stage.turbo #badge { display: block; }
 #auto, #music { cursor: pointer; }
+/* Another picture of the game (static/js/pictures.js): what is only meant for the hands of the streamer is not in it. plain: nothing that comes from the viewers' platform; none: only the game. */
+#scene3d.film { display: none; } #film { position: absolute; inset: 0; overflow: hidden; } #film video { position: absolute; max-width: none; object-fit: fill; }
+#stage.view #howto, #stage.view #switches, #stage.view #meter-key, #stage.view #bare-note { display: none; } #stage.view { cursor: default; }
+@media (orientation: portrait) { #stage.view #legend { bottom: 1.2rem; } }
+#stage.plain #best, #stage.plain #legend, #stage.plain #tap, #stage.plain #heat, #stage.plain #line, #stage.plain #podium, #stage.plain #won-worst, #stage.plain #ballot, #stage.plain ~ #tn-thanks { display: none; }
+#more-pictures { position: fixed; right: .5rem; top: calc(50% + 1.4rem); z-index: 50; padding: .5rem .9rem; border: 0; border-radius: 2rem; font: inherit; font-size: .72rem; font-weight: 800; color: #06281b; background: #34d399; cursor: pointer; box-shadow: 0 .4rem 1.4rem rgba(0, 0, 0, .5); }
 .pad-at { outline: .2rem solid #e5ecff; outline-offset: .22rem; }      /* where a controller is in a dialog */
 #notice { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); display: none; width: 24rem; padding: 1.2rem 1.4rem; border-radius: 1.1rem; text-align: center; background: rgba(9, 11, 38, .94); box-shadow: inset 0 0 0 1px #343a80; }
 #notice b { display: block; font-size: 1.15rem; font-weight: 900; } #notice span { display: block; margin-top: .4rem; font-size: .74rem; line-height: 1.4; color: #c3cfe8; }
@@ -77,15 +85,16 @@
 </div>
 {% endblock %}
 {% block card %}<div id="stars"></div><div id="ballot" hidden><h4 id="ballot-word"></h4><div id="ballot-list"></div></div>{% endblock %}
-{% block play_libs %}<script src="/static/js/play3d.js"></script><script src="/static/js/pad.js"></script>{% block world_libs %}{% endblock %}{% endblock %}
+{% block play_libs %}<script src="/static/js/play3d.js"></script><script src="/static/js/pictures.js"></script><script src="/static/js/pad.js"></script>{% block world_libs %}{% endblock %}{% endblock %}
 {% block backdrop %}<script type="importmap">{ "imports": { "three": "/static/vendor/three/three.module.js" } }</script><canvas id="scene3d" tabindex="0"></canvas>{% endblock %}
 {% block field %}<canvas id="map" width="560" height="560"></canvas><div id="badge"></div><div id="bare-note"></div><div id="notice"><b id="notice-word"></b><span id="notice-note"></span></div>{% endblock %}
 {% block play_script %}
 {% block world_words %}{% endblock %}
 $("top").appendChild($("badge"));                              // it stands in the head row, behind the number of the round
-const loading = P3.Loading($("loading"), WORLD.loading);
+const VIEW = PICTURES.view;                                      // "tall" or "wide": another picture of the game, which another window plays
+const loading = PICTURES.mirrored(P3.Loading($("loading"), WORLD.loading));
 loading.to(0.02, WORLD.first);
-PLAY.setup({ game: WORLD.key, label: say("Fullscreen (F)") });
+if (!VIEW) PLAY.setup({ game: WORLD.key, label: say("Fullscreen (F)") });
 $("tap-word").textContent = say("Tap power");
 $("heat-word").textContent = say("Gift power");
 $("tap").hidden = false;
@@ -144,7 +153,7 @@ const titled = function (deck) { const one = choice.places.find(function (place)
 /** What the game is told: as long as the list is open it stands still, as if it was switched off. */
 const seen = function (next) { return choice.open ? Object.assign({}, next, { enabled: false }) : next; };
 function choosing(on) {
-  if (choice.open === on || (on && (!game || late || stage.classList.contains("away")))) return;
+  if (VIEW || choice.open === on || (on && (!game || late || stage.classList.contains("away")))) return;
   if (on && WORLD.aside) WORLD.aside();
   choice.open = on; choice.asked = ""; $("choice").hidden = !on; $("choice-ask").hidden = true;
   if (game && !late) game.state(seen(Object.assign({}, state)));
@@ -165,7 +174,7 @@ function offered() {
     const one = document.createElement("button"), i = TN.el("i", ""); one.type = "button"; one.className = "place " + mark; one.dataset.deck = deck;
     if (picture) i.style.backgroundImage = 'url("' + picture + '")'; else { one.classList.add("tour"); i.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3.5c5 0 6 10 11 10H21M3 17h3.5c1.8 0 3-1.300 4-3M13.500 9.500c1-1.500 2.200-2.500 4-2.500H21M18.500 4.500L21 7l-2.500 2.500M18.500 14.500L21 17l-2.500 2.500"/></svg>'; }
     one.append(i, TN.el("b", "", word), TN.el("span", "", name));
-    one.addEventListener("click", function () { if (deck === "tour") { choosing(false); session.post("then", { deck: "tour" }).then(function (answer) { if (answer.success) line(answer.state.after === "vote" ? say("The tour goes on, and the chat votes") : say("The tour goes on, by chance")); }); } else asking(deck); });
+    one.addEventListener("click", function () { if (deck === "tour") { choosing(false); session.post("then", { deck: "tour" }).then(function (answer) { if (answer.success) aloud(answer.state.after === "vote" ? say("The tour goes on, and the chat votes") : say("The tour goes on, by chance")); }); } else asking(deck); });
     return one;
   };
   list.replaceChildren.apply(list, [tile("tour", say("Random tour"), "", tour ? "next" : "", tour ? say("Next") : "")].concat(choice.places.map(function (one) {
@@ -195,7 +204,7 @@ $("choice-now").addEventListener("click", function () {      // the list closes 
 });
 $("choice-next").addEventListener("click", function () {
   const deck = choice.asked, waits = deck === state.next; choosing(false);
-  session.post("then", { deck: waits ? "" : deck }).then(function (answer) { if (answer.success && !waits) line(say("Next: {0}", [titled(deck)])); });
+  session.post("then", { deck: waits ? "" : deck }).then(function (answer) { if (answer.success && !waits) aloud(say("Next: {0}", [titled(deck)])); });
 });
 // While the list is open, its keys are its own: the game, which listens after this, does not drive with them. F still fills the screen.
 window.addEventListener("keydown", function (event) {
@@ -228,6 +237,7 @@ function ballot(vote) {
   counted(vote.map(function (one) { return one.votes; }));
 }
 function counted(votes) {
+  PICTURES.tell("counted", votes);
   const all = votes.reduce(function (sum, many) { return sum + many; }, 0), first = all ? votes.indexOf(Math.max.apply(null, votes)) : -1;      // the server takes the first of two with as many, too
   Array.from($("ballot-list").children).forEach(function (choice, n) {
     choice.classList.toggle("leads", n === first);
@@ -236,13 +246,13 @@ function counted(votes) {
   });
 }
 function paint(next) {
-  state = next;
+  state = next; PICTURES.tell("paint", next);
   stage.classList.toggle("paused", !next.enabled && !!game);
   stage.classList.toggle("over", next.phase === "won" && !!game);
   $("chip").textContent = WORLD.round(next.round);
   $("record").textContent = next.record ? clock(next.record) : "–";
   ends = next.phase === "won" && !next.held ? performance.now() + next.left * 1000 : 0;
-  switches(); bare(next.hud === false);
+  switches(); if (!VIEW) bare(next.hud === false);                 // the display may be off where the streamer plays and still be on the stream
   stage.classList.toggle("tuned", playing());
   $("heat").hidden = !next.escalate;
   legend(next.legend, WORLD.effects ? WORLD.effects(next.deck) : EFFECT); if (WORLD.named) WORLD.named(next.deck);
@@ -259,12 +269,13 @@ function paint(next) {
     Array.from($("stars").children).forEach(function (star) { star.classList.toggle("got", next.stars.includes(star.dataset.size)); });
     ballot(next.vote);
   }
-  SFX.hear(next.sound, audible);
+  SFX.hear(next.sound, audible && !VIEW);                          // the game is heard once
 }
 function beat() {
   if (!state || !game || late) return;                            // a window that was opened while a won round is celebrated: first it opens, then the next round begins
   const left = ends ? Math.max(0, (ends - performance.now()) / 1000) : 0;
   $("next").textContent = state.phase !== "won" ? "" : state.held ? say("The chat is not connected right now. The clock waits.") : WORLD.next(Math.ceil(left));
+  if (VIEW) return;                                              // the next round is begun by the window that plays
   if (state.phase === "won" && ends && left <= 0 && !starting && !choice.open) {  // the celebration is over: this window starts the next round, unless the streamer is just choosing it
     starting = true;
     session.post("begin").then(function (answer) {
@@ -282,8 +293,43 @@ function again() {                                               // TikNova was 
   });
 }
 setInterval(beat, 250);
+function cheer() { FX.cannons({ count: 110, colors: ["#fbbf24", "#fde68a", "#ffffff", "#a5f3fc"] }); }
+/** A sentence for the stream: in every picture. */
+function aloud(text, colour) { line(text, colour); PICTURES.tell("line", text, colour); }
+/** This page is another picture of the game: it plays nothing, it shows what the window that plays tells it. */
+function another() {
+  let set = null, film = null, high = 0, lost = false; const old = document.body.appendChild(TN.el("div")); old.style.cssText = "position:absolute;visibility:hidden;width:100px;height:1px;zoom:2"; const unzoomed = old.getBoundingClientRect().width < 150; old.remove();      // an older engine measures what is enlarged (zoom) in its own small dots
+  stage.classList.add("view"); game = {}; document.title = {{ overlay.name | tojson }} + (VIEW === "tall" ? " TikTok" : " Twitch");
+  const shape = function () {                                    // the game has the window for itself, or what the webcam leaves of it
+    if (!set) return; const w = window.innerWidth, h = window.innerHeight, plan = PICTURES.plan(VIEW, set, w, h), world_ = plan.world; high = world_[3] * h;
+    Object.assign(stage.style, { inset: "auto", left: world_[0] * w + "px", top: world_[1] * h + "px", width: world_[2] * w + "px", height: high + "px" });
+    document.documentElement.style.fontSize = Math.min(world_[2] * w * 0.02963, high * (h > w && world_[3] < 1 ? 0.0205 : 0.01667)) + "px";      // over or under a webcam a tall picture is less high, but it is read on the same phone
+    stage.classList.toggle("plain", set.shows === "plain"); stage.classList.toggle("bare", set.shows === "none"); clear(plan);
+    document.documentElement.style.background = document.body.style.background = set.shape === "bars" ? "#000" : "";      // black over and under the game, as in the cinema
+  };
+  const clear = function (plan) {                                // no panel lies under the webcam
+    const at = plan.within, wide_ = plan.world[2] * window.innerWidth, down = plan.world[1] * window.innerHeight, cam = at ? [at[0] * wide_, at[1] * high, at[2] * wide_, at[3] * high] : null;
+    const groups = (wide() ? [["top", "side"], ["legend"]] : [["top", "hud"], ["legend"]]).concat([["card"]]);
+    ["top", "side", "hud", "legend", "card"].forEach(function (id) { ["translate", "scale", "transformOrigin"].forEach(function (what) { $(id).style[what] = ""; }); });
+    if (cam) groups.forEach(function (ids) {
+      const all = ids.map(function (id) { const node = $(id), much = parseFloat(getComputedStyle(node).zoom) || 1, r = node.getBoundingClientRect(), k = unzoomed ? much : 1; return { node: node, much: much, box: [r.left * k, r.top * k - down, r.width * k, r.height * k] }; }).filter(function (one) { return one.box[2] > 0 && one.box[3] > 0; }); if (!all.length) return;
+      const x0 = Math.min.apply(null, all.map(function (one) { return one.box[0]; })), y0 = Math.min.apply(null, all.map(function (one) { return one.box[1]; })), x1 = Math.max.apply(null, all.map(function (one) { return one.box[0] + one.box[2]; })), y1 = Math.max.apply(null, all.map(function (one) { return one.box[1] + one.box[3]; }));
+      const go = PICTURES.beside([x0, y0, x1 - x0, y1 - y0], cam, high); if (!go.y && go.scale === 1) return;
+      all.forEach(function (one) { Object.assign(one.node.style, { transformOrigin: (x0 - one.box[0]) / one.much + "px " + (y0 - one.box[1]) / one.much + "px", translate: "0 " + go.y / one.much + "px", scale: String(go.scale) }); });
+    });
+  };
+  window.addEventListener("resize", shape);
+  const show = { place: function () { if (lost) { lost = false; stage.classList.remove("away"); loading.back(); } return $("scene3d"); }, canvas: function () { return $("scene3d"); },
+    film: function () { if (film) return film; const box = TN.el("div"); box.id = "film"; film = document.createElement("video"); film.muted = film.autoplay = film.playsInline = true; box.appendChild(film); $("scene3d").classList.add("film"); $("scene3d").after(box); return film; },
+    map: function (from) { const to = $("map"); if (to.width !== from.width || to.height !== from.height) { to.width = from.width; to.height = from.height; } const g = to.getContext("2d"); g.clearRect(0, 0, to.width, to.height); g.drawImage(from, 0, 0); },
+    set: function (next) { set = next; shape(); }, where: where, paint: function (next) { paint(next); shape(); }, counted: counted, line: line, cannons: cheer, hud: display,
+    count: function (number) { $("count-number").textContent = number; },
+    loading: function (how, share, key) { if (how === "to") loading.to(share, key); else loading[how](); } };
+  PICTURES.join(show, function () { lost = true; away({{ overlay.name | tojson }}, say("This picture belongs to the window of the game. Open the game, and it comes by itself.")); });
+}
 function broken(error) { console.error("[TikNova]", error); away(say("3D is not available here"), say("This window cannot draw 3D graphics. Try the game in your browser or update your graphics driver.")); }
 function where(next) {                                           // the round and the place that are being built
+  PICTURES.tell("where", next);
   shift = next.round + ":" + next.seed;
   if (next.card) WORLD.learn(next.deck, next.card);
   $("deck-word").textContent = WORLD.round(next.round) + " · " + WORLD.places[next.deck];
@@ -293,7 +339,7 @@ function opened() {                                              // the place is
   late = null;
   game.open();
   if (WORLD.bell) SFX.sample(WORLD.bell, { gain: 0.6 });
-  if (state.phase === "play") line(state.voted ? say("The chat has chosen: {0}", [WORLD.places[state.deck]]) : WORLD.opened(WORLD.places[state.deck]), "#c7d2fe");      // not in the celebration: this place is done, and the chat votes for the next one
+  if (state.phase === "play") aloud(state.voted ? say("The chat has chosen: {0}", [WORLD.places[state.deck]]) : WORLD.opened(WORLD.places[state.deck]), "#c7d2fe");      // not in the celebration: this place is done, and the chat votes for the next one
   waited.forEach(function (said) { said(); });
   if (WORLD.opened_) WORLD.opened_(state);
 }
@@ -304,28 +350,31 @@ function anew(next) {                                            // a new round:
   where(next);
   loading.close().then(function () { paint(next); return P3.build(game.round(next), loading.to); }).then(function () { return loading.open(); }).then(opened).catch(broken);
 }
+/** What the game says about itself many times a second. */
+function display(now) {
+  if (now.share !== undefined) $("bar-fill").style.width = (now.share * 100).toFixed(1) + "%";
+  if (now.elapsed !== undefined) $("time").textContent = clock(now.elapsed);
+  if (now.meter !== undefined) $("meter-fill").style.width = (now.meter * 100).toFixed(1) + "%";
+  if (now.tap !== undefined) $("tap-fill").style.width = (now.tap * 100).toFixed(1) + "%";
+  if (now.heat !== undefined) { $("heat-fill").style.width = (now.heat * 100).toFixed(1) + "%"; stage.classList.toggle("wild", now.heat > 0.75); }
+  if (now.ready !== undefined) stage.classList.toggle("charged", now.ready);
+  if (now.turbo !== undefined) stage.classList.toggle("turbo", now.turbo);
+  stage.classList.toggle("stuck", now.jam > 0);
+  $("prompt-fill").style.width = Math.min(100, (now.jam || 0) * 10) + "%";
+}
 function begin(THREE, answer, extras, cannon) {
   where(answer.state);
+  PICTURES.play({ game: WORLD.key, canvas: $("scene3d"), map: $("map"), words: { open: say("Open the other picture") } });
   pad = PAD.open({ say: function (what, data) { TN.socket.volatile.emit(what, data); }, hear: TN.on, table: WORLD.feel });      // volatile: what it felt like while the app was away is of no use later
   if (WORLD.steered) WORLD.steered(pad);
   const start = pad.pressed && pad.pressed.start; if (pad.pressed) pad.pressed.start = function () { if (choice.open) choosing(false); else if (start) start(); else choosing(true); };
   paint(answer.state);
   pad.changed(guide);
   return P3.build(WORLD.start(THREE, {
-    canvas: $("scene3d"), map: $("map"), state: answer.state, session: session, T: WORDS_OF, line: line, extras: extras, cannon: cannon, pad: pad,
+    canvas: $("scene3d"), map: $("map"), state: answer.state, session: session, T: WORDS_OF, line: aloud, extras: extras, cannon: cannon, pad: pad,
     auto: function (on) { choose({ autopilot: on }); }, music: tuneIn, bare: function () { choose({ hud: state.hud === false }); },
-    count: function (number) { $("count-number").textContent = number; },
-    hud: function (now) {
-      if (now.share !== undefined) $("bar-fill").style.width = (now.share * 100).toFixed(1) + "%";
-      if (now.elapsed !== undefined) $("time").textContent = clock(now.elapsed);
-      if (now.meter !== undefined) $("meter-fill").style.width = (now.meter * 100).toFixed(1) + "%";
-      if (now.tap !== undefined) $("tap-fill").style.width = (now.tap * 100).toFixed(1) + "%";
-      if (now.heat !== undefined) { $("heat-fill").style.width = (now.heat * 100).toFixed(1) + "%"; stage.classList.toggle("wild", now.heat > 0.75); }
-      if (now.ready !== undefined) stage.classList.toggle("charged", now.ready);
-      if (now.turbo !== undefined) stage.classList.toggle("turbo", now.turbo);
-      stage.classList.toggle("stuck", now.jam > 0);
-      $("prompt-fill").style.width = Math.min(100, (now.jam || 0) * 10) + "%";
-    },
+    count: function (number) { $("count-number").textContent = number; PICTURES.tell("count", number); },
+    hud: function (now) { display(now); PICTURES.tell("hud", now); },
   }), loading.to).then(function (built) {
     game = built;
     paint(answer.state);
@@ -348,7 +397,8 @@ function sit(THREE) {                                            // ask for the 
   });
 }
 guide();
-if (TN.preview) away({{ overlay.name | tojson }}, say("A 3D game runs in a window of its own. Open it with a Play button in the 3D Games tab."));
+if (VIEW) another();
+else if (TN.preview) away({{ overlay.name | tojson }}, say("A 3D game runs in a window of its own. Open it with a Play button in the 3D Games tab."));
 else {
   session = P3.session(WORLD.key);
   const post = session.post;
@@ -364,17 +414,19 @@ else {
   P3.load().then(function (THREE) { loading.to(0.07, WORLD.first); return sit(THREE); }).catch(broken);
 }
 TN.on(WORLD.key + "_event", function happened(data) {              // what waited is asked again when the place opens: if yet another round has begun by then, it belongs to that one
+  if (VIEW) return;
   if (data.effect === "vote") counted(data.votes);
   else if (late) { if (late.length < 200) late.push(function () { happened(data); }); }
   else if (choice.open && !["charge", "tap", "heat"].includes(data.effect)) { if (choice.waiting.length < 200) choice.waiting.push(data); }      // the game stands still
   else if (game) game.event(data);
 });
 TN.on(WORLD.key + "_updated", function updated(data) {
+  if (VIEW) return;                                              // it hears from the window that plays, in the same moment as that one shows it
   if (late) { late.push(function () { updated(data); }); return; }
   if (!game) return;
   if (data.event === "round") { anew(data.state); return; }
   if (game.state(seen(data.state))) { window.location.reload(); return; }      // another size or picture quality: everything is built anew
   paint(data.state); if (choice.open) offered();
-  if (data.event === "won") { game.won();  FX.cannons({ count: 110, colors: ["#fbbf24", "#fde68a", "#ffffff", "#a5f3fc"] }); }
+  if (data.event === "won") { game.won(); cheer(); PICTURES.tell("cannons"); }
 });
 {% endblock %}

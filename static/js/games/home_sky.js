@@ -158,6 +158,7 @@
     const points = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: all,
       vertexShader: "attribute float own; uniform float time, high; varying float lit; void main() { float t = time * (0.22 + own * 0.2) + own * 60.0; vec3 p = position + vec3(sin(t * 1.3) * 1.6 + sin(t * 3.1) * 0.3, sin(t * 2.1 + own * 9.0) * 0.45, cos(t) * 1.5 + sin(t * 2.7) * 0.3); lit = pow(max(0.0, sin(time * (0.7 + own * 0.6) + own * 40.0)), 3.0); vec4 v = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * v; gl_PointSize = high * 0.30 / max(0.5, -v.z); }",
       fragmentShader: "varying float lit; uniform float strong; void main() { float d = length(gl_PointCoord - 0.5) * 2.0, core = smoothstep(0.22, 0.05, d), halo = pow(max(0.0, 1.0 - d), 3.0); gl_FragColor = vec4((vec3(2.6, 3.2, 0.9) * core + vec3(0.45, 0.62, 0.10) * halo) * lit * strong, 1.0); }" })); points.frustumCulled = false;
-    return { group: points, step: function (time, strong, high) { all.time.value = time; all.strong.value = strong; all.high.value = high; points.visible = strong > 0.01; } };
+    return { group: points, step: function (time, strong, high) {      // high: how many dots the canvas is high
+      all.time.value = time; all.strong.value = strong; all.high.value = high / window.P3.over.value; points.visible = strong > 0.01; } };
   };
 })();
