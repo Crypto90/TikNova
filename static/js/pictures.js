@@ -100,7 +100,7 @@
 
   // ── The main window ──
   const book = {}, views = new Map(), windows = new Map(), closed = new Map();      // what was told last, the pictures that have joined, their windows, and since when one of them is gone
-  let given = null, kit = null, wanted = {}, stream = null, sheet = null, reach = 0, level = 0, frames = 0, slow = 0, way = "", ask = null; const opening = new Set(), blocked = new Set();
+  let given = null, kit = null, wanted = {}, stream = null, sheet = null, reach = 0, level = 0, frames = 0, slow = 0, way = "", ask = null; const opening = new Set(), blocked = new Set(); let turn = Promise.resolve();
   const post = function (path, data) { return fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }).then(function (answer) { return answer.json(); }); };
   const each = function (run) { views.forEach(function (one, kind) { try { run(one, kind); } catch (error) { console.warn("[TikNova] a picture could not be reached", error); } }); };      // its window may close at any moment
 
@@ -178,7 +178,8 @@
 
   const open = function (kind) {
     if (opening.has(kind) || views.has(kind)) return; opening.add(kind);
-    post("/api/play/picture", { game: given.game, kind: kind }).then(function (told) {      // the server keeps where this window was, and tells the program that opens it
+    // One after the other: not every system says which address the window is for that it is asked to open, so the one that was announced last has to be the one that comes.
+    turn = turn.then(function () { return post("/api/play/picture", { game: given.game, kind: kind }); }).then(function (told) {      // the server keeps where this window was, and tells the program that opens it
       if (!told.success || views.has(kind) || !wanted[kind] || !wanted[kind].on) return;
       const app = new URLSearchParams(window.location.search).has("app") ? "&app=1" : "", win = window.open("/overlay/" + given.game + "?view=" + kind + app, "tiknova-" + given.game + "-" + kind, "popup=1,width=" + told.width + ",height=" + told.height);
       if (win) { windows.set(kind, win); blocked.delete(kind); if (window.focus) window.focus(); } else blocked.add(kind);      // a browser only opens a window when somebody clicks

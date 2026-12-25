@@ -5,6 +5,8 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
+import time
 import types
 import warnings
 from pathlib import Path
@@ -157,7 +159,7 @@ def test_the_window_the_page_opens_is_the_one_that_is_expected(api, screens, sys
     game = screens.windows[-1]
     assert picturewindow._come(game) is None                                                  # a link in the page: it goes to the browser, as before
     assert api.post("/api/play/picture", {"game": "home", "kind": "tall"})["window"] == "app"
-    picture = picturewindow._come(game)
+    picture = picturewindow._come(game, "tall")
     assert (picture.kind, picture.title, picture.whole) == ("tall", "VacuumAdventure TikTok", (1080, 1920)) and (picture.asked["width"], picture.asked["height"]) == (540, 960)
     assert picturewindow._come(game) is None                                                  # once
     for x in range(20):                                                                       # the streamer drags it
@@ -170,11 +172,35 @@ def test_the_window_the_page_opens_is_the_one_that_is_expected(api, screens, sys
     api.post("/api/play/pictures", {"kind": "tall", "whole": True})
     assert system.fitted == [("tall", 540, None), ("tall", 540, (1080, 1920))]
     api.post("/api/play/picture", {"game": "home", "kind": "tall"})
-    again = picturewindow._come(game)
+    again = picturewindow._come(game, "tall")
     assert (again.asked["x"], again.asked["width"], again.asked["height"], again.whole) == (7, 540, 960, (1080, 1920)) and system.closed == [picture]      # never two of a kind
     game.events.closed.set()
     assert system.closed == [picture, again] and picturewindow._open == {}                     # they go with the game
     assert api.get("/api/play/pictures")["pictures"]["tall"]["on"] is False                   # and whether they are switched on is another matter: nobody has asked for that here
+
+
+@pytest.mark.parametrize("screens", ["darwin"], indirect=True)
+def test_both_at_once(api, client, screens, system):  # noqa: F811
+    """A game starts with both switched on: the two requests come in the same moment, and each window gets what belongs to it."""
+    inside, most = [], []
+
+    def ready():                                                                             # takes a while, and must not be done twice at the same time
+        inside.append(1)
+        time.sleep(.05)
+        most.append(len(inside))
+        inside.pop()
+    system.ready = ready
+    api.post("/api/play/open", {"game": "home", "shape": "landscape"})
+    game = screens.windows[-1]
+    ask = [threading.Thread(target=lambda kind=kind: app.test_client().post("/api/play/picture", json={"game": "home", "kind": kind})) for kind in ("tall", "wide")]
+    [one.start() for one in ask]
+    [one.join(10) for one in ask]
+    assert most == [1, 1]
+    wide, tall = picturewindow._come(game, "wide"), picturewindow._come(game, "tall")
+    assert (wide.kind, wide.whole, tall.kind, tall.whole) == ("wide", (1920, 1080), "tall", (1080, 1920)) and picturewindow._come(game) is None
+    api.post("/api/play/picture", {"game": "home", "kind": "tall"})                          # announced, and never came
+    api.post("/api/play/picture", {"game": "home", "kind": "wide"})
+    assert picturewindow._come(game).kind == "wide"                                          # Qt does not say which one it is asked for: the last one announced
 
 
 @pytest.mark.parametrize("screens", ["darwin"], indirect=True)
