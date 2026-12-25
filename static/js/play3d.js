@@ -97,9 +97,9 @@
     };
     let turns = 0;
     kit.draw = function () {
-      if (mask) mask.visible = true;                              // only while the picture itself is drawn: what else looks at the scene (the light that is caught in a room) sees everything
       // dull: hardly anything can be seen in the floor right now, so every second picture is enough. beat: a game that counts its pictures has the floor mirror in the even ones and draws its shadows in the odd ones
       if (kit.mirror && (kit.beat === undefined ? !kit.dull || ++turns % 2 : kit.beat % 2 === 0)) { scene.updateMatrixWorld(); camera.updateMatrixWorld(); if (kit.reflecting) kit.reflecting(true); kit.mirror.render(renderer, scene, camera); if (kit.reflecting) kit.reflecting(false); }
+      if (mask) mask.visible = true;                              // only while the picture itself is drawn: what else looks at the scene (the floor mirror, which sees it the other way round, the light that is caught in a room) sees everything
       if (kit.picture) kit.picture.render(); else renderer.render(scene, camera);
       if (mask) mask.visible = false;
       if (kit.after) kit.after();
@@ -140,6 +140,9 @@
       kit.over = { x: 1 + 2 * Math.max(left, right) / wide, y: 1 + 2 * Math.max(top, bottom) / high }; kit.wider = all;
     };
     kit.fit = function () {
+      if (!rects.length && kit.wider) {                           // one picture again: first of all, because the canvas is measured next, and it has to have the size of the window for that
+        kit.wider = null; kit.over = { x: 1, y: 1 }; camera.clearViewOffset(); shut(1, 1, [[0, 0, 1, 1]]); ["inset", "left", "top", "width", "height"].forEach(function (side) { canvas.style[side] = ""; });
+      }
       const width = rects.length ? window.innerWidth : canvas.clientWidth || window.innerWidth, height = rects.length ? window.innerHeight : canvas.clientHeight || window.innerHeight;
       let most = Math.min(fine ? 2 : 1, window.devicePixelRatio || 1, kit.dots ? Math.sqrt(kit.dots / (width * height)) : Math.max(1, Math.sqrt((fine ? 2.6e6 : 1.4e6) / (width * height))));      // a stream is 1920 x 1080 at most: much more than that nobody sees
       if (fine && rects.length) most = Math.max(most, Math.min(1, needed) * (height > width ? 1920 : 1080) / height);      // the streamer plays in a small window, but the other pictures are as large as the stream: they are drawn as sharp as that
@@ -148,7 +151,6 @@
       camera.aspect = width / height;
       kit.tall = height > width;
       if (rects.length) spread(width, height);
-      else if (kit.wider) { kit.wider = null; kit.over = { x: 1, y: 1 }; camera.clearViewOffset(); shut(1, 1, [[0, 0, 1, 1]]); ["inset", "left", "top", "width", "height"].forEach(function (side) { canvas.style[side] = ""; }); }      // one picture again
       P3.over.value = kit.wider ? kit.wider.height / kit.wider.high : 1;
       if (kit.picture) { const size = renderer.getDrawingBufferSize(new THREE.Vector2()); kit.picture.size(kit.wider ? kit.wider.width : size.x, kit.wider ? kit.wider.height : size.y); }
       camera.updateProjectionMatrix();

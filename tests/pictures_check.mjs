@@ -91,13 +91,15 @@ const set = (more) => Object.assign({ on: true, cam: "none", at: [0.55, 0.06, 0.
 }
 
 // 4. The drawing itself: P3.boot with a renderer that only counts.
+/** A canvas is as large as the window, until its style says something else. */
+const fills = (canvas, w, h) => { const size = (side, all) => ({ get: () => canvas.style[side] ? parseFloat(canvas.style[side]) : all }); Object.defineProperties(canvas, { clientWidth: size("width", w), clientHeight: size("height", h) }); };
 const boot = (win, canvas) => {
   class Renderer { constructor() { Object.assign(this, { shadowMap: {}, ratio: 1, drawn: [], viewport: null, target: null, info: {} }); } setPixelRatio(r) { this.ratio = r; } getPixelRatio() { return this.ratio; }
     setSize(w, h) { canvas.width = Math.floor(w * this.ratio); canvas.height = Math.floor(h * this.ratio); this.viewport = [0, 0, w, h]; } setViewport(...v) { this.viewport = v; } render(scene, camera) { const cover = scene.children.find((c) => c.name === "outside every picture"); this.drawn.push(!!cover && cover.visible); } }
   return win.P3.boot(Object.assign({}, THREE, { WebGLRenderer: Renderer }), canvas, "low");
 };
 for (const [w, h] of [[1280, 720], [1920, 1080], [540, 960]]) {
-  const win = Window({ innerWidth: w, innerHeight: h }); Page(win, async () => ({})); const canvas = Node_("canvas", win.document); canvas.clientWidth = w; canvas.clientHeight = h;
+  const win = Window({ innerWidth: w, innerHeight: h }); Page(win, async () => ({})); const canvas = Node_("canvas", win.document); fills(canvas, w, h);
   const kit = boot(win, canvas), camera = kit.camera, point = new THREE.Vector3(0.7, -0.4, -6), where = () => { camera.updateMatrixWorld(); const p = point.clone().applyMatrix4(camera.matrixWorldInverse).applyMatrix4(camera.projectionMatrix); return [(p.x + 1) / 2 * canvas.width, (1 - p.y) / 2 * canvas.height]; };
   const alone = where(), size = [canvas.width, canvas.height], cuts = [win.PICTURES.plan("tall", set(), 540, 960).cut, win.PICTURES.plan("wide", set({ cam: "right" }), 960, 540).cut]; kit.cuts(cuts);
   const all = kit.wider, now = where();
@@ -107,15 +109,16 @@ for (const [w, h] of [[1280, 720], [1920, 1080], [540, 960]]) {
   const holes = cuts.map((c) => [all.x + c.x0 * all.dot, all.y - c.y1 * all.dot, all.x + c.x1 * all.dot, all.y - c.y0 * all.dot]).concat([[all.left, all.top, all.left + all.wide, all.top + all.high]]); let wrong = 0, shut = 0, looked = 0;
   for (let x = 3; x < all.width; x += 11) for (let y = 3; y < all.height; y += 11) { const seen = holes.some((o) => x >= o[0] && x <= o[2] && y >= o[1] && y <= o[3]), edge = holes.some((o) => x >= o[0] - 7 && x <= o[2] + 7 && y >= o[1] - 7 && y <= o[3] + 7), covered = hits(x, y); looked += 1; if (covered) shut += 1; if (seen && covered || !edge && !covered) wrong += 1; }
   check("… what no picture shows is laid shut, and nothing else", wrong === 0, Math.round(shut / looked * 100) + " % of the canvas");
-  kit.draw(); check("… only while the picture itself is drawn", !cover || (kit.renderer.drawn.at(-1) === true && cover.visible === false));
+  let open = null; kit.mirror = { render: () => { open = !cover || !cover.visible; } };
+  kit.draw(); check("… only while the picture itself is drawn, and not in the floor, which sees it the other way round", open && (!cover || (kit.renderer.drawn.at(-1) === true && cover.visible === false))); kit.mirror = null;
   kit.share = 0.8; kit.fit(); check("… and it all still fits when the computer draws fewer dots", near(kit.wider.dot, kit.wider.high / (h > w ? 1920 : 1080)) && kit.wider.high < size[1] && kit.over.y >= 1); kit.share = 1;
-  kit.cuts([]); check("… one picture again, and everything is as it was", !kit.wider && canvas.width === size[0] && canvas.height === size[1] && where().every((v, n) => near(v, alone[n], 1e-6)) && canvas.style.left === "" && kit.over.x === 1 && win.P3.over.value === 1 && !kit.scene.children.some((c) => c.name === "outside every picture"));
+  kit.cuts([]); check("… one picture again, and everything is as it was", !kit.wider && near(camera.aspect, w / h, 1e-9) && kit.tall === h > w && canvas.width === size[0] && canvas.height === size[1] && where().every((v, n) => near(v, alone[n], 1e-6)) && canvas.style.left === "" && kit.over.x === 1 && win.P3.over.value === 1 && !kit.scene.children.some((c) => c.name === "outside every picture"));
 }
 
 // 5. The windows: a game that plays, and the ones it opens.
 const stage = (more) => {
   const pictures = { tall: set({ on: false }), wide: set({ on: false, shows: "plain" }) }, heard = {}, opened = [], order = [];
-  const main = Window(Object.assign({ KeyboardEvent: function (type, how) { return Object.assign({ type, defaultPrevented: false }, how); } }, more)), canvas = Node_("canvas", main.document); main.document.body.appendChild(canvas); canvas.clientWidth = 1280; canvas.clientHeight = 720;
+  const main = Window(Object.assign({ KeyboardEvent: function (type, how) { return Object.assign({ type, defaultPrevented: false }, how); } }, more)), canvas = Node_("canvas", main.document); main.document.body.appendChild(canvas); fills(canvas, 1280, 720);
   main.TN = { on: (name, run) => { heard[name] = run; } };
   main.open = (address, name) => { order.push("open " + /view=(\w+)/.exec(address)[1]); if (main.refuses) return null; const win = Window({ innerWidth: 540, innerHeight: 960, opener: main, location: { search: address.slice(address.indexOf("?")) }, address, name }); opened.push(win); return win; };
   const PM = Page(main, (address, sent) => { if (address === "/api/play/picture") order.push("ask " + sent.kind); if (address === "/api/play/picture") return { success: true, window: "app", width: 540, height: 960 }; if (sent) Object.assign(pictures[sent.kind], { on: sent.on }); return { success: true, pictures: JSON.parse(JSON.stringify(pictures)) }; });
@@ -151,6 +154,10 @@ const stage = (more) => {
   const told = [], away = it.main.P3.names.face((secret) => told.push(secret)); check("… and what has a viewer's picture on it in the scene itself is told, because all pictures are one drawing", it.main.P3.names.secret === true);
   await it.sets("tall", { shows: "all" }); await it.sets("tall", { shows: "none" }); await it.sets("tall", { shows: "none" }); check("… each time that changes, and only then, also for a picture with nothing but the game", told.join() === "false,true", told.join());
   await it.sets("tall", { shows: "all" }); away(); await it.sets("tall", { shows: "plain" }); check("… until it is gone", told.length === 3 && it.main.P3.names.faces.size === 0, told.join()); await it.sets("tall", { shows: "all" });
+  // The page of the game loads anew, and so does the page of a picture; the windows stay.
+  const boxes = () => win.document.body.children.filter((c) => c.id === "names"); it.kit.draw(); const old = boxes(); it.PM.joined(win, "tall", Object.assign({}, win.show)); it.kit.draw();
+  check("a window that joins anew has its names once, not a second time over the old ones", old.length === 1 && boxes().length === 1 && boxes()[0] !== old[0] && boxes()[0].children.length === 1, boxes().length);
+  win.beat(); const news = win.seen.length; win.seen.length = 0; win.beat(); check("a page that has loaded anew in the same window gets its picture, and asks for it only once", news > 0 && win.seen.length === 0 && boxes().length === 1, [news, win.seen.length]);
   // The robot is put aside.
   it.kit.lead = -330; it.kit.draw(); await rest(5); it.kit.draw(); const aside = win.sheet.getContext().calls.at(-1), far = it.kit.wider, wide_ = far.width; check("where the game puts the robot aside, the tall picture goes along", near(aside[1], far.x - 870 * far.dot, 0.01) && near(aside[3], 1080 * far.dot, 0.01) && wide_ === 1280);
   it.kit.lead = -100; it.kit.draw(); check("… and comes back with it, without the drawing being made anew", near(win.sheet.getContext().calls.at(-1)[1], far.x - 640 * far.dot, 0.01) && it.kit.wider === far); it.kit.lead = 0; for (let n = 0; n < 40; n++) it.kit.draw(); await rest(5); it.kit.draw(); check("… and then the drawing is only as large as it has to be", it.kit.wider !== far && near(win.sheet.getContext().calls.at(-1)[1], it.kit.wider.x - 540 * it.kit.wider.dot, 0.01));
@@ -191,7 +198,7 @@ const stage = (more) => {
   check("two pictures at once open one after the other, each right after it was announced", both.order.join() === "ask tall,open tall,ask wide,open wide" && both.opened.length === 2, both.order);
   // A window of a browser can be pulled larger: it goes back to the shape of the stream.
   for (const [kind, app, w, h] of [["tall", false, 540, 960], ["wide", false, 960, 540], ["tall", true, 540, 960]]) {
-    const asked = [], opener = { closed: false, PICTURES: { has: () => false, joined: (_win, _kind, show) => { opener.show = show; return true; } } }, win = Window({ innerWidth: w, innerHeight: h, outerWidth: w, outerHeight: h + 28, opener, location: { search: "?view=" + kind + (app ? "&app=1" : "") } });
+    const asked = [], opener = { closed: false, PICTURES: { joined: (_win, _kind, show) => { opener.show = show; return true; } } }, win = Window({ innerWidth: w, innerHeight: h, outerWidth: w, outerHeight: h + 28, opener, location: { search: "?view=" + kind + (app ? "&app=1" : "") } });
     win.resizeTo = (x, y) => { asked.push([x, y]); Object.assign(win, { innerWidth: x, innerHeight: y - 28, outerWidth: x, outerHeight: y }); }; Page(win, () => ({})).join({ set() {} }, () => {}); opener.show.set(set({ shape: "16:9" })); await rest(450); const calm = asked.length === 0;
     Object.assign(win, { innerWidth: w + 200, outerWidth: w + 200 }); (win.heard.resize || []).forEach((run) => run()); await rest(450);
     if (app) check("a window of the app is left alone: nobody can pull at it anyway", calm && asked.length === 0); else check(`a ${kind} window of a browser that was pulled larger goes back to its shape, once`, calm && asked.length === 1 && win.innerWidth === w && win.innerHeight === h, asked);

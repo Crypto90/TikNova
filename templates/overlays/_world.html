@@ -319,7 +319,8 @@ function another() {
     });
   };
   window.addEventListener("resize", shape);
-  const show = { place: function () { if (lost) { lost = false; stage.classList.remove("away"); loading.back(); } return $("scene3d"); }, canvas: function () { return $("scene3d"); },
+  const show = { place: function () { if (lost) { lost = false; stage.classList.remove("away"); loading.back(); } return film ? film.parentNode : $("scene3d"); },      // the names hang over it
+    canvas: function () { if (film) { film.parentNode.remove(); film = null; $("scene3d").classList.remove("film"); } return $("scene3d"); },      // the game has loaded its page anew and copies again
     film: function () { if (film) return film; const box = TN.el("div"); box.id = "film"; film = document.createElement("video"); film.muted = film.autoplay = film.playsInline = true; box.appendChild(film); $("scene3d").classList.add("film"); $("scene3d").after(box); return film; },
     map: function (from) { const to = $("map"); if (to.width !== from.width || to.height !== from.height) { to.width = from.width; to.height = from.height; } const g = to.getContext("2d"); g.clearRect(0, 0, to.width, to.height); g.drawImage(from, 0, 0); },
     set: function (next) { set = next; shape(); }, where: where, paint: function (next) { paint(next); shape(); }, counted: counted, line: line, cannons: cheer, hud: display,

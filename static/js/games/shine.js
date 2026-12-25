@@ -785,6 +785,7 @@
     chart.width = floor.cols; chart.height = floor.rows;          // the map's picture of the dust: one dot for every square of the count
     const chartPaint = chart.getContext("2d"), chartData = chartPaint.createImageData(floor.cols, floor.rows);
     function clear() {
+      badges.forEach(function (item) { item.name.material.map.dispose(); item.name.material.dispose(); });
       [drones, crews, blobs, badges, clouds].forEach(function (list) { list.slice().forEach(function (item) { if (item.group) free(item.group); }); list.length = 0; });
       waves.forEach(function (wave) { if (wave.ring) scene.remove(wave.ring); }); waves.length = 0;
       signs.splice(0).forEach(function (item) { free(item.group); }); rubble.slice().forEach(sweepUp);

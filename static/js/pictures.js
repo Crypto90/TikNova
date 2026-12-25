@@ -71,7 +71,7 @@
   // ── Names in the air: every picture hangs them up itself ──
   /** A picture that shows names: `at` says for a place in the drawing (dots of the stream, from the middle) where it is in this window. */
   const Sheet = function (doc, before) {
-    const box = doc.createElement("div"), had = new Map(); box.id = "names"; box.style.cssText = "position:absolute;inset:0;overflow:hidden;pointer-events:none;isolation:isolate"; before.after(box);      // isolated: the nearer name lies over the farther one, but none of them over a panel
+    const box = doc.createElement("div"), had = new Map(); box.id = "names"; box.style.cssText = "position:absolute;inset:0;overflow:hidden;pointer-events:none;isolation:isolate"; if (doc.body.names) doc.body.names.remove(); doc.body.names = box; before.after(box);      // those from before the page of the game was loaded anew are still there, and nobody else takes them away. Isolated: the nearer name lies over the farther one, but none of them over a panel
     return { box: box, away: function () { box.remove(); had.clear(); },
       draw: function (names, cut, width, height) {
         const now = new Set(), k = width / (cut.x1 - cut.x0);
@@ -165,7 +165,7 @@
   if (window.P3) window.P3.booted = function (made) { kit = made; kit.after = drawn; if (views.size) lay(); };      // the game draws
 
   const part = function (kind) { const one = views.get(kind); views.delete(kind); if (one) try { one.win.removeEventListener("resize", one.sized); } catch (error) { /* it is gone */ } lay(); };
-  /** Another window has loaded its page and asks for its picture. Not before the settings are here: until then nobody knows what it must not show. */
+  /** Another window has loaded its page and asks for its picture, and goes on asking: true at once when it has it. The same window with a new page is another one. Not before the settings are here: until then nobody knows what it must not show. */
   PICTURES.joined = function (win, kind, show) {
     if (!given || !KINDS.includes(kind) || !wanted[kind]) return false; if (views.has(kind)) { if (views.get(kind).win === win && views.get(kind).show === show) return true; part(kind); }
     const one = { win: win, show: show, set: wanted[kind] || {}, plan: null, laid: null, film: null, pen: null, sized: function () { if (views.get(kind) === one) lay(); } };
@@ -174,7 +174,6 @@
     show.loading("to", book.loading.share, book.loading.key); if (book.loading.open) show.loading("away");
     win.addEventListener("resize", one.sized); views.set(kind, one); lay(); return true;
   };
-  PICTURES.has = function (win) { return Array.from(views.values()).some(function (one) { return one.win === win; }); };
 
   const open = function (kind) {
     if (opening.has(kind) || views.has(kind)) return; opening.add(kind);
@@ -233,7 +232,7 @@
     if (!main) { gone(); return; } const sized = keep(), set = show.set; show.set = function (next) { set(next); sized(next); };
     const look = function () {
       let there = false;
-      try { if (main.closed) { window.close(); return; } there = !!main.PICTURES && (main.PICTURES.has(window) || main.PICTURES.joined(window, PICTURES.view, show)); } catch (error) { there = false; }
+      try { if (main.closed) { window.close(); return; } there = !!main.PICTURES && main.PICTURES.joined(window, PICTURES.view, show); } catch (error) { there = false; }
       if (there) { since = performance.now(); told = false; } else if (!told && performance.now() - since > 12000) { told = true; gone(); }      // the game is loading its page anew, or it is not there any more
     };
     look(); setInterval(look, 400);
