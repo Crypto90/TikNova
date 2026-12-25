@@ -143,6 +143,7 @@ const stage = (more) => {
   // Names.
   const THREE_ = THREE, material = new THREE_.SpriteMaterial(), sprite = new THREE_.Sprite(material), from = Node_("canvas", it.main.document); from.width = 256; from.height = 64; material.map = { version: 1 }; sprite.userData.canvas = from; sprite.position.set(0, 0, -5); sprite.scale.set(1.2, 0.3, 1); it.kit.scene.add(sprite); it.main.P3.names.all.add(sprite); it.kit.scene.updateMatrixWorld(true); it.kit.camera.updateMatrixWorld();
   it.kit.draw(); const sheets = [it.main, win].map((one) => one.document.body.children.find((c) => c.id === "names"));
+  check("a name never lies over a panel, however near its robot is", sheets.every((sheet) => /isolation:\s*isolate/.test(sheet.style.cssText)));
   check("a name in the air hangs in every picture that shows names", sheets.every((s) => s && s.children.length === 1), sheets.map((s) => s && s.children.length).join());
   sprite.position.x = -3; it.kit.scene.updateMatrixWorld(true); it.kit.draw(); check("one that is only in the wide window is not in the tall one", sheets[0].children.length === 1 && sheets[1].children.length === 0);
   sprite.position.x = -2.55; it.kit.scene.updateMatrixWorld(true); it.kit.draw(); const edge = sheets[1].children[0]; check("one at the edge is pushed in and not cut in two", !!edge && parseFloat(/translate\(([-\d.]+)px/.exec(edge.style.transform)[1]) >= 0, edge && edge.style.transform); sprite.position.x = 0; it.kit.scene.updateMatrixWorld(true);

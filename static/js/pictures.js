@@ -71,7 +71,7 @@
   // ── Names in the air: every picture hangs them up itself ──
   /** A picture that shows names: `at` says for a place in the drawing (dots of the stream, from the middle) where it is in this window. */
   const Sheet = function (doc, before) {
-    const box = doc.createElement("div"), had = new Map(); box.id = "names"; box.style.cssText = "position:absolute;inset:0;overflow:hidden;pointer-events:none"; before.after(box);
+    const box = doc.createElement("div"), had = new Map(); box.id = "names"; box.style.cssText = "position:absolute;inset:0;overflow:hidden;pointer-events:none;isolation:isolate"; before.after(box);      // isolated: the nearer name lies over the farther one, but none of them over a panel
     return { box: box, away: function () { box.remove(); had.clear(); },
       draw: function (names, cut, width, height) {
         const now = new Set(), k = width / (cut.x1 - cut.x0);
