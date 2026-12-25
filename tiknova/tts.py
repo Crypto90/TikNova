@@ -690,6 +690,7 @@ def read_message(number: int, translated: bool | None = None) -> None:
     unsure = not language or (not row.language and translate.tells_the_language(text))
     if not bad and (into or unsure):
         mine = translate.config()["my_language"]
+        db.session.commit()                              # the service takes its time: meanwhile somebody else can have this line to the database
         try:
             said, found = translate.translate(text, mine)
         except translate.TranslationError as error:

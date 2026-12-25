@@ -43,9 +43,9 @@ def pictures_of(usernames) -> dict[str, str]:
 
 @app.route("/api/chat")
 def api_chat():
-    page = as_int(request.args.get("page"), 1, 1)
+    page = as_int(request.args.get("page"), 1, 1, 10_000_000)
     limit = as_int(request.args.get("limit"), 50, 1, 200)
-    search = (request.args.get("search") or "").strip()
+    search = (request.args.get("search") or "").strip()[:100]
     before = as_int(request.args.get("before"), 0, 0)
     query = ChatMessage.query
     if request.args.get("live"):
@@ -53,9 +53,7 @@ def api_chat():
     if request.args.get("commands_only", "false").lower() == "true":
         query = query.filter_by(is_command=True)
     if search:
-        like = f"%{search}%"
-        query = query.filter(db.or_(ChatMessage.username.ilike(like), ChatMessage.nickname.ilike(like), ChatMessage.message.ilike(like),
-                                    ChatMessage.translated.ilike(like)))
+        query = query.filter(db.or_(*(column.icontains(search, autoescape=True) for column in (ChatMessage.username, ChatMessage.nickname, ChatMessage.message, ChatMessage.translated))))
     total = query.count()
     if before:                                       # the ones before a message that is on the page: new chat meanwhile moves nothing
         query, page = query.filter(ChatMessage.id < before), 1

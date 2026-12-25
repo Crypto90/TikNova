@@ -32,7 +32,7 @@ import socket
 import sys
 import threading
 import time
-from collections import deque
+from collections import Counter, deque
 from typing import NamedTuple
 
 from flask import has_request_context, render_template, request as flask_request
@@ -62,6 +62,9 @@ MESSAGE_MOST = 64 * 1024                                 # one message of a live
 MESSAGES, MESSAGES_SECONDS = 100, 10                     # so many of them in so many seconds are more than any page sends
 BEGIN_MOST = 30                                          # live connections a device may begin in a minute
 CHANGES, CHANGES_SECONDS = 100, 10                       # changes a device may ask for in so many seconds: a slider alone sends five a second while a finger is on it
+READS, READS_SECONDS = 200, 10                           # and questions: a tablet asks some thirty when it comes back
+WORK_EACH, WORK_ALL, WORK_LOOKS = 4, 8, 2                # requests the app works on at the same time: of one device, of all of them, and those that look through everything ever written. Each may hold a line to the database, and there are fifteen for the whole app
+WORK_WAIT = 10                                           # seconds a request waits for its turn
 SLOW_SECONDS = 20                                        # a request that takes longer to arrive, as a whole, is dropped
 SILENT_SECONDS = 70                                      # a live connection is asked for a sign of life every 25 seconds
 LINES_EACH, LINES_ALL = 40, 160                          # connections from one address, and from all of them
@@ -127,6 +130,7 @@ SONGS = Pace(30, 60)
 SPOTIFY_ORDERS = Pace(30, 60, "spotify")                  # each of them starts a program on the computer
 GIVEAWAYS = Pace(20, 60, "giveaway")                     # said in the chat and spoken
 LOOKS = Pace(120, 60)                                    # looks through everything that was ever written or played
+PRESSES = Pace(40, 20, "spotify presses")                # these start a program as well, but a finger is quick
 
 
 _SONG = re.compile(r"[A-Za-z0-9_-]{6,20}|spotify:[a-z]+:[A-Za-z0-9]{10,40}")           # YouTube, Spotify
@@ -152,7 +156,7 @@ WAYS = (
     _way("POST", r"/api/timer/(?:start|pause|reset)", {"timer": CLOCK}),
     _way("POST", r"/api/timer/add", {"timer": CLOCK}, {"seconds": NUMBER}),
     _way("GET", r"/api/goals", {"goals": GOALS}),
-    _way("POST", r"/api/goals/\d+/change", {"goal": GOALS[0]}, {"mode": ("add", "subtract"), "amount": NUMBER}),
+    _way("POST", r"/api/goals/\d{1,9}/change", {"goal": GOALS[0]}, {"mode": ("add", "subtract"), "amount": (1,)}, pace=Pace(30, 10)),      # a goal may press a rule
     _way("GET", r"/api/stats/top", {"by": ALL, "total": ALL, "known": ALL, "viewers": [VIEWER], "recent": [VIEWER]}, pace=LOOKS),
     # Chat and activity
     _way("GET", r"/api/chat", {"more": ALL, "messages": [MESSAGE]}, pace=LOOKS),
@@ -175,7 +179,7 @@ WAYS = (
     _way("POST", r"/api/tts/config", {"config": SPEECH}, {"enabled": SWITCH, "voice": _VOICE, "volume": NUMBER, "read_name": SWITCH, "random_voice": SWITCH, "read_translation": SWITCH,
                                                           "permissions": ("everyone", "followers", "subscribers", "fan_club", "top_gifters", "moderators")}),
     # The World Clock
-    _way("GET", r"/api/worldclock", {"config": AUDIENCES, "hours": [{"at": ALL, "viewers": ALL, "share": ALL}], "languages": [{"language": ALL, "viewers": ALL}], "most": ALL}),
+    _way("GET", r"/api/worldclock", {"config": AUDIENCES, "hours": [{"at": ALL, "viewers": ALL, "share": ALL}], "languages": [{"language": ALL, "viewers": ALL}], "most": ALL}, pace=LOOKS),
     _way("POST", r"/api/worldclock/place", {"config": AUDIENCES}, {"zone": _ZONE, "country": _COUNTRY, "main": SWITCH, "remove": SWITCH}),
     _way("POST", r"/api/worldclock/config", {"config": AUDIENCES}, {"on_live": SWITCH}),
     _way("GET", r"/api/events", {"events": [{"id": ALL, "type": ALL, **PERSON, "created_at": ALL,
@@ -193,17 +197,18 @@ WAYS = (
     _way("POST", r"/api/music/seek", DONE, {"value": NUMBER}),
     _way("POST", r"/api/search", {"results": [SONG]}, {"query": TEXT}, pace=SONGS),
     _way("POST", r"/api/add_manual", {"title": ALL, "id": ALL}, {"video_id": _SONG, "platform": ("youtube", "spotify"), "title": TEXT, "channel": TEXT, "duration": NUMBER, "thumbnail_url": _PICTURE}, pace=SONGS),
-    _way("POST", r"/api/spotify/(?:play|pause|next|previous)", DONE),
-    _way("POST", r"/api/spotify/(?:volume|seek)", DONE, {"value": NUMBER}),
-    _way("POST", r"/api/spotify/shuffle", DONE, {"value": SWITCH}),
-    _way("POST", r"/api/spotify/repeat", DONE, {"value": ("off", "all", "one")}),
+    _way("POST", r"/api/spotify/(?:play|pause|next|previous)", DONE, pace=PRESSES),
+    _way("POST", r"/api/spotify/volume", DONE, {"value": NUMBER}, pace=Pace(80, 15)),
+    _way("POST", r"/api/spotify/seek", DONE, {"value": NUMBER}, pace=PRESSES),
+    _way("POST", r"/api/spotify/shuffle", DONE, {"value": SWITCH}, pace=PRESSES),
+    _way("POST", r"/api/spotify/repeat", DONE, {"value": ("off", "all", "one")}, pace=PRESSES),
     _way("POST", r"/api/spotify/search", {"results": [SONG]}, {"query": TEXT}, pace=SPOTIFY_ORDERS),
     _way("GET", r"/api/spotify/browse", {"queue": [{**SONG, "queued": ALL}], "playlists": [{"uri": ALL, "title": ALL}]}, pace=SPOTIFY_ORDERS),
     _way("POST", r"/api/spotify/(?:start|queue)", DONE, {"value": _SPOTIFY}, pace=SPOTIFY_ORDERS),
-    _way("POST", r"/api/spotify/jump", DONE, {"value": _SPOTIFY, "place": NUMBER}, pace=SPOTIFY_ORDERS),
+    _way("POST", r"/api/spotify/jump", DONE, {"value": _SPOTIFY, "place": NUMBER}, pace=Pace(10, 60)),
     # Controls
     _way("GET", r"/api/actions", {"rules": [{"id": ALL, "name": ALL, "enabled": ALL}]}),
-    _way("POST", r"/api/actions/\d+/run", DONE, why=False, pace=Pace(30, 10)),
+    _way("POST", r"/api/actions/\d{1,9}/run", DONE, why=False, pace=Pace(30, 10)),
     _way("POST", r"/api/wheel/spin", {"queued": ALL}, pace=Pace(20, 20)),
     _way("GET", r"/api/wheel", {"spinning": ALL, "waiting": SPINS}),
     _way("POST", r"/api/wheel/waiting/(?:clear|spin)", {"waiting": SPINS}),
@@ -290,7 +295,7 @@ def only(value, shape):
 def fits(value, allowed) -> bool:
     """Whether a field of a request may have this value. The app's own pages send a text where a text belongs, and so its handlers count on it."""
     if allowed is TEXT:
-        return isinstance(value, str)
+        return isinstance(value, str) and "\x00" not in value
     if allowed is NUMBER:
         return isinstance(value, (int, float)) and not isinstance(value, bool) and -1e9 <= value <= 1e9      # and so not NaN
     if isinstance(allowed, list):
@@ -319,6 +324,7 @@ _lines: dict[socket.socket, str] = {}                    # every connection that
 _code = {"text": "", "until": 0.0, "wrong": 0}
 _wrong: dict[str, list[float]] = {}                      # address -> when it tried a wrong code
 _asked: dict[tuple[str, str], deque] = {}                # device and what it did -> when, the last times
+_room, _at_work = threading.Condition(), Counter()       # what the app works on for devices right now: device -> how many requests
 
 
 def _devices() -> list[dict]:
@@ -458,7 +464,7 @@ class _No(Exception):
 
 
 def _json(data: dict, status: int = 200) -> Response:
-    return Response(json.dumps(data, ensure_ascii=False), status, {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}, mimetype="application/json")
+    return Response(json.dumps(data, ensure_ascii=False).encode("utf-8", "replace"), status, {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}, mimetype="application/json")
 
 
 NOT_KNOWN = "This device is not connected. Scan the code on the computer."
@@ -515,6 +521,8 @@ def _look(request: Request) -> tuple[Way | None, dict | None, bytes]:
         if changes and request.query_string:                                 # nothing the page does; what is said there is looked at nowhere
             raise _No(403, "The Companion cannot do that. Use the computer for it.")
         if changes and not _within(device["id"], "changes", CHANGES, CHANGES_SECONDS) or way.pace and not _within(device["id"], way.pace.together or way.path.pattern, way.pace.most, way.pace.seconds):
+            raise _No(429, TOO_MUCH)
+        if not changes and way.gives is not None and not _within(device["id"], "reads", READS, READS_SECONDS):
             raise _No(429, TOO_MUCH)
     if not changes:
         return way, device, b""
@@ -644,9 +652,35 @@ def gate(environ, start_response):
                    SECOND_DOOR: device["id"] if device else ""})
     if way is None and request.path == "/socket.io/":
         return _live(inside, start_response, line, device["id"])
-    if way is None or way.gives is None:
-        return app(inside, start_response)
-    return _shaped(way, Response.from_app(app, inside, buffered=True))(environ, start_response)
+    try:
+        with _turn(inside[SECOND_DOOR], way):
+            if way is None or way.gives is None:
+                return app(inside, start_response)
+            answer = _shaped(way, Response.from_app(app, inside, buffered=True))
+    except _No as no:
+        answer = no.answer
+    except Exception:  # noqa: BLE001 - an answer that cannot be passed on is none
+        _note_trouble()
+        answer = _json({"success": False, "error": "Something went wrong. Details are in the app log."}, 500)
+    return answer(environ, start_response)
+
+
+@contextlib.contextmanager
+def _turn(device: str, way: Way | None):
+    """What a device asks for waits until there is room for it. So a hundred slow requests of a phone take nothing away from the stream."""
+    needs = {device: WORK_EACH, "all of them": WORK_ALL} | ({"looks": WORK_LOOKS} if way is not None and way.pace is LOOKS else {})
+    with _room:
+        if not _room.wait_for(lambda: all(_at_work[name] < most for name, most in needs.items()), WORK_WAIT):
+            raise _No(429, TOO_MUCH)
+        _at_work.update(needs.keys())
+    try:
+        yield
+    finally:
+        with _room:
+            _at_work.subtract(needs.keys())
+            for name in [name for name in needs if not _at_work[name]]:
+                del _at_work[name]
+            _room.notify_all()
 
 
 def _live(inside: dict, start_response, line, device: str):

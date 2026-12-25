@@ -79,8 +79,8 @@ def _move(goal: GoalConfig, after: int) -> dict | None:
             after %= target                          # one gift can be worth several rounds
         elif mode == "raise":
             step = max(1, goal.base_target or target)
-            while goal.target_value <= after:
-                goal.target_value += step
+            if goal.target_value <= after:           # the next step above it, calculated: many small ones would hold up everybody who wants to write
+                goal.target_value += ((after - goal.target_value) // step + 1) * step
     goal.current_value = max(0, after)
     return reached
 

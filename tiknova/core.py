@@ -32,11 +32,14 @@ VERSION = "2.4.0"
 
 # ── Logging ──────────────────────────────────────────────────────────────────
 
+_CONTROL = re.compile(r"[\x00-\x08\x0e-\x1f\x7f-\x9f]")      # signs that steer a terminal, not text
+
+
 class _Entry(logging.Formatter):
     """An entry begins at the edge, and whatever follows it is set in. So words from outside (a name, a song, an address, what a
     service answers) cannot make an entry of their own, whichever part of the app writes them down."""
     def format(self, record):
-        return "\n    ".join(super().format(record).replace("\x1b", "").splitlines())
+        return "\n    ".join(_CONTROL.sub("", super().format(record)).splitlines())
 
 
 logger = logging.getLogger("tiknova")
@@ -227,6 +230,8 @@ def _errors_as_json(error):
 def body() -> dict:
     """The JSON body of the current request, always a dict."""
     data = request.get_json(silent=True)
+    if data and b"\\ud" in request.get_data().lower():      # half a sign, as is left of an emoji that was cut in two: it could be stored, but never be sent or saved to a file again
+        data = json.loads(json.dumps(data, ensure_ascii=False).encode("utf-8", "replace"))
     return data if isinstance(data, dict) else {}
 
 
@@ -242,6 +247,9 @@ def seldom(what: str) -> bool:
     return True
 
 
+LARGEST = 2 ** 63 - 1                       # the database holds no larger number
+
+
 def as_int(value, default: int = 0, minimum: int | None = None, maximum: int | None = None) -> int:
     try:
         number = int(float(value))
@@ -251,7 +259,7 @@ def as_int(value, default: int = 0, minimum: int | None = None, maximum: int | N
         number = max(minimum, number)
     if maximum is not None:
         number = min(maximum, number)
-    return number
+    return number if number is None else min(LARGEST, number)      # None: what whoever asks wants to get for something that is no number
 
 
 # ── Connected pages ──────────────────────────────────────────────────────────

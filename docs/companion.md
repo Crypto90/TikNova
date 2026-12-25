@@ -58,8 +58,8 @@ Keep the device on its charger while you stream. The three dots at the top right
 TikNova holds your stream key and your logins, so the Companion does not simply open the dashboard to the network. It answers at an address and a port of its own, off until you switch it on, and it knows a list of things a device may do. Whatever is not on that list is refused:
 
 - no stream key, no passwords, no tokens, no files, no logs, no dashboard
-- of the settings only the few you see on its pages, such as languages, voice, volume and the clocks. Your filtered words, prices and bans are neither shown nor changed there
-- no sound files, no coins to give, and none of the messages the dashboard shows by itself
+- of the settings only the few you see on its pages, such as languages, voice, volume and the clocks. Your filtered words, your prices and who may not use speech are neither shown nor changed there. You can ignore a viewer and block a song from the phone, and take back an ignored viewer; allowing a blocked song again is up to the computer
+- no sound files, no coins to hand to a viewer, and none of the messages the dashboard shows by itself. A giveaway or a quiz you run from the phone pays its winners what you have set on the computer
 - no rule can be made or changed from there, only pressed. What your own rules do, they do: a rule that presses a key or switches the scene in OBS does it from the phone, too
 - every device has a key of its own, kept where no website and no script can read it. TikNova stores only its fingerprint
 - other websites cannot reach it through your browser, and nobody outside your network can

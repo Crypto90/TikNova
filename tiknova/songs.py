@@ -10,9 +10,10 @@ import requests
 from flask import request
 
 from . import economy, i18n, moderation, spotify, tts
-from .core import PlaybackState, Song, app, as_int, body, cfg_get, cfg_update, db, emit, fail, get_settings, iso, logger, now, ok
+from .core import SECOND_DOOR, PlaybackState, Song, app, as_int, body, cfg_get, cfg_update, db, emit, fail, get_settings, iso, logger, now, ok
 from .state import run_async
 
+BLOCKED_MOST = 500                                       # songs nobody may request: the oldest one makes room for a new one
 DEFAULTS = {
     "enabled": True,
     "command": "!sr",
@@ -523,7 +524,10 @@ def api_songs_block():
             song = db.session.get(Song, as_int(data.get("id"), 0))
             if song is None:
                 return fail("That song is not in the queue any more.")
-            blocked = [entry for entry in blocked if entry.get("video_id") != song.video_id][-499:] + [{"video_id": song.video_id, "title": song.title}]
+            others = [entry for entry in blocked if entry.get("video_id") != song.video_id]
+            if len(others) >= BLOCKED_MOST and SECOND_DOOR in request.environ:      # the oldest one makes room, but a phone does not get to empty the list like that
+                return fail("The Companion cannot do that. Use the computer for it.")
+            blocked = others[1 - BLOCKED_MOST:] + [{"video_id": song.video_id, "title": song.title}]
             for waiting in Song.query.filter_by(video_id=song.video_id, is_played=False, is_playing=False).all():
                 take_out(waiting)
             if song.is_playing:
@@ -558,12 +562,12 @@ def log_own(state: dict, started) -> None:
 
 @app.route("/api/history")
 def api_history():
-    page = as_int(request.args.get("page"), 1, 1)
+    page = as_int(request.args.get("page"), 1, 1, 10_000_000)
     limit = as_int(request.args.get("limit"), 50, 1, 200)
-    search = (request.args.get("search") or "").strip().lower()
+    search = (request.args.get("search") or "").strip().lower()[:100]
     query = Song.query.filter_by(is_played=True, is_deleted=False)
     if search:
-        query = query.filter(db.or_(db.func.lower(Song.title).contains(search), db.func.lower(Song.requester).contains(search)))
+        query = query.filter(db.or_(db.func.lower(Song.title).contains(search, autoescape=True), db.func.lower(Song.requester).contains(search, autoescape=True)))
     total = query.count()
     songs = query.order_by(db.func.coalesce(Song.played_at, Song.created_at).desc(), Song.id.desc()).offset((page - 1) * limit).limit(limit).all()
     return ok(history=[_history_row(s) for s in songs], total=total, page=page, limit=limit)
@@ -592,7 +596,8 @@ def api_history_readd():
         return fail("That song is not in the history any more.")
     entry = {"video_id": old.video_id, "platform": old.platform, "title": old.title, "channel": old.channel, "duration": old.duration, "thumbnail_url": old.thumbnail_url}
     if old.platform == "spotify" and not (_TRACK.fullmatch(old.video_id or "") and spotify.ready()):
-        found = yt_search(f"{old.title} {old.channel if old.channel != 'Unknown' else ''}".strip(), 1)      # without the app its YouTube version
+        db.session.commit()                              # the search takes its time: meanwhile somebody else can have this line to the database
+        found = yt_search(f"{entry['title']} {entry['channel'] if entry['channel'] != 'Unknown' else ''}".strip(), 1)      # without the app its YouTube version
         entry = found[0] if found else {}
     success, message = add_song(entry, _host_name(), by_host=True)
     return ok(title=message) if success else fail(message)
