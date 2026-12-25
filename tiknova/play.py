@@ -1,25 +1,30 @@
 """A window of its own for the games the streamer plays: bigger than a preview, and fullscreen if they want.
 
-In the app the game opens in a second window of TikNova itself, in the shape the streamer asks for (landscape
-or portrait, to match the scene it is captured into) or where it was the last time and as big as the streamer
-left it. Where TikNova runs without a window of its own (with
+In the app the game opens in a second window, in the shape the streamer asks for (landscape or portrait, to
+match the scene it is captured into) or where it was the last time and as big as the streamer left it. On
+Windows that window belongs to a program with the name of the game (gamewindow.py says why), elsewhere to
+TikNova itself. Where TikNova runs without a window of its own (with
 --no-window, or on a Linux where Qt does not work: see window.py), the game opens in a browser, and its page goes
 fullscreen by itself there. The page offers the fullscreen button in both cases; in a preview and in OBS it does
 not show it.
 """
+import os
+import threading
 import time
 import webbrowser
 
 from flask import request
 
-from . import window as desktop
-from .core import app, body, cfg_get, cfg_update, emit, fail, logger, ok
+from . import gamewindow, window as desktop
+from .core import app, body, cfg_get, cfg_update, emit, fail, logger, notify, ok
 
 PLAYABLE = {"lamp": "Lamplighter", "shine": "Station Shine", "home": "VacuumAdventure"}                  # the games the streamer plays themselves; a new one is added here
 SHAPES = {"landscape": (1280, 720), "portrait": (540, 960)}
 PLACES = "play_windows"                              # game -> where its window was, and how big
+PROGRAMS = "play_programs"                          # game -> True since its window belongs to a program of its own
 _windows: dict = {}                                 # game -> its window in the app
 _closed: dict = {}                                  # game -> when that window was closed
+_opening = threading.Lock()                         # a second click waits until the first one has its window
 JUST_CLOSED = 8.0                                   # a little longer than a game still counts as open after that (hosted.py, SEAT_SECONDS)
 
 
@@ -34,18 +39,20 @@ def _toolkit():
 
 
 def _window(game: str):
-    toolkit = _toolkit()
     window = _windows.get(game)
+    if isinstance(window, gamewindow.GameWindow):
+        return window if window.open else None
+    toolkit = _toolkit()
     return window if toolkit and window in toolkit.windows else None
 
 
-def remember(game: str) -> None:
+def remember(game: str, window=None) -> None:
     """Keep where the window of a game is. Asked before it closes or fills the screen."""
     try:
-        window = _window(game)
+        window = window or _window(game)
         if window is None:
             return
-        place = desktop.place_of(_toolkit(), window)
+        place = window.place if isinstance(window, gamewindow.GameWindow) else desktop.place_of(_toolkit(), window)
         with app.app_context():
             if place and cfg_get(PLACES).get(game) != place:
                 cfg_update(PLACES, {game: place})
@@ -54,9 +61,55 @@ def remember(game: str) -> None:
         logger.warning("Could not keep the place of the game window: %s", error)
 
 
-def _closing(game: str) -> None:
-    remember(game)
+def remember_all() -> None:
+    """TikNova is about to end, and the windows of the games with it."""
+    for game in PLAYABLE:
+        remember(game)
+
+
+def _moved(game: str, window) -> None:
+    """Kept at once and not only at the end, so it is known even if TikNova does not get to end properly."""
+    if _windows.get(game) is window and not window.error:
+        remember(game, window)
+
+
+def _closing(game: str, window=None) -> None:
+    if window and (window.error or _windows.get(game) is not window):
+        return                                        # it never showed the game, or the next one is there already
+    remember(game, window)
     _closed[game] = time.monotonic()
+
+
+def _open(toolkit, game: str, url: str, shape: str) -> None:
+    (width, height), last, window = SHAPES.get(shape, SHAPES["landscape"]), shape == "last", _window(game)
+    if window:                                        # it is open already: the streamer gets it back in front, in the shape they asked for
+        if not last:
+            window.resize(width, height)
+        window.show()
+        return
+    known = cfg_get(PLACES).get(game) if last else None
+    place = desktop.as_it_was(toolkit, known) if known else {"width": width, "height": height}
+    if program := gamewindow.installed(PLAYABLE[game]):
+        try:
+            before = game in cfg_get(PLACES)
+            _windows[game] = window = gamewindow.GameWindow(program, url, place, lambda moved: _moved(game, moved), lambda closed: _closing(game, closed))
+            if window.appeared():
+                if not cfg_get(PROGRAMS).get(game):
+                    cfg_update(PROGRAMS, {game: True})
+                    if before:                        # played with an older version: what captures the window of TikNova.exe finds only the dashboard now
+                        notify(f"Choose the window of the game once more in OBS or TikTok LIVE Studio: {os.path.basename(program)}. It is a program of its own now, and your old source shows the TikNova window.")
+                return
+        except OSError as error:                      # an antivirus program may not let it start
+            logger.warning("The program for the window of %s does not start: %s", PLAYABLE[game], error)
+    _windows[game] = window = toolkit.create_window("TikNova · " + PLAYABLE[game], url, **place, min_size=(360, 360), background_color="#050917")
+    window.events.closing += lambda: _closing(game)
+
+
+def close_all() -> None:
+    """The dashboard has been closed, and the games go with it."""
+    for window in list(_windows.values()):
+        if isinstance(window, gamewindow.GameWindow) and window.open:
+            window.destroy()
 
 
 @app.route("/api/play")
@@ -87,16 +140,8 @@ def api_play_open():
     toolkit = _toolkit()
     if toolkit:
         try:
-            window, last = _window(game), shape == "last"
-            if window:                                # it is open already: the streamer gets it back in front, in the shape they asked for
-                if not last:
-                    window.resize(width, height)
-                window.show()
-            else:
-                known = cfg_get(PLACES).get(game) if last else None
-                place = desktop.as_it_was(toolkit, known) if known else {"width": width, "height": height}
-                _windows[game] = window = toolkit.create_window("TikNova · " + PLAYABLE[game], url + "?app=1", **place, min_size=(360, 360), background_color="#050917")
-                window.events.closing += lambda: _closing(game)
+            with _opening:
+                _open(toolkit, game, url + "?app=1", shape)
             return ok(window="app")
         except Exception as error:  # noqa: BLE001 - a toolkit that cannot open a second window
             logger.warning("The game window could not be opened in the app (%s); using the browser", error)

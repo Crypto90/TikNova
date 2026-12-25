@@ -285,6 +285,7 @@ How the code is laid out:
 | `templates/overlays/_world.html` | The page every 3D game shares: the seat, the loading screen, the panels, the change from one round to the next |
 | `static/js/play3d.js`, `static/vendor/three/` | The 3D games' tool box (a floor of dirt that is real material, driving with collisions, way-finding, grains in the air) and the three.js library it stands on |
 | `tiknova/play.py` | Opens a game the streamer plays in a window of its own, in the app or in the browser |
+| `tiknova/gamewindow.py`, `windows/GameWindow.cs`, `scripts/build_game_windows.py` | On Windows that window is a program with the name of the game, so a streaming program that captures it never takes the dashboard for it |
 | `tiknova/arcade.py`, `templates/overlays/_game.html` | What every full-page game shares: its switches and sound settings, and the base of its page |
 | `static/js/sfx.js`, `static/js/bosses.js` | The games' sound (synthesised for the older games, recorded for the games the streamer plays) and the Titans' drawings |
 | `static/models/`, `scripts/game_models.py`, `scripts/game_places.py` | The models, surfaces and light of the 3D games, made small from public-domain originals |

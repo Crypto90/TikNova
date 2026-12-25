@@ -589,6 +589,7 @@
 "Choose the countries you want to reach. You see what time it is there, and when to go live for all of them.": "視聴者に来てほしい国を選びましょう。現地の時刻と、すべての国に合う配信時間がわかります。",
 "Choose the goal to change.": "変更する目標を選んでください。",
 "Choose the language to answer in.": "返信に使う言語を選んでください。",
+"Choose the window of the game once more in OBS or TikTok LIVE Studio: {0}. It is a program of its own now, and your old source shows the TikNova window.": "OBSまたはTikTok LIVE Studioで、ゲームのウィンドウをもう一度選んでください：{0}。独立したプログラムになったため、以前のソースにはTikNovaのウィンドウが映ります。",
 "Choose this one": "これを選ぶ",
 "Choose what should trigger the rule.": "ルールの条件を選んでください。",
 "Choose what the rule should do.": "ルールがすることを選んでください。",

@@ -98,6 +98,12 @@ jobs:
         run: python -m pip install -r requirements-dev.txt
       - name: SDL, the library for game controllers
         run: python scripts/fetch_sdl.py       # named with version and checksum in the script, like the packages
+      - name: The programs the games open in
+        if: runner.os == 'Windows'
+        run: |
+          python scripts/build_game_windows.py
+          python tests/real_capture.py          # by itself, so it cannot be left out unseen and what it measured can be read
+        shell: bash
       - name: Tests
         shell: bash
         run: |
@@ -106,10 +112,11 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
         shell: bash
         run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then GAMES=(--add-data "libs/games;libs/games"); else GAMES=(); fi
           python -m PyInstaller --noconfirm --clean ${{ matrix.mode }} --windowed --name "TikNova" --icon "${{ matrix.icon }}" \
             --add-data "templates${{ matrix.data_sep }}templates" --add-data "static${{ matrix.data_sep }}static" \
             --add-data "LICENSE${{ matrix.data_sep }}." --add-data "NOTICE.md${{ matrix.data_sep }}." --add-data "licences${{ matrix.data_sep }}licences" \
-            --add-binary "libs/*SDL3*${{ matrix.data_sep }}libs" \
+            --add-binary "libs/*SDL3*${{ matrix.data_sep }}libs" ${GAMES[@]+"${GAMES[@]}"} \
             --collect-submodules tiknova --copy-metadata TikTokLive --copy-metadata yt-dlp --copy-metadata edge-tts --copy-metadata pywebview \
             --hidden-import "pynput.keyboard.${{ matrix.backend }}" --hidden-import "pynput.mouse.${{ matrix.backend }}" \
             app.py

@@ -246,8 +246,7 @@ def _open_window(url: str, splash) -> bool:
         except Exception as error:  # noqa: BLE001 - closing must always work
             logger.error("Could not ask before closing: %s", error)
         server.save_everything()                    # here as well: Cmd+Q on a Mac ends the process without coming back to main()
-        for game in play.PLAYABLE:                  # its window goes with this one
-            play.remember(game)
+        play.remember_all()                         # the windows of the games go with this one
         try:
             with app.app_context():
                 width, height, x, y = window.width, window.height, window.x, window.y
@@ -265,6 +264,7 @@ def _open_window(url: str, splash) -> bool:
         logger.error("The window keeps its own words: %s", error)
 
     def on_closed():                                # a game in a window of its own would keep the app running, without a dashboard to stop it from
+        play.close_all()
         for other in list(webview.windows):
             other.destroy()
 
@@ -343,6 +343,17 @@ def _self_test(report: str) -> int:
             os.environ.setdefault("QT_API", desktop.ENGINE.lower())
             import qtpy.QtWebEngineWidgets  # noqa: F401
 
+    def games():
+        import subprocess
+
+        from tiknova import gamewindow, play
+        for name in play.PLAYABLE.values() if sys.platform == "win32" else ():
+            program = gamewindow.installed(name)
+            # Without an address it says that it failed. That it can say so is what counts: the browser engine may be missing here.
+            said = program and subprocess.run([program], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60).stdout
+            if not said or not said.startswith("failed "):
+                raise RuntimeError(name, program, said)
+
     def controllers():
         from tiknova import gamepad
         gamepad.Sdl().quit()
@@ -353,7 +364,7 @@ def _self_test(report: str) -> int:
 
     parts = [("server", True, start), ("TikTok", True, tiktok), ("songs", True, lambda: importlib.import_module("yt_dlp")),
              ("speech", True, lambda: importlib.import_module("edge_tts")), ("OBS", True, lambda: importlib.import_module("wsproto")),
-             ("window", False, window),       # the app works without these: it uses the browser, has no hotkeys ...
+             ("window", False, window), ("games", False, games),      # the app works without these: it uses the browser, has no hotkeys ...
              ("keys", False, lambda: importlib.import_module("pynput.keyboard")), ("Spotify", False, spotify),
              ("controllers", False, controllers), ("dictation", False, dictation), ("programs", False, lambda: importlib.import_module("psutil")), ("pictures", False, lambda: importlib.import_module("PIL.Image"))]
     for name, needed, test in parts:

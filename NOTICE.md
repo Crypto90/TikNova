@@ -31,7 +31,7 @@ TikNova is built on the work of others. Each component stays under its own licen
 | Flask, Flask-SQLAlchemy | BSD-3-Clause |
 | Flask-SocketIO, SQLAlchemy, simple-websocket, wsproto, jeepney, PyWinRT (winrt-…) | MIT |
 | requests | Apache-2.0 |
-| psutil, pywebview | BSD-3-Clause |
+| psutil, pywebview, Microsoft Edge WebView2 SDK (in the Windows download only) | BSD-3-Clause |
 | yt-dlp | Unlicense |
 | Pillow | MIT-CMU |
 | Qt, Qt WebEngine and PySide6 (in the Linux download only) | LGPL-3.0; Qt WebEngine contains Chromium (BSD-3-Clause and [others](https://doc.qt.io/qt-6/qtwebengine-licensing.html)). They lie as separate files in the folder `_internal/PySide6` and may be replaced there |

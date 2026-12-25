@@ -2318,7 +2318,8 @@
 "Your fastest rounds": "Ihre schnellsten Runden",
 "{0}% clean · {1}": "{0} % sauber · {1}",
 "{0}: back to the game": "{0}: zurück zum Spiel",
-"{0}: levels": "{0}: Level"
+"{0}: levels": "{0}: Level",
+"Choose the window of the game once more in OBS or TikTok LIVE Studio: {0}. It is a program of its own now, and your old source shows the TikNova window.": "Wählen Sie das Fenster des Spiels in OBS oder TikTok LIVE Studio noch einmal aus: {0}. Es ist jetzt ein eigenes Programm, und Ihre alte Quelle zeigt das TikNova-Fenster."
 },
 "tl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Idagdag ang mga overlay sa streaming program mo.</1> Sa OBS: Sources → + → Browser, tapos i-paste ang link ng overlay. Sa TikTok LIVE Studio: Add Source → Link. Nasa tab na Overlays ang lahat ng link.",
@@ -2970,7 +2971,8 @@
 "Your fastest rounds": "Pinakamabilis mong mga round",
 "{0}% clean · {1}": "{0}% malinis · {1}",
 "{0}: back to the game": "{0}: bumalik sa laro",
-"{0}: levels": "{0}: mga level"
+"{0}: levels": "{0}: mga level",
+"Choose the window of the game once more in OBS or TikTok LIVE Studio: {0}. It is a program of its own now, and your old source shows the TikNova window.": "Piliin ulit ang window ng laro sa OBS o TikTok LIVE Studio: {0}. Sarili na itong programa ngayon, at ang window ng TikNova ang ipinapakita ng dati mong source."
 },
 "zh-TW": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不用開播也能試用。</1>每個疊加層都有「測試」按鈕，「Live」分頁的「測試事件」可以送出虛構的禮物、追蹤和留言。",
@@ -3639,7 +3641,8 @@
 "Your fastest rounds": "你最快的一輪",
 "{0}% clean · {1}": "已清理 {0}% · {1}",
 "{0}: back to the game": "{0}：返回遊戲",
-"{0}: levels": "{0}：關卡"
+"{0}: levels": "{0}：關卡",
+"Choose the window of the game once more in OBS or TikTok LIVE Studio: {0}. It is a program of its own now, and your old source shows the TikNova window.": "請在 OBS 或 TikTok LIVE Studio 中重新選擇遊戲視窗：{0}。它現在是獨立的程式，原本的來源會顯示 TikNova 視窗。"
 },
 "ja": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>配信しなくても試せます。</1>どのオーバーレイにもテストボタンがあり、「Live」タブの「テストイベント」ではダミーのギフト、フォロー、コメントを送信できます。",
@@ -4401,7 +4404,8 @@
 "Your fastest rounds": "最速ラウンド",
 "{0}% clean · {1}": "{0}%掃除済み · {1}",
 "{0}: back to the game": "{0}: ゲームに戻る",
-"{0}: levels": "{0}: レベル"
+"{0}: levels": "{0}: レベル",
+"Choose the window of the game once more in OBS or TikTok LIVE Studio: {0}. It is a program of its own now, and your old source shows the TikNova window.": "OBSまたはTikTok LIVE Studioで、ゲームのウィンドウをもう一度選んでください：{0}。独立したプログラムになったため、以前のソースにはTikNovaのウィンドウが映ります。"
 },
 "es": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Pruébalo sin transmitir en vivo.</1> Todos los overlays tienen botones de prueba, y “Eventos de prueba” en la pestaña Live envía regalos, seguidores y mensajes de chat ficticios.",
@@ -5137,7 +5141,8 @@
 "Your fastest rounds": "Tus rondas más rápidas",
 "{0}% clean · {1}": "{0} % limpio · {1}",
 "{0}: back to the game": "{0}: volver al juego",
-"{0}: levels": "{0}: niveles"
+"{0}: levels": "{0}: niveles",
+"Choose the window of the game once more in OBS or TikTok LIVE Studio: {0}. It is a program of its own now, and your old source shows the TikNova window.": "Vuelve a elegir la ventana del juego en OBS o TikTok LIVE Studio: {0}. Ahora es un programa propio y tu fuente anterior muestra la ventana de TikNova."
 },
 "fr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Essayez sans passer en direct.</1> Chaque overlay a ses boutons de test, et « Événements de test » dans l'onglet Live envoie de faux cadeaux, follows et messages.",
@@ -5810,7 +5815,8 @@
 "Your fastest rounds": "Vos manches les plus rapides",
 "{0}% clean · {1}": "Nettoyé à {0} % · {1}",
 "{0}: back to the game": "{0} : retour au jeu",
-"{0}: levels": "{0} : niveaux"
+"{0}: levels": "{0} : niveaux",
+"Choose the window of the game once more in OBS or TikTok LIVE Studio: {0}. It is a program of its own now, and your old source shows the TikNova window.": "Choisissez à nouveau la fenêtre du jeu dans OBS ou TikTok LIVE Studio : {0}. C'est maintenant un programme à part, et votre ancienne source montre la fenêtre de TikNova."
 },
 "pt": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Experimente sem entrar ao vivo.</1> Todos os overlays têm botões de teste, e “Eventos de teste” na aba Live envia presentes, seguidores e mensagens de chat fictícios.",
@@ -6426,7 +6432,8 @@
 "Your fastest rounds": "Suas rodadas mais rápidas",
 "{0}% clean · {1}": "{0}% limpo · {1}",
 "{0}: back to the game": "{0}: voltar ao jogo",
-"{0}: levels": "{0}: níveis"
+"{0}: levels": "{0}: níveis",
+"Choose the window of the game once more in OBS or TikTok LIVE Studio: {0}. It is a program of its own now, and your old source shows the TikNova window.": "Escolha de novo a janela do jogo no OBS ou no TikTok LIVE Studio: {0}. Agora ela é um programa próprio, e a sua fonte antiga mostra a janela do TikNova."
 },
 "it": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Aggiungi gli overlay al tuo programma di streaming.</1> In OBS: Sorgenti → + → Browser, poi incolla il link dell'overlay. In TikTok LIVE Studio: Aggiungi sorgente → Link. Trovi tutti i link nella scheda Overlays.",
@@ -7066,7 +7073,8 @@
 "Your fastest rounds": "I tuoi round più veloci",
 "{0}% clean · {1}": "{0}% pulito · {1}",
 "{0}: back to the game": "{0}: torna al gioco",
-"{0}: levels": "{0}: livelli"
+"{0}: levels": "{0}: livelli",
+"Choose the window of the game once more in OBS or TikTok LIVE Studio: {0}. It is a program of its own now, and your old source shows the TikNova window.": "Scegli di nuovo la finestra del gioco in OBS o TikTok LIVE Studio: {0}. Ora è un programma a sé e la tua vecchia fonte mostra la finestra di TikNova."
 },
 "pl": {
 "+{0} light-years #few": "+{0} lata świetlne",
@@ -7816,7 +7824,8 @@
 "Your fastest rounds": "Twoje najszybsze rundy",
 "{0}% clean · {1}": "Czyste w {0}% · {1}",
 "{0}: back to the game": "{0}: powrót do gry",
-"{0}: levels": "{0}: poziomy"
+"{0}: levels": "{0}: poziomy",
+"Choose the window of the game once more in OBS or TikTok LIVE Studio: {0}. It is a program of its own now, and your old source shows the TikNova window.": "Wybierz okno gry jeszcze raz w OBS lub TikTok LIVE Studio: {0}. To teraz osobny program, a stare źródło pokazuje okno TikNova."
 },
 "tr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Canlı yayına geçmeden deneyin.</1> Her overlayin Test düğmeleri var; Live sekmesindeki “Test olayları” ise deneme amaçlı hediye, takip ve sohbet mesajı gönderir.",
@@ -8479,7 +8488,8 @@
 "Your fastest rounds": "En hızlı turlarınız",
 "{0}% clean · {1}": "%{0} temiz · {1}",
 "{0}: back to the game": "{0}: oyuna dön",
-"{0}: levels": "{0}: seviyeler"
+"{0}: levels": "{0}: seviyeler",
+"Choose the window of the game once more in OBS or TikTok LIVE Studio: {0}. It is a program of its own now, and your old source shows the TikNova window.": "Oyunun penceresini OBS veya TikTok LIVE Studio'da bir kez daha seçin: {0}. Artık ayrı bir program ve eski kaynağınız TikNova penceresini gösteriyor."
 },
 "ru": {
 "+{0} light-years #few": "+{0} световых года",
@@ -9231,7 +9241,8 @@
 "Your fastest rounds": "Ваши самые быстрые раунды",
 "{0}% clean · {1}": "Чисто на {0}% · {1}",
 "{0}: back to the game": "{0}: вернуться в игру",
-"{0}: levels": "{0}: уровни"
+"{0}: levels": "{0}: уровни",
+"Choose the window of the game once more in OBS or TikTok LIVE Studio: {0}. It is a program of its own now, and your old source shows the TikNova window.": "Выберите окно игры в OBS или TikTok LIVE Studio ещё раз: {0}. Теперь это отдельная программа, а старый источник показывает окно TikNova."
 },
 "id": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Coba dulu tanpa live.</1> Setiap overlay punya tombol Tes, dan “Event tes” di tab Live mengirim gift, follow, dan pesan chat bohongan.",
@@ -9939,7 +9950,8 @@
 "Your fastest rounds": "Ronde tercepat Anda",
 "{0}% clean · {1}": "{0}% bersih · {1}",
 "{0}: back to the game": "{0}: kembali ke game",
-"{0}: levels": "{0}: level"
+"{0}: levels": "{0}: level",
+"Choose the window of the game once more in OBS or TikTok LIVE Studio: {0}. It is a program of its own now, and your old source shows the TikNova window.": "Pilih lagi jendela game di OBS atau TikTok LIVE Studio: {0}. Sekarang game ini program tersendiri, dan sumber lama Anda menampilkan jendela TikNova."
 },
 "nl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Voeg overlays toe aan je streamprogramma.</1> In OBS: Bronnen → + → Browser, en plak daar de link van de overlay. In TikTok LIVE Studio: Bron toevoegen → Link. Alle links staan op het tabblad Overlays.",
@@ -10520,7 +10532,8 @@
 "Your fastest rounds": "Je snelste rondes",
 "{0}% clean · {1}": "{0}% schoon · {1}",
 "{0}: back to the game": "{0}: terug naar het spel",
-"{0}: levels": "{0}: levels"
+"{0}: levels": "{0}: levels",
+"Choose the window of the game once more in OBS or TikTok LIVE Studio: {0}. It is a program of its own now, and your old source shows the TikNova window.": "Kies het venster van het spel opnieuw in OBS of TikTok LIVE Studio: {0}. Het is nu een eigen programma, en je oude bron toont het venster van TikNova."
 },
 "uk": {
 "+{0} light-years #few": "+{0} світлові роки",
@@ -11193,7 +11206,8 @@
 "Your fastest rounds": "Ваші найшвидші раунди",
 "{0}% clean · {1}": "Чисто на {0}% · {1}",
 "{0}: back to the game": "{0}: повернутися до гри",
-"{0}: levels": "{0}: рівні"
+"{0}: levels": "{0}: рівні",
+"Choose the window of the game once more in OBS or TikTok LIVE Studio: {0}. It is a program of its own now, and your old source shows the TikNova window.": "Виберіть вікно гри в OBS або TikTok LIVE Studio ще раз: {0}. Тепер це окрема програма, а старе джерело показує вікно TikNova."
 },
 "ms": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Tambah overlay pada program penstriman anda.</1> Dalam OBS: Sumber → + → Pelayar (Browser), kemudian tampal pautan overlay. Dalam TikTok LIVE Studio: Add Source → Link. Semua pautan ada dalam tab Overlays.",
@@ -11799,7 +11813,8 @@
 "Your fastest rounds": "Pusingan terpantas anda",
 "{0}% clean · {1}": "{0}% bersih · {1}",
 "{0}: back to the game": "{0}: kembali ke permainan",
-"{0}: levels": "{0}: tahap"
+"{0}: levels": "{0}: tahap",
+"Choose the window of the game once more in OBS or TikTok LIVE Studio: {0}. It is a program of its own now, and your old source shows the TikNova window.": "Pilih semula tetingkap permainan dalam OBS atau TikTok LIVE Studio: {0}. Kini ia program yang berasingan, dan sumber lama anda memaparkan tetingkap TikNova."
 },
 "vi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Dùng thử mà không cần phát trực tiếp.</1> Lớp phủ nào cũng có nút thử, còn “Sự kiện thử nghiệm” trong tab Live sẽ gửi quà, lượt theo dõi và tin nhắn giả lập.",
@@ -12475,7 +12490,8 @@
 "Your fastest rounds": "Những ván nhanh nhất của bạn",
 "{0}% clean · {1}": "Sạch {0}% · {1}",
 "{0}: back to the game": "{0}: quay lại trò chơi",
-"{0}: levels": "{0}: màn chơi"
+"{0}: levels": "{0}: màn chơi",
+"Choose the window of the game once more in OBS or TikTok LIVE Studio: {0}. It is a program of its own now, and your old source shows the TikNova window.": "Hãy chọn lại cửa sổ trò chơi trong OBS hoặc TikTok LIVE Studio: {0}. Giờ đây nó là một chương trình riêng, còn nguồn cũ của bạn hiển thị cửa sổ TikNova."
 },
 "th": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>เพิ่มโอเวอร์เลย์ลงในโปรแกรมสตรีมของคุณ</1> ใน OBS: Sources (แหล่งที่มา) → + → Browser (เบราว์เซอร์) แล้ววางลิงก์ของโอเวอร์เลย์ ใน TikTok LIVE Studio: Add Source → Link ลิงก์ทั้งหมดอยู่ในแท็บ Overlays",
@@ -13150,7 +13166,8 @@
 "Your fastest rounds": "รอบที่เร็วที่สุดของคุณ",
 "{0}% clean · {1}": "สะอาด {0}% · {1}",
 "{0}: back to the game": "{0}: กลับไปที่เกม",
-"{0}: levels": "{0}: ด่าน"
+"{0}: levels": "{0}: ด่าน",
+"Choose the window of the game once more in OBS or TikTok LIVE Studio: {0}. It is a program of its own now, and your old source shows the TikNova window.": "เลือกหน้าต่างของเกมใน OBS หรือ TikTok LIVE Studio อีกครั้ง: {0} ตอนนี้เกมเป็นโปรแกรมแยกต่างหาก และแหล่งภาพเดิมของคุณแสดงหน้าต่าง TikNova"
 },
 "ko": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>라이브를 시작하지 않고도 사용해 볼 수 있습니다.</1> 모든 오버레이에 테스트 버튼이 있으며, Live 탭의 \"테스트 이벤트\"로 가상의 선물, 팔로우, 채팅 메시지를 보낼 수 있습니다.",
@@ -13867,7 +13884,8 @@
 "Your fastest rounds": "내 최단 라운드",
 "{0}% clean · {1}": "{0}% 청소 완료 · {1}",
 "{0}: back to the game": "{0}: 게임으로 돌아가기",
-"{0}: levels": "{0}: 레벨"
+"{0}: levels": "{0}: 레벨",
+"Choose the window of the game once more in OBS or TikTok LIVE Studio: {0}. It is a program of its own now, and your old source shows the TikNova window.": "OBS 또는 TikTok LIVE Studio에서 게임 창을 다시 선택하세요: {0}. 이제 별도의 프로그램이며, 이전 소스에는 TikNova 창이 표시됩니다."
 },
 "ro": {
 "+{0} light-years #few": "+{0} ani-lumină",
@@ -14557,7 +14575,8 @@
 "Your fastest rounds": "Cele mai rapide runde ale tale",
 "{0}% clean · {1}": "{0}% curat · {1}",
 "{0}: back to the game": "{0}: înapoi la joc",
-"{0}: levels": "{0}: niveluri"
+"{0}: levels": "{0}: niveluri",
+"Choose the window of the game once more in OBS or TikTok LIVE Studio: {0}. It is a program of its own now, and your old source shows the TikNova window.": "Alege din nou fereastra jocului în OBS sau TikTok LIVE Studio: {0}. Acum este un program separat, iar sursa ta veche arată fereastra TikNova."
 },
 "cs": {
 "+{0} light-years #few": "+{0} světelné roky",
@@ -15179,7 +15198,8 @@
 "Your fastest rounds": "Vaše nejrychlejší kola",
 "{0}% clean · {1}": "Uklizeno {0} % · {1}",
 "{0}: back to the game": "{0}: zpět do hry",
-"{0}: levels": "{0}: úrovně"
+"{0}: levels": "{0}: úrovně",
+"Choose the window of the game once more in OBS or TikTok LIVE Studio: {0}. It is a program of its own now, and your old source shows the TikNova window.": "Vyberte okno hry v OBS nebo TikTok LIVE Studio znovu: {0}. Teď je to samostatný program a váš starý zdroj ukazuje okno TikNova."
 },
 "sv": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Testa utan att gå live.</1> Varje overlay har testknappar, och ”Testhändelser” på fliken Live skickar påhittade gåvor, följare och chattmeddelanden.",
@@ -15780,7 +15800,8 @@
 "Your fastest rounds": "Dina snabbaste rundor",
 "{0}% clean · {1}": "{0} % rent · {1}",
 "{0}: back to the game": "{0}: tillbaka till spelet",
-"{0}: levels": "{0}: nivåer"
+"{0}: levels": "{0}: nivåer",
+"Choose the window of the game once more in OBS or TikTok LIVE Studio: {0}. It is a program of its own now, and your old source shows the TikNova window.": "Välj spelets fönster en gång till i OBS eller TikTok LIVE Studio: {0}. Det är nu ett eget program, och din gamla källa visar TikNovas fönster."
 },
 "el": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Προσθέστε overlays στο πρόγραμμα του stream σας.</1> Στο OBS: Πηγές → + → Browser και επικολλήστε τον σύνδεσμο του overlay. Στο TikTok LIVE Studio: Add Source → Link. Όλοι οι σύνδεσμοι βρίσκονται στην καρτέλα «Overlays».",
@@ -16394,7 +16415,8 @@
 "Your fastest rounds": "Οι πιο γρήγοροι γύροι σας",
 "{0}% clean · {1}": "{0}% καθαρό · {1}",
 "{0}: back to the game": "{0}: επιστροφή στο παιχνίδι",
-"{0}: levels": "{0}: επίπεδα"
+"{0}: levels": "{0}: επίπεδα",
+"Choose the window of the game once more in OBS or TikTok LIVE Studio: {0}. It is a program of its own now, and your old source shows the TikNova window.": "Επιλέξτε ξανά το παράθυρο του παιχνιδιού στο OBS ή στο TikTok LIVE Studio: {0}. Είναι πλέον ξεχωριστό πρόγραμμα και η παλιά σας πηγή δείχνει το παράθυρο του TikNova."
 },
 "hu": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Próbáld ki élő adás nélkül.</1> Minden overlayhez vannak tesztgombok, a Live lapon pedig a „Tesztesemények” kitalált ajándékokat, követéseket és chatüzeneteket küld.",
@@ -17023,7 +17045,8 @@
 "Your fastest rounds": "A leggyorsabb köreid",
 "{0}% clean · {1}": "{0}% tiszta · {1}",
 "{0}: back to the game": "{0}: vissza a játékhoz",
-"{0}: levels": "{0}: szintek"
+"{0}: levels": "{0}: szintek",
+"Choose the window of the game once more in OBS or TikTok LIVE Studio: {0}. It is a program of its own now, and your old source shows the TikNova window.": "Válaszd ki újra a játék ablakát az OBS-ben vagy a TikTok LIVE Studióban: {0}. Ez most már önálló program, a régi forrásod pedig a TikNova ablakát mutatja."
 },
 "hi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>बिना लाइव हुए इसे आज़माएँ।</1> हर ओवरले में टेस्ट बटन हैं, और Live टैब का “टेस्ट इवेंट” बटन नकली गिफ़्ट, फ़ॉलो और चैट संदेश भेजता है।",
@@ -17760,7 +17783,8 @@
 "{0}% clean · {1}": "{0}% साफ़ · {1}",
 "{0}: back to the game": "{0}: गेम पर वापस जाएँ",
 "{0}: levels": "{0}: लेवल",
-"<1>PolyForm Noncommercial 1.0.0</1> · <2>source code</2>": "<1>PolyForm Noncommercial 1.0.0</1> · <2>स्रोत कोड</2>"
+"<1>PolyForm Noncommercial 1.0.0</1> · <2>source code</2>": "<1>PolyForm Noncommercial 1.0.0</1> · <2>स्रोत कोड</2>",
+"Choose the window of the game once more in OBS or TikTok LIVE Studio: {0}. It is a program of its own now, and your old source shows the TikNova window.": "OBS या TikTok LIVE Studio में गेम की विंडो एक बार फिर चुनें: {0}। अब यह एक अलग प्रोग्राम है, और आपका पुराना सोर्स TikNova की विंडो दिखाता है।"
 },
 "zh-CN": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不开播也能试用。</1>每个叠加层都有测试按钮，“Live”页面的“测试事件”可以发送虚拟的礼物、关注和聊天消息。",
@@ -18423,7 +18447,8 @@
 "Your fastest rounds": "您的最快一轮",
 "{0}% clean · {1}": "已清洁 {0}% · {1}",
 "{0}: back to the game": "{0}：返回游戏",
-"{0}: levels": "{0}：关卡"
+"{0}: levels": "{0}：关卡",
+"Choose the window of the game once more in OBS or TikTok LIVE Studio: {0}. It is a program of its own now, and your old source shows the TikNova window.": "请在 OBS 或 TikTok LIVE Studio 中重新选择游戏窗口：{0}。它现在是一个独立的程序，原来的来源会显示 TikNova 窗口。"
 },
 "terms": {
 "de": {

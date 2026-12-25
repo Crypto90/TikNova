@@ -1,0 +1,43 @@
+"""Stands in for the program with the window of a game (windows/GameWindow.cs): it says and hears the same lines, but shows nothing.
+
+    made_up_window.py <how> <file it writes down what it hears> <address> <folder of the browser> <width> <height> [<x> <y>]
+
+``how`` is "good", "failed" (no browser engine), "silent" (never ready) or "gone" (ends at once)."""
+import sys
+
+how, notes, address, browser, width, height, *at = sys.argv[1:]
+box = [*(at or ("300", "200")), width, height]
+
+
+def say(line):
+    print(line, flush=True)
+
+
+def note(line):
+    with open(notes, "a", encoding="utf-8") as handle:
+        handle.write(line + "\n")
+
+
+note("start " + " ".join([address, width, height, *at]))
+if how == "gone":
+    sys.exit(1)
+say("place " + " ".join(box))
+if how == "failed":
+    say("failed WebView2RuntimeNotFoundException: there is none")
+    sys.exit(3)
+if how == "good":
+    say("ready")
+for line in sys.stdin:
+    word, *numbers = line.split()
+    note(line.strip())
+    if word == "size":
+        box[2:] = numbers
+        say("place " + " ".join(box))
+    elif word == "drag":                        # what the streamer does with the mouse
+        box = numbers
+        say("place " + " ".join(box))
+    elif word == "close":
+        break
+else:
+    note("TikNova has ended")
+say("closed")

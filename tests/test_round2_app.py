@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 import app as launcher
-from tiknova import hosted, install, play, updater
+from tiknova import gamewindow, hosted, install, misc, paths, play, updater
 from tiknova.core import app, cfg_get, cfg_set, logger
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -76,6 +76,14 @@ class Toolkit(types.SimpleNamespace):
         self.windows.remove(main)
         main.events.closed.set()
         self.left = list(self.windows)              # the real one goes on until these are closed too
+
+
+@pytest.fixture(autouse=True)
+def windows_of_games(monkeypatch):
+    """None at the beginning, and none in a program of its own, wherever this runs: a test that wants one says so."""
+    monkeypatch.setattr(play, "_windows", {})
+    monkeypatch.setattr(play, "_closed", {})
+    monkeypatch.setattr(gamewindow, "installed", lambda _name: None)
 
 
 @pytest.fixture()
@@ -172,8 +180,6 @@ def screens(monkeypatch, request):
     from tiknova import window
     monkeypatch.setattr(sys, "platform", request.param)
     monkeypatch.setattr(window, "IS_LINUX", request.param == "linux")
-    monkeypatch.setattr(play, "_windows", {})
-    monkeypatch.setattr(play, "_closed", {})
     fake = Screens(request.param)
     monkeypatch.setitem(sys.modules, "webview", fake)
     return fake
@@ -284,6 +290,211 @@ def test_a_place_that_cannot_be_kept_does_not_stop_the_closing(api, toolkit, mon
     assert launcher._open_window("http://127.0.0.1/", launcher._NoSplash())
     with flask_app.app_context():
         assert (get_settings().window_width, get_settings().window_x) == (1000, 10)          # and the main window still keeps its own
+
+
+# On Windows the window of a game belongs to a program with the name of the game: who captures it for a stream must not find the dashboard.
+
+@pytest.fixture()
+def programs(monkeypatch, tmp_path, request):
+    """A stand-in for that program, really started. ``notes()`` is what it was told."""
+    kind, notes = types.SimpleNamespace(how="good"), tmp_path / "notes.txt"
+
+    def start(command, **options):
+        assert command[0] == str(tmp_path / "Game.exe") and command[2] == os.path.join(paths.DATA_DIR, "webview-Game")
+        return subprocess.Popen([sys.executable, str(ROOT / "tests" / "made_up_window.py"), kind.how, str(notes), *command[1:]], **options)
+    monkeypatch.setattr(gamewindow, "installed", lambda _name: str(tmp_path / "Game.exe"))
+    monkeypatch.setattr(gamewindow, "subprocess", types.SimpleNamespace(Popen=start, PIPE=subprocess.PIPE, DEVNULL=subprocess.DEVNULL, TimeoutExpired=subprocess.TimeoutExpired))
+    monkeypatch.setattr(gamewindow, "_let_through", lambda _process: None)
+    kind.notes = lambda: notes.read_text().splitlines() if notes.exists() else []
+    yield kind
+    play.close_all()
+
+
+def cfg_place(game):
+    with app.app_context():
+        return cfg_get(play.PLACES).get(game)
+
+
+def until(what, seconds=10):
+    end = time.monotonic() + seconds
+    while not what():
+        assert time.monotonic() < end, "it did not happen"
+        time.sleep(.02)
+
+
+@pytest.mark.parametrize("screens", ["win32"], indirect=True)
+def test_a_game_with_a_program_of_its_own_comes_back_as_it_was(api, screens, programs, sockets):
+    page = sockets("dashboard")
+    assert api.post("/api/play/open", {"game": "home", "shape": "landscape"})["window"] == "app"
+    window = play._window("home")
+    assert screens.made == [] and programs.notes() == ["start http://localhost/overlay/home?app=1 1280 720"]
+    assert api.post("/api/play/open", {"game": "home", "shape": "last"})["window"] == "app" and api.post("/api/play/open", {"game": "home", "shape": "front"})["window"] == "app"
+    api.post("/api/play/open", {"game": "home", "shape": "portrait"})
+    assert api.post("/api/play/fullscreen", {"game": "home"})["success"] and play._window("home") is window
+    until(lambda: programs.notes()[1:] == ["front", "front", "size 540 960", "front", "fill"])
+    window._say("drag", 2000, 340, 1000, 640)                                            # to the second screen
+    until(lambda: window.place == {"x": 2000, "y": 340, "width": 1000, "height": 640})
+    until(lambda: cfg_place("home") == window.place)                                      # known at once, however TikNova ends
+    window._say("drag", 1999.2, 340.8, 1000, 640.8)                                       # at 125 % a pixel is no whole number
+    window._say("close")                                                                  # the cross of the window
+    until(lambda: "home" in play._closed)
+    assert play._window("home") is None and ("play_windows", {"remembered": ["home"]}) in [(name, data) for name, data in page.events()]
+    assert cfg_place("home") == {"x": 1999.2, "y": 340.8, "width": 1000, "height": 640.8}
+    assert not api.post("/api/play/fullscreen", {"game": "home"})["success"]
+    api.post("/api/play/open", {"game": "home", "shape": "front"})                       # for some seconds it still counts as open
+    assert programs.notes()[-1] == "start http://localhost/overlay/home?app=1 1000 640.8 1999.2 340.8" and play._window("home") is not window
+
+
+@pytest.mark.parametrize("screens", ["win32"], indirect=True)
+@pytest.mark.parametrize("how", ["failed", "silent", "gone"])
+def test_a_game_whose_program_does_not_work_opens_in_the_app(api, screens, programs, log, monkeypatch, how):
+    programs.how = how
+    monkeypatch.setattr(gamewindow, "START_SECONDS", 1 if how == "silent" else 20)
+    assert api.post("/api/play/open", {"game": "home", "shape": "landscape"})["window"] == "app"
+    assert len(screens.made) == 1 and screens.windows[-1] is play._window("home") and any("no window of its own" in line for line in log)
+    assert play._closed == {} and api.get("/api/play")["remembered"] == []               # what never showed the game has no place either
+
+
+@pytest.mark.parametrize("screens", ["win32"], indirect=True)
+def test_a_program_that_must_not_start_is_not_the_end(api, screens, programs, monkeypatch):
+    def refused(*_, **__):
+        raise PermissionError("blocked by the antivirus program")
+    monkeypatch.setattr(gamewindow.subprocess, "Popen", refused)
+    assert api.post("/api/play/open", {"game": "home", "shape": "landscape"})["window"] == "app" and len(screens.made) == 1
+
+
+@pytest.mark.parametrize("screens", ["win32"], indirect=True)
+def test_two_clicks_open_one_window(api, client, screens, programs):
+    answers = []
+
+    def click():
+        with app.test_client() as other:
+            answers.append(other.post("/api/play/open", json={"game": "home", "shape": "last"}).get_json()["window"])
+    clicks = [threading.Thread(target=click) for _ in range(3)]
+    [each.start() for each in clicks], [each.join(20) for each in clicks]
+    assert answers == ["app"] * 3 and [line.split()[0] for line in programs.notes()].count("start") == 1
+
+
+def test_the_programs_of_the_games_end_with_the_dashboard(api, toolkit, programs):
+    fake = toolkit()
+    fake.while_open = lambda: api.post("/api/play/open", {"game": "lamp"})
+    assert launcher._open_window("http://127.0.0.1/", launcher._NoSplash()) and fake.left == []
+    window = play._windows["lamp"]
+    assert not window.open and window._process.poll() is not None and programs.notes()[-1] == "close"
+    assert cfg_place("lamp") == {"x": 300, "y": 200, "width": 1280, "height": 720}
+
+
+@every_system
+@pytest.mark.parametrize("way", [misc._quit_now, updater._quit])
+def test_quitting_with_a_game_open_keeps_its_place(api, screens, monkeypatch, way):
+    """By the button in the settings or by an update: nobody is asked by a closing window then."""
+    known = []
+    monkeypatch.setattr((misc if way is misc._quit_now else updater).os, "_exit", lambda _code: known.append(cfg_place("home")))
+    api.post("/api/play/open", {"game": "home", "shape": "landscape"})
+    screens.put(screens.windows[-1], 40, 50, 900, 700)
+    way()
+    assert known[0] == {"x": 40, "y": 50, "width": 900, "height": 700}
+
+
+@pytest.mark.parametrize("screens", ["win32"], indirect=True)
+def test_who_captured_the_old_window_is_told_once(api, screens, programs, sockets):
+    page = sockets("dashboard")
+
+    def told():
+        return [data["message"] for name, data in page.events() if name == "toast"]
+    api.post("/api/play/open", {"game": "shine", "shape": "last"})
+    assert told() == []                                                                    # never played before: there is no old source
+    play._windows["shine"].destroy()
+    with app.app_context():
+        cfg_set(play.PLACES, {"home": {"x": 40, "y": 50, "width": 900, "height": 700}})
+    api.post("/api/play/open", {"game": "home", "shape": "last"})
+    assert len(said := told()) == 1 and "Game.exe" in said[0]
+    play._windows["home"].destroy()
+    api.post("/api/play/open", {"game": "home", "shape": "last"})
+    assert told() == []
+
+
+@pytest.mark.parametrize("screens", ["win32"], indirect=True)
+def test_a_game_ends_when_tiknova_is_gone(api, screens, programs):
+    """However it ends: the program hears that nobody speaks to it any more."""
+    api.post("/api/play/open", {"game": "home", "shape": "last"})
+    play._window("home")._process.stdin.close()
+    until(lambda: programs.notes()[-1] == "TikNova has ended" and play._windows["home"]._process.poll() is not None)
+
+
+def test_the_programs_are_put_where_they_stay(tmp_path, monkeypatch):
+    monkeypatch.undo()                                                                    # the real installed()
+    files = ("StationShine.exe", *gamewindow.BROWSER)
+    shipped = tmp_path / "app" / "libs" / "games"
+    shipped.mkdir(parents=True)
+    monkeypatch.setattr(paths, "RESOURCE_DIR", str(tmp_path / "app"))
+    monkeypatch.setattr(paths, "DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setattr(sys, "platform", "win32")
+    [(shipped / file).write_bytes(b"one") for file in files[:2]]
+    assert gamewindow.installed("Station Shine") is None                                 # not complete
+    (shipped / files[2]).write_bytes(b"one")
+    there = tmp_path / "data" / "games"
+    assert gamewindow.installed("Station Shine") == str(there / "StationShine.exe") and sorted(os.listdir(there)) == sorted(files)
+    before = [(there / file).stat().st_ino for file in files]
+    (shipped / files[0]).write_bytes(b"two")                                             # an update brings another one
+    gamewindow.installed("Station Shine")
+    assert (there / files[0]).read_bytes() == b"two" and [(there / file).stat().st_ino for file in files[1:]] == before[1:]
+    (shipped / files[0]).write_bytes(b"three")
+    refused, replace = [], os.replace
+
+    def scanned(new, old):                                                                # a virus scanner holds the new file for a moment
+        refused.append(new)
+        if len(refused) < patience:
+            raise PermissionError("in use")
+        replace(new, old)
+    monkeypatch.setattr(gamewindow, "time", types.SimpleNamespace(sleep=lambda _seconds: None))
+    monkeypatch.setattr(gamewindow.os, "replace", scanned)
+    patience = 100
+    assert gamewindow.installed("Station Shine") == str(there / files[0]) and (there / files[0]).read_bytes() == b"two"      # it stays locked: the one before does it, too
+    refused.clear()
+    patience = 4
+    assert gamewindow.installed("Station Shine") == str(there / files[0]) and (there / files[0]).read_bytes() == b"three"
+    refused.clear()
+    patience = 100
+    (there / files[1]).unlink()
+    assert gamewindow.installed("Station Shine") is None
+    monkeypatch.setattr(sys, "platform", "darwin")
+    assert gamewindow.installed("Station Shine") is None
+
+
+def test_every_game_has_a_program_a_kind_of_window_and_a_title_of_its_own():
+    """What a program that captures windows can look for must fit nothing else, above all not the dashboard."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import build_game_windows as build
+    known = [gamewindow.program(name) for name in play.PLAYABLE.values()]
+    assert known == ["Lamplighter", "StationShine", "VacuumAdventure"] and launcher.WINDOW_TITLE not in play.PLAYABLE.values()
+    said = build.names("Station Shine")
+    assert 'Name = "Station Shine"' in said and 'Program = "StationShine"' in said and re.search(r'Version = "\d+\.\d+\.\d+\.0"', said)
+    source = read("windows", "GameWindow.cs")
+    assert "kind.Name = Game.Program;" in source and "CreateWindowExW(0, Game.Program, Game.Name," in source
+    command = build.command("csc.exe", "VacuumAdventure", "Game.cs", "out")
+    assert command[-1].endswith("GameWindow.cs") and "/out:" + os.path.join("out", "VacuumAdventure.exe") in command and any(part.endswith("VacuumAdventure.ico") for part in command)
+    assert all(os.path.isfile(part.split(":", 1)[1]) for name in play.PLAYABLE.values() for part in build.command("csc.exe", name, "Game.cs", "out") if part.startswith("/win32icon:"))
+
+
+def test_the_window_and_tiknova_speak_the_same_words():
+    source, other = read("windows", "GameWindow.cs"), read("tiknova", "gamewindow.py")
+    assert {"front", "size", "fill", "close"} == set(re.findall(r'words\[0\] == "(\w+)"', source)) == set(re.findall(r'_say\("(\w+)"', other))
+    assert {"place", "ready", "failed", "closed"} == set(re.findall(r'word == "(\w+)"', other)) == set(re.findall(r'(?:Say\(|Join\(" ", )"(\w+)', source))
+
+
+def test_a_capture_finds_the_game_again():
+    """On a real Windows, with the rules by which OBS looks for a window: GitHub does it before a release."""
+    if sys.platform != "win32" or os.environ.get("CI"):
+        pytest.skip("only on Windows a game has a program of its own, and on GitHub this is a step by itself (build.yml)")
+    pytest.importorskip("webview")
+    if not (ROOT / "libs" / "games" / "VacuumAdventure.exe").exists():
+        pytest.skip("needs the programs: python scripts/build_game_windows.py")
+    done = subprocess.run([sys.executable, str(ROOT / "tests" / "real_capture.py")], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=280)
+    if done.returncode == 3:
+        pytest.skip("no window can be opened here: " + done.stdout.strip()[-300:])
+    assert done.returncode == 0, done.stdout + done.stderr
+    print(done.stdout)
 
 
 def test_real_windows_come_back_where_they_were():
@@ -732,6 +943,8 @@ def test_all_three_ways_to_build_pack_the_same_things():
                    "--add-binary", "libs/*SDL3*"):
         assert all(option in way for way in ways), option
     assert all("fetch_sdl.py" in way for way in ways) and "/libs/" in read(".gitignore")
+    assert all("build_game_windows.py" in way and '--add-data "libs/games;libs/games"' in way for way in ways[1:])      # Windows only
+    assert ways[2].index("python scripts/build_game_windows.py") < ways[2].index("python tests/real_capture.py") < ways[2].index("python -m PyInstaller")
 
 
 @posix

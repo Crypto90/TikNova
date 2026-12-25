@@ -100,8 +100,9 @@ def api_open_url():
 
 
 def _quit_now() -> None:
-    from . import pads, server, state, tiktok, updater   # late: server.py loads this module
+    from . import pads, play, server, state, tiktok, updater   # late: server.py loads this module
     tiktok.shut_down()                             # first, because what was heard is still counted
+    play.remember_all()
     state.finish()
     server.save_everything()
     pads.stop()                                    # its process uses the files of this copy

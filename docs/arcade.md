@@ -108,5 +108,5 @@ Your viewers decide how the night goes, and you choose which gift does what. Fou
 
 Free for everybody: the first message of a viewer names a dark star after them, and the ship comes to light it; likes charge a flare you fire with Space; a follow or a share sends a short spark.
 
-You play wherever the game has your click: in the preview in the Arcade tab, in a window of its own (wide or tall, as big as you like, F for fullscreen), or in OBS through "Interact". All of them show the same sky. With auto mode on (Q) the ship finds the dark by itself whenever you let go, so the night goes on while you talk; it is off until you switch it on.
+You play wherever the game has your click: in the preview in the Arcade tab, in a window of its own (wide or tall, as big as you like, F for fullscreen), or in OBS through "Interact". All of them show the same sky. On Windows its own window belongs to `Lamplighter.exe`; that is the one to capture (if the picture stays black in OBS, set "Capture Method" to "Windows 10 (1903 and up)"). With auto mode on (Q) the ship finds the dark by itself whenever you let go, so the night goes on while you talk; it is off until you switch it on.
 
