@@ -349,7 +349,7 @@ def said_by_server(source: str) -> list[str]:
 
 def scripts() -> list[str]:
     """The files whose scripts put words on the screen: the dashboard's tabs, the docks for OBS, the Companion and the overlays."""
-    return (sorted(glob.glob(os.path.join(ROOT, "static", "js", "dashboard", "*.js"))) + [os.path.join(ROOT, "templates", "dock.html")]
+    return (sorted(glob.glob(os.path.join(ROOT, "static", "js", "dashboard", "*.js"))) + [os.path.join(ROOT, "static", "js", "worldclock.js"), os.path.join(ROOT, "templates", "dock.html")]
             + sorted(glob.glob(os.path.join(ROOT, "static", "js", "companion", "*.js")))
             + sorted(glob.glob(os.path.join(ROOT, "templates", "overlays", "*.html"))) + [os.path.join(ROOT, "templates", "widget.html")])
 

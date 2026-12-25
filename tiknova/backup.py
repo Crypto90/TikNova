@@ -408,6 +408,7 @@ def _tell(settings: bool) -> None:
     emit("socials_updated", widgets.socials())
     emit("game_config_updated", integrations.game_config())
     emit("translation_config", translate._public_config())
+    emit("tts_config", tts.config(), to="dashboard")
     emit("chatbot_config_changed", {})
     emit("music_settings", songs.config(), to="dashboard")
     gamedetect.refresh()

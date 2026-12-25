@@ -10,6 +10,7 @@
    HOME.library(THREE)            the loaders and the light of the sky, fetched once
    HOME.site(THREE, options)      an empty site. options: kit, C (physics), sky, extras (the mirror), sound, library, seed, much, taken
      site.root                    everything belongs in here; site.away() clears the site and frees all of it
+                                  (what a mesh does not wear itself, a shape for far away or a picture only its shader reads: mesh.userData.keeps = [..])
      site.random()                chance that is the same for the same round; site.again(seed) starts it anew
      site.world, dark, low        what stands firm (P3.gap), what darkens the floor (HOME.shade), what the camera looks around (HOME.eye)
      site.mesh(geometry, material, x, y, z, shadow)
@@ -110,6 +111,7 @@
         const seen = new Set(), free = function (thing) { if (thing && thing.dispose && !seen.has(thing)) { seen.add(thing); thing.dispose(); } };
         root.traverse(function (part) {
           if (part.geometry) free(part.geometry);
+          (part.userData.keeps || []).forEach(free); (part.userData.looks || []).forEach(function (look) { free(look[1]); });      // what it does not wear at the moment: how it looks from farther away, and the pictures only its shader knows
           (Array.isArray(part.material) ? part.material : [part.material]).forEach(function (m) { if (!m) return; Object.keys(m).forEach(function (key) { if (m[key] && m[key].isTexture) free(m[key]); }); free(m); });
           if (part.isInstancedMesh || part.isLight) free(part);
         });

@@ -1,12 +1,13 @@
-/* What has to go from the stream: the two buttons next to every chat message, the list of ignored viewers, and the buttons that
-   stop a sound or speech. The server tells every page (tiknova/moderation.py). */
+/* What has to go from the stream: the buttons next to every chat message (the first of them reads it aloud, see tts.js), the list of
+   ignored viewers, and the buttons that stop a sound or speech. The server tells every page (tiknova/moderation.py). */
 "use strict";
 (function () {
   const { $$, html, api, post } = TN;
 
   /** The buttons of a chat message. The row carries its number and who wrote it. */
   function tools() {
-    return html`<span class="tn-mod"><button type="button" class="tn-icon-btn" data-action="moderation.hide" title="Take this message off the stream" aria-label="Take this message off the stream"><i class="fa-solid fa-eye-slash"></i></button>
+    return html`<span class="tn-mod"><button type="button" class="tn-icon-btn" data-action="tts.readMessage" title="Read this message aloud" aria-label="Read this message aloud"><i class="fa-solid fa-volume-high"></i></button>
+      <button type="button" class="tn-icon-btn" data-action="moderation.hide" title="Take this message off the stream" aria-label="Take this message off the stream"><i class="fa-solid fa-eye-slash"></i></button>
       <button type="button" class="tn-icon-btn hover:!text-red-400" data-action="moderation.ignore" title="Ignore this viewer" aria-label="Ignore this viewer"><i class="fa-solid fa-user-slash"></i></button></span>`;
   }
   TN.moderation = { tools: tools };

@@ -28,14 +28,21 @@ from werkzeug.exceptions import HTTPException
 
 from . import paths
 
-VERSION = "2.3.9"
+VERSION = "2.4.0"
 
 # ── Logging ──────────────────────────────────────────────────────────────────
+
+class _Entry(logging.Formatter):
+    """An entry begins at the edge, and whatever follows it is set in. So words from outside (a name, a song, an address, what a
+    service answers) cannot make an entry of their own, whichever part of the app writes them down."""
+    def format(self, record):
+        return "\n    ".join(super().format(record).replace("\x1b", "").splitlines())
+
 
 logger = logging.getLogger("tiknova")
 if not logger.handlers:
     logger.setLevel(logging.INFO)
-    _fmt = logging.Formatter("%(asctime)s [%(levelname)s] %(message)s")
+    _fmt = _Entry("%(asctime)s [%(levelname)s] %(message)s")
     _file = RotatingFileHandler(paths.LOG_FILE, maxBytes=1024 * 1024, backupCount=3, encoding="utf-8")
     _file.setFormatter(_fmt)
     logger.addHandler(_file)
@@ -221,6 +228,18 @@ def body() -> dict:
     """The JSON body of the current request, always a dict."""
     data = request.get_json(silent=True)
     return data if isinstance(data, dict) else {}
+
+
+logged: dict[str, float] = {}                 # when a line that may come over and over was last let into the log
+
+
+def seldom(what: str) -> bool:
+    """True once a minute: whatever causes a line in the log over and over does not get to push everything else out of there."""
+    now = time.monotonic()
+    if now - logged.get(what, -60.0) < 60:
+        return False
+    logged[what] = now
+    return True
 
 
 def as_int(value, default: int = 0, minimum: int | None = None, maximum: int | None = None) -> int:

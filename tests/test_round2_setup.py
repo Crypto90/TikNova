@@ -412,7 +412,9 @@ def test_every_open_page_hears_of_a_new_setup(api, client, sockets):
     page = sockets("dashboard")
     for url, data in (("/api/profiles/load", {"name": "A"}), ("/api/profiles/back", {}), ("/api/backup/import", {"data": export(client), "mode": "add"})):
         page.events()
-        assert api.post(url, data)["success"] and "setup_loaded" in [name for name, _data in page.events()]
+        assert api.post(url, data)["success"]
+        heard = {name for name, _data in page.events()}
+        assert "setup_loaded" in heard and ("mode" in data or {"tts_config", "translation_config", "worldclock_updated"} <= heard), url      # a phone follows these; adding rules leaves the settings alone
     script = read("static", "js", "dashboard", "settings.js")
     listener = script[script.index('TN.socket.on("setup_loaded"'):script.index('TN.on("welcome.save"')]
     assert "tab.show()" in listener and 'TN.on("setup_loaded", loadRules);' in read("templates", "dock.html")

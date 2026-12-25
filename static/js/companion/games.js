@@ -8,8 +8,8 @@
   document.querySelectorAll("#names [data-world]").forEach(function (node) { names[node.dataset.world + "/" + node.dataset.deck] = [node.children[0].textContent, node.children[1].textContent]; });
 
   CP.area("games", say("Games"), "gamepad", function (area) {
-    let shown = "home", games = [], running = null, remembered = [], shape = "";
-    const states = {}, places = {};
+    let shown = "home", games = [], running = null, remembered = [];
+    const states = {}, places = {}, picked = {};            // picked: the shape somebody chose here for the next time a game opens
     area.box.classList.add("scroll");
     const tabs = CP.choice([["home", "VacuumAdventure"], ["shine", "Station Shine"], ["arcade", say("Arcade")]], shown, function (key) { shown = key; paint(); area.seen(); });
     const now = CP.box("playing"), later = CP.box("card later"), shapes = CP.box("shapes"), levels = CP.box("levels"), list = CP.box("arcade");
@@ -23,9 +23,10 @@
 
     // ── Opening a game on the computer ─────────────────────────────────────
     const TOLD = { app: say("The game is open on the computer."), browser: say("The game is open in the browser of the computer."), elsewhere: say("The game is open already, in your browser or in OBS.") };
+    /** As the window was the last time, same place and same size, unless another shape was chosen here. The computer knows that place, not this page: without one it opens a wide window. */
     async function show(id) {
-      const result = await CP.post("/api/play/open", { game: id, shape: states[id] && states[id].open ? "front" : shape || (remembered.includes(id) ? "last" : "landscape") });
-      if (result.success !== false) CP.word(TOLD[result.window] || TOLD.app);
+      const result = await CP.post("/api/play/open", { game: id, shape: states[id] && states[id].open ? "front" : picked[id] || "last" });
+      if (result.success !== false) { delete picked[id]; CP.word(TOLD[result.window] || TOLD.app); }
       return result;
     }
     /** On first, if it is off: only a game that is on takes gifts. The others go off by themselves, one runs at a time. */
@@ -47,31 +48,57 @@
       setTimeout(look, 1500);                               // by then the window has said that it is there
       return result;
     }
+    /** What comes after this round: a level, "tour" for another one every round by chance (or by the votes of the chat), or "" to take a level back. */
     async function then(id, deck) {
       const result = await CP.post("/api/" + id + "/then", { deck: deck });
-      if (result.success !== false) { states[id] = result.state; paint(); if (deck) CP.word(say("Next: {0}", [nameOf(id, deck)])); }
+      if (result.success === false) return result;
+      states[id] = result.state;
+      paint();
+      if (deck === "tour") CP.word(result.state.after === "vote" ? say("The random tour is on. After every round the chat votes, and if nobody does, chance decides.") : say("The random tour is on: another level after every round."));
+      else if (deck) CP.word(say("Next: {0}", [nameOf(id, deck)]));
       return result;
     }
 
     // ── A game with levels ─────────────────────────────────────────────────
+    // Its card is made once and only its words change: the game reports every few seconds, and a button that is made anew would lose the finger
+    // that is on it, or forget that it has just asked.
+    const kicker = el("span"), title = el("b"), note = el("span", "note"), fill = el("i"), keys = CP.box("keys");
+    now.append(CP.box("words", kicker, title, note, CP.box("line", fill)), keys);
+    /** Makes the inside of a box anew if what it is made from has changed. */
+    function draw(box, from, make) {
+      const drawn = JSON.stringify(from);
+      if (box.dataset.drawn === drawn) return;
+      box.dataset.drawn = drawn;
+      box.replaceChildren(...make().filter(Boolean));
+    }
     function paintWorld(id) {
       const state = states[id];
       if (!state) return;
-      const here = state.deck, won = state.phase === "won", is = state.enabled && state.open, begun = state.begun && !won;
-      const clean = state.total ? Math.max(0, state.total - state.dirt) * 100 / state.total : 0, fill = el("i");
+      const here = state.deck, won = state.phase === "won", is = Boolean(state.enabled && state.open), begun = Boolean(state.begun && !won), charged = Boolean(is && state.ready);
+      const clean = state.total ? Math.max(0, state.total - state.dirt) * 100 / state.total : 0;
       fill.style.width = (won ? 100 : begun ? clean : 0) + "%";
-      const words = CP.box("words", el("span", "kicker" + (is ? " live" : ""), won ? say("Done") : is ? say("Playing now") : begun ? say("Started") : say("Ready")), el("b", "", nameOf(id, here)),
-        el("span", "note", won ? say("Everything is clean") : begun ? say("{0}% clean · {1}", [Math.floor(clean), CP.length(state.elapsed)]) : !is ? say("The game opens on the computer.") : ""), CP.box("line", fill));
-      const keys = CP.box("keys", CP.button(is ? say("To the game") : begun ? say("Play on") : say("Start playing"), function () { return start(id); }, "main", is ? "" : "play"));
-      if (is && state.ready) keys.append(CP.button(id === "home" ? say("Deep breath") : say("Pulse"), function () { return CP.post("/api/" + id + "/pulse"); }));
-      if (begun && is) keys.append(CP.careful(say("On to the next level"), async function () { const result = await CP.post("/api/" + id + "/new"); load(id); return result; }));
-      now.replaceChildren(words, keys);
+      kicker.className = "kicker" + (is ? " live" : "");
+      kicker.textContent = won ? say("Done") : is ? say("Playing now") : begun ? say("Started") : say("Ready");
+      title.textContent = nameOf(id, here);
+      note.textContent = won ? say("Everything is clean") : begun ? say("{0}% clean · {1}", [Math.floor(clean), CP.length(state.elapsed)]) : !is ? say("The game opens on the computer.") : "";
+      draw(keys, [id, is, begun, charged], function () {
+        return [CP.button(is ? say("To the game") : begun ? say("Play on") : say("Start playing"), function () { return start(id); }, "main", is ? "" : "play"),
+          charged && CP.button(id === "home" ? say("Deep breath") : say("Pulse"), function () { return CP.post("/api/" + id + "/pulse"); }),
+          begun && CP.careful(say("Start over"), function () { return start(id, states[id].deck); }),      // the same level from its beginning: what is clean gets dirty again
+          begun && is && CP.careful(say("On to the next level"), async function () { const result = await CP.post("/api/" + id + "/new"); load(id); return result; })];
+      });
       back(now, pictureOf(id, here));
 
-      const next = state.next || (state.after === "same" ? state.stay || here : ""), picture = el("div", "small-picture");
-      if (next) back(picture, pictureOf(id, next)); else picture.append(TN.art(state.after === "vote" ? "chat" : "luckydie", 34));
-      later.replaceChildren(picture, CP.box("words", el("span", "kicker", say("After that")), el("b", "", next ? nameOf(id, next) : state.after === "vote" ? say("The chat votes") : say("A random level")),
-        el("span", "under", state.next ? say("As soon as this round is won.") : say("Touch a level to choose another one."))), ...(state.next ? [CP.icon("close", say("Do not play it next"), function () { return then(id, ""); })] : []));
+      // Next is the level the streamer has set, or the one they stay in. Otherwise they are on the tour, and the chat or chance decides.
+      const stays = state.after === "same", next = state.next || (stays ? state.stay || here : "");
+      draw(later, [id, next, state.next, state.after, next && nameOf(id, next), next && pictureOf(id, next)], function () {
+        const picture = el("div", "small-picture");
+        if (next) back(picture, pictureOf(id, next)); else picture.append(TN.art(state.after === "vote" ? "chat" : "luckydie", 34));
+        return [picture, CP.box("words", el("span", "kicker", say("After that")), el("b", "", next ? nameOf(id, next) : state.after === "vote" ? say("The chat votes") : say("A random level")),
+          el("span", "under", state.next ? say("As soon as this round is won.") : say("Touch a level to choose another one."))),
+          state.next && CP.icon("close", say("Do not play it next"), function () { return then(id, ""); }),
+          stays && CP.button(say("Random tour"), function () { return then(id, "tour"); }, "small")];
+      });
 
       const known = (places[id] || []).map(function (place) { return place.deck; }).join() + "|" + here + "|" + next + "|" + is;
       if (levels.dataset.drawn === id + known) return;      // tiles that are made anew would swallow the tap
@@ -122,8 +149,7 @@
     const shapeChoice = function () {
       const known = remembered.includes(shown), entries = [["landscape", say("Wide window")], ["portrait", say("Tall window")]];
       if (known) entries.unshift(["last", say("Window as last time")]);
-      if (!shape || (shape === "last" && !known)) shape = entries[0][0];
-      shapes.replaceChildren(CP.choice(entries, shape, function (value) { shape = value; }));
+      shapes.replaceChildren(CP.choice(entries, picked[shown] || entries[0][0], function (value) { picked[shown] = value; }));
     };
     async function load(id) {
       const [state, where] = await Promise.all([CP.get("/api/" + id), CP.get("/api/" + id + "/places")]);
@@ -147,10 +173,13 @@
     }
     async function loadAll() {
       const window_ = await CP.get("/api/play");
-      if (window_.success) remembered = window_.remembered;
+      if (window_.success) windows(window_);
       await Promise.all([loadArcade(), load("home"), load("shine")]);
     }
+    /** Which windows the computer can open as they were. Closing one adds it. */
+    function windows(data) { remembered = data.remembered || []; if (shown !== "arcade") shapeChoice(); }
     area.seen = function () { if (shown === "arcade") loadArcade(); else load(shown); };
+    TN.on("play_windows", windows);
     TN.sync(loadAll);
     TN.on("arcade_changed", loadArcade);
     TN.on("setup_loaded", loadAll);

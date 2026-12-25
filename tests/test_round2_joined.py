@@ -38,10 +38,11 @@ def queue_song(requester, video="abc", paid=0):
 
 @pytest.fixture()
 def voice(monkeypatch):
-    """The voice service: ``open`` lets the speech out that is being made, ``works`` is whether it can make any."""
-    service = types.SimpleNamespace(open=threading.Event(), works=True)
+    """The voice service: ``open`` lets the speech out that is being made, ``works`` is whether it can make any, ``asked`` what it was asked for."""
+    service = types.SimpleNamespace(open=threading.Event(), works=True, asked=[])
 
     def make(text, *_args, **_more):
+        service.asked.append(text)
         assert service.open.wait(20)
         if not service.works:
             raise tts.SpeechError("No voice service answered.")
@@ -83,6 +84,7 @@ def test_stop_all_speech_also_stops_the_rules_that_still_wait(api, sockets, voic
     voice.open.set()
     assert until(lambda: all(coins_of(f"u{number}") == 5 for number in range(8)))
     assert spoken(page) == []
+    assert len(voice.asked) < 8, "what still waited is not made any more: whoever speaks next does not wait for it"
 
 
 @pytest.mark.parametrize("mode", ["all", "random"])

@@ -1,55 +1,100 @@
-/* The Companion, area Activity: who gave, followed, shared and subscribed, the newest on top, to be thanked by name. */
+/* The Companion, area Activity: who gave, followed, shared and subscribed and where the wheel stopped, the newest on top, to be thanked by
+   name. Likes and joins are many, so they stand here only if the streamer wants them; this device remembers it. */
 (function () {
   "use strict";
-  const say = TN.say, el = TN.el;
-  const MOST = 120;
+  const say = TN.say, el = TN.el, kept = CP.kept;
+  const MOST = 120, MANY = 40;                              // rows in the list, and how many likes and joins beside them: those never push out a gift
+  const TOGETHER = 60000;                                   // likes of one viewer within a minute are one row that counts on
   const KINDS = [["all", say("All")], ["gift", say("Gifts")], ["follow", say("Followers")], ["share", say("Shares")], ["subscribe", say("Subscribers")]];
-  const WORDS = { follow: ["heart", say("followed")], share: ["share", say("shared the stream")], subscribe: ["star", say("subscribed")] };
+  const ALSO = [["like", say("Likes")], ["join", say("Join")]];
+  const WORDS = {
+    follow: ["heart", function () { return say("followed"); }],
+    share: ["share", function () { return say("shared the stream"); }],
+    subscribe: ["star", function () { return say("subscribed"); }],
+    join: ["join", function () { return say("joined"); }],
+    like: ["thumb", function (e) { return say(TN.plural(e.count, "sent {0} like", "sent {0} likes"), [TN.format(e.count)]); }],
+    wheel: ["wheel", function (e) { return say("wheel landed on {0}", [e.label]); }],
+  };
+  const noisy = function (type) { return type === "like" || type === "join"; };
 
   CP.area("activity", say("Activity"), "giftbox", function (area) {
     let kind = "all";
+    const wanted = new Set((Array.isArray(kept.also) ? kept.also : []).filter(noisy)), rows = new Map();      // rows: the latest one of a viewer for likes and for joins
     const list = el("div", "list scroll"), nothing = CP.nothing(say("Follows, gifts, shares and subscribers will show up here."));
-    area.box.append(CP.choice(KINDS, kind, function (next) { kind = next; list.dataset.kind = next; list.scrollTop = 0; look(); }), list);
+    const also = ALSO.map(function (one) {
+      return CP.flip(one[1], wanted.has(one[0]), function (on) {
+        if (on) wanted.add(one[0]); else { wanted.delete(one[0]); rows.clear(); list.querySelectorAll("." + one[0]).forEach(function (node) { node.remove(); }); look(); }
+        kept.also = [...wanted];
+        CP.keep();
+      });
+    });
+    area.box.append(CP.box("sorts", CP.choice(KINDS, kind, function (next) { kind = next; list.dataset.kind = next; list.scrollTop = 0; paintAlso(); look(); }), ...also), list);
     list.dataset.kind = kind;
+    function paintAlso() { also.forEach(function (node) { node.hidden = kind !== "all"; }); }      // beside "Gifts" they would change nothing
     function look() { const any = Array.from(list.children).some(function (row) { return row !== nothing && (kind === "all" || row.classList.contains(kind)); }); if (any) nothing.remove(); else list.append(nothing); }
 
-    /** One row: {type, name, avatar, at, gift, count, coins, image, guest}. */
+    /** One row: {type, name, avatar, at, gift, count, coins, image, guest, label}. */
     function row(e) {
-      const words = CP.box("words", el("b", "", e.name)), node = CP.box("act " + e.type, TN.avatar(e.avatar, e.name, 42), words);
+      const words = CP.box("words", el("b", "", e.name)), node = CP.box("act " + e.type, TN.avatar(e.avatar, e.name, 42), words), what = el("span"), when = el("time", "", CP.clock(e.at));
       words.dir = "auto";
       if (e.type === "gift") {
-        const what = (e.count > 1 ? TN.format(e.count) + "× " : "") + e.gift;
-        words.append(el("span", "", say(e.guest ? "sent {0} to {1}" : "sent {0}", [what, e.guest ? e.guest.nickname : ""])));
+        const gift = (e.count > 1 ? TN.format(e.count) + "× " : "") + e.gift;
+        what.textContent = say(e.guest ? "sent {0} to {1}" : "sent {0}", [gift, e.guest ? e.guest.nickname : ""]);
         node.append(CP.box("worth", e.image ? TN.picture(e.image) : TN.art("giftbox", 34), el("b", "", TN.short(e.coins))));
         if (e.coins >= 500) node.classList.add("big");
       } else {
-        words.append(el("span", "", WORDS[e.type][1]));
+        what.textContent = WORDS[e.type][1](e);
         node.append(TN.art(WORDS[e.type][0], 30));
       }
-      const when = el("time", "", CP.clock(e.at));
-      words.lastChild.append(when);
-      return node;
+      words.append(CP.box("did", what, when));
+      node.at = Number(new Date(e.at)) || Date.now();
+      return { node: node, what: what, when: when, e: e };
     }
     const known = function (type) { return type === "gift" || Boolean(WORDS[type]); };
+    /** The same whether it came as an event or stands in the log. */
+    const mark = function (type, username, thing, count) { return [type, username || "", thing || "", type === "gift" ? count : ""].join("|"); };
+    let loads = 0, loading = false;
+    const late = [];                                        // what happened while the log was being asked for
     TN.sync(async function () {
+      const mine = ++loads;
+      loading = true;
       const data = await CP.get("/api/events?limit=60");
-      if (!data.success) return;
-      list.replaceChildren(...data.events.filter(function (e) { return known(e.type); }).map(function (e) {
-        const count = e.data.repeat_count || 1;
-        return row({ type: e.type, name: e.nickname || e.username, avatar: e.avatar_url, at: e.created_at, gift: e.data.gift || say("a gift"), count: count, coins: (e.data.diamonds || 0) * count, image: e.data.gift_image, guest: e.data.to_guest });
-      }));
-      look();
+      if (mine !== loads) return;                           // the connection went and came once more: the later answer counts
+      loading = false;
+      const waited = late.splice(0);
+      if (data.success) {
+        const loud = Array.from(list.children).filter(function (node) { return node.classList.contains("like") || node.classList.contains("join"); });      // the log does not hold these: they stay, each at its time
+        const logged = data.events.filter(function (e) { return known(e.type) && !noisy(e.type); }).map(function (e) {
+          const count = e.data.repeat_count || 1;
+          return row({ type: e.type, name: e.nickname || e.username || "TikNova", avatar: e.avatar_url, at: e.created_at, gift: e.data.gift || say("a gift"), count: count, coins: (e.data.diamonds || 0) * count, image: e.data.gift_image, guest: e.data.to_guest, label: e.data.label }).node;
+        });
+        loud.reverse().forEach(function (node) { const at = logged.findIndex(function (one) { return one.at <= node.at; }); logged.splice(at === -1 ? logged.length : at, 0, node); });
+        list.replaceChildren(...logged);
+        look();
+      }
+      const told = data.success ? data.events.slice(0, waited.length).map(function (e) { return mark(e.type, e.username, e.data.gift || e.data.label, e.data.repeat_count || 1); }) : [];
+      waited.forEach(function (e) { const at = told.indexOf(mark(e.type, e.username, e.gift || e.label, e.count || 1)); if (at === -1) arrived(e); else told.splice(at, 1); });      // the log may have it already
     });
-    TN.on("live_event", function (e) {
-      if (!known(e.type)) return;
+    function arrived(e) {
+      if (!known(e.type) || (noisy(e.type) && !wanted.has(e.type))) return;
+      const at = e.created_at || Date.now(), count = e.count || 1, who = e.type + "|" + e.username, before = noisy(e.type) && rows.get(who);
+      if (before && before.node.isConnected && Date.now() - before.since < TOGETHER) {
+        before.e.count += count;
+        before.what.textContent = WORDS[e.type][1](before.e);
+        before.when.textContent = CP.clock(at);
+        return;
+      }
       nothing.remove();
-      const away = list.scrollTop, node = row({ type: e.type, name: e.nickname || e.username, avatar: e.avatar_url, at: e.created_at || Date.now(), gift: e.gift || say("a gift"), count: e.count || 1, coins: e.diamonds_total || 0, image: e.gift_image, guest: e.to_guest });
+      const away = list.scrollTop, made = row({ type: e.type, name: e.nickname || e.username || "TikNova", avatar: e.avatar_url, at: at, gift: e.gift || say("a gift"), count: count, coins: e.diamonds_total || 0, image: e.gift_image, guest: e.to_guest, label: e.label }), node = made.node;
       node.classList.add("fresh");
       list.prepend(node);
+      if (noisy(e.type)) { rows.set(who, Object.assign(made, { since: Date.now() })); if (rows.size > 2 * MANY) rows.delete(rows.keys().next().value); }
       if (away > 4) list.scrollTop = away + node.offsetHeight;      // whoever reads further down keeps their place
-      while (list.children.length > MOST) list.lastElementChild.remove();
+      const all = Array.from(list.children), many = all.filter(function (one) { return one.classList.contains("like") || one.classList.contains("join"); });
+      many.slice(MANY).concat(all.filter(function (one) { return !many.includes(one); }).slice(MOST)).forEach(function (one) { one.remove(); });
       look();
-      area.mark();
-    });
+      if (!noisy(e.type)) area.mark();
+    }
+    TN.on("live_event", function (e) { if (loading) late.push(e); else arrived(e); });
   });
 })();

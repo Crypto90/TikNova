@@ -297,7 +297,7 @@ def test_the_chat_lists_offer_both():
         assert "TN.moderation.tools()" in read("static", "js", "dashboard", script)
         assert 'dir="auto" data-chat-text' in read("static", "js", "dashboard", script)      # Arabic and Hebrew run from the right here too
     tools = read("static", "js", "dashboard", "moderation.js")
-    assert 'data-action="moderation.hide"' in tools and 'data-action="moderation.ignore"' in tools
+    assert 'data-action="moderation.hide"' in tools and 'data-action="moderation.ignore"' in tools and 'data-action="tts.readMessage"' in tools
     dock = read("templates", "dock.html")
     assert '"/api/chat/remove"' in dock and '"/api/ignored"' in dock and 'TN.on("chat_removed"' in dock
 

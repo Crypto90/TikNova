@@ -64,7 +64,7 @@ class Element extends Node {
     if (this.tagName === "OPTION") return this.attributes.value ?? this.textContent;
     return this.typed ?? (this.tagName === "TEXTAREA" ? this.textContent : this.attributes.value ?? (this.type === "checkbox" ? "on" : ""));
   }
-  set value(value) { if (this.tagName === "SELECT") this.chosen = String(value); else this.typed = String(value); }
+  set value(value) { if (this.tagName === "SELECT") this.chosen = String(value); else if (this.tagName === "OPTION") this.attributes.value = String(value); else this.typed = String(value); }
   get children() { return this.nodes.filter((node) => node.nodeType === 1); } get firstElementChild() { return this.children[0] || null; } get lastElementChild() { return this.children.at(-1) || null; }
   get nextElementSibling() { const all = this.parentNode.children; return all[all.indexOf(this) + 1] || null; }
   get childElementCount() { return this.children.length; } get firstChild() { return this.nodes[0] || null; }
@@ -73,7 +73,7 @@ class Element extends Node {
   setAttribute(name, value) { this.attributes[name] = String(value); this.page.changed({ type: "attributes", target: this, attributeName: name, addedNodes: [] }); }
   set innerHTML(html) { this.clear(); this.put(parse(this.page, html)); }
   insertAdjacentHTML(where, html) { this.put(parse(this.page, html), where === "afterbegin" ? 0 : undefined); }
-  appendChild(node) { this.put([node]); return node; } append(...nodes) { this.put(nodes); } prepend(...nodes) { this.put(nodes, 0); }
+  appendChild(node) { this.put([node]); return node; } append(...nodes) { this.put(nodes.map((node) => typeof node === "string" ? new Text(this.page, node) : node)); } prepend(...nodes) { this.put(nodes, 0); }
   replaceChildren(...nodes) { this.clear(); this.put(nodes); }
   cloneNode(deep) { const twin = new Element(this.page, this.tagName, { ...this.attributes }); if (deep) twin.put(this.nodes.map((node) => node.cloneNode(true))); return twin; }
   matches(selector) { return selects(selector)(this); }

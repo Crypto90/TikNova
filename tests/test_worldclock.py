@@ -112,3 +112,18 @@ def test_the_languages_of_the_chat_hint_at_the_audience(api):
 def test_the_audiences_are_part_of_a_backup(api, client):
     api.post("/api/worldclock/config", {"places": [TOKYO]})
     assert client.get("/api/backup/export").get_json()["settings"]["worldclock"]["places"] == [TOKYO]
+
+
+def test_one_place_at_a_time(api, sockets):
+    """As a phone changes them: it does not send back a list that may be old."""
+    page, paris = sockets("dashboard"), {"zone": "Europe/Paris", "country": "FR", "main": False}
+    api.post("/api/worldclock/config", {"places": [BERLIN, TOKYO]})
+    assert api.post("/api/worldclock/place", paris)["config"]["places"] == [BERLIN, TOKYO, paris]
+    assert api.post("/api/worldclock/place", {**TOKYO, "main": True})["config"]["places"] == [BERLIN, {**TOKYO, "main": True}, paris]      # it stays where it is
+    assert api.post("/api/worldclock/place", {**TOKYO, "remove": True})["config"]["places"] == [BERLIN, paris]
+    assert api.post("/api/worldclock/place", {**TOKYO, "remove": True})["config"]["places"] == [BERLIN, paris]
+    assert len([1 for name, _data in page.events() if name == "worldclock_updated"]) == 5
+    assert not api.post("/api/worldclock/place", {"zone": "nowhere", "country": "DE"})["success"]
+    api.post("/api/worldclock/config", {"places": [{"zone": f"Test/Zone{number}", "country": "DE"} for number in range(worldclock.MOST_PLACES)]})
+    assert "no room" in api.post("/api/worldclock/place", paris)["error"]
+    assert len(api.get("/api/worldclock")["config"]["places"]) == worldclock.MOST_PLACES

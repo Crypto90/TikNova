@@ -2,7 +2,7 @@
 "use strict";
 (function () {
   const { $, html, raw, setHTML, api, post } = TN;
-  let voices = [], selected = "";
+  let voices = [], selected = "", last = null;                // last: the settings as they are on the server
 
   // The services name a language in English. It is found, and shown, in the language of the app, and found by its own name too.
   const NAMES = {};
@@ -28,6 +28,7 @@
     const [config, voiceData] = await Promise.all([api("/api/tts/config"), voices.length ? { voices: voices } : api("/api/tts/voices")]);
     voices = voiceData.voices;
     selected = config.config.voice;
+    last = config.config;
     $("#tts-enabled").checked = config.config.enabled;
     TN.form.fill("#tts-form", Object.assign({}, config.config, { filter_words: (config.config.filter_words || []).join("\n") }));
     TN.fanField("#tts-fan-field");
@@ -62,6 +63,18 @@
     $("#tts-user-name").value = "";
   }
   TN.tab("tts", { show: load });
+  // Changed on a phone (the Companion) while this tab is open: only what is new is written into the fields, so nothing that is being typed is lost.
+  TN.socket.on("tts_config", function (next) {
+    const news = Object.fromEntries(Object.entries(next).filter(function (entry) { return !last || JSON.stringify(last[entry[0]]) !== JSON.stringify(entry[1]); }));
+    last = next;
+    delete news.filter_words;
+    if ($("#section-tts").classList.contains("hidden") || !voices.length) return;
+    if ("enabled" in news) $("#tts-enabled").checked = news.enabled;
+    if ("volume" in news) $("#tts-volume-value").textContent = news.volume;
+    TN.form.fill("#tts-form", news);
+    TN.fanField("#tts-fan-field");
+    if ("voice" in news && news.voice !== selected) { selected = news.voice; paintVoices(); }
+  });
   TN.on("tts.filter", TN.debounce(paintVoices, 150));
   TN.on("tts.volume", function (input) { $("#tts-volume-value").textContent = input.value; });
   TN.on("tts.slider", function (input) { $("#" + input.id + "-value").textContent = (Number(input.value) > 0 ? "+" : "") + input.value; });
@@ -89,4 +102,13 @@
     if (!event.repeat && $("#tts-test-text").value.trim()) test(true).catch(function () {});
   });
   TN.on("tts.testStream", function () { return test(true); });
+
+  // The button beside a chat message (moderation.js). In which language it is read, the settings say.
+  let read = 0;
+  TN.on("tts.readMessage", async function (button) {
+    if (Date.now() - read < 1500) return;                   // a double click does not want to hear it twice
+    read = Date.now();
+    try { await post("/api/tts/message", { id: Number(button.closest("[data-chat-id]").dataset.chatId) }); } catch (error) { read = 0; throw error; }
+    TN.toast("It is read out on the stream.", "success", 2500);
+  });
 })();

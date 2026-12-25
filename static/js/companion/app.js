@@ -14,19 +14,44 @@
   CP.areas.forEach(function (area) { store.append(area.box); area.build(); });
 
   // ── The bar ──────────────────────────────────────────────────────────────
-  CP.areas.forEach(function (area) {
-    const tab = area.tab = el("button", "tab");
-    tab.type = "button";
-    tab.append(TN.art(area.art, 26), el("span", "name", area.title), el("i", "news"));
-    tab.addEventListener("click", function () { kept.tab = area.key; CP.keep(); place(); });
-    bar.append(tab);
-  });
+  // Five areas have room beside each other on a small phone. The others are behind "More", which shows the one of them that is open.
+  const FIRST = 5, rest = CP.areas.slice(FIRST);
+  function tab(areas, run) {
+    const node = el("button", "tab");
+    node.type = "button";
+    node.addEventListener("click", run);
+    bar.append(node);
+    return { node: node, areas: areas };
+  }
+  const tabs = CP.areas.slice(0, FIRST).map(function (area) { return tab([area], function () { go(area.key); }); });
+  tabs.push(tab(rest, function () { CP.sheet(say("More"), [picks(rest, kept.tab, go)]); }));
+  tabs[FIRST].node.setAttribute("aria-haspopup", "dialog");
+  function go(key) { kept.tab = key; CP.keep(); CP.unsheet(); place(); }
+  /** Areas to choose one from, for the sheet. */
+  function picks(areas, now, run) {
+    return CP.box("picks", ...areas.map(function (area) {
+      const node = el("button", "pickme" + (now === area.key ? " on" : ""));
+      node.type = "button";
+      node.append(TN.art(area.art, 34), el("span", "", area.title));
+      node.addEventListener("click", function () { run(area.key); });
+      return node;
+    }));
+  }
   CP.marks = function () {
-    CP.areas.forEach(function (area) {
-      area.tab.classList.toggle("new", area.news > 0);
-      area.tab.querySelector(".news").textContent = area.news > 99 ? "99+" : area.news || "";
+    tabs.forEach(function (one) {
+      const news = one.areas.reduce(function (sum, area) { return sum + area.news; }, 0);
+      one.node.classList.toggle("new", news > 0);
+      one.node.querySelector(".news").textContent = news > 99 ? "99+" : news || "";
     });
   };
+  function paintTabs(number) {
+    tabs.forEach(function (one) {
+      const open = number === 1 && one.areas.find(function (area) { return area.open; }), shown = one.areas.length === 1 ? one.areas[0] : open;
+      one.node.replaceChildren(shown ? TN.art(shown.art, 26) : CP.sign("dots", 26), el("span", "name", shown ? shown.title : say("More")), el("i", "news"));
+      one.node.classList.toggle("on", Boolean(open));
+      if (open) one.node.setAttribute("aria-current", "page"); else one.node.removeAttribute("aria-current");
+    });
+  }
 
   // ── The places ───────────────────────────────────────────────────────────
   const many = function () { return !broad.matches ? 1 : window.innerHeight < 500 && window.innerWidth < 800 ? 2 : kept.many; };
@@ -60,33 +85,28 @@
     }));
     at.forEach(function (top, list) { list.scrollTop = top; });
     CP.areas.forEach(function (area) {
-      area.tab.classList.toggle("on", number === 1 && area.open);
-      if (area.open) { area.tab.setAttribute("aria-current", "page"); area.news = 0; } else area.tab.removeAttribute("aria-current");
+      if (area.open) area.news = 0;
       if (area.open && !area.was) area.seen();
     });
+    paintTabs(number);
     CP.marks();
   }
   /** Another area for this place. One that stands somewhere else already changes places with it. */
   function choose(place_) {
-    CP.sheet(say("What should be shown here?"), [CP.box("picks", ...CP.areas.map(function (area) {
-      const node = el("button", "pickme" + (kept.panes[place_] === area.key ? " on" : ""));
-      node.type = "button";
-      node.append(TN.art(area.art, 34), el("span", "", area.title));
-      node.addEventListener("click", function () {
-        const other = kept.panes.indexOf(area.key);
-        if (other !== -1) kept.panes[other] = kept.panes[place_];
-        kept.panes[place_] = area.key;
-        CP.keep(); CP.unsheet(); place();
-      });
-      return node;
-    }))]);
+    CP.sheet(say("What should be shown here?"), [picks(CP.areas, kept.panes[place_], function (key) {
+      const other = kept.panes.indexOf(key);
+      if (other !== -1) kept.panes[other] = kept.panes[place_];
+      kept.panes[place_] = key;
+      CP.keep(); CP.unsheet(); place();
+    })]);
   }
   $("split").addEventListener("click", function () { kept.many = kept.many === 3 ? 2 : 3; CP.keep(); place(); });
   window.addEventListener("resize", function () { if (!typing()) place(); });         // a keyboard that comes up makes the page lower, and is no reason to move anything
   document.addEventListener("focusout", function () { setTimeout(place, 300); });
   document.addEventListener("visibilitychange", function () { if (document.hidden) return; CP.areas.forEach(function (area) { if (area.open) { area.news = 0; area.seen(); } }); CP.marks(); });
   function typing() { const at = document.activeElement; return Boolean(at && /^(INPUT|TEXTAREA)$/.test(at.tagName)); }
-  TN.busy = async function () { return Array.from(document.querySelectorAll("input[type=text], input[type=search]")).some(function (field) { return field.value.trim() !== ""; }); };      // something is being typed: no new page now
+  /** Something is being typed: no new page now. In the translator a text stays when it is done with, so there only the cursor says so. */
+  TN.busy = async function () { const at = document.activeElement; return Boolean(at && at.tagName === "TEXTAREA" && at.value.trim()) || Array.from(document.querySelectorAll("input[type=text], input[type=search]")).some(function (field) { return field.value.trim() !== ""; }); };
 
   // ── The connection ───────────────────────────────────────────────────────
   // The door says who may stay: a device that was removed is cut off and gets 401 from then on; a computer that is switched off,

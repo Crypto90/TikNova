@@ -176,7 +176,7 @@ _languages: dict[str, str] = {}          # the language each viewer last wrote i
 _pause = {"until": 0.0, "failures": 0}
 
 
-def _tells_the_language(message: str) -> bool:
+def tells_the_language(message: str) -> bool:
     """A "lol" or a single word says little about the language somebody speaks. Writing without gaps between the words tells by its letters."""
     letters = [ch for ch in message if ch.isalpha()]
     if tts.NO_GAPS.search(message):
@@ -191,8 +191,17 @@ def language_of(username: str) -> str:
         return known
     rows = (ChatMessage.query.filter(ChatMessage.username == username, ChatMessage.language.isnot(None), ChatMessage.language != "")
             .order_by(ChatMessage.id.desc()).limit(30).all()) if username else []
-    row = next((row for row in rows if _tells_the_language(row.message or "")), rows[0] if rows else None)
+    row = next((row for row in rows if tells_the_language(row.message or "")), rows[0] if rows else None)
     return row.language if row else ""
+
+
+def language_for(row: ChatMessage | None, username: str) -> str:
+    """The language of a chat message and of an answer to it. A short "lol" counts as the one its viewer last wrote a sentence in.
+    "" if TikNova has not seen one yet. Needs an app context."""
+    language = language_of(username)
+    if row and row.language and (not language or tells_the_language(row.message or "")):
+        return row.language
+    return language
 
 
 def on_chat(event: dict) -> None:
@@ -234,7 +243,7 @@ def _translate_chat(item: dict) -> None:
         return
     _pause["failures"] = 0
     foreign = bool(translated) and not same_language(language, mine) and translated.casefold() != item["message"].strip().casefold()
-    if language and (_tells_the_language(item["message"]) or not language_of(item["username"])):
+    if language and (tells_the_language(item["message"]) or not language_of(item["username"])):
         _languages[item["username"]] = language
     row = db.session.get(ChatMessage, item["id"]) if item["id"] else None
     if row:
@@ -325,6 +334,12 @@ def reply(text: str, username: str = "", language: str = "") -> dict:
     return result
 
 
+def voice_speaking(language: str, voice: str) -> str:
+    """``voice`` if it speaks ``language``, else the one that reads this language aloud. If there is none, ``voice`` does its best."""
+    code = code_of(language)
+    return voice if not code or tts.language_of(voice) == _VOICE_LOCALE.get(code, code).split("-")[0].lower() else voice_for(code) or voice
+
+
 # ── Routes ───────────────────────────────────────────────────────────────────
 
 def _public_config() -> dict:
@@ -356,6 +371,19 @@ def api_translate_config():
     return ok(config=_public_config(), languages=[{"code": code, "name": name} for code, name in LANGUAGES.items()])
 
 
+@app.route("/api/translate/voice", methods=["POST"])
+def api_translate_voice():
+    """{language, voice}: which voice reads this language aloud. "" is the first one that speaks it."""
+    data = body()
+    language = code_of(data.get("language"))
+    if language not in LANGUAGES:
+        return fail("There is no voice for this language.")
+    voices = {**config()["voices"], language: data["voice"] if tts.is_voice(data.get("voice")) else ""}
+    cfg_update("translation", {"voices": {code: voice for code, voice in voices.items() if voice}}, DEFAULTS)
+    emit("translation_config", _public_config())
+    return ok(config=_public_config())
+
+
 @app.route("/api/translate", methods=["POST"])
 def api_translate():
     data = body()
@@ -372,12 +400,8 @@ def api_translate():
 
 @app.route("/api/translate/language")
 def api_translate_language():
-    """The language to answer a viewer in: that of the message with this ``id``, or for a short "lol" the one the viewer
-    last wrote a sentence in. Empty if TikNova has not seen one yet."""
-    language = language_of(str(request.args.get("username") or "")[:80])
-    row = db.session.get(ChatMessage, as_int(request.args.get("id"), 0))
-    if row and row.language and (not language or _tells_the_language(row.message or "")):
-        language = row.language
+    """The language to answer the viewer ``username`` in, who wrote the message with this ``id``."""
+    language = language_for(db.session.get(ChatMessage, as_int(request.args.get("id"), 0)), str(request.args.get("username") or "")[:80])
     return ok(language=language, language_name=name_of(language) if language else "")
 
 

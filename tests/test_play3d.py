@@ -1,6 +1,7 @@
 """The 3D games' tool box (static/js/play3d.js) is plain JavaScript, so its checks are too: tests/play3d_check.mjs drives
 a pod into furniture, sweeps and throws dust, and measures what happens; tests/shine_decks_check.mjs puts every deck of Station
-Shine together and looks whether it can be played, tests/home_parts_check.mjs looks at single parts of VacuumAdventure and tests/home_places_check.mjs at every place of it. Node runs them where it and the packages are there."""
+Shine together and looks whether it can be played, tests/home_parts_check.mjs looks at single parts of VacuumAdventure and tests/home_places_check.mjs at every place of it, and tests/home_away_check.mjs looks
+whether leaving a place gives back what it had put on the graphics card. Node runs them where it and the packages are there."""
 import os
 import shutil
 import subprocess
@@ -27,6 +28,11 @@ def run(script, *words):
 @pytest.mark.parametrize("script", ["play3d_check.mjs", "shine_decks_check.mjs", "home_parts_check.mjs"])
 def test_nothing_is_driven_through_no_dust_is_lost_and_every_deck_can_be_played(script):
     assert not run(script)
+
+
+@needs_node
+def test_a_place_that_is_left_gives_back_what_it_had_drawn():
+    assert not run("home_away_check.mjs")
 
 
 @needs_node
