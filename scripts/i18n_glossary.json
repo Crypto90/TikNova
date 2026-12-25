@@ -2454,7 +2454,37 @@
 "What was taken off the stream is not read aloud.": "Was aus dem Stream genommen wurde, wird nicht vorgelesen.",
 "That was too much at once. Try again in a moment.": "Das war zu viel auf einmal. Versuchen Sie es gleich noch einmal.",
 "Minutes": "Minuten",
-"Goals scored: {0} · Saves: {1}": "Tore: {0} · Paraden: {1}"
+"Goals scored: {0} · Saves: {1}": "Tore: {0} · Paraden: {1}",
+"16:9, fills the stream": "16:9, füllt den Stream",
+"21:9 with black bars above and below": "21:9 mit schwarzen Balken oben und unten",
+"21:9, with room for your layout below": "21:9, mit Platz für Ihr Layout darunter",
+"As large as the stream, even over the edge of the screen": "So groß wie der Stream, auch über den Bildschirmrand hinaus",
+"Bottom left": "Unten links",
+"Bottom right": "Unten rechts",
+"Closer, for a slower computer": "Näher heran, für langsamere Computer",
+"Everything": "Alles",
+"Here the games open in your browser. It may block the other windows; then a button in the game opens them.": "Hier öffnen sich die Spiele in Ihrem Browser. Er blockiert die anderen Fenster vielleicht; dann öffnet sie ein Knopf im Spiel.",
+"How much of the game": "Wie viel vom Spiel",
+"No webcam": "Keine Webcam",
+"No window can be opened here.": "Hier lässt sich kein Fenster öffnen.",
+"Nothing from TikTok": "Nichts von TikTok",
+"One game, two streams": "Ein Spiel, zwei Streams",
+"Only the game": "Nur das Spiel",
+"Open the other picture": "Das andere Bild öffnen",
+"Shape": "Format",
+"Stream tall to TikTok and wide to Twitch at the same time, while you play in the window of the game, in fullscreen too. Each picture is a window of its own with a layout of its own. The game runs only once and is heard only once, so the second picture costs little.": "Streamen Sie gleichzeitig hoch für TikTok und breit für Twitch, während Sie im Fenster des Spiels spielen, auch im Vollbild. Jedes Bild ist ein eigenes Fenster mit eigenem Layout. Das Spiel läuft nur einmal und ist nur einmal zu hören, deshalb kostet das zweite Bild wenig.",
+"Tall picture for TikTok": "Hohes Bild für TikTok",
+"The other pictures of the game cannot be shown on this computer. The game itself goes on as before.": "Die anderen Bilder des Spiels lassen sich auf diesem Computer nicht zeigen. Das Spiel selbst läuft weiter wie bisher.",
+"The whole view": "Die ganze Ansicht",
+"The windows open with the game and come back where they were. They keep their size, so they always fit the stream: 1080 × 1920 for TikTok, 1920 × 1080 for Twitch, or 1920 × 810 in 21:9. You only move them; switch \"As large as the stream\" off, and they are smaller in the same shape. In TikTok LIVE Studio or OBS, choose the window with the name of the game and \"TikTok\" or \"Twitch\" behind it, and put your webcam on the free place. They go on when the game covers them; only do not minimise the window of the game, or everything stands still. Drag the webcam in the drawing, and pull its corner to make it larger.": "Die Fenster öffnen sich mit dem Spiel und kommen dort wieder, wo sie waren. Ihre Größe ist fest, deshalb passen sie immer zum Stream: 1080 × 1920 für TikTok, 1920 × 1080 für Twitch oder 1920 × 810 in 21:9. Sie verschieben sie nur; schalten Sie „So groß wie der Stream“ aus, sind sie kleiner und haben dasselbe Format. Wählen Sie in TikTok LIVE Studio oder OBS das Fenster mit dem Namen des Spiels und „TikTok“ oder „Twitch“ dahinter und legen Sie Ihre Webcam auf den freien Platz. Die Bilder laufen weiter, wenn das Spiel sie verdeckt; nur minimieren sollten Sie das Fenster des Spiels nicht, sonst steht alles still. Ziehen Sie die Webcam in der Zeichnung an ihren Platz und an der Ecke größer.",
+"There is no such picture.": "Dieses Bild gibt es nicht.",
+"This picture belongs to the window of the game. Open the game, and it comes by itself.": "Dieses Bild gehört zum Fenster des Spiels. Öffnen Sie das Spiel, dann kommt es von selbst.",
+"Twitch does not allow a stream to mix in what happens on other platforms. \"Nothing from TikTok\" leaves out names, gifts, likes and votes. What a gift does in the game is still seen, and Twitch's rules do not say whether that counts.": "Twitch erlaubt nicht, dass ein Stream einmischt, was auf anderen Plattformen passiert. „Nichts von TikTok“ lässt Namen, Geschenke, Likes und Abstimmungen weg. Was ein Geschenk im Spiel bewirkt, ist trotzdem zu sehen, und ob das zählt, sagen die Regeln von Twitch nicht.",
+"What it shows": "Was es zeigt",
+"Where I put it": "Wo ich sie hinlege",
+"Wide picture for Twitch": "Breites Bild für Twitch",
+"Your webcam": "Ihre Webcam",
+"Your webcam: drag it, or move it with the arrow keys and make it larger with Shift": "Ihre Webcam: Ziehen Sie sie, oder bewegen Sie sie mit den Pfeiltasten und machen Sie sie mit der Umschalttaste größer"
 },
 "tl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Idagdag ang mga overlay sa streaming program mo.</1> Sa OBS: Sources → + → Browser, tapos i-paste ang link ng overlay. Sa TikTok LIVE Studio: Add Source → Link. Nasa tab na Overlays ang lahat ng link.",
@@ -3145,7 +3175,16 @@
 "Write in your own language: it is translated and read out.": "Sumulat sa sarili mong wika: isasalin at babasahin nang malakas ang sagot.",
 "That was too much at once. Try again in a moment.": "Masyadong marami iyon nang sabay-sabay. Subukang muli maya-maya.",
 "Minutes": "Minuto",
-"Goals scored: {0} · Saves: {1}": "Mga goal: {0} · Mga save: {1}"
+"Goals scored: {0} · Saves: {1}": "Mga goal: {0} · Mga save: {1}",
+"16:9, fills the stream": "16:9, puno ang stream",
+"Everything": "Lahat",
+"Where I put it": "Kung saan ko ilalagay",
+"Open the other picture": "Buksan ang isa pang larawan",
+"Tall picture for TikTok": "Patayong larawan para sa TikTok",
+"Wide picture for Twitch": "Malapad na larawan para sa Twitch",
+"One game, two streams": "Isang laro, dalawang stream",
+"Closer, for a slower computer": "Mas malapit, para sa mas mabagal na computer",
+"Nothing from TikTok": "Walang galing sa TikTok"
 },
 "zh-TW": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不用開播也能試用。</1>每個疊加層都有「測試」按鈕，「Live」分頁的「測試事件」可以送出虛構的禮物、追蹤和留言。",
@@ -3854,7 +3893,16 @@
 "Write in your own language: it is translated and read out.": "用你自己的語言書寫：回答會被翻譯並朗讀。",
 "That was too much at once. Try again in a moment.": "一次操作太多了，請稍後再試。",
 "Minutes": "分鐘",
-"Goals scored: {0} · Saves: {1}": "進球：{0} · 撲救：{1}"
+"Goals scored: {0} · Saves: {1}": "進球：{0} · 撲救：{1}",
+"16:9, fills the stream": "16:9，填滿直播畫面",
+"Everything": "全部",
+"Where I put it": "我放的位置",
+"Open the other picture": "開啟另一個畫面",
+"Tall picture for TikTok": "TikTok 直式畫面",
+"Wide picture for Twitch": "Twitch 寬螢幕畫面",
+"One game, two streams": "一個遊戲，兩場直播",
+"Closer, for a slower computer": "拉近，適合較慢的電腦",
+"Nothing from TikTok": "不顯示 TikTok 的內容"
 },
 "ja": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>配信しなくても試せます。</1>どのオーバーレイにもテストボタンがあり、「Live」タブの「テストイベント」ではダミーのギフト、フォロー、コメントを送信できます。",
@@ -4659,7 +4707,16 @@
 "Write in your own language: it is translated and read out.": "自分の言語で書いてください。返信は翻訳されて読み上げられます。",
 "That was too much at once. Try again in a moment.": "一度に操作が多すぎました。少し待ってから、もう一度試してください。",
 "Minutes": "分",
-"Goals scored: {0} · Saves: {1}": "ゴール：{0} · セーブ：{1}"
+"Goals scored: {0} · Saves: {1}": "ゴール：{0} · セーブ：{1}",
+"16:9, fills the stream": "16:9、配信画面いっぱい",
+"Everything": "すべて",
+"Where I put it": "自分で置いた場所",
+"Open the other picture": "もう一つの画面を開く",
+"Tall picture for TikTok": "TikTok用の縦長画面",
+"Wide picture for Twitch": "Twitch用の横長画面",
+"One game, two streams": "1つのゲームで2つの配信",
+"Closer, for a slower computer": "近めの表示（遅いパソコン向け）",
+"Nothing from TikTok": "TikTokのものは表示しない"
 },
 "es": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Pruébalo sin transmitir en vivo.</1> Todos los overlays tienen botones de prueba, y “Eventos de prueba” en la pestaña Live envía regalos, seguidores y mensajes de chat ficticios.",
@@ -5436,7 +5493,20 @@
 "Write in your own language: it is translated and read out.": "Escribe en tu propio idioma: se traduce y se lee en voz alta.",
 "That was too much at once. Try again in a moment.": "Fue demasiado de golpe. Vuelva a intentarlo en un momento.",
 "Minutes": "Minutos",
-"Goals scored: {0} · Saves: {1}": "Goles: {0} · Paradas: {1}"
+"Goals scored: {0} · Saves: {1}": "Goles: {0} · Paradas: {1}",
+"16:9, fills the stream": "16:9, llena todo el stream",
+"Everything": "Todo",
+"Where I put it": "Donde yo la ponga",
+"Open the other picture": "Abrir la otra imagen",
+"Tall picture for TikTok": "Imagen vertical para TikTok",
+"Wide picture for Twitch": "Imagen horizontal para Twitch",
+"One game, two streams": "Un juego, dos streams",
+"Closer, for a slower computer": "Más cerca, para un ordenador más lento",
+"Nothing from TikTok": "Nada de TikTok",
+"Only the game": "Solo el juego",
+"What it shows": "Lo que muestra",
+"The whole view": "Toda la vista",
+"21:9, with room for your layout below": "21:9, con espacio para tu diseño debajo"
 },
 "fr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Essayez sans passer en direct.</1> Chaque overlay a ses boutons de test, et « Événements de test » dans l'onglet Live envoie de faux cadeaux, follows et messages.",
@@ -6148,7 +6218,16 @@
 "Write in your own language: it is translated and read out.": "Écrivez dans votre langue : la réponse est traduite et lue à voix haute.",
 "That was too much at once. Try again in a moment.": "C’était trop à la fois. Réessayez dans un instant.",
 "Minutes": "Minutes",
-"Goals scored: {0} · Saves: {1}": "Buts : {0} · Arrêts : {1}"
+"Goals scored: {0} · Saves: {1}": "Buts : {0} · Arrêts : {1}",
+"16:9, fills the stream": "16:9, remplit le stream",
+"Everything": "Tout",
+"Where I put it": "Là où je la place",
+"Open the other picture": "Ouvrir l’autre image",
+"Tall picture for TikTok": "Image verticale pour TikTok",
+"Wide picture for Twitch": "Image large pour Twitch",
+"One game, two streams": "Un jeu, deux streams",
+"Closer, for a slower computer": "Plus près, pour un ordinateur plus lent",
+"Nothing from TikTok": "Rien de TikTok"
 },
 "pt": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Experimente sem entrar ao vivo.</1> Todos os overlays têm botões de teste, e “Eventos de teste” na aba Live envia presentes, seguidores e mensagens de chat fictícios.",
@@ -6803,7 +6882,16 @@
 "Write in your own language: it is translated and read out.": "Escreva no seu idioma: a resposta é traduzida e lida em voz alta.",
 "That was too much at once. Try again in a moment.": "Foi demais de uma só vez. Tente novamente em instantes.",
 "Minutes": "Minutos",
-"Goals scored: {0} · Saves: {1}": "Gols: {0} · Defesas: {1}"
+"Goals scored: {0} · Saves: {1}": "Gols: {0} · Defesas: {1}",
+"16:9, fills the stream": "16:9, preenche a stream",
+"Everything": "Tudo",
+"Where I put it": "Onde eu colocar",
+"Open the other picture": "Abrir a outra imagem",
+"Tall picture for TikTok": "Imagem vertical para o TikTok",
+"Wide picture for Twitch": "Imagem larga para a Twitch",
+"One game, two streams": "Um jogo, duas streams",
+"Closer, for a slower computer": "Mais perto, para um computador mais lento",
+"Nothing from TikTok": "Nada do TikTok"
 },
 "it": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Aggiungi gli overlay al tuo programma di streaming.</1> In OBS: Sorgenti → + → Browser, poi incolla il link dell'overlay. In TikTok LIVE Studio: Aggiungi sorgente → Link. Trovi tutti i link nella scheda Overlays.",
@@ -7484,7 +7572,16 @@
 "Write in your own language: it is translated and read out.": "Scrivi nella tua lingua: la risposta viene tradotta e letta ad alta voce.",
 "That was too much at once. Try again in a moment.": "Troppe richieste in una volta. Riprova tra un momento.",
 "Minutes": "Minuti",
-"Goals scored: {0} · Saves: {1}": "Gol: {0} · Parate: {1}"
+"Goals scored: {0} · Saves: {1}": "Gol: {0} · Parate: {1}",
+"16:9, fills the stream": "16:9, riempie lo stream",
+"Everything": "Tutto",
+"Where I put it": "Dove la metto io",
+"Open the other picture": "Apri l’altra immagine",
+"Tall picture for TikTok": "Immagine verticale per TikTok",
+"Wide picture for Twitch": "Immagine larga per Twitch",
+"One game, two streams": "Un gioco, due stream",
+"Closer, for a slower computer": "Più vicino, per un computer più lento",
+"Nothing from TikTok": "Niente da TikTok"
 },
 "pl": {
 "+{0} light-years #few": "+{0} lata świetlne",
@@ -8275,7 +8372,16 @@
 "Write in your own language: it is translated and read out.": "Pisz w swoim języku: odpowiedź zostanie przetłumaczona i przeczytana na głos.",
 "That was too much at once. Try again in a moment.": "To było za dużo naraz. Spróbuj ponownie za chwilę.",
 "Minutes": "Minuty",
-"Goals scored: {0} · Saves: {1}": "Gole: {0} · Obrony: {1}"
+"Goals scored: {0} · Saves: {1}": "Gole: {0} · Obrony: {1}",
+"16:9, fills the stream": "16:9, wypełnia cały stream",
+"Everything": "Wszystko",
+"Where I put it": "Tam, gdzie ją umieszczę",
+"Open the other picture": "Otwórz drugi obraz",
+"Tall picture for TikTok": "Pionowy obraz dla TikToka",
+"Wide picture for Twitch": "Szeroki obraz dla Twitcha",
+"One game, two streams": "Jedna gra, dwa streamy",
+"Closer, for a slower computer": "Bliżej, dla wolniejszego komputera",
+"Nothing from TikTok": "Nic z TikToka"
 },
 "tr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Canlı yayına geçmeden deneyin.</1> Her overlayin Test düğmeleri var; Live sekmesindeki “Test olayları” ise deneme amaçlı hediye, takip ve sohbet mesajı gönderir.",
@@ -8977,7 +9083,16 @@
 "Write in your own language: it is translated and read out.": "Kendi dilinizde yazın: Cevap çevrilir ve sesli okunur.",
 "That was too much at once. Try again in a moment.": "Bir kerede çok fazla istek geldi. Birazdan tekrar deneyin.",
 "Minutes": "Dakika",
-"Goals scored: {0} · Saves: {1}": "Gol: {0} · Kurtarış: {1}"
+"Goals scored: {0} · Saves: {1}": "Gol: {0} · Kurtarış: {1}",
+"16:9, fills the stream": "16:9, yayını doldurur",
+"Everything": "Her şey",
+"Where I put it": "Benim koyduğum yer",
+"Open the other picture": "Diğer görüntüyü aç",
+"Tall picture for TikTok": "TikTok için dikey görüntü",
+"Wide picture for Twitch": "Twitch için geniş görüntü",
+"One game, two streams": "Bir oyun, iki yayın",
+"Closer, for a slower computer": "Daha yakın, yavaş bilgisayarlar için",
+"Nothing from TikTok": "TikTok’tan hiçbir şey"
 },
 "ru": {
 "+{0} light-years #few": "+{0} световых года",
@@ -9772,7 +9887,16 @@
 "Write in your own language: it is translated and read out.": "Пишите на своём языке: ответ переводится и озвучивается.",
 "That was too much at once. Try again in a moment.": "Слишком много действий сразу. Повторите попытку через минуту.",
 "Minutes": "Минуты",
-"Goals scored: {0} · Saves: {1}": "Голы: {0} · Сейвы: {1}"
+"Goals scored: {0} · Saves: {1}": "Голы: {0} · Сейвы: {1}",
+"16:9, fills the stream": "16:9, на весь стрим",
+"Everything": "Всё",
+"Where I put it": "Куда я её поставлю",
+"Open the other picture": "Открыть другую картинку",
+"Tall picture for TikTok": "Вертикальная картинка для TikTok",
+"Wide picture for Twitch": "Широкая картинка для Twitch",
+"One game, two streams": "Одна игра, два стрима",
+"Closer, for a slower computer": "Ближе, для медленного компьютера",
+"Nothing from TikTok": "Ничего из TikTok"
 },
 "id": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Coba dulu tanpa live.</1> Setiap overlay punya tombol Tes, dan “Event tes” di tab Live mengirim gift, follow, dan pesan chat bohongan.",
@@ -10520,7 +10644,17 @@
 "Write in your own language: it is translated and read out.": "Tulis dalam bahasa Anda sendiri: jawabannya diterjemahkan dan dibacakan.",
 "That was too much at once. Try again in a moment.": "Terlalu banyak sekaligus. Coba lagi sebentar lagi.",
 "Minutes": "Menit",
-"Goals scored: {0} · Saves: {1}": "Gol: {0} · Tepisan: {1}"
+"Goals scored: {0} · Saves: {1}": "Gol: {0} · Tepisan: {1}",
+"16:9, fills the stream": "16:9, memenuhi siaran",
+"Everything": "Semuanya",
+"Where I put it": "Di tempat yang saya pilih",
+"Open the other picture": "Buka gambar yang lain",
+"Tall picture for TikTok": "Gambar tegak untuk TikTok",
+"Wide picture for Twitch": "Gambar lebar untuk Twitch",
+"One game, two streams": "Satu game, dua siaran",
+"Closer, for a slower computer": "Lebih dekat, untuk komputer yang lebih lambat",
+"Nothing from TikTok": "Tidak ada dari TikTok",
+"Shape": "Format"
 },
 "nl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Voeg overlays toe aan je streamprogramma.</1> In OBS: Bronnen → + → Browser, en plak daar de link van de overlay. In TikTok LIVE Studio: Bron toevoegen → Link. Alle links staan op het tabblad Overlays.",
@@ -11140,7 +11274,16 @@
 "Write in your own language: it is translated and read out.": "Schrijf in je eigen taal: het antwoord wordt vertaald en voorgelezen.",
 "That was too much at once. Try again in a moment.": "Dat was te veel tegelijk. Probeer het zo meteen opnieuw.",
 "Minutes": "Minuten",
-"Goals scored: {0} · Saves: {1}": "Goals: {0} · Reddingen: {1}"
+"Goals scored: {0} · Saves: {1}": "Goals: {0} · Reddingen: {1}",
+"16:9, fills the stream": "16:9, vult de stream",
+"Everything": "Alles",
+"Where I put it": "Waar ik hem neerzet",
+"Open the other picture": "Het andere beeld openen",
+"Tall picture for TikTok": "Hoog beeld voor TikTok",
+"Wide picture for Twitch": "Breed beeld voor Twitch",
+"One game, two streams": "Eén spel, twee streams",
+"Closer, for a slower computer": "Dichterbij, voor een tragere computer",
+"Nothing from TikTok": "Niets van TikTok"
 },
 "uk": {
 "+{0} light-years #few": "+{0} світлові роки",
@@ -11856,7 +11999,16 @@
 "Write in your own language: it is translated and read out.": "Пишіть своєю мовою: відповідь буде перекладено й озвучено.",
 "That was too much at once. Try again in a moment.": "Забагато дій одразу. Повторіть спробу за хвилину.",
 "Minutes": "Хвилини",
-"Goals scored: {0} · Saves: {1}": "Голи: {0} · Сейви: {1}"
+"Goals scored: {0} · Saves: {1}": "Голи: {0} · Сейви: {1}",
+"16:9, fills the stream": "16:9, на весь стрім",
+"Everything": "Усе",
+"Where I put it": "Куди я її поставлю",
+"Open the other picture": "Відкрити іншу картинку",
+"Tall picture for TikTok": "Вертикальна картинка для TikTok",
+"Wide picture for Twitch": "Широка картинка для Twitch",
+"One game, two streams": "Одна гра, два стріми",
+"Closer, for a slower computer": "Ближче, для повільного комп’ютера",
+"Nothing from TikTok": "Нічого з TikTok"
 },
 "ms": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Tambah overlay pada program penstriman anda.</1> Dalam OBS: Sumber → + → Pelayar (Browser), kemudian tampal pautan overlay. Dalam TikTok LIVE Studio: Add Source → Link. Semua pautan ada dalam tab Overlays.",
@@ -12502,7 +12654,17 @@
 "Write in your own language: it is translated and read out.": "Tulis dalam bahasa anda sendiri: jawapan diterjemahkan dan dibacakan.",
 "That was too much at once. Try again in a moment.": "Terlalu banyak sekali gus. Cuba lagi sebentar lagi.",
 "Minutes": "Minit",
-"Goals scored: {0} · Saves: {1}": "Gol: {0} · Penyelamatan: {1}"
+"Goals scored: {0} · Saves: {1}": "Gol: {0} · Penyelamatan: {1}",
+"16:9, fills the stream": "16:9, memenuhi siaran",
+"Everything": "Semuanya",
+"Where I put it": "Di tempat yang saya pilih",
+"Open the other picture": "Buka gambar yang satu lagi",
+"Tall picture for TikTok": "Gambar tegak untuk TikTok",
+"Wide picture for Twitch": "Gambar lebar untuk Twitch",
+"One game, two streams": "Satu permainan, dua siaran",
+"Closer, for a slower computer": "Lebih dekat, untuk komputer yang lebih perlahan",
+"Nothing from TikTok": "Tiada apa-apa dari TikTok",
+"Shape": "Bentuk"
 },
 "vi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Dùng thử mà không cần phát trực tiếp.</1> Lớp phủ nào cũng có nút thử, còn “Sự kiện thử nghiệm” trong tab Live sẽ gửi quà, lượt theo dõi và tin nhắn giả lập.",
@@ -13220,7 +13382,17 @@
 "Write in your own language: it is translated and read out.": "Viết bằng ngôn ngữ của bạn: câu trả lời được dịch và đọc thành tiếng.",
 "That was too much at once. Try again in a moment.": "Quá nhiều thao tác cùng lúc. Hãy thử lại sau giây lát.",
 "Minutes": "Phút",
-"Goals scored: {0} · Saves: {1}": "Bàn thắng: {0} · Cứu thua: {1}"
+"Goals scored: {0} · Saves: {1}": "Bàn thắng: {0} · Cứu thua: {1}",
+"16:9, fills the stream": "16:9, lấp đầy buổi phát",
+"Everything": "Tất cả",
+"Where I put it": "Ở chỗ tôi đặt",
+"Open the other picture": "Mở hình còn lại",
+"Tall picture for TikTok": "Hình dọc cho TikTok",
+"Wide picture for Twitch": "Hình rộng cho Twitch",
+"One game, two streams": "Một trò chơi, hai buổi phát",
+"Closer, for a slower computer": "Gần hơn, cho máy tính chậm hơn",
+"Nothing from TikTok": "Không có gì từ TikTok",
+"Your webcam": "Webcam của bạn"
 },
 "th": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>เพิ่มโอเวอร์เลย์ลงในโปรแกรมสตรีมของคุณ</1> ใน OBS: Sources (แหล่งที่มา) → + → Browser (เบราว์เซอร์) แล้ววางลิงก์ของโอเวอร์เลย์ ใน TikTok LIVE Studio: Add Source → Link ลิงก์ทั้งหมดอยู่ในแท็บ Overlays",
@@ -13935,7 +14107,16 @@
 "Write in your own language: it is translated and read out.": "เขียนเป็นภาษาของคุณเอง: คำตอบจะถูกแปลและอ่านออกเสียง",
 "That was too much at once. Try again in a moment.": "ทำหลายอย่างพร้อมกันมากเกินไป ลองอีกครั้งในอีกสักครู่",
 "Minutes": "นาที",
-"Goals scored: {0} · Saves: {1}": "ประตู: {0} · เซฟ: {1}"
+"Goals scored: {0} · Saves: {1}": "ประตู: {0} · เซฟ: {1}",
+"16:9, fills the stream": "16:9 เต็มสตรีม",
+"Everything": "ทั้งหมด",
+"Where I put it": "ตรงที่ฉันวาง",
+"Open the other picture": "เปิดอีกภาพหนึ่ง",
+"Tall picture for TikTok": "ภาพแนวตั้งสำหรับ TikTok",
+"Wide picture for Twitch": "ภาพกว้างสำหรับ Twitch",
+"One game, two streams": "หนึ่งเกม สองสตรีม",
+"Closer, for a slower computer": "ใกล้ขึ้น สำหรับคอมพิวเตอร์ที่ช้ากว่า",
+"Nothing from TikTok": "ไม่มีอะไรจาก TikTok"
 },
 "ko": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>라이브를 시작하지 않고도 사용해 볼 수 있습니다.</1> 모든 오버레이에 테스트 버튼이 있으며, Live 탭의 \"테스트 이벤트\"로 가상의 선물, 팔로우, 채팅 메시지를 보낼 수 있습니다.",
@@ -14693,7 +14874,16 @@
 "Write in your own language: it is translated and read out.": "내 언어로 쓰세요. 답변이 번역되어 방송에서 읽힙니다.",
 "That was too much at once. Try again in a moment.": "한꺼번에 너무 많이 요청했습니다. 잠시 후 다시 시도하세요.",
 "Minutes": "분",
-"Goals scored: {0} · Saves: {1}": "골: {0} · 선방: {1}"
+"Goals scored: {0} · Saves: {1}": "골: {0} · 선방: {1}",
+"16:9, fills the stream": "16:9, 방송 화면을 가득 채움",
+"Everything": "모두",
+"Where I put it": "내가 놓은 자리",
+"Open the other picture": "다른 화면 열기",
+"Tall picture for TikTok": "TikTok용 세로 화면",
+"Wide picture for Twitch": "Twitch용 가로 화면",
+"One game, two streams": "게임 하나로 방송 두 개",
+"Closer, for a slower computer": "더 가까이, 느린 컴퓨터용",
+"Nothing from TikTok": "TikTok 관련 내용 없음"
 },
 "ro": {
 "+{0} light-years #few": "+{0} ani-lumină",
@@ -15425,7 +15615,16 @@
 "Write in your own language: it is translated and read out.": "Scrie în limba ta: răspunsul este tradus și citit cu voce tare.",
 "That was too much at once. Try again in a moment.": "A fost prea mult deodată. Încercați din nou imediat.",
 "Minutes": "Minute",
-"Goals scored: {0} · Saves: {1}": "Goluri: {0} · Parade: {1}"
+"Goals scored: {0} · Saves: {1}": "Goluri: {0} · Parade: {1}",
+"16:9, fills the stream": "16:9, umple streamul",
+"Everything": "Tot",
+"Where I put it": "Unde o pun eu",
+"Open the other picture": "Deschide cealaltă imagine",
+"Tall picture for TikTok": "Imagine verticală pentru TikTok",
+"Wide picture for Twitch": "Imagine lată pentru Twitch",
+"One game, two streams": "Un joc, două streamuri",
+"Closer, for a slower computer": "Mai aproape, pentru un computer mai lent",
+"Nothing from TikTok": "Nimic de pe TikTok"
 },
 "cs": {
 "+{0} light-years #few": "+{0} světelné roky",
@@ -16090,7 +16289,16 @@
 "Write in your own language: it is translated and read out.": "Pište ve svém jazyce: odpověď se přeloží a přečte nahlas.",
 "That was too much at once. Try again in a moment.": "To bylo příliš mnoho najednou. Zkuste to za chvíli znovu.",
 "Minutes": "Minuty",
-"Goals scored: {0} · Saves: {1}": "Góly: {0} · Zákroky: {1}"
+"Goals scored: {0} · Saves: {1}": "Góly: {0} · Zákroky: {1}",
+"16:9, fills the stream": "16:9, vyplní celý stream",
+"Everything": "Všechno",
+"Where I put it": "Kam ji dám",
+"Open the other picture": "Otevřít druhý obraz",
+"Tall picture for TikTok": "Vysoký obraz pro TikTok",
+"Wide picture for Twitch": "Široký obraz pro Twitch",
+"One game, two streams": "Jedna hra, dva streamy",
+"Closer, for a slower computer": "Blíž, pro pomalejší počítač",
+"Nothing from TikTok": "Nic z TikToku"
 },
 "sv": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Testa utan att gå live.</1> Varje overlay har testknappar, och ”Testhändelser” på fliken Live skickar påhittade gåvor, följare och chattmeddelanden.",
@@ -16732,7 +16940,16 @@
 "Write in your own language: it is translated and read out.": "Skriv på ditt eget språk: svaret översätts och läses upp.",
 "That was too much at once. Try again in a moment.": "Det var för mycket på en gång. Försök igen om en stund.",
 "Minutes": "Minuter",
-"Goals scored: {0} · Saves: {1}": "Mål: {0} · Räddningar: {1}"
+"Goals scored: {0} · Saves: {1}": "Mål: {0} · Räddningar: {1}",
+"16:9, fills the stream": "16:9, fyller streamen",
+"Everything": "Allt",
+"Where I put it": "Där jag lägger den",
+"Open the other picture": "Öppna den andra bilden",
+"Tall picture for TikTok": "Hög bild för TikTok",
+"Wide picture for Twitch": "Bred bild för Twitch",
+"One game, two streams": "Ett spel, två streamar",
+"Closer, for a slower computer": "Närmare, för en långsammare dator",
+"Nothing from TikTok": "Inget från TikTok"
 },
 "el": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Προσθέστε overlays στο πρόγραμμα του stream σας.</1> Στο OBS: Πηγές → + → Browser και επικολλήστε τον σύνδεσμο του overlay. Στο TikTok LIVE Studio: Add Source → Link. Όλοι οι σύνδεσμοι βρίσκονται στην καρτέλα «Overlays».",
@@ -17385,7 +17602,16 @@
 "Write in your own language: it is translated and read out.": "Γράψτε στη γλώσσα σας: η απάντηση μεταφράζεται και εκφωνείται.",
 "That was too much at once. Try again in a moment.": "Ήταν πάρα πολλά μαζί. Δοκιμάστε ξανά σε λίγο.",
 "Minutes": "Λεπτά",
-"Goals scored: {0} · Saves: {1}": "Γκολ: {0} · Αποκρούσεις: {1}"
+"Goals scored: {0} · Saves: {1}": "Γκολ: {0} · Αποκρούσεις: {1}",
+"16:9, fills the stream": "16:9, γεμίζει το stream",
+"Everything": "Όλα",
+"Where I put it": "Εκεί που τη βάζω",
+"Open the other picture": "Άνοιγμα της άλλης εικόνας",
+"Tall picture for TikTok": "Ψηλή εικόνα για το TikTok",
+"Wide picture for Twitch": "Πλατιά εικόνα για το Twitch",
+"One game, two streams": "Ένα παιχνίδι, δύο stream",
+"Closer, for a slower computer": "Πιο κοντά, για πιο αργό υπολογιστή",
+"Nothing from TikTok": "Τίποτα από το TikTok"
 },
 "hu": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Próbáld ki élő adás nélkül.</1> Minden overlayhez vannak tesztgombok, a Live lapon pedig a „Tesztesemények” kitalált ajándékokat, követéseket és chatüzeneteket küld.",
@@ -18055,7 +18281,17 @@
 "Write in your own language: it is translated and read out.": "Írj a saját nyelveden: a válasz lefordítva hangzik el.",
 "That was too much at once. Try again in a moment.": "Ez egyszerre túl sok volt. Próbálja újra egy kicsit később.",
 "Minutes": "Perc",
-"Goals scored: {0} · Saves: {1}": "Gólok: {0} · Védések: {1}"
+"Goals scored: {0} · Saves: {1}": "Gólok: {0} · Védések: {1}",
+"16:9, fills the stream": "16:9, kitölti a streamet",
+"Everything": "Minden",
+"Where I put it": "Ahová teszem",
+"Open the other picture": "A másik kép megnyitása",
+"Tall picture for TikTok": "Magas kép a TikTokhoz",
+"Wide picture for Twitch": "Széles kép a Twitchhez",
+"One game, two streams": "Egy játék, két stream",
+"Closer, for a slower computer": "Közelebb, lassabb számítógéphez",
+"Nothing from TikTok": "Semmi a TikTokról",
+"21:9, with room for your layout below": "21:9, alatta hely az elrendezésednek"
 },
 "hi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>बिना लाइव हुए इसे आज़माएँ।</1> हर ओवरले में टेस्ट बटन हैं, और Live टैब का “टेस्ट इवेंट” बटन नकली गिफ़्ट, फ़ॉलो और चैट संदेश भेजता है।",
@@ -18831,7 +19067,18 @@
 "Write in your own language: it is translated and read out.": "अपनी भाषा में लिखें: जवाब का अनुवाद होता है और उसे बोलकर सुनाया जाता है।",
 "That was too much at once. Try again in a moment.": "एक साथ बहुत ज़्यादा हो गया। थोड़ी देर में फिर से कोशिश करें।",
 "Minutes": "मिनट",
-"Goals scored: {0} · Saves: {1}": "गोल: {0} · बचाव: {1}"
+"Goals scored: {0} · Saves: {1}": "गोल: {0} · बचाव: {1}",
+"16:9, fills the stream": "16:9, पूरी स्ट्रीम भरता है",
+"Everything": "सब कुछ",
+"Where I put it": "जहाँ मैं रखूँ",
+"Open the other picture": "दूसरी तस्वीर खोलें",
+"Tall picture for TikTok": "TikTok के लिए खड़ी तस्वीर",
+"Wide picture for Twitch": "Twitch के लिए चौड़ी तस्वीर",
+"One game, two streams": "एक गेम, दो स्ट्रीम",
+"Closer, for a slower computer": "ज़्यादा पास से, धीमे कंप्यूटर के लिए",
+"Nothing from TikTok": "TikTok से कुछ नहीं",
+"Bottom left": "नीचे बाएँ",
+"Bottom right": "नीचे दाएँ"
 },
 "zh-CN": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不开播也能试用。</1>每个叠加层都有测试按钮，“Live”页面的“测试事件”可以发送虚拟的礼物、关注和聊天消息。",
@@ -19534,7 +19781,16 @@
 "Write in your own language: it is translated and read out.": "用您自己的语言书写：回答会被翻译并朗读。",
 "That was too much at once. Try again in a moment.": "一次操作太多了，请稍后再试。",
 "Minutes": "分钟",
-"Goals scored: {0} · Saves: {1}": "进球：{0} · 扑救：{1}"
+"Goals scored: {0} · Saves: {1}": "进球：{0} · 扑救：{1}",
+"16:9, fills the stream": "16:9，铺满直播画面",
+"Everything": "全部",
+"Where I put it": "我放的位置",
+"Open the other picture": "打开另一个画面",
+"Tall picture for TikTok": "TikTok 竖屏画面",
+"Wide picture for Twitch": "Twitch 宽屏画面",
+"One game, two streams": "一个游戏，两场直播",
+"Closer, for a slower computer": "拉近，适合较慢的电脑",
+"Nothing from TikTok": "不显示 TikTok 的内容"
 },
 "terms": {
 "de": {

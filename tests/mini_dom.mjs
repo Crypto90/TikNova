@@ -25,6 +25,7 @@ class Node {
     this.page.changed({ type: "childList", target: this, addedNodes: nodes });
   }
   remove() { if (this.parentNode) this.parentNode.nodes.splice(this.parentNode.nodes.indexOf(this), 1); this.parentNode = null; }
+  after(...nodes) { this.parentNode.put(nodes, this.parentNode.nodes.indexOf(this) + 1); }
   replaceWith(...nodes) { const home = this.parentNode, at = home.nodes.indexOf(this); this.remove(); home.put(nodes, at); }
   addEventListener(type, run, capture) { (this.listeners ||= []).push({ type, run, capture: Boolean(capture && (capture === true || capture.capture)) }); }
   removeEventListener(type, run) { this.listeners = (this.listeners || []).filter((entry) => entry.type !== type || entry.run !== run); }

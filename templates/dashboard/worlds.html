@@ -348,6 +348,43 @@
 {% endif %}
 {% endcall %}
 
+{# More pictures of one game at once, the same for every 3D game (tiknova/pictures.py, static/js/pictures.js, static/js/dashboard/pictures.js). #}
+<div class="tn-card space-y-4 mt-6" id="pictures">
+    <h4 class="tn-card-title mb-0"><i class="fa-solid fa-clone text-brand-300"></i> One game, two streams</h4>
+    <p class="tn-hint">Stream tall to TikTok and wide to Twitch at the same time, while you play in the window of the game, in fullscreen too. Each picture is a window of its own with a layout of its own. The game runs only once and is heard only once, so the second picture costs little.</p>
+    <div class="grid xl:grid-cols-2 gap-4">
+        {% for kind, name, cams in [("tall", "Tall picture for TikTok", [("none", "No webcam"), ("top", "At the top"), ("bottom", "At the bottom"), ("free", "Where I put it")]),
+                                    ("wide", "Wide picture for Twitch", [("none", "No webcam"), ("left", "Bottom left"), ("right", "Bottom right"), ("free", "Where I put it")])] %}
+        <div class="tn-stat text-left space-y-3" data-picture="{{ kind }}">
+            <div class="flex items-center justify-between gap-3">
+                <span class="font-bold text-white">{{ name }}</span>
+                <label class="tn-switch" title="{{ name }}"><input type="checkbox" name="on" data-change="pictures.config" aria-label="{{ name }}"><span></span></label>
+            </div>
+            <div class="flex flex-wrap gap-4" data-picture-more>
+                <div class="tn-picture {{ "w-32" if kind == "tall" else "w-64" }}" style="aspect-ratio: {{ "9 / 16" if kind == "tall" else "16 / 9" }}" data-sheet>
+                    <div class="tn-picture-scene" data-scene><span class="tn-picture-panel" data-panel></span><span class="tn-picture-panel" data-panel></span></div>
+                    <button type="button" class="tn-picture-cam" data-cam aria-label="Your webcam: drag it, or move it with the arrow keys and make it larger with Shift"><i class="fa-solid fa-user"></i><span data-corner></span></button>
+                </div>
+                <div class="flex-1 min-w-[13rem] space-y-3">
+                    <div><label class="tn-label" for="picture-{{ kind }}-cam">Your webcam</label>
+                        <select class="tn-input" id="picture-{{ kind }}-cam" name="cam" data-change="pictures.config">{% for value, text in cams %}<option value="{{ value }}">{{ text }}</option>{% endfor %}</select></div>
+                    <div><label class="tn-label" for="picture-{{ kind }}-shows">What it shows</label>
+                        <select class="tn-input" id="picture-{{ kind }}-shows" name="shows" data-change="pictures.config"><option value="all">Everything</option><option value="plain">Nothing from TikTok</option><option value="none">Only the game</option></select></div>
+                    {% if kind == "tall" %}<div><label class="tn-label" for="picture-tall-look">How much of the game</label>
+                        <select class="tn-input" id="picture-tall-look" name="look" data-change="pictures.config"><option value="broad">The whole view</option><option value="saving">Closer, for a slower computer</option></select></div>{% endif %}
+                    {% if kind == "wide" %}<div><label class="tn-label" for="picture-wide-shape">Shape</label>
+                        <select class="tn-input" id="picture-wide-shape" name="shape" data-change="pictures.config"><option value="16:9">16:9, fills the stream</option><option value="21:9">21:9, with room for your layout below</option><option value="bars">21:9 with black bars above and below</option></select></div>{% endif %}
+                    <label class="tn-switch" data-own-window><input type="checkbox" name="whole" data-change="pictures.config"><span></span> As large as the stream, even over the edge of the screen</label>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    <p class="tn-hint">The windows open with the game and come back where they were. They keep their size, so they always fit the stream: 1080 × 1920 for TikTok, 1920 × 1080 for Twitch, or 1920 × 810 in 21:9. You only move them; switch "As large as the stream" off, and they are smaller in the same shape. In TikTok LIVE Studio or OBS, choose the window with the name of the game and "TikTok" or "Twitch" behind it, and put your webcam on the free place. They go on when the game covers them; only do not minimise the window of the game, or everything stands still. Drag the webcam in the drawing, and pull its corner to make it larger.</p>
+    <p class="tn-hint">Twitch does not allow a stream to mix in what happens on other platforms. "Nothing from TikTok" leaves out names, gifts, likes and votes. What a gift does in the game is still seen, and Twitch's rules do not say whether that counts.</p>
+    <p class="tn-hint hidden" id="pictures-browser">Here the games open in your browser. It may block the other windows; then a button in the game opens them.</p>
+</div>
+
 {# The controller of the streamer, the same for every 3D game (tiknova/pads.py, static/js/dashboard/controller.js). #}
 <div class="tn-card space-y-4 mt-6" id="controller">
     <div class="flex items-center justify-between gap-3">

@@ -354,6 +354,17 @@ def _self_test(report: str) -> int:
             if not said or not said.startswith("failed "):
                 raise RuntimeError(name, program, said)
 
+    def views():
+        from tiknova import picturewindow
+        from tiknova import window as desktop
+        if sys.platform == "darwin":
+            import AppKit  # noqa: F401
+            import objc  # noqa: F401
+            import WebKit  # noqa: F401
+            import PyObjCTools.AppHelper  # noqa: F401
+        if sys.platform == "darwin" or desktop.IS_LINUX and importlib.util.find_spec(desktop.ENGINE):
+            picturewindow._system().ready()          # the window toolkit is built the way the other pictures of a game need it
+
     def controllers():
         from tiknova import gamepad
         gamepad.Sdl().quit()
@@ -364,7 +375,7 @@ def _self_test(report: str) -> int:
 
     parts = [("server", True, start), ("TikTok", True, tiktok), ("songs", True, lambda: importlib.import_module("yt_dlp")),
              ("speech", True, lambda: importlib.import_module("edge_tts")), ("OBS", True, lambda: importlib.import_module("wsproto")),
-             ("window", False, window), ("games", False, games),      # the app works without these: it uses the browser, has no hotkeys ...
+             ("window", False, window), ("games", False, games), ("other pictures of a game", False, views),      # the app works without these: it uses the browser, has no hotkeys ...
              ("keys", False, lambda: importlib.import_module("pynput.keyboard")), ("Spotify", False, spotify),
              ("controllers", False, controllers), ("dictation", False, dictation), ("programs", False, lambda: importlib.import_module("psutil")), ("pictures", False, lambda: importlib.import_module("PIL.Image"))]
     for name, needed, test in parts:

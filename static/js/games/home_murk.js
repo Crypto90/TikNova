@@ -115,7 +115,7 @@
       flash: function (strong) { blitz = strong; },
       /** strong: how much of it there is; it comes and goes with it. */
       step: function (dt, seconds, strong, rider, floor_) {
-        group.visible = strong > 0.01 && !!now; if (!group.visible) return; const c = kit.camera, tall = Math.tan(c.fov * Math.PI / 360), s = sky.shine, a = sky.around, w = now.wind; shared.time.value = seconds; shared.strong.value = strong; shared.half_.value.set(tall * c.aspect, tall);
+        group.visible = strong > 0.01 && !!now; if (!group.visible) return; const c = kit.camera, tall = Math.tan(c.fov * Math.PI / 360), s = sky.shine, a = sky.around, w = now.wind; shared.time.value = seconds; shared.strong.value = strong; shared.half_.value.set(tall * c.aspect * kit.over.x, tall * kit.over.y);
         shared.gone.value.x += w[0] * dt; shared.gone.value.y += w[1] * dt; shared.gone.value.z += w[2] * dt; ["x", "y", "z"].forEach(function (k) { if (Math.abs(shared.gone.value[k]) > 3000) shared.gone.value[k] = 0; });
         const least = 0.10, part = function (p, q) { return Math.max(least, 0.80 * p + 0.16 * q); }; shared.light.value.set(part(a.r === undefined ? a.x : a.r, s.r === undefined ? s.x : s.r), part(a.g === undefined ? a.y : a.g, s.g === undefined ? s.y : s.g), part(a.b === undefined ? a.z : a.b, s.b === undefined ? s.z : s.b));
         shared.robot.value.set(rider.x, 0.8, rider.z); shared.lamp.value.set(0.55, 0.62, 0.70).multiplyScalar(strong); blitz *= Math.exp(-dt * 5); shared.bolt.value = blitz * (0.65 + 0.35 * Math.sin(seconds * 70)); },

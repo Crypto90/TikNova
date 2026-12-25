@@ -309,7 +309,7 @@
       TN.socket.on("home_levels_updated", function (told) { if (have) levels(told); });
       document.addEventListener("tn:windows", function () { WORLDS.forEach(function (id) { if (now[id]) standing(id); }); });      // a game was closed: from now on "as last time" is what opens
     },
-    show() { return Promise.all([pick(current), TN.controller.show()]); },
+    show() { return Promise.all([pick(current).then(TN.pictures.draw), TN.controller.show(), TN.pictures.show()]); },
     hide() { TN.controller.hide(); },
   });
   TN.on("worlds.pick", function (button) { return pick(button.dataset.game); });

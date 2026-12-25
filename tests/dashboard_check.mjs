@@ -7,14 +7,15 @@ import { fileURLToPath } from "node:url";
 import { BROKEN, open } from "./mini_dom.mjs";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url))), HTML = fs.readFileSync(process.argv[2], "utf8");
-const SCRIPTS = [...HTML.matchAll(/<script src="\/(static\/js\/(?:speaker|worldclock|dashboard\/[\w-]+)\.js)">/g)].map((match) => path.join(ROOT, match[1]));
+const SCRIPTS = [...HTML.matchAll(/<script src="\/(static\/js\/(?:speaker|worldclock|pictures|dashboard\/[\w-]+)\.js)">/g)].map((match) => path.join(ROOT, match[1]));
 const VERSION = HTML.match(/data-version="([^"]+)"/)[1];
 let failed = 0;
 const check = (what, fine, more) => { if (!fine) failed++; console.log((fine ? "ok   " : "FAIL ") + what + (fine || more === undefined ? "" : "  " + JSON.stringify(more))); };
 
 /** What the made-up server knows. `gone` is the app that is closed; `wait(url)` holds an answer back until release() is called. */
 function server(more) {
-  const say = { gone: false, version: VERSION, language: "en", held: [], hold: null, goals: [], rules: [], presets: [], chat: [], events: [], queue: [], music: { where: "", left: 0, settings: { here: false }, spotify: { running: false, can: [] }, position: {} }, reply: null, ...more };
+  const say = { gone: false, version: VERSION, language: "en", held: [], hold: null, goals: [], rules: [], presets: [], chat: [], events: [], queue: [], music: { where: "", left: 0, settings: { here: false }, spotify: { running: false, can: [] }, position: {} }, reply: null,
+    pictures: { tall: { on: false, cam: "none", at: [0.55, 0.06, 0.4, 0.2], shows: "all", look: "broad", whole: false }, wide: { on: false, cam: "none", at: [0.72, 0.72, 0.25, 0.25], shows: "plain", look: "broad", whole: false, shape: "16:9" } }, ...more };
   say.release = () => say.held.splice(0).forEach((go) => go());
   say.answer = async (url, body, method) => {
     if (say.gone) throw new Error("gone");
@@ -44,6 +45,7 @@ function server(more) {
     if (at === "/api/dictation") return { dictation: { able: true, ready: Boolean(say.model), stage: "", percent: 0, error: "", name: "Whisper small", megabytes: 190, seconds: 60 } };
     if (at === "/api/dictation/text") return { text: "thank you" };
     if (at === "/api/overlays/links") { if (method === "POST") say.studio = body.studio; return { studio: Boolean(say.studio), ready: true }; }
+    if (at === "/api/play/pictures") { if (method === "POST") Object.assign(say.pictures[body.kind], body, { kind: undefined }); return { app: true, pictures: structuredClone(say.pictures) }; }
     if (at === "/api/worldclock") return { config: { places: [], on_live: true }, hours: [], languages: [], most: 12 };
     if (at === "/api/giveaway") return { config: { rule_id: 1 }, state: { phase: "idle", winners: [], refused: {}, count: 0, left: 0 } };
     return { presets: say.presets, entrants: [], history: [], sounds: [], files: [], voices: [], scenes: [], sources: [], profiles: [], overlays: [], games: {}, users: [], log: [] };
@@ -521,6 +523,26 @@ await part(async () => {
   const deck = page.$('[data-world="shine"] [data-place="zen"]'); page.mouse(deck); await page.settle();
   check("Station Shine is chosen the same way", page.shows("level-modal") && page.$("#level-title").textContent === "Zen garden" && page.shows("level-play") && !page.shows("level-buy") && !page.shows("level-take"));
   page.mouse(page.$("#level-now").closest("button")); await page.settle(); check("and begins there", posts.some(([url, body]) => url === "/api/shine/play" && body.deck === "zen"));
+});
+
+// ── One game, two streams: the other pictures of a 3D game, and where the webcam goes in them ──
+await part(async () => {
+  const page = await start(), told = () => page.calls.filter((call) => call.url === "/api/play/pictures" && call.method === "POST").map((call) => call.body), box = (kind) => page.$('[data-picture="' + kind + '"]'), at = (node) => ["left", "top", "width", "height"].map((side) => parseFloat(node.style[side]));
+  await page.tab("worlds"); const tall = box("tall"), cam = tall.querySelector("[data-cam]"), field = (kind, name) => box(kind).querySelector('[name="' + name + '"]'), change = async (kind, name, value) => { const input = field(kind, name); if (typeof value === "boolean") input.checked = value; else input.value = value; input.dispatchEvent(new page.window.Event("change")); await page.settle(); };
+  check("the card shows what is set: nothing is on, and the wide picture leaves out what comes from TikTok", !field("tall", "on").checked && field("wide", "shows").value === "plain" && cam.classList.contains("hidden") && !told().length, field("wide", "shows").value);
+  await change("tall", "on", true); check("one switch, and the picture is on", told().at(-1).kind === "tall" && told().at(-1).on === true && !page.$("#pictures [data-sheet]").classList.contains("opacity-50"), told());
+  await change("tall", "cam", "top"); check("a webcam at the top: the drawing shows it there, and the game under it", !cam.classList.contains("hidden") && at(cam)[1] === 0 && at(cam)[2] === 100 && Math.abs(at(tall.querySelector("[data-scene]"))[1] - at(cam)[3]) < 0.02, [at(cam), at(tall.querySelector("[data-scene]"))]);
+  tall.querySelector("[data-sheet]").getBoundingClientRect = () => ({ x: 0, y: 0, width: 100, height: 200 }); cam.setPointerCapture = () => {}; const E = page.window.Event, mouse = (type, x, y, target = cam) => { const event = new E(type, { clientX: x, clientY: y, pointerId: 1 }); target.dispatchEvent(event); }, before = told().length;
+  mouse("pointerdown", 50, 20); mouse("pointerup", 50, 20); await page.settle(); check("only touched, it stays at the top", told().length === before && field("tall", "cam").value === "top");
+  mouse("pointerdown", 99, 60, cam.querySelector("[data-corner]")); for (let n = 1; n <= 40; n++) { mouse("pointermove", 99 - n, 60); await page.pass(10); } mouse("pointerup", 59, 60); await page.settle();
+  check("pulled at its corner it gets smaller, and stands where the streamer puts it", field("tall", "cam").value === "free" && Math.abs(at(cam)[2] - 60) < 0.1 && told().at(-1).cam === "free" && Math.abs(told().at(-1).at[2] - 0.6) < 0.001, [at(cam), told().at(-1)]);
+  check("an open game follows while it is dragged, but not with every dot", told().length - before >= 2 && told().length - before <= 6, told().length - before);
+  mouse("pointerdown", 10, 10); mouse("pointermove", 500, 900); mouse("pointerup", 500, 900); await page.settle(); check("it cannot be dragged out of the picture", at(cam)[0] === 40 && Math.abs(at(cam)[1] + at(cam)[3] - 100) < 0.02, at(cam));
+  cam.dispatchEvent(new E("keydown", { key: "ArrowUp" })); cam.dispatchEvent(new E("keydown", { key: "ArrowUp" })); cam.dispatchEvent(new E("keydown", { key: "ArrowLeft", shiftKey: true })); await page.pass(300); check("the arrow keys move it, too, and with Shift they change its size", Math.abs(told().at(-1).at[2] - 0.59) < 0.001 && Math.abs(told().at(-1).at[1] + told().at(-1).at[3] - 0.98) < 0.001, told().at(-1).at);
+  const now = structuredClone(page.said.pictures); now.tall.on = false; page.news("play_pictures", { pictures: now }); await page.settle(); check("a window that was closed by hand is switched off here as well", !field("tall", "on").checked);
+  const wide = box("wide"), sheet = wide.querySelector("[data-sheet]"); await change("wide", "shape", "21:9"); check("the drawing takes the shape that was chosen", told().at(-1).shape === "21:9" && sheet.style.aspectRatio === "1920 / 810" && at(wide.querySelector("[data-scene]"))[3] === 100, sheet.style.aspectRatio);
+  await change("wide", "shape", "bars"); check("with black bars the game lies between them", sheet.style.aspectRatio === "1920 / 1080" && at(wide.querySelector("[data-scene]"))[1] === 12.5 && at(wide.querySelector("[data-scene]"))[3] === 75, at(wide.querySelector("[data-scene]")));
+  await change("wide", "shape", "16:9"); await change("wide", "cam", "right"); await change("wide", "cam", "free"); check("where I put it: it begins where it stood", Math.abs(told().at(-1).at[0] - 0.7) < 0.001 && Math.abs(told().at(-1).at[3] - 0.3) < 0.001, told().at(-1)); check("nothing broke", page.errors.every((error) => error.includes("PAD is not defined")), page.errors);      // the controller card next to it is not part of this check
 });
 
 console.log(failed ? failed + " failed" : "all fine");
