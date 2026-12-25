@@ -76,7 +76,9 @@ async function played(context, id) {
   await page.waitForFunction(function () { const cover = document.getElementById("loading"); return !cover || cover.classList.contains("gone"); }, null, { timeout: 150000 });
   note(id + " runs");
   for (const effect of effects) {
-    const answer = await call("/api/" + id + "/try", { effect: effect, username: "luna", nickname: "Luna" });
+    let answer = await call("/api/" + id + "/try", { effect: effect, username: "luna", nickname: "Luna" });
+    // Without a graphics card one picture may take longer than the six seconds after which the app takes a silent game for a closed one.
+    for (let i = 0; i < 60 && !answer.success && /is not open/.test(answer.error); i++) { await wait(500); answer = await call("/api/" + id + "/try", { effect: effect, username: "luna", nickname: "Luna" }); }
     if (!answer.success) problems.add(id + ": the effect " + effect + " was refused: " + answer.error);
     await wait(300);
   }
