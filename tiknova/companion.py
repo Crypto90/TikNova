@@ -24,6 +24,7 @@ import hmac
 import io
 import ipaddress
 import json
+import logging
 import re
 import secrets
 import socket
@@ -33,7 +34,7 @@ import time
 from collections import deque
 from typing import NamedTuple
 
-from flask import render_template, request as flask_request
+from flask import has_request_context, render_template, request as flask_request
 from flask_socketio import join_room
 from werkzeug.exceptions import HTTPException, RequestEntityTooLarge
 from werkzeug.serving import ThreadedWSGIServer, WSGIRequestHandler
@@ -57,6 +58,7 @@ BODY_MOST = 64 * 1024
 HEAD_MOST = 32 * 1024                                    # the lines before the body, all of them together
 MESSAGE_MOST = 64 * 1024                                 # one message of a live connection
 MESSAGES, MESSAGES_SECONDS = 100, 10                     # so many of them in so many seconds are more than any page sends
+BEGIN_MOST = 30                                          # live connections a device may begin in a minute
 SLOW_SECONDS = 20                                        # a request that takes longer to arrive, as a whole, is dropped
 SILENT_SECONDS = 70                                      # a live connection is asked for a sign of life every 25 seconds
 LINES_EACH, LINES_ALL = 40, 160                          # connections from one address, and from all of them
@@ -70,7 +72,8 @@ clock = time.time                                        # tests put their own c
 # The shape of an answer: True is everything there is (a number, a text, a list of texts), a dict names the fields that go
 # through, and a list with one shape in it stands for a list of such things.
 
-ALL = True                                               # for a field of a request: any text or number, never a list or another dict
+ALL = True
+TEXT, NUMBER, SWITCH = str, float, (True, False)         # what a field of a request may be, if not one of a few values or a text of a certain form
 STATS = {name: ALL for name in ("started_at", "began", "viewers", "peak_viewers", "likes", "diamonds", "gifts", "followers", "shares", "subscribers", "messages")}
 CLOCK = {name: ALL for name in ("running", "remaining", "ends_at", "server_time", "added")}
 GOALS = [{name: ALL for name in ("id", "name", "goal_type", "target_value", "current_value", "active")}]
@@ -92,7 +95,7 @@ class Way(NamedTuple):
     method: str
     path: re.Pattern
     gives: object                  # the shape of its answer; None: a file, passed on as it is
-    takes: dict = {}               # field of the request -> the values it may have, the form a text must have, or ALL
+    takes: dict = {}               # field of the request -> the values it may have, the form a text must have, TEXT or NUMBER
     why: bool = True               # whether a refusal of the app is passed on word for word; what a rule says could hold an address with a key in it
 
 
@@ -116,27 +119,27 @@ WAYS = (
     _way("POST", r"/api/tiktok/connect", {"state": ALL}),
     _way("GET", r"/api/timer", {"timer": CLOCK}),
     _way("POST", r"/api/timer/(?:start|pause|reset)", {"timer": CLOCK}),
-    _way("POST", r"/api/timer/add", {"timer": CLOCK}, {"seconds": ALL}),
+    _way("POST", r"/api/timer/add", {"timer": CLOCK}, {"seconds": NUMBER}),
     _way("GET", r"/api/goals", {"goals": GOALS}),
     # Chat and activity
     _way("GET", r"/api/chat", {"more": ALL, "messages": [MESSAGE]}),
-    _way("POST", r"/api/chat/remove", DONE, {"id": ALL, "all": ALL}),
-    _way("POST", r"/api/ignored", DONE, {"username": ALL, "nickname": ALL}),
+    _way("POST", r"/api/chat/remove", DONE, {"id": NUMBER, "all": SWITCH}),
+    _way("POST", r"/api/ignored", DONE, {"username": TEXT, "nickname": TEXT}),
     _way("POST", r"/api/translate/reply", {"reply": {name: ALL for name in ("translated", "corrected", "language", "language_name", "to", "spoken", "shown", "note")}},
-         {"text": ALL, "username": ALL, "language": ALL}),
+         {"text": TEXT, "username": TEXT, "language": TEXT}),
     _way("GET", r"/api/events", {"events": [{"id": ALL, "type": ALL, **PERSON, "created_at": ALL,
                                              "data": {name: ALL for name in ("gift", "repeat_count", "diamonds", "gift_image", "label")} | {"to_guest": {"nickname": ALL}}}]}),
     # Music
     _way("GET", r"/api/music", {"queue": [SONG], "playback_state": ALL, "where": ALL, "stuck": ALL, "left": ALL, "spotify": SPOTIFY,
                                 "position": {name: ALL for name in ("song", "position", "duration", "blocked")}, "settings": {name: ALL for name in ("enabled", "volume", "here")}}),
     _way("POST", r"/api/music/(?:toggle|play|pause|skip)", DONE),
-    _way("POST", r"/api/music/play_now", DONE, {"value": ALL}),
-    _way("POST", r"/api/songs/config", {"config": {"enabled": ALL, "volume": ALL}}, {"enabled": ALL, "volume": ALL}),
-    _way("POST", r"/api/action", DONE, {"action": ("remove", "first"), "id": ALL}),
-    _way("POST", r"/api/search", {"results": [SONG]}, {"query": ALL}),
-    _way("POST", r"/api/add_manual", {"title": ALL, "id": ALL}, {"video_id": _SONG, "platform": ("youtube", "spotify"), "title": ALL, "channel": ALL, "duration": ALL, "thumbnail_url": _PICTURE}),
+    _way("POST", r"/api/music/play_now", DONE, {"value": NUMBER}),
+    _way("POST", r"/api/songs/config", {"config": {"enabled": ALL, "volume": ALL}}, {"enabled": SWITCH, "volume": NUMBER}),
+    _way("POST", r"/api/action", DONE, {"action": ("remove", "first"), "id": NUMBER}),
+    _way("POST", r"/api/search", {"results": [SONG]}, {"query": TEXT}),
+    _way("POST", r"/api/add_manual", {"title": ALL, "id": ALL}, {"video_id": _SONG, "platform": ("youtube", "spotify"), "title": TEXT, "channel": TEXT, "duration": NUMBER, "thumbnail_url": _PICTURE}),
     _way("POST", r"/api/spotify/(?:play|pause|next|previous)", DONE),
-    _way("POST", r"/api/spotify/volume", DONE, {"value": ALL}),
+    _way("POST", r"/api/spotify/volume", DONE, {"value": NUMBER}),
     # Controls
     _way("GET", r"/api/actions", {"rules": [{"id": ALL, "name": ALL, "enabled": ALL}]}),
     _way("POST", r"/api/actions/\d+/run", DONE, why=False),
@@ -146,17 +149,17 @@ WAYS = (
     _way("POST", r"/api/giveaway/(?:open|close|draw)", {"state": GIVEAWAY}),
     _way("GET", r"/api/games", {"games": {key: SMALL_GAME for key in GAME_KEYS.split("|")}}),
     _way("POST", rf"/api/games/(?:{GAME_KEYS})/(?:start|stop)", {"game": ALL, "state": SMALL_GAME}),
-    _way("POST", r"/api/games/wingoal/add", {"game": ALL, "state": SMALL_GAME}, {"amount": ALL}),
+    _way("POST", r"/api/games/wingoal/add", {"game": ALL, "state": SMALL_GAME}, {"amount": NUMBER}),
     # Games
     _way("GET", r"/api/arcade", {"running": {"key": ALL, "name": ALL}, "games": [{"key": ALL, "name": ALL}]}),
     _way("POST", r"/api/rounds/start", DONE),
     _way("POST", r"/api/(?:titan/rally|comet/start|comet/boost|treasure/refill|skyline/storm|island/wave|guard/wave|guard/repair|stardrop/bonus|pond/frenzy|pond/weather|lamp/flare|lamp/crack)", DONE),
     _way("POST", r"/api/drift/wheel", DONE, {"side": ("left", "right")}),
-    _way("POST", r"/api/versus/move", DONE, {"column": ALL}),
+    _way("POST", r"/api/versus/move", DONE, {"column": NUMBER}),
     _way("GET", r"/api/play", {"remembered": ALL}),
     _way("POST", r"/api/play/open", {"window": ALL}, {"game": tuple(play.PLAYABLE), "shape": ("front", "last", "landscape", "portrait")}),
     _way("GET", r"/api/(?:shine|home)", {"state": WORLD}),
-    _way("POST", r"/api/(?:shine|home)/(?:play|then)", {"state": WORLD}, {"deck": ALL}),
+    _way("POST", r"/api/(?:shine|home)/(?:play|then)", {"state": WORLD}, {"deck": TEXT}),
     _way("POST", r"/api/(?:shine|home)/(?:new|pulse)", {"state": WORLD}),
     _way("GET", r"/api/(?:shine|home)/places", {"places": [{"deck": ALL, "name": ALL, "picture": ALL}]}),
 )
@@ -201,9 +204,11 @@ def only(value, shape):
 
 
 def fits(value, allowed) -> bool:
-    """Whether a field of a request may have this value."""
-    if allowed is ALL:
-        return value is None or isinstance(value, (str, int, float))
+    """Whether a field of a request may have this value. The app's own pages send a text where a text belongs, and so its handlers count on it."""
+    if allowed is TEXT:
+        return isinstance(value, str)
+    if allowed is NUMBER:
+        return isinstance(value, (int, float)) and not isinstance(value, bool) and -1e9 <= value <= 1e9      # and so not NaN
     if isinstance(allowed, re.Pattern):
         return isinstance(value, str) and bool(allowed.fullmatch(value))
     return value in allowed
@@ -227,6 +232,7 @@ _here: dict[str, str] = {}                               # live connection -> de
 _lines: dict[socket.socket, str] = {}                    # every connection that is open right now -> the device it was let in as, or ""
 _code = {"text": "", "until": 0.0, "wrong": 0}
 _wrong: dict[str, list[float]] = {}                      # address -> when it tried a wrong code
+_begun: dict[str, deque] = {}                            # device -> when it began its last live connections
 
 
 def _devices() -> list[dict]:
@@ -292,6 +298,7 @@ def _remove(device: str) -> bool:
         left = [one for one in devices if one["id"] != device]
         cfg_set("companion_devices", {"list": left})
         _seen.pop(device, None)
+        _begun.pop(device, None)
     _cut(device)
     return len(left) < len(devices)
 
@@ -404,14 +411,18 @@ def _look(request: Request) -> tuple[Way | None, dict | None, bytes]:
     if device is None and not for_all:
         raise _No(401, NOT_KNOWN, scan=True)
     if path == "/socket.io/":
-        # As a WebSocket only. The other way of Socket.IO opens a session with every request and closes the line behind it, so nobody
-        # could count them. And no number of a session: the page never names one, and it could be that of somebody else.
-        if request.method != "GET" or request.headers.get("Upgrade", "").lower() != "websocket" or "sid" in request.args:
+        # As a WebSocket only, said in all three places that are looked at further inside. The other way of Socket.IO opens a session with
+        # every request and closes the line behind it. And no number of a session: the page never names one, and it could be that of somebody else.
+        upgrades = "upgrade" in [word.strip().lower() for word in request.headers.get("Connection", "").split(",")]
+        if request.method != "GET" or not upgrades or request.headers.get("Upgrade", "").lower() != "websocket" or request.args.getlist("transport") != ["websocket"] or "sid" in request.args:
             raise _No(403, "The Companion cannot do that. Use the computer for it.")
+        if not _may_begin(device["id"]):
+            raise _No(429, "The Companion cannot do that. Use the computer for it.")
     elif not for_all and path not in (PAGE + "/me", PAGE + "/leave"):
         way = way_of(request.method, path)
         if way is None:
-            logger.info("Companion: %s %s is not open to devices", request.method, path[:80])
+            if _seldom("not open"):
+                logger.info("Companion: %s %s is not open to devices", request.method, path[:80])
             raise _No(403, "The Companion cannot do that. Use the computer for it.")
     if not changes:
         return way, device, b""
@@ -499,15 +510,31 @@ def _leave(device: str) -> None:
     _tell()
 
 
-_trouble = {"at": 0.0}
+_told: dict[str, float] = {}
+
+
+def _seldom(what: str) -> bool:
+    """Once a minute: whoever finds a way to cause a line in the log over and over does not get to push everything else out of there."""
+    now = time.monotonic()
+    if now - _told.get(what, -60.0) < 60:
+        return False
+    _told[what] = now
+    return True
 
 
 def _note_trouble() -> None:
-    """Into the log with it, once a minute: whoever finds a way to cause it over and over does not get to push everything else out of there."""
-    now = time.monotonic()
-    if not _trouble["at"] or now - _trouble["at"] > 60:
-        _trouble["at"] = now
+    if _seldom("trouble"):
         logger.exception("Companion: a request could not be answered")
+
+
+class _Quiet(logging.Filter):
+    """The same for what goes wrong in the app itself while it answers a device."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        return not record.exc_info or not has_request_context() or SECOND_DOOR not in flask_request.environ or _seldom("trouble in the app")
+
+
+logger.addFilter(_Quiet())
 
 
 def gate(environ, start_response):
@@ -564,6 +591,18 @@ def _live(inside: dict, start_response, line, device: str):
             pass
 
 
+def _may_begin(device: str) -> bool:
+    """A live connection that ends at once leaves its session behind for half a minute, so a device does not begin more of them than one that
+    loses its Wi-Fi all the time."""
+    now = time.monotonic()
+    with _lock:
+        times = _begun.setdefault(device, deque(maxlen=BEGIN_MOST))
+        if len(times) == BEGIN_MOST and now - times[0] < 60:
+            return False
+        times.append(now)
+    return True
+
+
 def _still_in(device: str) -> bool:
     with app.app_context():
         return any(one["id"] == device for one in _devices())
@@ -586,6 +625,13 @@ class _Words(socketio.server.eio._async["websocket"]):
                 self.close()
                 return None
         return said
+
+    def close(self):
+        try:
+            super().close()
+        except Exception:  # noqa: BLE001 - a line that was cut in the middle of a message cannot say goodbye any more
+            if self.times is None:
+                raise
 
 
 socketio.server.eio._async = {**socketio.server.eio._async, "websocket": _Words}
@@ -717,7 +763,7 @@ class _Sip(io.RawIOBase):
         try:
             self.line.settimeout(seconds)
             number = self.line.recv_into(memoryview(into)[:self.left])
-        except TimeoutError:
+        except OSError:                                  # too late, or the line is gone already
             return 0
         finally:
             with contextlib.suppress(OSError):
@@ -875,10 +921,10 @@ def forget() -> None:
     """Drop everything kept in memory (tests)."""
     _shut()
     with _lock:
-        for memory in (_seen, _here, _wrong):
+        for memory in (_seen, _here, _wrong, _begun, _told):
             memory.clear()
         _code.update(text="", until=0.0, wrong=0)
-        _noted["at"] = _trouble["at"] = 0.0
+        _noted["at"] = 0.0
         _state["problem"] = ""
 
 

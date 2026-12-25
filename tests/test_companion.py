@@ -63,6 +63,7 @@ class Line(simple_websocket.Client):
     def handshake(self):
         self.host = f"{self.host}:{self.port}"               # as every browser names it
         super().handshake()
+        self.connected = self._handle_events()               # the first message may have come in one piece with the handshake, and would be passed over
 
 
 class Phone:
@@ -366,6 +367,15 @@ def test_no_answer_and_no_event_holds_a_secret(api, door):
     assert not [secret for secret in SECRETS if secret in said], said
 
 
+def test_every_field_of_a_request_has_a_kind():
+    """A number where a text belongs is a mistake in the app and a line in its log for every request."""
+    for way in companion.WAYS:
+        for name, allowed in way.takes.items():
+            assert allowed in (companion.TEXT, companion.NUMBER) or isinstance(allowed, (tuple, re.Pattern)), (way.path.pattern, name)
+    assert not any(companion.fits(value, companion.NUMBER) for value in (float("nan"), float("inf"), 1e12, True, "5", None, [5]))
+    assert companion.fits(-60, companion.NUMBER) and companion.fits("", companion.TEXT) and not companion.fits(5, companion.TEXT)
+
+
 def test_only_names_the_fields_that_go_through():
     shape = {"a": companion.ALL, "list": [{"b": companion.ALL}], "deep": {"c": companion.ALL}}
     assert companion.only({"a": 1, "x": 2, "list": [{"b": 1, "x": 2}, "odd"], "deep": {"c": [1], "x": 2}}, shape) == {"a": 1, "list": [{"b": 1}, None], "deep": {"c": [1]}}
@@ -568,12 +578,26 @@ def test_a_request_has_to_arrive_in_time_as_a_whole(api, door, monkeypatch):
 
 def test_the_live_connection_is_a_websocket_and_nothing_else(api, door):
     """The other way of Socket.IO opens a session with every request and leaves no line behind that could be counted."""
-    phone = enter(api, door)
+    phone, before = enter(api, door), set(core.socketio.server.eio.sockets)
     assert phone.get("/socket.io/?EIO=4&transport=polling").status_code == 403
     assert phone.browser.post(door + "/socket.io/?EIO=4&transport=polling&sid=x", data="40", headers={"Origin": door}, timeout=10).status_code == 403
     upgrade = {"Connection": "Upgrade", "Upgrade": "websocket", "Sec-WebSocket-Version": "13", "Sec-WebSocket-Key": "dGhlIHNhbXBsZSBub25jZQ=="}
     assert phone.get("/socket.io/?EIO=4&transport=websocket&sid=x", headers=upgrade).status_code == 403, "the session of somebody else"
+    for query, headers in (("transport=polling", upgrade), ("", upgrade), ("transport=polling&transport=websocket", upgrade), ("transport=websocket&transport=polling", upgrade),
+                           ("transport=websocket", {**upgrade, "Connection": "close"}), ("transport=websocket", {**upgrade, "Upgrade": "h2c"})):
+        assert phone.get("/socket.io/?EIO=4&" + query, headers=headers).status_code == 403, (query, headers)
+    assert set(core.socketio.server.eio.sockets) <= before, "a session was opened all the same"
     assert "transports: [\"websocket\"]" in (ROOT / "static" / "js" / "overlay.js").read_text(encoding="utf-8")
+
+
+def test_a_device_does_not_begin_live_connections_without_end(api, door, monkeypatch):
+    monkeypatch.setattr(companion, "BEGIN_MOST", 3)
+    phone, other = enter(api, door), enter(api, door)
+    for _ in range(3):
+        phone.live().close()
+    with pytest.raises(simple_websocket.ConnectionError):
+        phone.live()
+    other.live().close()                                         # each device has its own count
 
 
 def test_messages_of_a_live_connection_have_an_end(api, door):
@@ -590,7 +614,7 @@ def test_messages_of_a_live_connection_have_an_end(api, door):
     assert heard(line)[-1] == "closed"
 
 
-def test_nonsense_does_not_fill_the_log(api, door, caplog):
+def test_nonsense_does_not_fill_the_log(api, door, caplog, monkeypatch):
     api.post("/api/companion/code")
     deep = Phone(door).browser.post(door + "/companion/pair", data="[" * 60000, headers={"Origin": door, "Content-Type": "application/json"}, timeout=10)
     assert deep.status_code == 403
@@ -605,13 +629,19 @@ def test_nonsense_does_not_fill_the_log(api, door, caplog):
         except ValueError:
             companion._note_trouble()
     assert len([record for record in caplog.records if record.exc_info]) == 1, "once a minute is enough"
+    monkeypatch.setitem(app.view_functions, "api_queue_action", lambda: 1 / 0)       # the same when it goes wrong further inside
+    assert [phone.post("/api/action", action="first", id=1).status_code for _ in range(4)] == [500] * 4
+    assert len([record for record in caplog.records if record.exc_info]) == 2
+    for _ in range(4):
+        phone.get("/api/nothing")
+    assert len([record for record in caplog.records if "is not open to devices" in record.getMessage()]) == 1
 
 
 def test_a_song_from_a_device_brings_no_address_of_the_app(api, door):
     phone = enter(api, door)
     song = {"video_id": "dQw4w9WgXcQ", "platform": "youtube", "title": "A song", "channel": "Somebody", "duration": 212, "thumbnail_url": "https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg"}
     for wrong in ({"thumbnail_url": "/api/widget_sync?page=x"}, {"thumbnail_url": "http://127.0.0.1:5000/api/x"}, {"thumbnail_url": "//evil.example/x"}, {"thumbnail_url": "https://x/" + "x" * 300},
-                  {"video_id": "x" * 60000}, {"video_id": "../../x"}, {"video_id": ["dQw4w9WgXcQ"]}, {"title": {"a": 1}}, {"platform": "file"}):
+                  {"video_id": "x" * 60000}, {"video_id": "../../x"}, {"video_id": ["dQw4w9WgXcQ"]}, {"title": {"a": 1}}, {"title": 5}, {"duration": "x"}, {"duration": True}, {"platform": "file"}):
         assert phone.post("/api/add_manual", **{**song, **wrong}).status_code == 403, wrong
     assert phone.post("/api/add_manual", **song).json()["success"]
     assert api.get("/api/queue")["queue"][0]["thumbnail_url"] == song["thumbnail_url"]
