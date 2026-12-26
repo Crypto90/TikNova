@@ -79,6 +79,8 @@ def test_only_the_libraries_of_qt_that_are_needed_are_packed(tmp_path, monkeypat
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / name).write_bytes(b"\x7fELF")
     (tmp_path / "static.txt").write_text("words")
+    asks["xcb.so"] += ["libwayland-client.so.0", "libpulse.so.0"]
+    assert build_desktop.from_the_system(tmp_path) == ["libwayland-client.so.0"], "a system without sound can do without the other one"
     for name in ("libCore.so", "libMovies.so"):
         (tmp_path / name).symlink_to(qt / "lib" / name)
     build_desktop.slim(tmp_path)
@@ -103,11 +105,12 @@ def test_a_linux_package_is_laid_out_as_the_system_wants_it(tmp_path, monkeypatc
     assert (root / "opt/VacuumAdventure/VacuumAdventure").stat().st_mode & 0o777 == 0o755 and (root / "opt/VacuumAdventure/_internal/data").stat().st_mode & 0o777 == 0o644
     entry = dict(line.split("=", 1) for line in (root / "usr/share/applications/vacuumadventure.desktop").read_text().splitlines() if "=" in line)
     assert entry["Exec"] == entry["Icon"] == "vacuumadventure" and (root / f"usr/share/icons/hicolor/512x512/apps/{entry['Icon']}.png").is_file()
-    control = build_desktop.control(1234, (2, 35))
-    assert f"Version: {GAME.version}\n" in control and "libc6 (>= 2.35)" in control and control.endswith("\n") and all(line.startswith(" ") or ": " in line for line in control.splitlines())
-    spec = build_desktop.spec(root, (2, 35))
+    control = build_desktop.control(1234, (2, 35), ["libEGL.so.1", "libwayland-server.so.0"])
+    assert f"Version: {GAME.version}\n" in control and "libc6 (>= 2.35), libegl1, libwayland-server0\n" in control and control.endswith("\n") and all(line.startswith(" ") or ": " in line for line in control.splitlines())
+    spec = build_desktop.spec(root, (2, 35), ["libEGL.so.1", "libwayland-server.so.0"])
     listed = [line.removeprefix("%doc ") for line in spec.split("%defattr")[1].splitlines()[1:]]
     assert all((root / line.lstrip("/")).exists() or (root / line.lstrip("/")).is_symlink() for line in listed), listed
+    assert "Requires: glibc >= 2.35\nRequires: libEGL.so.1()(64bit)\nRequires: libwayland-server.so.0()(64bit)\n" in spec
     assert "AutoReqProv: no" in spec and "__os_install_post %{nil}" in spec, "nothing may strip or change the finished program"
     other = tmp_path / "AppDir"
     build_desktop.around(other, "usr/lib/vacuumadventure", "")

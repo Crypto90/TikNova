@@ -43,13 +43,15 @@ KINDS = ("zip", "setup") if WINDOWS else ("zip", "dmg") if MAC else ("tar.gz", "
 BUNDLE = "com.vacuumadventure.game"                     # the same as on Android
 LINUX = "vacuumadventure"                               # what the packages, the command and the icon are called there
 PLACE = f"/opt/{GAME.name}"                             # where .deb and .rpm put the game
-UNUSED = ("aiohttp", "pydantic",                         # engineio and others would take them if they were there, and do without
+UNUSED = ("aiohttp", "pydantic", "crypt", "_crypt",                         # engineio and others would take them if they were there, and do without
           "TikTokLive", "TikTokLiveProto", "yt_dlp", "edge_tts", "numpy", "pywhispercpp", "pynput", "winrt", "jeepney", "PIL", "psutil", *(("tkinter",) if MAC or WINDOWS else ()))      # these app.py names for TikNova
 VERSION = GAME.version                                  # of a package; main() makes it an older one for scripts/rehearse_update.py
 OLDEST_GLIBC = (2, 35)                                  # Ubuntu 22.04, Debian 12, Fedora 36: a build that asks for more would leave many people out
-# What PyInstaller leaves to the system: the driver for the graphics and the way to the screen.
-NEEDS_DEB = ("libgl1", "libegl1", "libxcb1")
-NEEDS_RPM = ("libGL.so.1()(64bit)", "libEGL.so.1()(64bit)", "libxcb.so.1()(64bit)")
+# What PyInstaller leaves to the system, because it has to fit the driver for the graphics and the screen, and the package of Debian and Ubuntu it
+# is in (an .rpm asks for the library itself). The packages ask for those of them that this build really uses: from_the_system().
+SYSTEM = {"libGL.so.1": "libgl1", "libEGL.so.1": "libegl1", "libGLX.so.0": "libglx0", "libOpenGL.so.0": "libopengl0", "libGLESv2.so.2": "libgles2", "libGLdispatch.so.0": "libglvnd0", "libdrm.so.2": "libdrm2",
+          "libxcb.so.1": "libxcb1", "libxcb-dri2.so.0": "libxcb-dri2-0", "libxcb-dri3.so.0": "libxcb-dri3-0", "libwayland-client.so.0": "libwayland-client0", "libwayland-cursor.so.0": "libwayland-cursor0",
+          "libwayland-egl.so.1": "libwayland-egl1", "libwayland-server.so.0": "libwayland-server0"}
 ABOUT = "A little robot vacuum cleans whole worlds, a calm 3D game for one player"
 SITE = "https://vacuumadventure.com"
 # The program at the beginning of an AppImage, which opens the rest of the file (https://github.com/AppImage/type2-runtime, MIT; it holds musl, libfuse, squashfuse and zstd).
@@ -191,6 +193,14 @@ def _is_program(path: Path) -> bool:
         return handle.read(4) == b"\x7fELF"
 
 
+def from_the_system(folder: Path) -> list[str]:
+    """The libraries of SYSTEM that something in here needs. An optional part may ask for more than that, and is left out where it is lacking."""
+    programs = [path for path in folder.rglob("*") if _is_program(path)]
+    asked = {name for path in programs for name in _asks_for(path)} - {path.name for path in programs}
+    print("from the system:", *sorted(asked & SYSTEM.keys()), "| only if they are there:", *sorted(name for name in asked - SYSTEM.keys() if not re.match(r"(lib(c|m|dl|rt|pthread|util|resolv|anl)|ld-linux.*)\.so", name)), flush=True)
+    return sorted(asked & SYSTEM.keys())
+
+
 def slim(internal: Path) -> None:
     """On Linux the window is Qt's web view, and with it comes all of Qt: 3D, films, a keyboard for the screen and more, twice the size of
     everything else. One page in one window needs none of that. What goes is the folder for programs written in Qt's own language, and then
@@ -322,10 +332,10 @@ def runtime() -> bytes:
     return data
 
 
-def control(size: int, glibc: tuple[int, int]) -> str:
-    """The facts about the .deb. ``size`` is in kilobytes."""
+def control(size: int, glibc: tuple[int, int], needs: list[str]) -> str:
+    """The facts about the .deb. ``size`` is in kilobytes, ``needs`` what from_the_system() says."""
     return (f"Package: {LINUX}\nVersion: {VERSION}\nArchitecture: amd64\nMaintainer: gamernova.net <noreply@gamernova.net>\nInstalled-Size: {size}\n"
-            f"Depends: libc6 (>= {glibc[0]}.{glibc[1]}), {', '.join(NEEDS_DEB)}\nRecommends: pkexec | policykit-1\nSection: games\nPriority: optional\nHomepage: {SITE}\nDescription: {ABOUT}\n"
+            f"Depends: libc6 (>= {glibc[0]}.{glibc[1]}), {', '.join(SYSTEM[name] for name in needs)}\nRecommends: pkexec | policykit-1\nSection: games\nPriority: optional\nHomepage: {SITE}\nDescription: {ABOUT}\n"
             " Living room, garden and Station Shine are free. It can be played with a\n controller, and it updates itself.\n")
 
 
@@ -334,17 +344,17 @@ def pack_deb(target: Path, work: Path) -> None:
     around(root, PLACE, "deb")
     (root / "DEBIAN").mkdir()
     size = sum(path.lstat().st_size for path in root.rglob("*")) // 1024
-    (root / "DEBIAN" / "control").write_text(control(size, needed_glibc(DIST / GAME.name)), encoding="utf-8")
+    (root / "DEBIAN" / "control").write_text(control(size, needed_glibc(DIST / GAME.name), from_the_system(DIST / GAME.name)), encoding="utf-8")
     plain(root)
     run("dpkg-deb", "--root-owner-group", *(("-Zxz", "-z6") if VERSION == GAME.version else ("-Zgzip", "-z1")), "--build", root, target)      # the older one is only for a try
 
 
-def spec(root: Path, glibc: tuple[int, int]) -> str:
+def spec(root: Path, glibc: tuple[int, int], needs: list[str]) -> str:
     """What rpmbuild is told. The files are ready already, and nothing in them may be changed: that would break the program."""
     packing = f"w6T{os.cpu_count() or 1}.xzdio" if VERSION == GAME.version else "w1.gzdio"
-    needs = "".join(f"Requires: {name}\n" for name in (f"glibc >= {glibc[0]}.{glibc[1]}", *NEEDS_RPM))
+    requires = "".join(f"Requires: {name}\n" for name in (f"glibc >= {glibc[0]}.{glibc[1]}", *(f"{name}()(64bit)" for name in needs)))
     return (f"%global __os_install_post %{{nil}}\n%global debug_package %{{nil}}\n%global _build_id_links none\n%global _binary_payload {packing}\n"
-            f"Name: {LINUX}\nVersion: {VERSION}\nRelease: 1\nSummary: {ABOUT}\nLicense: PolyForm-Noncommercial-1.0.0\nURL: {SITE}\nVendor: gamernova.net\nAutoReqProv: no\n{needs}Recommends: polkit\n"
+            f"Name: {LINUX}\nVersion: {VERSION}\nRelease: 1\nSummary: {ABOUT}\nLicense: PolyForm-Noncommercial-1.0.0\nURL: {SITE}\nVendor: gamernova.net\nAutoReqProv: no\n{requires}Recommends: polkit\n"
             "%description\nLiving room, garden and Station Shine are free. It can be played with a\ncontroller, and it updates itself.\n"
             f"%install\nmkdir -p %{{buildroot}}\ncp -a {root}/. %{{buildroot}}/\n"
             f"%files\n%defattr(-,root,root,-)\n{PLACE}\n/usr/bin/{LINUX}\n/usr/share/applications/{LINUX}.desktop\n/usr/share/icons/hicolor/512x512/apps/{LINUX}.png\n%doc /usr/share/doc/{LINUX}\n")
@@ -354,7 +364,7 @@ def pack_rpm(target: Path, work: Path) -> None:
     root = work / "root"
     around(root, PLACE, "rpm")
     plain(root)
-    (work / "game.spec").write_text(spec(root, needed_glibc(DIST / GAME.name)), encoding="utf-8")
+    (work / "game.spec").write_text(spec(root, needed_glibc(DIST / GAME.name), from_the_system(DIST / GAME.name)), encoding="utf-8")
     run("rpmbuild", "-bb", "--target", "x86_64", "--define", f"_topdir {work / 'rpm'}", "--define", f"_tmppath {work}", work / "game.spec", stdout=subprocess.DEVNULL)
     shutil.move(next((work / "rpm" / "RPMS").rglob("*.rpm")), target)
 
