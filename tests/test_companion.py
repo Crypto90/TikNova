@@ -1090,6 +1090,13 @@ TEXT, PING, PONG = 0x81, 0x89, 0x8A
 LONG = {"queue": [{"id": number, "title": f"Song {number} " + "la " * 80} for number in range(2000)]}      # some 540 KB
 
 
+def test_the_line_knows_what_is_asked_of_it():
+    """simple_websocket sends with one function up to 1.1 and with another one since 1.2. Without the right one no phone gets a live connection at all."""
+    asked = set(re.findall(r"self\.sock\.(\w+)", Path(sys.modules["simple_websocket.ws"].__file__).read_text(encoding="utf-8")))
+    with contextlib.closing(socket.socket()) as line:
+        assert (asked | {"send", "sendall"}) - set(dir(companion._Whole(line))) == set()
+
+
 def test_a_long_message_reaches_a_slow_phone_as_a_whole(api, door):
     slow = Slow(door, enter(api, door).key(), "queue_update", "chat_message")
     emit("queue_update", LONG)
