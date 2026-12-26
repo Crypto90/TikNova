@@ -151,7 +151,7 @@
 "Auto mode: the ship flies by itself while I do not steer": "Automatik: Das Schiff fliegt von selbst, solange ich nicht steuere",
 "Back to 0 : 0": "Zurück auf 0 : 0",
 "Back to the start": "Zurück zum Anfang",
-"Backup and presets": "Backup und Vorlagen",
+"Backup and presets": "Backup und Presets",
 "Best helpers": "Beste Helfer",
 "Bid 5": "5 bieten",
 "Big gift": "Großes Geschenk",
@@ -428,7 +428,7 @@
 "Give coins": "Münzen geben",
 "Give each kind of gift its own animation": "Jeder Art von Geschenk eine eigene Animation geben",
 "Give or take coins": "Münzen geben oder nehmen",
-"Give the preset a name.": "Geben Sie der Vorlage einen Namen.",
+"Give the preset a name.": "Geben Sie dem Preset einen Namen.",
 "Give this viewer the voice": "Diesem Zuschauer die Stimme geben",
 "Giveaway": "Gewinnspiel",
 "Giveaway preview": "Vorschau des Gewinnspiels",
@@ -612,7 +612,7 @@
 "My move: column 3": "Mein Zug: Spalte 3",
 "Name a field from A1 to J10 and a new game starts with the treasure on it. Viewers see that you buried it, not where. Without this, the game picks the field and you can guess along.": "Nennen Sie ein Feld von A1 bis J10, und ein neues Spiel beginnt mit dem Schatz darauf. Die Zuschauer sehen, dass Sie ihn vergraben haben, aber nicht wo. Ohne das wählt das Spiel das Feld, und Sie können mitraten.",
 "Name a field from A1 to J10.": "Nennen Sie ein Feld von A1 bis J10.",
-"Name of the preset": "Name der Vorlage",
+"Name of the preset": "Name des Presets",
 "Name the latest supporter": "Neuesten Unterstützer nennen",
 "Names that never take part": "Namen, die nie teilnehmen",
 "Nebula": "Sternennebel",
@@ -741,9 +741,9 @@
 "Position in the song": "Position im Song",
 "Power of a gift, per coin": "Kraft eines Geschenks, pro Münze",
 "Power of a like": "Kraft eines Likes",
-"Preset loaded.": "Vorlage geladen.",
-"Preset saved.": "Vorlage gespeichert.",
-"Presets": "Vorlagen",
+"Preset loaded.": "Preset geladen.",
+"Preset saved.": "Preset gespeichert.",
+"Presets": "Presets",
 "Press a key combination anywhere on this computer to run one of your rules, for example to play a sound like on a soundboard.": "Drücken Sie irgendwo auf diesem Computer eine Tastenkombination, um eine Ihrer Regeln auszuführen, zum Beispiel um einen Sound abzuspielen wie auf einem Soundboard.",
 "Press play in Spotify once, then the song shows here.": "Drücken Sie in Spotify einmal auf Play, dann erscheint der Song hier.",
 "Press play in Spotify once. If the song still does not show here, switch on “Show desktop overlay when using media keys” in Spotify's settings.": "Drücken Sie in Spotify einmal auf Play. Erscheint der Song trotzdem nicht hier, schalten Sie in den Einstellungen von Spotify „Desktop-Overlay bei Verwendung der Medientasten anzeigen“ ein.",
@@ -834,7 +834,7 @@
 "Save setup to a file": "Setup als Datei speichern",
 "Save the current setup as a profile": "Aktuelles Setup als Profil speichern",
 "Save these settings": "Diese Einstellungen speichern",
-"Saved presets": "Gespeicherte Vorlagen",
+"Saved presets": "Gespeicherte Presets",
 "Saved. Connecting to @{0}…": "Gespeichert. Verbinde mit @{0}…",
 "Say it": "Sagen",
 "Say on stream": "Im Stream sagen",
@@ -1154,7 +1154,7 @@
 "There is no finished giveaway to clear.": "Es gibt kein beendetes Gewinnspiel zum Wegräumen.",
 "There is no fork to decide right now.": "Im Moment gibt es keine Gabelung zu entscheiden.",
 "There is no newer version to install.": "Es gibt keine neuere Version zum Installieren.",
-"There is no preset with that name.": "Es gibt keine Vorlage mit diesem Namen.",
+"There is no preset with that name.": "Es gibt kein Preset mit diesem Namen.",
 "There is no such weather.": "Dieses Wetter gibt es nicht.",
 "There is nothing to draw right now.": "Im Moment gibt es nichts auszulosen.",
 "They appear as soon as they chat, like or send a gift.": "Sie erscheinen, sobald sie chatten, liken oder ein Geschenk schicken.",
@@ -2622,7 +2622,15 @@
 "A gift with a sign is in use already. Choose it, and the two change places.": "Ein Geschenk mit Symbol ist schon vergeben. Wählen Sie es, tauschen die beiden ihre Plätze.",
 "{0} gift preset was left out: there can be up to 30.": "{0} Geschenk-Preset wurde ausgelassen: Es sind höchstens 30 möglich.",
 "{0} gift presets were left out: there can be up to 30.": "{0} Geschenk-Presets wurden ausgelassen: Es sind höchstens 30 möglich.",
-"A gift can do one thing. {0} already does something else in this game: {1}.": "Ein Geschenk kann nur eines bewirken. {0} löst in diesem Spiel schon etwas anderes aus: {1}."
+"A gift can do one thing. {0} already does something else in this game: {1}.": "Ein Geschenk kann nur eines bewirken. {0} löst in diesem Spiel schon etwas anderes aus: {1}.",
+"Match": "Match",
+"Opponent": "Gegner",
+"You won": "Gewonnen",
+"You lost": "Verloren",
+"The match is over": "Das Match ist vorbei",
+"x{0} in {1}": "x{0} in {1}",
+"x{0} for {1}": "x{0} noch {1}",
+"A real match is running.": "Gerade läuft ein echtes Match."
 },
 "tl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Idagdag ang mga overlay sa streaming program mo.</1> Sa OBS: Sources → + → Browser, tapos i-paste ang link ng overlay. Sa TikTok LIVE Studio: Add Source → Link. Nasa tab na Overlays ang lahat ng link.",
@@ -3464,7 +3472,15 @@
 "A gift with a sign is in use already. Choose it, and the two change places.": "Ginagamit na ang gift na may tanda. Piliin ito at magpapalit ng puwesto ang dalawa.",
 "{0} gift preset was left out: there can be up to 30.": "{0} preset ng gift ang hindi naisama: hanggang 30 lang ang puwede.",
 "{0} gift presets were left out: there can be up to 30.": "{0} preset ng gift ang hindi naisama: hanggang 30 lang ang puwede.",
-"A gift can do one thing. {0} already does something else in this game: {1}.": "Isang bagay lang ang magagawa ng isang gift. May iba nang ginagawa ang {0} sa larong ito: {1}."
+"A gift can do one thing. {0} already does something else in this game: {1}.": "Isang bagay lang ang magagawa ng isang gift. May iba nang ginagawa ang {0} sa larong ito: {1}.",
+"Match": "Laban",
+"Opponent": "Kalaban",
+"You won": "Panalo ka",
+"You lost": "Talo ka",
+"The match is over": "Tapos na ang laban",
+"x{0} in {1}": "x{0} pagkalipas ng {1}",
+"x{0} for {1}": "x{0} nang {1} pa",
+"A real match is running.": "May totoong laban na nagaganap ngayon."
 },
 "zh-TW": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不用開播也能試用。</1>每個疊加層都有「測試」按鈕，「Live」分頁的「測試事件」可以送出虛構的禮物、追蹤和留言。",
@@ -4323,7 +4339,15 @@
 "A gift with a sign is in use already. Choose it, and the two change places.": "有標記的禮物已經在使用中。選擇它，兩者就會互換位置。",
 "{0} gift preset was left out: there can be up to 30.": "有 {0} 個禮物範本未匯入：最多只能有 30 個。",
 "{0} gift presets were left out: there can be up to 30.": "有 {0} 個禮物範本未匯入：最多只能有 30 個。",
-"A gift can do one thing. {0} already does something else in this game: {1}.": "一個禮物只能有一種作用。{0} 在這個遊戲中已經有別的作用：{1}。"
+"A gift can do one thing. {0} already does something else in this game: {1}.": "一個禮物只能有一種作用。{0} 在這個遊戲中已經有別的作用：{1}。",
+"Match": "對戰",
+"Opponent": "對手",
+"You won": "你贏了",
+"You lost": "你輸了",
+"The match is over": "對戰已結束",
+"x{0} in {1}": "{1} 後 x{0}",
+"x{0} for {1}": "x{0} 還剩 {1}",
+"A real match is running.": "目前正在進行一場真實的對戰。"
 },
 "ja": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>配信しなくても試せます。</1>どのオーバーレイにもテストボタンがあり、「Live」タブの「テストイベント」ではダミーのギフト、フォロー、コメントを送信できます。",
@@ -5278,7 +5302,15 @@
 "A gift with a sign is in use already. Choose it, and the two change places.": "マークのついたギフトは、すでに使われています。選ぶと2つが入れ替わります。",
 "{0} gift preset was left out: there can be up to 30.": "ギフトのプリセット{0}個は取り込まれませんでした。30個までです。",
 "{0} gift presets were left out: there can be up to 30.": "ギフトのプリセット{0}個は取り込まれませんでした。30個までです。",
-"A gift can do one thing. {0} already does something else in this game: {1}.": "1つのギフトにできることは1つだけです。{0}はこのゲームですでに別の効果に使われています：{1}。"
+"A gift can do one thing. {0} already does something else in this game: {1}.": "1つのギフトにできることは1つだけです。{0}はこのゲームですでに別の効果に使われています：{1}。",
+"Match": "マッチ",
+"Opponent": "対戦相手",
+"You won": "勝ち",
+"You lost": "負け",
+"The match is over": "マッチ終了",
+"x{0} in {1}": "{1}後にx{0}",
+"x{0} for {1}": "x{0} 残り{1}",
+"A real match is running.": "本物のマッチが進行中です。"
 },
 "es": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Pruébalo sin transmitir en vivo.</1> Todos los overlays tienen botones de prueba, y “Eventos de prueba” en la pestaña Live envía regalos, seguidores y mensajes de chat ficticios.",
@@ -6209,7 +6241,15 @@
 "A gift with a sign is in use already. Choose it, and the two change places.": "Un regalo con un símbolo ya está en uso. Si lo eliges, los dos se intercambian.",
 "{0} gift preset was left out: there can be up to 30.": "Se ha omitido {0} preajuste de regalos: puede haber hasta 30.",
 "{0} gift presets were left out: there can be up to 30.": "Se han omitido {0} preajustes de regalos: puede haber hasta 30.",
-"A gift can do one thing. {0} already does something else in this game: {1}.": "Un regalo solo puede hacer una cosa. {0} ya hace otra cosa en este juego: {1}."
+"A gift can do one thing. {0} already does something else in this game: {1}.": "Un regalo solo puede hacer una cosa. {0} ya hace otra cosa en este juego: {1}.",
+"Match": "Batalla",
+"Opponent": "Rival",
+"You won": "Ganaste",
+"You lost": "Perdiste",
+"The match is over": "La batalla terminó",
+"x{0} in {1}": "x{0} en {1}",
+"x{0} for {1}": "x{0} durante {1}",
+"A real match is running.": "Hay una batalla real en curso."
 },
 "fr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Essayez sans passer en direct.</1> Chaque overlay a ses boutons de test, et « Événements de test » dans l'onglet Live envoie de faux cadeaux, follows et messages.",
@@ -7071,7 +7111,15 @@
 "A gift with a sign is in use already. Choose it, and the two change places.": "Un cadeau avec un symbole est déjà utilisé. Choisissez-le et les deux échangent leur place.",
 "{0} gift preset was left out: there can be up to 30.": "{0} préréglage de cadeaux a été laissé de côté : il peut y en avoir jusqu'à 30.",
 "{0} gift presets were left out: there can be up to 30.": "{0} préréglages de cadeaux ont été laissés de côté : il peut y en avoir jusqu'à 30.",
-"A gift can do one thing. {0} already does something else in this game: {1}.": "Un cadeau ne peut faire qu'une seule chose. {0} fait déjà autre chose dans ce jeu : {1}."
+"A gift can do one thing. {0} already does something else in this game: {1}.": "Un cadeau ne peut faire qu'une seule chose. {0} fait déjà autre chose dans ce jeu : {1}.",
+"Match": "Match",
+"Opponent": "Adversaire",
+"You won": "Gagné",
+"You lost": "Perdu",
+"The match is over": "Le match est terminé",
+"x{0} in {1}": "x{0} dans {1}",
+"x{0} for {1}": "x{0} pendant {1}",
+"A real match is running.": "Un vrai match est en cours."
 },
 "pt": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Experimente sem entrar ao vivo.</1> Todos os overlays têm botões de teste, e “Eventos de teste” na aba Live envia presentes, seguidores e mensagens de chat fictícios.",
@@ -7876,7 +7924,15 @@
 "A gift with a sign is in use already. Choose it, and the two change places.": "Um presente com um símbolo já está em uso. Escolha-o e os dois trocam de lugar.",
 "{0} gift preset was left out: there can be up to 30.": "{0} predefinição de presentes ficou de fora: pode haver até 30.",
 "{0} gift presets were left out: there can be up to 30.": "{0} predefinições de presentes ficaram de fora: pode haver até 30.",
-"A gift can do one thing. {0} already does something else in this game: {1}.": "Um presente só pode fazer uma coisa. {0} já faz outra coisa neste jogo: {1}."
+"A gift can do one thing. {0} already does something else in this game: {1}.": "Um presente só pode fazer uma coisa. {0} já faz outra coisa neste jogo: {1}.",
+"Match": "Batalha",
+"Opponent": "Adversário",
+"You won": "Você venceu",
+"You lost": "Você perdeu",
+"The match is over": "A batalha acabou",
+"x{0} in {1}": "x{0} em {1}",
+"x{0} for {1}": "x{0} por {1}",
+"A real match is running.": "Há uma batalha de verdade em andamento."
 },
 "it": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Aggiungi gli overlay al tuo programma di streaming.</1> In OBS: Sorgenti → + → Browser, poi incolla il link dell'overlay. In TikTok LIVE Studio: Aggiungi sorgente → Link. Trovi tutti i link nella scheda Overlays.",
@@ -8707,7 +8763,15 @@
 "A gift with a sign is in use already. Choose it, and the two change places.": "Un regalo con un simbolo è già in uso. Sceglilo e i due si scambiano di posto.",
 "{0} gift preset was left out: there can be up to 30.": "{0} preset di regali è stato tralasciato: ce ne possono essere al massimo 30.",
 "{0} gift presets were left out: there can be up to 30.": "{0} preset di regali sono stati tralasciati: ce ne possono essere al massimo 30.",
-"A gift can do one thing. {0} already does something else in this game: {1}.": "Un regalo può fare una cosa sola. {0} fa già altro in questo gioco: {1}."
+"A gift can do one thing. {0} already does something else in this game: {1}.": "Un regalo può fare una cosa sola. {0} fa già altro in questo gioco: {1}.",
+"Match": "Sfida",
+"Opponent": "Avversario",
+"You won": "Hai vinto",
+"You lost": "Hai perso",
+"The match is over": "La sfida è finita",
+"x{0} in {1}": "x{0} tra {1}",
+"x{0} for {1}": "x{0} per {1}",
+"A real match is running.": "È in corso una sfida vera."
 },
 "pl": {
 "+{0} light-years #few": "+{0} lata świetlne",
@@ -9654,7 +9718,15 @@
 "{0} gift preset was left out: there can be up to 30.": "Pominięto {0} szablon prezentów: może ich być najwyżej 30.",
 "{0} gift presets were left out: there can be up to 30.": "Pominięto {0} szablonów prezentów: może ich być najwyżej 30.",
 "A gift can do one thing. {0} already does something else in this game: {1}.": "Jeden prezent może robić tylko jedną rzecz. {0} robi już w tej grze coś innego: {1}.",
-"{0} gift presets were left out: there can be up to 30. #few": "Pominięto {0} szablony prezentów: może ich być najwyżej 30."
+"{0} gift presets were left out: there can be up to 30. #few": "Pominięto {0} szablony prezentów: może ich być najwyżej 30.",
+"Match": "Mecz",
+"Opponent": "Przeciwnik",
+"You won": "Wygrana",
+"You lost": "Przegrana",
+"The match is over": "Mecz się skończył",
+"x{0} in {1}": "x{0} za {1}",
+"x{0} for {1}": "x{0} jeszcze {1}",
+"A real match is running.": "Trwa prawdziwy mecz."
 },
 "tr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Canlı yayına geçmeden deneyin.</1> Her overlayin Test düğmeleri var; Live sekmesindeki “Test olayları” ise deneme amaçlı hediye, takip ve sohbet mesajı gönderir.",
@@ -10506,7 +10578,15 @@
 "A gift with a sign is in use already. Choose it, and the two change places.": "İşaretli bir hediye zaten kullanılıyor. Onu seçerseniz ikisi yer değiştirir.",
 "{0} gift preset was left out: there can be up to 30.": "{0} hediye hazır ayarı alınmadı: en fazla 30 olabilir.",
 "{0} gift presets were left out: there can be up to 30.": "{0} hediye hazır ayarı alınmadı: en fazla 30 olabilir.",
-"A gift can do one thing. {0} already does something else in this game: {1}.": "Bir hediye tek bir şey yapabilir. {0} bu oyunda zaten başka bir şey yapıyor: {1}."
+"A gift can do one thing. {0} already does something else in this game: {1}.": "Bir hediye tek bir şey yapabilir. {0} bu oyunda zaten başka bir şey yapıyor: {1}.",
+"Match": "Maç",
+"Opponent": "Rakip",
+"You won": "Kazandınız",
+"You lost": "Kaybettiniz",
+"The match is over": "Maç bitti",
+"x{0} in {1}": "{1} sonra x{0}",
+"x{0} for {1}": "x{0}, {1} daha",
+"A real match is running.": "Şu anda gerçek bir maç sürüyor."
 },
 "ru": {
 "+{0} light-years #few": "+{0} световых года",
@@ -11457,7 +11537,15 @@
 "{0} gift preset was left out: there can be up to 30.": "Пропущен {0} пресет подарков: их может быть не больше 30.",
 "{0} gift presets were left out: there can be up to 30.": "Пропущено {0} пресетов подарков: их может быть не больше 30.",
 "A gift can do one thing. {0} already does something else in this game: {1}.": "Подарок может делать только что-то одно. {0} уже делает в этой игре другое: {1}.",
-"{0} gift presets were left out: there can be up to 30. #few": "Пропущено {0} пресета подарков: их может быть не больше 30."
+"{0} gift presets were left out: there can be up to 30. #few": "Пропущено {0} пресета подарков: их может быть не больше 30.",
+"Match": "Матч",
+"Opponent": "Соперник",
+"You won": "Вы выиграли",
+"You lost": "Вы проиграли",
+"The match is over": "Матч окончен",
+"x{0} in {1}": "x{0} через {1}",
+"x{0} for {1}": "x{0} ещё {1}",
+"A real match is running.": "Сейчас идёт настоящий матч."
 },
 "id": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Coba dulu tanpa live.</1> Setiap overlay punya tombol Tes, dan “Event tes” di tab Live mengirim gift, follow, dan pesan chat bohongan.",
@@ -12356,7 +12444,15 @@
 "A gift with a sign is in use already. Choose it, and the two change places.": "Gift bertanda sudah dipakai. Pilih gift itu, dan keduanya bertukar tempat.",
 "{0} gift preset was left out: there can be up to 30.": "{0} preset gift dilewati: paling banyak 30.",
 "{0} gift presets were left out: there can be up to 30.": "{0} preset gift dilewati: paling banyak 30.",
-"A gift can do one thing. {0} already does something else in this game: {1}.": "Satu gift hanya bisa melakukan satu hal. {0} sudah melakukan hal lain di game ini: {1}."
+"A gift can do one thing. {0} already does something else in this game: {1}.": "Satu gift hanya bisa melakukan satu hal. {0} sudah melakukan hal lain di game ini: {1}.",
+"Match": "Pertandingan",
+"Opponent": "Lawan",
+"You won": "Anda menang",
+"You lost": "Anda kalah",
+"The match is over": "Pertandingan selesai",
+"x{0} in {1}": "x{0} dalam {1}",
+"x{0} for {1}": "x{0} selama {1}",
+"A real match is running.": "Pertandingan sungguhan sedang berlangsung."
 },
 "nl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Voeg overlays toe aan je streamprogramma.</1> In OBS: Bronnen → + → Browser, en plak daar de link van de overlay. In TikTok LIVE Studio: Bron toevoegen → Link. Alle links staan op het tabblad Overlays.",
@@ -13126,7 +13222,15 @@
 "A gift with a sign is in use already. Choose it, and the two change places.": "Een cadeau met een teken is al in gebruik. Kies je het, dan wisselen de twee van plaats.",
 "{0} gift preset was left out: there can be up to 30.": "{0} cadeaupreset is overgeslagen: er kunnen er maximaal 30 zijn.",
 "{0} gift presets were left out: there can be up to 30.": "{0} cadeaupresets zijn overgeslagen: er kunnen er maximaal 30 zijn.",
-"A gift can do one thing. {0} already does something else in this game: {1}.": "Een cadeau kan maar één ding doen. {0} doet in dit spel al iets anders: {1}."
+"A gift can do one thing. {0} already does something else in this game: {1}.": "Een cadeau kan maar één ding doen. {0} doet in dit spel al iets anders: {1}.",
+"Match": "Match",
+"Opponent": "Tegenstander",
+"You won": "Gewonnen",
+"You lost": "Verloren",
+"The match is over": "De match is voorbij",
+"x{0} in {1}": "x{0} over {1}",
+"x{0} for {1}": "x{0} nog {1}",
+"A real match is running.": "Er is nu een echte match bezig."
 },
 "uk": {
 "+{0} light-years #few": "+{0} світлові роки",
@@ -13999,7 +14103,15 @@
 "{0} gift preset was left out: there can be up to 30.": "Пропущено {0} набір подарунків: їх може бути щонайбільше 30.",
 "{0} gift presets were left out: there can be up to 30.": "Пропущено {0} наборів подарунків: їх може бути щонайбільше 30.",
 "A gift can do one thing. {0} already does something else in this game: {1}.": "Подарунок може робити лише щось одне. {0} уже робить у цій грі інше: {1}.",
-"{0} gift presets were left out: there can be up to 30. #few": "Пропущено {0} набори подарунків: їх може бути щонайбільше 30."
+"{0} gift presets were left out: there can be up to 30. #few": "Пропущено {0} набори подарунків: їх може бути щонайбільше 30.",
+"Match": "Матч",
+"Opponent": "Суперник",
+"You won": "Ви виграли",
+"You lost": "Ви програли",
+"The match is over": "Матч завершено",
+"x{0} in {1}": "x{0} через {1}",
+"x{0} for {1}": "x{0} ще {1}",
+"A real match is running.": "Зараз триває справжній матч."
 },
 "ms": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Tambah overlay pada program penstriman anda.</1> Dalam OBS: Sumber → + → Pelayar (Browser), kemudian tampal pautan overlay. Dalam TikTok LIVE Studio: Add Source → Link. Semua pautan ada dalam tab Overlays.",
@@ -14796,7 +14908,15 @@
 "A gift with a sign is in use already. Choose it, and the two change places.": "Hadiah yang bertanda sudah digunakan. Pilih hadiah itu, dan kedua-duanya bertukar tempat.",
 "{0} gift preset was left out: there can be up to 30.": "{0} pratetap hadiah ditinggalkan: paling banyak 30.",
 "{0} gift presets were left out: there can be up to 30.": "{0} pratetap hadiah ditinggalkan: paling banyak 30.",
-"A gift can do one thing. {0} already does something else in this game: {1}.": "Satu hadiah hanya boleh melakukan satu perkara. {0} sudah melakukan perkara lain dalam permainan ini: {1}."
+"A gift can do one thing. {0} already does something else in this game: {1}.": "Satu hadiah hanya boleh melakukan satu perkara. {0} sudah melakukan perkara lain dalam permainan ini: {1}.",
+"Match": "Perlawanan",
+"Opponent": "Lawan",
+"You won": "Anda menang",
+"You lost": "Anda kalah",
+"The match is over": "Perlawanan tamat",
+"x{0} in {1}": "x{0} dalam {1}",
+"x{0} for {1}": "x{0} selama {1}",
+"A real match is running.": "Perlawanan sebenar sedang berlangsung."
 },
 "vi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Dùng thử mà không cần phát trực tiếp.</1> Lớp phủ nào cũng có nút thử, còn “Sự kiện thử nghiệm” trong tab Live sẽ gửi quà, lượt theo dõi và tin nhắn giả lập.",
@@ -15665,7 +15785,15 @@
 "A gift with a sign is in use already. Choose it, and the two change places.": "Món quà có biểu tượng đã được dùng. Chọn nó thì hai món sẽ đổi chỗ cho nhau.",
 "{0} gift preset was left out: there can be up to 30.": "{0} mẫu quà đã bị bỏ qua: chỉ có thể có tối đa 30 mẫu.",
 "{0} gift presets were left out: there can be up to 30.": "{0} mẫu quà đã bị bỏ qua: chỉ có thể có tối đa 30 mẫu.",
-"A gift can do one thing. {0} already does something else in this game: {1}.": "Mỗi món quà chỉ làm được một việc. {0} đã làm việc khác trong trò chơi này: {1}."
+"A gift can do one thing. {0} already does something else in this game: {1}.": "Mỗi món quà chỉ làm được một việc. {0} đã làm việc khác trong trò chơi này: {1}.",
+"Match": "Trận đấu",
+"Opponent": "Đối thủ",
+"You won": "Bạn đã thắng",
+"You lost": "Bạn đã thua",
+"The match is over": "Trận đấu đã kết thúc",
+"x{0} in {1}": "x{0} sau {1}",
+"x{0} for {1}": "x{0} còn {1}",
+"A real match is running.": "Đang có một trận đấu thật diễn ra."
 },
 "th": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>เพิ่มโอเวอร์เลย์ลงในโปรแกรมสตรีมของคุณ</1> ใน OBS: Sources (แหล่งที่มา) → + → Browser (เบราว์เซอร์) แล้ววางลิงก์ของโอเวอร์เลย์ ใน TikTok LIVE Studio: Add Source → Link ลิงก์ทั้งหมดอยู่ในแท็บ Overlays",
@@ -16530,7 +16658,15 @@
 "A gift with a sign is in use already. Choose it, and the two change places.": "ของขวัญที่มีเครื่องหมายถูกใช้อยู่แล้ว ถ้าเลือก ของขวัญทั้งสองจะสลับที่กัน",
 "{0} gift preset was left out: there can be up to 30.": "พรีเซ็ตของขวัญ {0} แบบไม่ได้ถูกนำเข้า เพราะมีได้สูงสุด 30 แบบ",
 "{0} gift presets were left out: there can be up to 30.": "พรีเซ็ตของขวัญ {0} แบบไม่ได้ถูกนำเข้า เพราะมีได้สูงสุด 30 แบบ",
-"A gift can do one thing. {0} already does something else in this game: {1}.": "ของขวัญหนึ่งชิ้นทำได้เพียงอย่างเดียว {0} ทำอย่างอื่นอยู่แล้วในเกมนี้: {1}"
+"A gift can do one thing. {0} already does something else in this game: {1}.": "ของขวัญหนึ่งชิ้นทำได้เพียงอย่างเดียว {0} ทำอย่างอื่นอยู่แล้วในเกมนี้: {1}",
+"Match": "แมตช์",
+"Opponent": "คู่แข่ง",
+"You won": "คุณชนะ",
+"You lost": "คุณแพ้",
+"The match is over": "แมตช์จบแล้ว",
+"x{0} in {1}": "x{0} ในอีก {1}",
+"x{0} for {1}": "x{0} เหลืออีก {1}",
+"A real match is running.": "ขณะนี้มีแมตช์จริงกำลังดำเนินอยู่"
 },
 "ko": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>라이브를 시작하지 않고도 사용해 볼 수 있습니다.</1> 모든 오버레이에 테스트 버튼이 있으며, Live 탭의 \"테스트 이벤트\"로 가상의 선물, 팔로우, 채팅 메시지를 보낼 수 있습니다.",
@@ -17438,7 +17574,15 @@
 "A gift with a sign is in use already. Choose it, and the two change places.": "표시가 있는 선물은 이미 쓰이고 있습니다. 고르면 두 선물의 자리가 바뀝니다.",
 "{0} gift preset was left out: there can be up to 30.": "선물 프리셋 {0}개를 가져오지 않았습니다. 30개까지만 만들 수 있습니다.",
 "{0} gift presets were left out: there can be up to 30.": "선물 프리셋 {0}개를 가져오지 않았습니다. 30개까지만 만들 수 있습니다.",
-"A gift can do one thing. {0} already does something else in this game: {1}.": "선물 하나는 한 가지만 할 수 있습니다. {0}은(는) 이 게임에서 이미 다른 일을 합니다: {1}."
+"A gift can do one thing. {0} already does something else in this game: {1}.": "선물 하나는 한 가지만 할 수 있습니다. {0}은(는) 이 게임에서 이미 다른 일을 합니다: {1}.",
+"Match": "매치",
+"Opponent": "상대",
+"You won": "승리",
+"You lost": "패배",
+"The match is over": "매치가 끝났습니다",
+"x{0} in {1}": "{1} 후 x{0}",
+"x{0} for {1}": "x{0} {1} 남음",
+"A real match is running.": "실제 매치가 진행 중입니다."
 },
 "ro": {
 "+{0} light-years #few": "+{0} ani-lumină",
@@ -18326,7 +18470,15 @@
 "{0} gift preset was left out: there can be up to 30.": "{0} presetare de cadouri a fost lăsată deoparte: pot exista cel mult 30.",
 "{0} gift presets were left out: there can be up to 30.": "{0} de presetări de cadouri au fost lăsate deoparte: pot exista cel mult 30.",
 "A gift can do one thing. {0} already does something else in this game: {1}.": "Un cadou poate face un singur lucru. {0} face deja altceva în acest joc: {1}.",
-"{0} gift presets were left out: there can be up to 30. #few": "{0} presetări de cadouri au fost lăsate deoparte: pot exista cel mult 30."
+"{0} gift presets were left out: there can be up to 30. #few": "{0} presetări de cadouri au fost lăsate deoparte: pot exista cel mult 30.",
+"Match": "Meci",
+"Opponent": "Adversar",
+"You won": "Ai câștigat",
+"You lost": "Ai pierdut",
+"The match is over": "Meciul s-a terminat",
+"x{0} in {1}": "x{0} peste {1}",
+"x{0} for {1}": "x{0} încă {1}",
+"A real match is running.": "Se desfășoară un meci adevărat."
 },
 "cs": {
 "+{0} light-years #few": "+{0} světelné roky",
@@ -19147,7 +19299,15 @@
 "{0} gift preset was left out: there can be up to 30.": "Vynechána {0} předvolba dárků: může jich být nejvýše 30.",
 "{0} gift presets were left out: there can be up to 30.": "Vynecháno {0} předvoleb dárků: může jich být nejvýše 30.",
 "A gift can do one thing. {0} already does something else in this game: {1}.": "Jeden dárek umí jen jednu věc. {0} už v této hře dělá něco jiného: {1}.",
-"{0} gift presets were left out: there can be up to 30. #few": "Vynechány {0} předvolby dárků: může jich být nejvýše 30."
+"{0} gift presets were left out: there can be up to 30. #few": "Vynechány {0} předvolby dárků: může jich být nejvýše 30.",
+"Match": "Zápas",
+"Opponent": "Soupeř",
+"You won": "Vyhráli jste",
+"You lost": "Prohráli jste",
+"The match is over": "Zápas skončil",
+"x{0} in {1}": "x{0} za {1}",
+"x{0} for {1}": "x{0} ještě {1}",
+"A real match is running.": "Právě běží skutečný zápas."
 },
 "sv": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Testa utan att gå live.</1> Varje overlay har testknappar, och ”Testhändelser” på fliken Live skickar påhittade gåvor, följare och chattmeddelanden.",
@@ -19939,7 +20099,15 @@
 "A gift with a sign is in use already. Choose it, and the two change places.": "En gåva med ett tecken används redan. Välj den så byter de två plats.",
 "{0} gift preset was left out: there can be up to 30.": "{0} förinställning för gåvor togs inte med: det kan finnas högst 30.",
 "{0} gift presets were left out: there can be up to 30.": "{0} förinställningar för gåvor togs inte med: det kan finnas högst 30.",
-"A gift can do one thing. {0} already does something else in this game: {1}.": "En gåva kan bara göra en sak. {0} gör redan något annat i det här spelet: {1}."
+"A gift can do one thing. {0} already does something else in this game: {1}.": "En gåva kan bara göra en sak. {0} gör redan något annat i det här spelet: {1}.",
+"Match": "Match",
+"Opponent": "Motståndare",
+"You won": "Du vann",
+"You lost": "Du förlorade",
+"The match is over": "Matchen är slut",
+"x{0} in {1}": "x{0} om {1}",
+"x{0} for {1}": "x{0} i {1} till",
+"A real match is running.": "En riktig match pågår."
 },
 "el": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Προσθέστε overlays στο πρόγραμμα του stream σας.</1> Στο OBS: Πηγές → + → Browser και επικολλήστε τον σύνδεσμο του overlay. Στο TikTok LIVE Studio: Add Source → Link. Όλοι οι σύνδεσμοι βρίσκονται στην καρτέλα «Overlays».",
@@ -20742,7 +20910,15 @@
 "A gift with a sign is in use already. Choose it, and the two change places.": "Ένα δώρο με σύμβολο χρησιμοποιείται ήδη. Αν το επιλέξετε, τα δύο αλλάζουν θέση.",
 "{0} gift preset was left out: there can be up to 30.": "{0} έτοιμη ρύθμιση δώρων παραλείφθηκε: μπορούν να υπάρχουν έως 30.",
 "{0} gift presets were left out: there can be up to 30.": "{0} έτοιμες ρυθμίσεις δώρων παραλείφθηκαν: μπορούν να υπάρχουν έως 30.",
-"A gift can do one thing. {0} already does something else in this game: {1}.": "Ένα δώρο κάνει μόνο ένα πράγμα. Το {0} κάνει ήδη κάτι άλλο σε αυτό το παιχνίδι: {1}."
+"A gift can do one thing. {0} already does something else in this game: {1}.": "Ένα δώρο κάνει μόνο ένα πράγμα. Το {0} κάνει ήδη κάτι άλλο σε αυτό το παιχνίδι: {1}.",
+"Match": "Αγώνας",
+"Opponent": "Αντίπαλος",
+"You won": "Κερδίσατε",
+"You lost": "Χάσατε",
+"The match is over": "Ο αγώνας τελείωσε",
+"x{0} in {1}": "x{0} σε {1}",
+"x{0} for {1}": "x{0} για {1}",
+"A real match is running.": "Αυτή τη στιγμή παίζεται πραγματικός αγώνας."
 },
 "hu": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Próbáld ki élő adás nélkül.</1> Minden overlayhez vannak tesztgombok, a Live lapon pedig a „Tesztesemények” kitalált ajándékokat, követéseket és chatüzeneteket küld.",
@@ -21563,7 +21739,15 @@
 "A gift with a sign is in use already. Choose it, and the two change places.": "A jellel ellátott ajándék már foglalt. Ha ezt választod, a kettő helyet cserél.",
 "{0} gift preset was left out: there can be up to 30.": "{0} ajándéksablon kimaradt: legfeljebb 30 lehet.",
 "{0} gift presets were left out: there can be up to 30.": "{0} ajándéksablon kimaradt: legfeljebb 30 lehet.",
-"A gift can do one thing. {0} already does something else in this game: {1}.": "Egy ajándék csak egy dolgot tehet. A(z) {0} már mást csinál ebben a játékban: {1}."
+"A gift can do one thing. {0} already does something else in this game: {1}.": "Egy ajándék csak egy dolgot tehet. A(z) {0} már mást csinál ebben a játékban: {1}.",
+"Match": "Meccs",
+"Opponent": "Ellenfél",
+"You won": "Nyertél",
+"You lost": "Vesztettél",
+"The match is over": "A meccsnek vége",
+"x{0} in {1}": "x{0} {1} múlva",
+"x{0} for {1}": "x{0} még {1}",
+"A real match is running.": "Éppen egy valódi meccs zajlik."
 },
 "hi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>बिना लाइव हुए इसे आज़माएँ।</1> हर ओवरले में टेस्ट बटन हैं, और Live टैब का “टेस्ट इवेंट” बटन नकली गिफ़्ट, फ़ॉलो और चैट संदेश भेजता है।",
@@ -22492,7 +22676,15 @@
 "A gift with a sign is in use already. Choose it, and the two change places.": "जिस गिफ़्ट पर निशान है, वह पहले से इस्तेमाल में है। उसे चुनें, तो दोनों की जगह बदल जाती है।",
 "{0} gift preset was left out: there can be up to 30.": "{0} गिफ़्ट प्रीसेट छोड़ दिया गया: ज़्यादा से ज़्यादा 30 हो सकते हैं।",
 "{0} gift presets were left out: there can be up to 30.": "{0} गिफ़्ट प्रीसेट छोड़ दिए गए: ज़्यादा से ज़्यादा 30 हो सकते हैं।",
-"A gift can do one thing. {0} already does something else in this game: {1}.": "एक गिफ़्ट एक ही काम कर सकता है। {0} इस गेम में पहले से कुछ और करता है: {1}।"
+"A gift can do one thing. {0} already does something else in this game: {1}.": "एक गिफ़्ट एक ही काम कर सकता है। {0} इस गेम में पहले से कुछ और करता है: {1}।",
+"Match": "मैच",
+"Opponent": "प्रतिद्वंद्वी",
+"You won": "आप जीत गए",
+"You lost": "आप हार गए",
+"The match is over": "मैच खत्म हुआ",
+"x{0} in {1}": "{1} में x{0}",
+"x{0} for {1}": "{1} तक x{0}",
+"A real match is running.": "अभी एक असली मैच चल रहा है।"
 },
 "zh-CN": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不开播也能试用。</1>每个叠加层都有测试按钮，“Live”页面的“测试事件”可以发送虚拟的礼物、关注和聊天消息。",
@@ -23346,7 +23538,15 @@
 "A gift with a sign is in use already. Choose it, and the two change places.": "带标记的礼物已经在使用中。选择它，两者就会互换位置。",
 "{0} gift preset was left out: there can be up to 30.": "有 {0} 个礼物预设未导入：最多只能有 30 个。",
 "{0} gift presets were left out: there can be up to 30.": "有 {0} 个礼物预设未导入：最多只能有 30 个。",
-"A gift can do one thing. {0} already does something else in this game: {1}.": "一个礼物只能有一种作用。{0} 在这个游戏中已经有别的作用：{1}。"
+"A gift can do one thing. {0} already does something else in this game: {1}.": "一个礼物只能有一种作用。{0} 在这个游戏中已经有别的作用：{1}。",
+"Match": "对战",
+"Opponent": "对手",
+"You won": "您赢了",
+"You lost": "您输了",
+"The match is over": "对战已结束",
+"x{0} in {1}": "{1}后x{0}",
+"x{0} for {1}": "x{0} 还剩{1}",
+"A real match is running.": "正在进行一场真实的对战。"
 },
 "terms": {
 "de": {

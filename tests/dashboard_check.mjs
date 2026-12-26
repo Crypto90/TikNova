@@ -27,7 +27,7 @@ function server(more) {
     const at = url.split("?")[0], asked = new URLSearchParams(url.split("?")[1]);
     if (at === "/api/app") return { version: say.version, started_at: say.started || 1 };
     if (at === "/api/status") return say.status || { state: "idle", error: "", username: "me", clients: {} };
-    if (at === "/api/stats") return { stats: { leaders: {} }, gifts: {}, lastx: {} };
+    if (at === "/api/stats") return { stats: { leaders: {} }, gifts: {}, lastx: {}, match: say.match };
     if (at === "/api/events") return { events: say.events.filter((row) => !asked.get("type") || row.type === asked.get("type")).reverse().slice(0, Number(asked.get("limit"))), likes: say.likes || [], view: { likes: true, joins: true, ...say.view } };
     if (at === "/api/live/view") { say.view = { ...say.view, ...body }; return { view: { likes: true, joins: true, ...say.view } }; }
     if (at === "/api/stats/gifts") return structuredClone(say.gifts);
@@ -750,6 +750,53 @@ await part(async () => {
   page.key("Escape"); await page.settle(); check("Escape closes it", !page.shows("gifts-modal"));
   page.mouse($('[data-action="live.followers"]')); await page.settle(); check("the tile New followers opens a list", page.shows("list-modal") && $("#list-modal").textContent.includes("Nobody yet.")); page.key("Escape"); await page.settle();
   said.followed = [{ ...who("Tom"), created_at: at }, { ...who("Mia"), created_at: at }]; page.mouse($('[data-action="live.followers"]')); await page.settle(); check("of who followed, the newest first", /@tom.*@mia/s.test($("#list-modal").textContent), $("#list-modal").textContent);
+  check("nothing broke", page.errors.length === 0, page.errors);
+});
+
+// ── The match on the Live page ───────────────────────────────────────────────
+const face = (name) => ({ name, avatar_url: "" }), side = (names, points, helpers = []) => ({ people: [names].flat().map(face), points, helpers: helpers.map(face) });
+const played = (sides, more) => ({ sides, left: 161, most: 300, bonus: null, over: false, result: "", ...more });
+await part(async () => {
+  const page = await start({ match: played([side("Melis", 4820, ["Tom", "Lina", "Kai"]), side("Mia", 3950, ["Jo", "Ana"])], { bonus: { times: 2, in: 20.4 } }) }), { $, said } = page;
+  const at = (name) => $(`#live-match [data-match="${name}"]`), told = (name) => at(name).textContent.replace(/\s+/g, " ").trim(), widths = () => $(".mk-bar").children.map((one) => one.style.flexGrow).join(), list = (name) => at(name).querySelector(".mk-list").textContent;
+  check("a match that runs when the page opens is there", page.shows("live-match") && told("ourPoints") === "4,820" && told("theirPoints") === "3,950", [told("ourPoints"), told("theirPoints")]);
+  check("with both streamers and their helpers", at("ours").querySelector("b").textContent === "Melis" && list("ours") === "Tom, Lina, Kai" && at("theirs").querySelector("b").textContent === "Mia" && list("theirs") === "Jo, Ana", [told("ours"), told("theirs")]);
+  check("the clock, and when the points count twice", told("clock") === "2:41" && told("note") === "x2 in 0:21", [told("clock"), told("note")]); check("the bar is as wide as the points", widths() === "4820,3950", widths());
+  await page.pass(20000); check("the seconds go down without a word from the app", told("clock") === "2:21" && told("note") === "x2 in 0:01", [told("clock"), told("note")]);
+  page.news("match", played([side("Melis", 4900), side("Mia", 3950)], { left: 140, bonus: { times: 2, for: 30 } })); check("now they do", told("note") === "x2 for 0:30" && told("ourPoints") === "4,900" && list("ours") === "", [told("note"), told("ourPoints")]);
+  const seen = at("theirs").querySelector("b"); page.news("match", played([side("Melis", 4900), side("Mia", 3950)], { left: 12 })); check("what did not change is not painted again, or the pictures would flicker", at("theirs").querySelector("b") === seen && told("note") === "");
+  await page.pass(15000); check("it never counts below zero", told("clock") === "0:00", told("clock"));
+  page.news("match", played([side("Melis", 0), side("Mia", 0)], { left: 304.5 })); const first = [told("clock")]; for (let i = 0; i < 6; i++) { await page.pass(1000); first.push(told("clock")); }
+  check("a beginning that is told ahead of time: the clock waits, and never goes up", first.join() === "5:00,5:00,5:00,5:00,5:00,5:00,4:59", first);
+  // names are only names
+  page.news("match", played([side("<b>Melis</b>", 0, ["<img src=x onerror=alert(1)>"]), side("ميا من البث", null, [])])); check("no name is markup", at("ours").querySelectorAll("img").length === 0 && at("ours").querySelector("b").textContent === "<b>Melis</b>" && list("ours").startsWith("<img"), told("ours"));
+  check("a name that is written from right to left stands in a box of its own", at("theirs").querySelector("b").getAttribute("dir") === "auto");
+  page.news("match", played([side("Melis", 1, ["نور الهدى", "Kim"]), side("Mia", 0)])); check("each helper as well, without the comma", at("ours").querySelectorAll(".mk-list bdi").map((one) => one.textContent).join("|") === "نور الهدى|Kim" && list("ours") === "نور الهدى, Kim", list("ours"));
+  page.news("match", played([side("<b>Melis</b>", 0, ["<img src=x onerror=alert(1)>"]), side("ميا من البث", null, [])])); check("points nobody told are no zero", told("ourPoints") === "0" && told("theirPoints") === "–" && widths() === "1,1", [told("theirPoints"), widths()]);
+  page.news("match", played([side("Melis", 1), side("", 0)], { left: null })); check("a streamer whose name did not come, and no clock", told("theirs").includes("Opponent") && told("clock") === "" && told("note") === "Match", [told("theirs"), told("note")]);
+  // more than two
+  page.news("match", played([side(["Melis", "Jonas"], 7340, ["Tom"]), side(["Mia", "Ana"], 9120)])); check("teams", at("ours").querySelectorAll("b").map((one) => one.textContent).join() === "Melis,Jonas" && told("theirPoints") === "9,120" && widths() === "7340,9120", told("ours"));
+  check("two on a side are both named", !at("ours").querySelector("em") && !at("ours").querySelector(".many"));
+  page.news("match", played([side(["Melis", "Aa", "Bb", "Cc"], 7340), side("Dd", 9120)])); check("of more than two, a small window can say how many there are besides the first", at("ours").querySelector(".many em").textContent === "+3" && at("ours").querySelectorAll("b").length === 4 && !at("theirs").querySelector("em"), told("ours"));
+  page.news("match", played([side("Melis", 50, ["Tom"]), side("Jo", 90, ["Kim"]), side("Ana", 70), side("Mia", 20)])); check("everybody against everybody: the best of the others, and how the rest stands", told("theirs").includes("Jo") && list("theirs") === "Ana 70 · Mia 20" && widths() === "50,90,70,20", [list("theirs"), widths()]);
+  page.news("match", played([side("Melis", 50), ...["Jo", "Ana", "Mia", "Cleo", "Dani"].map((name, index) => side(name, 9000 - index))])); check("and of very many only the best, with how many more there are", list("theirs") === "Ana 8,999 · Mia 8,998 · +2", list("theirs"));
+  // the end
+  for (const [result, words] of [["won", "You won"], ["lost", "You lost"], ["draw", "A draw"], ["", ""]]) { page.news("match", played([side("Melis", 2), side("Mia", 1)], { left: null, over: true, result })); check("the end: " + (words || "who won was not told"), told("clock") === words && told("note") === "The match is over", [told("clock"), told("note")]); }
+  const timers = page.timers.length; page.news("match", {}); check("and then the bar goes, and nothing counts any more", !page.shows("live-match") && page.timers.length === timers - 1, page.timers.length - timers);
+  // the app was away
+  said.match = played([side("Melis", 3), side("Mia", 4)]); page.document.dispatchEvent(new page.window.CustomEvent("tn:back")); await page.settle(); check("the app is back in the middle of a match", page.shows("live-match") && told("theirPoints") === "4");
+  said.hold = "/api/chat"; page.document.dispatchEvent(new page.window.CustomEvent("tn:back")); await page.settle(); page.news("match", {}); said.hold = null; said.release(); await page.settle();
+  check("a match that ended while the page still waited for an answer does not come back", !page.shows("live-match"));
+  page.mouse($('[data-action="live.sim"][data-type="match"]')); await page.settle(); check("there is one to try out", page.posts("/api/simulate").at(-1).body.type === "match");
+  check("nothing broke", page.errors.length === 0, page.errors);
+});
+await part(async () => {
+  const page = await start({}, { language: "de", words: { "x{0} in {1}": "x{0} in {1}", "You won": "Gewonnen", "Opponent": "Gegner", "Tom": "Falsch", "The match is over": "Das Match ist vorbei" } }), at = (name) => page.$(`#live-match [data-match="${name}"]`);
+  check("without a match there is no bar", !page.shows("live-match"));
+  page.news("match", played([side("Tom", 4820, ["Opponent"]), side("", 1)], { bonus: { times: 3, in: 65 } })); await page.settle();
+  check("in another language: the words of the app are translated, a name never", at("ours").querySelector("b").textContent === "Tom" && at("ours").querySelector(".mk-list").textContent === "Opponent" && at("theirs").querySelector("b").textContent === "Gegner", [at("ours").textContent, at("theirs").textContent]);
+  check("points and seconds as they are written there", at("ourPoints").textContent === "4.820" && at("note").textContent.trim() === "x3 in 1:05", [at("ourPoints").textContent, at("note").textContent]);
+  page.news("match", played([side("Tom", 2), side("Mia", 1)], { left: null, over: true, result: "won" })); await page.settle(); check("so is the result", at("clock").textContent === "Gewonnen" && at("note").textContent === "Das Match ist vorbei", [at("clock").textContent, at("note").textContent]);
   check("nothing broke", page.errors.length === 0, page.errors);
 });
 

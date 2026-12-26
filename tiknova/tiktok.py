@@ -14,7 +14,7 @@ from collections import deque
 
 from flask import request
 
-from . import badges, engine, gifts, integrations, room, streams
+from . import badges, engine, gifts, integrations, matches, room, streams
 from .core import VERSION, app, as_int, body, cfg_get, cfg_update, db, emit, fail, get_settings, logger, ok, role_counts
 from .state import run_async, session
 
@@ -30,6 +30,7 @@ SILENCE_PER_HOUR = 3           # … but a very quiet room must not use up the f
 SIGN_TIMEOUT = 30
 DROPPED = "The connection to TikTok dropped. TikNova connects again."
 LATE = 3.0                     # an event that waited longer than this is worth a line in the log
+LINKS = ("Link", "Battle", "Cohost")      # in the name of every message about streamers who are connected with each other
 
 _status_lock = threading.Lock()
 _status = {"state": "idle", "error": "", "username": "", "room_id": None}
@@ -106,9 +107,15 @@ def _name(user) -> str:
     return getattr(user, "unique_id", None) or getattr(user, "display_id", None) or ""
 
 
+def _met(user) -> None:
+    """In a match people are only named by their number, so TikNova remembers who is who."""
+    matches.met(getattr(user, "id", 0), _name(user), getattr(user, "nickname", ""), _first_url(getattr(user, "avatar_thumb", None)))
+
+
 def _user_fields(user, identity=None) -> dict:
     if user is None:
         return {"username": "", "nickname": "", "avatar_url": "", "roles": {}}
+    _met(user)
     username = _name(user)
     return {
         "username": username,
@@ -177,6 +184,7 @@ class Listener:
         self.heard_at = 0.0
         self.drops = self.failures = 0
         self.renewed: deque[float] = deque()     # when a silent connection was given up
+        self.links: set[str] = set()             # the kinds of messages between streamers that came in this stream
         self.loop = asyncio.new_event_loop()
         self.task = self.loop.create_task(self._run())
         self.leaving = None
@@ -304,6 +312,7 @@ class Listener:
 
     def on_gift(self, message) -> None:
         event = _event("gift", message, **gift_event_data(message))
+        _met(message.to_user)                    # mostly the streamer
         guest = _guest(message, self.username)
         if guest:
             event["to_guest"] = guest
@@ -321,6 +330,19 @@ class Listener:
             event["roles"].update(roles)
             _put(event)
 
+    def on_match(self, read, message) -> None:
+        step = read(message)
+        if step:
+            _put(engine.make_event("match", step=step, streamer=self.username))
+
+    def link(self, kind: str) -> None:
+        """Write down which kinds of messages between streamers TikTok sends, each once a stream and never who is in them. An
+        invitation to a match was in none of the streams that were looked at; if one ever comes, this is where it shows."""
+        kind = f"{self.client.room_id} {kind}"
+        if kind not in self.links and len(self.links) < 200:
+            self.links.add(kind)
+            logger.info("A message between streamers came from TikTok, of the kind %s", kind.partition(" ")[2])
+
     def on_end(self, _message) -> None:
         logger.info("The TikTok stream ended")
         self.ended = True
@@ -332,8 +354,9 @@ def _build_client(listener: Listener):
     import httpx
     from TikTokLive import TikTokLiveClient
     from TikTokLive.client.web.web_settings import WebDefaults
-    from TikTokLive.events import (CommentEvent, ConnectEvent, EmoteChatEvent, FollowEvent, GiftEvent, ImDeleteEvent, JoinEvent, LikeEvent, LiveEndEvent,
-                                   LivePauseEvent, LiveUnpauseEvent, RoomUserSeqEvent, ShareEvent, SubNotifyEvent, WebsocketResponseEvent)
+    from TikTokLive.events import (CommentEvent, ConnectEvent, EmoteChatEvent, FollowEvent, GiftEvent, ImDeleteEvent, JoinEvent, LikeEvent, LinkEvent, LinkLayerEvent,
+                                   LinkMicArmiesEvent, LinkMicBattleEvent, LinkMicBattleItemCardEvent, LinkmicBattleTaskEvent, LinkMicBattlePunishFinishEvent, LinkMicMethodEvent,
+                                   LiveEndEvent, LiveIntroEvent, LivePauseEvent, LiveUnpauseEvent, RoomUserSeqEvent, ShareEvent, SubNotifyEvent, WebsocketResponseEvent)
 
     with app.app_context():
         key = (cfg_get("tiktok", DEFAULTS).get("sign_api_key") or "").strip()
@@ -367,15 +390,20 @@ def _build_client(listener: Listener):
         LivePauseEvent: lambda message: listener.tell("paused", room_id=client.room_id),
         LiveUnpauseEvent: lambda message: listener.tell("connected", room_id=client.room_id),
         LiveEndEvent: listener.on_end,
+        LiveIntroEvent: lambda message: _met(message.user),
     }
+    match = {LinkMicBattleEvent: matches.read_battle, LinkMicArmiesEvent: matches.read_points, LinkmicBattleTaskEvent: matches.read_task,
+             LinkMicBattleItemCardEvent: matches.read_card, LinkMicBattlePunishFinishEvent: matches.read_end}
+    hears.update({kind: lambda message, read=read: listener.on_match(read, message) for kind, read in match.items()})
 
-    states = (LivePauseEvent, LiveUnpauseEvent, LiveEndEvent)      # repeated, they still say how it stands: paused before the drop is paused after it
+    states = (LivePauseEvent, LiveUnpauseEvent, LiveEndEvent, LiveIntroEvent, *match)      # repeated, they still say how it stands: paused before the drop is paused after it
 
     def hearing(kind, take):
         def heard(message) -> None:          # not a coroutine: so everything is taken in the order it came
             if listener.stopped:
                 return
             try:
+                matches.said_at(getattr(getattr(message, "common", None), "create_time", 0))
                 number = getattr(getattr(message, "common", None), "msg_id", 0)
                 if number and kind not in states and room.seen(f"{kind.__name__} {number}"):
                     return                   # after a new connection TikTok repeats the latest messages
@@ -384,12 +412,24 @@ def _build_client(listener: Listener):
                 logger.exception("A %s of TikTok could not be read", kind.__name__)
         return heard
 
-    def anything(_message) -> None:
+    latest = {"frame": None}
+
+    def anything(message) -> None:
         listener.heard_at = time.time()
+        for one in message.raw.messages if message.raw is not latest["frame"] else ():      # it comes once for each of the messages in it
+            if any(word in one.method for word in LINKS):
+                listener.link(one.method)
+        latest["frame"] = message.raw
+
+    def between(field: str):
+        """What a message between streamers is about, which its name alone does not say."""
+        return lambda message: listener.link(f"{message.__class__.__name__} {getattr(getattr(message, field), 'name', None) or getattr(message, field)}")
 
     client.add_listener(WebsocketResponseEvent, anything)
     for kind, take in hears.items():
         client.add_listener(kind, hearing(kind, take))
+    for kind, field in ((LinkMicBattleEvent, "action"), (LinkLayerEvent, "message_type"), (LinkEvent, "message_type"), (LinkMicMethodEvent, "message_type")):
+        client.add_listener(kind, hearing(kind, between(field)))
     return client
 
 
@@ -597,6 +637,7 @@ def _event_worker() -> None:
             elif event["type"] == "over":
                 with app.app_context():
                     streams.finish()
+                    matches.away()
             else:
                 engine.dispatch(event)
         except Exception:  # noqa: BLE001

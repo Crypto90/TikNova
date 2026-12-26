@@ -108,7 +108,7 @@ def is_ignored(username: str | None) -> bool:
 
 def ignore(username: str, nickname: str = "") -> None:
     """From now on nothing of this viewer reaches the app, and what is on stream of them goes. Needs an app context."""
-    from . import giveaway, home, shine, songs, wheel      # late: they speak, and speech asks here first
+    from . import giveaway, home, matches, shine, songs, wheel      # late: they speak, and speech asks here first
     wanted = username.lower()
     cfg_set("ignored", {**ignored(), wanted: nickname})
     with session.lock:
@@ -124,6 +124,7 @@ def ignore(username: str, nickname: str = "") -> None:
         feature.leave(names)
     for played in (home.game, shine.game):
         played.forget_viewers(names)
+    matches.refresh()
     emit("gift_stats", session.gift_stats())
     emit("leaderboard_changed", {})
 
