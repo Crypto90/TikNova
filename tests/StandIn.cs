@@ -2,7 +2,7 @@
 // (the phone preview, red) and another upright one (the chat, blue). All of them are called "TikTok LIVE Studio" and change their colour ten times a second.
 // A fourth one is there only when it is told so: a list without a title bar whose shape is exactly 9 to 16 (green).
 //
-//   it is told:  open <window> | close <window> | minimize <window> | maximize <window> | restore <window> | still <window> <0 or 1> | shy <window> <0 or 1> | quit
+//   it is told:  open <window> | close <window> | reset all | minimize <window> | maximize <window> | restore <window> | still <window> <0 or 1> | shy <window> <0 or 1> | quit
 //                <window> is main, phone, chat or list; "shy" hides it from everything that captures the screen
 //   it says:     ready | done <what it was told>
 //
@@ -83,6 +83,18 @@ static class StandIn
         Form form;
         open.TryGetValue(words[1], out form);
         if (words[0] == "open") Open(words[1]);
+        else if (words[0] == "reset")                                     // as it is after the first part of the test: the main window and the phone preview
+        {
+            foreach (string name in new string[] { "list", "chat", "phone" })
+            {
+                if (!open.TryGetValue(name, out form)) continue;
+                open.Remove(name);
+                form.Close();
+            }
+            still.Clear();
+            open["main"].WindowState = FormWindowState.Normal;
+            Open("phone");
+        }
         else if (words[0] == "close")
         {
             open.Remove(words[1]);

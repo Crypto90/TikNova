@@ -1512,7 +1512,11 @@ static class PreviewWindow
                 verdict.Rest(now);
             }
             byte[] dots = Take(area);
-            if (dots == null) return;
+            if (dots == null)
+            {
+                Log("take", "the screen cannot be looked at now, so nobody knows whether the picture moves");
+                return;
+            }
             bool dark = true, other = false;
             for (int dot = 0; dot < dots.Length; dot++)
             {
@@ -1541,16 +1545,32 @@ static class PreviewWindow
             Point corner = new Point(0, 0);
             if (area.Width < 8 || area.Height < 8 || !Native.ClientToScreen(window, ref corner)) return false;
             area.Offset(corner);
-            return Seen(window, area, 9) == 9;
+            IntPtr over;
+            bool free = Seen(window, area, 9, out over) == 9;
+            Log("over", free ? "nothing lies over the picture" : "nobody looks whether the picture moves, because something lies over it: "
+                + (over == TikNova ? "TikNova itself" : over == IntPtr.Zero ? "the edge of the screen" : Programs.NameOf(over)));
+            return free;
         }
 
         /// At how many of nine points (or five, without the middles of the sides) of an area this window is what one sees.
         public static int Seen(IntPtr window, Rectangle area, int points)
         {
+            IntPtr over;
+            return Seen(window, area, points, out over);
+        }
+
+        /// over: the last window that one sees in its stead.
+        static int Seen(IntPtr window, Rectangle area, int points, out IntPtr over)
+        {
             int count = 0;
+            over = IntPtr.Zero;
             int[] at = Judge.Points(area.Left, area.Top, area.Right, area.Bottom, points == 5);
             for (int point = 0; point < at.Length; point += 2)
-                if (Native.GetAncestor(Native.WindowFromPoint(new Point(at[point], at[point + 1])), 2) == window) count++;
+            {
+                IntPtr there = Native.GetAncestor(Native.WindowFromPoint(new Point(at[point], at[point + 1])), 2);
+                if (there == window) count++;
+                else over = there;
+            }
             return count;
         }
 

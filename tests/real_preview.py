@@ -186,8 +186,9 @@ def fits(main: int) -> bool:
 
 
 def front(window: int) -> None:
-    """Lay a window on top of the others, whoever is in front."""
-    user32.SetWindowPos(window, None, 0, 0, 0, 0, 0x0013)
+    """Lay a window on top of the others, whoever is in front. By way of the topmost ones, because Windows keeps the place at the top for the program in front."""
+    for place in (-1, -2):
+        user32.SetWindowPos(window, place, 0, 0, 0, 0, 0x0013)
 
 
 # ── What is tried ────────────────────────────────────────────────────────────
@@ -229,6 +230,9 @@ def try_picture(helper, main: int, studio: LiveStudio) -> None:
     print("found:", note("phone preview found"))
     print("listed:", note("of LIVE Studio: class"), "|", note(": the main window"))
     until(lambda: fits(main), f"it should be at {belongs(main)} and is at {[box_of(one) for one in windows(main)]}")
+    front(main)                                                                 # the made-up LIVE Studio may lie over it, and its phone is red as well
+    card = windows(main)[0]
+    until(lambda: on_top(*middle(card)) == card, "TikNova is on top, and its picture is not")
     seen = set()
 
     def colours():
@@ -448,6 +452,20 @@ def try_mark(helper, main: int, studio: LiveStudio) -> None:
     user32.ShowWindow(main, 9)
 
 
+def begin_again(helper, main: int, studio: LiveStudio) -> None:
+    """After something went wrong: as every part of the test finds it."""
+    user32.UnregisterHotKey(None, 77)
+    user32.LockSetForegroundWindow(2)
+    studio.tell("reset all")
+    user32.ShowWindow(main, 9)
+    user32.SetWindowPos(main, None, 20, 20, 900, 680, 0x0014)
+    user32.SetForegroundWindow(main)
+    helper.let_through()
+    for line in ("back", "in", "show none", "place " + " ".join(map(str, PLACE)), "show studio"):
+        helper.say(line)
+    time.sleep(3)
+
+
 def measure_browser(main: int, port: int, folder: str) -> None:
     """Does a Chromium window that is completely covered go on drawing? Printed, not demanded."""
     edge = next((path for root in ("ProgramFiles(x86)", "ProgramFiles") if os.path.isfile(path := os.path.join(os.environ.get(root, ""), "Microsoft", "Edge", "Application", "msedge.exe"))), None)
@@ -521,14 +539,17 @@ def check(window) -> None:
                 while not alive.wait(1):
                     helper.look(last("page") == "page loading")
             threading.Thread(target=ping, daemon=True).start()
-            front(main)
-            try_picture(helper, main, studio)
-            try_place(helper, main, studio)
-            try_hidden(helper, main, studio)
-            try_switch(helper, main, studio)
-            try_behind(helper, main, studio)
-            try_page(helper, main, port)
-            try_mark(helper, main, studio)
+            wrong = []
+            for what, *with_it in ((try_picture, studio), (try_place, studio), (try_hidden, studio), (try_switch, studio), (try_behind, studio), (try_page, port), (try_mark, studio)):
+                try:
+                    front(main)
+                    what(helper, main, *with_it)
+                except AssertionError as error:                                 # the others are tried all the same: a round on GitHub takes a while
+                    wrong.append(f"{what.__name__}: {error}")
+                    print("WRONG in", wrong[-1], "\n--- said:", said[-25:], "\n--- log:\n" + "\n".join(notes[-25:]), flush=True)
+                    assert not ended, f"it ended: {ended}"
+                    begin_again(helper, main, studio)
+            assert not wrong, f"{len(wrong)} parts are wrong"
             for part in ("Windows 10.", "LIVE Studio is running", "runs as administrator: ", "DwmRegisterThumbnail: 0x00000000", "DwmUpdateThumbnailProperties: 0x00000000", "F9 leads back", "F9 is taken"):
                 note(part)
             assert not ended, f"it ended: {ended}"
