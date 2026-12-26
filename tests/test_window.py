@@ -143,6 +143,14 @@ def test_the_trial_of_the_packaged_app_starts_with_its_libraries(linux, monkeypa
     assert linux.ready("3.0.0") and given == ["/opt/TikNova/_internal"]
 
 
+def test_the_log_says_why_no_window_opens(linux, monkeypatch, caplog):
+    said = b"qt.qpa.plugin: From 6.5.0, xcb-cursor0 or libxcb-cursor0 is needed to load the Qt xcb platform plugin.\n\nThis application failed to start\n"
+    monkeypatch.setattr(window.subprocess, "run", lambda command, **_more: subprocess.CompletedProcess(command, -6, b"", said))
+    with caplog.at_level("INFO", logger="tiknova"):
+        assert not linux.ready("3.0.0")
+    assert "in its sandbox and ended with -6: qt.qpa.plugin: From 6.5.0, xcb-cursor0" in caplog.text and "without its sandbox" in caplog.text
+
+
 def test_the_other_systems_are_left_alone(monkeypatch):
     monkeypatch.setattr(window, "IS_LINUX", False)
     monkeypatch.setattr(window.subprocess, "run", lambda *_a, **_k: pytest.fail("nothing has to be tried out here"))
