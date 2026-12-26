@@ -36,10 +36,10 @@ import time
 from collections import Counter, deque
 from queue import Queue
 from typing import NamedTuple
+from weakref import WeakSet
 
 from flask import has_request_context, render_template, request as flask_request
 from flask_socketio import join_room
-from simple_websocket import ConnectionClosed
 from werkzeug.exceptions import HTTPException, RequestEntityTooLarge
 from werkzeug.serving import ThreadedWSGIServer, WSGIRequestHandler
 from werkzeug.wrappers import Request, Response
@@ -71,6 +71,7 @@ WORK_WAIT = 10                                           # seconds a request wai
 SLOW_SECONDS = 20                                        # a request that takes longer to arrive, as a whole, is dropped
 SILENT_SECONDS = 70                                      # a live connection is asked for a sign of life every 25 seconds
 WAITING_MOST = 8 * 1024 * 1024                           # bytes that may wait for a device that takes in less than it is told. Whoever is that far behind does not catch up any more
+LOOK_UP_SECONDS = 0.5                                    # whoever waits at a live connection looks so often whether it has been ended: Windows does not wake them
 GOODBYE_SECONDS = 0.5                                    # and whoever ends it is given so long for their goodbye
 LINES_EACH, LINES_ALL = 40, 160                          # connections from one address, and from all of them
 LOOK_SECONDS = 5
@@ -348,6 +349,8 @@ _lock = threading.RLock()
 _seen: dict[str, float] = {}                             # device -> when it last asked for something
 _noted = {"at": 0.0}                                     # when that was written down
 _here: dict[str, str] = {}                               # live connection -> device
+_ended: WeakSet[socket.socket] = WeakSet()               # those of the connections that _end has ended
+NAMES = "tiknova.names"                                  # in what a live connection began with: the names it has in there
 _lines: dict[socket.socket, str] = {}                    # every connection that is open right now -> the device it was let in as, or ""
 _code = {"text": "", "until": 0.0, "wrong": 0}
 _wrong: dict[str, list[float]] = {}                      # address -> when it tried a wrong code
@@ -441,8 +444,9 @@ def _cut(device: str | None = None) -> None:
 
 
 def _end(line: socket.socket) -> None:
-    """Nothing more is said on a line, and whoever waits at it is woken. In two steps: once the other side has closed its half, a Mac refuses
-    to do both in one, and then it does neither."""
+    """Nothing more is said on a line, and whoever waits at it is woken; on Windows they notice by themselves (_Whole). In two steps: once the other
+    side has closed its half, a Mac refuses to do both in one, and then it does neither."""
+    _ended.add(line)
     for half in (socket.SHUT_RD, socket.SHUT_WR):
         with contextlib.suppress(OSError):               # gone already
             line.shutdown(half)
@@ -730,14 +734,19 @@ def _live(inside: dict, start_response, line, device: str):
     if not _still_in(device):
         return _json({"success": False, "error": NOT_KNOWN, "scan": True}, 401)(inside, start_response)
     if line is not None:
-        line.settimeout(SILENT_SECONDS)
+        line.settimeout(LOOK_UP_SECONDS)
         inside["werkzeug.socket"] = _Whole(line)
+    inside[NAMES] = names = []
     try:
         return app(inside, start_response)
     finally:
         with _lock:
             if line in _lines:
                 _lines[line] = ""
+            left = [name for name in names if _here.pop(name, "")]      # a phone that sleeps may be let go without the event that says so
+        if left:
+            _seen[device] = clock()
+            _tell()
         try:
             if line is not None:
                 line.settimeout(SLOW_SECONDS)
@@ -784,15 +793,32 @@ class _Whole:
     came after half a message, nobody could read it."""
 
     def __init__(self, line: socket.socket):
-        self.line, self.turn, self.recv = line, threading.Lock(), line.recv
+        self.line, self.turn = line, threading.Lock()
         self.news = threading.Event()                    # simple_websocket's own: whoever waits for a message waits for this
+
+    def _in_time(self, do, given, end: float):
+        """One step on the line. It may take until ``end``, but not longer than the line lasts."""
+        while self.line not in _ended:
+            try:
+                return do(given)
+            except TimeoutError:                         # nothing happened for LOOK_UP_SECONDS
+                if time.monotonic() > end:
+                    raise
+        raise ConnectionAbortedError
+
+    def recv(self, size: int) -> bytes:
+        return self._in_time(self.line.recv, size, time.monotonic() + SILENT_SECONDS)
 
     def send(self, data: bytes) -> int:
         if not self.turn.acquire(timeout=GOODBYE_SECONDS if data[:1] == b"\x88" else -1):       # a goodbye does not wait for a long message: it is over anyway
             _end(self.line)
             raise BrokenPipeError
         try:
-            self.line.sendall(data)                      # the time limit is one for all of it, however often a little gets through
+            left, end = memoryview(data), time.monotonic() + SILENT_SECONDS
+            while left:
+                if time.monotonic() > end:               # the time limit is one for all of it, however often a little gets through
+                    raise TimeoutError
+                left = left[self._in_time(self.line.send, left, end):]
         except OSError:
             _end(self.line)
             raise
@@ -813,15 +839,26 @@ class _Whole:
 class _Waiting(Queue):
     """What engine.io has yet to send to a device. Its own queue has no end: a phone that took in a little all the time and went on saying that it is here was
     never let go, and everything the app told it in the meantime stayed in the memory. So its line ends when too much waits. A page comes back by itself and
-    asks how things stand, which is less than all it has missed. engine.io takes out everything at once to send it, so there can be twice as much."""
+    asks how things stand, which is less than all it has missed. engine.io takes out everything at once to send it, so there can be twice as much.
+
+    Whoever has said goodbye is told nothing new, so nothing would look how much still waits. Such a line has a moment to take the goodbye, and then it ends."""
 
     def __init__(self, line: socket.socket, begun: Queue):
         super().__init__()
-        self.line, self.size = line, 0
+        self.line, self.size, self.over = line, 0, False
         while not begun.empty():                         # the first words, from before the line was known
             self.put(begun.get())
 
+    def end_soon(self) -> None:
+        if not self.over:
+            self.over = True
+            soon = threading.Timer(GOODBYE_SECONDS, _end, (self.line,))
+            soon.daemon = True
+            soon.start()
+
     def _put(self, packet) -> None:
+        if packet is None:                               # engine.io is through with it, whoever began that
+            self.end_soon()
         if self.size > WAITING_MOST:                     # before this one is counted: a single message is never too long, however quick the phone is
             _end(self.line)
         self.size += self._bytes(packet)
@@ -864,17 +901,17 @@ class _Words(socketio.server.eio._async["websocket"]):
                 self.ws.thread.join(SLOW_SECONDS)
 
     def wait(self):
-        if self.times is not None and self.app.__self__.closed:      # engine.io is through with it, and what still waits is sent. Nothing new comes to such a line, so nothing would end it
-            with contextlib.suppress(ConnectionClosed):
-                self.ws.receive(timeout=GOODBYE_SECONDS)
-            _end(self.ws.sock.line)
-            return None
         while (said := super().wait()) is not None and self.times is not None:
             self.times.append(time.monotonic())
             if len(self.times) == MESSAGES and self.times[-1] - self.times[0] < MESSAGES_SECONDS:
                 _end(self.ws.sock.line)                  # without a goodbye: until that is through, the flood would go on
                 return None
+            if self.app.__self__.queue.over:             # it has said goodbye, or engine.io is through with it. Whoever goes on talking has had their moment
+                _end(self.ws.sock.line)
+                return None
             if _expected(said):
+                if said.startswith("41"):                # the goodbye of Socket.IO. For engine.io the line would go on
+                    self.app.__self__.queue.end_soon()
                 break
         return said
 
@@ -909,6 +946,7 @@ def _socket_connect():
         return False
     with _lock:
         _here[flask_request.sid] = device
+        flask_request.environ[NAMES].append(flask_request.sid)
     if not _still_in(device):                            # removed in this very moment, see _live
         with _lock:
             _here.pop(flask_request.sid, None)

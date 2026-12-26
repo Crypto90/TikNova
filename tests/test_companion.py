@@ -1129,12 +1129,14 @@ def test_what_waits_for_a_phone_has_an_end(api, door, monkeypatch):
     quick.send('42/companion,["listen",["queue_update"]]')
     _until(lambda: len(core.socketio.server.manager.rooms[companion.SPACE].get("queue_update", ())) == 2)
     lines = [core.socketio.server.eio.sockets[line] for _, line in core.socketio.server.manager.get_participants(companion.SPACE, "queue_update")]
-    size, told = len(json.dumps(LONG)), 0
-    while slow.is_kept() and told < 60:
+    size, told, ended, end = len(json.dumps(LONG)), 0, [], companion._end
+    monkeypatch.setattr(companion, "_end", lambda line: ended.append(line) or end(line))
+    while not ended and told < 60:                               # how much a system takes in for a phone that does not read differs a lot
         emit("queue_update", LONG)
         assert json.loads(quick.receive(timeout=5).split(",", 1)[1]) == ["queue_update", LONG]
         told += 1
-    assert not slow.is_kept(), f"{told * size >> 20} MB wait for it"
+    assert slow.end in ended, f"{told * size >> 20} MB wait for it"
+    _until(lambda: not slow.is_kept(), 2)
     assert told * size > companion.WAITING_MOST, "let go too early"
     _until(lambda: len(companion._here) == 1 and not any(line.queue.qsize() for line in lines))      # and nothing of it is kept
     monkeypatch.setattr(companion, "WAITING_MOST", 1000)         # one message alone is never too much
@@ -1142,17 +1144,20 @@ def test_what_waits_for_a_phone_has_an_end(api, door, monkeypatch):
     assert json.loads(quick.receive(timeout=5).split(",", 1)[1]) == ["queue_update", LONG]
 
 
-@pytest.mark.parametrize("last", ["x", "1"])
+@pytest.mark.parametrize("last", ["x", "1", "41/companion,"])
 def test_nothing_is_kept_for_a_line_that_is_over(api, door, last):
-    """The one word is no packet, and engine.io falls over it without noticing the end. The other one is its own goodbye, after which nothing new is said to
-    the line and nobody would look how much waits."""
+    """The first word is no packet, and engine.io falls over it without noticing the end. The others are goodbyes, its own and the one of Socket.IO, after
+    which nothing new is said to the line and nobody would look how much waits."""
     before = set(threading.enumerate())
     slow = Slow(door, enter(api, door).key(), "queue_update")
     reader, = (thread for thread in set(threading.enumerate()) - before if "Base._thread" in thread.name)
     (_, name), = core.socketio.server.manager.get_participants(companion.SPACE, "queue_update")
     line = core.socketio.server.eio.sockets[name]
-    for _ in range(6):                                           # the first is in the hands of whoever sends, the others wait
+    for _ in range(40):                                          # the first ones are in the hands of whoever sends, the others wait
         emit("queue_update", LONG)
+        time.sleep(0.01)
+        if line.queue.qsize() > 3:
+            break
     assert line.queue.qsize() > 3
     slow.say(last)
     _until(lambda: not slow.is_kept() and not reader.is_alive(), 2)
@@ -1160,6 +1165,36 @@ def test_nothing_is_kept_for_a_line_that_is_over(api, door, last):
         emit("queue_update", LONG)
     assert line.queue.qsize() < 2 and not line.queue.size, "it is still told everything"      # the sign that it is over may lie there
     assert line.closed and not companion._here, "it still counts as here"
+
+
+def _engine_line():
+    """The only live connection as engine.io knows it."""
+    name, = companion._here
+    return core.socketio.server.eio.sockets[core.socketio.server.manager.eio_sid_from_sid(name, companion.SPACE)]
+
+
+def test_a_sleeping_phone_is_not_here_after_the_end(api, door):
+    """It owes an answer to a ping, and engine.io notices only when somebody wants to tell it something: here the goodbye when the Companion is switched off.
+    Then the event that takes it off the list does not come."""
+    slow = Slow(door, enter(api, door).key())
+    line = _engine_line()
+    line.last_ping = time.time() - 1000
+    companion._cut()
+    _until(lambda: not slow.is_kept() and not companion._here, 2)
+
+
+def test_whoever_gives_no_sign_of_life_is_over_for_good(api, door):
+    slow = Slow(door, enter(api, door).key())
+    line = _engine_line()
+    line.last_ping = time.time() - 1000
+    line.check_ping_timeout()                                    # as engine.io does it now and then
+    end = time.monotonic() + 2
+    with contextlib.suppress(OSError):                           # a sign that nobody asked for, and that kept the line
+        while slow.is_kept() and time.monotonic() < end:
+            slow.say("later", PONG)
+            time.sleep(0.05)
+    assert not slow.is_kept()
+    assert not companion._here and not core.socketio.server.manager.rooms.get(companion.SPACE)
 
 
 def test_a_silent_phone_is_let_go(api, door, monkeypatch):
