@@ -29,7 +29,7 @@ const seconds = TN.num("seconds", 7, 3, 30), most = TN.num("max", 2, 1, 4), size
 const showAdded = TN.flag("added", true), showRefused = TN.flag("refused", true), volume = TN.preview ? 0 : TN.num("sound", 0, 0, 100);
 const stage = document.getElementById("stage"), cards = new Set();
 const PATIENCE = 15000, REFUSED = 3;                       // a "no" that comes later than this helps nobody, and more of them do not wait
-let waiting = [], samples = false;
+let waiting = [], samples = false, worn = 0;
 SFX.setup({ on: volume > 0, volume: volume, music: false });
 
 function words() { const node = TN.el("div", "words"); node.append.apply(node, arguments); return node; }
@@ -77,8 +77,12 @@ function draw(card, fresh) {
   }
   card.node.replaceChildren(node);
 }
-/** The look, and the cards that are up in it if it is another one now. */
-function wear(look) { if (SONGS.wear(look)) cards.forEach(function (card) { draw(card, true); }); }
+/** The look, and the cards that are up in it if it is another one now. It comes with the list (tiknova/songboard.py). */
+function wear(board) {
+  if (board.n < worn) return;                                       // an answer that was overtaken by a change
+  worn = board.n;
+  if (SONGS.wear(board.look_answers)) cards.forEach(function (card) { draw(card, true); });
+}
 function put(answers) {
   const card = { answers: answers, node: TN.el("div", "card"), timer: 0 };
   cards.add(card);
@@ -112,7 +116,6 @@ function clear() {
 TN.on("song_reply", function (answer) {
   if (TN.hidden() || !(answer.added ? showAdded : showRefused)) return;
   if (samples) { clear(); samples = false; }
-  wear(answer.look);
   if (!answer.added && waiting.filter(function (other) { return !other.added; }).length >= REFUSED) return;
   waiting.push(Object.assign({ at: performance.now() }, answer));
   next();
@@ -133,6 +136,7 @@ TN.on("chat_removed", function (gone) {
   });
   next();
 });
+TN.on("song_replies_away", function () { if (!samples) { clear(); next(); } });      // it was switched off
 /** The preview in the dashboard: made-up answers, which stay until a real one or a test comes. */
 function showSamples() {
   const song = SONGS.samples[0], other = SONGS.samples[1];
@@ -144,6 +148,8 @@ function place() { SONGS.place(stage, size, low, 260); }
 TN.onReturn(clear);                                        // what was asked while the scene was away is over
 window.addEventListener("resize", place);
 place();
-TN.sync(async function () { wear((await TN.get("/api/songs/board")).board.look_answers); });
+TN.on("connect", function () { worn = 0; });                // TikNova may have started again, with a clock that was put back
+TN.on("songs_board", wear);
+TN.sync(async function () { wear((await TN.get("/api/songs/board")).board); });
 if (TN.preview) showSamples();
 {% endblock %}

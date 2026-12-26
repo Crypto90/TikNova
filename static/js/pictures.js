@@ -27,6 +27,8 @@
   const HEART = { x0: -260, x1: 260, y0: -430, y1: 130 };          // where the robot is and what lies right before it, counted from the middle of the picture in dots of the stream: no webcam covers that
   const clamp = function (value, least, most) { return Math.max(least, Math.min(most, value)); };
   PICTURES.KINDS = KINDS; PICTURES.FULL = FULL;
+  /** What a phone does not show of a tall picture, in parts of it: so much of either side, TikTok's head and its chat (the same numbers stand in _play.html). */
+  PICTURES.SAFE = { side: 0.14, over: 0.125, under: 0.3 };
   const view = new URLSearchParams(window.location ? window.location.search : "").get("view");
   PICTURES.view = KINDS.includes(view) ? view : "";
 
@@ -73,11 +75,11 @@
   const Sheet = function (doc, before) {
     const box = doc.createElement("div"), had = new Map(); box.id = "names"; box.style.cssText = "position:absolute;inset:0;overflow:hidden;pointer-events:none;isolation:isolate"; if (doc.body.names) doc.body.names.remove(); doc.body.names = box; before.after(box);      // those from before the page of the game was loaded anew are still there, and nobody else takes them away. Isolated: the nearer name lies over the farther one, but none of them over a panel
     return { box: box, away: function () { box.remove(); had.clear(); },
-      draw: function (names, cut, width, height) {
-        const now = new Set(), k = width / (cut.x1 - cut.x0);
+      draw: function (names, cut, width, height, tall) {      // tall: this is the picture for phones, also where a webcam leaves the game a part that is wider than high
+        const now = new Set(), k = width / (cut.x1 - cut.x0), side = tall ? width * PICTURES.SAFE.side : 0;      // up to 12 of 100 parts of a tall picture are cut off on the longest phones, and a little air
         names.forEach(function (one) {
           const wide = one.wide * k, high = one.high * k; let x = (one.x - cut.x0) * k, y = (cut.y1 - one.y) * k; if (x < 0 || x > width || y < -high || y > height + high) return;      // who is not in this picture has no name in it
-          x = wide < width ? clamp(x, wide / 2, width - wide / 2) : width / 2; y = high < height ? clamp(y, high / 2, height - high / 2) : height / 2;      // and a name is never cut off at the edge
+          x = wide < width - 2 * side ? clamp(x, side + wide / 2, width - side - wide / 2) : width / 2; y = high < height ? clamp(y, high / 2, height - high / 2) : height / 2;      // and a name is never cut off at the edge
           let it = had.get(one.sprite); const from = one.sprite.userData.canvas, map = one.sprite.material.map;
           if (!it) { const node = doc.createElement("canvas"); node.width = from.width; node.height = from.height; node.style.cssText = "position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform"; box.appendChild(node); it = { node: node, version: -1 }; had.set(one.sprite, it); }
           if (it.version !== map.version) { it.version = map.version; const g = it.node.getContext("2d"); g.clearRect(0, 0, from.width, from.height); g.drawImage(from, 0, 0); }      // the profile picture has come
@@ -93,14 +95,15 @@
     window.P3.names.all.forEach(function (sprite) {
       let one = sprite; while (one && one !== kit.scene) { if (!one.visible) return; one = one.parent; } if (!one) return;
       at.setFromMatrixPosition(sprite.matrixWorld).applyMatrix4(camera.matrixWorldInverse); size.setFromMatrixScale(sprite.matrixWorld); const far = -at.z; if (far < 0.4) return;
-      list.push({ sprite: sprite, x: at.x / far * near, y: at.y / far * near, wide: size.x / far * near, high: size.y / far * near, far: far, solid: sprite.material.opacity });
+      const wide = size.x / far * near, high = size.y / far * near, less = window.P3.names.least(sprite, wide, high);
+      list.push({ sprite: sprite, x: at.x / far * near, y: at.y / far * near, wide: wide * less, high: high * less, far: far, solid: sprite.material.opacity });
     });
     return list;
   };
 
   // ── The main window ──
   const book = {}, views = new Map(), windows = new Map(), closed = new Map();      // what was told last, the pictures that have joined, their windows, and since when one of them is gone
-  let given = null, kit = null, wanted = {}, stream = null, sheet = null, reach = 0, level = 0, frames = 0, slow = 0, way = "", ask = null; const opening = new Set(), blocked = new Set(); let turn = Promise.resolve();
+  let given = null, kit = null, wanted = {}, stream = null, sheet = null, reach = 0, level = 0, frames = 0, slow = 0, way = "", ask = null, waits = false; const opening = new Set(), blocked = new Set(); let turn = Promise.resolve();
   const post = function (path, data) { return fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }).then(function (answer) { return answer.json(); }); };
   const each = function (run) { views.forEach(function (one, kind) { try { run(one, kind); } catch (error) { console.warn("[TikNova] a picture could not be reached", error); } }); };      // its window may close at any moment
 
@@ -108,6 +111,7 @@
     const told = Array.prototype.slice.call(arguments, 1);
     if (what === "hud") book.hud = Object.assign(book.hud || {}, told[0]); else if (what !== "line" && what !== "cannons") book[what] = told;
     each(function (one) { one.show[what].apply(null, told); });
+    if (what === "paint" && waits && told[0].enabled) { waits = false; obey(wanted); }      // the streamer plays this game again: its pictures come back
   };
   PICTURES.mirrored = function (loading) {
     if (PICTURES.view) return loading;
@@ -154,10 +158,10 @@
   const drawn = function () {                                      // after every picture of the game
     if (!views.size) return; frames += 1;
     const names = PICTURES.names(kit), half = [(kit.tall ? 960 : 540) * kit.camera.aspect, kit.tall ? 960 : 540];
-    if (sheet) sheet.draw(names, { x0: -half[0], x1: half[0], y0: -half[1], y1: half[1] }, window.innerWidth, window.innerHeight);
+    if (sheet) sheet.draw(names, { x0: -half[0], x1: half[0], y0: -half[1], y1: half[1] }, window.innerWidth, window.innerHeight, window.innerHeight > window.innerWidth);
     each(function (one, kind) {
       if (one.win.closed || !one.plan) return; const cut = shown(one, kind); copy(one, cut);
-      if (one.set.shows === "all") one.sheet.draw(names, cut, one.plan.world[2] * one.win.innerWidth, one.plan.world[3] * one.win.innerHeight); else one.sheet.draw([], cut, 1, 1);
+      if (one.set.shows === "all") one.sheet.draw(names, cut, one.plan.world[2] * one.win.innerWidth, one.plan.world[3] * one.win.innerHeight, kind === "tall"); else one.sheet.draw([], cut, 1, 1);
       if (frames % 12 === 0 && given.map && one.set.shows !== "none") one.show.map(given.map);
     });
     follow();
@@ -179,7 +183,8 @@
     if (opening.has(kind) || views.has(kind)) return; opening.add(kind);
     // One after the other: not every system says which address the window is for that it is asked to open, so the one that was announced last has to be the one that comes.
     turn = turn.then(function () { return post("/api/play/picture", { game: given.game, kind: kind }); }).then(function (told) {      // the server keeps where this window was, and tells the program that opens it
-      if (!told.success || views.has(kind) || !wanted[kind] || !wanted[kind].on) return;
+      if (told.waits) waits = true;                                // another game is being played, and this one is only still open: that one has the pictures now
+      if (told.waits || !told.success || views.has(kind) || !wanted[kind] || !wanted[kind].on) return;
       const app = new URLSearchParams(window.location.search).has("app") ? "&app=1" : "", win = window.open("/overlay/" + given.game + "?view=" + kind + app, "tiknova-" + given.game + "-" + kind, "popup=1,width=" + told.width + ",height=" + told.height);
       if (win) { windows.set(kind, win); blocked.delete(kind); if (window.focus) window.focus(); } else blocked.add(kind);      // a browser only opens a window when somebody clicks
       asking();
@@ -197,12 +202,12 @@
     if (views.size) lay();
   };
   /** A window the streamer has closed is switched off, so it does not come back by itself. Not at once: when the game itself is being closed, its other windows close
-      a moment before this page is gone, and next time they should be there again. */
+      a moment before this page is gone, and next time they should be there again. And not while another game with the same settings is being played: the server knows. */
   const watch = function () {
     windows.forEach(function (win, kind) {
       if (!win.closed) { closed.delete(kind); return; } if (views.has(kind)) part(kind);
       if (!closed.has(kind)) { closed.set(kind, performance.now()); return; } if (performance.now() - closed.get(kind) < 2000) return;
-      windows.delete(kind); closed.delete(kind); if (wanted[kind] && wanted[kind].on) { wanted[kind] = Object.assign({}, wanted[kind], { on: false }); post("/api/play/pictures", { kind: kind, on: false }).catch(function () { /* the app has ended */ }); }
+      windows.delete(kind); closed.delete(kind); if (wanted[kind] && wanted[kind].on) { wanted[kind] = Object.assign({}, wanted[kind], { on: false }); post("/api/play/pictures", { kind: kind, on: false, game: given.game }).then(function (told) { if (told.waits) { waits = true; wanted = told.pictures; } }).catch(function () { /* the app has ended */ }); }
     });
   };
   PICTURES.play = function (options) {

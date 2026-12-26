@@ -35,7 +35,7 @@ const most = TN.num("rows", 5, 1, 10), size = TN.num("size", 100, 50, 250), low 
 const showNow = TN.flag("now", true), showCovers = TN.flag("covers", true), showHow = TN.flag("how", true), hideEmpty = TN.flag("hide", false);
 const $ = function (id) { return document.getElementById(id); };
 const stage = $("stage"), box = $("box"), rows = $("rows"), nodes = new Map();
-let board = null, sample = false, samples = 0, playing = null, room = 0, dressed = false;
+let board = null, sample = false, samples = 0, playing = null, room = 0, dressed = false, newest = 0;
 $("title").textContent = TN.param("title", TN.say("Up next"));
 
 /** "@mia · Neon Harbor", in pieces */
@@ -126,10 +126,11 @@ function paint() {
   paintNow(data.now);
   paintHow(data);
   paintRows(data);
-  stage.classList.toggle("away", hideEmpty && !data.waiting);
+  stage.classList.toggle("away", (!board.shown && !samples && !TN.preview) || (hideEmpty && !data.waiting));      // a test shows it although it is switched off
 }
 function show(data) {
-  if (!data || (board && data.n < board.n)) return;                 // an answer that was overtaken by a change
+  if (!data || data.n < newest) return;                             // an answer that was overtaken by a change
+  newest = data.n;
   board = data;
   if (!samples) sample = made();
   paint();
@@ -138,10 +139,11 @@ function show(data) {
 function made() { return TN.preview && !board.waiting && !board.now; }
 function showSample() {
   sample = true;
-  paint();
   clearTimeout(samples);
   samples = setTimeout(function () { samples = 0; sample = Boolean(board) && made(); paint(); }, 12000);
+  paint();
 }
+TN.on("connect", function () { newest = 0; });              // TikNova may have started again, with a clock that was put back
 TN.on("songs_board", show);
 TN.on("songs_sample", showSample);
 TN.sync(async function () { show((await TN.get("/api/songs/board")).board); });

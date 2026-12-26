@@ -3,13 +3,14 @@ played through in Node (songboard_check.js), what the server says is tested here
 import re
 import shutil
 import subprocess
+import threading
 import types
 from pathlib import Path
 
 import pytest
 
-from tiknova import chatbot, economy, moderation, music, pages, songboard, songs
-from tiknova.core import OVERLAY_HOST, Song, app, cfg_update, db
+from tiknova import backup, chatbot, economy, moderation, music, pages, songboard, songs
+from tiknova.core import OVERLAY_HOST, Song, app, cfg_get, cfg_update, db
 
 ROOT = Path(__file__).resolve().parent.parent
 CHECK = ROOT / "tests" / "songboard_check.js"
@@ -26,6 +27,12 @@ def test_page(case):
 
 def test_every_case_was_found():
     assert len(CASES) >= 15
+
+
+@pytest.fixture(autouse=True)
+def at_once(monkeypatch):
+    """Most checks look at what is sent, not at how often: see test_the_list_changes_once_a_second_at_most."""
+    monkeypatch.setattr(songboard, "CALM", 0)
 
 
 @pytest.fixture()
@@ -95,7 +102,7 @@ def test_a_viewer_is_told_at_which_place_the_song_is(client, sockets, wish, cloc
     wish("mia", "one")
     first = replies(page)[-1]
     assert first["added"] and (first["requester"], first["title"], first["artist"], first["place"], first["wait"]) == ("mia", "one", "Band of one", 1, 0)
-    assert first["cover"] == "https://i.ytimg.com/one.jpg" and first["message"] == "" and first["look"] == "modern"
+    assert first["cover"] == "https://i.ytimg.com/one.jpg" and first["message"] == ""
     song = play(client)["song"]
     clock.now += 1
     play(client, song["id"], 61)
@@ -403,7 +410,7 @@ DESIGNS = re.findall(r"^    ([a-z]+): \{$", (ROOT / "static/js/songlooks.js").re
 
 
 def looks_to_choose(name):
-    return re.findall(r'\("([\w-]+)", "([^"]+)"\)', re.search(rf"set {name} = \[(.*?)\] %\}}", (ROOT / "templates/dashboard/songs.html").read_text(encoding="utf-8")).group(1))
+    return re.findall(r'\("([\w-]+)", "([^"]+)"\)', re.search(rf"set {name} = \[(.*?)\] %\}}", (ROOT / "templates/dashboard/_songlooks.html").read_text(encoding="utf-8")).group(1))
 
 
 def test_every_look_can_be_chosen_and_has_its_styles():
@@ -412,6 +419,7 @@ def test_every_look_can_be_chosen_and_has_its_styles():
         assert f".theme-{look_} {{" in STYLES and look_ not in DESIGNS, look_
     for design in DESIGNS:
         assert f".theme-{design} {{" in STYLES and f".theme-{design} .songcard {{" in STYLES, design
+    assert songs.LOOKS == tuple(look_ for look_, _label in looks_to_choose("designs") + looks_to_choose("simple")), "a phone may choose what stands in the lists, and nothing else"
 
 
 @pytest.mark.parametrize("look_", ["dark", "minimal", "transparent", "neon", "modern-dark"])
@@ -447,11 +455,11 @@ def test_one_look_for_all_and_another_one_where_it_is_wanted(api, client, socket
     page = sockets("songreply")
     api.post("/api/settings", {"theme": "vinyl"})
     wish("mia", "one")
-    assert play(client)["look"] == board(api)["look"] == board(api)["look_answers"] == replies(page)[-1]["look"] == "vinyl"
+    assert play(client)["look"] == board(api)["look"] == board(api)["look_answers"] == "vinyl" and "look" not in replies(page)[-1]
     config = api.post("/api/songs/config", {"look_next": "planet", "look_answers": "comic"})["config"]
     assert (config["look_next"], config["look_answers"]) == ("planet", "comic")
     wish("tom", "two")
-    assert (play(client)["look"], board(api)["look"], replies(page)[-1]["look"]) == ("vinyl", "planet", "comic")
+    assert (play(client)["look"], board(api)["look"], board(api)["look_answers"]) == ("vinyl", "planet", "comic")
     api.post("/api/songs/config", {"look_next": "", "command": "!sr"})
     assert (board(api)["look"], board(api)["look_answers"]) == ("vinyl", "comic")
     api.post("/api/songs/config", {"look_answers": None, "look_next": "x" * 400})
@@ -465,6 +473,123 @@ def test_the_list_that_is_open_takes_the_new_look_at_once(api, sockets):
     with app.app_context():
         songboard.look()
     assert [data["look"] for name, data in page.events() if name == "songs_board"][-1] == "jukebox"
+
+
+def test_the_look_of_the_player_is_told_to_every_window(api, client, sockets):
+    """It stands among the settings of the app, and is set and told with those of the songs, so that a phone never needs the others."""
+    page = sockets("dashboard")
+    page.events()
+    assert api.post("/api/songs/config", {"look": "jukebox"})["config"]["look"] == api.get("/api/settings")["theme"] == play(client)["look"] == api.get("/api/music")["settings"]["look"] == "jukebox"
+    assert [data["look"] for name, data in page.events() if name == "music_settings"] == ["jukebox"]
+    api.post("/api/songs/config", {"look": "", "volume": 30})
+    assert api.get("/api/songs/config")["config"]["look"] == "jukebox", "there is always one"
+    with app.app_context():
+        assert "look" not in cfg_get("songs", {}), "it is kept in one place only"
+
+
+def test_the_list_can_be_switched_off(api, sockets):
+    page = sockets("nextsongs")
+    look()
+    assert lists(page)[-1]["shown"] is True, "on, as it has always been"
+    assert api.post("/api/songs/config", {"show_next": False})["config"]["show_next"] is False
+    look()
+    assert lists(page)[-1]["shown"] is False and api.get("/api/songs/config")["config"]["show_answers"] is True
+
+
+def test_the_answers_can_be_switched_off(api, sockets, wish):
+    page = sockets("songreply")
+    page.events()
+    api.post("/api/songs/config", {"show_answers": False, "answer_added": True})
+    assert ("song_replies_away", {}) in page.events()
+    wish("mia", "one"); wish("mia", "one")
+    told = page.events()
+    assert not [name for name, _data in told if name == "song_reply"] and [data for name, data in told if name == "chatbot_message"], "the chatbot has a switch of its own"
+    assert api.post("/api/songs/reply/test", {"what": "refused"})["success"] and len(replies(page)) == 1, "a test is seen, or nobody could put the overlay into its place"
+    api.post("/api/songs/config", {"show_answers": True})
+    assert "song_replies_away" not in [name for name, _data in page.events()]
+    wish("tom", "two")
+    assert len(replies(page)) == 1
+
+
+def test_the_answers_hear_of_a_new_look_as_the_list_does(api, sockets):
+    page = sockets("songreply")
+    look()
+    page.events()
+    api.post("/api/songs/config", {"look_answers": "comic"})
+    look()
+    assert [data["look_answers"] for name, data in page.events() if name == "songs_board"] == ["comic"]
+
+
+def test_the_list_changes_once_a_second_at_most(api, sockets, monkeypatch):
+    """Two requests in turns made the cards of the stream change from light to dark thirty times in a second: a danger for people with epilepsy."""
+    monkeypatch.setattr(songboard, "CALM", 0.9)
+    page, now = sockets("nextsongs"), [100.0]
+    monkeypatch.setattr(songboard.time, "monotonic", lambda: now[0])
+    look()
+    now[0] += 1.0
+    page.events()
+    seen = lambda: [(data["look"], data["shown"]) for name, data in page.events() if name == "songs_board"]      # noqa: E731
+    for turn in range(30):
+        api.post("/api/songs/config", {"look": ("vinyl", "comic")[turn % 2], "show_next": bool(turn % 2)})
+        api.post("/api/action", {"action": "remove", "id": 999999})              # says that the queue has changed
+    assert seen() == [("vinyl", False)]
+    now[0] += 1.1
+    look()
+    assert seen() == [("comic", True)], "the last wish counts, a moment later"
+    look()
+    assert seen() == []
+
+
+def test_nothing_a_phone_can_press_makes_the_list_flicker(api, sockets, wish, clock, monkeypatch):
+    """Not only the look: the song that plays was "Paused" and "Now playing" 56 times in a second, and the first row swapped 49 times."""
+    wish("mia", "one", "two", "three")
+    monkeypatch.setattr(songboard, "CALM", 0.9)
+    page, lists = sockets("nextsongs"), []
+    clock.now += 5
+    look()
+    for turn in range(20):
+        clock.now += 0.02
+        api.post("/api/music/toggle")
+        api.post("/api/songs/config", {"enabled": bool(turn % 2)})
+        with app.app_context():
+            last = Song.query.filter_by(is_played=False, is_playing=False).order_by(Song.id.desc()).first()
+        api.post("/api/action", {"action": "first", "id": last.id})
+        lists.append(board(api))
+    assert len([name for name, _ in page.events() if name == "songs_board"]) <= 1, "all of it within half a second"
+    assert all(told["n"] == lists[0]["n"] for told in lists), "a page that asks gets what the others have"
+    clock.now += 1
+    look()
+    sent = [data for name, data in page.events() if name == "songs_board"]
+    assert len(sent) == 1 and sent[0]["enabled"] is True and sent[0] == board(api)
+
+
+def test_the_list_is_sent_although_the_music_fails(monkeypatch):
+    class Enough(BaseException):
+        pass
+    seen, waits = [], []
+    monkeypatch.setattr(music, "tick", lambda: 1 / 0)
+    monkeypatch.setattr(songboard, "look", lambda: seen.append(1))
+    def sleep(seconds):
+        waits.append(seconds)
+        raise Enough
+    monkeypatch.setattr(music.time, "sleep", sleep)
+    with pytest.raises(Enough):
+        music._loop()
+    assert seen == [1] and waits == [3.0]
+
+
+def test_the_settings_do_not_wait_for_spotify(api):
+    """Whoever talks to Spotify holds the lock of the music for seconds."""
+    with songs.lock:
+        saved = threading.Thread(target=lambda: app.test_client().post("/api/songs/config", json={"volume": 40}), daemon=True)
+        saved.start()
+        saved.join(10)
+        assert not saved.is_alive()
+    assert api.get("/api/songs/config")["config"]["volume"] == 40
+
+
+def test_a_setup_file_brings_no_endless_name_of_a_look():
+    assert backup._tidy("songs", {"look_next": "x" * 3000, "look_answers": "gold"}, songs.DEFAULTS) == {"look_next": "x" * 50, "look_answers": "gold"}
 
 
 def test_the_new_switch_is_off_and_stays_as_it_is_set(api):

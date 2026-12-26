@@ -16,8 +16,8 @@ def defaults(chosen: dict) -> dict:
 
 def effect_of(settings: dict, effects: tuple, gift: str) -> str | None:
     """The effect the streamer set for this gift, or None."""
-    name = (gift or "").strip().lower()
-    return next((key for key in effects if name and str(settings["gift_" + key] or "").strip().lower() == name), None)
+    name = gifts.key(gift)
+    return next((key for key in effects if name and gifts.key(settings["gift_" + key]) == name), None)
 
 
 def chosen(data: dict, current: dict, effects: tuple, names: dict) -> tuple[dict, str | None, dict]:
@@ -26,7 +26,7 @@ def chosen(data: dict, current: dict, effects: tuple, names: dict) -> tuple[dict
     asked = {key: str(data["gift_" + key] or "").strip()[:60] for key in effects if "gift_" + key in data}
     after = {key: asked.get(key, str(current["gift_" + key] or "").strip()) for key in effects}
     for key, name in asked.items():
-        twin = next((other for other in effects if other != key and name and after[other].lower() == name.lower()), None)
+        twin = next((other for other in effects if other != key and name and gifts.key(after[other]) == gifts.key(name)), None)
         if twin:
             return {}, f"{name} already does something else in this game: {names[twin]}. A gift can do one thing.", {"effect": key, "twin": twin}
     return {"gift_" + key: name for key, name in asked.items()}, None, {}
@@ -35,12 +35,12 @@ def chosen(data: dict, current: dict, effects: tuple, names: dict) -> tuple[dict
 def legend(settings: dict, effects: tuple, helps: tuple) -> list[dict]:
     """Which gift does what, as the game shows it on stream: only the effects that have a gift, with the gift's
     picture if TikNova has seen that gift. Needs an app context."""
-    catalog = {gift["name"].lower(): gift for gift in gifts.all_gifts()}
+    catalog = {gifts.key(gift["name"]): gift for gift in gifts.all_gifts()}
     rows = []
     for key in effects:
         name = str(settings["gift_" + key] or "").strip()
         if name:
-            rows.append({"effect": key, "side": "help" if key in helps else "trouble", "gift": name, "image": (catalog.get(name.lower()) or {}).get("image_url", "")})
+            rows.append({"effect": key, "side": "help" if key in helps else "trouble", "gift": name, "image": (catalog.get(gifts.key(name)) or {}).get("image_url", "")})
     return rows
 
 
@@ -75,6 +75,7 @@ class Played:
     PAUSE_SECONDS = 24              # a won round is celebrated before the next one starts
     VOTE_SECONDS = 34               # and so long if the chat votes meanwhile: it sees the stream some seconds late and has to type
     CHOICES, VOTERS_MOST = 3, 20000
+    FACES = 5                       # so many of those who voted for a place are shown beside it
     LATE_SECONDS = 20.0             # a number that comes so long after the vote was meant for it: it does not count any more, but it is not read aloud either
     HOLD_SECONDS = 120.0            # how long a vote waits for a lost connection to the chat: the streamer wants to play on
     SEAT_SECONDS = 6.0              # a window that has not reported for this long has been closed
@@ -104,6 +105,7 @@ class Played:
         self.recent: deque = deque()
         self.paid: deque = deque()  # when gifts came lately, and how many coins they were worth
         self.tapped: dict = {}      # who has tapped since the window was last told: username -> [what is shown of them, likes]
+        self.voters: dict = {}      # who has voted for the next place, as the window shows them: username -> name and picture
         self.marks = {"dirty": False, "saved": 0.0, "priced": 0.0, "charged": 0.0, "told": 0.0, "open": False, "event": 0, "power": 0.0, "heat": 0.0, "cooled": 0.0, "shown": 0.0, "voted": False, "late": 0, "late_until": 0.0, "held": 0.0}
         self.watched = standstill.Watch()
         arcade.register(key, name, self.defaults, lambda: self.announce("config"))
@@ -199,6 +201,23 @@ class Played:
         return {"username": person["username"], "nickname": person["nickname"], "avatar_url": avatar_for(person["username"], person.get("avatar") or None),
                 "cleaned": person["cleaned"], "dirtied": person["dirtied"]}
 
+    def forget_viewers(self, usernames: set[str]) -> None:
+        """The streamer has ignored or removed these viewers: their vote, their picture and their place among the best helpers go
+        from the stream at once, however the names are spelled."""
+        gone = {name.lower() for name in usernames}
+        with self.lock:
+            game = self._load()
+            for kept in (game["people"], game.get("votes", {}), self.voters, self.tapped):
+                for name in [name for name in kept if name.lower() in gone]:
+                    del kept[name]
+            last = game.get("last") or {}
+            for what in ("winners", "worst"):
+                if last.get(what):
+                    last[what] = [person for person in last[what] if person["username"].lower() not in gone]
+            self.marks["voted"] = True                          # the next step tells the window how the vote stands now
+            self._save()
+            self.announce("changed")
+
     def _best(self, game: dict, what: str, most: int = 3) -> list[dict]:
         return [self._card(person) for person in sorted(game["people"].values(), key=lambda p: -p[what])[:most] if person[what] > 0]
 
@@ -212,7 +231,7 @@ class Played:
                 "deck": deck, **self.about(deck), "begun": self._begun(game), "next": self._next(game), "stay": self._asked(), "after": "same" if self._asked() else "vote" if self.decks and settings.get("vote") else "tour",
                 "left": round(max(0.0, game["ends_at"] - standstill.now_of(game, now)), 1) if game["phase"] == "won" else 0, "held": game["phase"] == "won" and bool(game.get("still")), "total": game["total"], "dirt": game["dirt"], "elapsed": round(game["elapsed"], 1),
                 "record": self._times(game).get(game.get("size", self._size()), 0), "stars": [size for size in SIZES if size in self._times(game)], "won": game["won"],
-                "voted": bool(game.get("voted")), "vote": [{"deck": choice, "votes": votes, **self.face(choice)} for choice, votes in zip(self._choices(game) if settings["enabled"] else [], self._counted(game))], "meter": round(min(1.0, game["meter"]), 3), "ready": bool(game["ready"]),
+                "voted": bool(game.get("voted")), "vote": [{"deck": choice, "votes": votes, "faces": faces, **self.face(choice)} for choice, votes, faces in zip(self._choices(game) if settings["enabled"] else [], self._counted(game), self._faces(game))], "meter": round(min(1.0, game["meter"]), 3), "ready": bool(game["ready"]),
                 "legend": legend(settings, self.effects, self.helps), "top": self._best(game, "cleaned"), "worst": self._best(game, "dirtied", 1),
                 "helpers": sum(1 for person in game["people"].values() if person["cleaned"]), "last": game["last"], "named": len(game["named"]),
                 "size": self._size(), "quality": settings["quality"] if settings["quality"] in QUALITIES else "high",
@@ -341,6 +360,16 @@ class Played:
         votes = list(game.get("votes", {}).values())
         return [votes.count(n) for n in range(len(game.get("vote", [])))]
 
+    def _faces(self, game: dict) -> list[list[dict]]:
+        """Who voted last for each of the choices, the newest one first: so many as the window has room for."""
+        faces: list[list[dict]] = [[] for _ in game.get("vote", [])]
+        for name, n in reversed(game.get("votes", {}).items()):
+            if n < len(faces) and len(faces[n]) < self.FACES:
+                faces[n].append(self.voters.get(name) or {"username": name, "nickname": name, "avatar_url": avatar_for(name, None)})      # TikNova was started again since
+            elif all(len(those) >= self.FACES for those in faces):
+                break
+        return faces
+
     def _choices(self, game: dict) -> list[str]:
         """What the chat can still choose from: nothing any more as soon as the streamer chooses a place or switches the vote off."""
         return [] if self._next(game) or self._asked() or not self.config().get("vote") else game.get("vote", [])
@@ -356,8 +385,11 @@ class Played:
         n, votes = self._number(event), game.get("votes", {})
         if not 0 <= n < len(self._choices(game)) or games.polling():
             return False
-        if event["username"] in votes or len(votes) < self.VOTERS_MOST:
-            votes[event["username"]] = n
+        name = event["username"]
+        if (name in votes or len(votes) < self.VOTERS_MOST) and votes.get(name) != n:
+            votes.pop(name, None)                           # whoever has changed their mind is the last one now
+            votes[name] = n
+            self.voters[name] = {"username": name, "nickname": event.get("nickname") or name, "avatar_url": avatar_for(name, event.get("avatar_remote") or None)}
             self.marks.update(dirty=True, voted=True)       # the next step tells the window
         return True
 
@@ -403,7 +435,7 @@ class Played:
             if self.marks["voted"]:
                 self.marks["voted"] = False
                 if game.get("vote"):                        # not if the next round has begun since: the card still shows how it ended
-                    emit(self.key + "_event", {"id": 0, "effect": "vote", "votes": self._counted(game)})
+                    emit(self.key + "_event", {"id": 0, "effect": "vote", "votes": self._counted(game), "faces": self._faces(game)})
             if is_open and game["phase"] == "play":
                 waiting = arcade.kept(game, now)            # it came while the last round was celebrated
                 if waiting:
@@ -537,6 +569,7 @@ class Played:
         game["won"] += 1
         game["last"] = {"round": game["round"], "seconds": seconds, "record": record, "before": before, "winners": best, "worst": self._best(game, "dirtied", 1), "helpers": sum(1 for person in game["people"].values() if person["cleaned"]), "total": game["total"]}
         vote = self._ballot(game)
+        self.voters.clear()
         game.update(phase="won", dirt=0, ends_at=self.clock() + (self.VOTE_SECONDS if vote else self.PAUSE_SECONDS), snapshot="", vote=vote, votes={}, **(standstill.fresh() if vote else {}))
         self._save()
         self.announce("won")

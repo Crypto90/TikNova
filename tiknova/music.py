@@ -599,10 +599,14 @@ def _loop() -> None:
         try:
             with app.app_context():
                 wait = tick()
-                songboard.look()                       # the list of the next songs on the stream follows Spotify, the settings and the players as well
         except Exception:  # noqa: BLE001
             logger.exception("The music watcher failed")
             wait = 3.0
+        try:                                            # on its own: a list that was held back is sent here, whatever happened to the music
+            with app.app_context():
+                songboard.look()                       # the list of the next songs on the stream follows Spotify, the settings and the players as well
+        except Exception:  # noqa: BLE001
+            logger.exception("The list of the next songs could not be sent")
         time.sleep(wait)
 
 
@@ -685,7 +689,7 @@ def api_music():
         current = dict(_now) if song is not None and _now["song"] == song.id else dict(_FRESH, song=song.id if song else 0)
         waits = stuck(clock())
     current.pop("at")
-    return ok(queue=songs.queue(), playback_state="paused" if paused() else "playing", where=where(), stuck=waits, position=current, settings=songs.config(), left=_left["id"], spotify=spotify.public())
+    return ok(queue=songs.queue(), playback_state="paused" if paused() else "playing", where=where(), stuck=waits, position=current, settings=songs.public(), left=_left["id"], spotify=spotify.public())
 
 
 @app.route("/api/music/<action>", methods=["POST"])

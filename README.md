@@ -48,7 +48,7 @@ Seven overlays as they look together on a stream. The backdrop stands in for you
 
 | Group | Overlays |
 |---|---|
-| Essentials | Alerts with sounds and speech, chat (with translations if you like), activity feed, gift feed, goals, subtitles for your answers, song request player, next songs, answers to song requests |
+| Essentials | Alerts with sounds and speech, chat (with TikTok's badges beside the names, and translations if you like), activity feed, gift feed, goals, subtitles for your answers, song request player, next songs, answers to song requests |
 | Labels | Leaderboards (top gifters, top likers, richest viewers, highest levels, Likeathon), last follower / gifter / comment / share / subscriber, counters, gift counters, top gift and longest streak, viewer count, now playing (game), social media rotator, "how to interact" tips, running banner |
 | Interactive | Subathon timer, Wheel of Fortune, giveaway, coin jar, Stream Buddies, points and level-ups |
 | Effects | Gift rain, gift fireworks, gift cannon, like fountain, chat reactions, weather, webcam frame |
@@ -82,7 +82,7 @@ This begins as a rule of thumb: many people watch between seven and ten in the e
 
 ## Your stream at a glance, with the music
 
-The Live tab is made to stay open while you stream: activity and chat side by side, the numbers of this stream with the viewer who did most for each of them (gift coins, likes, messages, shares, time here), and the music. A press on a number opens the ranking. A press on the viewers shows who is here now, as far as TikTok lets anybody know: everyone who joined, wrote, liked or sent something in the last five minutes, the ones TikTok itself lists, and below them who was here recently. Test events open from a button at the top, and so do your past streams: when each one was, its numbers and who gave the most, with a text to copy for a thank-you post.
+The Live tab is made to stay open while you stream: activity and chat side by side, the numbers of this stream with the viewer who did most for each of them (gift coins, likes, messages, shares, time here), and the music. The likes of each viewer are one row that counts up, people who join are gathered, and the activity can be filtered to gifts, followers, shares or subscribers. The chat can be searched right there, older streams included. A press on a number opens the ranking, a press on the gifts lists every single one, by viewer and by kind too. A press on the viewers shows who is here now, as far as TikTok lets anybody know: everyone who joined, wrote, liked or sent something in the last five minutes, the ones TikTok itself lists, and below them who was here recently. Test events open from a button at the top, and so do your past streams: when each one was, its numbers and who gave the most, with a text to copy for a thank-you post.
 
 - **What has to go, goes.** Next to every chat message, here, in the Chat Log and in the chat dock, one button takes it off the stream, together with its speech and its alert. Another ignores the viewer altogether: nothing of theirs is shown, read or counted any more, and they leave the rankings and an open giveaway. A message a moderator deletes on TikTok leaves the stream as well.
 - **Song requests** with everything a player needs: search, play now, up next, a jump to any place in the song, volume.
@@ -96,7 +96,7 @@ One monitor, and the game fills it? Put a phone or a tablet beside you. Open **P
 
 ![The Companion on a tablet](docs/screenshots/companion-tablet.jpg)
 
-- **Made for fingers.** Live figures, chat with translation and answers, activity, music, your own rules as big buttons, timer, giveaway, wheel, the games with their next level, the translator, text-to-speech and the world clock. Upright a phone shows one area at a time, sideways and on a tablet two or three stand side by side, and you say which.
+- **Made for fingers.** Live figures, chat with translation and answers, activity, the gifts and new followers of the stream as lists, music, your own rules as big buttons, timer, giveaway, wheel, the games with their next level, the translator, text-to-speech and the world clock. Upright a phone shows one area at a time, sideways and on a tablet two or three stand side by side, and you say which.
 - **Only what it needs.** A device is let in with a code that works once, and you can throw it out at any time. Stream key, passwords and files cannot be reached from it, and of the settings only the few its pages show. It is off until you switch it on.
 
 [How to connect a device, and what to do if it does not get through](docs/companion.md).
@@ -201,7 +201,7 @@ The downloads are not signed yet, so Windows and macOS ask once whether you trus
 
 - **Windows 10 and 11:** unpack `TikNova-Windows.zip` and start `TikNova.exe`. If a blue window says "Windows protected your PC", choose **More info**, then **Run anyway**.
 - **macOS:** unpack the download (`TikNova-macOS.zip` for Apple silicon, `TikNova-macOS-Intel.zip` for Intel) and move **TikNova** into your Applications folder. Start it once; macOS refuses. Open System Settings > **Privacy & Security**, scroll down and choose **Open Anyway**. On macOS 14 and older you can also right-click the app and choose **Open**.
-- **Linux:** unpack `TikNova-Linux.tar.gz` and start `TikNova` inside the folder. TikNova opens in a window of its own; closing it ends TikNova. Where no window can be opened, the dashboard opens in your browser; then close the app with Settings > Quit TikNova.
+- **Linux:** unpack `TikNova-Linux.tar.gz` and start `TikNova` inside the folder. It is made for Ubuntu 22.04, Linux Mint 21, Debian 12, Fedora 36 and everything newer. TikNova opens in a window of its own; closing it ends TikNova. Where no window can be opened, the dashboard opens in your browser; then close the app with Settings > Quit TikNova.
 
 A virus scanner may be suspicious of an unsigned app that can press keys for you. To see that your download is the published one, compare its checksum with the `.sha256` file next to it: `certutil -hashfile TikNova-Windows.zip SHA256` on Windows, `shasum -a 256` and the file name on macOS and Linux.
 
@@ -220,7 +220,7 @@ run.bat           # Windows
 
 The first start creates a Python environment and installs the packages; after a `git pull` that needs others, the next start installs those. For game controllers run `python scripts/fetch_sdl.py` once with that environment: it fetches [SDL](https://libsdl.org), which the downloads have inside (on Linux it builds it: `sudo apt install cmake libudev-dev`). `python app.py --no-window` runs only the local server; you then open the dashboard in your browser.
 
-On Linux the window comes with Qt WebEngine, which is among the requirements. On some systems Qt wants one more package, on Debian, Ubuntu and Mint it is `sudo apt install libxcb-cursor0`. Where Qt cannot open a window, TikNova uses the window of an installed Chrome, Chromium, Edge or Brave, without tabs and address bar.
+On Linux the window comes with Qt WebEngine, which is among the requirements. On some systems Qt wants one more package, on Debian, Ubuntu and Mint it is `sudo apt install libxcb-cursor0`. A very slim desktop may lack `libwayland-server0` as well; GNOME and KDE bring it. Where Qt cannot open a window, TikNova uses the window of an installed Chrome, Chromium, Edge or Brave, without tabs and address bar.
 
 | Option | Meaning |
 |---|---|

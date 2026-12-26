@@ -10,7 +10,7 @@
   };
   const boxOf = function (kind) { return $('[data-picture="' + kind + '"]'); };
   const put = function (node, at) { ["left", "top", "width", "height"].forEach(function (side, n) { node.style[side] = (at[n] * 100).toFixed(2) + "%"; }); };
-  let sets = null, waiting = 0, held = null;
+  let sets = null, held = null, asked = 0; const waiting = {}, busy = function () { return held || asked || PICTURES.KINDS.some(function (kind) { return waiting[kind]; }); };      // busy: the webcam is being moved, or what was changed is still on its way. What the server says meanwhile is older than what one sees
 
   function draw(kind) {
     const box = boxOf(kind), set = sets[kind], full = PICTURES.full(kind, set), plan = PICTURES.plan(kind, set, full[0], full[1]), world = plan.world, cam = $("[data-cam]", box), sheet = $("[data-sheet]", box), scene = $("[data-scene]", box);
@@ -26,11 +26,11 @@
   function paint() {
     PICTURES.KINDS.forEach(function (kind) { const box = boxOf(kind); TN.form.fill(box, sets[kind]); $("[data-picture-more]", box).classList.toggle("opacity-50", !sets[kind].on); draw(kind); });
   }
-  const store = async function (kind, changes) { const told = await post("/api/play/pictures", Object.assign({ kind: kind }, changes)); if (!held) { sets = told.pictures; paint(); } };
+  const store = async function (kind, changes) { let told = null; asked += 1; try { told = await post("/api/play/pictures", Object.assign({ kind: kind }, changes)); } finally { asked -= 1; } if (!busy()) { sets = told.pictures; paint(); } };
   /** While the webcam is dragged: at most five times a second, and the last word counts. */
   const soon = function (kind, now) {
-    if (now) { clearTimeout(waiting); waiting = 0; store(kind, { cam: "free", at: sets[kind].at }); return; }
-    if (!waiting) waiting = setTimeout(function () { waiting = 0; store(kind, { cam: "free", at: sets[kind].at }); }, 200);
+    if (now) { clearTimeout(waiting[kind]); waiting[kind] = 0; store(kind, { cam: "free", at: sets[kind].at }); return; }
+    if (!waiting[kind]) waiting[kind] = setTimeout(function () { waiting[kind] = 0; store(kind, { cam: "free", at: sets[kind].at }); }, 200);
   };
   /** The webcam somewhere else or as large as something else, in shares of the picture. From wherever it stood: one that is dragged stands where the streamer puts it. */
   function shift(kind, from, x, y, larger) {
@@ -61,7 +61,7 @@
   TN.pictures = {
     async show() {
       const told = await api("/api/play/pictures");
-      if (!sets) { PICTURES.KINDS.forEach(touch); TN.socket.on("play_pictures", function (next) { if (held) return; sets = next.pictures; paint(); }); }      // also when a window is closed by hand: then it is switched off
+      if (!sets) { PICTURES.KINDS.forEach(touch); TN.socket.on("play_pictures", function (next) { if (busy()) return; sets = next.pictures; paint(); }); }      // also when a window is closed by hand: then it is switched off
       sets = told.pictures; $$("[data-own-window]").forEach(function (node) { node.classList.toggle("hidden", !told.app); }); $("#pictures-browser").classList.toggle("hidden", told.app); paint();
     },
     draw() { if (sets) PICTURES.KINDS.forEach(draw); },

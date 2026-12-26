@@ -927,7 +927,9 @@ def test_the_workflow_runs_only_what_is_named_exactly_and_one_job_may_write():
     assert re.search(r"^permissions:\n  contents: read\b", head, re.M)
     parts = dict(zip(*[iter(re.split(r"^  ([a-z]+):\n", jobs, flags=re.M)[1:])] * 2))
     assert [name for name, text in parts.items() if "contents: write" in text] == ["release"]
-    assert "pip install" not in parts["release"] and "npm " not in parts["release"] and "needs: [pages, build]" in parts["release"]
+    assert "pip install" not in parts["release"] and "npm " not in parts["release"] and "needs: [pages, build, fedora]" in parts["release"]
+    for way in (read("build.sh"), workflow):      # a newer graphics driver cannot be loaded with the C++ library of the old Ubuntu a build is made on
+        assert "rm -f dist/TikNova/_internal/libstdc++.so.6 dist/TikNova/_internal/libgcc_s.so.1" in way
     used = re.findall(r"uses: (\S+)(.*)", workflow)
     assert len(used) >= 8
     for action, comment in used:

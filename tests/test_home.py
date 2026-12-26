@@ -50,6 +50,17 @@ def test_every_gift_does_what_the_list_says(api, sockets):
     assert [e["effect"] for e in effects(page)] == ["crew", "bubbles"]
 
 
+def test_the_hand_heart_works_by_tiktoks_name_and_by_the_one_a_streamer_has_set_before(api, sockets):
+    """TikTok's list says "Hand Heart"; the games waited for "Hand Hearts", so this gift never did what the stream promised."""
+    page = sockets("overlay")
+    api.post("/api/home/config", {"escalate": False})
+    for called in (home.GIFTS["pillows"], "Hand Hearts"):
+        api.post("/api/home/config", {"gift_pillows": called})
+        for sent in ("Hand Heart", "hand hearts"):
+            gift(api, "mia", sent, coins=100)
+            assert [e["effect"] for e in effects(page)] == ["pillows"]
+
+
 def test_two_big_gifts_in_a_quiet_chat_bring_the_tornado(api, sockets):
     page = sockets("overlay")
     gift(api, "max", "Paper Crane", coins=99)

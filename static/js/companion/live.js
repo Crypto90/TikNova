@@ -27,7 +27,9 @@
     const tiles = CP.box("tiles"), tile = {};
     [["likes", "thumb", say("Likes")], ["diamonds", "coin", say("Coins")], ["followers", "heart", say("New followers")], ["gifts", "giftbox", say("Gifts")], ["messages", "chat", say("Messages")], ["shares", "share", say("Shares")], ["subscribers", "star", say("New subscribers")]].forEach(function (entry) {
       tile[entry[0]] = el("b", "", "0");
-      tiles.append(CP.box("tile", TN.art(entry[1], 30), CP.box("", tile[entry[0]], el("span", "under", entry[2]))));
+      const inside = [TN.art(entry[1], 30), CP.box("", tile[entry[0]], el("span", "under", entry[2]))], opens = CP.given[entry[0]], node = opens ? el("button", "tile opens") : CP.box("tile", ...inside);
+      if (opens) { node.type = "button"; node.append(...inside, CP.sign("down", 16)); node.addEventListener("click", opens); }      // a list stands behind this number
+      tiles.append(node);
     });
     const clock = el("b", "clock", "00:00:00"), clockWord = el("span", "under"), clockCard = CP.box("card timer", TN.art("clock", 34), CP.box("", clock, clockWord));
     const goalBox = CP.box("goals"), clocks = CP.clockStrip = CP.box("chips");      // the World Clock fills it (clock.js)

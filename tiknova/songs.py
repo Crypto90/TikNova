@@ -33,6 +33,8 @@ DEFAULTS = {
     "show_spotify": True,  # and the player in OBS shows their titles
     "answer": True,        # the chatbot tells a viewer why a request was refused
     "answer_added": False, # and that one is in the queue
+    "show_next": True,     # the overlay "Next Songs" is seen where it stands in a scene
+    "show_answers": True,  # and "Song Request Answers"
     "look_next": "",       # the look of the overlay "Next Songs"; empty: the same as the player's
     "look_answers": "",    # and of "Song Request Answers"
     "speech_words": True,  # the word list of text-to-speech counts for titles too
@@ -42,7 +44,11 @@ DEFAULTS = {
 }
 ANSWER_PAUSE = 20          # seconds before the same viewer is answered again
 ANSWERS = 5                # most answers in ten seconds, so a crowd that may not request does not fill the chat
+# Every look there is to choose. What they are called stands in templates/dashboard/_songlooks.html.
+LOOKS = ("vinyl", "cassette", "neonsign", "jukebox", "ticket", "photo", "led", "equalizer", "video", "boombox", "chalkboard", "sheet", "marquee", "glow", "planet", "comic", "pill",
+         "modern", "modern-blue", "modern-red", "modern-green", "light", "light-glass", "twitch", "discord", "spotify", "glass", "gold", "toxic", "ocean", "cyberpunk", "synthwave")
 lock = threading.RLock()      # whoever starts or ends a song holds it, here and in tiknova/music.py
+telling = threading.Lock()    # for the settings and nothing else: what is told last is what is stored. The other lock may wait seconds for Spotify
 REQUESTERS = ("everyone", "followers", "subscribers", "fan_club", "moderators")
 _SPOTIFY_TRACK = re.compile(r"open\.spotify\.com/(?:intl-[a-z]+/)?track/([A-Za-z0-9]+)")
 _TRACK = re.compile(r"spotify:track:[A-Za-z0-9]{22}")
@@ -58,6 +64,11 @@ def config() -> dict:
     for key, kind in (("blocked_songs", dict), ("blocked_words", str), ("blocked_viewers", str)):      # they may come out of a setup file
         settings[key] = [entry for entry in settings[key] if isinstance(entry, kind)] if isinstance(settings[key], list) else []
     return settings
+
+
+def public() -> dict:
+    """The settings as the pages get them: with the look of the player, which has its place among the settings of the app."""
+    return {**config(), "look": get_settings().theme or "modern"}
 
 
 def _thumb(video_id: str) -> str:
@@ -292,7 +303,7 @@ def leave(usernames) -> None:
 def in_turn(answered: dict[str, float], requester: str) -> bool:
     """Whether this viewer is answered now. Whoever keeps trying is not answered every time, and neither is everybody in a crowd."""
     at = time.monotonic()
-    if at - answered.get(requester, -ANSWER_PAUSE) < ANSWER_PAUSE or sum(at - last < 10 for last in answered.values()) >= ANSWERS:
+    if at - answered.get(requester, -ANSWER_PAUSE) < ANSWER_PAUSE or sum(at - last < 10 for last in list(answered.values())) >= ANSWERS:
         return False
     if len(answered) > 500:
         answered.clear()
@@ -464,7 +475,7 @@ def api_songs_config():
             changes["fan_level"] = as_int(data["fan_level"], 1, 1, 1000)
         if "volume" in data:
             changes["volume"] = as_int(data["volume"], 100, 0, 100)
-        for key in ("here", "hold_spotify", "wait_spotify", "in_spotify", "log_spotify", "show_spotify", "panel", "answer", "answer_added", "speech_words"):
+        for key in ("here", "hold_spotify", "wait_spotify", "in_spotify", "log_spotify", "show_spotify", "panel", "answer", "answer_added", "show_next", "show_answers", "speech_words"):
             if key in data:
                 changes[key] = bool(data[key])
         for key in ("look_next", "look_answers"):
@@ -474,11 +485,17 @@ def api_songs_config():
             if key in data:
                 lines = [line.strip()[:60] for line in re.split(r"[,\n]", data[key] if isinstance(data[key], str) else "\n".join(map(str, data[key] or [])))]
                 changes[key] = [line.lstrip("@").lower() if key == "blocked_viewers" else line for line in lines if line.strip("@")][:300]
-        cfg_update("songs", changes, DEFAULTS)
-        updated = config()
-        emit("music_settings", updated, to="dashboard")
+        with telling:
+            if data.get("look"):
+                get_settings().theme = str(data["look"])[:50]
+                db.session.commit()
+            cfg_update("songs", changes, DEFAULTS)
+            updated = public()
+            emit("music_settings", updated, to="dashboard")
+        if changes.get("show_answers") is False:
+            emit("song_replies_away", {})                # those that are up go at once
         return ok(config=updated)
-    return ok(config=config())
+    return ok(config=public())
 
 
 @app.route("/api/search", methods=["POST"])
@@ -582,9 +599,10 @@ def api_songs_block():
                 _end_current()
             db.session.commit()
             broadcast()
-        cfg_update("songs", {"blocked_songs": blocked}, DEFAULTS)
-        updated = config()
-    emit("music_settings", updated, to="dashboard")
+        with telling:
+            cfg_update("songs", {"blocked_songs": blocked}, DEFAULTS)
+            updated = public()
+            emit("music_settings", updated, to="dashboard")
     return ok(config=updated)
 
 

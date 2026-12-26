@@ -14,7 +14,7 @@ from collections import deque
 
 from flask import request
 
-from . import engine, gifts, integrations, room, streams
+from . import badges, engine, gifts, integrations, room, streams
 from .core import VERSION, app, as_int, body, cfg_get, cfg_update, db, emit, fail, get_settings, logger, ok, role_counts
 from .state import run_async, session
 
@@ -354,7 +354,7 @@ def _build_client(listener: Listener):
 
     hears = {
         ConnectEvent: listener.on_connect,
-        CommentEvent: lambda message: _put(_event("chat", message, message=message.comment or "", **chat_numbers(message))),
+        CommentEvent: lambda message: _put(_event("chat", message, message=message.comment or "", badges=badges.of(message.user), **chat_numbers(message))),
         ImDeleteEvent: lambda message: _put(deletion(message)),
         GiftEvent: listener.on_gift,
         LikeEvent: lambda message: _put(_event("like", message, count=int(message.count or 1), total=int(message.total or 0))),

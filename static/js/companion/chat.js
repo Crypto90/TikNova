@@ -151,7 +151,8 @@
     function make(message, dated) {
       const name = message.nickname || message.username, own = message.username === BOT, said = el("span", "said", message.message), who = el("b"), words = CP.box("words", who, said), node = el("div", "msg");
       if (message.roles) { if (message.roles.moderator || message.roles.subscriber || message.roles.fan_level) roles.set(message.username, message.roles); else roles.delete(message.username); }
-      who.append(...badges(roles.get(message.username) || {}, own), el("bdi", "", name));
+      const is = roles.get(message.username) || {}, worn = message.badges, shown = function (role, kind) { return ART.wears(worn, kind) ? 0 : is[role]; };      // what TikTok's own badges say is not said twice
+      who.append(...badges({ moderator: shown("moderator", "moderator"), subscriber: shown("subscriber", "subscriber"), fan_level: shown("fan_level", "team") }, own), TN.badges(worn, "left"), el("bdi", "", name), TN.badges(worn, "right"));
       if (dated && message.created_at) who.append(el("time", "", new Date(message.created_at).toLocaleString(window.TN_LANG || "en", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })));
       said.dir = "auto";                                    // Arabic and Hebrew run from the right
       node.append(TN.avatar(message.avatar_url, name, 36), words);

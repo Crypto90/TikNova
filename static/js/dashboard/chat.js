@@ -12,7 +12,7 @@
       ${avatar(m.avatar_url, name, 36)}
       <div class="min-w-0 flex-1"><div class="flex items-baseline gap-2 flex-wrap">
         ${bot ? html`<span class="font-bold text-sm text-brand-300 inline-flex items-center gap-1">${raw(ART.svg("bot", 16))} TikNova</span>`
-              : html`<a href="https://www.tiktok.com/@${m.username}" data-action="app.open" data-url="https://www.tiktok.com/@${m.username}" class="font-bold text-sm ${m.is_command ? "text-pink-400" : "text-gray-100"} hover:underline">${name}</a>`}
+              : html`<a href="https://www.tiktok.com/@${m.username}" data-action="app.open" data-url="https://www.tiktok.com/@${m.username}" class="font-bold text-sm ${m.is_command ? "text-pink-400" : "text-gray-100"} hover:underline">${raw(ART.badges(m.badges, "left", TN.t))}${name}${raw(ART.badges(m.badges, "right", TN.t))}</a>`}
         <span class="text-[11px] text-gray-400">${fmt.date(m.created_at)}</span>
         ${m.is_command ? html`<span class="tn-badge bg-pink-500/20 text-pink-300">command</span>` : ""}</div>
         <div data-chat-body><div class="text-sm text-gray-300 break-words whitespace-pre-wrap" dir="auto" data-chat-text>${m.message}</div>${m.translated ? TN.translation.line(m.translated, m.language) : ""}</div></div>

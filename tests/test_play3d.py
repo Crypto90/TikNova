@@ -1,7 +1,7 @@
 """The 3D games' tool box (static/js/play3d.js) is plain JavaScript, so its checks are too: tests/play3d_check.mjs drives
 a pod into furniture, sweeps and throws dust, and measures what happens; tests/shine_decks_check.mjs puts every deck of Station
-Shine together and looks whether it can be played, tests/home_parts_check.mjs looks at single parts of VacuumAdventure and tests/home_places_check.mjs at every place of it, and tests/home_away_check.mjs looks
-whether leaving a place gives back what it had put on the graphics card. Node runs them where it and the packages are there."""
+Shine together and looks whether it can be played, tests/home_parts_check.mjs looks at single parts of VacuumAdventure and tests/home_places_check.mjs at every place of it, tests/home_away_check.mjs looks
+whether leaving a place gives back what it had put on the graphics card, and tests/camera_check.mjs whether the camera flies through anything. Node runs them where it and the packages are there."""
 import os
 import shutil
 import subprocess
@@ -33,6 +33,13 @@ def test_nothing_is_driven_through_no_dust_is_lost_and_every_deck_can_be_played(
 @needs_node
 def test_a_place_that_is_left_gives_back_what_it_had_drawn():
     assert not run("home_away_check.mjs")
+
+
+@needs_node
+def test_the_camera_flies_through_nothing():
+    """A camera that passes through a wall or a tree makes people sick (the owner, 26 Dec 2026). This is a small part, in less than a minute: a made-up room, one place in the wide
+    picture and one deck, driven by the game and by hand. All places take most of an hour: node tests/camera_check.mjs, for a new level or after a change of the camera."""
+    assert not run("camera_check.mjs", "room", "living", "shine:cargo", "auto", "hand", "wide", "-s20")
 
 
 @needs_node

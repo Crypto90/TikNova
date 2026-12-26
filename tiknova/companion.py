@@ -41,7 +41,7 @@ from werkzeug.exceptions import HTTPException, RequestEntityTooLarge
 from werkzeug.serving import ThreadedWSGIServer, WSGIRequestHandler
 from werkzeug.wrappers import Request, Response
 
-from . import arcade, i18n, play, qr
+from . import arcade, i18n, play, qr, songs
 from .core import SECOND_DOOR, VERSION, app, as_int, body, cfg_get, cfg_set, cfg_update, emit, fail, logged, logger, notify, ok, onlookers, seldom, socketio
 
 SPACE = "/companion"
@@ -83,8 +83,9 @@ TEXT, NUMBER, SWITCH = str, float, (True, False)         # what a field of a req
 STATS = {name: ALL for name in ("started_at", "began", "viewers", "peak_viewers", "likes", "diamonds", "gifts", "followers", "shares", "subscribers", "messages")}
 CLOCK = {name: ALL for name in ("running", "remaining", "ends_at", "server_time", "added")}
 GOALS = [{name: ALL for name in ("id", "name", "goal_type", "target_value", "current_value", "active")}]
-MESSAGE = {name: ALL for name in ("id", "username", "nickname", "avatar_url", "message", "translated", "language", "language_name", "is_command", "created_at")} | {"roles": {name: ALL for name in ("moderator", "subscriber", "fan_level")}}
+MESSAGE = {name: ALL for name in ("id", "username", "nickname", "avatar_url", "message", "translated", "language", "language_name", "is_command", "created_at")} | {"roles": {name: ALL for name in ("moderator", "subscriber", "fan_level")}, "badges": [{name: ALL for name in ("kind", "side", "text", "place", "icon", "picture", "color")}]}
 SONG = {name: ALL for name in ("id", "title", "requester", "thumbnail_url", "is_playing", "duration", "video_id", "channel", "platform", "uri")}
+REQUESTS = {name: ALL for name in ("enabled", "volume", "here", "answer", "answer_added", "show_next", "show_answers", "look", "look_next", "look_answers")}      # and neither prices nor who is barred
 SPOTIFY = {name: ALL for name in ("running", "playing", "title", "artist", "cover", "position", "duration", "volume", "ad", "can", "search", "shuffle", "repeat")}
 PERSON = {name: ALL for name in ("username", "nickname", "avatar_url")}
 GIVEAWAY = {**{name: ALL for name in ("phase", "number", "prize", "prize_coins", "word", "count", "left", "paused", "held")},
@@ -96,6 +97,7 @@ SMALL_GAME = {**{name: ALL for name in ("running", "held", "wins", "target", "co
               "winners": [PERSON], "keeper": {"nickname": ALL, "saves": ALL}, "ranking": [{**PERSON, **{name: ALL for name in ("coins", "goals", "shots", "value")}}]}
 GAME_KEYS = "|".join(key for key in ("battle", "coinmatch", "wingoal", "likeathon", "pointsdrop", "penalty", "poll"))
 VIEWER = {**PERSON, **{name: ALL for name in ("coins", "likes", "messages", "shares", "time", "new", "ago", "sign")}}      # what somebody did in this stream
+GIVEN = {name: ALL for name in ("gift", "image_url", "count")}
 IGNORED = {"viewers": [{"username": ALL, "nickname": ALL}]}
 SPINS = {name: ALL for name in ("count", "left_over", "names")}
 DONE: dict = {}                                          # it worked, and that is all there is to say
@@ -130,6 +132,7 @@ SONGS = Pace(30, 60)
 SPOTIFY_ORDERS = Pace(30, 60, "spotify")                  # each of them starts a program on the computer
 GIVEAWAYS = Pace(20, 60, "giveaway")                     # said in the chat and spoken
 LOOKS = Pace(120, 60)                                    # looks through everything that was ever written or played
+LISTS = Pace(30, 60, "lists")                            # goes through every gift of the stream, or everybody who followed: with 20,000 gifts that is half a second of work
 PRESSES = Pace(40, 20, "spotify presses")                # these start a program as well, but a finger is quick
 
 
@@ -157,6 +160,10 @@ WAYS = (
     _way("POST", r"/api/timer/add", {"timer": CLOCK}, {"seconds": NUMBER}),
     _way("GET", r"/api/goals", {"goals": GOALS}),
     _way("POST", r"/api/goals/\d{1,9}/change", {"goal": GOALS[0]}, {"mode": ("add", "subtract"), "amount": (1,)}, pace=Pace(30, 10)),      # a goal may press a rule
+    _way("GET", r"/api/stats/gifts", {**{name: ALL for name in ("gifts", "coins", "viewers", "entries")},
+         "each": [{**PERSON, **GIVEN, "coins": ALL, "counted": ALL, "created_at": ALL, "to_guest": {"nickname": ALL}}],
+         "by_viewer": [{**PERSON, "count": ALL, "coins": ALL, "gifts": [GIVEN]}], "by_gift": [{**GIVEN, "coins": ALL, "from": {**PERSON, "count": ALL}}]}, pace=LISTS),
+    _way("GET", r"/api/stats/followers", {"total": ALL, "viewers": [{**PERSON, "created_at": ALL}]}, pace=LISTS),
     _way("GET", r"/api/stats/top", {"by": ALL, "total": ALL, "known": ALL, "viewers": [VIEWER], "recent": [VIEWER]}, pace=LOOKS),
     # Chat and activity
     _way("GET", r"/api/chat", {"more": ALL, "messages": [MESSAGE]}, pace=LOOKS),
@@ -186,10 +193,11 @@ WAYS = (
                                              "data": {name: ALL for name in ("gift", "repeat_count", "diamonds", "gift_image", "label")} | {"to_guest": {"nickname": ALL}}}]}),
     # Music
     _way("GET", r"/api/music", {"queue": [SONG], "playback_state": ALL, "where": ALL, "stuck": ALL, "left": ALL, "spotify": SPOTIFY,
-                                "position": {name: ALL for name in ("song", "position", "duration", "blocked")}, "settings": {name: ALL for name in ("enabled", "volume", "here")}}),
+                                "position": {name: ALL for name in ("song", "position", "duration", "blocked")}, "settings": REQUESTS}),
     _way("POST", r"/api/music/(?:toggle|play|pause|skip)", DONE),
     _way("POST", r"/api/music/play_now", DONE, {"value": NUMBER}),
-    _way("POST", r"/api/songs/config", {"config": {"enabled": ALL, "volume": ALL}}, {"enabled": SWITCH, "volume": NUMBER}),
+    _way("POST", r"/api/songs/config", {"config": REQUESTS}, {"enabled": SWITCH, "volume": NUMBER, "answer": SWITCH, "answer_added": SWITCH, "show_next": SWITCH, "show_answers": SWITCH,
+                                                             "look": songs.LOOKS, "look_next": ("", *songs.LOOKS), "look_answers": ("", *songs.LOOKS)}),
     _way("POST", r"/api/action", DONE, {"action": ("remove", "first", "clear"), "id": NUMBER}),
     _way("POST", r"/api/songs/block", DONE, {"id": NUMBER}, pace=Pace(20, 60)),          # allowing one again is up to the computer
     _way("GET", r"/api/history", {"total": ALL, "history": [{**SONG, "played_at": ALL}]}, pace=LOOKS),
@@ -259,7 +267,7 @@ EVENTS = {
     "tts_config": SPEECH,
     "worldclock_updated": AUDIENCES,
     "chat_removed": {"ids": ALL, "usernames": ALL, "all": ALL},
-    "live_event": {"type": ALL, **PERSON, **{name: ALL for name in ("id", "gift", "count", "diamonds_total", "gift_image", "label", "created_at")}, "to_guest": {"nickname": ALL}},
+    "live_event": {"type": ALL, **PERSON, **{name: ALL for name in ("id", "gift", "count", "diamonds_total", "gift_image", "label", "created_at", "user_likes_after")}, "to_guest": {"nickname": ALL}},
     "queue_update": {"queue": [SONG], "playback_state": ALL},
     "music_position": {name: ALL for name in ("song", "position", "duration", "blocked", "paused")},
     "music_player": {"where": ALL},
@@ -268,7 +276,7 @@ EVENTS = {
     "history_update": DONE,
     "song_request_result": {name: ALL for name in ("success", "message", "requester")},
     "wheel_waiting": SPINS,
-    "music_settings": {"enabled": ALL, "volume": ALL, "here": ALL},
+    "music_settings": REQUESTS,
     "spotify_state": SPOTIFY,
     "giveaway_updated": {"state": GIVEAWAY, "event": ALL},
     "giveaway_entered": {"count": ALL},
@@ -671,7 +679,7 @@ def gate(environ, start_response):
 def _turn(device: str, way: Way | None):
     """What a device asks for waits until there is room for it. So a hundred slow requests of a phone take nothing away from the stream."""
     needs = {device: WORK_EACH, "all of them": WORK_ALL}
-    if way is not None and way.pace is LOOKS:            # one after the other, so that a device does not keep the others from looking
+    if way is not None and way.pace in (LOOKS, LISTS):            # one after the other, so that a device does not keep the others from looking
         needs |= {"looks": WORK_LOOKS, "looks of " + device: 1}
     with _room:
         if not _room.wait_for(lambda: all(_at_work[name] < most for name, most in needs.items()), WORK_WAIT):

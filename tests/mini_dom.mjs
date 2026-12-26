@@ -4,6 +4,8 @@
 import fs from "node:fs";
 import vm from "node:vm";
 
+// the badges of TikTok are drawn by the app's own script
+const drawings = (() => { const window = {}; vm.runInNewContext(fs.readFileSync(new URL("../static/js/art.js", import.meta.url), "utf8"), { window, document: { addEventListener() {} } }); return window.ART; })();
 const VOID = new Set("area base br col embed hr img input link meta source track wbr".split(" ")), RAW = new Set(["script", "style", "textarea", "title"]);
 const MARKS = { amp: "&", lt: "<", gt: ">", quot: '"', nbsp: "\u00a0", middot: "·" };
 const plain = (text) => text.replace(/&(?:#(\d+)|#x([\da-f]+)|(\w+));/gi, (all, ten, hex, name) => ten ? String.fromCodePoint(ten) : hex ? String.fromCodePoint(parseInt(hex, 16)) : MARKS[name] || all);
@@ -26,6 +28,8 @@ class Node {
   }
   remove() { if (this.parentNode) this.parentNode.nodes.splice(this.parentNode.nodes.indexOf(this), 1); this.parentNode = null; }
   after(...nodes) { this.parentNode.put(nodes, this.parentNode.nodes.indexOf(this) + 1); }
+  before(...nodes) { nodes.forEach((node) => node.remove && node.remove()); this.parentNode.put(nodes, this.parentNode.nodes.indexOf(this)); }
+  insertBefore(node, before) { if (before) before.before(node); else this.append(node); return node; }
   replaceWith(...nodes) { const home = this.parentNode, at = home.nodes.indexOf(this); this.remove(); home.put(nodes, at); }
   addEventListener(type, run, capture) { (this.listeners ||= []).push({ type, run, capture: Boolean(capture && (capture === true || capture.capture)) }); }
   removeEventListener(type, run) { this.listeners = (this.listeners || []).filter((entry) => entry.type !== type || entry.run !== run); }
@@ -68,6 +72,7 @@ class Element extends Node {
   set value(value) { if (this.tagName === "SELECT") this.chosen = String(value); else if (this.tagName === "OPTION") this.attributes.value = String(value); else this.typed = String(value); }
   get children() { return this.nodes.filter((node) => node.nodeType === 1); } get firstElementChild() { return this.children[0] || null; } get lastElementChild() { return this.children.at(-1) || null; }
   get nextElementSibling() { const all = this.parentNode.children; return all[all.indexOf(this) + 1] || null; }
+  get previousElementSibling() { const all = this.parentNode.children; return all[all.indexOf(this) - 1] || null; }
   get childElementCount() { return this.children.length; } get firstChild() { return this.nodes[0] || null; }
   get scrollHeight() { return Math.max(this.clientHeight, this.children.length * 20); }      // every row is 20 high
   getAttribute(name) { return this.attributes[name] ?? null; } hasAttribute(name) { return name in this.attributes; } removeAttribute(name) { delete this.attributes[name]; }
@@ -163,13 +168,15 @@ export function open(html, scripts, answer, more = {}) {
   document.documentElement = document.querySelector("html"); document.body = document.activeElement = document.querySelector("body");
   document.createElement = (tag) => new Element(page, tag); document.createTextNode = (text) => new Text(page, text); document.getElementById = (id) => document.querySelector("#" + id); document.hidden = false;
   document.createTreeWalker = (root) => { const all = []; const walk = (node) => node.nodes.forEach((child) => { if (child.nodeType === 3) all.push(child); walk(child); }); walk(root); let at = -1; return { nextNode() { this.currentNode = all[++at]; return Boolean(this.currentNode); } }; };
+  page.broad = more.broad ?? true; page.media = []; page.sized = [];      // is the window as wide as a (min-width: …) asks for? resize() below changes it
+  const media = (query) => { const list = new Node(page); Object.defineProperty(list, "matches", { get: () => query.includes("min-width") && page.broad }); page.media.push(list); return list; };
   const later = (run, ms, every) => { const timer = { run, at: page.time + (ms || 0), every: every ? Math.max(1, ms) : 0 }; page.timers.push(timer); return timer; }, stop = (timer) => { page.timers = page.timers.filter((other) => other !== timer); };
   const socket = { get connected() { return page.socket.connected; }, on: (name, run) => { (page.socket.on[name] ||= []).push(run); }, emit() {} };
   const window = Object.assign(new Node(page), { document, location: { hash: more.hash || "", pathname: "/", origin: "http://127.0.0.1", reload() { page.reloads++; } }, history: { replaceState() { window.location.hash = ""; } },
     localStorage: { getItem: (key) => page.store.get(key) ?? null, setItem: (key, value) => page.store.set(key, String(value)) }, navigator: {}, console: { ...console, error: (...what) => page.errors.push(what.map(String).join(" ")) },
-    setTimeout: (run, ms) => later(run, ms), setInterval: (run, ms) => later(run, ms, true), clearTimeout: stop, clearInterval: stop, URLSearchParams, URL, performance: { now: () => page.time }, queueMicrotask, NodeFilter: { SHOW_TEXT: 4 }, getComputedStyle: () => ({ display: "block", getPropertyValue: () => "" }), FormData: class {}, Blob, Event, CustomEvent,
-    MutationObserver: class { constructor(run) { this.run = run; } observe(target, options) { page.watchers.push({ target, options, run: this.run, waiting: [] }); } }, ResizeObserver: class { observe() {} }, IntersectionObserver: class { observe() {} disconnect() {} },
-    io: () => socket, ART: { letter: (name) => [...String(name || "?")][0].toUpperCase(), svg: () => "<svg></svg>", el: () => new Element(page, "span") }, TN_LANG: more.language || "en", TN_I18N: more.words || {}, Audio: class { addEventListener() {} play() { return Promise.resolve(); } pause() {} },
+    setTimeout: (run, ms) => later(run, ms), setInterval: (run, ms) => later(run, ms, true), clearTimeout: stop, clearInterval: stop, URLSearchParams, URL, performance: { now: () => page.time }, queueMicrotask, NodeFilter: { SHOW_TEXT: 4 }, getComputedStyle: () => ({ display: "block", getPropertyValue: () => "" }), FormData: class {}, Blob, Event, CustomEvent, matchMedia: media,
+    MutationObserver: class { constructor(run) { this.run = run; } observe(target, options) { page.watchers.push({ target, options, run: this.run, waiting: [] }); } }, ResizeObserver: class { constructor(run) { page.sized.push(run); } observe() {} disconnect() {} }, IntersectionObserver: class { observe() {} disconnect() {} },
+    io: () => socket, ART: { letter: (name) => [...String(name || "?")][0].toUpperCase(), svg: () => "<svg></svg>", el: () => new Element(page, "span"), badges: drawings.badges, wears: drawings.wears }, TN_LANG: more.language || "en", TN_I18N: more.words || {}, Audio: class { addEventListener() {} play() { return Promise.resolve(); } pause() {} },
     fetch: async (url, init = {}) => { const body = typeof init.body === "string" ? JSON.parse(init.body) : undefined; page.calls.push({ url, method: init.method || "GET", body }); const data = await answer(url, body, init.method || "GET"); return { ok: data !== BROKEN, json: async () => { if (data === BROKEN) throw new SyntaxError("no JSON"); return { success: true, ...data }; } }; } });
   window.window = window;
   document.parentNode = null;
@@ -192,6 +199,8 @@ export function open(html, scripts, answer, more = {}) {
       }
       page.time = end;
     },
+    /** The window is pulled wider or narrower. */
+    resize(broad) { page.broad = broad; page.media.forEach((list) => list.dispatchEvent(new Event("change", { bubbles: false }))); window.dispatchEvent(new Event("resize")); page.sized.forEach((run) => run([])); },
     news(name, data) { (page.socket.on[name] || []).forEach((run) => run(data)); },
     /** A press and a release of the mouse. A click goes to what holds both places; on a Mac a button does not take the focus. */
     mouse(from, to = from, mac = false, detail = 1) {      // detail: 2 is the second click of a double-click

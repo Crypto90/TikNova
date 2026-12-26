@@ -7,17 +7,18 @@
    set by P3.Loading), and then the airlock opens onto the deck. Only what the browser can move by itself while the page is busy building
    is animated here (transform and opacity), so it runs on where everything else stands still. */
 @property --hole { syntax: "<length>"; inherits: true; initial-value: 0px; }
-#loading { --share: 0; --eye: 39%; position: absolute; inset: 0; z-index: 5; overflow: hidden; background: radial-gradient(60% 42% at 18% 22%, rgba(168, 85, 247, .34), transparent 70%), radial-gradient(55% 40% at 86% 70%, rgba(236, 72, 153, .22), transparent 70%), radial-gradient(70% 50% at 70% 12%, rgba(56, 189, 248, .16), transparent 70%), #060818; }
+/* In a tall picture the words end where the chat begins (--free), and the airlock takes what is left over them: beside a webcam it is smaller, and never cut off. */
+#loading { --share: 0; --free: calc(var(--stage) - var(--under)); --door: clamp(0rem, var(--free) - 13rem, 19rem); --eye: max(var(--free) - 22.4rem, var(--door) / 2 + .8rem); position: absolute; inset: 0; z-index: 5; overflow: hidden; background: radial-gradient(60% 42% at 18% 22%, rgba(168, 85, 247, .34), transparent 70%), radial-gradient(55% 40% at 86% 70%, rgba(236, 72, 153, .22), transparent 70%), radial-gradient(70% 50% at 70% 12%, rgba(56, 189, 248, .16), transparent 70%), #060818; }
 #loading.gone { display: none; }
-#loading .door { position: absolute; left: 50%; top: var(--eye); width: 19rem; height: 19rem; transform: translate(-50%, -50%); }
+#loading .door { position: absolute; left: 50%; top: var(--eye); width: var(--door); height: var(--door); transform: translate(-50%, -50%); }
 #loading .door svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 #loading .turns { animation: door 26s linear infinite; } #loading .turns.back { animation-duration: 17s; animation-direction: reverse; }
 @keyframes door { to { transform: rotate(360deg); } }
-#loading .heart { position: absolute; left: 50%; top: 50%; width: 6.4rem; height: 6.4rem; margin: -3.2rem 0 0 -3.2rem; border-radius: 50%; background: radial-gradient(circle at 40% 34%, #f1efff, #a5b4fc 34%, #6d5df0 68%, #2e1f7a); animation: heart 2.4s ease-in-out infinite; }
+#loading .heart { position: absolute; inset: 33.15%; border-radius: 50%; background: radial-gradient(circle at 40% 34%, #f1efff, #a5b4fc 34%, #6d5df0 68%, #2e1f7a); animation: heart 2.4s ease-in-out infinite; }
 #loading .heart i { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 40% 34%, #fffbeb, #fde68a 34%, #f59e0b 70%, #b45309); opacity: var(--share); transition: opacity .6s linear; }
-#loading .heart::before { content: ""; position: absolute; inset: -4.2rem; border-radius: 50%; background: radial-gradient(circle, rgba(150, 150, 255, .40), transparent 66%); }
+#loading .heart::before { content: ""; position: absolute; inset: -65.6%; border-radius: 50%; background: radial-gradient(circle, rgba(150, 150, 255, .40), transparent 66%); }
 @keyframes heart { 0%, 100% { transform: scale(.95); } 45% { transform: scale(1.05); } }
-#loading .words { position: absolute; left: 50%; top: calc(var(--eye) + 11.4rem); width: 25rem; transform: translateX(-50%); text-align: center; }
+#loading .words { position: absolute; left: 50%; top: calc(var(--free) - 11rem); width: min(25rem, 100% - var(--left) - var(--right)); transform: translateX(-50%); text-align: center; }
 #loading h1 { font-size: 2.3rem; line-height: 1.1; font-weight: 900; letter-spacing: .16em; margin-right: -.16em; text-transform: uppercase; color: #fff; text-shadow: 0 0 1.6rem rgba(125, 211, 252, .55); white-space: nowrap; }
 #loading .lane { position: relative; height: .95rem; margin-top: 2.7rem; }
 #loading .track { position: absolute; inset: 0; border-radius: .5rem; overflow: hidden; box-shadow: 0 0 0 1px #4a5196, 0 .5rem 1.6rem rgba(0, 0, 0, .45); background: #a79bc4; }
@@ -39,7 +40,7 @@
 #loading .deck { margin-top: .5rem; font-size: 1.02rem; font-weight: 800; letter-spacing: .06em; color: #a5e9ff; white-space: nowrap; }
 @keyframes iris { from { --hole: 0px; } to { --hole: 125vmax; } }
 @media (orientation: landscape) {
-  #loading { --eye: 36%; } #loading .door { width: 25rem; height: 25rem; } #loading .words { width: 38rem; top: calc(var(--eye) + 14.2rem); } #loading h1 { font-size: 3.6rem; }
+  #loading { --eye: 36%; --door: 25rem; } #loading .heart { inset: 37.2%; } #loading .words { width: 38rem; top: calc(var(--eye) + 14.2rem); } #loading h1 { font-size: 3.6rem; }
   #loading .lane { height: 1.25rem; margin-top: 4rem; } #loading .track { border-radius: .7rem; } #loading .ride svg { left: -4.7rem; bottom: .45rem; width: 7rem; height: 4.4rem; } #loading .step { font-size: 1.2rem; margin-top: 1rem; } #loading .deck { font-size: 1.5rem; }
 }
 {% endblock %}

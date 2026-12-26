@@ -185,7 +185,7 @@ def test_a_black_hole_an_eclipse_and_the_new_moon_put_stars_out(api, game):
     gift(api, "max", "Perfume", coins=20)
     after_hole = SKY - state(api)["dark"]
     assert lit - after_hole == round(SKY * 0.08)
-    gift(api, "max", "Hand Hearts", coins=100)
+    gift(api, "max", "Hand Heart", coins=100)
     after_eclipse = SKY - state(api)["dark"]
     assert 0.55 * after_hole < after_eclipse < 0.78 * after_hole             # about a third of what was lit
     gift(api, "max", "Lion", coins=29999)

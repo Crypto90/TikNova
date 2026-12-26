@@ -11,7 +11,7 @@ from pathlib import Path
 import fake_spotify
 import pytest
 
-from tiknova import music, songs, spotify
+from tiknova import music, songboard, songs, spotify
 from tiknova.core import Song, app, cfg_set, db
 
 FIRST, SECOND, THIRD = ("spotify:track:" + song[0] for song in fake_spotify.SONGS)
@@ -931,8 +931,9 @@ def test_every_change_of_songs_is_shown_whoever_makes_it(api, beside, titles):
     assert titles(75) == [("two", "vtwo")] and titles(60) == [THREE]   # one request after the other, and then the streamer's music again
 
 
-def test_the_list_for_viewers_follows_spotify_too(api, beside, titles, sockets):
+def test_the_list_for_viewers_follows_spotify_too(api, beside, titles, sockets, monkeypatch):
     """The overlay "Next Songs" (tiknova/songboard.py): what is really heard, and the requests that are still to come."""
+    monkeypatch.setattr(songboard, "CALM", 0)                          # what is sent is looked at here, not how often
     page = sockets("songreply")
     own = beside.start(wait=True, position=150)
 

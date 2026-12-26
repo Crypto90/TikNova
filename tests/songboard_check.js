@@ -6,7 +6,7 @@ const { open, read } = require("./overlay_page.js");
 const song = function (id, more) { return Object.assign({ id: id, title: "Song " + id, artist: "Band " + id, requester: "viewer" + id, cover: "/c" + id + ".jpg", duration: 200 }, more); };
 const now = function (id, more) { return Object.assign({ key: "request " + id, own: false, paused: false }, song(id), more); };
 const list = function (n, next, more) {
-  return Object.assign({ n: n, now: null, next: next, waiting: next.length, look: "modern", enabled: true, command: "!sr", who: "everyone", fan_level: 1, cost: 0, currency: "Coins", full: false }, more);
+  return Object.assign({ n: n, now: null, next: next, waiting: next.length, look: "modern", shown: true, enabled: true, command: "!sr", who: "everyone", fan_level: 1, cost: 0, currency: "Coins", full: false }, more);
 };
 /** The list, opened with what the server says at that moment. */
 async function songs(query, first) {
@@ -19,7 +19,7 @@ async function songs(query, first) {
   page.titles = function () { return page.node("rows").querySelectorAll(".title").map(function (node) { return node.textContent; }); };
   return page;
 }
-const answer = function (name, more) { return Object.assign({ added: true, line: 0, look: "modern", requester: name, title: "Song of " + name, artist: "", cover: "", place: 3, wait: 620, message: "" }, more); };
+const answer = function (name, more) { return Object.assign({ added: true, line: 0, requester: name, title: "Song of " + name, artist: "", cover: "", place: 3, wait: 620, message: "" }, more); };
 const refusal = function (name, more) { return answer(name, Object.assign({ added: false, title: "", place: 0, wait: null, message: "The queue is full." }, more)); };
 async function answers(query) {
   const page = open("songreply", query, { "/api/songs/board": { board: list(1, [], { look: "ocean", look_answers: "gold" }) } }, { window: { AudioContext: undefined } });
@@ -50,6 +50,9 @@ const cases = {
     assert.deepEqual(page.titles(), ["Song 2", "Song 1"]);
     page.send("songs_board", list(6, [song(9)]));                                          // it was overtaken on the way
     assert.deepEqual(page.titles(), ["Song 2", "Song 1"]);
+    page.send("connect");                                                                 // TikNova started again, with a clock that was put back
+    page.send("songs_board", list(3, [song(8)]));
+    assert.deepEqual(page.titles(), ["Song 8"]);
     page.send("songs_board", list(8, []));
     assert.deepEqual(page.titles(), []);
     assert.match(page.node("rows").textContent, /^No song is waiting\. The next one could be yours!$/);
@@ -109,6 +112,19 @@ const cases = {
     (function walk(node) { if (node.markup) written.push(node.markup); node.children.forEach(walk); })(page.body);
     assert.ok(written.every(function (markup) { return !markup.includes("onerror"); }));
     assert.ok(!/innerHTML/.test(read("templates/overlays/nextsongs.html") + read("templates/overlays/songreply.html") + read("static/js/songcard.js")));
+  },
+  async switchedOffTheListIsNotSeenExceptInATest() {
+    const page = await songs("", list(5, [song(1)], { shown: false }));
+    assert.ok(!page.seen("title"));
+    page.send("songs_sample", {});
+    assert.ok(page.seen("title"), "a test shows it, so that it can be put into its place");
+    page.send("songs_board", list(6, [song(1), song(2)], { shown: false }));
+    assert.ok(page.seen("title"), "also when a song comes meanwhile");
+    page.pass(13000);
+    assert.ok(!page.seen("title"));
+    page.send("songs_board", list(7, [song(1)]));
+    assert.ok(page.seen("title"), "and on again without loading the page");
+    assert.ok((await songs("?preview=1", list(5, [song(1)], { shown: false }))).seen("title"), "the dashboard shows what it looks like");
   },
   async theLookFollowsThePlayerUnlessOneWasChosen() {
     const page = await songs("", list(5, []));
@@ -222,8 +238,9 @@ const cases = {
     const bad = "<img src=x onerror=alert(1)>", names = (await answers("")).run("SONGLOOK.names");
     for (const look of names) {
       const page = await answers("?max=4");
-      page.send("song_reply", answer("mia", { look: look }));
-      page.send("song_reply", refusal(bad, { look: look, title: bad, message: bad }));
+      page.send("songs_board", list(2, [], { look_answers: look }));
+      page.send("song_reply", answer("mia"));
+      page.send("song_reply", refusal(bad, { title: bad, message: bad }));
       const cards = page.stage.querySelectorAll(".songcard");
       assert.deepEqual(page.cards(), ["Place 3 in the queueSong of mia@mia · in about 10 min", "Song not added@" + bad + ": " + bad + bad], look);
       assert.ok(cards[0].classList.contains("yes") && cards[1].classList.contains("no") && cards.every(function (card) { return card.querySelectorAll(".mark").length === 1; }), look);
@@ -236,9 +253,10 @@ const cases = {
   },
   async cardsThatAreUpChangeWithTheDesign() {
     const page = await answers("?max=1");
-    page.send("song_reply", answer("mia", { look: "gold" }));
+    page.send("song_reply", answer("mia"));
     assert.equal(page.stage.querySelectorAll(".songbox").length, 1);
-    for (let i = 1; i <= 4; i++) page.send("song_reply", answer("viewer" + i, { look: "ticket" }));
+    for (let i = 1; i <= 4; i++) page.send("song_reply", answer("viewer" + i));
+    page.send("songs_board", list(2, [], { look_answers: "ticket" }));
     assert.ok(page.stage.querySelectorAll(".songbox").length === 0 && page.stage.querySelectorAll(".songcard").length === 1);
     page.pass(7400);
     assert.deepEqual(page.cards(), ["In the queue4 more songs@viewer1, @viewer2, @viewer3 and 1 more"]);
@@ -352,11 +370,29 @@ const cases = {
     assert.equal(page.cards().length, 2);
     assert.equal((await answers("?preview=1&refused=0")).cards().length, 1);
   },
+  async switchedOffTheAnswersGoAtOnce() {
+    const page = await answers("");
+    ["a", "b", "c", "d"].forEach(function (name) { page.send("song_reply", answer(name)); });
+    assert.ok(page.cards().length > 0);
+    page.send("song_replies_away", {});
+    assert.equal(page.stage.children.length, 0);
+    page.pass(9000);
+    assert.equal(page.stage.children.length, 0, "nor do those come that were waiting");
+    const preview = await answers("?preview=1");
+    preview.send("song_replies_away", {});
+    assert.equal(preview.cards().length, 2, "the dashboard keeps its samples");
+  },
   async theAnswersWearTheLookOfThePlayer() {
     const page = await answers("");
     assert.ok(page.body.classList.contains("theme-gold"), "it is known before the first answer");
-    page.send("song_reply", answer("mia", { look: "twitch" }));
-    assert.ok(page.body.classList.contains("theme-twitch") && !page.body.classList.contains("theme-gold"));
+    page.send("song_reply", answer("mia"));
+    page.send("songs_board", list(7, [], { look: "ocean", look_answers: "twitch" }));
+    assert.ok(page.body.classList.contains("theme-twitch") && !page.body.classList.contains("theme-gold"), "also with a card that is up");
+    assert.equal(page.cards().length, 1);
+    page.send("songs_board", list(6, [], { look_answers: "gold" }));
+    assert.ok(page.body.classList.contains("theme-twitch"), "an old one is late");
+    page.send("connect"); page.send("songs_board", list(3, [], { look_answers: "gold" }));
+    assert.ok(page.body.classList.contains("theme-gold"), "after a restart the numbers begin anew");
   },
 };
 

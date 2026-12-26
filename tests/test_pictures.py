@@ -1,5 +1,6 @@
 """Several pictures of one 3D game at once: what is kept of the settings, where the windows are, and what the programs that show them are told.
 What the pictures show and how their windows are joined is plain JavaScript: tests/pictures_check.mjs, and with the real page tests/world_check.mjs."""
+import contextlib
 import os
 import re
 import shutil
@@ -36,6 +37,38 @@ def test_the_settings_are_kept_and_nothing_else(api, client, sockets):
     with app.app_context():
         cfg_set("play_pictures", {"tall": "broken", "wide": {"on": 1, "cam": "roof"}})
         assert pictures.config() == {"tall": pictures.DEFAULTS["tall"], "wide": {**pictures.DEFAULTS["wide"], "on": True}}
+
+
+def test_a_game_that_only_is_still_open_changes_nothing(api):
+    """Two 3D games are open and share the settings. The one that is not played any more neither switches a picture off nor opens one."""
+    def on(kind):
+        return api.get("/api/play/pictures")["pictures"][kind]["on"]
+
+    def closed_by_hand(game):
+        return api.post("/api/play/pictures", {"kind": "wide", "on": False, "game": game})
+    for key, game in pictures.GAMES.items():
+        game.seat.update(page=key, at=game.clock())
+    try:
+        api.post("/api/play/pictures", {"kind": "wide", "on": True})
+        api.post("/api/home/config", {"enabled": True})
+        api.post("/api/shine/config", {"enabled": True})                                     # the second one: the first one is paused
+        assert closed_by_hand("home")["waits"] is True and on("wide")
+        assert api.post("/api/play/picture", {"game": "home", "kind": "wide"}) == {"success": True, "waits": True}
+        assert api.post("/api/play/picture", {"game": "shine", "kind": "wide"})["window"] == "browser"
+        assert "waits" not in closed_by_hand("shine") and not on("wide")
+        api.post("/api/play/pictures", {"kind": "wide", "on": True})
+        api.post("/api/play/pictures", {"kind": "wide", "on": False})                        # the switch in the card always works
+        assert not on("wide")
+        api.post("/api/play/pictures", {"kind": "wide", "on": True})
+        api.post("/api/shine/config", {"enabled": False})                                    # paused, and no other game is played: a window that is closed is switched off
+        assert "waits" not in closed_by_hand("home") and not on("wide")
+        api.post("/api/play/pictures", {"kind": "wide", "on": True})
+        api.post("/api/shine/config", {"enabled": True})
+        pictures.GAMES["shine"].seat.update(page="", at=0.0)                                 # its window is gone
+        assert "waits" not in closed_by_hand("home") and not on("wide")
+    finally:
+        for game in pictures.GAMES.values():
+            game.seat.update(page="", at=0.0)
 
 
 def test_the_webcam_stays_in_the_picture(api):
@@ -233,6 +266,30 @@ def test_the_titles_are_the_same_everywhere():
 
 
 # ── With the real things ─────────────────────────────────────────────────────
+
+
+def test_two_changes_at_the_same_moment_are_both_kept(client, monkeypatch):
+    """A webcam is moved, and at once the picture is switched on: the page does not wait for the first answer."""
+    real, both = pictures.clean, threading.Barrier(2, timeout=1)
+
+    def slowly(kind, data):
+        with contextlib.suppress(threading.BrokenBarrierError):
+            both.wait()                              # as close together as they can be
+        return real(kind, data)
+    monkeypatch.setattr(pictures, "clean", slowly)
+
+    def change(**data):
+        with app.test_client() as own:
+            own.post("/api/play/pictures", json={"kind": "wide", **data})
+    workers = [threading.Thread(target=change, kwargs=data) for data in ({"cam": "right"}, {"on": True})]
+    for worker in workers:
+        worker.start()
+    for worker in workers:
+        worker.join()
+    monkeypatch.undo()
+    now = client.get("/api/play/pictures").get_json()["pictures"]["wide"]
+    client.post("/api/play/pictures", json={"kind": "wide", "cam": "none", "on": False})
+    assert now["cam"] == "right" and now["on"]
 
 
 @pytest.mark.skipif(not shutil.which("node") or not (ROOT / "node_modules" / "three").is_dir(), reason="needs Node and npm install")

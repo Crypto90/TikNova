@@ -14,7 +14,7 @@ from urllib.parse import quote
 import requests
 from flask import request
 
-from . import chatbot, economy, games, giveaway, goals, i18n, integrations, keys, moderation, obs, paths, timer, titan, tts, wheel
+from . import chatbot, economy, games, gifts, giveaway, goals, i18n, integrations, keys, moderation, obs, paths, timer, titan, tts, wheel
 from .core import (ActionRule, GoalConfig, app, as_int, body, cfg_get, cfg_set, cfg_update, db, emit, emit_audio, fail, get_settings, logger,
                    notify, ok)
 from .state import run_async, session
@@ -259,7 +259,7 @@ def matches(rule: dict, event: dict) -> bool:
             return False
     kind = rule["trigger_type"]
     if kind == "gift":
-        if trigger["gift_name"] and trigger["gift_name"].lower() != (event.get("gift") or "").lower():
+        if trigger["gift_name"] and gifts.key(trigger["gift_name"]) != gifts.key(event.get("gift")):
             return False
         if event.get("diamonds_total", 0) < trigger["min_coins"]:
             return False

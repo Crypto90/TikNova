@@ -28,7 +28,7 @@ from werkzeug.exceptions import HTTPException
 
 from . import paths
 
-VERSION = "2.4.1"
+VERSION = "2.4.2"
 
 # ── Logging ──────────────────────────────────────────────────────────────────
 
@@ -466,10 +466,12 @@ class ChatMessage(db.Model):
     translated = db.Column(db.Text, nullable=True)       # the message in the streamer's language, if it was in another
     language = db.Column(db.String(12), nullable=True)   # the language the viewer wrote in
     is_command = db.Column(db.Boolean, default=False)
+    badges = db.Column(db.Text, nullable=True)           # what TikTok showed beside the name then, see badges.py
     created_at = db.Column(db.DateTime, default=now)
 
 
 class LiveEvent(db.Model):
+    __table_args__ = (db.Index("ix_live_event_type", "event_type", "id"),)      # the latest gifts or followers, for the Live page
     id = db.Column(db.Integer, primary_key=True)
     event_type = db.Column(db.String(50), nullable=True)
     username = db.Column(db.String(255), nullable=True)

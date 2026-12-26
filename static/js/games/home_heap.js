@@ -6,7 +6,8 @@
                        air: how dark it gets between them (0 to 1); gap: the colour of what is seen where none lies
                        whole: one lies on the other, and that share of the picture is covered by such as nothing lies on
    HOME.PIECES         ready ones, each (random, tones) → piece(n): loops, rice, beans (with a slit), lentils, flour, beads, cubes
-   HOME.loop(THREE, far), HOME.oval(THREE, wide, high, far)       the same things as geometries of a few triangles, 1 wide, for HOME.stalks (shape); far: 1 or 2, with still fewer */
+   HOME.loop(THREE, far), HOME.oval(THREE, wide, high, far)       the same things as geometries of a few triangles, 1 wide, for HOME.stalks (shape); far: 1 or 2, with still fewer
+   HOME.whole(THREE, oval)        such an oval with its lower half as well */
 (function () {
   "use strict";
   const HOME = window.HOME = window.HOME || {}, TAU = Math.PI * 2;
@@ -62,7 +63,13 @@
     const at = [], nor = [], index = [], N = far === 2 ? 6 : far ? 8 : 11, R = 0.33, r = 0.17, UP = far === 2 ? [0.5, 2.9] : [-0.25, 1.57, 3.39]; for (let i = 0; i < N; i++) { const a = i / N * TAU, c = Math.cos(a), s = Math.sin(a); UP.forEach(function (u) { const x = Math.cos(u), y = Math.sin(u); at.push(c * (R + x * r), 0.10 + y * r, s * (R + x * r)); nor.push(c * x, y, s * x); }); const w = UP.length, p = i * w, q = (i + 1) % N * w; for (let k = 0; k < w - 1; k++) index.push(p + k, p + k + 1, q + k, q + k, p + k + 1, q + k + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(at, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(index); return g;
   };
+  /** The whole grain where there is only its upper half: for a few that lie in every way, as in a sack. Anything else comes back as it is. */
+  HOME.whole = function (THREE, g) {
+    if (!g.userData.half) return g; const all = new THREE.BufferGeometry(), many = g.attributes.position.count, index = Array.from(g.index.array), both = function (name) { return Array.from(g.attributes[name].array).concat(Array.from(g.attributes[name].array, function (v, n) { return n % 3 === 1 ? -v : v; })); };
+    for (let n = 0, end = index.length; n < end; n += 3) index.push(many + index[n], many + index[n + 2], many + index[n + 1]);
+    all.setAttribute("position", new THREE.Float32BufferAttribute(both("position"), 3)); all.setAttribute("normal", new THREE.Float32BufferAttribute(both("normal"), 3)); all.setIndex(index); return all;
+  };
   HOME.oval = function (THREE, wide, high, far) {
-    const w = (wide || 0.28) / 2, h = (high || 0.28) / 2, g = new THREE.BufferGeometry(); if (far) { g.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, -0.5, -w, 0, 0, 0, h, 0, w, 0, 0, 0, 0, 0.5], 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute([0, 0.5, -0.85, -0.8, 0.6, 0, 0, 1, 0, 0.8, 0.6, 0, 0, 0.5, 0.85], 3)); g.setIndex([0, 1, 2, 0, 2, 3, 1, 4, 2, 2, 4, 3]); return g; } g.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, -0.5, -w, 0, -0.16, 0, h, -0.16, w, 0, -0.16, -w, 0, 0.18, 0, h, 0.18, w, 0, 0.18, 0, 0, 0.5], 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute([0, 0.3, -0.95, -0.9, 0.35, -0.25, 0, 0.97, -0.24, 0.9, 0.35, -0.25, -0.9, 0.35, 0.25, 0, 0.97, 0.24, 0.9, 0.35, 0.25, 0, 0.3, 0.95], 3)); g.setIndex([0, 1, 2, 0, 2, 3, 1, 4, 2, 2, 4, 5, 2, 5, 3, 3, 5, 6, 4, 7, 5, 5, 7, 6]); return g;
+    const w = (wide || 0.28) / 2, h = (high || 0.28) / 2, g = new THREE.BufferGeometry(); if (far) { g.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, -0.5, -w, 0, 0, 0, h, 0, w, 0, 0, 0, 0, 0.5], 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute([0, 0.5, -0.85, -0.8, 0.6, 0, 0, 1, 0, 0.8, 0.6, 0, 0, 0.5, 0.85], 3)); g.setIndex([0, 1, 2, 0, 2, 3, 1, 4, 2, 2, 4, 3]); return g; } g.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, -0.5, -w, 0, -0.16, 0, h, -0.16, w, 0, -0.16, -w, 0, 0.18, 0, h, 0.18, w, 0, 0.18, 0, 0, 0.5], 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute([0, 0.3, -0.95, -0.9, 0.35, -0.25, 0, 0.97, -0.24, 0.9, 0.35, -0.25, -0.9, 0.35, 0.25, 0, 0.97, 0.24, 0.9, 0.35, 0.25, 0, 0.3, 0.95], 3)); g.setIndex([0, 1, 2, 0, 2, 3, 1, 4, 2, 2, 4, 5, 2, 5, 3, 3, 5, 6, 4, 7, 5, 5, 7, 6]); g.userData.half = true; return g;
   };
 })();

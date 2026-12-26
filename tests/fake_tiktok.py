@@ -33,6 +33,13 @@ def badge(scene: str, level: str = "") -> people.BadgeStruct:
     return people.BadgeStruct(scene_type=data.BadgeSceneType[scene], privilege_log_extra=people.PrivilegeLogExtra(level=level) if level else None)
 
 
+def drawn(scene: str, side: str = "LEFT", words: str = "", pattern: str = "", sign: str = "", color: str = "", style: int = 14) -> people.BadgeStruct:
+    """A badge the way TikTok really sends it for the chat (read in a LIVE on 26 Dec 2026): sign, words, colour and side."""
+    return people.BadgeStruct(scene_type=data.BadgeSceneType[scene], display_type=data.BadgeDisplayType(4), position=data.Position[side], display=True, combine=people.CombineBadgeStruct(
+        icon=base.ImageModel(url_list=[sign]) if sign else None, str=words, text=people.BadgeText(default_pattern=pattern) if pattern else None,
+        background=people.CombineBadgeBackground(background_color_code=color), public_screen_show_style=style))
+
+
 def person(name: str, nickname: str = "", admin: bool = False, badges=(), fan_level: int = 0, avatar: str = "", follows: bool = False) -> people.User:
     return people.User(display_id=name, nickname=nickname or name.title(), user_attr=UserAttr(is_admin=True) if admin else None, badge_list=list(badges),
                        fans_club_info=people.FansClubInfo(fans_level=fan_level) if fan_level else None,

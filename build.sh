@@ -15,6 +15,7 @@ esac
     --collect-submodules tiknova --copy-metadata TikTokLive --copy-metadata yt-dlp --copy-metadata edge-tts --copy-metadata pywebview \
     --hidden-import "pynput.keyboard.$BACKEND" --hidden-import "pynput.mouse.$BACKEND" \
     app.py
-if [ "$(uname -s)" = "Darwin" ]; then sh scripts/mac_permissions.sh dist/TikNova.app; fi
+if [ "$(uname -s)" = "Darwin" ]; then sh scripts/mac_permissions.sh dist/TikNova.app
+else rm -f dist/TikNova/_internal/libstdc++.so.6 dist/TikNova/_internal/libgcc_s.so.1; fi      # the graphics driver needs those of the system (scripts/linux_age.py)
 echo
 echo "Done. The app is in dist/"

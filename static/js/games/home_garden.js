@@ -83,7 +83,7 @@
     };
     const motes = site.motes(260, [-W / 2, W / 2, -D / 2, D / 2, 6], 0.045, 0xffe9b8), sun = sky.light;
     Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 30, bottom: -30, near: 5, far: 130 }); sun.shadow.mapSize.set(site.fine ? 4096 : 1024, site.fine ? 4096 : 1024); sun.shadow.radius = 2; sun.shadow.bias = -0.0004;
-    const eye = HOME.eye(kit, { width: W, depth: D, high: 30, walls: site.low, loose: bodies.loose, sides: [-W / 2 + 0.6, W / 2 + 7, -D / 2 + BED, D / 2 - 0.6] });
+    const eye = HOME.eye(kit, { width: W, depth: D, high: 30, walls: site.low, sides: [-W / 2 + 0.6, W / 2 + 7, -D / 2 + BED, D / 2 - 0.6] });
     let calls = 0;
 
     return { mode: "mower", gifts: { rain: ["petal", "green", "petal", "twig"], rainNoise: "home-petal", drink: "watering", jam: "hose", toss: "soccer", burst: ["green", 4], confetti: "petal", drops: ["petal", "twig"], crew: "straw", wave: "bubbles", tone: [0.78, 1.0, 0.62], dark: "thunder" }, width: W, depth: D, high: 14, above: 9.5, floor: floor, nav: base.nav, reach: base.reach, start: base.start, world: world, bodies: bodies, litter: litter, lawn: lawn, eye: eye, glow: [0.16, 1.5], speed: 4.4, wet: "grass", door: [W / 2 - 1.6, -4], hours: [15.6, 21.6], around: 1.25, clack: clack, colour: GREEN, chart: [120, 190, 60],

@@ -439,9 +439,11 @@ const TN = (function () {
   }
   const lists = [];
   /** A list that grows by itself at the bottom (chat, activity). Rows are collected for a moment and added together: measuring the list for
-      every single one kept a busy stream's page at work all the time. `keep` rows stay, or `reading` while the streamer has scrolled up. */
+      every single one kept a busy stream's page at work all the time. `keep` rows stay, or `reading` while the streamer has scrolled up;
+      a list that keeps some rows longer than others says with `extra(box)` which ones go. */
   function gather(selector, options) {
     const box = $(selector), waiting = [], keep = options.keep, reading = options.reading || keep;
+    const oldest = function (stick) { return Array.from(box.children).slice(0, Math.max(0, box.children.length - (stick ? keep : reading))); };
     let timer = null, last = null;
     const list = {
       add(row) { waiting.push(row.value); if (waiting.length > keep) waiting.shift(); if (!timer) timer = setTimeout(list.flush, 120); },
@@ -451,9 +453,9 @@ const TN = (function () {
         const stick = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
         box.insertAdjacentHTML("beforeend", waiting.join(""));
         waiting.length = 0;
-        const over = box.children.length - (stick ? keep : reading);
-        for (let i = 0; i < over; i++) box.firstElementChild.remove();
-        if (options.added) options.added(over > 0);
+        const over = options.extra ? options.extra(box) : oldest(stick);
+        over.forEach(function (row) { row.remove(); });
+        if (options.added) options.added(over.length > 0);
         if (stick) box.scrollTop = box.scrollHeight;
       },
       clear() { waiting.length = 0; box.textContent = ""; },
@@ -463,11 +465,12 @@ const TN = (function () {
           are left where they are: a row that is put in again would be read as words of the app and translated. */
       fill(rows) {
         list.flush();
-        const old = Array.from(box.children), from = old.indexOf(last) + 1, late = new Set(old.slice(from).map(function (row) { return row.dataset.key; }));
+        const old = Array.from(box.children), from = old.indexOf(last) + 1, late = {};      // key -> how many of these arrived: somebody may send the same gift twice
+        old.slice(from).forEach(function (row) { late[row.dataset.key] = (late[row.dataset.key] || 0) + 1; });
         old.slice(0, from).forEach(function (row) { row.remove(); });
         const first = box.firstElementChild;
         box.insertAdjacentHTML("afterbegin", rows.value);
-        Array.from(box.children).slice(0, first ? Array.from(box.children).indexOf(first) : undefined).forEach(function (row) { if (late.has(row.dataset.key)) row.remove(); });
+        Array.from(box.children).slice(0, first ? Array.from(box.children).indexOf(first) : undefined).reverse().forEach(function (row) { if (late[row.dataset.key] > 0) { late[row.dataset.key]--; row.remove(); } });
         box.scrollTop = box.scrollHeight;
       },
     };
@@ -501,6 +504,7 @@ const TN = (function () {
       if (active) { button.setAttribute("aria-current", "page"); button.scrollIntoView({ block: "nearest" }); } else button.removeAttribute("aria-current");
     });
     current = id;
+    document.dispatchEvent(new CustomEvent("tn:tab", { detail: { id: id } }));
     try { localStorage.setItem("tiknova_tab", id); } catch (error) { /* private mode */ }
     unsaved.clear();
     if (outdated) { loadAgain(); return; }
@@ -582,7 +586,7 @@ const TN = (function () {
       idle: ["bg-gray-500", "text-gray-400", status.username ? "Not connected" : "No TikTok user set"],
     }[status.state] || ["bg-gray-500", "text-gray-400", status.state];
     $("#tiktok-dot").className = "w-2.5 h-2.5 rounded-full shrink-0 " + looks[0];
-    $("#tiktok-text").className = "truncate " + looks[1];
+    $("#tiktok-text").className = "min-w-0 break-words leading-tight " + looks[1];
     $("#tiktok-text").textContent = looks[2];
     const errorBox = $("#tiktok-error");
     const told = status.state === "error" || status.state === "connecting" ? status.error : "";      // a drop in the middle of a live is no problem yet

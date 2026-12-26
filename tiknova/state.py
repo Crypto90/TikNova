@@ -60,6 +60,7 @@ def finish(seconds: float = 15.0) -> None:
 WATCHING_SECONDS = 300
 RECENT_SECONDS = 1800        # how far back "Recently here" goes
 LISTED_SECONDS = 90          # TikTok repeats its viewer list every few seconds; who is not in it any more is let go after this
+TAPPING_SECONDS = 120        # after so long without a like, the next one begins a new tapping (as in live.js)
 TOP_KINDS = ("coins", "likes", "messages", "shares", "time")
 
 
@@ -91,6 +92,8 @@ class Session:
             self.top_streak: dict | None = None        # longest combo of this stream
             self.user_diamonds: dict[str, int] = {}
             self.user_likes: dict[str, int] = {}
+            self.liked_at: dict[str, float] = {}       # when each viewer's last like came, see tappers()
+            self.tapping_since: dict[str, float] = {}  # and when they began to tap without a longer break
             self.user_messages: dict[str, int] = {}
             self.user_shares: dict[str, int] = {}
             self.user_seconds: dict[str, float] = {}   # how long each viewer has been here, see time_here()
@@ -170,7 +173,7 @@ class Session:
     def forget(self, usernames: set[str]) -> None:
         """Take viewers out of this stream's rankings. The totals of the stream stay."""
         with self.lock:
-            for memory in (self.user_diamonds, self.user_likes, self.user_messages, self.user_shares, self.user_seconds, self.profiles,
+            for memory in (self.user_diamonds, self.user_likes, self.liked_at, self.tapping_since, self.user_messages, self.user_shares, self.user_seconds, self.profiles,
                            self.last_active, self.last_sign, self.listed):
                 for username in usernames:
                     memory.pop(username, None)
@@ -298,6 +301,24 @@ class Session:
             values = self._values(kind)
             best = sorted((username for username in values if values[username] > 0), key=values.get, reverse=True)[:count]
             return [dict(self._person(username), new=username in self.newcomers, **self._everything(username)) for username in best]
+
+    def note_likes(self, username: str, count: int) -> int:
+        """Likes of a viewer. Returns how many they had sent in this stream before."""
+        at = time.time()
+        with self.lock:
+            before = self.user_likes.get(username, 0)
+            self.user_likes[username] = before + count
+            if at - self.liked_at.get(username, 0) > TAPPING_SECONDS:
+                self.tapping_since[username] = at
+            self.liked_at[username] = at
+            return before
+
+    def tappers(self, count: int, after: float = 0.0) -> list[dict]:
+        """Who tapped last and not before ``after``, each with all their likes of this stream, the time of the last one, and ``since``:
+        when they began. Whoever taps all the time began long ago, so in a list by time they do not stand at its end."""
+        with self.lock:
+            latest = sorted((username for username, at in self.liked_at.items() if at > after and username in self.user_likes), key=self.liked_at.get, reverse=True)[:count]
+            return [dict(self._person(username), total=self.user_likes[username], at=self.liked_at[username], since=self.tapping_since.get(username, self.liked_at[username])) for username in latest]
 
     def top(self, kind: str, count: int = 10) -> list[dict]:
         """Ranking for this stream. ``kind`` is ``gifters`` or ``likers``."""

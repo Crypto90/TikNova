@@ -40,7 +40,7 @@
         s.litter = HOME.litter(THREE, Object.assign({ floor: floor, world: world, random: random, shade: shade, ground: over, taken: site.taken }, { kinds: f.kinds, tones: f.tones || {}, water: f.water, float: f.float, holds: f.holds })); site.add(s.litter.group);
         s.bodies = HOME.bodies(C, world, { width: W, depth: D, base: f.base, fall: f.fall, slip: f.slip, ground: o.heights ? heights : undefined, foot: o.heights ? f.foot : undefined });
         if (s.grain) { s.grain.tracks = s.grain.tracks.bind(null, s.bodies.loose); }
-        s.eye = HOME.eye(kit, Object.assign({ width: W, depth: D, high: f.high || 30, walls: site.low, loose: s.bodies.loose, ground: o.heights ? f.foot || heights : undefined }, f.sides ? { sides: f.sides } : {}, f.ceil ? { ceil: f.ceil } : {}, world.edge ? { edge: world.edge, beyond: f.beyond, sides: f.sides || [-X - 4, X + 4, -Z - 4, Z + 4] } : {}));
+        s.eye = HOME.eye(kit, Object.assign({ width: W, depth: D, high: f.high || 30, walls: site.low, ground: o.heights ? f.foot || heights : undefined }, f.sides ? { sides: f.sides } : {}, f.ceil ? { ceil: f.ceil } : {}, world.edge ? { edge: world.edge, beyond: f.beyond, sides: f.sides || [-X - 4, X + 4, -Z - 4, Z + 4] } : {}));
         return s;
       },
       /** Something that grows and is cut, instead of a floor that is cleaned: k: { ground, bare, flowers, look (HOME.lawn), bits (how much flies) } */

@@ -11,7 +11,15 @@ from .core import app, as_int, cfg_get, cfg_set, emit, logger, ok
 
 LIST_SECONDS = 3 * 86400          # how often TikTok's list is asked for
 
+RENAMED = {"hand hearts": "hand heart"}      # TikTok gives a gift another name now and then; what a streamer has set with the old one goes on working
+
 _lock = threading.Lock()
+
+
+def key(name) -> str:
+    """What a gift is compared by: capital letters do not count, and an old name is as good as the new one."""
+    name = str(name or "").strip().lower()
+    return RENAMED.get(name, name)
 
 
 def _picture(link: str) -> str:

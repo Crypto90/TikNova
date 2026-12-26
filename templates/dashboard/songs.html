@@ -57,9 +57,7 @@
     <table class="tn-table"><tbody id="songs-queue"></tbody></table>
     <div id="songs-empty" class="tn-empty hidden"><i class="fa-solid fa-music text-4xl opacity-20 mb-3 block"></i><p class="font-bold text-gray-400">The queue is empty</p></div>
 </div>
-{# Every look that can be chosen: the designs of static/js/songlooks.js in their order, and the simple looks of static/css/songlooks.css. #}
-{% set designs = [("vinyl", "Record player"), ("cassette", "Cassette"), ("neonsign", "Neon sign"), ("jukebox", "Jukebox"), ("ticket", "Concert ticket"), ("photo", "Instant photo"), ("led", "LED sign"), ("equalizer", "Equalizer"), ("video", "Video tape"), ("boombox", "Boombox"), ("chalkboard", "Chalkboard"), ("sheet", "Sheet music"), ("marquee", "Cinema sign"), ("glow", "Album glow"), ("planet", "Planet"), ("comic", "Comic"), ("pill", "Small and quiet")] %}
-{% set simple = [("modern", "Modern dark"), ("modern-blue", "Modern blue"), ("modern-red", "Modern red"), ("modern-green", "Modern green"), ("light", "Light"), ("light-glass", "Light glass"), ("twitch", "Twitch purple"), ("discord", "Discord dark"), ("spotify", "Spotify dark"), ("glass", "Frosted glass"), ("gold", "Gold luxury"), ("toxic", "Toxic green"), ("ocean", "Ocean blue"), ("cyberpunk", "Cyberpunk"), ("synthwave", "Synthwave")] %}
+{% from "dashboard/_songlooks.html" import designs, simple %}
 {% macro tiles(looks) %}
 <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
     {% for value, label in looks %}
@@ -85,10 +83,11 @@
     <div><h4 class="tn-card-title"><i class="fa-solid fa-users text-purple-400"></i> What your viewers see</h4>
         <p class="tn-hint">Two overlays for song requests. Add one, both or none: each is a browser source of its own. They look like the player, unless you choose something else for them here.</p></div>
     <div class="grid lg:grid-cols-2 gap-6">
-        {% for id, height, name in [("nextsongs", 380, "look_next"), ("songreply", 220, "look_answers")] %}
+        {% for id, height, name, switch in [("nextsongs", 380, "look_next", "show_next"), ("songreply", 220, "look_answers", "show_answers")] %}
         <div class="space-y-3" data-songs-overlay="{{ id }}">
             <div class="flex items-start justify-between gap-3"><div><div class="font-bold text-white text-sm" data-name></div><p class="tn-hint" data-about></p></div>
                 <span class="tn-badge shrink-0" data-size title="Recommended size of the browser source"></span></div>
+            <label class="tn-switch"><input type="checkbox" name="{{ switch }}" data-change="songs.overlayShown"><span></span> Show it on the stream</label>
             <div class="rounded-lg overflow-hidden border border-gray-800 bg-black"><iframe class="w-full border-0 block" style="height: {{ height }}px"></iframe></div>
             <div class="tn-url"><input readonly aria-label="Link for OBS"><button type="button" class="tn-btn-primary" data-action="songs.copyOverlay"><i class="fa-solid fa-copy"></i> Copy link</button></div>
             <div><label class="tn-label" for="songs-{{ name }}">Look</label><select class="tn-input" id="songs-{{ name }}" name="{{ name }}" data-change="songs.overlayLook">

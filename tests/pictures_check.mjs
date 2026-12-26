@@ -117,11 +117,11 @@ for (const [w, h] of [[1280, 720], [1920, 1080], [540, 960]]) {
 
 // 5. The windows: a game that plays, and the ones it opens.
 const stage = (more) => {
-  const pictures = { tall: set({ on: false }), wide: set({ on: false, shows: "plain" }) }, heard = {}, opened = [], order = [];
+  const pictures = { tall: set({ on: false }), wide: set({ on: false, shows: "plain" }) }, heard = {}, opened = [], order = [], other = { plays: false };
   const main = Window(Object.assign({ KeyboardEvent: function (type, how) { return Object.assign({ type, defaultPrevented: false }, how); } }, more)), canvas = Node_("canvas", main.document); main.document.body.appendChild(canvas); fills(canvas, 1280, 720);
   main.TN = { on: (name, run) => { heard[name] = run; } };
   main.open = (address, name) => { order.push("open " + /view=(\w+)/.exec(address)[1]); if (main.refuses) return null; const win = Window({ innerWidth: 540, innerHeight: 960, opener: main, location: { search: address.slice(address.indexOf("?")) }, address, name }); opened.push(win); return win; };
-  const PM = Page(main, (address, sent) => { if (address === "/api/play/picture") order.push("ask " + sent.kind); if (address === "/api/play/picture") return { success: true, window: "app", width: 540, height: 960 }; if (sent) Object.assign(pictures[sent.kind], { on: sent.on }); return { success: true, pictures: JSON.parse(JSON.stringify(pictures)) }; });
+  const PM = Page(main, (address, sent) => { if (address === "/api/play/picture") order.push("ask " + sent.kind); if (other.plays && sent && sent.game === "home" && (address === "/api/play/picture" || sent.on === false)) return { success: true, waits: true, pictures: JSON.parse(JSON.stringify(pictures)) }; if (address === "/api/play/picture") return { success: true, window: "app", width: 540, height: 960 }; if (sent) Object.assign(pictures[sent.kind], { on: sent.on }); return { success: true, pictures: JSON.parse(JSON.stringify(pictures)) }; });
   const kit = boot(main, canvas), loading = PM.mirrored({ to() {}, open() { return Promise.resolve(); }, close() { return Promise.resolve(); }, away() {}, back() {} });
   const sets = async (kind, how) => { Object.assign(pictures[kind], how); heard.play_pictures({ pictures: JSON.parse(JSON.stringify(pictures)) }); await rest(5); };
   /** The page of a window that was opened comes up. */
@@ -130,7 +130,7 @@ const stage = (more) => {
     ["map", "set", "where", "paint", "counted", "line", "cannons", "hud", "count", "loading"].forEach((what) => { show[what] = (...told) => seen.push([what, ...told]); });
     win.lost = 0; PV.join(show, () => { win.lost += 1; }); win.seen = seen; win.sheet = sheet; win.show = show; return PV;
   };
-  return { main, canvas, PM, kit, heard, opened, order, pictures, sets, loads, loading, play: async () => { PM.play({ game: "home", canvas, map: Node_("canvas", main.document), words: { open: "Open" } }); await rest(5); } };
+  return { main, canvas, PM, kit, heard, opened, order, other, pictures, sets, loads, loading, play: async () => { PM.play({ game: "home", canvas, map: Node_("canvas", main.document), words: { open: "Open" } }); await rest(5); } };
 };
 {
   const it = stage(); it.PM.tell("where", { deck: "living" }); await it.play();
@@ -144,7 +144,7 @@ const stage = (more) => {
   it.kit.draw(); const call = win.sheet.getContext().calls.at(-1), all = it.kit.wider;
   check("after every picture its part of the canvas is copied, as large as the window can show it", !!call && call[0] === it.canvas && near(call[1], all.x - 540 * all.dot, 0.01) && near(call[2], all.y - 960 * all.dot, 0.01) && near(call[3], 1080 * all.dot, 0.01) && near(call[4], 1920 * all.dot, 0.01) && call[7] === win.sheet.width && win.sheet.width === 540 && win.sheet.height === 960, call && call.slice(1, 5).map((v) => v.toFixed(1)).join(" "));
   // Names.
-  const THREE_ = THREE, material = new THREE_.SpriteMaterial(), sprite = new THREE_.Sprite(material), from = Node_("canvas", it.main.document); from.width = 256; from.height = 64; material.map = { version: 1 }; sprite.userData.canvas = from; sprite.position.set(0, 0, -5); sprite.scale.set(1.2, 0.3, 1); it.kit.scene.add(sprite); it.main.P3.names.all.add(sprite); it.kit.scene.updateMatrixWorld(true); it.kit.camera.updateMatrixWorld();
+  const THREE_ = THREE, material = new THREE_.SpriteMaterial(), sprite = new THREE_.Sprite(material), from = Node_("canvas", it.main.document); from.width = 256; from.height = 64; material.map = { version: 1 }; sprite.userData.canvas = from; sprite.userData.most = [1e6, 1e6]; sprite.position.set(0, 0, -5); sprite.scale.set(1.2, 0.3, 1); it.kit.scene.add(sprite); it.main.P3.names.all.add(sprite); it.kit.scene.updateMatrixWorld(true); it.kit.camera.updateMatrixWorld();
   it.kit.draw(); const sheets = [it.main, win].map((one) => one.document.body.children.find((c) => c.id === "names"));
   check("a name never lies over a panel, however near its robot is", sheets.every((sheet) => /isolation:\s*isolate/.test(sheet.style.cssText)));
   check("a name in the air hangs in every picture that shows names", sheets.every((s) => s && s.children.length === 1), sheets.map((s) => s && s.children.length).join());
@@ -170,6 +170,14 @@ const stage = (more) => {
   await it.sets("wide", { on: false }); check("switched off: its window closes, and the other one goes on", it.opened[1].closed && !win.closed && !!it.kit.wider);
   win.close(); win.beat(); it.main.beat(); check("a window that is closed by hand: the drawing is small again at once, the setting not yet", !it.kit.wider && it.pictures.tall.on === true && !it.main.document.body.children.some((c) => c.id === "names"));
   await rest(2100); it.main.beat(); await rest(5); check("… two seconds later, when the game is still there, it is switched off and does not come back", it.pictures.tall.on === false && it.opened.length === 2);
+}
+{
+  // Another game with the same settings is being played, and this one is only still open.
+  const it = stage(); it.pictures.wide.on = true; await it.play(); const win = it.opened[0]; it.loads(win); it.other.plays = true; it.PM.tell("paint", { enabled: false });
+  win.close(); it.main.beat(); await rest(2100); it.main.beat(); await rest(5); check("closed by hand while another game is played: the picture stays switched on for that one", it.pictures.wide.on === true && it.main.asked.some(([a, s]) => a === "/api/play/pictures" && s && s.on === false && s.game === "home") && !it.kit.wider);
+  await it.sets("tall", { on: true }); check("… and one that is switched on now opens there, not here as well", it.opened.length === 1);
+  it.PM.tell("paint", { enabled: false }); await rest(5); check("… nor as long as this one waits", it.opened.length === 1);
+  it.other.plays = false; it.PM.tell("paint", { enabled: true }); it.PM.tell("paint", { enabled: true }); await rest(20); check("it is played again: both come, once", it.opened.length === 3 && new Set(it.opened.slice(1).map((one) => one.name)).size === 2, it.opened.map((one) => one.name).join());
 }
 {
   const it = stage(); it.pictures.tall.on = true; await it.play(); const win = it.opened[0]; it.loads(win); it.main.closed = true; win.beat();

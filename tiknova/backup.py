@@ -144,6 +144,8 @@ def _tidy(key: str, stored, example: dict) -> dict:
         value = {name: pages._options(pages._BY_ID[name], options) for name, options in stored.items() if name in pages._BY_ID}
         return {name: options for name, options in value.items() if options}
     value = _fit(stored, example) or {}
+    if key == "songs":
+        value.update({name: value[name][:50] for name in ("look_next", "look_answers") if name in value})
     if key == "wheel" and "segments" in value:
         value["segments"] = wheel._clean_segments(value["segments"])
         if len(value["segments"]) < 2:
@@ -410,7 +412,8 @@ def _tell(settings: bool) -> None:
     emit("translation_config", translate._public_config())
     emit("tts_config", tts.config(), to="dashboard")
     emit("chatbot_config_changed", {})
-    emit("music_settings", songs.config(), to="dashboard")
+    with songs.telling:
+        emit("music_settings", songs.public(), to="dashboard")
     gamedetect.refresh()
     economy.mark_board_dirty()
     hotkeys.restart()

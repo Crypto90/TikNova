@@ -14,6 +14,7 @@ again whenever the last start did not get as far as its window:
 """
 import importlib.util
 import json
+import logging
 import os
 import shlex
 import shutil
@@ -24,6 +25,7 @@ import webbrowser
 
 from . import paths
 
+logger = logging.getLogger("tiknova")
 IS_LINUX = sys.platform.startswith("linux")
 ENGINE = "PySide6"
 NO_SANDBOX = "QTWEBENGINE_DISABLE_SANDBOX"
@@ -120,9 +122,14 @@ def _probe_works(sandbox: bool) -> bool:
     if paths.IS_FROZEN:
         environment["LD_LIBRARY_PATH"] = _libraries()
     try:
-        return subprocess.run([*command, "--window-probe"], env=environment, stdin=subprocess.DEVNULL, capture_output=True, timeout=40).returncode == 0
-    except (OSError, subprocess.SubprocessError):
+        done = subprocess.run([*command, "--window-probe"], env=environment, stdin=subprocess.DEVNULL, capture_output=True, timeout=40)
+    except (OSError, subprocess.SubprocessError) as error:
+        logger.info("Qt was tried out and gave no answer: %s", error)
         return False
+    if done.returncode:                            # the only place that says which library is missing, or what else is wrong
+        said = [line.strip() for line in (done.stderr or b"").decode("utf-8", "replace").splitlines() if line.strip()]
+        logger.info("Qt was tried out %s and ended with %s: %s", "in its sandbox" if sandbox else "without its sandbox", done.returncode, " | ".join(said[-6:])[-1500:] or "no reason given")
+    return not done.returncode
 
 
 def _use(sandbox: bool) -> None:

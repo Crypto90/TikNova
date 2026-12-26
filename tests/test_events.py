@@ -1,8 +1,8 @@
 """The event pipeline: what one TikTok event sets in motion."""
 from types import SimpleNamespace
 
-from tiknova import tiktok
-from tiknova.core import ChatMessage, Viewer, app
+from tiknova import emojis, tiktok, tts
+from tiknova.core import ChatMessage, Viewer, app, db
 
 
 def test_gift_reaches_stats_coins_goal_and_overlays(api, sockets):
@@ -44,6 +44,26 @@ def test_chat_is_stored_as_text_and_marked_as_command(api):
     with app.app_context():
         assert ChatMessage.query.filter_by(username="eve").count() == 2
         assert Viewer.query.filter_by(username="eve").first().total_messages == 2
+
+
+def test_emojis_of_tiktok_are_shown_as_emojis(api, sockets):
+    """TikTok sends its own ones as words in brackets, and only its app draws them. Every one it has is known, and nothing else in brackets is touched."""
+    every = """smile happy angry cry embarrassed surprised wronged shout flushed yummy complacent drool scream weep speechless funnyface laughwithtears wicked
+               facewithrollingeyes sulk thinking lovely greedy wow joyful hehe slap tears stun cute blink disdain astonish rage cool excited proud smileface evil
+               angel laugh pride nap loveface awkward shock laughcry""".split()
+    assert len(every) == 47 and all(len(emojis.shown(f"[{name}]")) == 1 for name in every)
+    live = sockets("dashboard")
+    api.sim(type="chat", username="mia", message="[wow][wow] so nice [Laugh] [wowsers] [1] :[")
+    wow, laugh = chr(0x1F62E), chr(0x1F923)
+    said = f"{wow}{wow} so nice {laugh} [wowsers] [1] :["
+    assert [data["message"] for name, data in live.events() if name == "chat_message"] == [said]
+    with app.app_context():
+        assert ChatMessage.query.one().message == said
+        db.session.add(ChatMessage(username="tom", nickname="Tom", message="[wow]", translated="[laugh] ja"))      # kept by an older version
+        db.session.commit()
+    older = api.get("/api/chat")["messages"][0]
+    assert (older["message"], older["translated"]) == (wow, f"{laugh} ja")
+    assert tts.clean_text(f"{wow}{wow} {wow} so nice {laugh}{wow}") == f"{wow} so nice {laugh}{wow}"      # the voice says it once
 
 
 def test_viewer_count_and_peak(api, sockets):

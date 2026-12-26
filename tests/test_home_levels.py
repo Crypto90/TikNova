@@ -308,6 +308,61 @@ def test_a_level_that_was_made_better_reaches_a_window_that_is_open(api, client,
     assert api.get("/levels/home/japan/scripts")["replaced"] == before + 1
 
 
+@pytest.fixture
+def in_use(monkeypatch):
+    """As on Windows: a folder is neither moved nor deleted while a file in it is open, only what lies beside that file goes. ``in_use`` holds
+    the open files; every wait shortens the time they are open."""
+    delete, move, files = levels.shutil.rmtree, levels.os.replace, {}
+
+    def rmtree(path, ignore_errors=False):
+        for one in list(Path(path).rglob("*")) if any(Path(path) in file.parents for file in files) else ():
+            if one.is_file() and one not in files:
+                one.unlink()
+        if not any(Path(path) in file.parents for file in files):
+            delete(path, ignore_errors=ignore_errors)
+
+    def replace(old, new):
+        if Path(new).is_dir() or any(Path(old) in file.parents for file in files):
+            raise PermissionError(13, "in use", str(old))
+        move(old, new)
+
+    def wait(_seconds):
+        for file in list(files):
+            files[file] -= 1
+            if files[file] <= 0:
+                del files[file]
+    monkeypatch.setattr(levels.shutil, "rmtree", rmtree)
+    monkeypatch.setattr(levels.os, "replace", replace)
+    monkeypatch.setattr(levels.time, "sleep", wait)
+    return files
+
+
+def test_a_level_is_replaced_although_a_page_is_reading_it(api, client, shop, in_use):
+    shop.codes[CODE]["levels"] = ["japan"]
+    api.post("/api/home/levels/redeem", {"code": CODE})
+    before = api.get("/levels/home/japan/scripts")["replaced"]
+    shop.pack("japan", {"js/home_japan.js": b"better"})
+    in_use[levels.PACKS / "japan" / "js" / "home_japan.js"] = 3
+    api.post("/api/home/levels/refresh")
+    assert client.get("/levels/home/japan/js/home_japan.js").data == b"better" and api.get("/levels/home/japan/scripts")["replaced"] == before + 1
+    assert [path.name for path in levels.PACKS.iterdir()] == ["japan"]
+
+
+def test_the_old_level_stays_whole_when_the_new_one_cannot_take_its_place(api, client, shop, in_use):
+    shop.codes[CODE]["levels"] = ["japan"]
+    api.post("/api/home/levels/redeem", {"code": CODE})
+    before = api.get("/levels/home/japan/scripts")["replaced"]
+    shop.pack("japan", {"js/home_japan.js": b"better"})
+    in_use[levels.PACKS / "japan" / "js" / "home_japan.js"] = 10 ** 6
+    with app.app_context(), pytest.raises(levels.ShopError, match="unpacked"):
+        levels.fetch_missing()
+    assert "japan" in open_ones(api) and client.get("/levels/home/japan/js/home_japan.js").data == b"HOME.PLACES.japan = 1;"
+    assert api.get("/levels/home/japan/scripts")["replaced"] == before, "no window has a reason to load itself anew"
+    in_use.clear()
+    api.post("/api/home/levels/refresh")
+    assert client.get("/levels/home/japan/js/home_japan.js").data == b"better"
+
+
 def test_a_pack_for_a_newer_game_waits_and_the_old_one_stays(api, client, shop, monkeypatch):
     shop.codes[CODE]["levels"] = ["japan", "moon"]
     shop.needs["moon"] = info.GAME + 1

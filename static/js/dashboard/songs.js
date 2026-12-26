@@ -53,7 +53,7 @@
       $("[data-name]", part).textContent = overlay.name;
       $("[data-about]", part).textContent = overlay.description;
       $("[data-size]", part).textContent = overlay.width + " × " + overlay.height;
-      $("input", part).value = linkUrl(overlay.path, overlay.chosen);
+      $(".tn-url input", part).value = linkUrl(overlay.path, overlay.chosen);
       frame.title = TN.t("{0} preview", [overlay.name]);
       if (!$("#section-songs").classList.contains("hidden")) frame.src = overlayUrl(overlay.path, Object.assign({ preview: 1 }, overlay.chosen));      // another tab may be open by now
     });
@@ -67,13 +67,20 @@
     return Object.assign(song, { label: TN.t("Song not added"), why: ["@luna", ": ", TN.t("That song is already in the queue.")] });
   }
   function paintSamples() { $$("#songs-looks [data-look]").forEach(function (tile) { SONGLOOK.sample($("[data-stage]", tile), tile.dataset.look, sample()); }); }
-  function paintLook() {
+  /** The player as it will look, only while somebody can see it. */
+  function paintPlayer() { if (!$("#section-songs").classList.contains("hidden")) $("#songs-preview").src = overlayUrl("/widget", { preview: 1, theme: look }); }
+  let later = 0;
+  function paintLook(calm) {
     $$("#songs-looks [data-look]").forEach(function (tile) { const chosen = tile.dataset.look === look; tile.classList.toggle("active", chosen); tile.setAttribute("aria-pressed", String(chosen)); });
-    $("#songs-preview").src = overlayUrl("/widget", { preview: 1, theme: look });
+    clearTimeout(later);
+    if (calm) later = setTimeout(paintPlayer, 400); else paintPlayer();      // of many changes from elsewhere only the last one is loaded
   }
-  function paintOverlayLooks(config) { $$('[data-change="songs.overlayLook"]').forEach(function (select) { select.value = config[select.name]; }); }
+  function paintOverlaySettings(config) {
+    $$('[data-change="songs.overlayLook"]').forEach(function (select) { select.value = config[select.name]; });
+    $$('[data-change="songs.overlayShown"]').forEach(function (box) { box.checked = config[box.name]; });
+  }
   async function loadConfig() {
-    const [config, settings] = await Promise.all([api("/api/songs/config"), api("/api/settings")]);
+    const config = await api("/api/songs/config");
     paintBlocked(config.config);
     paintAnswers(config.config);
     $("#songs-enabled").checked = config.config.enabled;
@@ -83,8 +90,8 @@
     TN.fanField("#songs-fan-field");
     $("#songs-example").textContent = TN.t("{0} song name", [config.config.command]);
     $("#songs-url").value = linkUrl("/widget");
-    paintOverlayLooks(config.config);
-    look = settings.theme;
+    paintOverlaySettings(config.config);
+    look = config.config.look;
     paintLook();
     if (!SONGLOOK.has(look)) $("#songs-simple").open = true;
     paintSamples();
@@ -93,7 +100,7 @@
     init() {
       TN.socket.on("queue_update", paintQueue);
       document.addEventListener("tn:music", paintNote);
-      TN.socket.on("music_settings", function (next) { paintOverlayLooks(next); $("#songs-here").checked = next.here; $("#songs-own").checked = next.show_spotify; paintBlocked(next); paintAnswers(next); });
+      TN.socket.on("music_settings", function (next) { paintOverlaySettings(next); if (next.look !== look) { look = next.look; paintLook(true); } $("#songs-here").checked = next.here; $("#songs-own").checked = next.show_spotify; paintBlocked(next); paintAnswers(next); });
       TN.socket.on("song_request_result", function (r) { if (!r.success) TN.toast(TN.t("Request by @{0}: {1}", [r.requester, TN.t(r.message)]), "info"); });
     },
     async show() { await Promise.all([loadConfig(), api("/api/queue").then(paintQueue), paintOverlays()]); },
@@ -123,7 +130,7 @@
     await post("/api/action", { action: "clear" });
   });
   TN.on("songs.look", async function (tile) {
-    await post("/api/settings", { theme: tile.dataset.look });
+    await post("/api/songs/config", { look: tile.dataset.look });
     look = tile.dataset.look;
     paintLook();
     await paintOverlays();
@@ -135,6 +142,7 @@
     paintSamples();
   });
   TN.on("songs.overlayLook", async function (select) { await post("/api/songs/config", { [select.name]: select.value }); await paintOverlays(); });
+  TN.on("songs.overlayShown", function (box) { return post("/api/songs/config", { [box.name]: box.checked }); });
   let results = [];
   TN.on("songs.search", async function () {
     const query = $("#songs-query").value.trim();
