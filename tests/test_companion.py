@@ -323,6 +323,9 @@ def test_only_the_same_network_gets_in(api, door):
 def test_a_request_may_only_hold_the_fields_that_are_named(api, door):
     phone = enter(api, door)
     for path, fields in (("/api/clash/config", {"enabled": True, "sound": False}), ("/api/clash/config", {"enabled": "yes"}), ("/api/songs/config", {"volume": 5, "blocked_words": []}),
+                         ("/api/songs/config", {"cost": 0}), ("/api/songs/config", {"command": "!x"}), ("/api/songs/config", {"here": True}), ("/api/songs/config", {"answer": "no"}), ("/api/songs/config", {"show_next": 1.5}),
+                         ("/api/songs/config", {"look": ""}), ("/api/songs/config", {"look": "\" onload=x"}), ("/api/songs/config", {"look": "no-such-look"}), ("/api/songs/config", {"look_next": ["vinyl"]}), ("/api/songs/config", {"look_answers": None}),
+                         ("/api/songs/config", {"theme": "vinyl"}),
                          ("/api/action", {"action": "skip"}), ("/api/songs/block", {"video_id": "aaaaaa", "allow": True}), ("/api/spotify/start", {"value": "https://evil.example"}), ("/api/spotify/queue", {"value": "--help"}),
                          ("/api/spotify/repeat", {"value": True}), ("/api/goals/7/change", {"mode": "set", "amount": 1}), ("/api/goals/7/change", {"mode": "add", "amount": 1000}), ("/api/chatbot/say", {"text": "a\x00b"}), ("/api/goals/7/change", {"target_value": 5}), ("/api/giveaway/more", {"minutes": 5}),
                          ("/api/giveaway/redraw", {"username": ["mia"]}), ("/api/quiz/ask", {"text": "a", "answers": ["a"] * 11}), ("/api/quiz/ask", {"text": "a", "answers": [{"a": 1}]}), ("/api/quiz/ask", {"text": "a", "answers": "abcd"}),
@@ -458,6 +461,23 @@ def test_an_ignored_opponent_has_no_name_and_no_picture(api, door):
         api.post("/api/ignored", username=username, remove=True)
     play(705, ("bad.guy_77", "Bad Guy"))
     assert seen() == [nova, bad]
+
+
+def test_a_device_chooses_what_the_viewers_see_of_the_songs(api, door):
+    """The two overlays, the chatbot and the design. The rules, the price and who is barred are neither told nor changed."""
+    api.post("/api/songs/config", blocked_viewers=["never-say-him"], cost=50, command="!secret")
+    phone = enter(api, door)
+    line = phone.live()
+    line.send("40/companion,")
+    line.send('42/companion,["listen",["music_settings"]]')
+    heard(line)
+    assert set(phone.get("/api/music").json()["settings"]) == set(companion.REQUESTS)
+    config = phone.post("/api/songs/config", show_next=False, show_answers=False, answer=False, answer_added=True, look="vinyl", look_next="gold", look_answers="").json()["config"]
+    assert config == {"enabled": True, "volume": 100, "here": config["here"], "answer": False, "answer_added": True, "show_next": False, "show_answers": False, "look": "vinyl", "look_next": "gold", "look_answers": ""}
+    kept = api.get("/api/songs/config")["config"]
+    assert (kept["look"], kept["cost"], kept["command"], kept["blocked_viewers"]) == ("vinyl", 50, "!secret", ["never-say-him"])
+    said = "".join(heard(line, 2))
+    assert '"look_next":"gold"' in said.replace(" ", "") and "never-say-him" not in said and "!secret" not in said and "cost" not in said, said
 
 
 def test_what_is_said_from_a_device_is_heard_on_the_stream_only(api, door, monkeypatch, sockets):

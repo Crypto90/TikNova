@@ -41,7 +41,7 @@ from werkzeug.exceptions import HTTPException, RequestEntityTooLarge
 from werkzeug.serving import ThreadedWSGIServer, WSGIRequestHandler
 from werkzeug.wrappers import Request, Response
 
-from . import arcade, gifts, giftsets, i18n, play, qr
+from . import arcade, gifts, giftsets, i18n, play, qr, songs
 from .core import SECOND_DOOR, VERSION, app, as_int, body, cfg_get, cfg_set, cfg_update, emit, fail, logged, logger, notify, ok, onlookers, seldom, socketio
 
 SPACE = "/companion"
@@ -87,6 +87,7 @@ CLOCK = {name: ALL for name in ("running", "remaining", "ends_at", "server_time"
 GOALS = [{name: ALL for name in ("id", "name", "goal_type", "target_value", "current_value", "active")}]
 MESSAGE = {name: ALL for name in ("id", "username", "nickname", "avatar_url", "message", "translated", "language", "language_name", "is_command", "created_at")} | {"roles": {name: ALL for name in ("moderator", "subscriber", "fan_level")}, "badges": [{name: ALL for name in ("kind", "side", "text", "place", "icon", "picture", "color")}]}
 SONG = {name: ALL for name in ("id", "title", "requester", "thumbnail_url", "is_playing", "duration", "video_id", "channel", "platform", "uri")}
+REQUESTS = {name: ALL for name in ("enabled", "volume", "here", "answer", "answer_added", "show_next", "show_answers", "look", "look_next", "look_answers")}      # and neither prices nor who is barred
 SPOTIFY = {name: ALL for name in ("running", "playing", "title", "artist", "cover", "position", "duration", "volume", "ad", "can", "search", "shuffle", "repeat")}
 PERSON = {name: ALL for name in ("username", "nickname", "avatar_url")}
 GIVEAWAY = {**{name: ALL for name in ("phase", "number", "prize", "prize_coins", "word", "count", "left", "paused", "held")},
@@ -199,10 +200,11 @@ WAYS = (
                                              "data": {name: ALL for name in ("gift", "repeat_count", "diamonds", "gift_image", "label")} | {"to_guest": {"nickname": ALL}}}]}),
     # Music
     _way("GET", r"/api/music", {"queue": [SONG], "playback_state": ALL, "where": ALL, "stuck": ALL, "left": ALL, "spotify": SPOTIFY,
-                                "position": {name: ALL for name in ("song", "position", "duration", "blocked")}, "settings": {name: ALL for name in ("enabled", "volume", "here")}}),
+                                "position": {name: ALL for name in ("song", "position", "duration", "blocked")}, "settings": REQUESTS}),
     _way("POST", r"/api/music/(?:toggle|play|pause|skip)", DONE),
     _way("POST", r"/api/music/play_now", DONE, {"value": NUMBER}),
-    _way("POST", r"/api/songs/config", {"config": {"enabled": ALL, "volume": ALL}}, {"enabled": SWITCH, "volume": NUMBER}),
+    _way("POST", r"/api/songs/config", {"config": REQUESTS}, {"enabled": SWITCH, "volume": NUMBER, "answer": SWITCH, "answer_added": SWITCH, "show_next": SWITCH, "show_answers": SWITCH,
+                                                             "look": songs.LOOKS, "look_next": ("", *songs.LOOKS), "look_answers": ("", *songs.LOOKS)}),
     _way("POST", r"/api/action", DONE, {"action": ("remove", "first", "clear"), "id": NUMBER}),
     _way("POST", r"/api/songs/block", DONE, {"id": NUMBER}, pace=Pace(20, 60)),          # allowing one again is up to the computer
     _way("GET", r"/api/history", {"total": ALL, "history": [{**SONG, "played_at": ALL}]}, pace=LOOKS),
@@ -284,7 +286,7 @@ EVENTS = {
     "history_update": DONE,
     "song_request_result": {name: ALL for name in ("success", "message", "requester")},
     "wheel_waiting": SPINS,
-    "music_settings": {"enabled": ALL, "volume": ALL, "here": ALL},
+    "music_settings": REQUESTS,
     "spotify_state": SPOTIFY,
     "giveaway_updated": {"state": GIVEAWAY, "event": ALL},
     "giveaway_entered": {"count": ALL},

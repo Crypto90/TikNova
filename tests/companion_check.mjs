@@ -27,6 +27,7 @@ const MISSING = { code: `
   { const line = io(); line.connect = () => {}; }
 ` };
 
+const SEEN = { enabled: true, volume: 60, here: true, answer: true, answer_added: false, show_next: true, show_answers: false, look: "modern", look_next: "", look_answers: "gold" };      // the settings of the songs a device knows
 const RULES = [{ id: 1, name: "Confetti", enabled: true }, { id: 2, name: "Applause", enabled: false }];
 const SONGS = [{ id: 4, video_id: "aaa", title: "One", channel: "C", duration: 100, requester: "mia", platform: "youtube", is_playing: true, thumbnail_url: "" },
   { id: 5, video_id: "bbb", title: "Two", channel: "C", duration: 100, requester: "leo", platform: "youtube", is_playing: false, thumbnail_url: "" }, { id: 6, video_id: "ccc", title: "Three", channel: "C", duration: 100, requester: "ida", platform: "youtube", is_playing: false, thumbnail_url: "" }];
@@ -68,7 +69,7 @@ function server(more = {}) {
     if (at === "/api/stats/gifts") return structuredClone(say.given || { gifts: 0, coins: 0, viewers: 0, entries: 0, each: [], by_viewer: [], by_gift: [] });
     if (at === "/api/stats/followers") return { total: 3, viewers: [{ username: "leo", nickname: "Leo", avatar_url: "", created_at: "2026-12-25T20:00:00Z" }, { username: "ida", nickname: "Ida", avatar_url: "", created_at: "2026-12-25T19:00:00Z" }] };
     if (at === "/api/stats/top") { const asked = new URLSearchParams(url.split("?")[1]), top = say.top || {}; return { by: asked.get("by"), known: 0, total: 0, recent: [], ...top, viewers: (top.viewers || []).slice(0, Number(asked.get("limit"))) }; }
-    if (at === "/api/music") return { queue: say.songs, playback_state: "playing", settings: { enabled: true, volume: 60, here: true }, where: "songs", stuck: false, left: say.left || 0, spotify: say.spotify, position: { song: 4, position: 10, duration: 100, blocked: false } };
+    if (at === "/api/music") return { queue: say.songs, playback_state: "playing", settings: { ...SEEN, ...say.seen }, where: "songs", stuck: false, left: say.left || 0, spotify: say.spotify, position: { song: 4, position: 10, duration: 100, blocked: false } };
     if (at === "/api/search") return { results: [{ video_id: "dQw4w9WgXcQ", title: "Found", channel: "C", duration: 60, thumbnail_url: "", platform: "youtube", secret: "x" }] };
     if (at === "/api/add_manual") return { id: 9, title: "Found" };
     if (at === "/api/spotify/search") return { results: say.hits || [TRACK("A", "Moon"), { ...TRACK("B", "An album"), video_id: "spotify:album:" + "B".repeat(22) }] };
@@ -673,6 +674,28 @@ await part(async () => {                                    // one song: its she
   page.news("queue_update", { queue: [], playback_state: "playing" }); await page.settle();
   check("an empty queue has nothing to clear", !page.has("music", "Clear queue") && !page.has("music", "More") && page.pull.disabled && page.$(".time").textContent === "");
   check("no error in all this", page.errors.length === 0, page.errors);
+});
+await part(async () => {                                    // what the viewers see of the requests: overlays, chatbot and design
+  const page = await music(), sent = () => page.posts("/api/songs/config").map((call) => JSON.stringify(call.body)).join();
+  await page.press("music", "What your viewers see");
+  const switches = () => page.all("#sheet .toggle").map((node) => node.getAttribute("aria-checked")).join(), looks = () => page.all("#sheet select"), values = () => looks().map((node) => node.value).join("|"), options = (at) => looks()[at].children;
+  check("the sheet shows how it stands", switches() === "true,false,false,true" && values() === "modern||gold", [switches(), values()]);
+  check("every design has the name it has on the computer", options(0).length >= 32 && options(0)[0].textContent === "Record player" && options(1).length === options(0).length + 1 && options(1)[0].textContent === "The same as the player", options(0).length);
+  const flip = async (at) => { page.mouse(page.all("#sheet .toggle")[at]); await page.settle(); }, choose = async (at, look) => { looks()[at].value = look; looks()[at].dispatchEvent(new page.window.Event("change")); await page.settle(); };
+  for (const at of [0, 1, 2, 3]) await flip(at);
+  check("four switches, each saved by itself", sent() === '{"show_next":false},{"show_answers":true},{"answer_added":true},{"answer":false}' && switches() === "false,true,true,false", sent());
+  page.calls.length = 0; await choose(0, "vinyl"); await choose(1, "gold"); await choose(2, "");
+  check("and three designs", sent() === '{"look":"vinyl"},{"look_next":"gold"},{"look_answers":""}', sent());
+  const first = options(0)[0]; page.news("queue_update", { queue: SONGS, playback_state: "playing" }); page.news("music_settings", { ...SEEN, show_next: false, look: "comic", look_answers: "" }); await page.settle();
+  check("a change on the computer is seen here, and a list that is open stays open", switches() === "false,false,false,true" && values() === "comic||" && options(0)[0] === first, [switches(), values()]);
+  page.said.refuse["/api/songs/config"] = "That did not work."; await choose(0, "led"); await flip(0);
+  check("what failed goes back, and it is said", values() === "comic||" && switches() === "false,false,false,true" && /did not work/.test(page.word()), [values(), switches(), page.word()]);
+  page.news("music_settings", { ...SEEN, look: "neon-old" }); await page.settle();
+  check("a design of an older version stands there by its name", looks()[0].value === "neon-old" && options(0).at(-1).textContent === "neon-old", looks()[0].value);
+  await page.press("sheet", "Close"); page.news("music_settings", {}); await page.press("music", "What your viewers see");
+  check("before the computer has answered there is no nameless design", options(0).every((option) => option.value), options(0).length);
+  await page.press("sheet", "Close"); page.news("music_settings", SEEN); await page.settle();
+  check("nothing broke", page.sheet() === "" && page.errors.length === 0, page.errors);
 });
 await part(async () => {                                    // songs left from last time, a player that is stuck, a request that was refused
   const page = await music({ songs: SONGS.slice(1), left: 6 });

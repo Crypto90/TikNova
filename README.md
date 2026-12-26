@@ -6,7 +6,7 @@
   **Alerts, overlays, games, text-to-speech, a chatbot and song requests for your TikTok LIVE.**<br />
   TikNova is free, and everything runs on your own computer. Only one of its games, VacuumAdventure, has extra levels you can buy.
 
-  [Download](https://github.com/Crypto90/TikNova/releases) · [What it does](#what-it-does) · [Overlays](#36-overlays) · [The Arcade](#the-arcade-fifteen-games-your-chat-plays) · [3D Games](#3d-games-you-play-yourself) · [Run from source](#run-from-source) · [For developers](docs/event-api.md) · [Licence](#licence)
+  [Download](https://github.com/Crypto90/TikNova/releases) · [What it does](#what-it-does) · [Overlays](#38-overlays) · [The Arcade](#the-arcade-fifteen-games-your-chat-plays) · [3D Games](#3d-games-you-play-yourself) · [Run from source](#run-from-source) · [For developers](docs/event-api.md) · [Licence](#licence)
 </div>
 
 <br />
@@ -40,7 +40,7 @@ TikNova connects to your TikTok LIVE with nothing but your username (no TikTok p
 
 Every rule can also be started by a hotkey, from a Stream Deck button and from a dock inside OBS. On a Mac, allow TikNova in the System Settings under Privacy & Security: Input Monitoring to hear hotkeys, Accessibility to press keys.
 
-## 36 overlays
+## 38 overlays
 
 ![Goals, alerts, the Wheel of Fortune, the timer, top gifters, chat and Stream Buddies together](docs/screenshots/overlays-together.jpg)
 
@@ -48,7 +48,7 @@ Seven overlays as they look together on a stream. The backdrop stands in for you
 
 | Group | Overlays |
 |---|---|
-| Essentials | Alerts with sounds and speech, chat (with TikTok's badges beside the names, and translations if you like), activity feed, gift feed, goals, subtitles for your answers, song request player |
+| Essentials | Alerts with sounds and speech, chat (with TikTok's badges beside the names, and translations if you like), activity feed, gift feed, goals, subtitles for your answers, song request player, next songs, answers to song requests |
 | Labels | Leaderboards (top gifters, top likers, richest viewers, highest levels, Likeathon), last follower / gifter / comment / share / subscriber, counters, gift counters, top gift and longest streak, viewer count, now playing (game), social media rotator, "how to interact" tips, running banner |
 | Interactive | Subathon timer, Wheel of Fortune, giveaway, coin jar, Stream Buddies, points and level-ups |
 | Effects | Gift rain, gift fireworks, gift cannon, like fountain, chat reactions, weather, webcam frame |
@@ -108,7 +108,7 @@ One monitor, and the game fills it? Put a phone or a tablet beside you. Open **P
 | ![The text-to-speech tab](docs/screenshots/dashboard-tts.jpg) | ![The chatbot tab](docs/screenshots/dashboard-chatbot.jpg) |
 | **Text-to-speech.** More than 300 voices in over 70 languages, all free. You decide who may use it, what a message costs in coins, how fast and how high it speaks, and which viewer gets a voice of their own. A word filter keeps it clean, also of words spelled in disguise, and a log says why a message stayed silent. "Skip this one" and "Stop all speech" are one press away, in the Controls dock too, and a viewer whose message could not be spoken gets the coins back. | **Chatbot.** Your own commands with placeholders (a viewer's coins, level and rank, the song that plays …), pauses and prices. Answers appear in the chat overlay and can be spoken. |
 
-**Song requests.** Viewers write `!sr song name` or paste a YouTube or Spotify link. There are limits per viewer, a longest song, a price in coins, `!revoke` to take a request back and `!skip` for moderators, with a player overlay, a history and charts. You can block a song, words in titles and single viewers. The chatbot says why a request was refused, and the coins come back for a song nobody heard.
+**Song requests.** Viewers write `!sr song name` or paste a YouTube or Spotify link. There are limits per viewer, a longest song, a price in coins, `!revoke` to take a request back and `!skip` for moderators, with a player overlay, a history and charts. You can block a song, words in titles and single viewers. The chatbot says why a request was refused, and the coins come back for a song nobody heard. Two overlays show your viewers more, if you want them to: "Next Songs" lists what plays now, what comes next and who asked for it, how many songs are waiting and how to request one, and it follows every change, also of the songs you play in Spotify. "Song Request Answers" tells a viewer that the song is in the queue, at which place and in about how many minutes it plays, or why it was not added. Both wear the design of the player, or one of their own: a record player, a cassette, a neon sign, a jukebox, a chalkboard, a comic and eleven more, all drawn for TikNova, next to simple cards in many colours. You see them move in the Song Requests tab before you choose, and a click changes them on the stream without a new link. The chatbot can confirm a song too, and says it out loud if it may speak.
 
 ## Viewer coins, goals, the timer and the Wheel of Fortune
 

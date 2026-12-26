@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="dark">
     <title data-notranslate>TikNova - Song player</title>
+    <link rel="stylesheet" href="/static/css/songlooks.css">
     <style>
         /* Base Variables (Modern Dark Theme) */
         :root {
@@ -106,82 +107,6 @@
             font-weight: bold;
         }
 
-        /* --- THEME DEFINITIONS --- */
-        body.theme-modern { --bg-color: rgba(15, 23, 42, 0.95); --border-color: #14b8a6; --text-color: #ffffff; --label-color: #14b8a6; --req-color: #94a3b8; }
-        body.theme-modern-blue { --bg-color: rgba(15, 20, 30, 0.95); --border-color: #3b82f6; --text-color: #ffffff; --label-color: #3b82f6; --req-color: #93c5fd; }
-        body.theme-modern-red { --bg-color: rgba(30, 15, 20, 0.95); --border-color: #ef4444; --text-color: #ffffff; --label-color: #ef4444; --req-color: #fca5a5; }
-        body.theme-modern-green { --bg-color: rgba(15, 30, 20, 0.95); --border-color: #10b981; --text-color: #ffffff; --label-color: #10b981; --req-color: #6ee7b7; }
-        
-        body.theme-glass { --bg-color: rgba(255, 255, 255, 0.15); --border-color: rgba(255, 255, 255, 0.4); --text-color: #ffffff; --label-color: #f1f5f9; --req-color: #cbd5e1; --border-width: 1px; --shadow: 0 8px 32px rgba(0, 0, 0, 0.4); --radius: 16px; --thumb-radius: 10px; --thumb-size: 60px; --thumb-size-h: 60px; --text-shadow: 0 2px 5px rgba(0,0,0,0.6); }
-        
-        body.theme-neon { --bg-color: rgba(0, 0, 0, 0.85); --border-color: #f472b6; --text-color: #ffffff; --label-color: #22d3ee; --req-color: #94a3b8; --radius: 0px; --border-width: 2px; --shadow: 0 0 20px rgba(244, 114, 182, 0.6); --thumb-radius: 0; --thumb-border: 1px solid #f472b6; }
-        
-        body.theme-minimal { --bg-color: rgba(0, 0, 0, 0.75); --border-color: transparent; --text-color: #ffffff; --label-color: #94a3b8; --req-color: #cbd5e1; --border-width: 0px; --radius: 8px; --shadow: 0 4px 15px rgba(0,0,0,0.5); --padding: 8px 16px; --title-size: 14px; --title-width: 250px; }
-        body.theme-minimal #np-thumb-container { display: none; }
-        
-        body.theme-synthwave { --bg-color: rgba(26, 9, 51, 0.9); --border-color: #f9a8d4; --text-color: #c084fc; --label-color: #f472b6; --req-color: #818cf8; --shadow: 0 0 15px rgba(244,114,182,0.8); --border-width: 2px; --radius: 0; }
-        body.theme-synthwave .text-content { text-shadow: 2px 2px 0px rgba(0,0,0,0.9); font-family: 'Courier New', monospace; }
-        
-        body.theme-cyberpunk { --bg-color: rgba(255, 240, 0, 0.95); --border-color: #000000; --text-color: #000000; --label-color: #000000; --req-color: #222222; --border-width: 4px; --radius: 0; --shadow: 5px 5px 0px #00e6f6; --thumb-border: 2px solid #000; }
-        body.theme-cyberpunk .text-content { text-shadow: none; font-family: 'Impact', sans-serif; font-weight: 900; letter-spacing: 1px; }
-
-        /* --- NEW THEMES --- */
-        body.theme-light { --bg-color: rgba(240, 244, 248, 0.95); --border-color: #3b82f6; --text-color: #0f172a; --label-color: #2563eb; --req-color: #475569; --border-width: 0 0 0 5px; --text-shadow: none; --shadow: 0 4px 15px rgba(0,0,0,0.1); }
-        
-        body.theme-gold { --bg-color: rgba(20, 20, 20, 0.95); --border-color: #ffd700; --text-color: #fff8dc; --label-color: #ffd700; --req-color: #b8a658; --border-width: 2px; --radius: 6px; --shadow: 0 0 20px rgba(255, 215, 0, 0.2); --thumb-border: 1px solid #ffd700; }
-
-        body.theme-toxic { --bg-color: rgba(10, 20, 10, 0.95); --border-color: #39ff14; --text-color: #ffffff; --label-color: #39ff14; --req-color: #88cc88; --border-width: 2px 0 2px 0; --radius: 0; --thumb-border: 1px solid #39ff14; --shadow: 0 0 15px rgba(57, 255, 20, 0.3); }
-
-        body.theme-crimson { --bg-color: rgba(25, 5, 5, 0.95); --border-color: #dc143c; --text-color: #ffffff; --label-color: #dc143c; --req-color: #cc8888; --border-width: 0 0 4px 0; --radius: 8px; --shadow: 0 10px 20px rgba(220, 20, 60, 0.3); }
-
-        body.theme-ocean { --bg-color: rgba(5, 25, 45, 0.95); --border-color: #00bfff; --text-color: #ffffff; --label-color: #00bfff; --req-color: #88aadd; --radius: 30px; --border-width: 2px; --thumb-radius: 50%; --thumb-size: 55px; --thumb-size-h: 55px; }
-
-        body.theme-hologram { --bg-color: rgba(0, 50, 100, 0.4); --border-color: rgba(0, 255, 255, 0.8); --text-color: #e0ffff; --label-color: #00ffff; --req-color: #88cccc; --border-width: 1px; --shadow: 0 0 15px rgba(0,255,255,0.4), inset 0 0 10px rgba(0,255,255,0.2); --radius: 8px; --thumb-border: 1px solid #00ffff; }
-
-        body.theme-retro-pixel { --bg-color: #0000aa; --border-color: #ffffff; --text-color: #ffffff; --label-color: #ffff00; --req-color: #aaaaaa; --border-width: 4px; --radius: 0; --thumb-radius: 0; font-family: "Courier New", Courier, monospace; --text-shadow: 2px 2px 0px #000; --thumb-border: 2px solid #fff; }
-
-        body.theme-vaporwave { --bg-color: rgba(45, 27, 78, 0.9); --border-color: #00ffff; --text-color: #ff00ff; --label-color: #00ffff; --req-color: #a855f7; --border-width: 3px; --radius: 0; --shadow: 5px 5px 0px #ff00ff; --thumb-border: 2px solid #00ffff; }
-
-        body.theme-kawaii { --bg-color: rgba(255, 228, 225, 0.95); --border-color: #ff69b4; --text-color: #4a4a4a; --label-color: #ff1493; --req-color: #888888; --border-width: 4px; --radius: 24px; --thumb-radius: 50%; --thumb-size: 60px; --thumb-size-h: 60px; --text-shadow: none; --thumb-border: 2px solid #ff69b4; }
-
-        body.theme-monochrome { --bg-color: #000000; --border-color: #ffffff; --text-color: #ffffff; --label-color: #ffffff; --req-color: #aaaaaa; --border-width: 2px; --radius: 0; --thumb-border: 1px solid #ffffff; }
-        body.theme-monochrome #np-thumb { filter: grayscale(100%); }
-
-        body.theme-transparent { --bg-color: transparent; --border-color: transparent; --border-width: 0; --shadow: none; --text-color: #ffffff; --label-color: #14b8a6; --req-color: #dddddd; --text-shadow: 0 2px 4px rgba(0,0,0,0.9), 0 0 8px rgba(0,0,0,0.8); }
-		
-		/* --- NEW THEMES: Platforms --- */
-        body.theme-discord { --bg-color: #2f3136; --border-color: #5865F2; --text-color: #dcddde; --label-color: #5865F2; --req-color: #8e9297; --radius: 8px; --border-width: 0 0 0 4px; }
-        body.theme-twitch { --bg-color: #18181b; --border-color: #9146FF; --text-color: #efeff1; --label-color: #9146FF; --req-color: #adadb8; --radius: 6px; --border-width: 0 0 0 4px; }
-        body.theme-spotify { --bg-color: #121212; --border-color: #1ed760; --text-color: #ffffff; --label-color: #1ed760; --req-color: #b3b3b3; --radius: 8px; --border-width: 0 0 0 4px; --thumb-radius: 4px; }
-
-        /* --- NEW THEMES: Retro & Terminals --- */
-        body.theme-matrix { --bg-color: rgba(0, 15, 0, 0.9); --border-color: #00ff41; --text-color: #00ff41; --label-color: #00ff41; --req-color: #008f11; --radius: 0; --border-width: 1px; --shadow: 0 0 15px rgba(0, 255, 65, 0.3); --thumb-border: 1px solid #00ff41; --text-shadow: 0 0 4px #00ff41; }
-        body.theme-matrix .text-content { font-family: 'Courier New', Courier, monospace; }
-
-        body.theme-amber-term { --bg-color: rgba(20, 10, 0, 0.9); --border-color: #ffb000; --text-color: #ffb000; --label-color: #ffb000; --req-color: #cc8c00; --radius: 0; --border-width: 1px; --shadow: 0 0 15px rgba(255, 176, 0, 0.3); --thumb-border: 1px solid #ffb000; --text-shadow: 0 0 4px #ffb000; }
-        body.theme-amber-term .text-content { font-family: 'Courier New', Courier, monospace; }
-
-        body.theme-gameboy { --bg-color: #8bac0f; --border-color: #0f380f; --text-color: #0f380f; --label-color: #306230; --req-color: #306230; --border-width: 4px; --radius: 0; --shadow: 6px 6px 0px #0f380f; --thumb-border: 2px solid #0f380f; --thumb-radius: 0; }
-        body.theme-gameboy .text-content { font-family: 'Courier New', Courier, monospace; text-shadow: none; font-weight: 900; }
-
-        /* --- NEW THEMES: Aesthetics --- */
-        body.theme-bloodmoon { --bg-color: #0a0000; --border-color: #8a0303; --text-color: #ffcccc; --label-color: #ff0000; --req-color: #8a0303; --radius: 0; --border-width: 0 0 2px 0; --shadow: 0 10px 25px rgba(138, 3, 3, 0.6); --thumb-border: 1px solid #8a0303; }
-
-        body.theme-amethyst { --bg-color: rgba(15, 5, 25, 0.95); --border-color: #9b59b6; --text-color: #f4e8ff; --label-color: #d291ff; --req-color: #a983d3; --radius: 16px; --border-width: 2px; --shadow: 0 0 20px rgba(155, 89, 182, 0.4); --thumb-border: 2px solid #9b59b6; }
-
-        body.theme-sakura { --bg-color: rgba(255, 240, 245, 0.95); --border-color: #ffb7c5; --text-color: #5c3a41; --label-color: #ff69b4; --req-color: #d18b9b; --radius: 20px; --border-width: 3px; --shadow: 0 10px 20px rgba(255, 183, 197, 0.4); --thumb-radius: 50%; --text-shadow: none; }
-
-        body.theme-royal { --bg-color: #0b1021; --border-color: #d4af37; --text-color: #ffffff; --label-color: #d4af37; --req-color: #a39161; --radius: 4px; --border-width: 2px; --shadow: 0 0 15px rgba(212, 175, 55, 0.2); --thumb-border: 1px solid #d4af37; }
-
-        body.theme-light-glass { --bg-color: rgba(255, 255, 255, 0.7); --border-color: rgba(255, 255, 255, 0.9); --text-color: #1f2937; --label-color: #3b82f6; --req-color: #64748b; --border-width: 1px; --radius: 16px; --shadow: 0 10px 30px rgba(0,0,0,0.1); --thumb-border: 1px solid rgba(0,0,0,0.1); --text-shadow: none; }
-
-        /* Gradients (Uses border-image) */
-        body.theme-sunset { --bg-color: rgba(20, 10, 25, 0.95); --border-color: #ff7e5f; --text-color: #ffffff; --label-color: #ff7e5f; --req-color: #feb47b; --radius: 0; --border-width: 3px; }
-        body.theme-sunset #np-box { border-image: linear-gradient(to right, #ff7e5f, #feb47b) 1; }
-
-        body.theme-fire-ice { --bg-color: rgba(15, 15, 20, 0.95); --border-color: #ff416c; --text-color: #ffffff; --label-color: #ff416c; --req-color: #8a2387; --radius: 0; --border-width: 3px; }
-        body.theme-fire-ice #np-box { border-image: linear-gradient(to right, #ff416c, #2193b0) 1; }
-        
         /* Pause Overlay */
         #pause-indicator {
             position: absolute;
@@ -197,6 +122,10 @@
             box-shadow: 0 2px 5px rgba(0,0,0,0.5);
             border: 1px solid #ef4444;
         }
+
+        /* A design has a card of its own, the box only holds it (static/js/songlooks.js) */
+        #np-box.dressed { display: block; width: max(230px, min(450px, calc(100vw - 40px))); max-width: none; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+        #np-box.dressed > :not(#np-card), #np-box:not(.dressed) > #np-card { display: none !important; }      /* an empty card would still make the box wider */
     </style>
 </head>
 <body class="theme-{{ theme }}">
@@ -211,9 +140,11 @@
             <span class="requester" id="np-requester" data-notranslate></span>
         </div>
         <div id="pause-indicator">Paused</div>
+        <div id="np-card" data-notranslate></div>
     </div>
 
     <script src="/i18n.js?for=viewers"></script>
+    <script src="/static/js/songlooks.js"></script>
     <script>
         "use strict";
         // The song request player. It asks the server for the song to play, plays it through the YouTube player, says how far
@@ -234,6 +165,24 @@
         let seekNumber = null, volume = null, loadedAt = 0, asking = false, shown = { id: null };
         try { shown.id = Number(sessionStorage.getItem('tiknova_shown')) || null; sessionStorage.removeItem('tiknova_shown'); } catch (error) { /* it shows the title once more */ }
         function isUp() { return String(box.style.opacity) === '1'; }
+        // The look: the one of the Song Requests tab, which may change at any time, or the one in the link (?theme=).
+        const card = document.getElementById('np-card'), pinned = query.has('theme');
+        let look = (/theme-(\S+)/.exec(document.body.className) || [])[1], halted = false;
+        SONGLOOK.wear(document.body, look);
+        box.classList.toggle('dressed', SONGLOOK.has(look));
+        function wear(name) {
+            if (pinned || !SONGLOOK.wear(document.body, name)) return;
+            look = name;
+            box.classList.toggle('dressed', SONGLOOK.has(look));
+            dress(true);
+        }
+        /** A design draws its card from what the box says. While no title is up there is no card, so nothing moves for nobody. */
+        function dress(fresh) {
+            if (!isUp() || !SONGLOOK.has(look)) { card.replaceChildren(); return; }
+            if (!card.firstElementChild) card.appendChild(document.createElement('div'));
+            SONGLOOK.show(card.firstElementChild, look, { kind: 'now', label: (halted ? pauseIndicator : box.querySelector('.label')).textContent, title: document.getElementById('np-title').textContent,
+                by: document.getElementById('np-requester').textContent, cover: document.getElementById('np-thumb').getAttribute('src'), paused: halted }, fresh);
+        }
         /** Loaded again by itself in the middle of a song: its title was shown already. */
         function loadAgain() { try { if (shown.id && !isUp()) sessionStorage.setItem('tiknova_shown', shown.id); } catch (error) { /* the same */ } window.location.reload(); }
 
@@ -242,18 +191,21 @@
             document.getElementById('np-title').textContent = song.title;
             document.getElementById('np-requester').textContent = song.requester ? ((window.TN_I18N || {})["Requested by {0}"] || "Requested by {0}").replace("{0}", '@' + song.requester) : song.artist || '';
             if (picture.getAttribute('src') !== song.thumbnail_url) picture.src = song.thumbnail_url;
+            dress(false);
         }
         document.getElementById('np-thumb').onerror = function () { if (this.getAttribute('src') !== '/static/icon-96.png') this.src = '/static/icon-96.png'; };
         function showWidget(song, stay) {
             write(song);
             box.style.opacity = 1;
             box.style.transform = 'translateY(0)';
+            dress(true);
             clearTimeout(hideTimer);
             if (!stay) hideTimer = setTimeout(hideWidget, 12000);
         }
         function hideWidget() {
             box.style.opacity = 0;
             box.style.transform = 'translateY(20px)';
+            setTimeout(dress, 600, false);
         }
         async function finishCurrent(failed) {
             if (!shown.own) hideWidget();
@@ -305,6 +257,7 @@
             if (data.version !== madeBy && currentSongId === null && !here && renew(data.version)) return;
             if (data.language && data.language !== window.TN_LANG && currentSongId === null && !here) { loadAgain(); return; }
             const paused = data.playback_state === 'paused';
+            if (data.look && !here) wear(data.look);
             if (ready) play(data, paused);
             else if (window.YT && Date.now() - opened > 36000 && !isUp()) { loadAgain(); return; }      // YouTube's script came only in part and does not try again by itself
             if (!data.show || here) return;
@@ -312,7 +265,9 @@
             shown = data.show;
             if (shown.id !== before.id) showWidget(shown, false);
             else if (shown.title !== before.title || shown.artist !== before.artist || shown.thumbnail_url !== before.thumbnail_url) write(shown);      // its picture may come a moment later
-            pauseIndicator.style.display = paused && !shown.own ? 'block' : 'none';
+            const stands = paused && !shown.own;
+            pauseIndicator.style.display = stands ? 'block' : 'none';
+            if (stands !== halted) { halted = stands; dress(false); }
         }
         function play(data, paused) {
             if (data.volume !== undefined && data.volume !== volume) { volume = data.volume; player.setVolume(volume); }

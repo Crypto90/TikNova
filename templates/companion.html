@@ -28,8 +28,10 @@
 <main id="desk"></main>
 <nav id="bar"></nav>
 <div id="store" hidden></div>
-{#- What the levels are called, as in the dashboard: a level that is added there is here, too. -#}
+{#- What the levels are called, and the designs of the songs, as in the dashboard: what is added there is here, too. -#}
 {%- from "dashboard/worlds.html" import HOME_LEVELS, SHINE_DECKS %}
+{%- from "dashboard/_songlooks.html" import designs, simple %}
+<div id="looks" hidden>{% for value, label in designs + simple %}<p data-look="{{ value }}">{{ label }}</p>{% endfor %}</div>
 <div id="names" hidden>
 {%- for world, levels in (("home", HOME_LEVELS), ("shine", SHINE_DECKS)) %}{% for level in levels %}<section data-world="{{ world }}" data-deck="{{ level[0] }}"><p>{{ level[1] }}</p><p>{{ level[2] }}</p></section>{% endfor %}{% endfor -%}
 </div>

@@ -80,7 +80,7 @@ class Element extends Node {
   set innerHTML(html) { this.clear(); this.put(parse(this.page, html)); }
   insertAdjacentHTML(where, html) { this.put(parse(this.page, html), where === "afterbegin" ? 0 : undefined); }
   appendChild(node) { this.put([node]); return node; } append(...nodes) { this.put(nodes.map((node) => typeof node === "string" ? new Text(this.page, node) : node)); } prepend(...nodes) { this.put(nodes, 0); }
-  replaceChildren(...nodes) { this.clear(); this.put(nodes); }
+  replaceChildren(...nodes) { this.clear(); this.append(...nodes); }
   cloneNode(deep) { const twin = new Element(this.page, this.tagName, { ...this.attributes }); if (deep) twin.put(this.nodes.map((node) => node.cloneNode(true))); return twin; }
   matches(selector) { return selects(selector)(this); }
   closest(selector) { for (let node = this; node && node.nodeType === 1; node = node.parentNode) if (node.matches(selector)) return node; return null; }
@@ -88,6 +88,7 @@ class Element extends Node {
   querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
   getClientRects() { return this.isConnected && !this.closest(".hidden") ? [{}] : []; } getBoundingClientRect() { return { x: 0, y: 0, width: 0, height: 0 }; }
   scrollIntoView() { this.page.shown.push(this); }
+  attachShadow() { return this.shadowRoot = new Element(this.page, "shadow-root"); }
   focus(how) {
     if (this.disabled || !this.getClientRects().length || !this.matches("a[href], button, input:not([type=hidden]), select, textarea, [tabindex]")) return;
     if (!how || !how.preventScroll) this.page.shown.push(this);

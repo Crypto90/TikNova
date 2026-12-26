@@ -1,0 +1,151 @@
+{% extends "overlays/_base.html" %}
+{% block head %}<link rel="stylesheet" href="/static/css/songlooks.css">{% endblock %}
+{% block style %}
+#stage { position: absolute; transform-origin: 0 0; }
+#stage.low { transform-origin: 0 100%; }
+#stage { transition: opacity .4s; }
+#stage.away { opacity: 0; }
+#now { display: flex; align-items: center; gap: 13px; margin-bottom: 10px; padding-bottom: 11px; border-bottom: 1px solid rgba(128, 128, 128, .3); }
+.design #now { display: block; margin-bottom: 12px; padding: 0; border: 0; }
+#now.swap { animation: in .5s cubic-bezier(.2, .9, .3, 1) both; }
+#now.paused .songcover, #now.paused .title { opacity: .55; }
+#head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 22px; margin-bottom: 7px; }
+#title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#count { flex-shrink: 0; padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 800; color: var(--text-color); background: rgba(128, 128, 128, .28); }
+.row { display: flex; align-items: center; gap: 10px; padding: 6px 9px 6px 5px; border-radius: calc(var(--radius) * .6); background: rgba(128, 128, 128, .13); }
+.row + .row { margin-top: 5px; }
+.place { flex-shrink: 0; min-width: 24px; text-align: center; font-size: 15px; font-weight: 900; color: var(--label-color); }
+.row .songcover { width: 36px; height: 36px; }
+.row .title { font-size: 14px; }
+.length { flex-shrink: 0; font-size: 12px; font-weight: bold; color: var(--req-color); }
+#more { padding: 6px 9px 0; font-size: 12px; font-weight: bold; color: var(--req-color); }
+#empty { padding: 7px 4px 4px; font-size: 14px; font-weight: bold; line-height: 1.35; }
+#how { margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(128, 128, 128, .3); }
+#ask { font-size: 14px; font-weight: bold; line-height: 1.6; overflow-wrap: anywhere; }
+#ask b { padding: 2px 8px; border-radius: 6px; font-weight: 900; background: rgba(128, 128, 128, .2); box-shadow: inset 0 0 0 1.5px var(--label-color); }
+#rules { font-size: 12px; font-weight: bold; line-height: 1.4; color: var(--req-color); }
+@keyframes in { 0% { opacity: 0; transform: translateY(14px); } 100% { opacity: 1; transform: none; } }
+{% endblock %}
+{% block body %}<div id="stage" class="away"><div id="box" class="songbox text-content"><div id="now"></div><div id="head"><span id="title" class="label" dir="auto"></span><span id="count" class="tn-tabular"></span></div><div id="rows"></div><div id="more"></div><div id="how"><div id="ask"></div><div id="rules"></div></div></div></div>{% endblock %}
+{% block libs %}<script src="/static/js/songlooks.js"></script><script src="/static/js/songcard.js"></script>{% endblock %}
+{% block script %}
+// The songs viewers asked for: what plays, what comes next and who wants it, how many wait, and how to ask for one. The server
+// sends the whole list whenever anything about it changes (tiknova/songboard.py), so nothing is worked out here.
+const most = TN.num("rows", 5, 1, 10), size = TN.num("size", 100, 50, 250), low = TN.param("position", "top") === "bottom";
+const showNow = TN.flag("now", true), showCovers = TN.flag("covers", true), showHow = TN.flag("how", true), hideEmpty = TN.flag("hide", false);
+const $ = function (id) { return document.getElementById(id); };
+const stage = $("stage"), box = $("box"), rows = $("rows"), nodes = new Map();
+let board = null, sample = false, samples = 0, playing = null, room = 0, dressed = false, newest = 0;
+$("title").textContent = TN.param("title", TN.say("Up next"));
+
+/** "@mia · Neon Harbor", in pieces */
+function whose(song, artist) {
+  const said = [song.requester ? "@" + song.requester : "", artist ? song.artist : ""].filter(Boolean).map(function (name) { return TN.el("bdi", "", name); });
+  return said.length > 1 ? [said[0], " · ", said[1]] : said;
+}
+function by(song, artist) { const line = TN.el("div", "by"); line.append.apply(line, whose(song, artist)); return line; }
+function title(song) { const node = TN.el("div", "title", song.title); node.dir = "auto"; return node; }
+
+function paintNow(now) {
+  const node = $("now"), here = showNow && Boolean(now);
+  node.classList.toggle("tn-hidden", !here);
+  if (!here) { playing = null; return; }
+  const words = TN.el("div", "words"), text = JSON.stringify(now);
+  if (playing && playing.text === text) return;
+  if (SONGS.design) {                                               // it stands above the list, on a card of its own
+    if (!playing) node.replaceChildren(TN.el("div"));
+    SONGLOOK.show(node.firstElementChild, SONGS.look, { kind: "now", label: now.paused ? TN.say("Paused") : TN.say("Now playing"), title: now.title, by: whose(now, !now.requester), cover: now.cover, paused: now.paused },
+      !playing || playing.key !== now.key);
+    playing = { key: now.key, text: text };
+    return;
+  }
+  words.append(TN.el("div", "label", now.paused ? TN.say("Paused") : TN.say("Now playing")), title(now), by(now, !now.requester));
+  node.replaceChildren(words);
+  if (showCovers) node.prepend(SONGS.cover(now.cover, 34));
+  node.classList.toggle("paused", now.paused);
+  if (!playing || playing.key !== now.key) FX.replay(node, "swap");
+  playing = { key: now.key, text: text };
+}
+function row(song) {
+  const node = TN.el("div", "row"), words = TN.el("div", "words"), place = TN.el("span", "place tn-tabular"), text = JSON.stringify(song);
+  node.dataset.key = String(song.id);
+  words.append(title(song), by(song, true));
+  node.append(place);
+  if (showCovers) node.append(SONGS.cover(song.cover, 22));
+  node.append(words);
+  if (song.duration) node.append(TN.el("span", "length tn-tabular", SONGS.time(song.duration)));
+  return { node: node, place: place, text: text };
+}
+/** What a viewer has to know to get a song. Nothing at all if only moderators may ask for one. */
+function paintHow(data) {
+  const node = $("how"), open = data.enabled && data.who !== "moderators", rules = [];
+  node.classList.toggle("tn-hidden", !showHow || !open);
+  if (!open) return;
+  if (data.full) $("ask").textContent = TN.say("The queue is full right now.");
+  else $("ask").replaceChildren.apply($("ask"), TN.sayWith("Type {0} and a song", [TN.el("b", "", data.command)]));
+  if (data.who === "followers") rules.push(TN.say("for followers"));
+  if (data.who === "subscribers") rules.push(TN.say("for subscribers"));
+  if (data.who === "fan_club") rules.push(data.fan_level > 1 ? TN.say("from Fan Club level {0}", [data.fan_level]) : TN.say("for Fan Club members"));
+  if (data.cost > 0) rules.push(TN.format(data.cost) + " " + data.currency);
+  $("rules").textContent = rules.join(" · ");
+}
+function paintRows(data) {
+  const fresh = new Map(), list = data.next.slice(0, most);
+  list.forEach(function (song) {
+    const known = nodes.get(song.id);
+    fresh.set(song.id, known && known.text === JSON.stringify(song) ? known : row(song));
+  });
+  FX.reorder(rows, function () {
+    rows.replaceChildren.apply(rows, list.map(function (song, index) { const one = fresh.get(song.id); one.place.textContent = String(index + 1); return one.node; }));
+    const rest = function () {
+      const left = data.waiting - rows.children.length;
+      $("more").textContent = left > 0 && rows.children.length ? TN.say("and {0} more", [TN.format(left)]) : "";
+      $("more").classList.toggle("tn-hidden", !$("more").textContent);
+    };
+    rest();
+    while (rows.children.length > 1 && stage.offsetHeight > room) { rows.lastElementChild.remove(); rest(); }      // a low source shows fewer
+    if (!list.length) {
+      const empty = TN.el("div", "", !data.enabled ? TN.say("Song requests are closed right now.") : data.who === "moderators" ? TN.say("No song is waiting.") : TN.say("No song is waiting. The next one could be yours!"));
+      empty.id = "empty"; empty.dataset.key = "empty";
+      rows.append(empty);
+    }
+    if (stage.offsetHeight > room) $("how").classList.add("tn-hidden");
+  }, SONGS.scale);
+  nodes.clear();
+  fresh.forEach(function (one, id) { nodes.set(id, one); });
+}
+function paint() {
+  if (!board) return;
+  const songs = { next: SONGS.samples.slice(1), waiting: 9, enabled: true, full: false, now: Object.assign({ key: "sample", own: false, paused: false }, SONGS.samples[0]) };
+  const data = sample ? Object.assign({}, board, songs) : board;
+  if (SONGS.wear(board.look)) playing = null;
+  if (dressed !== SONGS.design) { dressed = SONGS.design; if (dressed) stage.replaceChildren($("now"), box); else box.prepend($("now")); }
+  $("count").textContent = TN.say(TN.plural(data.waiting, "{0} song", "{0} songs"), [TN.format(data.waiting)]);
+  $("count").classList.toggle("tn-hidden", !data.waiting);
+  room = SONGS.place(stage, size, low, 560);
+  paintNow(data.now);
+  paintHow(data);
+  paintRows(data);
+  stage.classList.toggle("away", (!board.shown && !samples && !TN.preview) || (hideEmpty && !data.waiting));      // a test shows it although it is switched off
+}
+function show(data) {
+  if (!data || data.n < newest) return;                             // an answer that was overtaken by a change
+  newest = data.n;
+  board = data;
+  if (!samples) sample = made();
+  paint();
+}
+/** An empty list says little about the options, so the preview in the dashboard shows songs that do not exist. */
+function made() { return TN.preview && !board.waiting && !board.now; }
+function showSample() {
+  sample = true;
+  clearTimeout(samples);
+  samples = setTimeout(function () { samples = 0; sample = Boolean(board) && made(); paint(); }, 12000);
+  paint();
+}
+TN.on("connect", function () { newest = 0; });              // TikNova may have started again, with a clock that was put back
+TN.on("songs_board", show);
+TN.on("songs_sample", showSample);
+TN.sync(async function () { show((await TN.get("/api/songs/board")).board); });
+window.addEventListener("resize", paint);
+{% endblock %}
