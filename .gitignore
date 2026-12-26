@@ -30,6 +30,8 @@ Thumbs.db
 /paid/
 # Keys that sign something never belong here either.
 *.key
+*.keystore
+*.jks
 
 # Development
 .claude/

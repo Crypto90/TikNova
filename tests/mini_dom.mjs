@@ -73,7 +73,7 @@ class Element extends Node {
   setAttribute(name, value) { this.attributes[name] = String(value); this.page.changed({ type: "attributes", target: this, attributeName: name, addedNodes: [] }); }
   set innerHTML(html) { this.clear(); this.put(parse(this.page, html)); }
   insertAdjacentHTML(where, html) { this.put(parse(this.page, html), where === "afterbegin" ? 0 : undefined); }
-  appendChild(node) { this.put([node]); return node; } append(...nodes) { this.put(nodes); } prepend(...nodes) { this.put(nodes, 0); }
+  appendChild(node) { this.put([node]); return node; } append(...nodes) { this.put(nodes.map((node) => typeof node === "string" ? new Text(this.page, node) : node)); } prepend(...nodes) { this.put(nodes, 0); }
   replaceChildren(...nodes) { this.clear(); this.put(nodes); }
   cloneNode(deep) { const twin = new Element(this.page, this.tagName, { ...this.attributes }); if (deep) twin.put(this.nodes.map((node) => node.cloneNode(true))); return twin; }
   matches(selector) { return selects(selector)(this); }
@@ -86,7 +86,7 @@ class Element extends Node {
     if (this.disabled || !this.getClientRects().length || !this.matches("a[href], button, input:not([type=hidden]), select, textarea, [tabindex]")) return;
     if (!how || !how.preventScroll) this.page.shown.push(this);
     this.page.document.activeElement = this;
-    this.dispatchEvent(new Event("focusin"));
+    this.dispatchEvent(new Event("focus", { bubbles: false })); this.dispatchEvent(new Event("focusin"));
   }
   get selectionStart() { return null; } get selectionEnd() { return null; } click() { if (!this.disabled) this.dispatchEvent(new Event("click")); }      // the cursor stands at the end
   setRangeText(text, from, to) { this.value = this.value.slice(0, from) + text + this.value.slice(to); } setSelectionRange() {}
@@ -164,12 +164,12 @@ export function open(html, scripts, answer, more = {}) {
   const later = (run, ms, every) => { const timer = { run, at: page.time + (ms || 0), every: every ? Math.max(1, ms) : 0 }; page.timers.push(timer); return timer; }, stop = (timer) => { page.timers = page.timers.filter((other) => other !== timer); };
   const socket = { get connected() { return page.socket.connected; }, on: (name, run) => { (page.socket.on[name] ||= []).push(run); }, emit() {} };
   const window = Object.assign(new Node(page), { document, location: { hash: more.hash || "", pathname: "/", origin: "http://127.0.0.1", reload() { page.reloads++; } }, history: { replaceState() { window.location.hash = ""; } },
-    localStorage: { getItem: (key) => page.store.get(key) ?? null, setItem: (key, value) => page.store.set(key, String(value)) }, navigator: {}, console: { ...console, error: (...what) => page.errors.push(what.map(String).join(" ")) },
+    localStorage: { getItem: (key) => page.store.get(key) ?? null, setItem: (key, value) => page.store.set(key, String(value)), removeItem: (key) => { page.store.delete(key); } }, navigator: {}, console: { ...console, error: (...what) => page.errors.push(what.map(String).join(" ")) },
     setTimeout: (run, ms) => later(run, ms), setInterval: (run, ms) => later(run, ms, true), clearTimeout: stop, clearInterval: stop, URLSearchParams, URL, performance: { now: () => page.time }, queueMicrotask, NodeFilter: { SHOW_TEXT: 4 }, getComputedStyle: () => ({ display: "block", getPropertyValue: () => "" }), FormData: class {}, Blob, Event, CustomEvent,
     MutationObserver: class { constructor(run) { this.run = run; } observe(target, options) { page.watchers.push({ target, options, run: this.run, waiting: [] }); } }, ResizeObserver: class { observe() {} }, IntersectionObserver: class { observe() {} disconnect() {} },
     io: () => socket, ART: { letter: (name) => [...String(name || "?")][0].toUpperCase(), svg: () => "<svg></svg>", el: () => new Element(page, "span") }, TN_LANG: more.language || "en", TN_I18N: more.words || {}, Audio: class { addEventListener() {} play() { return Promise.resolve(); } pause() {} },
     fetch: async (url, init = {}) => { const body = typeof init.body === "string" ? JSON.parse(init.body) : undefined; page.calls.push({ url, method: init.method || "GET", body }); const data = await answer(url, body, init.method || "GET"); return { ok: data !== BROKEN, json: async () => { if (data === BROKEN) throw new SyntaxError("no JSON"); return { success: true, ...data }; } }; } });
-  window.window = window;
+  Object.assign(window, more.window).window = window;
   document.parentNode = null;
   vm.createContext(window);
   scripts.forEach((script) => vm.runInContext(script.code ?? fs.readFileSync(script, "utf8"), window, { filename: script.code ? "page" : script }));

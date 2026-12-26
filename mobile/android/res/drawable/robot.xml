@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The robot of the logo (vacuumadventure.com), as large as the round cut of an icon lets it be. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="13.2" android:translateY="13.2" android:scaleX="0.85" android:scaleY="0.85">
+        <path android:fillColor="#f6f2ea" android:pathData="M48,15a33,33 0 1,0 0.01,0z" />
+        <path android:fillColor="#ffcd5c" android:pathData="M19,62a33,33 0 0,0 58,0z" />
+        <path android:strokeColor="#7fe9ff" android:strokeWidth="5" android:pathData="M48,15a33,33 0 1,0 0.01,0z" />
+        <path android:fillColor="#1c1220" android:pathData="M48,33a13,13 0 1,0 0.01,0z" />
+        <path android:fillColor="#f6f2ea" android:pathData="M48,38.5a7.5,7.5 0 1,0 0.01,0z" />
+    </group>
+</vector>

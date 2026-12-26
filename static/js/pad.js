@@ -231,7 +231,7 @@
     if (/28de|steam/.test(name)) return "steam";
     return /xbox|xinput|045e/.test(name) ? "xbox" : "other";
   };
-  const LETTERS = { ps5: ["cross", "circle", "square", "triangle"], ps4: ["cross", "circle", "square", "triangle"], switch: ["B", "A", "Y", "X"] };
+  const LETTERS = PAD.LETTERS = { ps5: ["cross", "circle", "square", "triangle"], ps4: ["cross", "circle", "square", "triangle"], switch: ["B", "A", "Y", "X"] };
   function browsers() {                                            // [what it is, what is held, the thing that shakes] of the one touched last
     let found = null; const all = navigator.getGamepads ? navigator.getGamepads() : [];
     for (let n = 0; n < all.length; n++) if (all[n] && all[n].connected && all[n].mapping === "standard" && (!found || all[n].timestamp > found.timestamp)) found = all[n];

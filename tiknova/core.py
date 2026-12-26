@@ -29,6 +29,7 @@ from werkzeug.exceptions import HTTPException
 from . import paths
 
 VERSION = "2.3.9"
+VERSION = paths.THIS.version or VERSION      # the game of its own counts by itself (program.py)
 
 # ── Logging ──────────────────────────────────────────────────────────────────
 

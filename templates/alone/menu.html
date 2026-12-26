@@ -1,0 +1,14 @@
+{# The start screen of VacuumAdventure as a game of its own, and what else it shows over the place that is played. Its words and its
+   pages are made in static/js/alone/menu.js, its looks are in static/css/alone.css. #}
+{% import "_names.html" as names %}
+<div id="soon" role="status" hidden><i></i><div><b></b><span></span></div></div>
+<div id="menu" role="dialog" aria-label="{{ overlay.name }}">
+  <div id="menu-still"></div><div id="menu-shade"></div>
+  <section id="menu-main">
+    <h1>{{ names.game(overlay.name) }}</h1>
+    <nav id="menu-lines"><div id="menu-band"></div><div id="menu-robot"><i></i><i></i><canvas width="320" height="320"></canvas><span class="crumbs"></span></div></nav>
+  </section>
+  <section id="menu-page" hidden><header><button type="button" id="menu-back"></button><h2></h2><p></p></header><p id="menu-news" role="status" hidden></p><div id="menu-body"></div></section>
+  {% if overlay.id == "home" %}{% from "dashboard/worlds.html" import HOME_LEVELS %}<div id="menu-told" hidden>{% for level in HOME_LEVELS %}<p data-deck="{{ level[0] }}">{{ level[3] }}</p>{% endfor %}</div>{% endif %}
+  <footer id="menu-foot"><div id="menu-keys"></div><div id="menu-more"></div></footer>
+</div>

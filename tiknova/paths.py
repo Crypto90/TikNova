@@ -12,12 +12,14 @@ import os
 import shutil
 import sys
 
-APP_NAME = "TikNova"
-LEGACY_APP_NAME = "LiveNova"  # the app's name before version 2
+from .program import THIS
+
+APP_NAME = THIS.name
+LEGACY_APP_NAME = THIS.before  # the app's name before version 2; the game of its own never had another one
 
 
 def _default_data_dir() -> str:
-    override = os.environ.get("TIKNOVA_DATA_DIR")
+    override = os.environ.get(THIS.folder_variable)
     if override:
         return os.path.abspath(override)
     if sys.platform == "win32":
@@ -28,7 +30,7 @@ def _default_data_dir() -> str:
         base = os.environ.get("XDG_DATA_HOME") or os.path.join(os.path.expanduser("~"), ".local", "share")
     target = os.path.join(base, APP_NAME)
     legacy = os.path.join(base, LEGACY_APP_NAME)
-    if not os.path.exists(target) and os.path.isdir(legacy):
+    if LEGACY_APP_NAME and not os.path.exists(target) and os.path.isdir(legacy):
         try:
             os.rename(legacy, target)  # take the old installation's sounds, pictures and settings along
         except OSError:
@@ -46,15 +48,16 @@ IS_FROZEN = bool(getattr(sys, "frozen", False))
 RESOURCE_DIR = _resource_dir()
 DATA_DIR = _default_data_dir()
 
-DB_FILE = os.path.join(DATA_DIR, "tiknova.db")
-LOG_FILE = os.path.join(DATA_DIR, "tiknova.log")
+DB_FILE = os.path.join(DATA_DIR, THIS.files + ".db")
+LOG_FILE = os.path.join(DATA_DIR, THIS.files + ".log")
+LOCK_FILE = os.path.join(DATA_DIR, THIS.files + ".lock")
 AVATARS_DIR = os.path.join(DATA_DIR, "avatars")
 SOUNDS_DIR = os.path.join(DATA_DIR, "sounds")
 MEDIA_DIR = os.path.join(DATA_DIR, "overlays")
 TTS_CACHE_DIR = os.path.join(DATA_DIR, "tts_cache")
 
-_ours = not os.path.isdir(DATA_DIR) or not os.environ.get("TIKNOVA_DATA_DIR")      # a folder somebody chose and had before keeps its rights
-for _d in (DATA_DIR, AVATARS_DIR, SOUNDS_DIR, MEDIA_DIR, TTS_CACHE_DIR):
+_ours = not os.path.isdir(DATA_DIR) or not os.environ.get(THIS.folder_variable)      # a folder somebody chose and had before keeps its rights
+for _d in (DATA_DIR, *((AVATARS_DIR, SOUNDS_DIR, MEDIA_DIR, TTS_CACHE_DIR) if THIS.key == "tiknova" else ())):
     os.makedirs(_d, exist_ok=True)
 if _ours and sys.platform != "win32":
     try:
@@ -85,7 +88,7 @@ def migrate_legacy_database() -> str | None:
     """Earlier versions kept the database in ``instance/tiktok_sr.db`` below the
     folder the app was started from. Copy it once so nobody loses their data.
     Returns the path it was copied from, if any."""
-    if os.path.exists(DB_FILE):
+    if os.path.exists(DB_FILE) or not THIS.before:
         return None
     candidates = [os.path.join(os.getcwd(), "instance", "tiktok_sr.db")]
     if IS_FROZEN:

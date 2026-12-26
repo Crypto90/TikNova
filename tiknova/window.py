@@ -200,7 +200,7 @@ def on_a_screen(webview, x, y, width) -> bool:
         return False
 
 
-def _fills_the_screen(native) -> bool:
+def fills_the_screen(native) -> bool:
     """Asked instead of measured: next to the camera of a MacBook a window that fills the screen is lower than the screen."""
     if sys.platform == "darwin":
         return bool(hasattr(native, "styleMask") and native.styleMask() & (1 << 14))           # NSWindowStyleMaskFullScreen
@@ -216,7 +216,7 @@ def place_of(webview, window) -> dict | None:
         x, y = frame.origin.x, webview.screens[0].height - frame.origin.y - frame.size.height
     elif IS_LINUX and hasattr(native, "frameGeometry"):             # and here without the title bar: the window would sink a little every time
         x, y = native.x(), native.y()
-    if min(width, height) < 300 or x <= -10000 or _fills_the_screen(native):       # minimised: Windows says -32000 and 160 by 28
+    if min(width, height) < 300 or x <= -10000 or fills_the_screen(native):       # minimised: Windows says -32000 and 160 by 28
         return None
     return {"x": int(x), "y": int(y), "width": int(width), "height": int(height)}
 

@@ -14,7 +14,9 @@ import time
 import traceback
 import webbrowser
 
-WINDOW_TITLE = "TikNova"
+from tiknova import program
+
+WINDOW_TITLE = program.THIS.name                   # vacuumadventure.py starts with the functions below as well, under its own name
 
 
 def _give_libraries_back() -> None:
@@ -43,6 +45,11 @@ def _bring_belongings_along() -> None:
         take_along(folder + ".previous", folder)
 
 
+def _named(text: str) -> str:
+    """A text that was written for TikNova, as the game of its own says it: with its name instead of the first one."""
+    return text.replace("TikNova", WINDOW_TITLE, 1)
+
+
 def _single_instance(wait_seconds: float = 0, show: bool = True):
     """Only one copy of the packaged app may run. Returns a handle to keep alive.
     After an update the new copy starts while the old one is still closing, so it
@@ -54,7 +61,7 @@ def _single_instance(wait_seconds: float = 0, show: bool = True):
     if sys.platform == "win32":
         import ctypes
         while True:
-            mutex = ctypes.windll.kernel32.CreateMutexW(None, False, "TikNova_SingleInstance_Mutex_v5")
+            mutex = ctypes.windll.kernel32.CreateMutexW(None, False, program.THIS.lock)
             if ctypes.windll.kernel32.GetLastError() != 183:  # 183 = ERROR_ALREADY_EXISTS
                 return mutex
             ctypes.windll.kernel32.CloseHandle(mutex)
@@ -62,11 +69,11 @@ def _single_instance(wait_seconds: float = 0, show: bool = True):
                 break
             time.sleep(0.4)
         if len(sys.argv) == 1:
-            ctypes.windll.user32.MessageBoxW(0, "TikNova is already running!\nPlease check your taskbar.", WINDOW_TITLE, 0x10 | 0x1000)
+            ctypes.windll.user32.MessageBoxW(0, _named("TikNova is already running!\nPlease check your taskbar."), WINDOW_TITLE, 0x10 | 0x1000)
         os._exit(0)
     import fcntl
     from tiknova import paths
-    handle = open(os.path.join(paths.DATA_DIR, "tiknova.lock"), "a+")  # noqa: SIM115 - held for the app's lifetime
+    handle = open(paths.LOCK_FILE, "a+")  # noqa: SIM115 - held for the app's lifetime
     while True:
         try:
             fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -79,7 +86,7 @@ def _single_instance(wait_seconds: float = 0, show: bool = True):
     handle.seek(0)
     port = handle.read().strip()
     address = f"http://127.0.0.1:{port}" if port.isdigit() else ""
-    print("TikNova is already running.", address, flush=True)
+    print(f"{WINDOW_TITLE} is already running.", address, flush=True)
     if address and show:
         webbrowser.open(address)
     os._exit(0)
@@ -145,21 +152,21 @@ def _tell(message: str) -> None:
 
 
 def _start_failed(error: BaseException, show: bool) -> None:
-    """TikNova could not start: the reason goes into the app log, and the streamer hears where that is."""
+    """The program could not start: the reason goes into the app log, and the streamer hears where that is."""
     details, where = "".join(traceback.format_exception(error)), ""
     try:
         from tiknova import paths
         logger = logging.getLogger("tiknova")
         if logger.handlers:
-            logger.critical("TikNova could not start: %r", error, exc_info=error)
+            logger.critical("%s could not start: %r", WINDOW_TITLE, error, exc_info=error)
         else:                                       # it failed before the log was opened
             with open(paths.LOG_FILE, "a", encoding="utf-8") as log:
-                log.write(time.strftime("%Y-%m-%d %H:%M:%S") + " [CRITICAL] TikNova could not start:\n" + details)
+                log.write(time.strftime("%Y-%m-%d %H:%M:%S") + f" [CRITICAL] {WINDOW_TITLE} could not start:\n" + details)
         where = f"\n\nThe details are at the end of this file:\n{paths.LOG_FILE}"
     except OSError:                                 # there is no data folder: a full disk, a drive that is not there, a folder that may not be written
         print(details)
-        where = "\n\nTikNova keeps its data in a folder it cannot use right now. Is the disk full, or is a drive missing?"
-    message = f"TikNova could not start.\n\n{getattr(error, 'orig', None) or error or error.__class__.__name__}{where}"      # .orig: the database's own words
+        where = _named("\n\nTikNova keeps its data in a folder it cannot use right now. Is the disk full, or is a drive missing?")
+    message = _named(f"TikNova could not start.\n\n{getattr(error, 'orig', None) or error or error.__class__.__name__}{where}")      # .orig: the database's own words
     if show:
         _tell(message)
     else:

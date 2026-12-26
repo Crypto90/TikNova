@@ -5,7 +5,9 @@
    A game fills in: world_style (its colours and its loading screen), world_libs (its scripts), cover (the loading screen) and
    world_words, where it says WORLD (its key, its words, how it starts), EFFECT (what every effect is called, its drawing, what the stream is told)
    and WORDS_OF (the words its script puts on the screen). WORLD.keys and WORLD.buttons(name) say what steers it, by the keys and by a controller
-   (static/js/pad.js); WORLD.steered(pad) gives its buttons more to do, WORLD.aside() closes a panel of its own when the list of levels opens, WORLD.hammer and WORLD.hammers how a jam is cleared, WORLD.feel how it feels in the hands. Its script gives what SHINE.start and HOME.start give (static/js/games/). #}
+   (static/js/pad.js); WORLD.steered(pad) gives its buttons more to do, WORLD.aside() closes a panel of its own when the list of levels opens, WORLD.hammer and WORLD.hammers how a jam is cleared, WORLD.feel how it feels in the hands. Its script gives what SHINE.start and HOME.start give (static/js/games/).
+   In the game of its own (tiknova/alone.py) `alone` is set: then the rules run in this page (static/js/alone/host.js), and the start screen with its
+   pages lies over it (static/js/alone/menu.js). Everything that differs goes through `server` and `menu`. #}
 {% block play_style %}
 #scene3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
 #field { inset: 0; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; }
@@ -75,14 +77,21 @@
   <div id="choice-list"></div>
   <div id="choice-ask" hidden><div id="choice-box"><div id="choice-picture"></div><div id="choice-name"></div><button type="button" id="choice-now"></button><button type="button" id="choice-next"></button><button type="button" id="choice-back"></button><p id="choice-note"></p></div></div>
 </div>
+{% if alone %}{% include "alone/menu.html" %}{% endif %}
 {% endblock %}
 {% block card %}<div id="stars"></div><div id="ballot" hidden><h4 id="ballot-word"></h4><div id="ballot-list"></div></div>{% endblock %}
-{% block play_libs %}<script src="/static/js/play3d.js"></script><script src="/static/js/pad.js"></script>{% block world_libs %}{% endblock %}{% endblock %}
+{% block play_libs %}<script src="/static/js/play3d.js"></script><script src="/static/js/pad.js"></script>{% block world_libs %}{% endblock %}{% if alone %}<link rel="stylesheet" href="/static/css/alone.css">{% if phone %}<link rel="stylesheet" href="/static/css/phone.css">{% else %}<script src="/alone-words.js"></script>{% endif %}<script src="/static/js/played.js"></script><script src="/static/js/alone/host.js"></script><script src="/static/js/alone/menu.js"></script>{% if phone %}<script src="/static/js/alone/touch.js"></script>{% endif %}{% endif %}{% endblock %}
 {% block backdrop %}<script type="importmap">{ "imports": { "three": "/static/vendor/three/three.module.js" } }</script><canvas id="scene3d" tabindex="0"></canvas>{% endblock %}
 {% block field %}<canvas id="map" width="560" height="560"></canvas><div id="badge"></div><div id="bare-note"></div><div id="notice"><b id="notice-word"></b><span id="notice-note"></span></div>{% endblock %}
 {% block play_script %}
 {% block world_words %}{% endblock %}
 $("top").appendChild($("badge"));                              // it stands in the head row, behind the number of the round
+/** Who answers: the program, or the rules in this page. */
+const server = window.ALONE ? ALONE.server(WORLD) : {
+  session: function () { return P3.session(WORLD.key); }, on: function (name, run) { TN.on(name, run); },
+  choose: function (what) { fetch("/api/" + WORLD.key + "/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(what) }); },
+  places: function () { return fetch("/api/" + WORLD.key + "/places").then(function (answer) { return answer.json(); }); },
+};
 const loading = P3.Loading($("loading"), WORLD.loading);
 loading.to(0.02, WORLD.first);
 PLAY.setup({ game: WORLD.key, label: say("Fullscreen (F)") });
@@ -106,9 +115,10 @@ let late = null;                                                 // while a plac
 printed = function (button, key) { return pad && pad.used && pad.pad ? pad.name(button) : key; };
 function guide() {
   const own = pad && pad.used && pad.pad;
+  if (menu) menu.guide(own); else
   $("howto").textContent = (own ? WORLD.buttons(pad.name) : WORLD.keys) + " · " + say("{0} hides the display", [printed("east", "H")]) + (own && WORLD.steered ? "" : " · " + say("{0}: levels", [printed("start", "L")]));      // where Start already does something else, the way to the levels is in there
   $("choice-close").textContent = say("{0}: back to the game", [printed("east", "Esc")]);
-  $("meter-key").textContent = printed("south", say("Space"));
+  $("meter-key").textContent = printed("south", menu && menu.key || say("Space"));
   $("prompt-note").textContent = own ? WORLD.hammers.replace("{0}", pad.name("south")) : WORLD.hammer;
   if (state) switches();
 }
@@ -117,7 +127,7 @@ function switches() {
   $("music").textContent = playing() ? say("Music on · {0}", [printed("back", "M")]) : say("{0}: music", [printed("back", "M")]);
 }
 /** What the streamer switches in the window itself; the server keeps it, so the tab shows the same. */
-function choose(what) { fetch("/api/" + WORLD.key + "/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(what) }); }
+function choose(what) { server.choose(what); }
 /** The display on or off (H, the right button of a controller, or the switch in the tab). How it comes back is said for a moment. */
 let noted = 0;
 function bare(off, again) {                                      // again: it was off already when the place opened
@@ -134,27 +144,34 @@ function tuneIn() { if (state) choose(playing() ? { ambience: false } : Object.a
 $("music").addEventListener("click", function () { tuneIn(); $("scene3d").focus(); });
 function away(title, note) {                                     // this page does not play: it says why
   stage.classList.add("away");
-  loading.away();
+  loading.away(); if (menu) menu.away(true);
   TN.name($("notice-word"), title);
   $("notice-note").textContent = note;
 }
 // ── The levels, chosen in the game's own window ──
 const choice = { open: false, asked: "", places: [], waiting: [] };
 const titled = function (deck) { const one = choice.places.find(function (place) { return place.deck === deck; }); return (one && one.name) || WORLD.places[deck]; };
-/** What the game is told: as long as the list is open it stands still, as if it was switched off. */
-const seen = function (next) { return choice.open ? Object.assign({}, next, { enabled: false }) : next; };
+/** Is the list open, or the start screen of the game of its own? */
+const resting = function () { return choice.open || !!menu && menu.open; };
+/** What the game is told: as long as one of them is open it stands still, as if it was switched off. */
+const seen = function (next) { return resting() ? Object.assign({}, next, { enabled: false }) : next; };
+/** One of them has just been opened, or closed again. */
+function rests(on) {
+  if (game && !late) game.state(seen(Object.assign({}, state)));
+  if (on) return;
+  if (pad) pad.menu(null);
+  choice.waiting.splice(0).forEach(function (data) { if (late) late.push(function () { game.event(data); }); else game.event(data); });      // what the stream has done meanwhile happens now
+  $("scene3d").focus();
+}
 function choosing(on) {
+  if (menu) { if (on) menu.show("levels"); else menu.hide(); return; }
   if (choice.open === on || (on && (!game || late || stage.classList.contains("away")))) return;
   if (on && WORLD.aside) WORLD.aside();
   choice.open = on; choice.asked = ""; $("choice").hidden = !on; $("choice-ask").hidden = true;
-  if (game && !late) game.state(seen(Object.assign({}, state)));
-  if (!on) {
-    if (pad) pad.menu(null);
-    choice.waiting.splice(0).forEach(function (data) { if (late) late.push(function () { game.event(data); }); else game.event(data); });      // what the stream has done meanwhile happens now
-    $("scene3d").focus(); return;
-  }
+  rests(on);
+  if (!on) return;
   $("choice-list").dataset.drawn = ""; offered();
-  fetch("/api/" + WORLD.key + "/places").then(function (answer) { return answer.json(); }).then(function (told) { choice.places = told.places; if (choice.open) offered(); }).catch(function () { choosing(false); });
+  server.places().then(function (told) { choice.places = told.places; if (choice.open) offered(); }).catch(function () { choosing(false); });
 }
 function offered() {
   const list = $("choice-list"), at = document.activeElement, before = list.contains(at) ? at.dataset.deck : at === $("choice-close") && list.children.length > 1 ? "" : state.deck;      // the levels are there a moment after the list: until then the focus has had nowhere else to go
@@ -200,7 +217,7 @@ $("choice-next").addEventListener("click", function () {
 // While the list is open, its keys are its own: the game, which listens after this, does not drive with them. F still fills the screen.
 window.addEventListener("keydown", function (event) {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
-  if (!choice.open) { if (event.code === "KeyL" && !event.repeat && !(event.target && event.target.tagName === "INPUT")) { choosing(true); if (choice.open) event.stopImmediatePropagation(); } return; }
+  if (!choice.open) { if (menu && menu.open) return; if (event.code === "KeyL" && !event.repeat && !(event.target && event.target.tagName === "INPUT")) { choosing(true); if (choice.open) event.stopImmediatePropagation(); } return; }
   if (event.code === "KeyF" || event.code === "Tab" || event.key === "Shift") return;
   event.stopImmediatePropagation(); if (pad) pad.leave();
   if (event.code === "Escape" || event.code === "KeyL") { event.preventDefault(); if (event.repeat) return; if (choice.asked) asked(); else choosing(false); return; }
@@ -260,18 +277,22 @@ function paint(next) {
     ballot(next.vote);
   }
   SFX.hear(next.sound, audible);
+  if (menu) menu.paint(next);
 }
 function beat() {
   if (!state || !game || late) return;                            // a window that was opened while a won round is celebrated: first it opens, then the next round begins
   const left = ends ? Math.max(0, (ends - performance.now()) / 1000) : 0;
-  $("next").textContent = state.phase !== "won" ? "" : state.held ? say("The chat is not connected right now. The clock waits.") : WORLD.next(Math.ceil(left));
-  if (state.phase === "won" && ends && left <= 0 && !starting && !choice.open) {  // the celebration is over: this window starts the next round, unless the streamer is just choosing it
-    starting = true;
-    session.post("begin").then(function (answer) {
-      if (answer.success) { starting = false; ends = 0; anew(answer.state); return; }
-      return again();
-    }).catch(function () { starting = false; });
+  $("next").textContent = state.phase !== "won" || menu && menu.waits() ? "" : state.held ? say("The chat is not connected right now. The clock waits.") : WORLD.next(Math.ceil(left));
+  if (state.phase === "won" && ends && left <= 0 && !starting && !resting() && !(menu && menu.waits())) {  // the celebration is over: this window starts the next round, unless the streamer is just choosing it
+    onward();
   }
+}
+function onward() {
+  starting = true;
+  return session.post("begin").then(function (answer) {
+    if (answer.success) { starting = false; ends = 0; anew(answer.state); return; }
+    return again();
+  }).catch(function () { starting = false; });
 }
 function again() {                                               // TikNova was started again and has forgotten this window: it sits down once more, and the votes are still there
   starting = true;
@@ -293,9 +314,9 @@ function opened() {                                              // the place is
   late = null;
   game.open();
   if (WORLD.bell) SFX.sample(WORLD.bell, { gain: 0.6 });
-  if (state.phase === "play") line(state.voted ? say("The chat has chosen: {0}", [WORLD.places[state.deck]]) : WORLD.opened(WORLD.places[state.deck]), "#c7d2fe");      // not in the celebration: this place is done, and the chat votes for the next one
+  if (state.phase === "play" && !resting()) line(state.voted ? say("The chat has chosen: {0}", [WORLD.places[state.deck]]) : WORLD.opened(WORLD.places[state.deck]), "#c7d2fe");      // not in the celebration: this place is done, and the chat votes for the next one
   waited.forEach(function (said) { said(); });
-  if (WORLD.opened_) WORLD.opened_(state);
+  if (menu) menu.built(); else if (WORLD.opened_) WORLD.opened_(state);
 }
 function anew(next) {                                            // a new round: the loading screen closes, the next place is built behind it, and it opens again
   if (shift === next.round + ":" + next.seed) return;
@@ -308,7 +329,7 @@ function begin(THREE, answer, extras, cannon) {
   where(answer.state);
   pad = PAD.open({ say: function (what, data) { TN.socket.volatile.emit(what, data); }, hear: TN.on, table: WORLD.feel });      // volatile: what it felt like while the app was away is of no use later
   if (WORLD.steered) WORLD.steered(pad);
-  const start = pad.pressed && pad.pressed.start; if (pad.pressed) pad.pressed.start = function () { if (choice.open) choosing(false); else if (start) start(); else choosing(true); };
+  const start = pad.pressed && pad.pressed.start; if (pad.pressed) pad.pressed.start = function () { if (menu) menu.start(); else if (choice.open) choosing(false); else if (start) start(); else choosing(true); };
   paint(answer.state);
   pad.changed(guide);
   return P3.build(WORLD.start(THREE, {
@@ -330,12 +351,12 @@ function begin(THREE, answer, extras, cannon) {
     game = built;
     paint(answer.state);
     return loading.open();
-  }).then(function () { opened(); bare(state.hud === false, true); $("scene3d").focus(); });      // while it was being built, nobody could read how the display comes back
+  }).then(function () { opened(); bare(state.hud === false, true); if (!resting()) $("scene3d").focus(); });      // while it was being built, nobody could read how the display comes back
 }
 function sit(THREE) {                                            // ask for the seat; if another window has it, ask again in a while
   return session.post("seat").then(function (answer) {
     if (answer.success && answer.granted) {
-      stage.classList.remove("away");
+      stage.classList.remove("away"); if (menu) menu.away(false);
       loading.back(); loading.to(0.1, WORLD.first);
       late = [];
       const here = setInterval(function () { session.post("report"); }, 2000);      // "I am here" while the place is still being built, so the seat is not given away
@@ -347,34 +368,39 @@ function sit(THREE) {                                            // ask for the 
     return new Promise(function (again) { setTimeout(again, 1500); }).then(function () { return sit(THREE); });
   });
 }
+const menu = window.ALONE && !TN.preview ? ALONE.menu({      // what the start screen needs of this page; the rest it does by itself
+  WORLD: WORLD, EFFECT: EFFECT, WORDS_OF: WORDS_OF, SIZE: SIZE, rests: rests, anew: anew, onward: onward, choose: choose, titled: titled, line: line, clock: clock, printed: function (button, key) { return printed(button, key); },
+  pad: function () { return pad; }, state: function () { return state; }, ready: function () { return !!game && !late; }, share: function () { return Number($("loading").style.getPropertyValue("--share")) || 0; },
+}) : null;
 guide();
 if (TN.preview) away({{ overlay.name | tojson }}, say("A 3D game runs in a window of its own. Open it with a Play button in the 3D Games tab."));
 else {
-  session = P3.session(WORLD.key);
+  session = server.session();
   const post = session.post;
   session.post = function (action, data) {                       // the games say every two seconds that they are here, but sit down again by themselves only while a round is played, not while the list of levels is open
     if (action === "report" && late) data = {};                  // the next place is being built: what the last one still has to say belongs to a round that is over
     if ((action === "report" || action === "won") && state) data = Object.assign({ seed: state.seed }, data);      // which round it speaks of: the server may have begun another one that this window has not heard of yet
     return post(action, data).then(function (answer) {
-      if (action === "report" && !answer.success && game && !late && !starting && (state.phase === "won" || choice.open)) again();
+      if (action === "report" && !answer.success && game && !late && !starting && (state.phase === "won" || resting())) again();
       if (action === "won" && !answer.success) post("seat");     // the last dirt went while TikNova was away: the game says so again in a moment, and is heard then
       return answer;
     });
   };
   P3.load().then(function (THREE) { loading.to(0.07, WORLD.first); return sit(THREE); }).catch(broken);
 }
-TN.on(WORLD.key + "_event", function happened(data) {              // what waited is asked again when the place opens: if yet another round has begun by then, it belongs to that one
+server.on(WORLD.key + "_event", function happened(data) {              // what waited is asked again when the place opens: if yet another round has begun by then, it belongs to that one
   if (data.effect === "vote") counted(data.votes);
+  else if (data.effect === "soon") { if (menu) menu.soon(data.what); }      // only where somebody plays alone: the game itself does not know it
   else if (late) { if (late.length < 200) late.push(function () { happened(data); }); }
-  else if (choice.open && !["charge", "tap", "heat"].includes(data.effect)) { if (choice.waiting.length < 200) choice.waiting.push(data); }      // the game stands still
-  else if (game) game.event(data);
+  else if (resting() && !["charge", "tap", "heat"].includes(data.effect)) { if (choice.waiting.length < 200) choice.waiting.push(data); }      // the game stands still
+  else if (game) { if (menu) menu.happens(data); game.event(data); }
 });
-TN.on(WORLD.key + "_updated", function updated(data) {
+server.on(WORLD.key + "_updated", function updated(data) {
   if (late) { late.push(function () { updated(data); }); return; }
   if (!game) return;
   if (data.event === "round") { anew(data.state); return; }
-  if (game.state(seen(data.state))) { window.location.reload(); return; }      // another size or picture quality: everything is built anew
+  if (game.state(seen(data.state))) { if (menu) menu.renew(); else window.location.reload(); return; }      // another size or picture quality: everything is built anew
   paint(data.state); if (choice.open) offered();
-  if (data.event === "won") { game.won();  FX.cannons({ count: 110, colors: ["#fbbf24", "#fde68a", "#ffffff", "#a5f3fc"] }); }
+  if (data.event === "won") { if (menu) menu.won(); game.won();  FX.cannons({ count: 110, colors: ["#fbbf24", "#fde68a", "#ffffff", "#a5f3fc"] }); }
 });
 {% endblock %}

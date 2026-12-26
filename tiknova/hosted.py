@@ -53,6 +53,9 @@ def legend(settings: dict, effects: tuple, helps: tuple) -> list[dict]:
 # passes them to the seat as effects, keeps the score the seat reports (and the floor itself, so a closed window
 # can be opened again where it was), pays the coins when a round is won and tells the dashboard how it stands.
 # A second page that is opened while the seat is taken does not play; it says where the game is running.
+#
+# The same rules are in static/js/played.js, for a game that runs without this server. What changes here changes there too:
+# tests/test_played.py plays the same rounds with both.
 
 import re              # noqa: E402 - the colours of a robot
 import random          # noqa: E402 - what only the 3D games need is imported with them

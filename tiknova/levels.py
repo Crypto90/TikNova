@@ -39,6 +39,7 @@ from flask import Response, abort, send_from_directory
 from . import ed25519, i18n, levels_cards, paths
 from . import levels_info as info
 from .core import VERSION, app, body, cfg_get, cfg_set, emit, fail, logger, ok
+from .program import THIS
 
 STORE = "home_levels"
 FRESH = {"owner": "", "seed": "", "proofs": [], "credits": 0, "member": False, "key": "", "checked": 0.0, "shop": {}, "looked": 0.0}      # the codes themselves are not kept: the token stands for them
@@ -306,7 +307,7 @@ def tell() -> None:
 
 # ── Talking to the shop ─────────────────────────────────────────────────────
 def _headers() -> dict:
-    return {"User-Agent": "TikNova/" + VERSION}
+    return {"User-Agent": THIS.name + "/" + VERSION}
 
 
 def _answer(response, of_code: bool = False) -> dict:

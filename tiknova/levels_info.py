@@ -1,6 +1,7 @@
 """What the app knows about the levels of VacuumAdventure that are sold, without asking anybody (tiknova/levels.py does the rest)."""
 import re
 
+DECKS = ("living", "garden", "japan", "market", "corner", "play", "pool", "snow", "ice", "egypt", "moon", "lake", "clouds", "candy", "magic", "spooky", "street", "carnival", "horror", "crypt", "xmas", "church", "field", "barn", "build", "autumn", "stadium", "football", "cinema", "drivein", "museum", "toyshop", "saloon", "restaurant", "joinery", "pirate", "island", "jungle", "castle", "dungeon", "billiard")      # the places the app was made with, in the order of the tour (HOME.ORDER in static/js/games/home_site.js); a level that came later is not in here
 FREE = ("living", "garden")     # part of the app, for everybody
 ENGINE = 1                      # goes up when a new version of the game no longer runs the packs made before: each number has packs of its own on the server
 

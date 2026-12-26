@@ -1,0 +1,183 @@
+"""VacuumAdventure launcher: the game of its own, without TikNova.
+
+Starts the small local server of the game (tiknova/alone.py) and shows the game in a window. With ``--no-window`` there is only the
+server, and the game is played in a browser. Both programs are made from one source; tiknova/program.py says what tells them apart, and
+what they have in common on the way to a window is in app.py.
+"""
+import argparse
+import logging
+import os
+import sys
+import threading
+import time
+import webbrowser
+
+from tiknova import program
+
+program.choose("vacuumadventure")                   # before anything else is loaded: app.py and paths.py read it
+
+import app as launcher  # noqa: E402
+
+PLACE = "window"                                    # where the window was, how big, and whether it filled the screen
+
+
+class Frame:
+    """The window of the game, as tiknova/alone.py wants it. How it stands is asked and never counted along: the system has buttons and
+    keys of its own that move it or let it fill the screen."""
+
+    REST = 1.0                                      # seconds without a change until its place is written down, so that a crash forgets nothing
+
+    def __init__(self, toolkit, window):
+        self.toolkit, self.window, self.place, self.later, self.lock, self.closing = toolkit, window, None, None, threading.Lock(), False
+        for change in (window.events.moved, window.events.resized, window.events.maximized, window.events.restored):
+            change += self.changed
+        window.events.closing += self.closes
+
+    def fullscreen(self) -> None:
+        self.window.toggle_fullscreen()
+        self.changed()
+
+    def close(self) -> None:
+        self.closes()
+        self.window.destroy()
+
+    def closes(self) -> None:
+        if not self.closing:                        # what the system does to it from here on is not how the player left it
+            self.closing = True
+            self.remember()
+
+    def look(self) -> dict | None:
+        """Where it is. While it fills the screen or is minimised that says nothing, and the place it had before counts."""
+        from tiknova import window as desktop
+        self.place = desktop.place_of(self.toolkit, self.window) or self.place
+        return self.place
+
+    def changed(self, *_) -> None:
+        if self.closing:
+            return
+        try:
+            self.look()
+        except Exception:  # noqa: BLE001 - a window that cannot say where it is right now is asked again when it closes
+            return
+        with self.lock:
+            if self.later:
+                self.later.cancel()
+            self.later = threading.Timer(self.REST, self.remember)
+            self.later.daemon = True
+            self.later.start()
+
+    def remember(self) -> None:
+        """Keep where the window is, so that the next start looks like this one."""
+        from tiknova import window as desktop
+        from tiknova.core import app, cfg_get, cfg_update, logger
+        with self.lock:
+            if self.later:
+                self.later.cancel()
+        try:
+            place = self.look()
+            wanted = {**({"place": place} if place else {}), "full": desktop.fills_the_screen(self.window.native)}
+            with app.app_context():
+                kept = cfg_get(PLACE)
+                if any(kept.get(name) != value for name, value in wanted.items()):
+                    cfg_update(PLACE, wanted)
+        except Exception as error:  # noqa: BLE001 - closing must always work
+            logger.warning("Could not keep the place of the window: %s", error)
+
+
+def _open_window(url: str) -> bool:
+    """Show the game in a window of its own, as it was the last time. Returns False if that is not possible here."""
+    from tiknova import alone, paths, window as desktop
+    from tiknova.core import VERSION, app, cfg_get, logger
+    if not desktop.ready(VERSION):
+        logger.warning("Qt cannot open a window here")
+        return False
+    try:
+        import webview
+    except Exception:  # noqa: BLE001 - pywebview missing or no GUI backend
+        return False
+    with app.app_context():
+        kept = cfg_get(PLACE, {"place": None, "full": False})
+    shown = threading.Event()
+    try:
+        place = desktop.as_it_was(webview, kept["place"]) if kept["place"] else {"width": 1280, "height": 720}
+        window = webview.create_window(launcher.WINDOW_TITLE, url + "?app=1", **place, fullscreen=bool(kept["full"]), min_size=(360, 360), background_color="#1b1733")
+    except Exception as error:  # noqa: BLE001
+        logger.warning("No window can be opened here: %s", error)
+        return False
+    alone.frame = Frame(webview, window)
+
+    def on_shown():
+        shown.set()
+        desktop.worked(VERSION)
+
+    window.events.shown += on_shown
+    try:
+        webview.start(private_mode=False, storage_path=os.path.join(paths.DATA_DIR, "webview"), **desktop.start_options())
+    except Exception as error:  # noqa: BLE001 - e.g. Linux without GTK or Qt for Python
+        webview.windows.clear()
+        if not shown.is_set():
+            alone.frame = None
+            logger.warning("No window can be opened here: %s", error)
+            return False
+        logger.error("The window closed with an error: %s", error)
+    time.sleep(0.4)                                 # the last word of the page may still be on its way
+    return True
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="VacuumAdventure")
+    parser.add_argument("--no-window", action="store_true", help="run the server only and play in the browser")
+    parser.add_argument("--port", type=int, default=None, help="port to serve on (default: 5300 or the next free one)")
+    parser.add_argument("--data-dir", default=None, help="folder for the player's progress (default: the user's app data folder)")
+    parser.add_argument("--window-probe", action="store_true", help=argparse.SUPPRESS)  # tiknova/window.py tries out whether a window can be opened
+    parser.add_argument("--gamepad", action="store_true", help=argparse.SUPPRESS)  # tiknova/pads.py: the part that speaks with controllers, in a process of its own
+    args, _unknown = parser.parse_known_args()
+    launcher._usable_output()
+    if args.gamepad:
+        from tiknova import gamepad
+        sys.exit(gamepad.main())
+    launcher._give_libraries_back()
+    if args.data_dir:
+        os.environ[program.THIS.folder_variable] = args.data_dir
+    if args.window_probe:
+        from tiknova import window
+        window.probe()
+    try:
+        _run(args, launcher._single_instance(show=not args.no_window))
+    except Exception as error:  # noqa: BLE001
+        launcher._start_failed(error, show=not args.no_window)
+        sys.exit(1)
+
+
+def _run(args, lock) -> None:
+    from tiknova import alone, levels, pads, window
+    from tiknova.core import VERSION, logger
+    logger.info("%s %s, Python %s", program.THIS.name, VERSION, sys.version.split()[0])
+    threading.excepthook = lambda failure: logger.error("A background task stopped: %s", failure.exc_value, exc_info=(failure.exc_type, failure.exc_value, failure.exc_traceback))
+    window.use_system_browser()
+    alone.init()
+    port = alone.choose_port(args.port)
+    listener = alone.listen(port, wait_seconds=3)
+    launcher._remember_port(lock, port)
+    threading.Thread(target=launcher._serve, args=(alone, listener, logger), name="vacuumadventure-server", daemon=True).start()
+    levels.start_background()                       # once a day, and only for somebody who has bought something: newer versions of the levels, a membership's next key
+    url = f"http://127.0.0.1:{port}/"
+    if args.no_window or not _open_window(url):
+        print(f"VacuumAdventure is running: {url}  (press Ctrl+C to stop)", flush=True)
+        if not args.no_window and not window.show_in_browser_window(url, 1280, 720):
+            webbrowser.open(url)
+            args.no_window = True
+        try:
+            while args.no_window and not alone.over.wait(3600):
+                pass
+        except KeyboardInterrupt:
+            pass
+    pads.stop()
+    logger.info("%s shut down.", program.THIS.name)
+    logging.shutdown()
+    if window.IS_LINUX:
+        os._exit(0)                                 # Qt's engine and the server's threads would otherwise get in each other's way while Python ends
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Up to Android 11. The progress comes along to a new phone; the codes do not, or two devices would share one place on them. -->
+<full-backup-content>
+    <include domain="file" path="kept" />
+    <exclude domain="file" path="kept/home_levels.json" />
+</full-backup-content>

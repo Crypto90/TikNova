@@ -2,16 +2,22 @@
 <html lang="en" data-role="{{ overlay.id }}" data-version="{{ version }}"{% if overlay.group == "3D games" %} data-plays="1"{% endif %}>
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title data-notranslate>TikNova - {{ overlay.name }}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1{% if phone %}, viewport-fit=cover, user-scalable=no{% endif %}">
+    <title data-notranslate>{% if alone %}{{ program }}{% else %}TikNova - {{ overlay.name }}{% endif %}</title>
     <link rel="stylesheet" href="/static/css/overlay.css">
     <style>{% block style %}{% endblock %}</style>
 </head>
 <body>
 {% block body %}{% endblock %}
-<script src="/static/js/socket.io.min.js"></script>
+{% if phone %}{# no program answers there: the page does it itself (scripts/phone.py, static/js/alone/phone.js) #}<script src="/shell.js"></script>
+<script src="words.js"></script>
+<script src="/info.js"></script>
+<script src="/static/js/alone/ed25519.js"></script>
+<script src="/static/js/alone/levels.js"></script>
+<script src="/static/js/alone/phone.js"></script>
+{% else %}<script src="/static/js/socket.io.min.js"></script>
 <script src="/i18n.js?for=viewers"></script>
-<script src="/static/js/overlay.js"></script>
+{% endif %}<script src="/static/js/overlay.js"></script>
 <script src="/static/js/art.js"></script>
 <script src="/static/js/fx.js"></script>
 {% block libs %}{% endblock %}

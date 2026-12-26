@@ -208,7 +208,7 @@ def test_every_stored_setting_is_in_a_profile_or_left_out_on_purpose():
     source = "\n".join(read("tiknova", name) for name in os.listdir(os.path.join(ROOT, "tiknova")) if name.endswith(".py"))
     stored = set(re.findall(r'cfg_(?:get|set|update)\("([a-z_]+)"', source)) - {"game_"}
     left_out = {
-        "controller", "overlay_links", "ui", "logbook", "server", "updates", "last_update", "spotify", "remote", "tiktok", "companion", "companion_devices",      # this computer, or a secret
+        "controller", "overlay_links", "ui", "logbook", "server", "updates", "last_update", "spotify", "remote", "tiktok", "companion", "companion_devices", "start",      # this computer, or a secret ("start": which game was played last, in VacuumAdventure without TikNova)
         "profiles", "setup_before", "live_view", "lastx", "last_look", "gift_catalog", "gift_list", "giveaway_history", "giveaway_paid", "wheel_waiting", "rules", "obs", "coinjar", "pond_albums",      # what happened, not how it is set up
     }
     states = {name for name in stored if name.endswith(("_game", "_raid"))}

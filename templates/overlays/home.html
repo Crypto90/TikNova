@@ -195,7 +195,7 @@ function dressing() {
   $("garage-skins").querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.skin === garage.chosen.skin)); });
   ["paint", "light"].forEach(function (what) { const box = $("garage-" + what), own = (HOME.SKINS[garage.chosen.skin] || HOME.SKINS.classic)[what]; let known = false; box.querySelectorAll("button").forEach(function (b) { const on = b.dataset.tone === garage.chosen[what]; known = known || on; b.setAttribute("aria-pressed", String(on)); if (!b.dataset.tone) b.style.setProperty("--tone", own); }); box.querySelector("label").classList.toggle("on", !known); });
 }
-function dress(change) { Object.assign(garage.chosen, change); garage.left = 60; dressing(); if (state && game) { Object.assign(state, change); game.wear(garage.chosen); } fetch("/api/home/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(change) }); }
+function dress(change) { Object.assign(garage.chosen, change); garage.left = 60; dressing(); if (state && game) { Object.assign(state, change); game.wear(garage.chosen); } choose(change); }
 function workshop(on) {
   if (!game || garage.open === on || on && choice.open) return;
   garage.open = on; garage.left = 60; $("garage").hidden = !on; stage.classList.toggle("garage", on); game.garage(on);
@@ -203,6 +203,7 @@ function workshop(on) {
   if (pad) pad.menu(on ? $("garage") : null, { back: function () { workshop(false); }, moved: function () { garage.left = 60; } });
   if (!on) { bare(state.hud === false, true); $("scene3d").focus(); SFX.sample("home-bell", { gain: 0.3 }); }
 }
+WORLD.workshop = workshop;
 WORLD.steered = function (pad) { pad.pressed.start = function () { workshop(!garage.open); }; };
 WORLD.opened_ = function (next) { if (!garage.seen && !next.autopilot && next.elapsed < 1) workshop(true); garage.seen = true; };
 $("garage-title").textContent = say("Your robot"); $("garage-paint-word").textContent = say("Colour"); $("garage-light-word").textContent = say("Ring of light"); $("garage-go").textContent = say("Start cleaning");
@@ -219,5 +220,5 @@ Object.keys(SKINS).forEach(function (key) {
   input.type = "color"; input.setAttribute("aria-label", say("Any colour")); pick.title = say("Any colour"); input.addEventListener("input", function () { garage.chosen[row[0]] = input.value; garage.left = 60; if (game) game.wear(garage.chosen); }); input.addEventListener("change", function () { dress({ [row[0]]: input.value }); }); pick.appendChild(input); box.appendChild(pick);
 });
 window.addEventListener("keydown", function (event) { if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return; if (event.code === "KeyG") workshop(!garage.open); else if (garage.open && ["KeyW", "ArrowUp", "Escape"].includes(event.code)) workshop(false); else if (garage.open && event.code === "Enter" && !["BUTTON", "INPUT"].includes(event.target.tagName)) { workshop(false); event.stopImmediatePropagation(); } });      // this Enter only closes the workshop: the game, which listens after this, would take a deep breath with it
-setInterval(function () { if (!garage.open) return; garage.left -= 1; $("garage-note").textContent = pad && pad.used && pad.pad ? say("Starts by itself in {0} s · {1} opens the workshop again", [Math.max(0, garage.left), pad.name("start")]) : say("Starts by itself in {0} s · G opens the workshop again", [Math.max(0, garage.left)]); if (garage.left <= 0) workshop(false); }, 1000);
+setInterval(function () { if (!garage.open) return; garage.left -= 1; $("garage-note").textContent = pad && pad.used && pad.pad ? say("Starts by itself in {0} s · {1} opens the workshop again", [Math.max(0, garage.left), pad.name("start")]) : say("Starts by itself in {0} s · G opens the workshop again", [Math.max(0, garage.left)]); if (garage.left <= 0 && !window.ALONE) workshop(false); }, 1000);      // the stream goes on without the streamer; who plays alone may take their time
 {% endblock %}
