@@ -28,6 +28,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -284,7 +285,14 @@ def pack_dmg(target: Path, work: Path) -> None:
     """A window with the app and the folder it is to be moved into."""
     run("ditto", DIST / f"{GAME.name}.app", work / f"{GAME.name}.app")
     os.symlink("/Applications", work / "Applications")
-    run("hdiutil", "create", "-volname", GAME.name, "-srcfolder", work, "-fs", "HFS+", "-format", "UDZO", "-imagekey", "zlib-level=9", "-ov", "-quiet", target)
+    for pause in (5, 15, 30, 0):      # GitHub's Macs refuse it now and then, while something else still looks into the new folder
+        try:
+            run("hdiutil", "create", "-volname", GAME.name, "-srcfolder", work, "-fs", "HFS+", "-format", "UDZO", "-imagekey", "zlib-level=9", "-ov", target)
+            return
+        except subprocess.CalledProcessError as problem:
+            print(f"hdiutil gave up ({problem.returncode}), its reason is above. " + (f"Again in {pause} s." if pause else "That was the last time."), flush=True)
+            time.sleep(pause)
+    raise SystemExit("The disk image could not be made.")
 
 
 def _nobodys(entry: tarfile.TarInfo) -> tarfile.TarInfo:

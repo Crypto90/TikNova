@@ -124,6 +124,29 @@ def test_a_linux_package_is_laid_out_as_the_system_wants_it(tmp_path, monkeypatc
 # ── The names agree ──────────────────────────────────────────────────────────
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="a disk image, with a link in it")
+@pytest.mark.parametrize("refused, made", [(0, True), (2, True), (9, False)])
+def test_a_disk_image_that_is_refused_is_tried_again(tmp_path, monkeypatch, refused, made):
+    """hdiutil gives up now and then on a busy Mac. Only when it never works the build ends, and never with a package missing in silence."""
+    asked, target = [], tmp_path / "game.dmg"
+
+    def run(*command, **_more):
+        if command[0] == "hdiutil":
+            asked.append(command)
+            if len(asked) <= refused:
+                raise subprocess.CalledProcessError(1, command)
+            target.write_bytes(b"image")
+    monkeypatch.setattr(build_desktop, "run", run)
+    monkeypatch.setattr(build_desktop.time, "sleep", lambda _seconds: None)
+    if made:
+        build_desktop.pack_dmg(target, tmp_path)
+        assert target.exists() and len(asked) == refused + 1
+    else:
+        with pytest.raises(SystemExit):
+            build_desktop.pack_dmg(target, tmp_path)
+        assert len(asked) == 4 and not target.exists()
+
+
 def test_the_updater_asks_for_what_is_made():
     names = dict(GAME.downloads)
     assert set(names) == {"win32", "darwin", "darwin-intel", "linux", "linux-appimage", "linux-deb", "linux-rpm"} and len(set(names.values())) == 7
