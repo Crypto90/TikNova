@@ -174,6 +174,46 @@ def build() -> None:
     if MAC:
         finish_app(DIST / f"{GAME.name}.app")
         shutil.rmtree(DIST / GAME.name)                 # the same once more, without the app around it
+    elif not WINDOWS:
+        slim(DIST / GAME.name / "_internal")
+
+
+def _asks_for(path: Path) -> list[str]:
+    """The libraries that this program or library of Linux needs to start."""
+    said = subprocess.run(["objdump", "-p", path], check=True, capture_output=True, text=True, errors="replace").stdout
+    return re.findall(r"^\s+NEEDED\s+(\S+)$", said, re.M)
+
+
+def _is_program(path: Path) -> bool:
+    if path.is_symlink() or not path.is_file():
+        return False
+    with open(path, "rb") as handle:
+        return handle.read(4) == b"\x7fELF"
+
+
+def slim(internal: Path) -> None:
+    """On Linux the window is Qt's web view, and with it comes all of Qt: 3D, films, a keyboard for the screen and more, twice the size of
+    everything else. One page in one window needs none of that. What goes is the folder for programs written in Qt's own language, and then
+    every library of Qt that nothing asks for any more. --check-window and scripts/rehearse_update.py show whether the window still opens."""
+    qt, before = internal / "PySide6" / "Qt", _weight(internal)
+    shutil.rmtree(qt / "qml", ignore_errors=True)
+    libraries = {path.name: path for path in (qt / "lib").iterdir()}
+    todo, needed = [path for path in internal.rglob("*") if path.parent != qt / "lib" and _is_program(path)], set()
+    while todo:
+        for name in _asks_for(todo.pop()):
+            if name in libraries and name not in needed:
+                needed.add(name)
+                todo.append(libraries[name])
+    for name in libraries.keys() - needed:
+        libraries[name].unlink()
+    for path in list(internal.rglob("*")):
+        if path.is_symlink() and not path.exists():     # PyInstaller links to them from another folder
+            path.unlink()
+    print(f"{len(needed)} of the {len(libraries)} libraries of Qt, {before / 1e6:.0f} MB are {_weight(internal) / 1e6:.0f} MB now", flush=True)
+
+
+def _weight(folder: Path) -> int:
+    return sum(path.lstat().st_size for path in folder.rglob("*") if path.is_symlink() or path.is_file())
 
 
 def finish_app(app: Path) -> None:
@@ -296,13 +336,14 @@ def pack_deb(target: Path, work: Path) -> None:
     size = sum(path.lstat().st_size for path in root.rglob("*")) // 1024
     (root / "DEBIAN" / "control").write_text(control(size, needed_glibc(DIST / GAME.name)), encoding="utf-8")
     plain(root)
-    run("dpkg-deb", "--root-owner-group", "-Zxz", "-z6", "--build", root, target)
+    run("dpkg-deb", "--root-owner-group", *(("-Zxz", "-z6") if VERSION == GAME.version else ("-Zgzip", "-z1")), "--build", root, target)      # the older one is only for a try
 
 
 def spec(root: Path, glibc: tuple[int, int]) -> str:
     """What rpmbuild is told. The files are ready already, and nothing in them may be changed: that would break the program."""
+    packing = f"w6T{os.cpu_count() or 1}.xzdio" if VERSION == GAME.version else "w1.gzdio"
     needs = "".join(f"Requires: {name}\n" for name in (f"glibc >= {glibc[0]}.{glibc[1]}", *NEEDS_RPM))
-    return (f"%global __os_install_post %{{nil}}\n%global debug_package %{{nil}}\n%global _build_id_links none\n%global _binary_payload w6.xzdio\n"
+    return (f"%global __os_install_post %{{nil}}\n%global debug_package %{{nil}}\n%global _build_id_links none\n%global _binary_payload {packing}\n"
             f"Name: {LINUX}\nVersion: {VERSION}\nRelease: 1\nSummary: {ABOUT}\nLicense: PolyForm-Noncommercial-1.0.0\nURL: {SITE}\nVendor: gamernova.net\nAutoReqProv: no\n{needs}Recommends: polkit\n"
             "%description\nLiving room, garden and Station Shine are free. It can be played with a\ncontroller, and it updates itself.\n"
             f"%install\nmkdir -p %{{buildroot}}\ncp -a {root}/. %{{buildroot}}/\n"

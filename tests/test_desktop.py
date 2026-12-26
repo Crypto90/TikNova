@@ -69,6 +69,24 @@ def test_a_build_says_how_old_a_linux_may_be(tmp_path):
 
 
 @posix
+def test_only_the_libraries_of_qt_that_are_needed_are_packed(tmp_path, monkeypatch):
+    """What nothing asks for goes, and so does what only that has asked for."""
+    asks = {"QtWidgets.so": ["libWidgets.so", "libc.so.6"], "libWidgets.so": ["libCore.so"], "libCore.so": [], "libQuick3D.so": ["libMovies.so"], "libMovies.so": ["libCore.so"], "plugin.so": ["libQuick3D.so"], "xcb.so": ["libXcb.so"], "libXcb.so": ["libCore.so"], "game": []}
+    monkeypatch.setattr(build_desktop, "_asks_for", lambda path: asks[path.name])
+    qt = tmp_path / "PySide6" / "Qt"
+    for name in ("PySide6/QtWidgets.so", "PySide6/Qt/lib/libWidgets.so", "PySide6/Qt/lib/libCore.so", "PySide6/Qt/lib/libQuick3D.so", "PySide6/Qt/lib/libMovies.so", "PySide6/Qt/lib/libXcb.so",
+                 "PySide6/Qt/qml/Movies/plugin.so", "PySide6/Qt/plugins/platforms/xcb.so", "game"):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_bytes(b"\x7fELF")
+    (tmp_path / "static.txt").write_text("words")
+    for name in ("libCore.so", "libMovies.so"):
+        (tmp_path / name).symlink_to(qt / "lib" / name)
+    build_desktop.slim(tmp_path)
+    assert {path.name for path in (qt / "lib").iterdir()} == {"libWidgets.so", "libCore.so", "libXcb.so"} and not (qt / "qml").exists()
+    assert (tmp_path / "libCore.so").exists() and not (tmp_path / "libMovies.so").is_symlink() and (tmp_path / "static.txt").exists()
+
+
+@posix
 def test_a_linux_package_is_laid_out_as_the_system_wants_it(tmp_path, monkeypatch):
     game = tmp_path / "dist" / GAME.name
     (game / "_internal").mkdir(parents=True)

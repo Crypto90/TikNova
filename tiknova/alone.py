@@ -277,8 +277,9 @@ updater.host = _Update
 
 @app.route("/api/app")
 def api_app():
-    """The same address as in TikNova. The rehearsal of an update (scripts/rehearse_update.py) sees by it that another copy answers now."""
-    return ok(version=VERSION, started_at=started_at)
+    """The same address as in TikNova. The rehearsal of an update (scripts/rehearse_update.py) sees by it that another copy answers now, and
+    whether the game is played in a window of its own: ``Frame`` is one of the toolkit, ``ProgramFrame`` the one of the program on Windows."""
+    return ok(version=VERSION, started_at=started_at, window=type(frame).__name__ if frame is not None else "", plays=bool(_seat["page"]))
 
 
 # ── Start ────────────────────────────────────────────────────────────────────

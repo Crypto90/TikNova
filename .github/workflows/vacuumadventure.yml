@@ -87,7 +87,8 @@ jobs:
           HERE=$(python -c "import sys; sys.path.insert(0, '.'); from tiknova.program import VACUUMADVENTURE; print(VACUUMADVENTURE.version)")
           if [ -n "$WANTED" ] && [ "${WANTED#v}" != "$HERE" ]; then echo "This source is version $HERE, not $WANTED."; exit 1; fi
           cd dist/vacuumadventure/packages
-          rehearse() { python ../../../scripts/rehearse_update.py --program vacuumadventure --version "$HERE" "$@"; }
+          if [ "$RUNNER_OS" = "Linux" ]; then SCREEN="xvfb-run -a"; else SCREEN=""; fi
+          rehearse() { $SCREEN python ../../../scripts/rehearse_update.py --program vacuumadventure --version "$HERE" "$@"; }
           if [ "$RUNNER_OS" = "Windows" ]; then
             rehearse --archive VacuumAdventure-Windows.zip
             rehearse --archive VacuumAdventure-Windows.zip --from "$(cygpath -wa VacuumAdventure-Windows-Setup.exe)"
@@ -99,7 +100,7 @@ jobs:
             rehearse --archive VacuumAdventure-Linux.tar.gz
             rehearse --archive VacuumAdventure-Linux.AppImage
             (cd ../../.. && python scripts/build_desktop.py --older)
-            sudo env "PATH=$PATH" python ../../../scripts/rehearse_update.py --program vacuumadventure --version "$HERE" --archive VacuumAdventure-Linux.deb --from ../older/VacuumAdventure-Linux.deb
+            sudo env "PATH=$PATH" xvfb-run -a python ../../../scripts/rehearse_update.py --program vacuumadventure --version "$HERE" --archive VacuumAdventure-Linux.deb --from ../older/VacuumAdventure-Linux.deb
             xvfb-run -a vacuumadventure --check-window
           fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -136,5 +137,5 @@ jobs:
       - name: Install the package and rehearse an update
         run: |
           VERSION=$(rpm -qp --qf '%{VERSION}' packages/VacuumAdventure-Linux.rpm)
-          python3 rehearsal/scripts/rehearse_update.py --program vacuumadventure --version "$VERSION" --archive packages/VacuumAdventure-Linux.rpm --from rehearsal/dist/vacuumadventure/older/VacuumAdventure-Linux.rpm
+          xvfb-run -a python3 rehearsal/scripts/rehearse_update.py --program vacuumadventure --version "$VERSION" --archive packages/VacuumAdventure-Linux.rpm --from rehearsal/dist/vacuumadventure/older/VacuumAdventure-Linux.rpm
           xvfb-run -a vacuumadventure --check-window

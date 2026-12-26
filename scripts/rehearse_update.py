@@ -162,6 +162,39 @@ def check_parts(program: str, work: str) -> None:
     print("ok   every part of the app can be loaded")
 
 
+def check_window(program: str, data_dir: str, environment: dict) -> None:
+    """Only the game: start the new copy as the player does. Its own window has to open, the page in it has to take its place as the one that
+    plays, and "Quit" in its menu has to end everything."""
+    if sys.platform == "linux" and not os.environ.get("DISPLAY"):
+        print("     (no screen here, so the window is not tried)")
+        return
+    call("/api/alone/quit", "POST")
+    wait_for("the end of the game", lambda: not answers(), 40)
+    own = "ProgramFrame" if sys.platform == "win32" else "Frame"
+    game = subprocess.Popen([program, "--data-dir", data_dir], env=environment, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    wait_for("the game answering", answers, 60)
+    said = wait_for("the game playing in its window", lambda: (now := answers()) and now["plays"] and now, 90)
+    if said["window"] != own:
+        raise SystemExit(f"FAILED: the game is played in {said['window'] or 'a browser'}, not in its own window")
+    time.sleep(3)
+    call("/api/alone/quit", "POST")
+    try:
+        code = game.wait(40)
+    except subprocess.TimeoutExpired:
+        raise SystemExit("FAILED: the game does not end when it is told to") from None
+    if code:
+        raise SystemExit(f"FAILED: the game ended with {code}")
+    print("ok   it is played in a window of its own, and ends when it is told to")
+
+
+def answers():
+    """What the game says of itself, None while it does not run."""
+    try:
+        return call("/api/app")
+    except (OSError, http.client.HTTPException):
+        return None
+
+
 def check_pages() -> None:
     for page in PAGES:
         with urllib.request.urlopen(APP + page, timeout=10) as response:
@@ -282,6 +315,8 @@ def main() -> None:
             if in_the_system(args.source[-3:]) != args.version:
                 raise SystemExit(f"FAILED: the system still has version {in_the_system(args.source[-3:])} of the package")
             print("ok   the system has replaced the package")
+        if game:
+            check_window(program, data_dir, environment)
         if args.source.endswith(".exe"):
             removed(target, data_dir)
         print("The build is fine and can update itself.")
