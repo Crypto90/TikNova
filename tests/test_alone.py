@@ -1,6 +1,7 @@
 """VacuumAdventure as a game of its own: the program without TikNova (vacuumadventure.py, tiknova/alone.py), its page and its texts.
 
 It runs in a process of its own here, as it does at home: which program this is has to be known before anything of ``tiknova`` is loaded."""
+import ast
 import base64
 import importlib.util
 import json
@@ -173,7 +174,9 @@ def test_a_window_that_is_not_there_says_so(game):
 def test_quit_ends_the_program(tmp_path):
     one = Program(tmp_path)
     assert one.post("quit")["success"]
-    assert one.process.wait(timeout=15) == 0 and "shut down" in (tmp_path / "game" / "vacuumadventure.log").read_text(encoding="utf-8")
+    assert one.process.wait(timeout=15) == 0
+    log = (tmp_path / "game" / "vacuumadventure.log").read_text(encoding="utf-8")
+    assert "shut down" in log and "[ERROR]" not in log, log      # a folder nobody has made yet once stopped a task at the very first start
     one.stop()
 
 
@@ -448,7 +451,8 @@ def pages(game, tmp_path_factory):
     folder = tmp_path_factory.mktemp("pages")
     for name in ("home", "shine"):
         (folder / f"{name}.html").write_text(game.get("/play/" + name), encoding="utf-8")
-    (folder / "tall.html").write_text(game.get("/play/home?view=tall"), encoding="utf-8")
+    for view in ("tall", "wide"):
+        (folder / f"{view}.html").write_text(game.get("/play/home?view=" + view), encoding="utf-8")
     code = ("import sys, pathlib; sys.path[:0] = ['.', 'scripts']; import phone; folder = pathlib.Path(sys.argv[1])\n"
             "(folder / 'phone.html').write_text(phone.pages()['home'], encoding='utf-8'); (folder / 'info.js').write_text(phone.info_js(phone.constants()), encoding='utf-8')")
     done = subprocess.run([sys.executable, "-c", code, str(folder)], cwd=ROOT, env={**os.environ, "TIKNOVA_DATA_DIR": str(folder / "data"), "VACUUMADVENTURE_DATA_DIR": str(folder / "data")}, capture_output=True, text=True, timeout=120)
@@ -457,7 +461,7 @@ def pages(game, tmp_path_factory):
 
 
 @needs_node
-@pytest.mark.parametrize("part", ["start", "rounds", "settings", "alone", "shop", "phone", "streams", "updates", "shine"])
+@pytest.mark.parametrize("part", ["start", "rounds", "settings", "alone", "shop", "phone", "streams", "updates", "shine", "tiktok", "twitch", "versions"])
 def test_the_menu(pages, part):
     """The start screen, its pages, the pause, the surprises and the winners' card: the real page in Node (tests/menu_check.mjs)."""
     result = subprocess.run(["node", str(ROOT / "tests" / "menu_check.mjs"), str(pages), part], capture_output=True, text=True, encoding="utf-8", timeout=120)
@@ -487,6 +491,8 @@ def said():
     phone = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(phone)
     found += phone.FIRST.values()                                  # what the first page of a phone says
+    tree = ast.parse((ROOT / "tiknova/audience.py").read_text(encoding="utf-8"))      # and what the program says about TikTok in words of its own
+    found += [value.value for node in tree.body if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "WORDS" for value in node.value.values]
     return {text for text in found if build.has_words(text)}, build
 
 
@@ -501,6 +507,18 @@ def test_every_text_can_be_translated(said):
         assert sorted(texts - shared - set(own)) == [], path.name
         assert sorted(set(own) - texts) == [], f"{path.name}: nobody says this any more"
         assert [text for text, words in own.items() if build.marks_of(text) != build.marks_of(words) or not words.strip()] == [], path.name
+
+
+def test_no_language_is_missing():
+    """Every language of TikNova, and none of them half: what one of them says, all of them say (the test above looks at the words themselves)."""
+    from tiknova import i18n
+    offered = {language["code"] for language in i18n.available()} - {"en"}
+    assert len(offered) == 25 and {path.stem for path in OWN.glob("*.json")} == offered
+    german = set(json.loads((OWN / "de.json").read_text(encoding="utf-8")))
+    for code in offered:
+        own = json.loads((OWN / f"{code}.json").read_text(encoding="utf-8"))
+        assert german <= set(own), code
+        assert len([text for text, words in own.items() if words == text and len(text) > 25]) == 0, f"{code}: still in English"
 
 
 def test_the_levels_come_in_the_order_of_tiknova():

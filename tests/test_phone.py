@@ -15,7 +15,7 @@ import pytest
 
 import made_up_shop
 from test_alone import Program
-from tiknova import ed25519, i18n, levels_info
+from tiknova import ed25519, i18n, levels_info, program
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -284,18 +284,23 @@ def _first(folder: Path, cases: list) -> list:
 def test_the_shell_understands_every_word():
     """What the page can say, the shell and the made-up phone have to know, and the other way round."""
     page = "".join((ROOT / "static/js/alone" / name).read_text(encoding="utf-8") for name in ("phone.js", "menu.js"))
-    words = set(re.findall(r'\b(?:send|ask)\("(keep|begun|quit|aside|feel|http|pull|names|unpack|drop|visit)"', page)) | set(re.findall(r'\{ what: "([a-z]+)"', page)) | {"names", "unpack", "drop"}
+    words = set(re.findall(r'\b(?:send|ask)\("(keep|begun|quit|aside|feel|http|pull|names|unpack|drop|visit|update)"', page)) | set(re.findall(r'\{ what: "([a-z]+)"', page)) | {"names", "unpack", "drop"}
     java = (SHELL / "src/com/vacuumadventure/game/MainActivity.java").read_text(encoding="utf-8")
-    assert words == {"keep", "begun", "quit", "aside", "feel", "http", "pull", "names", "unpack", "drop", "visit"}
+    assert words == {"keep", "begun", "quit", "aside", "feel", "http", "pull", "names", "unpack", "drop", "visit", "update"}
     assert set(re.findall(r'case "([a-z]+)":', java)) == words
-    heard = set(re.findall(r'hear\("([a-z]+)"', java + (SHELL / "src/com/vacuumadventure/game/Pads.java").read_text(encoding="utf-8")))
-    assert heard == set(re.findall(r'SHELL\.hear\("([a-z]+)"', page)) == {"pads", "now", "back", "edges", "rest"}
+    updates = (SHELL / "src/com/vacuumadventure/game/Updates.java").read_text(encoding="utf-8")
+    heard = set(re.findall(r'hear\("([a-z_]+)"', java + updates + (SHELL / "src/com/vacuumadventure/game/Pads.java").read_text(encoding="utf-8")))
+    assert heard == set(re.findall(r'SHELL\.hear\("([a-z]+)"', page)) | {"version_part", "version_ended"} == {"pads", "now", "back", "edges", "rest", "version_part", "version_ended"}
+    assert heard - {"pads", "now", "back", "edges", "rest"} <= set(re.findall(r'name === "([a-z_]+)"', page))
+    assert f'"https://github.com/{program.VACUUMADVENTURE.repository}/releases/download/"' in updates, "a package comes from nowhere else"
+    ended = set(re.findall(r"^    full|\b(declined|other|full|failed): \"", (ROOT / "static/js/alone/versions.js").read_text(encoding="utf-8"), re.M)) | {"full"}
+    assert set(re.findall(r'"(declined|other|full|failed)"', updates)) <= ended - {""}
 
 
 def test_the_shell_is_ready_for_every_device():
     """No permission nobody expects, a place on the start screen of a TV, and the codes do not wander to another device with a backup."""
     manifest = (SHELL / "AndroidManifest.xml").read_text(encoding="utf-8")
-    assert set(re.findall(r'uses-permission android:name="android\.permission\.([A-Z_]+)"', manifest)) == {"INTERNET", "VIBRATE"}
+    assert set(re.findall(r'uses-permission android:name="android\.permission\.([A-Z_]+)"', manifest)) == {"INTERNET", "VIBRATE", "REQUEST_INSTALL_PACKAGES"}
     assert "LEANBACK_LAUNCHER" in manifest and 'touchscreen" android:required="false"' in manifest and 'usesCleartextTraffic="false"' in manifest
     for name in ("backup.xml", "backup_rules.xml"):
         rules = (SHELL / "res/xml" / name).read_text(encoding="utf-8")

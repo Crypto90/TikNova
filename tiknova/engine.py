@@ -12,6 +12,7 @@ from flask import request
 
 from . import actions, arcade, badges, chatbot, clash, comet, drift, economy, emojis, eventfeed, games, gifts, giveaway, goals, guard, guess, home, island, lamp, logbook, misc, moderation, pond, quiz, room, shine, skyline, songs, sprint, standstill, stardrop, streams, timer, titan, translate, treasure, tts, vault, versus, worldclock
 from .core import ChatMessage, LiveEvent, Viewer, app, as_int, body, cfg_get, cfg_update, db, emit, fail, iso, logger, now, ok
+from .events import make_event  # noqa: F401 - the simulator and the games take it from here
 from .state import AVATAR_KEEP, TOP_KINDS, avatar_for, lastx_all, lastx_save, lastx_set, run_async, session, tidy_avatars
 
 ARCADE = (titan, clash, comet, treasure, skyline, sprint, quiz, guess, vault, versus, island, drift, guard, stardrop, pond, lamp, shine.game, home.game)      # the full-page games: each gets every like, gift, follow and chat message
@@ -22,22 +23,6 @@ _STORED = ("gift", "follow", "share", "subscribe")  # kept in the event log
 _lock = threading.RLock()
 _event_numbers = itertools.count(1)   # tells the alerts overlay which alerts belong to one event
 _stats_dirty = threading.Event()
-
-
-def make_event(event_type: str, username: str = "", nickname: str = "", avatar_url: str = "",
-               roles: dict | None = None, **data) -> dict:
-    """Build an event in the one shape the whole app understands."""
-    username = (username or "").strip().lstrip("@")[:60]
-    event = {
-        "type": event_type,
-        "username": username,
-        "nickname": (nickname or username)[:80],
-        "avatar_remote": avatar_url or "",
-        "roles": {**{key: bool((roles or {}).get(key)) for key in ("follower", "subscriber", "moderator")},
-                  "fan_level": as_int((roles or {}).get("fan_level"), 0, 0, 1000)},      # in the streamer's Fan Club, 0 = not a member
-    }
-    event.update(data)
-    return event
 
 
 def _public(event: dict) -> dict:

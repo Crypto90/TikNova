@@ -25,7 +25,8 @@ TikNova is built on the work of others. Each component stays under its own licen
 
 | Component | Licence |
 |---|---|
-| TikTokLive, TikTokLiveProto | AGPL-3.0 with an additional permission (section 18) for overlay tools, games and bots, which TikNova uses |
+| TikTokLive, TikTokLiveProto | AGPL-3.0 with an additional permission (section 18) for overlay tools, games and bots, which TikNova and VacuumAdventure use |
+| What TikTokLive is built on: httpx, httpcore, websockets, protobuf, idna; pydantic, betterproto2, pyee, anyio, h11, attrs, six, websockets-proxy, ffmpy; python-socks, mashumaro, async-timeout; certifi; python-dateutil | BSD-3-Clause; MIT; Apache-2.0; MPL-2.0; Apache-2.0 and BSD-3-Clause |
 | pynput | LGPL-3.0 |
 | edge-tts | LGPL-3.0-only and MIT |
 | Flask, Flask-SQLAlchemy | BSD-3-Clause |

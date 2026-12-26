@@ -4,6 +4,11 @@ Runs in its own thread, keeps trying while the streamer is offline, and turns
 TikTok's messages into the app's own events. Nothing else in the app knows
 about the TikTok library. What has to outlive a connection (which stream it is,
 what was counted already) is kept in ``room``.
+
+Two programs are made from this source, and both listen with this module. What
+one of them does with an event is ``host``: here it goes through TikNova's
+pipeline (``_TikNova``), and VacuumAdventure as a game of its own puts something
+else there (tiknova/audience.py).
 """
 import asyncio
 import queue
@@ -12,11 +17,10 @@ import threading
 import time
 from collections import deque
 
-from flask import request
-
-from . import badges, engine, gifts, integrations, room, streams
-from .core import VERSION, app, as_int, body, cfg_get, cfg_update, db, emit, fail, get_settings, logger, ok, role_counts
-from .state import run_async, session
+from . import badges, gifts, room
+from .core import app, as_int, cfg_get, emit, logger
+from .events import make_event
+from .state import run_async
 
 DEFAULTS = {"sign_api_key": "", "guest_gifts": True}
 RETRY_OFFLINE = 20
@@ -31,6 +35,46 @@ SIGN_TIMEOUT = 30
 DROPPED = "The connection to TikTok dropped. TikNova connects again."
 LATE = 3.0                     # an event that waited longer than this is worth a line in the log
 
+
+
+class _TikNova:
+    """What this module asks of the program it belongs to."""
+
+    @staticmethod
+    def connected(live: bool, heard: bool) -> bool:
+        """How it stands with the stream (engine.set_connected). True: one is over, and that has its place behind the events that still wait."""
+        from . import engine
+        return engine.set_connected(live, heard)
+
+    @staticmethod
+    def told(status: dict) -> None:
+        emit("tiktok_status", status, to="dashboard")
+
+    @staticmethod
+    def entered(event: dict) -> None:
+        """Connected to this stream. If TikNova is in it for the first time, that is news."""
+        from . import engine, integrations
+        if engine.enter_stream(event["room"]):
+            run_async(integrations.announce_live, event["streamer"])
+
+    @staticmethod
+    def over() -> None:
+        from . import streams
+        with app.app_context():
+            streams.finish()
+
+    @staticmethod
+    def take(event: dict) -> None:
+        from . import engine
+        engine.dispatch(event)
+
+    @staticmethod
+    def words(sentence: str) -> str:
+        """The sentences below speak of TikNova and its pages. Another program has words of its own for some of them."""
+        return sentence
+
+
+host = _TikNova
 _status_lock = threading.Lock()
 _status = {"state": "idle", "error": "", "username": "", "room_id": None}
 _switch = threading.RLock()                  # one connect or disconnect at a time
@@ -49,12 +93,12 @@ def _set(state: str, error: str = "", live: bool = False, by: "Listener | None" 
     with _status_lock:
         if by is not None and by.stopped:
             return
-        _status.update(state=state, error=error, **extra)
+        _status.update(state=state, error=host.words(error) if error else "", **extra)
         snapshot = dict(_status)
     heard = state in ("connected", "paused")
-    if engine.set_connected(live or heard, heard):
+    if host.connected(live or heard, heard):
         _put({"type": "over"})                         # behind the events that still wait: they belong to this stream
-    emit("tiktok_status", snapshot, to="dashboard")
+    host.told(snapshot)
 
 
 # ── Translating TikTok's messages ────────────────────────────────────────────
@@ -122,7 +166,7 @@ def _event(kind: str, source, **data) -> dict:
     """A message of TikTok as the app's own event. With chat messages and gifts TikTok says who the viewer is to the streamer;
     ``certain`` tells the pipeline that it did."""
     identity = getattr(source, "user_identity", None)
-    return engine.make_event(kind, **_user_fields(source.user, identity), certain=identity is not None, **data)
+    return make_event(kind, **_user_fields(source.user, identity), certain=identity is not None, **data)
 
 
 def gift_event_data(event) -> dict:
@@ -143,7 +187,7 @@ def chat_numbers(event) -> dict:
 
 def deletion(event) -> dict:
     """A moderator deleted messages on TikTok, or everything a viewer wrote."""
-    return engine.make_event("chat_deleted", messages=[int(number) for number in getattr(event, "delete_msg_ids", None) or []],
+    return make_event("chat_deleted", messages=[int(number) for number in getattr(event, "delete_msg_ids", None) or []],
                              people=[int(number) for number in getattr(event, "delete_user_ids", None) or []])
 
 
@@ -152,6 +196,11 @@ def _guest(event, streamer: str) -> dict | None:
     to = getattr(event, "to_user", None)
     username = _name(to).lower()
     return {"username": username, "nickname": to.nickname or username} if username and username != streamer else None
+
+
+def waiting() -> int:
+    """How many events are in line."""
+    return _events.qsize()
 
 
 def _put(*events: dict) -> None:
@@ -275,7 +324,7 @@ class Listener:
             now = time.time()
             if self.gap and now - self.lost_at >= STEADY:        # the next try may be many minutes away
                 last = status()
-                self.tell(last["state"], last["error"])
+                self.tell(last["state"], last["error"])      # in this program's words already: no sentence is known to it twice
             while self.renewed and now - self.renewed[0] > 3600:
                 self.renewed.popleft()
             if self.connected_at and now - self.heard_at > SILENCE and len(self.renewed) < SILENCE_PER_HOUR:
@@ -363,7 +412,7 @@ def _build_client(listener: Listener):
         JoinEvent: lambda message: listener.on_support("join", message),
         SubNotifyEvent: subscribe,
         EmoteChatEvent: emote,
-        RoomUserSeqEvent: lambda message: _put(engine.make_event("viewer_count", count=int(message.total or 0), listed=listed_viewers(message))),
+        RoomUserSeqEvent: lambda message: _put(make_event("viewer_count", count=int(message.total or 0), listed=listed_viewers(message))),
         LivePauseEvent: lambda message: listener.tell("paused", room_id=client.room_id),
         LiveUnpauseEvent: lambda message: listener.tell("connected", room_id=client.room_id),
         LiveEndEvent: listener.on_end,
@@ -538,23 +587,17 @@ def _watch_delay(waited: float, took: float, kind: str) -> None:
         _delay.update(told=now, slowest=0.0)
 
 
-def _enter(event: dict) -> None:
-    if engine.enter_stream(event["room"]):
-        run_async(integrations.announce_live, event["streamer"])
-
-
 def _event_worker() -> None:
     while True:
         queued, event = _events.get()
         started = time.monotonic()
         try:
             if event["type"] == "room":
-                _enter(event)
+                host.entered(event)
             elif event["type"] == "over":
-                with app.app_context():
-                    streams.finish()
+                host.over()
             else:
-                engine.dispatch(event)
+                host.take(event)
         except Exception:  # noqa: BLE001
             logger.exception("An event of TikTok could not be taken in")
         finally:
@@ -562,76 +605,9 @@ def _event_worker() -> None:
             _events.task_done()
 
 
-def start_background() -> None:
+def start_background(username: str) -> None:
+    """Go on where the last run was, and listen to this account if there is one."""
     room.load()
     threading.Thread(target=_event_worker, name="tiknova-events", daemon=True).start()
-    with app.app_context():
-        settings = get_settings()
-        username = clean_username(settings.tiktok_username)
-        if username != (settings.tiktok_username or ""):      # saved by an older version, with capitals or an @
-            settings.tiktok_username = username
-            db.session.commit()
     if username:
         connect(username)
-
-
-# ── Routes ───────────────────────────────────────────────────────────────────
-
-
-@app.route("/api/status")
-def api_status():
-    current = status()
-    return ok(
-        version=VERSION,
-        username=get_settings().tiktok_username or "",
-        state=current["state"],
-        connected=current["state"] in ("connected", "paused"),
-        error=current["error"],
-        waiting=_events.qsize(),
-        stats=session.snapshot(),
-        clients=role_counts(),
-    )
-
-
-@app.route("/api/settings", methods=["GET", "POST"])
-def api_settings():
-    settings = get_settings()
-    if request.method == "POST":
-        data = body()
-        if "theme" in data:
-            settings.theme = str(data["theme"])[:50]
-        if "sign_api_key" in data:
-            cfg_update("tiktok", {"sign_api_key": str(data["sign_api_key"]).strip()[:200]}, DEFAULTS)          # an empty one removes it
-        if "guest_gifts" in data:
-            cfg_update("tiktok", {"guest_gifts": bool(data["guest_gifts"])}, DEFAULTS)
-        reconnect = False
-        if "tiktok_username" in data:
-            username = clean_username(data["tiktok_username"])
-            if any(ch.isspace() for ch in username):
-                return fail("A TikTok username has no spaces.")
-            reconnect = username != (settings.tiktok_username or "")
-            settings.tiktok_username = username
-        db.session.commit()
-        if reconnect or data.get("reconnect"):
-            connect(settings.tiktok_username or "")
-    config = cfg_get("tiktok", DEFAULTS)
-    return ok(
-        tiktok_username=settings.tiktok_username or "",
-        theme=settings.theme or "modern",
-        has_sign_api_key=bool(config["sign_api_key"]),
-        guest_gifts=bool(config["guest_gifts"]),
-    )
-
-
-@app.route("/api/tiktok/<action>", methods=["POST"])
-def api_tiktok_action(action):
-    if action == "connect":
-        username = get_settings().tiktok_username
-        if not username:
-            return fail("Enter your TikTok username under Settings first.")
-        connect(username)
-    elif action == "disconnect":
-        disconnect()
-    else:
-        return fail("Unknown action.", 404)
-    return ok(state=status()["state"])

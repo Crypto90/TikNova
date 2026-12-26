@@ -34,7 +34,9 @@ def constants() -> dict:
     """PHONE_INFO of static/js/alone/phone.js and levels.js."""
     from tiknova import i18n, levels_info as info, program
     from tiknova.levels_info import DECKS, FREE
-    return {"version": program.VACUUMADVENTURE.version, "decks": list(DECKS), "free": list(FREE), "engine": info.ENGINE, "game": info.GAME, "shop": info.SHOP, "proofKey": info.PROOF_KEY, "supporterKey": info.SUPPORTER_KEY, "packKey": info.PACK_KEY,
+    releases = f"github.com/{program.VACUUMADVENTURE.repository}/releases"
+    return {"package": "VacuumAdventure-Android.apk", "releases": {"feed": f"https://api.github.com/repos/{program.VACUUMADVENTURE.repository}/releases/latest", "packages": f"https://{releases}/download/", "page": f"https://{releases}"},
+            "version": program.VACUUMADVENTURE.version, "decks": list(DECKS), "free": list(FREE), "engine": info.ENGINE, "game": info.GAME, "shop": info.SHOP, "proofKey": info.PROOF_KEY, "supporterKey": info.SUPPORTER_KEY, "packKey": info.PACK_KEY,
             "media": info.MEDIA, "member": info.KOFI_MEMBER, "memberPrice": info.MEMBER_PRICE, "standalone": info.STANDALONE, "kofi": info.KOFI, "offers": [dict(offer) for offer in info.OFFERS], "family": program.FAMILY, "languages": i18n.available()}
 
 

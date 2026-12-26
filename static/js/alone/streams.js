@@ -49,7 +49,7 @@
         const b = kit.button("", kind + "-" + way[0], function () { drawing.shift(way[2] * STEP, way[3] * STEP, n > 3); }); b.setAttribute("aria-label", way[4]); b.title = way[4];
         b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + way[1] + '"/></svg>'; moves.appendChild(b);
       });
-      const shows = kind === "tall" ? "all" : "plain";             // nothing of TikTok gets into the picture for Twitch, also when viewers play along here one day
+      const shows = kind === "tall" ? "all" : "plain";             // whose viewers are seen in which picture is decided there (templates/overlays/_world.html): nothing of TikTok gets into the one for Twitch
       side.append(
         which({ key: kind + "-cam", word: say("Your webcam"), all: CAMS[kind], now: function () { return now().cam; }, set: function (cam) { set(kind, cam === "free" && now().cam !== "free" && now().cam !== "none" ? { cam: cam, at: drawing.where() } : { cam: cam }); } }), moves,
         kind === "tall" ? which({ key: "tall-look", word: say("How much of the game"), all: LOOKS, now: function () { return now().look; }, set: function (look) { set(kind, { look: look }); } })
@@ -63,6 +63,6 @@
     });
     kit.body.append(two, el("p", "remark", say("The windows open with the game and come back where they were. Close one, and it is switched off here. In TikTok LIVE Studio or OBS, choose the window with the name of the game and \"TikTok\" or \"Twitch\" behind it, and put your webcam on the free place. Drag the webcam in the drawing, and pull its corner to make it larger. Do not minimise the window of the game, or everything stands still.")),
       el("p", "remark", app ? say("Look at the preview of your streaming program before you go live. If a picture is cut off there at the edge of the screen, switch \"As large as the stream\" off: its window is smaller then, in the same shape.") : say("Here the games open in your browser. It may block the other windows; then a button in the game opens them.")),
-      el("p", "remark", say("Your viewers only watch here for now. In TikNova they play along, with chat, likes and gifts.")));
+      el("p", "remark", say("If your viewers play along, they are seen only in the picture for their platform: those of TikTok in the tall one, those of Twitch in the wide one.")));
   };
 })();

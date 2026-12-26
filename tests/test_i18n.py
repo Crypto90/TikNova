@@ -254,6 +254,8 @@ def test_no_sentence_of_the_server_is_left_out_of_the_catalogue():
     root = Path(ROOT)
     known, left = set(json.loads((root / "static" / "i18n" / "_texts.json").read_text(encoding="utf-8"))), []
     for path in [*sorted((root / "tiknova").glob("*.py")), root / "app.py"]:
+        if path.name == "audience.py":      # only VacuumAdventure as a game of its own says these, and has them in static/i18n/_alone (tests/test_alone.py)
+            continue
         tree, skip = ast.parse(path.read_text(encoding="utf-8")), set()
         for node in ast.walk(tree):
             if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and node.body and isinstance(node.body[0], ast.Expr):

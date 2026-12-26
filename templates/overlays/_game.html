@@ -79,10 +79,11 @@ function clock(seconds) {
   return Math.floor(whole / 60) + ":" + String(whole % 60).padStart(2, "0");
 }
 TN.fitLine(document.getElementById("howto"));                      // the line at the bottom is longer in some languages
-TN.on("arcade_gift", function (gift) {                             // it came while the game could not use it
+function thanked(gift) {                                         // it came while the game could not use it
   if (gift.game !== document.documentElement.dataset.role) return;
   SFX.play("coin");
   TN.thank(gift, say("{0}, your gift counts in the next round", [gift.nickname]));
-});
+}
+TN.on("arcade_gift", thanked);
 {% block game_script %}{% endblock %}
 {% endblock %}

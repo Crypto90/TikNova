@@ -6,6 +6,7 @@
      to the shell    { what: "keep", name, text }              write this down, it is there again at the next start
                      { what: "http", id, method, url, fields } ask the shop
                      { what: "pull", id, url, fields, most }   fetch a file and put it aside; "names", "unpack" { level, text }, "drop": what becomes of it
+                     { what: "update", id, url, size, sha256 }   a newer version of the game: fetch it, and let the system ask the player (versions.js)
                      { what: "visit", id, url }                show this in the browser: { fine }, false where there is none
                      { what: "quit" } · { what: "aside" }      the player has had enough; or only looks at something else
                      { what: "begun" }                         a game is there: SHELL_START.fell, that the last one ended by itself, has been read
@@ -23,7 +24,7 @@
   "use strict";
   const INFO = window.PHONE_INFO, START = window.SHELL_START || { kept: {}, packs: {} }, page = document.documentElement, LANGUAGE = window.TN_LANG;
   const carry = window.SHELL_SEND || (window.ANDROID ? function (text) { window.ANDROID.say(text); } : function (text) { window.webkit.messageHandlers.shell.postMessage(text); });
-  const GAME = ["home", "home_game", "shine", "shine_game", "last_look"], FEELS = ["off", "soft", "medium", "strong"], LONGEST = 2000000;      // as in tiknova/alone.py and tiknova/pads.py
+  const GAME = ["home", "home_game", "shine", "shine_game", "last_look", "twitch"], FEELS = ["off", "soft", "medium", "strong"], LONGEST = 2000000;      // as in tiknova/alone.py and tiknova/pads.py
   const parsed = function (text) { try { return JSON.parse(text); } catch (error) { return null; } };
   page.dataset.phone = START.kind || "phone"; page.dataset.system = START.system || "";
 
@@ -60,6 +61,13 @@
   });
   if (levels) { const look = function () { levels.then(function (it) { return it.keepUp(); }).catch(function () { /* the next time */ }); }; setTimeout(look, 20000); setInterval(look, 1800000); }
 
+  // ── Newer versions of the game (tiknova/updater.py) ──
+  const versions = VERSIONS.open(INFO, {
+    clock: function () { return Date.now() / 1000; }, read: read, keep: keep, tell: function (state) { tell("update_status", state); }, installs: START.system === "android",
+    ask: function (url) { return ask("http", { method: "GET", url: url, fields: {} }); }, install: function (it) { return ask("update", it); },
+  });
+  setTimeout(function () { versions.look(); }, 6000); setInterval(function () { versions.look(); }, 1800000);
+
   // ── The controller (tiknova/pads.py) ──
   const pads = { pads: [], used: null };
   const wishes = function () { const it = settings("controller", { on: true, feel: "soft", triggers: true, flip: false }); return { on: !!it.on, feel: FEELS.includes(it.feel) ? it.feel : "soft", triggers: !!it.triggers, flip: !!it.flip }; };
@@ -81,6 +89,8 @@
     hear: function (name, data) {
       if (name === "now") { tell("pad_now", data); return; }
       if (name === "rest") { rest(data); return; }
+      if (name === "version_part") { versions.part(data); return; }
+      if (name === "version_ended") { versions.ended(data); return; }
       if (name === "back") { if (window.ALONE && ALONE.back) ALONE.back(); return; }
       if (name === "edges") { ["left", "top", "right", "bottom"].forEach(function (side, n) { page.style.setProperty("--edge-" + side, (data[n] || 0) + "px"); }); return; }
       if (name !== "pads") { tell(name, data); return; }
@@ -92,6 +102,7 @@
 
   // ── What the page asks ──
   const speaks = function () { return { success: true, language: LANGUAGE, chosen: settings("ui", { language: "" }).language, audience: LANGUAGE, chosen_audience: "", languages: INFO.languages, version: INFO.version }; };
+  const TWITCH = "https://www.twitch.tv/activate?device-code=";      // where the player allows the game to read their chat (twitch.js); as in tiknova/alone.py
   const answers = {
     "alone/seat": async function () { const all = {}; GAME.forEach(function (name) { const value = parsed(read(name) || ""); if (value) all[name] = value; }); return { success: true, granted: true, kept: all, levels: levels ? (await levels).known() : null, window: false, version: INFO.version, phone: page.dataset.phone }; },
     "alone/here": function () { return { success: true, granted: true }; },
@@ -99,8 +110,12 @@
     "alone/leave": function (data) { write(data.kept || {}); return { success: true }; },
     "alone/levels": async function () { return { success: true, levels: levels ? (await levels).known() : null }; },
     "alone/quit": function () { send("quit"); return { success: true }; },
-    "alone/visit": async function (data) { const what = String(data.what || ""), url = Object.hasOwn(INFO.family, what) ? INFO.family[what] : levels ? (await levels).offer(what) : ""; if (!url) return null; return { success: (await ask("visit", { url: url })).fine, address: url }; },
+    "alone/visit": async function (data) { const what = String(data.what || ""), code = String(data.code || ""), url = what === "update" ? versions.now().page : what === "twitch" ? /^[A-Za-z0-9]{4,20}$/.test(code) ? TWITCH + code : "" : Object.hasOwn(INFO.family, what) ? INFO.family[what] : levels ? (await levels).offer(what) : ""; if (!url) return null; return { success: (await ask("visit", { url: url })).fine, address: url }; },
     "i18n": function (data, asked) { if (asked && "language" in data) { const code = String(data.language || ""); if (!code || INFO.languages.some(function (one) { return one.code === code; })) keep("ui", JSON.stringify({ language: code })); } return speaks(); },
+    "update": function () { return versions.now(); },
+    "update/check": async function () { return Object.assign(await versions.check(), { update: versions.now() }); },
+    "update/install": function () { versions.install(); return { success: true, update: versions.now() }; },      // the answer does not wait for the download
+    "update/config": function (data) { return Object.assign(versions.config(data.auto_check), { update: versions.now() }); },
     "controller": function () { return Object.assign({ success: true }, controllers()); },
     "controller/config": function (data) { return wish(data); },
     "play/fullscreen": function () { return { success: true }; },      // it fills the screen already
@@ -131,6 +146,7 @@
   if (Context) window.AudioContext = window.webkitAudioContext = class extends Context { constructor() { super(...arguments); sounds.push(this); } };
   const rest = function (on) {
     if (on && window.ALONE && ALONE.rest) ALONE.rest();
+    if (!on && versions.now().stage === "installing") setTimeout(function () { versions.ended("declined"); }, 20000);      // the game is still here: nobody has said yes
     sounds.forEach(function (one) { (on ? one.suspend() : one.resume()).catch(function () { /* it was closed */ }); });
   };
 

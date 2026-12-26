@@ -12,7 +12,8 @@
      ALONE.left()                    this page has said goodbye: another one is on its way, or the game is over
      ALONE.ask(what, data)           one of the things the program does for the page (tiknova/alone.py)
      ALONE.told                      what the program said when this page got the seat: { window, version, phone: "" on a computer }
-     ALONE.connected()               is a chat there that plays along
+     ALONE.connected()               is a chat there that plays along (static/js/alone/audience.js knows whose it is)
+     ALONE.kept(name), .keep(name, value)   what another part of the page wants to find again (twitch.js)
      ALONE.shop()                    the levels that are sold: which are the player's, what the others cost, what is being downloaded (levels.public
                                      in tiknova/levels.py); null in Station Shine, where nothing is sold
      ALONE.trade(action, data)       redeem { code }, choose { level }, lost { email }, refresh, release, look: what the shop is asked for. The
@@ -38,6 +39,7 @@
     get: function (name) { return name in kept ? copy(kept[name]) : null; },
     set: function (name, value) { kept[name] = copy(value); waiting[name] = true; if (!left) send(); },
   };
+  ALONE.kept = store.get; ALONE.keep = store.set;
   /** One after the other, and always the newest: what is said twice while the program writes is written once. */
   function send() {
     if (!sending) sending = Promise.resolve().then(async function () {
@@ -60,7 +62,7 @@
     if (calm) return;
     Promise.resolve().then(function () { (heard[name] || []).forEach(function (run) { run(said); }); });      // never in the middle of an answer
   };
-  ALONE.connected = function () { return false; };
+  ALONE.connected = function () { return ALONE.viewers.there(); };
 
   // ── The levels that are sold ──
   ALONE.shop = function () { return levels && world.key === "home" ? levels.shop : null; };
@@ -83,10 +85,10 @@
       clock: function () { return Date.now() / 1000; }, random: Math.random, store: store, emit: tell, decks: decks, skins: home ? Object.keys(HOME.SKINS) : [],
       known: function () { return home ? levels.known : decks; }, playable: function () { return home ? levels.open : decks; },
       about: function (deck) { return home && levels.about[deck] || {}; }, face: function (deck) { return home ? levels.faces[deck] || {} : { picture: "/static/img/decks/" + deck + ".webp" }; },
-      asks: function () { return false; }, connected: ALONE.connected, avatar: function (_name, link) { return link || ""; }, gift: function () { return ""; }, currency: function () { return ""; }, earn: function () {}, alone: true,
+      asks: function () { return false; }, connected: ALONE.connected, avatar: ALONE.viewers.avatar, gift: ALONE.viewers.gift, joined: ALONE.viewers.joined, rows: function () { return ALONE.viewers.rows(PLAYED.GAMES[world.key]); }, currency: function () { return ""; }, earn: function () {}, alone: true,
     });
     setInterval(function () { game.tick(); }, TICK_MS);
-    setInterval(function () { if (!left) ask("here").then(function (answer) { if (answer.success && !answer.granted && !left) { left = true; location.reload(); } }); }, HERE_MS);      // another window plays now: this page says so, and waits for its turn
+    setInterval(function () { if (!left) ask("here", { known: ALONE.viewers.known() }).then(function (answer) { if (left || !answer.success) return; if (answer.granted) ALONE.viewers.missed(answer.gifts); else { left = true; location.reload(); } }); }, HERE_MS);      // another window plays now: this page says so, and waits for its turn
   };
   let sitting = null;
   /** Ask for the seat. The start screen and the game behind it both do, at the same moment: one question, one answer. */
@@ -99,8 +101,9 @@
     const answer = await ask("seat", { before: before });
     if (!answer.success || !answer.granted) return { success: answer.success, granted: false };
     kept = answer.kept; levels = answer.levels; ALONE.told = { window: answer.window, version: answer.version, phone: answer.phone || "" };
-    open();
-    return copy(game.post("seat", { page: page }));
+    ALONE.viewers.begin(answer, world.key); open();
+    const said = copy(game.post("seat", { page: page })); ALONE.viewers.plays(game);
+    return said;
   };
   const goodbye = function () {                                    // the last word of this page
     if (left || !game) return null;
@@ -112,27 +115,31 @@
     const last = goodbye(); if (!last) return;
     if (window.PHONE) { PHONE.leave(last); return; }               // static/js/alone/phone.js writes it down at once
     if (!navigator.sendBeacon) return;
-    const say = function (what) { const words = JSON.stringify({ page: page, kept: what }); return words.length < BEACON_MOST && navigator.sendBeacon("/api/alone/leave", new Blob([words], { type: "application/json" })); };
+    const say = function (what) { const words = JSON.stringify({ page: page, kept: what, known: ALONE.viewers.known() }); return words.length < BEACON_MOST && navigator.sendBeacon("/api/alone/leave", new Blob([words], { type: "application/json" })); };
     if (!say(last)) say({});                                       // too much for it: what was written ten seconds ago stays
   });
   window.addEventListener("pageshow", function (event) { if (event.persisted) location.reload(); });      // brought back from the browser's memory: it has given its seat away
   ALONE.go = async function (address) {
     if (left) return;                                              // it is on its way already
     const last = goodbye();
-    if (last) await ask("leave", { kept: last });
+    if (last) await ask("leave", { kept: last, known: ALONE.viewers.known() });
     if (window.PHONE) PHONE.go(address); else if (address) location.href = address + location.search; else location.reload();      // ?app=1: it is still the window of the program
   };
   ALONE.renew = function () { return ALONE.go(""); };
   ALONE.left = function () { return left; };
   ALONE.save = function () { if (game && !left) game.save(); };
   /** The player has had enough. */
-  ALONE.quit = async function () { const last = goodbye(); if (last) await ask("leave", { kept: last }); return ask("quit"); };
+  ALONE.quit = async function () { await ALONE.twitch.close(); const last = goodbye(); if (last) await ask("leave", { kept: last }); return ask("quit"); };
   const quietly = function (action, data) {                        // the window asks for this round itself and builds it from the answer: told once more, it would take the new size for a change in the round that runs
     calm = true;
     try { return copy(game.post(action, Object.assign({ page: page }, data))); } finally { calm = false; }
   };
   ALONE.play = function (deck, size) { return quietly("play", { deck: deck, size: size }); };
   ALONE.next = function () { return quietly("begin"); };
+  /** Change the settings. The answer says what was refused, and why. */
+  ALONE.choose = function (what) { return copy(game.configure(what)); };
+  /** What a made-up viewer does: "chat", "like" or "gift" (static/js/alone/crowd.js). */
+  ALONE.play_along = function (what, event) { game[what](event); };
   ALONE.places = function () { return copy(game.places()); };
   ALONE.now = function () { return game && copy(game.now()); };
 

@@ -7,7 +7,7 @@
      ALONE.updates.looks()       what the page is made of, to tell whether it has to be drawn anew
      ALONE.updates.changed       menu.js puts a function here: something is different now
 
-   A phone gets its versions as a new package, so it does not load this file. */
+   On a phone, a tablet or a TV the page answers itself (versions.js, by way of phone.js), and the system asks whether the package may be put in place. */
 (function () {
   "use strict";
   const say = TN.say, updates = ALONE.updates = { changed: null }, POST = { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" };
@@ -24,10 +24,18 @@
     "system:denied": say("Your system did not get your password, so nothing was changed. Try again and enter it when a window asks for it."),
     "system:failed": say("The package manager of your system did not install the update. Details are in the app log."),
   };
+  // And these are of versions.js.
+  const PACKAGE = {
+    "The game could not look for updates. Is this device online?": say("The game could not look for updates. Is this device online?"),
+    "The update was not installed. Your version keeps running.": say("The update was not installed. Your version keeps running."),
+    "This copy of the game does not come from the download page, so your device did not take the update. Nothing was changed.": say("This copy of the game does not come from the download page, so your device did not take the update. Nothing was changed."),
+    "There is not enough space on this device for the update.": say("There is not enough space on this device for the update."),
+    "Your device did not install the update. Try again, or use the download page.": say("Your device did not install the update. Try again, or use the download page."),
+  };
   const mine = function (text) { return text.replace(/TikNova/g, "VacuumAdventure"); };
   /** A sentence of the program. In two of them something stands in brackets that only the program knows, and the catalogue has a gap there. */
   const sentence = function (text) {
-    if (SYSTEM[text]) return SYSTEM[text];
+    if (SYSTEM[text] || PACKAGE[text]) return SYSTEM[text] || PACKAGE[text];
     const words = window.TN_I18N || {}, inner = /\(([^()]*)\)/.exec(text), gap = inner && text.replace(inner[0], "({0})");
     return gap && !(text in words) && gap in words ? mine(say(gap)).replace("{0}", inner[1]) : mine(say(text));
   };
@@ -37,7 +45,7 @@
   updates.said = function () { return !now ? "" : busy() ? mine(STAGES[now.stage]) + "…" : now.available ? say("Version {0} is available", [now.latest]) : now.current; };
   updates.corner = function () { return !now ? "" : busy() || now.available ? updates.said() : fresh ? mine(say("TikNova was updated to version {0}.", [now.current])) : ""; };
   updates.note = function () { return now ? say("You have version {0}.", [now.current]) : ""; };
-  updates.looks = function () { return now && [now.stage, now.available, now.latest, now.error, now.reason, now.notes, now.checked_at > 0]; };
+  updates.looks = function () { return now && [now.stage, now.available, now.has_download, now.latest, now.error, now.reason, now.notes, now.checked_at > 0]; };
   updates.first = function () { return !now || busy() ? "auto" : !now.available ? "check" : installs() ? "install" : "download"; };
 
   /** What is new, as it is written for the page of a release: headings, points, **bold** words and links, of which only the words are shown here. */
@@ -60,9 +68,9 @@
     if (busy()) {
       const word = el("b", "", ""), bar = el("i", "bar", ""), line = el("p", "stage", ""); line.append(word, bar); what.appendChild(line);
       kit.update(function () { if (!busy()) return; const part = now.stage === "downloading" ? now.percent : 100; word.textContent = mine(STAGES[now.stage]) + (now.stage === "downloading" ? " " + now.percent + " %" : "…"); bar.style.setProperty("--part", part / 100); });
-      what.appendChild(el("p", "remark", say("The game closes for a moment and opens again by itself. Your round is kept.")));
+      what.appendChild(el("p", "remark", now.asks ? say("The game closes for that. Open it again afterwards: your round is kept.") : say("The game closes for a moment and opens again by itself. Your round is kept.")));
     } else if (now.available) {
-      if (installs()) { const go = kit.wide("install", say("Update and restart"), now.system ? say("Your system will ask for your password.") : say("Version {0} is available", [now.latest]), null, "", function () { act(fetch("/api/update/install", POST)); }); go.classList.add("first"); what.appendChild(go); }
+      if (installs()) { const go = kit.wide("install", say("Update and restart"), now.system ? say("Your system will ask for your password.") : now.asks ? say("Your device asks you first whether it may do that.") : say("Version {0} is available", [now.latest]), null, "", function () { act(fetch("/api/update/install", POST)); }); go.classList.add("first"); what.appendChild(go); }
       else what.append(el("p", "remark", sentence(now.reason || "This release has no download for your system.")), kit.wide("download", say("Download page"), "", null, "", function () { kit.visit("update", ""); }));
       if (now.error) what.appendChild(el("p", "remark how", sentence(now.error)));
     } else {

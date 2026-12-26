@@ -30,8 +30,9 @@ posix = pytest.mark.skipif(sys.platform == "win32", reason="Linux packages, trie
 
 def test_only_what_the_game_reaches_is_packed(tmp_path):
     needed, needless = build_desktop.modules()
-    assert {"alone", "core", "levels", "pads", "gamepad", "gamewindow", "picturewindow", "updater", "install", "signature", "program"} <= needed
-    assert {"server", "tiktok", "tts", "music", "companion", "keys", "home", "hosted"} <= needless and len(needed) < 25, sorted(needed)
+    assert {"alone", "core", "levels", "pads", "gamepad", "gamewindow", "picturewindow", "updater", "install", "signature", "program", "audience", "tiktok", "gifts", "room"} <= needed
+    assert {"server", "account", "engine", "tts", "music", "companion", "keys", "home", "hosted"} <= needless and len(needed) < 30, sorted(needed)
+    assert not {"TikTokLive", "TikTokLiveProto", "pydantic"} & set(build_desktop.UNUSED), "without these nobody on TikTok can play along"
     code = "import sys; sys.path[:0] = ['.', 'scripts']; import build_desktop; print('\\n'.join(build_desktop.files()))"      # in a process of its own, as when it is built: the pages of the two programs are never loaded together
     done = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env={**os.environ, "VACUUMADVENTURE_DATA_DIR": str(tmp_path), "TIKNOVA_DATA_DIR": str(tmp_path)}, capture_output=True, text=True, timeout=60)
     assert done.returncode == 0, done.stderr[-2000:]
@@ -134,6 +135,13 @@ def test_the_updater_asks_for_what_is_made():
     assert GAME.repository == "Crypto90/VacuumAdventure" and TIKNOVA.repository == "Crypto90/TikNova"
 
 
+def test_the_package_for_android_has_one_name():
+    """What the workflow makes, what the page looks for in a release, and what the guide names."""
+    name = re.search(r'"package": "([^"]+)"', (ROOT / "scripts" / "phone.py").read_text(encoding="utf-8"))[1]
+    assert name == "VacuumAdventure-Android.apk" and f"dist/android/{name}" in WORKFLOW and f"sha256sum {name} > {name}.sha256" in WORKFLOW
+    assert f"`{name}`" in (ROOT / "desktop" / "first-start.md").read_text(encoding="utf-8") and "pattern: VacuumAdventure-*" in RELEASE and "name: VacuumAdventure-Android\n" in WORKFLOW
+
+
 def test_the_installer_and_the_program_know_each_other():
     """Windows' list of programs, the lock that says the game runs, and the file: each is written in the installer and in the program."""
     assert '#define Name "VacuumAdventure"' in INSTALLER and "AppId={#Name}\n" in INSTALLER and install.UNINSTALL % GAME.name == r"Software\Microsoft\Windows\CurrentVersion\Uninstall\VacuumAdventure_is1"
@@ -156,7 +164,11 @@ def test_the_workflows_run_only_what_is_named_exactly():
     build = (ROOT / ".github" / "workflows" / "build.yml").read_text(encoding="utf-8")
     for action in re.findall(r"uses: (actions/\S+)", WORKFLOW + RELEASE):
         assert action in build, f"{action}: another version than in build.yml"
-    assert "contents: write" not in WORKFLOW and "secrets" not in WORKFLOW + RELEASE
+    assert "contents: write" not in WORKFLOW
+    for text, names in ((WORKFLOW, {"android-key", "android-key-pass"}), (RELEASE, {"ANDROID_KEY", "ANDROID_KEY_PASS"})):
+        assert set(re.findall(r"secrets\.([\w-]+)", text)) == names, "nothing here needs any other secret"
+    android = WORKFLOW[WORKFLOW.index("\n  android:"):WORKFLOW.index("\n  # The package for Fedora")]
+    assert android.count("secrets.") == WORKFLOW.count("secrets.") == 2, "and only the package for Android is signed"
     assert RELEASE.index("contents: write") > RELEASE.index("needs: packages")
     for name in dict(GAME.downloads).values():
         assert name in WORKFLOW or name.startswith("VacuumAdventure-macOS"), f"{name} is never tried out"

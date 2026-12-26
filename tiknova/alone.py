@@ -5,28 +5,30 @@ The game needs no TikNova. Its rules run in its page (static/js/played.js), and 
 it that only one window plays, speak with controllers (``pads``), open the levels that were bought (``levels``) and move the window.
 Station Shine comes along as a second game.
 
-Two things in here reach for the internet. ``levels`` does so only for the levels that are sold: when the player looks at them or redeems
+Three things in here reach for the internet. ``audience`` listens to the player's own TikTok LIVE, if they want their viewers to play along. ``levels`` does so only for the levels that are sold: when the player looks at them or redeems
 a code, and once a day when something was bought. ``updater`` asks every six hours whether there is a newer version, unless the player has
 switched that off. A code, a membership and the packs are the same as in TikNova; this program
 takes a place of its own on a code, and keeps what it was given in its own folder.
 """
 import json
 import os
+import re
 import threading
 import time
 import webbrowser
 
 from flask import jsonify, redirect, render_template, request
 
-from . import i18n, levels, levels_info, pads, pictures, picturewindow, updater  # noqa: F401 - pads, i18n, levels, updater and pictures bring addresses of their own that the page asks
-from .core import VERSION, app, body, cfg_get, cfg_set, cfg_update, ensure_schema, fail, logger, ok
+from . import audience, i18n, levels, levels_info, pads, pictures, picturewindow, updater  # noqa: F401 - pads, i18n, levels, updater and pictures bring addresses of their own that the page asks
+from .core import VERSION, app, as_int, body, cfg_get, cfg_set, cfg_update, ensure_schema, fail, logger, ok
 from .ports import choose_port, listen  # noqa: F401 - vacuumadventure.py knows them from here
 from .program import FAMILY, THIS, own_words
 
 levels.order = levels_info.DECKS
 
 WORLDS = {"home": {"id": "home", "name": "VacuumAdventure", "group": "3D games"}, "shine": {"id": "shine", "name": "Station Shine", "group": "3D games"}}
-KEPT = ("home", "home_game", "shine", "shine_game", "last_look")      # what the rules write down (host.store in static/js/played.js), under the names TikNova has for them
+KEPT = ("home", "home_game", "shine", "shine_game", "last_look", "twitch")      # what the rules write down (host.store in static/js/played.js), under the names TikNova has for them, and the page's connection to Twitch
+TWITCH = "https://www.twitch.tv/activate?device-code="      # where somebody allows the game to read their Twitch chat
 LONGEST = 2_000_000                       # letters one of them may have: the picture of a dirty floor is the largest part
 SEAT_SECONDS = 6.0                        # a page that has not said for this long that it is there has been closed
 
@@ -118,14 +120,16 @@ def api_seat():
         granted = _sits(_page(data))
     if not granted:
         return ok(granted=False)
-    return ok(granted=True, kept={name: cfg_get(name) for name in KEPT if cfg_get(name)}, levels=_open_levels(), window=bool(frame), version=VERSION)
+    return ok(granted=True, kept={name: cfg_get(name) for name in KEPT if cfg_get(name)}, levels=_open_levels(), window=bool(frame), version=VERSION, tiktok=audience.public(), gifts=audience.held(), known=audience.last())
 
 
 @app.route("/api/alone/here", methods=["POST"])
 def api_here():
-    """The page that plays says every two seconds that it is there."""
+    """The page that plays says every two seconds that it is there, and up to which gift it knows them all ("known")."""
+    data = body()
     with _lock:
-        return ok(granted=_sits(_page(body())))
+        granted = _sits(_page(data))
+        return ok(granted=granted, gifts=audience.held(as_int(data.get("known"), 0, 0)) if granted else [])
 
 
 @app.route("/api/alone/levels", methods=["POST"])
@@ -150,6 +154,8 @@ def api_leave():
     with _lock:
         if _seat["page"] and _seat["page"] == _page(data):
             _keep(data.get("kept") or {})
+            if "known" in data:
+                audience.held(as_int(data["known"], 0, 0))
             _seat.update(page="", at=0.0)
     return ok()
 
@@ -206,9 +212,11 @@ def api_quit():
 
 @app.route("/api/alone/visit", methods=["POST"])
 def api_visit():
-    """Show something in the player's browser: a sister app, what is sold on Ko-fi, or a newer version. Only these: a page cannot ask for any address it likes."""
-    sold = levels.public()
-    address = {"member": sold["membership"], "update": updater.public()["page"], **{offer["id"]: offer["url"] for offer in sold["offers"]}, **FAMILY}.get(str(body().get("what") or ""))
+    """Show something in the player's browser: a sister app, what is sold on Ko-fi, a newer version, or where Twitch asks for the code of the
+    game (static/js/alone/twitch.js). Only these: a page cannot ask for any address it likes."""
+    sold, code = levels.public(), str(body().get("code") or "")
+    address = {"member": sold["membership"], "update": updater.public()["page"], **{offer["id"]: offer["url"] for offer in sold["offers"]}, **FAMILY,
+               "twitch": TWITCH + code if re.fullmatch(r"[A-Za-z0-9]{4,20}", code) else ""}.get(str(body().get("what") or ""))
     if not address:
         return _no(404)
     webbrowser.open(address)

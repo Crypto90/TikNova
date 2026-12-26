@@ -405,7 +405,7 @@ def test_the_tiktok_username_is_stored_the_way_tiktok_writes_it(api, monkeypatch
 
 
 def test_a_username_saved_with_capitals_by_an_older_version_is_corrected_at_start(monkeypatch):
-    from tiknova import tiktok
+    from tiknova import account, tiktok
     from tiknova.core import app, db, get_settings
     asked = []
     monkeypatch.setattr(tiktok, "connect", lambda username: asked.append(username))
@@ -413,7 +413,7 @@ def test_a_username_saved_with_capitals_by_an_older_version_is_corrected_at_star
     with app.app_context():
         get_settings().tiktok_username = "@Crypto90"
         db.session.commit()
-    tiktok.start_background()
+    account.start_background()
     with app.app_context():
         assert get_settings().tiktok_username == "crypto90"
     assert asked == ["crypto90"]

@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from tiknova import arcade, hosted, home, rounds, shine, standstill
+from tiknova import arcade, gifts, hosted, home, rounds, shine, standstill
 from tiknova.core import app, cfg_get, cfg_set
 
 GAMES = {"home": home, "shine": shine}
@@ -149,7 +149,7 @@ class Recorder:
             {"others": pick((True, False))}, {"others": True}, {"escalate": pick((True, False))}, {"escalate": True}, {"autopilot": pick((True, False)), "hud": pick((1, 0, None))},
             {"taps": pick((0, 7, 30, 100, "50", -4, None, 1e9))}, {"coins": pick((0, 1, 3, 50, 999, "x", 12.9, True))}, {"volume": pick((0, 55, 300, -1, "loud")), "music_volume": pick((0, 100, 33.3))}, {"sound": False, "ambience": pick((True, False))},
             {"skin": pick(("bee", "none", None)), "paint": pick(("#AABBCC", "", "red", 5)), "light": pick(("#00ff7f", "#12", None))},
-            {"gift_" + pick(effects): pick(("Rose", "Lion", " Corgi ", "", None, "rose", "Paper Crane", "x" * 70))}, {"gift_" + effects[0]: "Rose", "gift_" + effects[1]: pick(("ROSE", "Heart Me"))},
+            {"gift_" + pick(effects): pick(("Rose", "Lion", " Corgi ", "", None, "rose", "Hand Hearts", "Paper Crane", "x" * 70))}, {"gift_" + effects[0]: "Rose", "gift_" + effects[1]: pick(("ROSE", "Heart Me"))},
             {"enabled": pick((True, True, True, False))}, {"enabled": True, "nonsense": 4}, {}))
 
     def anything(self):
@@ -172,7 +172,7 @@ class Recorder:
             return self.step("post", "report", {"page": self.page(), **self.seed(), **said})
         if what == "gift":
             count, coins = fate.choice((1, 1, 1, 2, 5, 60)), fate.choice((1, 1, 1, 5, 30, 99, 299, 500, 1000, 0))
-            name = fate.choice((*[row["gift"] for row in state.get("legend", [])], "Paper Crane", "Corgi", " rose ", "", None))
+            name = fate.choice((*[row["gift"] for row in state.get("legend", [])], "Paper Crane", "Corgi", " rose ", "Hand Hearts", "", None))
             return self.step("gift", {"type": "gift", **self.viewer(), "gift": name, "gift_image": fate.choice((None, "/g.webp")), "count": count, "diamonds_total": count * coins})
         if what == "like":
             return self.step("like", {"type": "like", **self.viewer(), **({"username": None} if fate.random() < 0.1 else {}), "count": fate.choice((1, 3, 8, 15, 15, 40))})
@@ -216,6 +216,7 @@ def test_the_numbers_in_the_rules_are_the_same():
     assert {name: here.get(name) for name in there} == there
     switches = re.search(r"const SWITCHES = \{(.*?)\};", page).group(1)
     assert json.loads("{" + re.sub(r"(\w+):", r'"\1":', switches) + "}") == arcade.SWITCHES
+    assert dict(json.loads(re.search(r"const RENAMED = new Map\((.*?)\);", page).group(1))) == gifts.RENAMED, "a gift has another name at TikTok now"
     assert re.search(r'const SIGNS = "(.*?)";', page).group(1).replace('\\"', '"').encode().decode("raw_unicode_escape") == rounds.SIGNS
 
 
@@ -452,6 +453,10 @@ def test_everything_the_streamer_can_do(client, monkeypatch, tmp_path, key):
         assert what in play.kept()[key + "_game"]["people"]
     post("try", {"effect": "turbo", "username": "n" * 70, "nickname": "N" * 90})
     play.step("configure", {"gift_" + play.game.effects[2]: "g" * 70})
+    hearts = next(effect for effect, name in GAMES[key].GIFTS.items() if name == "Hand Heart")
+    assert "already does something else" in play.step("configure", {"gift_" + play.game.effects[3]: "hand hearts"})["error"]      # the old name is the same gift
+    play.step("configure", {"gift_" + hearts: "Hand Hearts"})
+    play.step("gift", {"username": "luna", "nickname": "Luna", "avatar_remote": None, "gift": "Hand Heart", "count": 1, "diamonds_total": 100})
     post("leave")
     post("seat", {"page": "p" * 50})
     post("report", {"page": "p" * 40})

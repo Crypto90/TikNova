@@ -61,7 +61,7 @@ import org.json.JSONObject;
  */
 public final class MainActivity extends Activity implements Pads.Page {
     private static final String HOST = "appassets.androidplatform.net", HOME = "https://" + HOST + "/", LOG = "VacuumAdventure";      // set aside by Google for files of an app: nothing on the internet answers there
-    private static final String POLICY = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://vacuumadventure.com; media-src 'self' blob: https://vacuumadventure.com; connect-src 'self' data: blob:; frame-src 'none'; object-src 'none'; form-action 'none'";
+    private static final String POLICY = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://vacuumadventure.com https://static-cdn.jtvnw.net; media-src 'self' blob: https://vacuumadventure.com; connect-src 'self' data: blob: https://id.twitch.tv https://api.twitch.tv wss://*.twitch.tv; frame-src 'none'; object-src 'none'; form-action 'none'";
     private static final int MOST_TEXT = 8 * 1024 * 1024;
     private static final Map<String, String> KINDS = new HashMap<>();
 
@@ -77,6 +77,7 @@ public final class MainActivity extends Activity implements Pads.Page {
     private FrameLayout frame;
     private WebView page;
     private Pads pads;
+    private Updates updates;
     private boolean tv, front;
     private volatile boolean fell;                                // the page has ended by itself, most likely for want of memory
     private float[] edges = new float[4];
@@ -111,6 +112,7 @@ public final class MainActivity extends Activity implements Pads.Page {
             return;
         }
         pads = new Pads(this, this);
+        updates = new Updates(this, this);
         open();
     }
 
@@ -213,6 +215,7 @@ public final class MainActivity extends Activity implements Pads.Page {
     protected void onPause() {
         super.onPause();
         front = false;
+        if (updates != null) updates.front(false);
         if (pads != null) pads.rest();
         WebView resting = page;
         if (resting != null) resting.evaluateJavascript("window.SHELL && SHELL.hear('rest', true)", done -> {
@@ -224,6 +227,7 @@ public final class MainActivity extends Activity implements Pads.Page {
     protected void onResume() {
         super.onResume();
         front = true;
+        if (updates != null) updates.front(true);
         if (page == null) return;
         page.onResume();
         hear("rest", false);
@@ -232,6 +236,7 @@ public final class MainActivity extends Activity implements Pads.Page {
     @Override
     protected void onDestroy() {
         if (pads != null) pads.end();
+        if (updates != null) updates.end();
         close();
         web.shutdownNow();
         super.onDestroy();
@@ -372,6 +377,10 @@ public final class MainActivity extends Activity implements Pads.Page {
                 synchronized (levels) {
                     levels.clear();
                 }
+                return new JSONObject();
+            }); break;
+            case "update": work(web, said, () -> {
+                updates.install(said.getString("url"), said.getLong("size"), said.getString("sha256"));
                 return new JSONObject();
             }); break;
             case "visit": work(web, said, () -> new JSONObject().put("fine", visit(said.getString("url")))); break;

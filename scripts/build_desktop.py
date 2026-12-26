@@ -43,8 +43,8 @@ KINDS = ("zip", "setup") if WINDOWS else ("zip", "dmg") if MAC else ("tar.gz", "
 BUNDLE = "com.vacuumadventure.game"                     # the same as on Android
 LINUX = "vacuumadventure"                               # what the packages, the command and the icon are called there
 PLACE = f"/opt/{GAME.name}"                             # where .deb and .rpm put the game
-UNUSED = ("aiohttp", "pydantic", "crypt", "_crypt",                         # engineio and others would take them if they were there, and do without
-          "TikTokLive", "TikTokLiveProto", "yt_dlp", "edge_tts", "numpy", "pywhispercpp", "pynput", "winrt", "jeepney", "PIL", "psutil", *(("tkinter",) if MAC or WINDOWS else ()))      # these app.py names for TikNova
+UNUSED = ("aiohttp", "rich", "pygments", "zstandard", "crypt", "_crypt",     # engineio, httpx and others would take them if they were there, and do without
+          "yt_dlp", "edge_tts", "numpy", "pywhispercpp", "pynput", "winrt", "jeepney", "PIL", "psutil", *(("tkinter",) if MAC or WINDOWS else ()))      # these app.py names for TikNova
 VERSION = GAME.version                                  # of a package; main() makes it an older one for scripts/rehearse_update.py
 OLDEST_GLIBC = (2, 35)                                  # Ubuntu 22.04, Debian 12, Fedora 36: a build that asks for more would leave many people out
 # What PyInstaller leaves to the system, because it has to fit the driver for the graphics and the screen, and the package of Debian and Ubuntu it
@@ -162,7 +162,7 @@ def build() -> None:
     needed, needless = modules()
     print(f"{len(needed)} of the {len(needed) + len(needless)} modules, {sum(1 for path in stage.rglob('*') if path.is_file())} files", flush=True)
     options = ["--noconfirm", "--clean", "--windowed", "--onefile" if WINDOWS else "--onedir", "--name", GAME.windows if WINDOWS else GAME.name, "--distpath", DIST, "--workpath", WORK, "--specpath", WORK,
-               "--copy-metadata", "pywebview"]
+               "--copy-metadata", "pywebview", "--copy-metadata", "TikTokLive"]
     if WINDOWS:
         options += ["--icon", DESKTOP / f"{GAME.name}.ico", "--version-file", version_file(WORK / "version.txt")]
     elif MAC:

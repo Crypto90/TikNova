@@ -5,6 +5,9 @@
 #      tiknova/program.py has to be the one of the tag).
 #   2. Write what is new into notes/<tag>.md. The game shows it in Settings > Updates.
 #   3. Push a tag like v1.0.0. Only if every package on every system has been installed and has updated itself, it is published.
+#
+# Two secrets of that repository sign the package for Android: ANDROID_KEY (the file of the key in base64) and ANDROID_KEY_PASS. A phone takes an
+# update only if it was signed with the key of the version before, so the key must never be lost (mobile/android/signed-by.txt says which one it is).
 name: Release
 
 on:
@@ -20,6 +23,9 @@ jobs:
     with:
       source: "0000000000000000000000000000000000000000"
       version: ${{ github.ref_name }}
+    secrets:
+      android-key: ${{ secrets.ANDROID_KEY }}
+      android-key-pass: ${{ secrets.ANDROID_KEY_PASS }}
 
   release:
     needs: packages

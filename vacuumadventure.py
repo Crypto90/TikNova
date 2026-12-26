@@ -213,7 +213,13 @@ def _self_test(report: str) -> int:
                 if page.get(path).status_code != 200:
                     raise RuntimeError(f"{path} is missing")
 
-    return launcher._trial(report, [("server", True, start), *launcher._shown_parts(lambda: [program.THIS.name])])
+    def tiktok():
+        from types import SimpleNamespace
+
+        from tiknova import tiktok
+        tiktok._build_client(SimpleNamespace(username="vacuumadventure", on_connect=None, on_gift=None, on_end=None))      # connects to nothing yet
+
+    return launcher._trial(report, [("server", True, start), ("TikTok", True, tiktok), *launcher._shown_parts(lambda: [program.THIS.name])])
 
 
 def main() -> None:
@@ -255,7 +261,7 @@ def main() -> None:
 
 
 def _run(args, lock) -> None:
-    from tiknova import alone, levels, pads, updater, window
+    from tiknova import alone, audience, levels, pads, updater, window
     from tiknova.core import VERSION, logger
     logger.info("%s %s, Python %s", program.THIS.name, VERSION, sys.version.split()[0])
     threading.excepthook = lambda failure: logger.error("A background task stopped: %s", failure.exc_value, exc_info=(failure.exc_type, failure.exc_value, failure.exc_traceback))
@@ -266,6 +272,7 @@ def _run(args, lock) -> None:
     launcher._remember_port(lock, port)
     threading.Thread(target=launcher._serve, args=(alone, listener, logger), name="vacuumadventure-server", daemon=True).start()
     levels.start_background()                       # once a day, and only for somebody who has bought something: newer versions of the levels, a membership's next key
+    audience.start_background()                     # listens to the player's TikTok LIVE, if they have switched that on
     updater.start_background()                      # removes the copy that the last update moved aside, and looks for a newer version
     url = f"http://127.0.0.1:{port}/"
     if args.no_window or not _open_window(url):
@@ -282,6 +289,7 @@ def _run(args, lock) -> None:
         except KeyboardInterrupt:
             pass
     pads.stop()
+    audience.shut_down()
     updater.let_it_finish()
     logger.info("%s shut down.", program.THIS.name)
     logging.shutdown()

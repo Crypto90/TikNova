@@ -23,7 +23,7 @@ html[data-phone="tablet"] #touch { --stick: 150px; --thumb: 94px; --small: 52px;
 #touch-pause { right: calc(var(--edge-right) + 12px); top: calc(var(--edge-top) + 12px); }
 
 /* ── Nothing below a camera hole ── */
-html[data-phone] #top, html[data-phone] #side, html[data-phone] #hud { margin-left: var(--edge-left); } html[data-phone] #top, html[data-phone] #hud, html[data-phone] #map, html[data-phone] #line, html[data-phone] #soon { margin-top: var(--edge-top); }
+html[data-phone] #top, html[data-phone] #side { margin-left: var(--edge-left); } html[data-phone] #top, html[data-phone] #side, html[data-phone] #map, html[data-phone] #line, html[data-phone] #soon { margin-top: var(--edge-top); }
 html[data-phone] #menu { padding: 0; } html[data-phone] #menu-main, html[data-phone] #menu-page { left: var(--edge-left); right: var(--edge-right); top: var(--edge-top); width: auto; } html[data-phone] #menu-foot { margin: 0 var(--edge-right) var(--edge-bottom) var(--edge-left); }
 html[data-phone] #menu-band::before { content: ""; position: absolute; right: 100%; top: 0; width: var(--edge-left); height: 100%; background: inherit; }
 
@@ -47,8 +47,11 @@ html[data-phone="phone"] #menu .row { min-height: 42px; } html[data-phone="phone
 
 /* ── A phone held upright ── */
 @media (orientation: portrait) {
-  html[data-phone] #hud { right: calc(var(--edge-right) + 1.25rem + var(--gap, 56px)); } html[data-phone] #touch-pause { top: calc(var(--edge-top) + 3.2rem); right: calc(var(--edge-right) + 1.1rem); } html[data-phone="tablet"] #hud { --gap: 66px; }
-  html[data-phone="phone"] #hud .caps { font-size: .68rem; letter-spacing: .05em; } html[data-phone="phone"] #times b { font-size: .95rem; } html[data-phone="phone"] #map { width: 6.6rem; height: 6.6rem; top: 11.4rem; }
+  /* What a tall window keeps free for TikTok (templates/overlays/_play.html) belongs to the game here: nothing lies over it. */
+  html[data-phone] { --left: 1.25rem; --right: 1.25rem; --over: 0rem; --under: 0rem; --head: 0rem; --floor: 0rem; }
+  html[data-phone] #side { right: calc(var(--edge-right) + 1.25rem); } html[data-phone] #hud { margin: 0 var(--gap, 56px) 0 0; } html[data-phone] #map { margin-top: 0; }      /* the panel and the map stand in one column; beside the panel is the pause */
+  html[data-phone] #touch-pause { top: calc(var(--edge-top) + 3.2rem); right: calc(var(--edge-right) + 1.1rem); } html[data-phone="tablet"] #side { --gap: 66px; }
+  html[data-phone="phone"] #hud .caps { font-size: .68rem; letter-spacing: .05em; } html[data-phone="phone"] #times b { font-size: .95rem; } html[data-phone="phone"] #map { width: 6.6rem; height: 6.6rem; }
   html[data-phone="phone"] #menu-more { font-size: 1.25rem; } html[data-phone="phone"] .line span { font-size: 1.1rem; }
   html[data-phone="phone"] #menu :is(.remark, .tile span, .row small, .big span, .app p, .four span) { font-size: 1.08rem; } html[data-phone="phone"] #menu :is(.row, .few button, .box h3, .tile b) { font-size: 1.2rem; } html[data-phone="phone"] #menu .big b { font-size: 1.3rem; }
 }

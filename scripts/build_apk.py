@@ -8,7 +8,8 @@ where they are, otherwise the usual places are looked at.
 
 Without --release it is signed with a key for tries that this script makes for itself, and the page can be looked into with Chrome
 (chrome://inspect). --release takes the key of the project: ANDROID_KEY names the file, ANDROID_KEY_PASS holds its password. An update is only
-installed over the app if it was signed with the same key, so that one must never be lost, and it never belongs into this repository."""
+installed over the app if it was signed with the same key, so that one must never be lost, and it never belongs into this repository. What does
+belong here is its fingerprint, mobile/android/signed-by.txt: a release that was signed with another key would leave every player behind."""
 import argparse
 import os
 import re
@@ -25,6 +26,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
 SHELL = ROOT / "mobile" / "android"
 BESIDE = {"id": "in", "zh-CN": "zh-rCN", "zh-TW": "zh-rTW"}      # how Android calls the folders of these languages
 WRITTEN_FOR = "android-34"                               # the platform the shell was written against; a newer one may call something in it old
+SIGNED_BY = SHELL / "signed-by.txt"
 PACKED = (".mp3", ".webp", ".png", ".woff2")              # small enough as they are
 
 
@@ -46,6 +48,12 @@ def run(*command, **more) -> None:
     done = subprocess.run([str(part) for part in command], capture_output=True, text=True, **more)
     if done.returncode:
         raise SystemExit(f"{Path(str(command[0])).name} failed:\n{done.stdout}{done.stderr}")
+
+
+def fingerprint(package: Path, tools: Path, environment: dict) -> str:
+    """The SHA-256 of the certificate a package is signed with."""
+    done = subprocess.run([str(tools / "apksigner"), "verify", "--print-certs", str(package)], capture_output=True, text=True, env=environment, check=True)
+    return re.search(r"certificate SHA-256 digest: ([0-9a-f]{64})", done.stdout)[1]
 
 
 def numbers(version: str) -> int:
@@ -114,7 +122,11 @@ def build(out: Path, release: bool) -> None:
         out.parent.mkdir(parents=True, exist_ok=True)
         environment = {**os.environ, "JAVA_HOME": str(java), "ANDROID_KEY_PASS": os.environ.get("ANDROID_KEY_PASS", "") if release else "android"}
         run(tools / "apksigner", "sign", "--ks", key, "--ks-pass", "env:ANDROID_KEY_PASS", "--out", out, work / "even.apk", env=environment)
-        run(tools / "apksigner", "verify", out, env=environment)
+        mine = fingerprint(out, tools, environment)
+        if release and (not SIGNED_BY.is_file() or SIGNED_BY.read_text(encoding="utf-8").split() != [mine]):
+            out.unlink()
+            raise SystemExit(f"This key has the fingerprint {mine}, and {SIGNED_BY.relative_to(ROOT)} does not name it. For the very first release, write it there; "
+                             "afterwards it never changes: no phone would take the update.")
         (out.parent / (out.name + ".idsig")).unlink(missing_ok=True)
     print(f"{out}: version {version}, {out.stat().st_size / 1e6:.1f} MB, " + ("signed with the project's key" if release else "for tries"))
 

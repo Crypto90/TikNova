@@ -32,6 +32,7 @@
   const star = function (got) { const box = document.createElement("span"); box.innerHTML = STAR; box.firstChild.classList.toggle("got", got); return box.firstChild; };
   const picture = function (link) { const i = el("i", ""); if (link) i.style.backgroundImage = 'url("' + link + '")'; return i; };
 
+  const PLACES = 6;                                               // of one code: the shop counts them (paid/, and the sentences of tiknova/levels.py)
   const DEVICE = document.documentElement.dataset.phone || "";     // "" on a computer, otherwise "phone", "tablet" or "tv" (phone.js)
 
   ALONE.menu = function (page) {
@@ -58,8 +59,13 @@
     const day = function (seconds) { return new Date(seconds * 1000).toLocaleDateString(window.TN_LANG || "en-US"); };
     const leftToChoose = function (many) { return many === 1 ? say("You may still choose one level.") : say("You may still choose {0} levels.", [many]); };
     const loading = function (told) { return told.busy.level ? say("Downloading {0} ({1} of {2})…", [titled(told.busy.level), told.busy.done + 1, told.busy.of]) : ""; };
-    /** What the shop has refused, or why it could not be asked. The sentences are the server's, and one of them means TikNova when it speaks of this program. */
-    const sorry = function (text) { return say(text || "The shop gave no answer. Try again later.").replace("TikNova", "VacuumAdventure"); };
+    /** What the shop has refused, or why it could not be asked. The sentences are the server's (tiknova/levels.py, levels.js), and one of them means TikNova when it
+        speaks of this program. TikNova runs on computers only, this game on phones and TVs as well, and each of them takes a place of a code. */
+    const DEVICES = {
+      "This code is in use in six places already: every app on every computer counts. Remove one of them first.": say("All places of this code are taken already: every app on every device counts. Remove the code from one of them first."),
+      "The levels could not be unpacked. Is there enough space on this computer?": say("The levels could not be unpacked. Is there enough space on this device?"),
+    };
+    const sorry = function (text) { return DEVICES[text] || say(text || "The shop gave no answer. Try again later.").replace("TikNova", "VacuumAdventure"); };
     const standing = function (told) {
       return loading(told) || (told.busy.error ? sorry(told.busy.error) : told.late ? say("Some of your levels need a newer version of this app. Update it, then they are downloaded.") : told.credits ? leftToChoose(told.credits)
         : told.member ? say("Your membership runs until {0}.", [day(told.member)]) : told.ended ? say("Your membership ended on {0}.", [day(told.ended)]) : "");
@@ -76,6 +82,7 @@
         run: function () { if (state && state.phase === "won") take(ALONE.next()); else menu.hide(); } },
       { key: "levels", word: function () { return home ? say("Choose a level") : say("Choose a deck"); }, run: function () { turn("levels"); },
         note: function () { return !places ? "" : say("{0} of {1} stars", [places.places.reduce(function (sum, place) { return sum + starred(place.deck).length; }, 0), places.places.length * SIZES.length]); } },
+      ALONE.crowd && ALONE.crowd.any() ? { key: "crowd", word: function () { return say("Play with viewers"); }, note: function () { return state ? ALONE.crowd.note() : ""; }, run: function () { turn("crowd"); } } : null,
       home ? { key: "other", word: function () { return "Station Shine"; }, note: function () { return say("Where it all began"); }, run: function () { ALONE.go(GAME.shine); } }
         : { key: "other", word: function () { return "VacuumAdventure"; }, note: function () { return say("The little robot vacuum"); }, run: function () { ALONE.go(GAME.home); } },
       home ? { key: "shop", word: function () { return say("Shop and codes"); }, note: function () { const told = shop(); return told && (loading(told) || told.credits && leftToChoose(told.credits)) || say("More levels, your code, membership"); }, run: function () { turn("shop"); } } : null,
@@ -138,7 +145,7 @@
     };
     /** One of a few: { key, word, note, all: [[value, word]], now(), set(value) } */
     const few = function (what) {
-      const one = row({}, what.art, what.word, what.note, what.under), box = el("div", "few", "");
+      const one = row({}, what.art, what.word, what.note, what.under), box = el("div", "few", ""); one.classList.add("oneof");
       what.all.forEach(function (choice) { const b = button("", what.key + "-" + choice[0], function () { what.set(choice[0]); }); b.textContent = choice[1]; update(function () { b.setAttribute("aria-pressed", String(what.now() === choice[0])); }); box.appendChild(b); });
       one.appendChild(box); return one;
     };
@@ -160,7 +167,7 @@
     // ── What the shop is asked for ──
     /** What is to be said about it stands above the page, until the player goes on. */
     /** Something outside the game, in the browser. A TV often has none: then the address is said. */
-    const visit = function (what, then) { ALONE.ask("visit", { what: what }).then(function (answer) { if (answer.success) news(then); else if (answer.address) news(say("There is no browser on this device. Open this address on your phone or computer: {0}", [answer.address.replace("https://", "")])); }); };
+    const visit = function (what, then, code) { ALONE.ask("visit", { what: what, code: code }).then(function (answer) { if (answer.success) news(then); else if (answer.address) news(say("There is no browser on this device. Open this address on your phone or computer: {0}", [answer.address.replace("https://", "")])); }); };
     const news = function (text, bad) { const line = $("menu-news"); line.textContent = text || ""; line.hidden = !text; line.classList.toggle("bad", !!bad); };
     /** One thing at a time. done(answer) goes on from there and gives the words for it; what went wrong is said by itself. */
     const deal = async function (action, data, done) {
@@ -197,16 +204,16 @@
       return side;
     };
     /** A line to write in, and for somebody who has only a controller in hand the letters as buttons. What was written stays while the player looks something up.
-        what: { key, label, sample, keys, most, form(text), whole(text), word, run(text) } */
+        what: { key, label, sample, keys, most, form(text), whole(text), word, run(text), typed(text) }; before: what stands there at first */
     const written = {};
-    const writes = function (what) {
+    const writes = function (what, before) {
       const sheet = el("div", "writes", ""), line = document.createElement("input"), keys = el("div", "letters", ""), go = wide("send", what.word, "", null, "", function () { if (line.value.trim()) Promise.resolve(what.run(line.value)).then(function () { if (here() !== at) written[what.key] = ""; else if (!spells()) line.focus(); }); else focus(""); }), at = here();
       line.type = "text"; line.id = "menu-write"; line.maxLength = what.most; line.autocomplete = "off"; line.spellcheck = false; line.setAttribute("autocapitalize", "off"); line.setAttribute("aria-label", what.label); line.dataset.notranslate = ""; line.placeholder = what.sample;
-      const put = function (text) { line.value = written[what.key] = what.form(text).slice(0, what.most); };
-      put(written[what.key] || "");
-      line.addEventListener("input", function () { const atEnd = line.selectionStart === null || line.selectionStart === line.value.length; if (atEnd) put(line.value); else written[what.key] = line.value; });      // somebody who corrects a letter in the middle is left alone
+      const put = function (text) { line.value = written[what.key] = what.form(text).slice(0, what.most); if (what.typed) what.typed(line.value); };
+      put(written[what.key] || before || "");
+      line.addEventListener("input", function () { const atEnd = line.selectionStart === null || line.selectionStart === line.value.length; if (atEnd) put(line.value); else { written[what.key] = line.value; if (what.typed) what.typed(line.value); } });      // somebody who corrects a letter in the middle is left alone
       const key = function (name, run) { const b = button("", name, run); keys.appendChild(b); return b; };
-      what.keys.split("").forEach(function (letter) { const b = key("letter-" + letter, function () { put(line.value + letter); if (what.whole(line.value)) focus("send"); }); b.textContent = letter; b.dataset.notranslate = ""; });
+      what.keys.split("").forEach(function (letter) { const b = key("letter-" + letter, function () { put(line.value + letter); if (what.whole(line.value)) focus("send"); }); b.textContent = letter === " " ? "\u2423" : letter; if (letter === " ") b.setAttribute("aria-label", say("Space")); b.dataset.notranslate = ""; });
       const less = key("rubout", function () { put(line.value.slice(0, -1)); }); less.appendChild(drawing(RUBOUT)); less.setAttribute("aria-label", say("Delete"));
       go.classList.add("first"); keys.classList.toggle("many", what.keys.length > 32); sheet.append(line, keys, go); body.appendChild(sheet);
       update(function () { keys.hidden = !spells(); });
@@ -266,11 +273,11 @@
             wide("code", say("Enter a code"), say("It is in the e-mail from Ko-fi."), null, "", function () { turn("code"); }),
             told.late && ALONE.updates ? leads("updates", say("Updates"), function () { return ALONE.updates.said(); }) : null,
             leads("lost", say("Code lost?"), function () { return ""; }),
-            told.redeemed ? act("refresh", say("Look for my levels again"), function () { deal("refresh", {}, function () { return say("That is up to date now."); }); }) : null,
+            told.redeemed ? act("refresh", say("Look for my levels again"), function () { deal("refresh", {}, function () { return say("Everything is up to date now."); }); }) : null,
             told.redeemed ? act("release", say("Remove this device"), function () { sure({ title: say("Remove this device?"), word: say("Remove"), run: function () { return deal("release", {}, function () { back(); return ""; }); },
               text: say("The levels you bought are removed from this device, and its place on your codes is free for another one. You can redeem the codes here again at any time.") }); }) : null,
           ], "codes"));
-          body.append(two, el("p", "remark", say("A code works in six places. Every app on every device counts as one; removing a device frees its place.")), el("p", "remark", say("Levels you buy work here and in TikNova with the same code. A membership works in all four apps.")));
+          body.append(two, el("p", "remark", say("A code works in {0} places. Every app on every device counts as one; removing a device frees its place.", [PLACES])), el("p", "remark", say("Levels you buy work here and in TikNova with the same code. A membership works in all four apps.")));
         }, sells: function () { const told = shop(); return told && [told.busy, told.late, told.credits, told.member, told.ended, told.offers, told.price, told.redeemed, hasAll()]; }, first: function () { return "code"; } },
       code: { title: function () { return say("Enter a code"); }, note: function () { return say("It is in the e-mail from Ko-fi: 16 letters and digits, in groups of four."); },
         make: function () {
@@ -305,7 +312,7 @@
             ]));
           body.appendChild(two);
         } },
-      streams: { title: function () { return say("One game, two streams"); }, note: function () { return say("Stream tall to TikTok and wide to Twitch at the same time, while you play in the window of the game, in fullscreen too. Each picture is a window of its own with a layout of its own. The game runs only once and is heard only once, so the second picture costs little."); },
+      streams: { title: function () { return say("One game, two streams"); }, note: function () { return say("Stream tall to TikTok and wide to Twitch at the same time, while you play in the window of the game, in fullscreen too. Each picture is a window of its own with a layout of its own. The game runs only once and is heard only once, so a second picture is little extra work for your computer."); },
         make: function () { ALONE.streams.make({ body: body, el: el, flip: flip, box: box, button: button, update: update, picture: function () { return pictured(state.deck); } }); }, first: function () { return "tall-on"; } },
       updates: { title: function () { return say("Updates"); }, note: function () { return ALONE.updates.note(); },
         make: function () { ALONE.updates.make({ body: body, el: el, flip: flip, box: box, wide: wide, update: update, news: news, visit: visit }); }, sells: function () { return ALONE.updates.looks(); }, first: function () { return ALONE.updates.first(); } },
@@ -343,9 +350,9 @@
           const strength = few({ key: "feel", word: say("Vibration"), all: [["off", say("Off")], ["soft", say("Soft")], ["medium", say("Moderate")], ["strong", say("Strong")]], now: function () { return config().feel; }, set: function (value) { change({ feel: value }); } });
           two.append(box(say("How it plays"), [
             flip({ key: "on", word: say("Play with a controller"), on: function () { return config().on; }, set: function (on) { change({ on: on }); } }), strength,
-            flip({ key: "triggers", word: say("Haptic triggers"), note: say("where the controller has them"), under: true, on: function () { return config().triggers; }, set: function (on) { change({ triggers: on }); }, off: off }),
+            DEVICE ? null : flip({ key: "triggers", word: say("Haptic triggers"), note: say("where the controller has them"), under: true, on: function () { return config().triggers; }, set: function (on) { change({ triggers: on }); }, off: off }),      // Android has no way to them
             flip({ key: "flip", word: say("Camera up and down the other way round"), on: function () { return config().flip; }, set: function (on) { change({ flip: on }); }, off: off }), about,
-          ]), box(say("What does what"), buttons()));
+          ].filter(Boolean)), box(say("What does what"), buttons()));
           two.style.marginTop = 0; body.appendChild(two);
         } },
       apps: { title: function () { return say("More apps from us"); }, note: function () { return say("Levels you buy work here and in TikNova with the same code. A membership works in all four apps."); },
@@ -360,6 +367,8 @@
           body.appendChild(all);
         } },
     };
+    if (ALONE.crowd) Object.assign(PAGES, ALONE.crowd.pages({ body: body, el: el, row: row, flip: flip, few: few, box: box, button: button, wide: wide, leads: leads, update: update, news: news, visit: visit, writes: writes, set: set, rules: rules, effects: effects,
+      turn: function (name, about) { turn(name, about); }, back: function () { back(); }, at: function () { return here() ? here().name : ""; }, state: function () { return state; }, hide: function () { menu.hide(); } }));
     /** What each button does, with the names of the controller that is there, or with the keys. */
     function buttons() {
       const by = function (keys, fingers, remote) { return !DEVICE ? keys : DEVICE === "tv" ? remote || "" : fingers || ""; };      // what somebody has in hand who has no controller
@@ -390,7 +399,7 @@
     };
     function turn(name, about) { if (state && places) { news(""); if (home && (name === "levels" || name === "shop")) ALONE.trade("look"); way.push({ name: name, about: about, from: document.activeElement && document.activeElement.dataset.key }); lay(); } }
     function back() {
-      const last = way.pop(); news("");
+      const last = way.pop(); news(""); if (last && PAGES[last.name].left) PAGES[last.name].left();
       if (!last) { if (built && !gone) menu.hide(); return; }      // from the start screen back into the round, once there is one to go back to
       lay(last.from);
     }
@@ -417,6 +426,7 @@
       refresh(); if (!menu.open || sells() === seenAs) return;
       const now = document.activeElement; lay(now && now.dataset.key, true);
     };
+    if (ALONE.viewers) ALONE.viewers.changed = function () { ALONE.changed(); };
     if (ALONE.updates) ALONE.updates.changed = function () { corner(); ALONE.changed(); };
     /** The controller goes through what is seen now, and begins where the focus is. */
     function steer() { const pad = page.pad(); if (!pad || !menu.open || gone) return; if (held && document.activeElement && document.activeElement.id === "menu-write") focus(""); pad.menu(root, { back: back }); }

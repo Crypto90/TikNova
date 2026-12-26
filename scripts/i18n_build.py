@@ -306,6 +306,8 @@ def from_server() -> list[str]:
     found += list(skyline.THEMES) + [name for _least, name in skyline.GIFT_FLOORS]      # the floors of Skyline
     found += [creature[1] for creature in pond.CREATURES]                               # the creatures of Moon Pond
     for path in [*glob.glob(os.path.join(ROOT, "tiknova", "*.py")), os.path.join(ROOT, "app.py")]:
+        if os.path.basename(path) == "audience.py":        # only the game of its own has it, and that has its own words (static/i18n/_alone)
+            continue
         with open(path, encoding="utf-8") as handle:
             found += said_by_server(handle.read())
     return found

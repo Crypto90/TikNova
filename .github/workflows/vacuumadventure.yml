@@ -1,4 +1,4 @@
-# VacuumAdventure as a game of its own, for Windows, macOS and Linux: built, packed in every way it is offered, and each package installed,
+# VacuumAdventure as a game of its own, for Windows, macOS, Linux and Android: built, packed in every way it is offered, and each package installed,
 # started and made to update itself once (scripts/build_desktop.py, scripts/rehearse_update.py).
 #
 # This publishes nothing. "Run workflow" and a push to the branch the game is made on are trials; their packages lie at the run for some
@@ -22,6 +22,13 @@ on:
         description: The version it has to be, as the tag says it
         type: string
         required: true
+    secrets:
+      android-key:
+        description: The key every version for Android is signed with, its file in base64. A trial signs with one of its own
+        required: false
+      android-key-pass:
+        description: Its password
+        required: false
 
 permissions:
   contents: read
@@ -116,6 +123,52 @@ jobs:
             dist/vacuumadventure/older/VacuumAdventure-Linux.rpm
             scripts/rehearse_update.py
           retention-days: 1
+          if-no-files-found: error
+
+  # One package for phones, tablets and TVs. The JDK and the Android SDK are on this machine already.
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.source && 'Crypto90/TikNova' || github.repository }}
+          ref: ${{ inputs.source || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake libudev-dev
+          python -m pip install -r requirements-dev.txt
+      - name: Tests of the shell
+        run: python -m pytest tests/test_phone.py -q
+      - name: Build it
+        env:
+          WANTED: ${{ inputs.version }}
+          KEY: ${{ secrets.android-key }}
+          ANDROID_KEY_PASS: ${{ secrets.android-key-pass }}
+        run: |
+          HERE=$(python -c "import sys; sys.path.insert(0, '.'); from tiknova.program import VACUUMADVENTURE; print(VACUUMADVENTURE.version)")
+          OUT=dist/android/VacuumAdventure-Android.apk
+          if [ -z "$WANTED" ]; then
+            python scripts/build_apk.py --out "$OUT"
+          else
+            if [ "${WANTED#v}" != "$HERE" ]; then echo "This source is version $HERE, not $WANTED."; exit 1; fi
+            if [ -z "$KEY" ] || [ -z "$ANDROID_KEY_PASS" ]; then echo "A release for Android needs its key (ANDROID_KEY and ANDROID_KEY_PASS)."; exit 1; fi
+            umask 077
+            export ANDROID_KEY="$RUNNER_TEMP/android.keystore"
+            printf '%s' "$KEY" | base64 --decode > "$ANDROID_KEY"
+            python scripts/build_apk.py --release --out "$OUT"
+          fi
+          cd dist/android
+          sha256sum VacuumAdventure-Android.apk > VacuumAdventure-Android.apk.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: VacuumAdventure-Android
+          path: dist/android/*
           if-no-files-found: error
 
   # The package for Fedora and openSUSE on a Fedora: whether it names everything it needs shows only where nothing else was installed.
