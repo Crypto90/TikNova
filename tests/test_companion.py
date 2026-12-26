@@ -1,6 +1,7 @@
 """The Companion (tiknova/companion.py): a phone gets what is named for it, and nothing else. What leaves the computer here is
 the point of most of these tests, so they ask over the real listener wherever that is where a mistake would show."""
 import contextlib
+import errno
 import json
 import logging
 import re
@@ -1030,11 +1031,14 @@ def test_a_live_connection_takes_only_what_the_page_says(api, door, caplog, monk
         line.send("42/companion," + odd)
     line.send('451-/companion,[["a"],{"_placeholder":true,"num":0}]')
     line.send(b"\x00\x01")
+    for hidden in ("4\uff11/companion,", "\uff141/companion,", '4\uff12/companion,["disconnect"]', "4\u0661/companion,", "bMS9jb21wYW5pb24s"):      # digits of other scripts, which count as numbers in Python
+        line.send(hidden)
     line.send('42/companion,["listen",["match",7,["x"]]]')          # and what the page does say still gets through
     time.sleep(0.5)
     emit("match", {}, to="dashboard")
     assert heard(line, 2) == ['42/companion,["match",{}]']
     assert not fell and not [record for record in caplog.records if record.name == "tiknova"], [fell, caplog.records]
+    assert len(companion._here) == 1
 
 
 class Slow:
@@ -1095,6 +1099,24 @@ def test_the_line_knows_what_is_asked_of_it():
     asked = set(re.findall(r"self\.sock\.(\w+)", Path(sys.modules["simple_websocket.ws"].__file__).read_text(encoding="utf-8")))
     with contextlib.closing(socket.socket()) as line:
         assert (asked | {"send", "sendall"}) - set(dir(companion._Whole(line))) == set()
+
+
+def test_a_line_the_system_has_given_up_is_asked_once():
+    """Python calls that a TimeoutError as well, and it comes at once and each time."""
+    asked = []
+
+    class Dead(socket.socket):
+        def recv(self, size):
+            asked.append(size)
+            raise OSError(errno.ETIMEDOUT, "the other side does not answer")
+
+        def send(self, data):
+            return self.recv(len(data))
+
+    for ask in ("recv", "send", "sendall"):
+        with contextlib.closing(Dead()) as line, pytest.raises(TimeoutError):
+            getattr(companion._Whole(line), ask)(8 if ask == "recv" else b"some more")
+    assert len(asked) == 3
 
 
 def test_a_long_message_reaches_a_slow_phone_as_a_whole(api, door):

@@ -773,7 +773,9 @@ def _still_in(device: str) -> bool:
 def _expected(said) -> bool:
     """Whether a message of a device goes on to the app. The page has one thing to tell it: which events it wants to hear. Anything else that calls itself
     an event would end as a report of a failure in the log, one for every message, and soon there would be nothing else in there."""
-    if not isinstance(said, str) or said.startswith(("45", "46")):       # an event in pieces, as for sending files
+    if not isinstance(said, str) or not said[:2].isascii():               # Python takes the digits of every script for a number, and here only "41" is a goodbye
+        return False
+    if said.startswith(("45", "46", "b")):               # an event in pieces, as for sending files
         return False
     if not said.startswith("42"):                        # signs of life, the beginning and the end
         return True
@@ -801,8 +803,8 @@ class _Whole:
         while self.line not in _ended:
             try:
                 return do(given)
-            except TimeoutError:                         # nothing happened for LOOK_UP_SECONDS
-                if time.monotonic() > end:
+            except TimeoutError as error:                # nothing happened for LOOK_UP_SECONDS. With a number it is the system that has given the line up
+                if error.errno or time.monotonic() > end:
                     raise
         raise ConnectionAbortedError
 
