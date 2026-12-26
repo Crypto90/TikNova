@@ -13,8 +13,8 @@ const check = (what, fine, more) => { if (!fine) failed++; console.log((fine ? "
 const low = (name) => String(name || "").trim().toLowerCase(), giftsOf = (config) => Object.fromEntries(Object.entries(config).filter(([name]) => name.startsWith("gift_")));
 
 /** The part of the server the card speaks with: three games that refuse a gift with two jobs, the presets, and TikTok's list with `more` gifts nobody knows. */
-function server({ more = 150, configs = {}, own = [], before = {}, seen = [], list = true } = {}) {
-  const say = { games: structuredClone(GAMES.games), own: structuredClone(own), before: structuredClone(before), fields: structuredClone(GAMES.fields), refuse: "", tell: () => {} };
+function server({ more = 150, configs = {}, own = [], before = {}, seen = [], list = true, choice = {} } = {}) {
+  const say = { choice: { all: true, pressed: {}, ...choice }, games: structuredClone(GAMES.games), own: structuredClone(own), before: structuredClone(before), fields: structuredClone(GAMES.fields), refuse: "", tell: () => {} };
   Object.entries(configs).forEach(([game, config]) => Object.assign(say.games[game].config, config));
   say.gifts = list ? GAMES.known.map((gift) => ({ ...gift, image_url: "/" + low(gift.name).replaceAll(" ", "-") + ".png" })).concat(Array.from({ length: more }, (_, n) => ({ name: "Gift " + (n + 1), coins: 700 + n, image_url: "" }))) : [];
   let number = 0;
@@ -38,6 +38,10 @@ function server({ more = 150, configs = {}, own = [], before = {}, seen = [], li
       return structuredClone(say.games[game]);
     }
     if (at === "/api/gifts/presets") { if (method === "POST") presets(body); return { own: structuredClone(say.own), before: structuredClone(say.before) }; }
+    if (at === "/api/gifts/choice") {
+      if (method === "POST") { if ("all" in body) say.choice.all = body.all; (body.games || []).forEach((one) => { say.choice.pressed[one] = body.id; }); say.tell("gift_choice", { ...structuredClone(say.choice), games: [] }); }
+      return structuredClone(say.choice);
+    }
     if (at === "/api/gifts") return { gifts: say.gifts, known: GAMES.known };
     if (at === "/api/stats/gifts") return { by_gift: seen.map((gift) => ({ gift })) };
     if (at === "/api/timer/config" && method === "POST") { Object.assign(say.fields["/api/timer"].timer, body); return structuredClone(say.fields["/api/timer"]); }
@@ -116,9 +120,9 @@ await part(async () => {
   check("nothing broke", !page.errors.length, page.errors);
 });
 await part(async () => {
-  const page = await start("home", {}, { tiknova_gifts_all: "0" }); check("the switch for all games is remembered", !page.card().querySelector("[data-gift-all]").checked);
+  const page = await start("home", { choice: { all: false } }); check("the switch for all games is remembered", !page.card().querySelector("[data-gift-all]").checked);
   await page.press(page.set("big")); check("without it only this game changes", page.lit() === "big" && page.has("shine").taps === 100 && !page.posts("/api/shine/config").length && !page.posts("/api/lamp/config").length);
-  await page.change(page.card().querySelector("[data-gift-all]")); check("switched on it is kept", page.store.get("tiknova_gifts_all") === "1" && page.has("shine").gift_drone === "Rose"); await page.press(page.set("big")); check("and the next press counts for all", page.has("shine").gift_airlock === "Lion" && page.has("lamp").gift_spark === "Doughnut");
+  await page.change(page.card().querySelector("[data-gift-all]")); check("switched on it is kept", page.said.choice.all === true && page.has("shine").gift_drone === "Rose"); await page.press(page.set("big")); check("and the next press counts for all", page.has("shine").gift_airlock === "Lion" && page.has("lamp").gift_spark === "Doughnut");
 });
 await part(async () => {
   const page = await start("home", { configs: { home: { taps: 0 }, shine: { taps: 250 } } }); check("likes that are off are shown as off", page.card().querySelector('[data-taps="0"][aria-pressed="true"]').textContent === "Off", page.card().querySelector('[aria-pressed="true"][data-taps]'));
@@ -131,6 +135,18 @@ await part(async () => {
   page.said.games.home.config.taps = 777; page.news("setup_loaded"); await page.tab("live"); await page.tab("worlds"); const other = page.card().querySelector("[data-other]");
   check("another number of likes has a button of its own", !other.classList.contains("hidden") && other.textContent === "777" && other.getAttribute("aria-pressed") === "true", other.textContent);
   await page.change(page.card().querySelector("[data-gift-others]")); check("other gifts can be switched off, for all games", ["home", "shine", "lamp"].every((game) => page.has(game).others === false) && page.card().querySelector("[data-gift-worth]").classList.contains("hidden"));
+});
+
+await part(async () => {                                    // the phone goes by what is set here, and what it chooses is seen here at once (tiknova/giftsets.py)
+  const page = await start("home", { own: [{ id: "0a1b2c3d", name: "Friday", ...SETS.even, id: "0a1b2c3d", name: "Friday" }] }); await page.press(page.set("0a1b2c3d"));
+  check("the server knows which one was pressed, for the phone", page.lit() === "0a1b2c3d" && ["home", "shine", "lamp"].every((game) => page.said.choice.pressed[game] === "0a1b2c3d"), page.said.choice);
+  const put = (game, id) => { Object.assign(page.said.games[game].config, G.changes(game, SETS[id], page.has(game))); page.said.choice.pressed[game] = id; }, before = page.posts("/api/home/config").length;
+  put("home", "big"); put("lamp", "big"); page.news("gift_choice", { all: true, pressed: { ...page.said.choice.pressed }, games: ["home", "lamp"] }); await page.settle();
+  check("a preset chosen on the phone is lit here, with its gifts", page.lit() === "big" && page.gift("helper").textContent.includes("Doughnut") && page.lit("shine") === "0a1b2c3d", [page.lit(), page.lit("shine")]);
+  await page.tab("arcade"); check("and in the other games as well", page.lit("lamp") === "big", page.lit("lamp")); await page.tab("worlds");
+  check("and nothing is sent because of it", page.posts("/api/home/config").length === before);
+  page.news("gift_choice", { all: false, pressed: page.said.choice.pressed, games: [] }); await page.settle(); check("the switch follows another window", !page.card().querySelector("[data-gift-all]").checked);
+  check("nothing broke", !page.errors.length, page.errors);
 });
 
 // ── The picker ───────────────────────────────────────────────────────────────

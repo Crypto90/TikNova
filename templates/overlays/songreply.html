@@ -1,0 +1,155 @@
+{% extends "overlays/_base.html" %}
+{% block head %}<link rel="stylesheet" href="/static/css/songlooks.css">{% endblock %}
+{% block style %}
+#stage { position: absolute; transform-origin: 0 0; }
+#stage.low { transform-origin: 0 100%; }
+#stage { display: flex; flex-direction: column; gap: 9px; }
+#stage.low { flex-direction: column-reverse; }
+.card { animation: come .55s cubic-bezier(.2, 1.2, .4, 1) both; }
+.design .card { animation: none; }
+.card.out, .design .card.out { animation: go .35s ease-in both; }
+.songbox { display: flex; align-items: center; gap: 13px; }
+.songbox .title.several { white-space: normal; }
+.songbox .why { white-space: normal; font-size: 14px; line-height: 1.35; color: var(--text-color); overflow-wrap: anywhere; }
+.songbox.no .title { font-size: 13px; color: var(--req-color); }
+.songbox .mark { position: absolute; right: -7px; bottom: -7px; width: 26px; height: 26px; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .5)); }
+.bare > .mark { position: static; width: 34px; height: 34px; }
+.pile { display: flex; flex-shrink: 0; }
+.pile .songcover { width: 46px; height: 46px; }
+.pile .songcover + .songcover { margin-left: -24px; }
+@keyframes come { 0% { opacity: 0; transform: translateX(-46px) scale(.96); } 100% { opacity: 1; transform: none; } }
+@keyframes go { to { opacity: 0; transform: translateX(-30px); } }
+{% endblock %}
+{% block body %}<div id="stage"></div>{% endblock %}
+{% block libs %}<script src="/static/js/sfx.js"></script><script src="/static/js/songlooks.js"></script><script src="/static/js/songcard.js"></script>{% endblock %}
+{% block script %}
+// What became of a song request: the song is in the queue and at which place, or why it is not. When a whole chat asks at once,
+// a few answers are shown one by one, and all that still wait then come together on one card.
+const seconds = TN.num("seconds", 7, 3, 30), most = TN.num("max", 2, 1, 4), size = TN.num("size", 100, 50, 250), low = TN.param("position", "top") === "bottom";
+const showAdded = TN.flag("added", true), showRefused = TN.flag("refused", true), volume = TN.preview ? 0 : TN.num("sound", 0, 0, 100);
+const stage = document.getElementById("stage"), cards = new Set();
+const PATIENCE = 15000, REFUSED = 3;                       // a "no" that comes later than this helps nobody, and more of them do not wait
+let waiting = [], samples = false, worn = 0;
+SFX.setup({ on: volume > 0, volume: volume, music: false });
+
+function words() { const node = TN.el("div", "words"); node.append.apply(node, arguments); return node; }
+function line(className, text) { const node = TN.el("div", className, text); node.dir = "auto"; return node; }
+function standing(answer) { return answer.place === 0 ? TN.say("Plays now") : answer.place === 1 ? TN.say("Up next") : TN.say("Place {0} in the queue", [TN.format(answer.place)]); }
+/** "@mia · in about 10 min", in pieces */
+function whose(answer) {
+  return [TN.el("bdi", "", "@" + answer.requester), answer.place > 0 && answer.wait >= 60 ? " · " + TN.say("in about {0} min", [TN.format(Math.round(answer.wait / 60))]) : ""];
+}
+function reason(answer) { return [TN.el("bdi", "", "@" + answer.requester), ": ", TN.el("bdi", "", answer.message)]; }
+function picture(answer) {
+  const node = answer.added || answer.cover ? SONGS.cover(answer.cover, 32) : TN.el("div", "bare");
+  node.append(TN.art(answer.added ? "check" : "cross", node.className === "bare" ? 34 : 26, "mark"));
+  return node;
+}
+/** What one card says of all the songs it stands for. */
+function several(answers) {
+  const names = answers.map(function (answer) { return answer.requester; }).filter(function (name, index, all) { return all.indexOf(name) === index; });
+  const said = names.slice(0, 3).map(function (name) { return "@" + name; }).join(", ");
+  return { label: TN.say("In the queue"), title: TN.say(TN.plural(answers.length, "{0} more song", "{0} more songs"), [TN.format(answers.length)]), by: names.length > 3 ? TN.say("{0} and {1} more", [said, TN.format(names.length - 3)]) : said };
+}
+function draw(card, fresh) {
+  const answers = card.answers, first = answers[0], many = answers.length > 1 ? several(answers) : null, label = many ? many.label : first.added ? standing(first) : TN.say("Song not added");
+  if (SONGS.design) {
+    if (!card.node.firstElementChild || fresh) card.node.replaceChildren(TN.el("div"));
+    SONGLOOK.show(card.node.firstElementChild, SONGS.look, { kind: first.added ? "yes" : "no", label: label, title: many ? many.title : first.title, by: many ? many.by : first.added ? whose(first) : "",
+      why: first.added ? null : reason(first), cover: (many ? answers.find(function (answer) { return answer.cover; }) || first : first).cover, mark: TN.art(first.added ? "check" : "cross", 30, "mark") }, fresh);
+    return;
+  }
+  const node = TN.el("div", "songbox text-content" + (first.added ? "" : " no"));
+  if (many) {
+    const pile = TN.el("div", "pile");
+    answers.slice(0, 3).forEach(function (answer) { pile.append(SONGS.cover(answer.cover, 22)); });
+    pile.lastElementChild.append(TN.art("check", 26, "mark"));
+    node.append(pile, words(TN.el("div", "label", label), TN.el("div", "title several", many.title), line("by", many.by)));
+  } else if (first.added) {
+    const who = TN.el("div", "by");
+    who.append.apply(who, whose(first));
+    node.append(picture(first), words(TN.el("div", "label", label), line("title", first.title), who));
+  } else {
+    const why = TN.el("div", "why");
+    why.append.apply(why, reason(first));
+    node.append(picture(first), words(TN.el("div", "label", label), why));
+    if (first.title) node.lastElementChild.append(line("title", first.title));
+  }
+  card.node.replaceChildren(node);
+}
+/** The look, and the cards that are up in it if it is another one now. It comes with the list (tiknova/songboard.py). */
+function wear(board) {
+  if (board.n < worn) return;                                       // an answer that was overtaken by a change
+  worn = board.n;
+  if (SONGS.wear(board.look_answers)) cards.forEach(function (card) { draw(card, true); });
+}
+function put(answers) {
+  const card = { answers: answers, node: TN.el("div", "card"), timer: 0 };
+  cards.add(card);
+  stage.appendChild(card.node);
+  draw(card, true);
+  if (!samples) card.timer = setTimeout(leave, seconds * 1000, card);
+  if (volume && answers[0].added) SFX.sample("badge", { gain: 0.8 });
+}
+function leave(card) {
+  if (!cards.has(card)) return;
+  clearTimeout(card.timer);
+  cards.delete(card);
+  card.node.classList.add("out");
+  setTimeout(function () { card.node.remove(); next(); }, 330);
+}
+/** Fill the places that are free. */
+function next() {
+  waiting = waiting.filter(function (answer) { return answer.added || performance.now() - answer.at < PATIENCE; });
+  while (waiting.length && stage.children.length < most) {
+    const added = waiting.filter(function (answer) { return answer.added; });
+    if (added.length > 2 && waiting[0].added) { waiting = waiting.filter(function (answer) { return !answer.added; }); put(added); } else put([waiting.shift()]);
+  }
+  if (TN.preview && !cards.size && !stage.children.length) showSamples();
+}
+function clear() {
+  waiting = [];
+  cards.forEach(function (card) { clearTimeout(card.timer); });
+  cards.clear();
+  stage.replaceChildren();
+}
+TN.on("song_reply", function (answer) {
+  if (TN.hidden() || !(answer.added ? showAdded : showRefused)) return;
+  if (samples) { clear(); samples = false; }
+  if (!answer.added && waiting.filter(function (other) { return !other.added; }).length >= REFUSED) return;
+  waiting.push(Object.assign({ at: performance.now() }, answer));
+  next();
+});
+// A viewer who is ignored from now on, or whose line was taken off the stream, has no answer on it either.
+TN.on("chat_removed", function (gone) {
+  if (samples) return;
+  const stays = function (answer) { return !(gone.all || gone.ids.includes(answer.line) || gone.usernames.includes(answer.requester)); };
+  waiting = waiting.filter(stays);
+  cards.forEach(function (card) {
+    const left = card.answers.filter(stays);
+    if (left.length === card.answers.length) return;
+    card.answers = left;
+    if (left.length) { draw(card, false); return; }
+    clearTimeout(card.timer);
+    cards.delete(card);
+    card.node.remove();
+  });
+  next();
+});
+TN.on("song_replies_away", function () { if (!samples) { clear(); next(); } });      // it was switched off
+/** The preview in the dashboard: made-up answers, which stay until a real one or a test comes. */
+function showSamples() {
+  const song = SONGS.samples[0], other = SONGS.samples[1];
+  samples = true;
+  if (showAdded) put([Object.assign({ added: true, place: 3, wait: 620, message: "" }, song)]);
+  if (showRefused && stage.children.length < most) put([{ added: false, requester: other.requester, title: other.title, cover: "", place: 0, wait: null, message: TN.say("That song is already in the queue.") }]);
+}
+function place() { SONGS.place(stage, size, low, 260); }
+TN.onReturn(clear);                                        // what was asked while the scene was away is over
+window.addEventListener("resize", place);
+place();
+TN.on("connect", function () { worn = 0; });                // TikNova may have started again, with a clock that was put back
+TN.on("songs_board", wear);
+TN.sync(async function () { wear((await TN.get("/api/songs/board")).board); });
+if (TN.preview) showSamples();
+{% endblock %}

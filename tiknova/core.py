@@ -144,7 +144,7 @@ _LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
 # (arcade.register); tests/test_overlay_address.py finds an address an overlay needs that is missing.
 OVERLAY_HOST = "tiknova.gamernova.net"
 OVERLAY_READS = {"/api/" + name for name in ("game/current", "gifts", "giveaway", "giveaway/pool", "goals", "i18n", "interactions", "lastx", "leaderboard",
-                                             "overlays/coinjar", "spotify/cover", "stats", "timer", "wheel", "widget_sync", "widgets/socials")}
+                                             "overlays/coinjar", "songs/board", "spotify/cover", "stats", "timer", "wheel", "widget_sync", "widgets/socials")}
 _OVERLAY_FILES = re.compile(r"/(?:overlay|static|user/sounds|user/media|tts|avatars|levels/home)/.+|/widget|/i18n\.js|/api/games/[a-z]+|/api/(?:home|shine)/places")
 # What the pages of the three games that are played in them send, and the music overlay ("play" and "then": the list of levels in the game's window). Not "try", "new" or "reset": those are buttons of
 # the dashboard. Of its settings a game's page may change only the switches it shows itself.

@@ -192,6 +192,27 @@ OVERLAYS = [
         "tests": [],
     },
     {
+        "id": "nextsongs", "name": "Next Songs", "group": "Essentials", "width": 500, "height": 560,
+        "description": "The song requests for your viewers: what plays now, the next songs with who asked for them, how many are waiting, and how to request one. "
+                       "It is a list only, the music comes from the Song Request Player. Its look is chosen in the Song Requests tab.",
+        "options": [_select("position", "Where", [["top", "At the top"], ["bottom", "At the bottom"]]),
+                    _number("rows", "Next songs shown", 5, 1, 10), _number("size", "Size (%)", 100, 50, 250), _text("title", "Title (empty = automatic)", ""),
+                    _check("now", "Show the song that plays now", True), _check("covers", "Show the covers", True), _check("how", "Show how to request a song", True),
+                    _check("hide", "Hide while no song is waiting", False)],
+        "tests": [_post("Show sample songs", "/api/songs/board/test")],
+    },
+    {
+        "id": "songreply", "name": "Song Request Answers", "group": "Essentials", "width": 500, "height": 260,
+        "description": "Tells viewers what became of their song request: which place it has in the queue, or why it was not added. "
+                       "When many ask at once, their songs come together on one card. Its look is chosen in the Song Requests tab.",
+        "options": [_select("position", "Where", [["top", "At the top"], ["bottom", "At the bottom"]]),
+                    _number("seconds", "Seconds on screen", 7, 3, 30), _number("max", "Cards at once", 2, 1, 4), _number("size", "Size (%)", 100, 50, 250),
+                    _number("sound", "Sound for an added song (%, 0 = silent)", 0, 0, 100),
+                    _check("added", "Show songs that were added", True), _check("refused", "Show why a song was not added", True)],
+        "tests": [_post("A song is added", "/api/songs/reply/test", {"what": "added"}), _post("A song is refused", "/api/songs/reply/test", {"what": "refused"}),
+                  _post("Many at once", "/api/songs/reply/test", {"what": "many"})],
+    },
+    {
         "id": "giftfeed", "name": "Gift Feed", "group": "Essentials", "width": 480, "height": 420,
         "description": "The latest gifts with the gift's picture, who sent it and what it was worth.",
         "options": [_number("max", "Gifts shown", 5, 1, 20), _number("min", "Only gifts worth at least (coins)", 0, 0, 1000000)],

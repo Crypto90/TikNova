@@ -268,7 +268,7 @@
       know: function (what) { air = what; },
       step: function (dt, rider, turn, view) {
         const land = o.ground ? o.ground(rider.x, rider.z) : 0; now.land = now.land === undefined || dt >= 1 ? land : now.land + (land - now.land) * (1 - Math.exp(-dt * 5));      // it goes up and down hills with the robot
-        const calm = !!(view && view.calm), zoom = view ? view.zoom : 1, lift = view ? view.lift : 0, into = view && view.into || 0, tall = kit.tall, k = (tall ? 1.35 : 1) * zoom, big = 0.35 + 0.65 * zoom, top = Math.min(o.high - 1, o.ceil ? o.ceil(rider.x, rider.z) : 99);      // into: 0 to 1, how much it looks down at something that has fallen to view.deep, from nearer by
+        const calm = !!(view && view.calm), zoom = view ? view.zoom : 1, lift = view ? view.lift : 0, into = view && view.into || 0, tall = kit.tall, k = (tall ? 1.35 : 1) * zoom, big = 0.35 + 0.65 * zoom, top = Math.min(o.high - 1, o.ceil ? o.ceil(rider.x, rider.z) : 99, air ? air.top - 0.5 - now.land : 99);      // the last: no higher than it is known where there is room. into: 0 to 1, how much it looks down at something that has fallen to view.deep, from nearer by
         const up = function (n) { return Math.max(0.5, PLACES[n][1] * (tall ? 1.6 : 1) * big + lift); }, back0 = PLACES[0][0] * k, high0 = Math.min(up(0), top), most = Math.max(high0, Math.min(top, 0.9 + 3.3 * (tall ? 1.35 : 1) * big * Math.max(0.4, Math.min(1, 1 + lift / 6))));
         spots.forEach(function (s) {                              // cost: what it is like for whoever watches
           if (s.over) { s.back = PLACES[s.over][0] * k; s.high = up(s.over); s.shut = s.high > top; s.cost = 0.04 + 0.34 * s.over; } else if (s.low) { s.back = back0 * s.low; s.high = 0.62; s.cost = 2.7 - s.low; }

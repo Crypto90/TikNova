@@ -631,8 +631,10 @@ def test_a_match_through_the_real_library(stage, bar, watch, api, caplog):
     assert bar()["sides"][0]["points"] == 5
     stage.says(sent(finished({MELIS: ("WIN", 9), MIA: ("LOSE", 3)}, at=NOW + 2)))
     assert until(lambda: bar()["over"]) and bar()["result"] == "won"
-    lines = [record.getMessage() for record in caplog.records if "between streamers" in record.getMessage()]
-    assert [line.split("of the kind ")[1] for line in lines] == [
+    def kinds():
+        return [record.getMessage().split("of the kind ")[1] for record in caplog.records if "between streamers" in record.getMessage()]
+    until(lambda: "LinkMicBattleEvent FINISH" in kinds())    # the bar can know of the end before the line about it is written
+    assert kinds() == [
         "WebcastLinkMicBattle", "LinkMicBattleEvent OPEN", "WebcastLinkMicArmies", "WebcastLinkmicBattleTaskMessage", "WebcastLinkLayerMessage", "LinkLayerEvent LINKER_GROUP_CHANGE",
         "LinkLayerEvent LINKER_INVITE", "LinkMicBattleEvent FINISH"], "each kind once, and nobody's name"
     tiktok.disconnect()

@@ -64,6 +64,13 @@ def only(key: str, changes: dict) -> list[str]:
     return stopped
 
 
+def put(key: str, changes: dict) -> None:
+    """Change settings of a game from another part of the app; its page and its panel are told. Needs an app context."""
+    _name, defaults, announce, _carry_on = _GAMES[key]
+    cfg_update(key, changes, defaults)
+    announce()
+
+
 def _taken_apart(stored: dict) -> dict:
     """What has to change in settings an older version stored: see config()."""
     changes = {}

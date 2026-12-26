@@ -32,9 +32,9 @@
       tiles.append(node);
     });
     const clock = el("b", "clock", "00:00:00"), clockWord = el("span", "under"), clockCard = CP.box("card timer", TN.art("clock", 34), CP.box("", clock, clockWord));
-    const goalBox = CP.box("goals"), clocks = CP.clockStrip = CP.box("chips");      // the World Clock fills it (clock.js)
+    const match = CP.match(), goalBox = CP.box("goals"), clocks = CP.clockStrip = CP.box("chips");      // the World Clock fills it (clock.js)
     clocks.hidden = true;
-    area.box.append(state, why, hero, clocks, tiles, clockCard, goalBox, viewersPart(area));
+    area.box.append(state, why, match, hero, clocks, tiles, clockCard, goalBox, viewersPart(area));
 
     function paint() {
       const stats = status.stats, live = status.state === "connected" || status.state === "paused";

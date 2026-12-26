@@ -242,14 +242,14 @@
     },
     /** Re-render a list and let rows glide to their new places (FLIP).
         Children must carry a stable data-key. */
-    reorder(container, render) {
+    reorder(container, render, scale) {
       const before = new Map();
       Array.from(container.children).forEach(function (node) { before.set(node.dataset.key, node.getBoundingClientRect()); });
       render();
       Array.from(container.children).forEach(function (node) {
         const old = before.get(node.dataset.key), now = node.getBoundingClientRect();
         if (!old) { node.animate([{ opacity: 0, transform: "translateX(-24px) scale(.96)" }, { opacity: 1, transform: "none" }], { duration: 380, easing: "cubic-bezier(.2,.9,.3,1.2)" }); return; }
-        const dx = old.left - now.left, dy = old.top - now.top;
+        const dx = (old.left - now.left) / (scale || 1), dy = (old.top - now.top) / (scale || 1);
         if (dx || dy) node.animate([{ transform: "translate(" + dx + "px," + dy + "px)" }, { transform: "none" }], { duration: 520, easing: "cubic-bezier(.2,.8,.2,1)" });
       });
     },

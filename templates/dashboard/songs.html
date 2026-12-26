@@ -47,7 +47,6 @@
     </div>
     <div class="flex flex-wrap gap-x-6 gap-y-2">
         <label class="tn-switch"><input type="checkbox" name="speech_words" data-change="songs.blocked"><span></span> Use the word list of Text-to-Speech for titles too</label>
-        <label class="tn-switch"><input type="checkbox" name="answer" data-change="songs.blocked"><span></span> The chatbot tells viewers why a request was refused</label>
     </div>
 </div>
 <div class="tn-table-wrap mb-6">
@@ -58,20 +57,63 @@
     <table class="tn-table"><tbody id="songs-queue"></tbody></table>
     <div id="songs-empty" class="tn-empty hidden"><i class="fa-solid fa-music text-4xl opacity-20 mb-3 block"></i><p class="font-bold text-gray-400">The queue is empty</p></div>
 </div>
+{% from "dashboard/_songlooks.html" import designs, simple %}
+{% macro tiles(looks) %}
+<div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
+    {% for value, label in looks %}
+    <button type="button" class="tn-nav-btn" style="display: block" data-action="songs.look" data-look="{{ value }}" aria-pressed="false">
+        <span class="block overflow-hidden" data-stage aria-hidden="true"></span><span class="block text-sm font-bold text-white mt-1">{{ label }}</span></button>
+    {% endfor %}
+</div>
+{% endmacro %}
 <div class="grid lg:grid-cols-2 gap-6">
     <div class="tn-card space-y-3">
-        <h4 class="tn-card-title"><i class="fa-solid fa-palette text-purple-400"></i> Player for OBS</h4>
+        <h4 class="tn-card-title"><i class="fa-solid fa-circle-play text-purple-400"></i> Player for OBS</h4>
         <p class="tn-hint">This browser source plays the music on your stream and shows the song title. Add it once to your scene. Size: 500 × 140. While it is not open, TikNova plays the songs on this computer if you allow it.</p>
         <label class="tn-switch"><input type="checkbox" id="songs-here" data-change="songs.here"><span></span> Play requests on this computer when the player is not open in OBS</label>
         <label class="tn-switch"><input type="checkbox" id="songs-own" data-change="songs.own"><span></span> Show the songs you play in the Spotify app on the stream too</label>
-        <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="music.settings"><i class="fa-solid fa-gear"></i> All music settings</button>
-        <div><label class="tn-label" for="songs-theme">Look</label>
-            <select class="tn-input" id="songs-theme" data-change="songs.theme">
-                {% for value, label in [("modern", "Modern dark"), ("modern-blue", "Modern blue"), ("modern-red", "Modern red"), ("modern-green", "Modern green"), ("light", "Light"), ("light-glass", "Light glass"), ("twitch", "Twitch purple"), ("discord", "Discord dark"), ("spotify", "Spotify dark"), ("glass", "Frosted glass"), ("gold", "Gold luxury"), ("toxic", "Toxic green"), ("ocean", "Ocean blue"), ("cyberpunk", "Cyberpunk"), ("synthwave", "Synthwave")] %}
-                <option value="{{ value }}">{{ label }}</option>{% endfor %}
-            </select></div>
+        <div class="flex flex-wrap gap-2"><button type="button" class="tn-btn-ghost tn-btn-sm" data-action="songs.looks"><i class="fa-solid fa-palette"></i> Choose a design</button>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="music.settings"><i class="fa-solid fa-gear"></i> All music settings</button></div>
         <div><label class="tn-label" for="songs-url">Link for OBS</label>
             <div class="tn-url"><input id="songs-url" readonly><button type="button" class="tn-btn-primary" data-action="app.copy" data-source="#songs-url"><i class="fa-solid fa-copy"></i></button></div></div>
     </div>
     <div class="tn-card !p-2 flex items-center"><iframe id="songs-preview" title="Player preview" class="w-full border-0 rounded-lg" style="height: 150px"></iframe></div>
+</div>
+<div class="tn-card mt-6 space-y-4" id="songs-viewers-side">
+    <div><h4 class="tn-card-title"><i class="fa-solid fa-users text-purple-400"></i> What your viewers see</h4>
+        <p class="tn-hint">Two overlays for song requests. Add one, both or none: each is a browser source of its own. They look like the player, unless you choose something else for them here.</p></div>
+    <div class="grid lg:grid-cols-2 gap-6">
+        {% for id, height, name, switch in [("nextsongs", 380, "look_next", "show_next"), ("songreply", 220, "look_answers", "show_answers")] %}
+        <div class="space-y-3" data-songs-overlay="{{ id }}">
+            <div class="flex items-start justify-between gap-3"><div><div class="font-bold text-white text-sm" data-name></div><p class="tn-hint" data-about></p></div>
+                <span class="tn-badge shrink-0" data-size title="Recommended size of the browser source"></span></div>
+            <label class="tn-switch"><input type="checkbox" name="{{ switch }}" data-change="songs.overlayShown"><span></span> Show it on the stream</label>
+            <div class="rounded-lg overflow-hidden border border-gray-800 bg-black"><iframe class="w-full border-0 block" style="height: {{ height }}px"></iframe></div>
+            <div class="tn-url"><input readonly aria-label="Link for OBS"><button type="button" class="tn-btn-primary" data-action="songs.copyOverlay"><i class="fa-solid fa-copy"></i> Copy link</button></div>
+            <div><label class="tn-label" for="songs-{{ name }}">Look</label><select class="tn-input" id="songs-{{ name }}" name="{{ name }}" data-change="songs.overlayLook">
+                <option value="">The same as the player</option>{% for value, label in designs + simple %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
+            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="overlays.open" data-id="{{ id }}"><i class="fa-solid fa-sliders"></i> Options and test</button>
+        </div>
+        {% endfor %}
+    </div>
+    <div class="space-y-2" id="songs-answers">
+        <p class="tn-hint">The chatbot can answer too. Its lines stand in the Chat overlay, and it reads them out if it is allowed to speak. TikNova cannot write into the chat of TikTok itself.</p>
+        <div class="flex flex-wrap gap-x-6 gap-y-2">
+            <label class="tn-switch"><input type="checkbox" name="answer_added" data-change="songs.answers"><span></span> The chatbot confirms a song that was added</label>
+            <label class="tn-switch"><input type="checkbox" name="answer" data-change="songs.answers"><span></span> The chatbot tells viewers why a request was refused</label>
+        </div>
+    </div>
+</div>
+<div class="tn-card mt-6 space-y-4" id="songs-looks">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+        <div><h4 class="tn-card-title"><i class="fa-solid fa-palette text-purple-400"></i> Design</h4>
+            <p class="tn-hint">One look for everything your viewers see of the songs: the player, the answers to requests and the next songs. A click changes it at once, also in OBS, and your links stay as they are.</p></div>
+        <div class="flex flex-wrap gap-2" role="group" aria-label="What the cards show">
+            <button type="button" class="tn-chip" data-action="songs.state" data-kind="now" aria-pressed="true">Now playing</button>
+            <button type="button" class="tn-chip" data-action="songs.state" data-kind="yes" aria-pressed="false">Song added</button>
+            <button type="button" class="tn-chip" data-action="songs.state" data-kind="no" aria-pressed="false">Song not added</button>
+        </div>
+    </div>
+    {{ tiles(designs) }}
+    <details id="songs-simple"><summary class="cursor-pointer text-sm font-bold text-gray-300 hover:text-white mb-3">Simple cards in many colours</summary>{{ tiles(simple) }}</details>
 </div>

@@ -55,7 +55,8 @@ PUBLIC, PAID = ROOT / "static" / "js" / "games", ROOT / "paid" / "home"
 MODELS = ROOT / "static" / "models" / "home"
 INFO = ROOT / "tiknova" / "levels_info.py"
 PAGE = ROOT / "templates" / "overlays" / "home.html"
-MOST_LIST = 1_900_000                                # the apps read 2 MB of an answer (MOST_JSON in tiknova/levels.py)
+MOST_LIST = 1_900_000                                # the apps up to 2.4.3 read 2 MB of an answer (MOST_JSON in tiknova/levels.py; 8 MB since then)
+MOST_CARD = 22_000                                   # bytes of a level's picture in the list, which all levels share: cwebp -size 21500 -pass 6 -m 6 -sharp_yuv -af
 TABLES = ("gifts", "bits", "rides", "murk")
 LIST = re.compile(r"(\{% for part in \()(.*?)(\) %\})", re.S)
 
@@ -217,6 +218,8 @@ def lacks(game: Game, level: str, files: list) -> list:
     wrong = [f"a translation: {one}" for one in levels_cards.lacking(cards, level, sorted(path.stem for path in (ROOT / "static" / "i18n").glob("[a-z]*.json")))]
     if levels_cards.read(levels_cards.draw_up(cards, level)) is None:
         wrong.append(f"a card the app can read: texts up to {levels_cards.MOST_TEXT} signs, a WebP of up to {levels_cards.MOST_PICTURE // 1000} kB, \"{{0}}\" for who sent it in what the stream is told")
+    if (size := (cards / f"{level}.webp").stat().st_size) > MOST_CARD:
+        wrong.append(f"a smaller picture: {level}.webp has {size} bytes, up to {MOST_CARD} are fine (cwebp -size 21500 -pass 6 -m 6 -sharp_yuv -af); the website keeps the large one")
     drawn = set(re.findall(r"^  A\.(\w+) = ", (ROOT / "static" / "js" / "art.js").read_text(encoding="utf-8"), re.M))
     wrong += [f"the drawing {row[1]} (static/js/art.js does not have it)" for row in said["gifts"].values() if row[1] not in drawn | set(said.get("drawings") or {})]
     wrong += [f"another name for its drawing {name}: static/js/art.js has one that is called so" for name in sorted(drawn & set(said.get("drawings") or {}))]
@@ -334,8 +337,10 @@ def sign(folder: Path, seed: bytes, listed: dict) -> None:
     if for_app["offers"] and len(shown["offers"]) != len(for_app["offers"]) or shown["price"] != shop["member"] or shown["standalone"] != shop["standalone"]:
         sys.exit("The app would not take everything in paid/home/shop.json: an address, a price or an id is not what it should be. Nothing was signed.")
     text = json.dumps({**listed, "shop": for_app}, separators=(",", ":"), ensure_ascii=False)
-    if len(json.dumps({"list": text})) > MOST_LIST:
-        sys.exit("The list has become too long for the apps that are out there. Nothing was signed.")
+    answer = len(json.dumps({"list": text}, ensure_ascii=False).encode())      # as the shop writes it: signs of other languages as they are
+    if answer > MOST_LIST:
+        sys.exit(f"The list has become too long for the apps that are out there: {answer} of {MOST_LIST} bytes. Nothing was signed.")
+    print(f"the shop's answer: {answer} of {MOST_LIST} bytes")
     (folder / "levels.json").write_text(json.dumps({"list": text, "sig": ed25519.b64(ed25519.sign(seed, text.encode()))}), encoding="utf-8")
     (folder / "offers.json").write_text(json.dumps({"offers": [{"kofi": offer["kofi"], **({"levels": offer["levels"]} if offer["levels"] else {"all": True})} for offer in shop["offers"] if offer["kofi"]]}, indent=1) + "\n", encoding="utf-8")
 

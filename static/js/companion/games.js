@@ -1,4 +1,4 @@
-/* The Companion, area Games: starts a game on the computer, and says which level of VacuumAdventure or Station Shine comes next.
+/* The Companion, area Games: starts a game on the computer, says which level of VacuumAdventure or Station Shine comes next, and what gifts do.
    The names of the levels stand in the page (companion.html); one that is newer than the app brings its own. */
 (function () {
   "use strict";
@@ -12,9 +12,9 @@
     const states = {}, places = {}, picked = {};            // picked: the shape somebody chose here for the next time a game opens
     area.box.classList.add("scroll");
     const tabs = CP.choice([["home", "VacuumAdventure"], ["shine", "Station Shine"], ["arcade", say("Arcade")]], shown, function (key) { shown = key; paint(); area.seen(); });
-    const now = CP.box("playing"), later = CP.box("card later"), shapes = CP.box("shapes"), levels = CP.box("levels"), list = CP.box("arcade");
+    const now = CP.box("playing"), later = CP.box("card later"), shapes = CP.box("shapes"), levels = CP.box("levels"), list = CP.box("arcade"), gifts = CP.giftSets(area);
     tabs.classList.add("tabs");
-    area.box.append(tabs, now, later, shapes, levels, list);
+    area.box.append(tabs, now, later, shapes, gifts.node, levels, list);
 
     const nameOf = function (id, deck) { const place = (places[id] || []).find(function (one) { return one.deck === deck; }), known = names[id + "/" + deck]; return (place && place.name) || (known && known[0]) || deck; };
     const pictureOf = function (id, deck) { const place = (places[id] || []).find(function (one) { return one.deck === deck; }); return place ? place.picture : ""; };
@@ -145,6 +145,10 @@
       shapes.hidden = !world || !states[shown] || states[shown].open;
       list.hidden = world;
       if (world) paintWorld(shown); else paintArcade();
+      // The gifts of a game stand above its levels; those of Lamplighter above the list while it runs, otherwise below: there are many other games in it.
+      const behind = world ? levels : running && running.key === "lamp" ? list : null;
+      if (gifts.node.nextElementSibling !== behind) area.box.insertBefore(gifts.node, behind);
+      gifts.show(world ? shown : "lamp");
     }
     const shapeChoice = function () {
       const known = remembered.includes(shown), entries = [["landscape", say("Wide window")], ["portrait", say("Tall window")]];
@@ -178,7 +182,7 @@
     }
     /** Which windows the computer can open as they were. Closing one adds it. */
     function windows(data) { remembered = data.remembered || []; if (shown !== "arcade") shapeChoice(); }
-    area.seen = function () { if (shown === "arcade") loadArcade(); else load(shown); };
+    area.seen = function () { if (shown === "arcade") loadArcade(); else load(shown); gifts.load(); };
     TN.on("play_windows", windows);
     TN.sync(loadAll);
     TN.on("arcade_changed", loadArcade);
