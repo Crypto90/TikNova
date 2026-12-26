@@ -124,6 +124,6 @@ if __name__ == "__main__":
     asked.add_argument("--out", type=Path, default=ROOT / "dist" / "VacuumAdventure.apk")
     asked.add_argument("--release", action="store_true")
     wanted = asked.parse_args()
-    with tempfile.TemporaryDirectory() as aside:           # as in scripts/phone.py: never the player's folder
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as aside:      # as in scripts/phone.py: never the player's folder
         os.environ["VACUUMADVENTURE_DATA_DIR"] = os.environ["TIKNOVA_DATA_DIR"] = aside
         build(wanted.out.resolve(), wanted.release)

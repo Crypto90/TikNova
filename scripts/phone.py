@@ -130,6 +130,6 @@ def write(folder: Path) -> None:
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         raise SystemExit(__doc__)
-    with tempfile.TemporaryDirectory() as aside:           # tiknova wants a folder of its own as soon as it is loaded: never the player's
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as aside:      # Windows keeps the log until the end; tiknova wants a folder of its own as soon as it is loaded: never the player's
         os.environ["VACUUMADVENTURE_DATA_DIR"] = os.environ["TIKNOVA_DATA_DIR"] = aside
         write(Path(sys.argv[1]).resolve())

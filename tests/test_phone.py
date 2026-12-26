@@ -304,6 +304,7 @@ def test_the_shell_is_ready_for_every_device():
     assert not re.search(r"setAllow(File|Content)Access\(true|onReceivedSslError|http://", java)
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="a phone puts a file in the place of another by renaming it, Windows does not")
 @pytest.mark.skipif(not shutil.which("javac"), reason="needs a JDK")
 def test_the_shell_keeps_things_safely(tmp_path):
     """The Java that writes to the phone's memory needs nothing of Android, so it can be tried here (tests/StoreCheck.java)."""
@@ -315,6 +316,7 @@ def test_the_shell_keeps_things_safely(tmp_path):
     assert done.returncode == 0, "\n".join(line for line in done.stdout.splitlines() if not line.startswith("ok")) + done.stderr[-1500:]
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="the APK is made on a Mac or on Linux")
 def test_the_shell_can_be_built(tmp_path):
     """Its Java without a warning, its pictures and its manifest: as in the APK, only without the pages."""
     try:

@@ -157,6 +157,8 @@ if __name__ == "__main__":
     os.environ[program.THIS.folder_variable] = sys.argv[sys.argv.index("--data-dir") + 1]        # before tiknova.window is loaded, which settles the folder; without one nothing starts here
     from tiknova import window as desktop
     desktop.ready = lambda _version: True           # no Qt is tried out on Linux
+    from tiknova import gamewindow
+    gamewindow.installed = lambda _name: None       # on Windows the real one may have been built already, and it would open instead
     if STEPS[0][0] == "program":
         _program(*STEPS.pop(0)[1:])
     sys.argv = [str(ROOT / "vacuumadventure.py"), *sys.argv[2:]]
