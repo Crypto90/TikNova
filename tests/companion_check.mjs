@@ -1200,7 +1200,7 @@ await part(async () => {
 await part(async () => {
   const state = { on: false, problem: "", address: "", port: 0, code: false, system: "win32", devices: [], addresses: [{ address: "192.168.1.5", card: "Wi-Fi", virtual: false }, { address: "10.8.0.2", card: "tun0", virtual: true }] };
   const VERSION = DASHBOARD.match(/data-version="([^"]+)"/)[1], sent = [];
-  const page = open(DASHBOARD, [{ code: "Date.now = () => 1798000000000 + performance.now();" }, ...scripts(DASHBOARD, /speaker|worldclock|dashboard\//)], async (url, body, method) => {
+  const page = open(DASHBOARD, [{ code: "Date.now = () => 1798000000000 + performance.now();" }, ...scripts(DASHBOARD, /speaker|worldclock|gift_sets|dashboard\//)], async (url, body, method) => {
     if (method === "POST" && url.startsWith("/api/companion")) sent.push([url.replace("/api/companion/", ""), body]);
     if (url === "/api/companion/config") Object.assign(state, body.on === false ? { on: false, address: "", port: 0, code: false } : { on: true, address: body.address || "192.168.1.5", port: 5050 });
     if (url === "/api/companion/code") { state.code = true; return { rows: ["101", "010", "111"], code: "ABCD-2345", address: "http://192.168.1.5:5050", seconds: 300 }; }

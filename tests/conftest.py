@@ -12,7 +12,7 @@ os.environ["TIKNOVA_DATA_DIR"] = _DATA
 os.environ["TIKNOVA_LANGUAGE"] = "en"          # the tests read the app in English, whatever language this computer speaks
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from tiknova import actions, chatbot, clash, comet, companion, drift, economy, games, giveaway, guard, guess, home, island, lamp, moderation, music, pads, paths, pond, quiz, room, server, shine, skyline, spelling, spotify, sprint, stardrop, tiktok, titan, translate, treasure, tts, updater, vault, versus  # noqa: E402
+from tiknova import actions, chatbot, clash, comet, companion, drift, economy, games, gifts, giveaway, guard, guess, home, island, lamp, moderation, music, pads, paths, pond, quiz, room, server, shine, skyline, spelling, spotify, sprint, stardrop, tiktok, titan, translate, treasure, tts, updater, vault, versus  # noqa: E402
 from tiknova import goals, state, streams, worldclock  # noqa: E402
 from tiknova.core import app, db, reset_config_cache, socketio  # noqa: E402
 from tiknova.state import session  # noqa: E402
@@ -23,7 +23,7 @@ if os.path.realpath(paths.DATA_DIR) != os.path.realpath(_DATA):      # every tes
 server.init()
 
 
-def _no_tiktok(_listener):
+def _no_tiktok(*_listener):
     raise ConnectionError("no test reaches TikTok")
 
 
@@ -78,10 +78,13 @@ def clean(monkeypatch):
     goals._waiting.clear(); goals._earlier.clear(); goals._steps.clear(); goals._celebrated.clear()
     chatbot._refused.clear()
     state._lastx = None; state._lastx_unsaved.clear(); state._avatar_tried.clear(); state._avatar_jobs.clear()
+    gifts._asked_at = gifts._tried_at = 0.0
+    tiktok._reading.clear()
     streams._live.update(on=False, open=False)               # a test may have ended in the middle of a stream
     while not tiktok._events.empty():
         tiktok._events.get_nowait(); tiktok._events.task_done()
     monkeypatch.setattr(tiktok, "_build_client", _no_tiktok)   # no test reaches TikTok; tests/fake_tiktok.py stands in for it
+    monkeypatch.setattr(tiktok, "_list_client", _no_tiktok)    # nor for its list of gifts
     monkeypatch.setattr(spelling, "requests", None)          # nothing typed in a test leaves this computer
     monkeypatch.setattr(pads, "_command", lambda: [sys.executable, "-c", ""])      # nor a controller (tests/made_up_pad.py makes some up)
     monkeypatch.setattr(spotify, "_system", lambda: None)    # and no test touches the Spotify of whoever runs it

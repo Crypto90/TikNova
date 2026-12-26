@@ -33,16 +33,5 @@ MOST = {"drone": 10, "turbo": 4, "crew": 3, "wave": 2, "dust": 5, "slime": 4, "j
 DECKS = ("observatory", "lagoon", "cargo", "candy", "reactor", "biodome", "ice", "music", "zen", "mine", "arcade")      # the same names and the same order as in static/js/games/shine_decks.js
 
 
-def _other(coins: int) -> tuple[str, int]:
-    """A gift that is not in the list helps, by what it is worth."""
-    if coins >= 500:
-        return "wave", 1
-    if coins >= 30:
-        return "crew", 1
-    if coins >= 5:
-        return "turbo", 1
-    return "drone", max(1, coins)
-
-
-game = hosted.Played("shine", "Station Shine", HELP, TROUBLE, NAMES, GIFTS, MOST, _other, {"follow": "drone", "share": "drone", "subscribe": "turbo", "tap": "drone"}, DECKS, peak="zero")
+game = hosted.Played("shine", "Station Shine", HELP, TROUBLE, NAMES, GIFTS, MOST, {"follow": "drone", "share": "drone", "subscribe": "turbo", "tap": "drone"}, DECKS, peak="zero")
 game.face = lambda deck: {"picture": f"/static/img/decks/{deck}.webp"}      # how a deck looks when the chat votes and where the streamer chooses one

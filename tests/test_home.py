@@ -45,9 +45,9 @@ def test_every_gift_does_what_the_list_says(api, sockets):
         assert [e["effect"] for e in effects(page)] == [effect]
     gift(api, "mia", home.GIFTS["helper"], count=99)
     assert effects(page)[0]["times"] == home.MOST["helper"]
-    gift(api, "max", "Paper Crane", coins=99)                              # a gift that is not in the list helps by its worth
+    gift(api, "max", "Paper Crane", coins=30)                              # a gift that is not in the list helps by its worth
     gift(api, "max", "Corgi", coins=600)
-    assert [e["effect"] for e in effects(page)] == ["crew", "bubbles"]
+    assert [(e["effect"], e["times"]) for e in effects(page)] == [("crew", 1), ("crew", 2)]      # the wave costs a Galaxy
 
 
 def test_the_hand_heart_works_by_tiktoks_name_and_by_the_one_a_streamer_has_set_before(api, sockets):
@@ -59,6 +59,7 @@ def test_the_hand_heart_works_by_tiktoks_name_and_by_the_one_a_streamer_has_set_
         for sent in ("Hand Heart", "hand hearts"):
             gift(api, "mia", sent, coins=100)
             assert [e["effect"] for e in effects(page)] == ["pillows"]
+        assert "Hand Heart" in [row["gift"] for row in api.get("/api/home")["state"]["legend"]]      # viewers look for the name TikTok shows
 
 
 def test_two_big_gifts_in_a_quiet_chat_bring_the_tornado(api, sockets):

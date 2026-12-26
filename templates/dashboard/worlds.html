@@ -1,9 +1,10 @@
 {# 3D Games tab: the full 3D games the streamer plays themselves (tiknova/hosted.py). A 3D game runs in a window of
    its own, so there is no preview here: the tab starts the window, shows how the round stands and holds the
    settings. What every game has comes from the macro below and is handled the same way in worlds.js; a game adds
-   its description, its levels, its test buttons and its list of gifts. The order is what the streamer needs first: what runs now
+   its description, its levels, its test buttons and its effects. The order is what the streamer needs first: what runs now
    and what comes next, then the levels to choose from, and after that everything that is read once. #}
 {% import "dashboard/_sound.html" as sound %}
+{% import "dashboard/_gifts.html" as gifts %}
 {% import "_names.html" as names %}
 {% macro world(id, name, icon, tint, decks, pictures, escalates=false, pulse="Fire the pulse") %}
 <div class="hidden space-y-6" data-world="{{ id }}">
@@ -115,6 +116,7 @@
             </div>
         </div>
     </div>
+    {{ caller("gifts") }}
     <div class="tn-card space-y-4" data-world-form>
         <h4 class="tn-card-title"><i class="fa-solid fa-sliders text-brand-300"></i> The game</h4>
         <div class="grid sm:grid-cols-3 gap-3">
@@ -123,32 +125,19 @@
             <div><label class="tn-label" for="{{ id }}-quality">Picture</label>
                 <select class="tn-input" id="{{ id }}-quality" name="quality" data-change="worlds.config"><option value="high">Fine: shadows and sharp edges</option><option value="low">Fast: for an older computer</option></select></div>
             <div><label class="tn-label" for="{{ id }}-coins">Coins for the best helper</label><input class="tn-input" id="{{ id }}-coins" name="coins" type="number" min="0" data-change="worlds.config"></div>
-            <div><label class="tn-label" for="{{ id }}-taps">Likes for a viewer's own helper (0: none)</label><input class="tn-input" id="{{ id }}-taps" name="taps" type="number" min="0" data-change="worlds.config"></div>
         </div>
         <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
             <label class="tn-switch"><input type="checkbox" name="autopilot" data-change="worlds.config"><span></span> Auto mode: it drives by itself while my hands are off the keys</label>
             <label class="tn-switch"><input type="checkbox" name="hud" data-change="worlds.config"><span></span> Show the display over the game; H does the same there</label>
-            <label class="tn-switch"><input type="checkbox" name="others" data-change="worlds.config"><span></span> Every other gift helps, by its worth</label>
             {% if escalates %}<label class="tn-switch"><input type="checkbox" name="escalate" data-change="worlds.config"><span></span> Gift power: the more gifts, the wilder it gets</label>{% endif %}
         </div>
-        <p class="tn-hint">Another size or picture quality builds the place anew: the round starts over in the open window. The second helper of a round gets half of the coins, the third a quarter. With every other gift helping, no gift is wasted.</p>
+        <p class="tn-hint">Another size or picture quality builds the place anew: the round starts over in the open window. The second helper of a round gets half of the coins, the third a quarter.</p>
         <h4 class="tn-card-title pt-2"><i class="fa-solid fa-volume-high text-pink-400"></i> Sound</h4>
         {{ sound.levels("worlds", "A small band plays its own tune for every place. Switch it off if you play music of your own on the stream; M does the same in the game.") }}
         <p class="tn-hint">The game plays its sound in its own window. Capture the window's sound with it (in OBS: "Application Audio Capture", or your desktop sound).</p>
-        {{ caller("gifts") }}
-        <p class="tn-hint">Type the name of a gift as TikTok shows it, or pick one that TikNova has already seen. A gift can do one thing only; an effect without a gift is switched off. The game shows the list on stream, so your viewers know what each gift does. The first message of a viewer puts their name into the game, likes charge up what you set off with Space, and a follow or a share sends a helper for a short while.</p>
+        <p class="tn-hint">The game shows on stream what each gift does. The first message of a viewer puts their name into the game, likes charge up what you set off with Space, and a follow or a share sends a helper for a short while.</p>
     </div>
 </div>
-{% endmacro %}
-{% macro gifts(id, title, icon, tint, rows) %}
-        <h4 class="tn-card-title pt-2"><i class="fa-solid {{ icon }} {{ tint }}"></i> {{ title }}</h4>
-        <div class="grid lg:grid-cols-2 gap-x-8 gap-y-3">
-            {% for key, art, name, what in rows %}
-            <div class="flex items-center gap-3"><span class="shrink-0 w-8 h-8" data-world-art="{{ art }}"></span>
-                <div class="min-w-0 flex-1"><label class="font-bold text-white text-sm" for="{{ id }}-gift-{{ key }}">{{ name }}</label><p class="tn-hint">{{ what }}</p></div>
-                <input class="tn-input w-36 shrink-0" id="{{ id }}-gift-{{ key }}" name="gift_{{ key }}" list="gift-names" maxlength="60" placeholder="No gift" data-change="worlds.config" data-notranslate></div>
-            {% endfor %}
-        </div>
 {% endmacro %}
 
 <div class="tn-head">
@@ -187,18 +176,17 @@
             <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="worlds.sim" data-kind="chat">A viewer writes</button>
             <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="worlds.sim" data-kind="like">25 likes</button>
 {% elif part == "gifts" %}
-        {{ gifts("shine", "Gifts that help", "fa-gift", "text-amber-300", [
-            ("drone", "drone", "Service drone", "A drone with the sender's name cleans for 30 seconds."),
-            ("turbo", "bolt", "Power brushes", "Your brushes are wider and stronger for 20 seconds."),
-            ("crew", "crew", "Cleaning crew", "Three drones cross the deck and leave it clean behind them."),
-            ("wave", "nova", "Shine wave", "A ring from your pod cleans almost a quarter of the deck.")]) }}
-        {{ gifts("shine", "Gifts that make trouble", "fa-cloud-bolt", "text-rose-300", [
-            ("dust", "puff", "Meteor dust", "A cloud of dust comes down on one spot."),
-            ("slime", "slime", "Slime blob", "A blob crawls about and leaves a trail of slime. Run it over to stop it."),
-            ("jam", "knot", "Jammed brushes", "Your brushes stop until you have hammered them free."),
-            ("blackout", "plug", "Power cut", "The lights of the deck go out for a while."),
-            ("storm", "stormcloud", "Dust storm", "Dust comes down all over the deck."),
-            ("airlock", "hatch", "Airlock blast", "The whole deck is dusty again: the shift starts over.")]) }}
+    {{ gifts.card("shine", [
+        ("drone", "drone", "Service drone", "Cleans for 30 seconds with the viewer's name", "A drone with the sender's name cleans for 30 seconds."),
+        ("turbo", "bolt", "Power brushes", "Wider and stronger for 20 seconds", "Your brushes are wider and stronger for 20 seconds."),
+        ("crew", "crew", "Cleaning crew", "Three drones cross the deck", "Three drones cross the deck and leave it clean behind them."),
+        ("wave", "nova", "Shine wave", "Cleans almost a quarter at once", "A ring from your pod cleans almost a quarter of the deck.")], [
+        ("dust", "puff", "Meteor dust", "A cloud of dust on one spot", "A cloud of dust comes down on one spot."),
+        ("slime", "slime", "Slime blob", "It crawls about and leaves a trail", "A blob crawls about and leaves a trail of slime. Run it over to stop it."),
+        ("jam", "knot", "Jammed brushes", "Your brushes stand still for a moment", "Your brushes stop until you have hammered them free."),
+        ("blackout", "plug", "Power cut", "The lights go out for a while", "The lights of the deck go out for a while."),
+        ("storm", "stormcloud", "Dust storm", "Dust all over the deck", "Dust comes down all over the deck."),
+        ("airlock", "hatch", "Airlock blast", "The whole deck is dusty again", "The whole deck is dusty again: the shift starts over.")], "A viewer's own drone for likes") }}
 {% endif %}
 {% endcall %}
 
@@ -333,18 +321,17 @@
         </div>
     </div>
 {% elif part == "gifts" %}
-        {{ gifts("home", "Gifts that help", "fa-gift", "text-amber-300", [
-            ("helper", "robo", "Helper robot", "A little robot with the sender's name cleans for 30 seconds."),
-            ("turbo", "bolt", "Turbo suction", "Your robot is faster and reaches farther for 20 seconds."),
-            ("crew", "roboteam", "Robot team", "Three robots clean side by side for a while."),
-            ("bubbles", "bubble", "Bubble wave", "A ring of soap bubbles runs out from your robot and cleans almost a quarter of the place.")]) }}
-        {{ gifts("home", "Gifts that make trouble", "fa-cloud-bolt", "text-rose-300", [
-            ("popcorn", "popcorn", "Rain of dirt", "It rains what belongs to the place: popcorn in the living room, maple leaves in the Japanese house, bones in the crypt."),
-            ("spill", "spill", "Something tips over", "A drink, a pot of syrup or an oil drum leaves a puddle. On a lawn it is plant food, and the grass shoots up again."),
-            ("sock", "sock", "Caught in the brushes", "A sock, a garden hose or a mummy bandage: your brushes stop until you have pulled it out."),
-            ("dark", "stormcloud", "Out of sight", "The lights go out, or a sandstorm, a snowstorm, a fog or a swarm of bats takes your sight for a while."),
-            ("pillows", "pillow", "Things fly about", "Cushions, snowballs, pumpkins or skulls fly at you, and what bursts makes more dirt."),
-            ("party", "disco", "Everything dirty again", "A house party, an avalanche or the curse of the pharaoh: the whole place is dirty again.")]) }}
+    {{ gifts.card("home", [
+        ("helper", "robo", "Helper robot", "Cleans for 30 seconds with the viewer's name", "A little robot with the sender's name cleans for 30 seconds."),
+        ("turbo", "bolt", "Turbo suction", "Faster and farther for 20 seconds", "Your robot is faster and reaches farther for 20 seconds."),
+        ("crew", "roboteam", "Robot team", "Three robots clean side by side", "Three robots clean side by side for a while."),
+        ("bubbles", "bubble", "Bubble wave", "Cleans almost a quarter at once", "A ring of soap bubbles runs out from your robot and cleans almost a quarter of the place.")], [
+        ("popcorn", "popcorn", "Rain of dirt", "It rains what belongs to the place", "It rains what belongs to the place: popcorn in the living room, maple leaves in the Japanese house, bones in the crypt."),
+        ("spill", "spill", "Something tips over", "A puddle or an oil stain", "A drink, a pot of syrup or an oil drum leaves a puddle. On a lawn it is plant food, and the grass shoots up again."),
+        ("sock", "sock", "Caught in the brushes", "Your robot is stuck for a moment", "A sock, a garden hose or a mummy bandage: your brushes stop until you have pulled it out."),
+        ("dark", "stormcloud", "Out of sight", "Lights out, fog or a storm", "The lights go out, or a sandstorm, a snowstorm, a fog or a swarm of bats takes your sight for a while."),
+        ("pillows", "pillow", "Things fly about", "Cushions, snowballs, pumpkins", "Cushions, snowballs, pumpkins or skulls fly at you, and what bursts makes more dirt."),
+        ("party", "disco", "Everything dirty again", "A house party, an avalanche or a curse", "A house party, an avalanche or the curse of the pharaoh: the whole place is dirty again.")], "A viewer's own helper for likes") }}
 {% endif %}
 {% endcall %}
 

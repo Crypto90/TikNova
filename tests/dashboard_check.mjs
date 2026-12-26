@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { BROKEN, open } from "./mini_dom.mjs";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url))), HTML = fs.readFileSync(process.argv[2], "utf8");
-const SCRIPTS = [...HTML.matchAll(/<script src="\/(static\/js\/(?:speaker|worldclock|pictures|dashboard\/[\w-]+)\.js)">/g)].map((match) => path.join(ROOT, match[1]));
+const SCRIPTS = [...HTML.matchAll(/<script src="\/(static\/js\/(?:speaker|worldclock|pictures|gift_sets|dashboard\/[\w-]+)\.js)">/g)].map((match) => path.join(ROOT, match[1]));
 const VERSION = HTML.match(/data-version="([^"]+)"/)[1];
 let failed = 0;
 const check = (what, fine, more) => { if (!fine) failed++; console.log((fine ? "ok   " : "FAIL ") + what + (fine || more === undefined ? "" : "  " + JSON.stringify(more))); };

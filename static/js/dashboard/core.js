@@ -292,7 +292,7 @@ const TN = (function () {
   const openDialogs = function () { return $$(".tn-modal:not(.hidden)").sort(function (a, b) { return question(a) - question(b); }); };
   // What stood in a dialog when it opened. Only a dialog marked data-asks is compared: in all of its fields, or in those the mark names.
   const atFirst = new Map();
-  const content = function (dialog) { return JSON.stringify($$(dialog.dataset.asks || "input:not([type=hidden]), select, textarea", dialog).map(function (field) { return field.type === "checkbox" ? field.checked : field.value; })); };
+  const content = function (dialog) { return JSON.stringify($$(dialog.dataset.asks || "input:not([type=hidden]), [data-gift-field], select, textarea", dialog).map(function (field) { return field.type === "checkbox" ? field.checked : field.value; })); };
   /** Close a dialog the way a slip of the hand does it: Escape, or a click beside it. What was typed is not thrown away unasked. */
   async function leave(dialog) {
     const typed = dialog.dataset.asks !== undefined && atFirst.get(dialog) !== content(dialog);
@@ -362,7 +362,7 @@ const TN = (function () {
         if (field.type === "checkbox") field.checked = !!value;
         else field.value = value === null || value === undefined ? "" : value;
         held.set(field, holds(field));
-        if (field.getAttribute("list") === "gift-names") TN.gifts.check(field);      // a wrong name may have been saved long ago
+        if (field.dataset.giftField !== undefined) TN.gifts.tile(field);      // its button shows the gift
       });
     },
   };
@@ -537,14 +537,14 @@ const TN = (function () {
   function refuse(message) { toast(message, "error"); const error = new Error(message); error.handled = true; return error; }
   function orPutBack(field, result) {
     if (!result || typeof result.then !== "function" || !field || field.type === "file") return result;
-    const sent = holds(field), before = field.type === "checkbox" ? !sent : held.get(field);
+    const gift = field.dataset.giftField !== undefined, sent = holds(field), before = field.type === "checkbox" ? !sent : gift ? field.dataset.giftWas : held.get(field);
     return result.then(function (value) {
       held.set(field, holds(field));                 // the tab may have put in what was really stored
       if (refused.delete(field)) mark(field, false);  // a mark the tab made itself stays
       return value;
     }, function (error) {
       if (TYPED.includes(field.type)) { refused.add(field); mark(field, true); }
-      else if (before !== undefined && holds(field) === sent) { if (field.type === "checkbox") field.checked = before; else field.value = before; }
+      else if (before !== undefined && holds(field) === sent) { if (field.type === "checkbox") field.checked = before; else if (gift) TN.gifts.put(field, before); else field.value = before; }
       throw error;
     });
   }
@@ -656,6 +656,13 @@ const TN = (function () {
     let pressed = null, released = null;             // a text selected with the mouse may end outside the dialog: that is no click beside it
     document.addEventListener("mousedown", function (event) { pressed = event.target; }, true);
     document.addEventListener("mouseup", function (event) { released = event.target; }, true);
+    // The second click of a double-click counts for what the first one was aimed at. When that one has opened or closed a dialog, something else
+    // lies under the mouse by now: a double-click on a gift would choose whatever gift comes up there, unseen.
+    let under = null;
+    document.addEventListener("click", function (event) {
+      const top = openDialogs().pop();
+      if (event.detail < 2) under = top; else if (top !== under) { event.preventDefault(); event.stopImmediatePropagation(); }
+    }, true);
     document.addEventListener("click", function (event) {
       const tabButton = event.target.closest("[data-tab]");
       if (tabButton) { show(tabButton.dataset.tab); return; }

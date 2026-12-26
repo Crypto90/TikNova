@@ -194,7 +194,7 @@ async function missed() {                                           // the Timer
   const nodes = {}, $ = function (name) { return nodes[name] = nodes[name] || new Node(); }, heard = {};
   let tab = null, timer = { running: false, remaining: 0, server_time: 0, ends_at: 0, on_end_rule: 0, missed_end: 0, gift_times: [], default_seconds: 60, max_seconds: 0 };
   const TN = { $: $, $$: function () { return []; }, html: String.raw, setHTML() {}, overlayUrl: String, linkUrl: String, t: function (text, values) { return text.replace("{0}", values && values[0]); }, form: { fill() {}, read() { return {}; } }, toast() {},
-    api: async function (url) { return url === "/api/timer" ? { timer: timer } : { rules: [] }; }, socket: { on: function (name, fn) { heard[name] = fn; } }, tab: function (_name, own) { tab = own; }, on() {}, debounce: function (fn) { return fn; }, fillRules: async function () {}, gifts: { check() {} } };
+    api: async function (url) { return url === "/api/timer" ? { timer: timer } : { rules: [] }; }, socket: { on: function (name, fn) { heard[name] = fn; } }, tab: function (_name, own) { tab = own; }, on() {}, debounce: function (fn) { return fn; }, fillRules: async function () {}, gifts: { tile() {} } };
   vm.runInNewContext(fs.readFileSync(path.join(ROOT, "static", "js", "dashboard", "timer.js"), "utf8"), { TN: TN, setInterval() {}, clearInterval() {}, Date: { now: function () { return 0; } }, console: console });
   tab.init();
   await tab.show();

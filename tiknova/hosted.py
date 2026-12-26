@@ -3,10 +3,11 @@
 In these games the viewers do not play: they help the streamer or get in the way, with gifts. Every game has a
 list of effects, some that help and some that make trouble, and the streamer chooses which gift sets off which.
 The choice is stored as ``gift_<effect>`` in the game's settings; an effect without a gift is switched off, and
-a gift can do one thing only. A gift that is not in the list helps by what it is worth, unless the streamer
-switched that off (``others``).
+a gift can do one thing only. A gift that is not in the list helps by what it is worth, at the prices of the gifts
+that are (``by_worth``), unless the streamer switched that off (``others``).
 """
 from . import gifts
+from .core import cfg_get
 
 
 def defaults(chosen: dict) -> dict:
@@ -28,19 +29,30 @@ def chosen(data: dict, current: dict, effects: tuple, names: dict) -> tuple[dict
     for key, name in asked.items():
         twin = next((other for other in effects if other != key and name and gifts.key(after[other]) == gifts.key(name)), None)
         if twin:
-            return {}, f"{name} already does something else in this game: {names[twin]}. A gift can do one thing.", {"effect": key, "twin": twin}
+            return {}, f"A gift can do one thing. {name} already does something else in this game: {names[twin]}.", {"effect": key, "twin": twin}
     return {"gift_" + key: name for key, name in asked.items()}, None, {}
 
 
+def by_worth(settings: dict, helps: tuple, most: dict, coins: int) -> tuple[str | None, int]:
+    """What a gift does that is not in the list: the strongest help whose gift costs no more than this one was worth (the whole
+    combo), as often as its price goes into it. None if it is worth less than every help. A help whose gift nobody knows the
+    price of is passed over: taken for nothing, a single Rose would set it off. Needs an app context."""
+    catalog = cfg_get("gift_catalog")
+    for key in reversed(helps):
+        price = gifts.about(settings["gift_" + key], catalog)["coins"]
+        if 0 < price <= coins:
+            return key, min(coins // price, most[key])
+    return None, 0
+
+
 def legend(settings: dict, effects: tuple, helps: tuple) -> list[dict]:
-    """Which gift does what, as the game shows it on stream: only the effects that have a gift, with the gift's
-    picture if TikNova has seen that gift. Needs an app context."""
-    catalog = {gifts.key(gift["name"]): gift for gift in gifts.all_gifts()}
-    rows = []
+    """Which gift does what, as the game shows it on stream: only the effects that have a gift, with the name viewers find in
+    TikTok now and the gift's picture if TikNova has seen that gift. Needs an app context."""
+    catalog, rows = cfg_get("gift_catalog"), []
     for key in effects:
-        name = str(settings["gift_" + key] or "").strip()
-        if name:
-            rows.append({"effect": key, "side": "help" if key in helps else "trouble", "gift": name, "image": (catalog.get(gifts.key(name)) or {}).get("image_url", "")})
+        gift = gifts.about(settings["gift_" + key], catalog)
+        if gift["name"]:
+            rows.append({"effect": key, "side": "help" if key in helps else "trouble", "gift": gift["name"], "image": gift["image_url"]})
     return rows
 
 
@@ -61,7 +73,7 @@ import time            # noqa: E402
 from collections import deque  # noqa: E402
 
 from . import arcade, economy, games, standstill  # noqa: E402
-from .core import app, as_int, body, cfg_get, cfg_set, cfg_update, db, emit, fail, logger, ok  # noqa: E402
+from .core import app, as_int, body, cfg_set, cfg_update, db, emit, fail, logger, ok  # noqa: E402
 from .rounds import plain  # noqa: E402
 from .state import avatar_for  # noqa: E402
 
@@ -86,9 +98,9 @@ class Played:
     HEAT_COOLS, HEAT_AFTER = 0.009, 0.3             # how much of it is lost in a second (half of that while the viewers tap), and what is left after the peak
     NAMED_MOST, PEOPLE_MOST = 12, 600
 
-    def __init__(self, key: str, name: str, helps: tuple, troubles: tuple, names: dict, gift_names: dict, most: dict, others, support: dict, decks: tuple = (), peak: str = "", skins: tuple = ()):
+    def __init__(self, key: str, name: str, helps: tuple, troubles: tuple, names: dict, gift_names: dict, most: dict, support: dict, decks: tuple = (), peak: str = "", skins: tuple = ()):
         self.key, self.name, self.helps, self.troubles, self.effects = key, name, helps, troubles, helps + troubles
-        self.names, self.most, self.others, self.support = names, most, others, support
+        self.names, self.most, self.support = names, most, support
         self.decks = decks          # the places a round can be played in; "tour" goes through all of them, a new one every round, by chance
         self.skins = skins          # how what the streamer drives can look; with it go two colours of their choice ("": the skin's own)
         self.peak = peak            # the effect that happens when gift power is full; a game without one stays as calm as it is
@@ -249,6 +261,8 @@ class Played:
     def announce(self, event: str, **extra) -> None:
         if event in ("won", "round"):
             extra["records"] = self.records()
+        if event == "config":                               # another window of the dashboard shows the same settings and the same gifts
+            extra["config"] = self.config()
         emit(self.key + "_updated", {"state": self.public(), "event": event, **extra})
 
     def send(self, effect: str, who: dict | None = None, times: int = 1, **extra) -> bool:
@@ -270,15 +284,20 @@ class Played:
             if not settings["enabled"] or not self.open():
                 return
             effect, times = effect_of(settings, self.effects, event.get("gift")), event["count"]
-            if effect is None:
+            if "effect" in event:                           # it waited: it does what it did when it was sent, whatever the streamer has set since
+                effect, times = event["effect"], event["times"]
+            elif effect is None:
                 if not settings["others"]:
                     return
-                effect, times = self.others(event["diamonds_total"])
+                effect, times = by_worth(settings, self.helps, self.most, event["diamonds_total"])
             if game["phase"] != "play":
-                arcade.keep(self.key, game, event, self.clock())
+                arcade.keep(self.key, game, event, self.clock(), effect=effect, times=times)
                 self._save()                                # somebody paid for it
                 return
-            self.send(effect, self._person(game, event), times)
+            if effect:
+                self.send(effect, self._person(game, event), times)
+            else:                                           # worth less than the cheapest help: nobody who pays gets less than somebody who follows
+                self.send(self.support["follow"], self._person(game, event), 1, support="gift")
             self.marks.update(dirty=True)
             if self.peak and settings["escalate"]:
                 self._warm(game, event)
@@ -685,7 +704,11 @@ class Played:
         return ok(places=[{"deck": deck, **self.face(deck)} for deck in self.playable()], records=self.records())
 
     def _api_config(self):
-        data, current = body(), self.config()
+        data = body()
+        with self.lock:                                     # from the look at the settings on: two windows may give the same gift to two effects at the same moment
+            return self._configure(data, self.config())
+
+    def _configure(self, data: dict, current: dict):
         changes = {**arcade.switches(data), **arcade.numbers(data, current, {"coins": (0, 100000), "taps": (0, 100000)})}
         changes.update({key: bool(data[key]) for key in ("autopilot", "hud", "others", *(("escalate",) if self.peak else ())) if key in data})
         if data.get("size") in SIZES:
@@ -704,11 +727,10 @@ class Played:
         if problem:
             return fail(problem, **about)
         changes.update(gifts_chosen)
-        with self.lock:
-            cfg_update(self.key, changes, self.defaults)
-            stopped = arcade.only(self.key, changes)
-            self.announce("config")
-            return ok(state=self.public(), config=self.config(), stopped=stopped)
+        cfg_update(self.key, changes, self.defaults)
+        stopped = arcade.only(self.key, changes)
+        self.announce("config")
+        return ok(state=self.public(), config=self.config(), stopped=stopped)
 
     def _api_action(self, action):
         actions = {"seat": self.take_seat, "leave": self.leave, "report": self.report, "won": self.won, "begin": self.begin, "pulse": self.pulse, "try": self.try_, "new": self.new, "play": self.play, "then": self.then, "reset": self.reset}

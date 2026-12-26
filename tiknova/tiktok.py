@@ -409,6 +409,45 @@ async def _close(client) -> None:
         pass
 
 
+# ── The list of gifts without a LIVE ─────────────────────────────────────────
+
+
+def _list_client():
+    """A client that asks for nothing but TikTok's list of gifts. The list is the same for every account, so the streamer's name stays here."""
+    from TikTokLive import TikTokLiveClient
+    return TikTokLiveClient(unique_id="tiktok")
+
+
+async def _gift_list():
+    client = _list_client()
+    try:
+        return await asyncio.wait_for(client.web.fetch_gift_list(), SIGN_TIMEOUT)
+    finally:
+        await _close(client)
+
+
+_reading: dict = {}                  # "stop": ends the request for the list that is under way
+
+
+async def _read_list():
+    loop, task = asyncio.get_running_loop(), asyncio.current_task()
+    _reading["stop"] = lambda: loop.call_soon_threadsafe(task.cancel)
+    try:
+        return await _gift_list()
+    finally:
+        _reading.clear()
+
+
+def fetch_gifts() -> None:
+    """TikTok's list of gifts for a streamer who chooses gifts before the LIVE. Without it there are the prices of ``gifts.KNOWN``. Needs an app context."""
+    try:
+        found = asyncio.run(_read_list())
+    except (Exception, asyncio.CancelledError) as error:  # noqa: BLE001 - nothing depends on it, and it is asked for again
+        logger.info("TikTok's gift list did not come: %r", error.__cause__ or error)
+        return
+    gifts.learn(found)
+
+
 # ── What went wrong, in words ────────────────────────────────────────────────
 
 
@@ -509,6 +548,11 @@ def connect(username: str) -> None:
 def shut_down(wait: float = 3) -> None:
     """TikNova closes: what was heard is still counted, and where the stream stands is written down."""
     try:
+        if stop := _reading.get("stop"):              # the window is gone already: nobody waits half a minute for a list of gifts
+            stop()
+    except RuntimeError:                              # it came in this moment
+        pass
+    try:
         if _switch.acquire(timeout=1):
             try:
                 _stop(wait=1)
@@ -591,6 +635,15 @@ def api_status():
         stats=session.snapshot(),
         clients=role_counts(),
     )
+
+
+@app.route("/api/gifts/refresh", methods=["POST"])
+def api_gifts_refresh():
+    """The streamer looks at gifts: ask TikTok for its list if the one here is old. "gift_catalog" tells the dashboard when it is there."""
+    due = gifts.list_is_due(clicked=True)
+    if due:
+        run_async(fetch_gifts)
+    return ok(asked=due)
 
 
 @app.route("/api/settings", methods=["GET", "POST"])

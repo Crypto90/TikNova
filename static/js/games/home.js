@@ -182,7 +182,7 @@
       const trouble = TROUBLE.indexOf(what) >= 0; feel.event(what, times);
       o.line(T.told(state.deck, what).replace("{0}", who ? who.nickname : T.streamer), trouble ? "#fda4af" : what === "pulse" ? "#a5f3fc" : "#fde68a");
       if (!TUNED[what] || !music || !music.sting(TUNED[what]) || what === "tornado") SFX.sample(SOUND[what], data.support === "tap" ? { gain: 0.5 } : undefined);
-      if (what === "helper") { for (let n = 0; n < times; n++) if (data.support !== "tap" || helpers.length < 10) helper(who, data.support === "tap" ? 10 : data.support ? 15 : 30); }
+      if (what === "helper") { for (let n = 0; n < times; n++) if (!["tap", "gift"].includes(data.support) || helpers.length < 10) helper(who, data.support === "tap" ? 10 : data.support ? 15 : 30); }
       else if (what === "turbo") turbo = Math.max(now, turbo) + 20000 * times;
       else if (what === "crew") for (let n = 0; n < times; n++) { const lead = helper(who, 18, null, 0); helper(who, 18, lead, -1); helper(who, 18, lead, 1); }
       else if (what === "bubbles" || what === "pulse") waves.push({ x: rider.x, z: rider.z, reach: what === "bubbles" ? 0.28 * Math.sqrt(place.width * place.depth * times) : 4.2, age: 0, seconds: what === "bubbles" ? 1.9 : 0.7, who: who, done: 0, foam: what === "bubbles" });

@@ -516,6 +516,7 @@
   }
   TN.on("live.test", function () { openTest($("#live-test-panel").classList.contains("hidden")); });
   $("#live-test-panel").addEventListener("keydown", function (event) { if (event.key === "Escape") openTest(false); });
+  TN.on("live.simGift", function (field) { const coins = TN.gifts.price(field.value); if (coins) $("#sim-diamonds").value = coins; });      // what it costs on TikTok; another price can still be tried
   TN.on("live.sim", async function (button) {
     const fields = TN.form.read("#sim-fields");
     const payload = { type: button.dataset.type, username: fields.username.trim(), follower: $("#sim-follower").checked,

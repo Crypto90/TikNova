@@ -165,7 +165,7 @@ One more game in the Arcade is yours to play: in **Lamplighter** you fly a ship 
 
 ## 3D Games you play yourself
 
-Full 3D games where you are the player and your viewers are not: they help you or get in your way, with gifts, and you choose which gift does what. Each game is a handful of places built in detail, runs in a window of its own that you can make as big as you like (or fullscreen) and that opens again where you left it, as big as it was, and has an auto mode for when you want to talk to chat. Every place keeps your fastest round and has three stars to earn, and at the end of a round your chat votes where it goes next. If you stream to TikTok and Twitch at once, the game shows [a tall and a wide picture of itself](docs/3d-games.md#two-streams-at-once) at the same time, each in a window of its own. Few games, each of them polished: [the 3D games page](docs/3d-games.md) describes them.
+Full 3D games where you are the player and your viewers are not: they help you or get in your way, with gifts, and you choose which gift does what: with one press on a preset, or gift by gift by its picture. Each game is a handful of places built in detail, runs in a window of its own that you can make as big as you like (or fullscreen) and that opens again where you left it, as big as it was, and has an auto mode for when you want to talk to chat. Every place keeps your fastest round and has three stars to earn, and at the end of a round your chat votes where it goes next. If you stream to TikTok and Twitch at once, the game shows [a tall and a wide picture of itself](docs/3d-games.md#two-streams-at-once) at the same time, each in a window of its own. Few games, each of them polished: [the 3D games page](docs/3d-games.md) describes them.
 
 ![Station Shine](docs/screenshots/game-shine-deck.jpg)
 
@@ -177,7 +177,7 @@ Full 3D games where you are the player and your viewers are not: they help you o
 
 ## Also inside
 
-- **Gift catalogue** that remembers every gift your stream has seen, with picture and price
+- **Gift catalogue** with picture and price of TikTok's gifts and of every gift your stream has seen. Wherever TikNova wants to know a gift (a rule, the timer, the Gift Battle, a game), you choose it there by its picture
 - **Sound library** with a soundboard, alert pictures, GIFs and clips
 - **Your language**: the app and the docks for OBS come in 26 languages (Settings > Language; it follows your computer's language until you choose). English is the original; the others were translated by machine and read through text by text, but not yet by native speakers, so please tell us if something reads wrong. Overlays, games and the chatbot can speak another language than the app: choose it under "Language on the stream". What you typed yourself stays as it is
 - **Profiles**: keep several setups side by side and switch with one click, and go back just as easily; save a setup into a file to keep it or to share it. The file holds no logins, no webhook addresses, no sounds or pictures, and no coins or levels of viewers, and a file from somebody else shows what it would do outside TikNova before you load it. For a full backup, close TikNova and copy the data folder (Settings shows where it is). Never send that folder to anybody: it holds your logins
@@ -289,6 +289,7 @@ How the code is laid out:
 | `tiknova/pond.py`, `templates/overlays/pond.html` | Moon Pond: thirty creatures (data in the module, drawn by the page) and every viewer's album |
 | `tiknova/lamp.py`, `templates/overlays/lamp.html` | Lamplighter, the Arcade game the streamer plays: the server moves the ship, the sparks and the clouds ten times a second |
 | `tiknova/hosted.py`, `templates/overlays/_play.html`, `static/js/play.js` | What the games the streamer plays share: which gift does what, the panels around the play field, the fullscreen button; and what the server does for a 3D game |
+| `static/js/gift_sets.js`, `static/js/dashboard/giftsets.js`, `templates/dashboard/_gifts.html` | The presets for the gifts in these games, and the card "Gifts" that shows them |
 | `tiknova/shine.py`, `templates/overlays/shine.html`, `static/js/games/shine.js` | Station Shine, the first 3D game: the station, the pod, the dust and all that moves; its eleven decks are in `static/js/games/shine_decks.js` and `shine_decks_more.js` |
 | `tiknova/home.py`, `templates/overlays/home.html`, `static/js/games/home.js` | VacuumAdventure, the second 3D game: the round, the gifts, the camera. A place is a file of its own (`home_living.js`, `home_garden.js`), built from what the other `home_*.js` files hold: floors and rugs, grass, dirt, the sky, the robot |
 | `tiknova/levels.py`, `tiknova/levels_info.py`, `scripts/home_levels.py` | The levels of VacuumAdventure that are sold: codes, membership, downloads, and the script that packs them. The levels themselves are not in this repository |

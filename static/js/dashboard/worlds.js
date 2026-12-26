@@ -27,7 +27,7 @@
     const mood = state.phase === "won" ? ["won", TN.t("round won")] : !state.enabled ? ["off", TN.t("paused")] : state.open ? ["live", TN.t("playing")] : ["idle", TN.t("not open")];
     now[id] = state;
     if (result.records) stars(id, result.records);
-    if (result.config) known[id] = result.config;
+    if (result.config) { known[id] = result.config; TN.giftCard.fill(id, result.config, function (answer) { apply(id, answer); }); }
     else if (known[id]) {                                        // switched somewhere else, like M, Q or H in the game's own window: the form shows it too
       const now = { sound: state.sound.on, volume: state.sound.volume, ambience: state.sound.music, music_volume: state.sound.music_volume, autopilot: state.autopilot, hud: state.hud };
       if (Object.keys(now).some(function (key) { return known[id][key] !== now[key]; })) { Object.assign(known[id], now); fill(id); }
@@ -140,7 +140,6 @@
       button.classList.toggle("tn-btn-primary", button.dataset.game === id);
       button.classList.toggle("tn-btn-ghost", button.dataset.game !== id);
     });
-    $$("[data-world-art]", panel(id)).forEach(function (place) { if (!place.childElementCount) setHTML(place, html`${raw(ART.svg(place.dataset.worldArt, 32))}`); });      // our own drawings (static/js/art.js)
     $("[data-world-url]", panel(id)).value = linkUrl("/overlay/" + id);
     apply(id, await api("/api/" + id));
     fill(id);
@@ -305,7 +304,12 @@
   TN.tab("worlds", {
     init() {
       try { current = WORLDS.includes(localStorage.getItem("tiknova_world")) ? localStorage.getItem("tiknova_world") : current; } catch (error) { /* private mode */ }
-      WORLDS.forEach(function (id) { TN.socket.on(id + "_updated", function (data) { if (known[id]) apply(id, { state: data.state, records: data.records }); }); });
+      WORLDS.forEach(function (id) { TN.socket.on(id + "_updated", function (data) {
+        if (!known[id]) return;
+        const old = known[id], fields = Object.keys(TN.form.read($("[data-world-form]", panel(id))));
+        apply(id, { state: data.state, records: data.records, config: data.config });
+        if (data.config && fields.some(function (name) { return data.config[name] !== old[name]; })) fill(id);      // it was set in another window; for other gifts alone nobody's typing is disturbed
+      }); });
       TN.socket.on("home_levels_updated", function (told) { if (have) levels(told); });
       document.addEventListener("tn:windows", function () { WORLDS.forEach(function (id) { if (now[id]) standing(id); }); });      // a game was closed: from now on "as last time" is what opens
     },
@@ -317,7 +321,7 @@
     const id = worldOf(input);
     if (!known[id]) return;
     try { apply(id, await post("/api/" + id + "/config", TN.form.read($("[data-world-form]", panel(id))))); }
-    finally { fill(id); }                                        // shows what was stored: a refused gift goes back to the old one
+    finally { fill(id); }                                        // shows what was stored
   });
   TN.on("worlds.volume", function (input) { TN.levels(panel(worldOf(input))); });
   TN.on("worlds.toggle", async function (input) {
