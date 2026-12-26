@@ -138,9 +138,9 @@ function auto(on) {
   $("auto").textContent = on ? say("Auto mode on · {0}", [printed("north", "Q")]) : say("{0}: auto mode", [printed("north", "Q")]);      // the key is a value, so no language can change it
 }
 /** Which gift does what: the rows the server sends, with the game's own name and drawing for every effect (effects[key] = [name, drawing, …]). */
-let gift = 0;                                                    // which of them a tall picture shows now
-function gifts() { ["help", "trouble"].forEach(function (side) { const rows = $(side + "-list").children; for (let n = 0; n < rows.length; n++) rows[n].classList.toggle("now", n === gift % rows.length); }); }
-setInterval(function () { gift += 1; gifts(); }, 4000);
+let turnOf = 0;                                                  // which of them a tall picture shows now
+function gifts() { ["help", "trouble"].forEach(function (side) { const rows = $(side + "-list").children; for (let n = 0; n < rows.length; n++) rows[n].classList.toggle("now", n === turnOf % rows.length); }); }
+setInterval(function () { turnOf += 1; gifts(); }, 4000);
 /** In a tall picture the list of gifts stands under the panel above, in a wide one on the right. */
 function settle() { if (wide()) $("line").before($("legend")); else $("side").appendChild($("legend")); }
 settle(); window.addEventListener("resize", settle);
