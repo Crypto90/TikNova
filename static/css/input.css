@@ -416,6 +416,45 @@ button.lv-stat:hover { border-color: rgba(90, 162, 255, .5); }
 
 @media (max-width: 1023px) { .tn-table th, .tn-table td { padding-left: .625rem; padding-right: .625rem; } }      /* so the buttons at the end of a row are in sight on half a screen */
 
+/* The gifts of a game (templates/dashboard/_gifts.html): the presets, a row for every effect, and the picker (#gift-modal). */
+.gp-sets { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); gap: .75rem; }
+.gp-set { position: relative; display: flex; }
+.gp-face { display: flex; flex-direction: column; align-items: stretch; width: 100%; min-width: 0; padding: .8rem .9rem .85rem; border: 1px solid #263156; border-radius: .9rem; background: #0d1430; text-align: left; transition: border-color .15s, background .15s; }
+.gp-face:hover { border-color: #3f7df6; } .gp-face:focus-visible, .gp-gift:focus-visible, .gp-tile:focus-visible { outline: 2px solid #67e8f9; outline-offset: 2px; }
+.gp-face[aria-pressed="true"] { border-color: #38bdf8; background: linear-gradient(180deg, rgba(47, 132, 255, .22), rgba(56, 189, 248, .08)); box-shadow: 0 0 0 1px #38bdf8; }
+.gp-name { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .45rem; font-size: .95rem; color: #fff; } .gp-name b { min-width: 0; overflow-wrap: anywhere; }
+.gp-tag { padding: .1rem .4rem; border-radius: .35rem; background: rgba(74, 222, 128, .18); color: #86efac; font-size: .62rem; font-weight: 800; } .gp-tag.gp-own { background: rgba(192, 132, 252, .2); color: #d8b4fe; }
+.gp-text { flex: 1; min-height: 2.05rem; margin-top: .15rem; font-size: .76rem; line-height: 1.35; color: #94a3c4; }
+.gp-row { display: flex; gap: 5px; margin-top: .5rem; } .gp-row > * { width: 24px; height: 24px; object-fit: contain; }
+.gp-range { margin-top: .45rem; font-size: .76rem; font-weight: 700; color: #fcd34d; font-variant-numeric: tabular-nums; } .gp-mine .gp-range { padding-right: 3.4rem; }      /* its two buttons stand beside it */
+.gp-tools { position: absolute; right: .4rem; bottom: .4rem; display: flex; } .gp-tools .tn-icon-btn { width: 1.75rem; height: 1.75rem; font-size: .75rem; }
+.gp-new { align-items: center; justify-content: center; gap: .35rem; min-height: 4.5rem; border-style: dashed; font-size: .82rem; font-weight: 700; color: #c3cfe8; } .gp-new i { font-size: 1.1rem; color: #38bdf8; }
+.gp-note { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .75rem; padding: .6rem .9rem; border: 1px solid rgba(192, 132, 252, .4); border-radius: .75rem; background: rgba(192, 132, 252, .12); font-size: .85rem; color: #e9d5ff; } .gp-note.hidden { display: none; } .gp-note > span { flex: 1 1 14rem; }
+.gp-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr)); gap: .5rem 2rem; } [data-gift-card="lamp"] .gp-cols { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }      /* it stands beside another card, and has no row of likes that needs the room */
+.gp-cols h5 { display: flex; align-items: center; gap: .5rem; margin-bottom: .35rem; font-size: .8rem; font-weight: 800; }
+.gp-line { display: grid; grid-template-columns: 34px minmax(0, 1fr) min(232px, 52%); align-items: center; gap: .75rem; min-height: 61px; padding: .3rem 0; } .gp-line.gp-free { grid-template-columns: 34px minmax(0, 1fr) auto; } .gp-line > span:first-child { width: 34px; height: 34px; }
+.gp-what > div { font-size: .875rem; font-weight: 700; line-height: 1.25; color: #fff; } .gp-what > p { font-size: .74rem; line-height: 1.3; color: #94a3c4; }
+.gp-ico { display: grid; place-items: center; font-size: 1.25rem; }
+.gp-gift { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: .6rem; width: 100%; min-height: 55px; padding: .3rem .7rem .3rem .4rem; border: 1px solid #2a3760; border-radius: .75rem; background: #0a1024; text-align: left; } .gp-gift:hover { border-color: #38bdf8; } .gp-gift.changed, .gp-line > .tn-seg.changed { border-color: #c084fc; }
+.gp-gift > img, .gp-gift > svg { width: 40px; height: 40px; object-fit: contain; } .gp-gift > i { justify-self: center; font-size: .75rem; color: #64748b; } .gp-gift > i:first-child { font-size: 1.1rem; }
+.gp-gift b { display: block; overflow: hidden; font-size: .82rem; color: #fff; text-overflow: ellipsis; white-space: nowrap; } .gp-gift em { display: block; overflow: hidden; font-size: .76rem; text-overflow: ellipsis; white-space: nowrap; font-style: normal; font-weight: 700; color: #fcd34d; font-variant-numeric: tabular-nums; }
+[data-gift-field] + .gp-gift { grid-template-columns: 32px minmax(0, 1fr) auto; min-height: 42px; padding: 0 .7rem 0 .4rem; border-radius: .5rem; line-height: 1.2; }      /* as high as the fields beside it */
+[data-gift-field] + .gp-gift > img, [data-gift-field] + .gp-gift > svg { width: 32px; height: 32px; } [data-gift-field] + .gp-gift em { font-size: .72rem; }
+.gp-help { margin: 0 .2rem; white-space: nowrap; } .gp-help b { color: #cfd9ee; }
+.gp-for { display: flex; align-items: center; gap: .7rem; min-width: 0; } .gp-for > span { flex-shrink: 0; } .gp-for > span:empty { display: none; } .gp-for small { display: block; font-size: .78rem; font-weight: 500; color: #94a3c4; }
+#gift-modal .tn-modal-box { display: flex; flex-direction: column; } #gift-modal .tn-modal-box > * { flex-shrink: 0; }      /* only the gifts scroll: the search and the way to no gift stay in sight. In a window too low for that the whole dialog does */
+#gift-modal .tn-modal-body { display: contents; } #gift-modal .tn-modal-body > * { flex-shrink: 0; margin-left: 1.5rem; margin-right: 1.5rem; } #gift-modal .tn-modal-body > .gp-chips { margin-top: 1.25rem; } #gift-modal .tn-modal-body::after { content: ""; flex: 0 0 1.25rem; }
+.gp-chips { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; } #gift-find { width: 9.5rem; margin-left: auto; padding-top: .35rem; padding-bottom: .35rem; }
+.gp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); align-content: start; gap: .6rem; min-height: 9rem; padding: 3px; overflow-y: auto; } #gift-modal .gp-grid { flex: 0 1 27rem; } .gp-wide { grid-column: 1 / -1; justify-self: center; }
+.gp-tile { position: relative; display: grid; justify-items: center; gap: .1rem; min-width: 0; padding: .6rem .4rem .55rem; border: 1px solid #263156; border-radius: .8rem; background: #0d1430; } .gp-tile:hover { border-color: #38bdf8; background: #111b40; } .gp-tile.on { border-color: #38bdf8; box-shadow: 0 0 0 1px #38bdf8; }
+.gp-tile > img, .gp-tile > svg { width: 56px; height: 56px; object-fit: contain; } .gp-tile b { display: -webkit-box; max-width: 100%; overflow: hidden; font-size: .76rem; line-height: 1.25; color: #fff; text-align: center; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } .gp-tile em { font-size: .74rem; font-style: normal; font-weight: 700; color: #fcd34d; font-variant-numeric: tabular-nums; }
+.gp-used { position: absolute; top: .35rem; left: .35rem; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: 1px solid #475569; border-radius: 50%; background: #1e293b; } .gp-used svg { width: 16px; height: 16px; } .gp-used i { font-size: .65rem; color: #cbd5e1; }
+@media (max-width: 639px) {      /* a phone: the gift stands under its effect */
+  .gp-line, .gp-line.gp-free { grid-template-columns: 34px minmax(0, 1fr) auto; } .gp-line > .gp-gift, .gp-line > .tn-seg { grid-column: 2 / -1; width: 100%; } .gp-line > .tn-seg { flex-wrap: nowrap; } .gp-line > .tn-seg button { flex: 1; justify-content: center; padding-left: 0; padding-right: 0; }
+  .gp-line { row-gap: .35rem; margin-bottom: .35rem; }
+  .gp-grid { grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr)); } #gift-find { width: 100%; }
+}
+
 /* Less movement for whoever asked their computer for it. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }

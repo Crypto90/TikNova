@@ -12,14 +12,15 @@ body { display: flex; align-items: center; justify-content: center; padding: 12p
 {% endblock %}
 {% block body %}<div id="box" class="tn-glass"><img id="gift" alt="" class="tn-hidden"><span id="symbol"></span>
   <div class="texts"><span id="count" class="tn-tabular">0</span><span id="name"></span></div><div id="bar"></div></div>{% endblock %}
+{% block libs %}<script src="/static/js/gift_sets.js"></script>{% endblock %}
 {% block script %}
 // Counts one gift (or all gifts) during this stream, optionally towards a target.
-const wanted = TN.param("gift", "").trim().toLowerCase(), target = TN.num("target", 0, 0), by = TN.param("count", "gifts") === "coins" ? "coins" : "count";
+const wanted = GIFT_SETS.key(TN.param("gift", "")), target = TN.num("target", 0, 0), by = TN.param("count", "gifts") === "coins" ? "coins" : "count";
 const count = document.getElementById("count"), gift = TN.standIn(document.getElementById("gift")), name = document.getElementById("name");
 document.getElementById("symbol").appendChild(TN.art("giftbox", 60));
 let shown = -1;
 function show(stats) {
-  const list = (stats.gifts || []).filter(function (g) { return !wanted || g.gift.toLowerCase() === wanted; });
+  const list = (stats.gifts || []).filter(function (g) { return !wanted || GIFT_SETS.key(g.gift) === wanted; });
   const total = list.reduce(function (sum, g) { return sum + g[by]; }, 0);
   const image = wanted && list.length ? list[0].image_url : "";
   gift.classList.toggle("tn-hidden", !image); document.getElementById("symbol").classList.toggle("tn-hidden", !!image);

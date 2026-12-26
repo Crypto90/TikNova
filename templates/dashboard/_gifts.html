@@ -1,0 +1,40 @@
+{# The card "Gifts" of a game the streamer plays: the presets, then what helps and what makes trouble, each with the gift that sets it off.
+   static/js/dashboard/giftsets.js fills it. A row is the effect as the game calls it, our drawing, its name, a short line, and the whole story for
+   whoever rests the mouse on it. `likes` is what a viewer's own helper is called; a game without one leaves it out. #}
+{% macro card(id, helps, troubles, likes="") %}
+<div class="tn-card space-y-4" data-gift-card="{{ id }}">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h4 class="tn-card-title mb-0"><i class="fa-solid fa-gift text-amber-300"></i> Gifts</h4>
+        <span class="tn-hint">Choose what the effects cost. You can exchange every gift with a click.</span>
+        <label class="tn-switch sm:ml-auto" title="A preset or another gift here also counts for VacuumAdventure, Station Shine and Lamplighter."><input type="checkbox" data-gift-all data-change="giftsets.all"><span></span> For all games</label>
+    </div>
+    <div class="gp-sets" role="group" aria-label="Presets" data-gift-sets></div>
+    <div class="gp-note hidden" data-gift-note></div>
+    <div class="gp-cols">
+        <div>
+            <h5 class="text-emerald-300"><i class="fa-solid fa-hand-holding-heart"></i> Helps</h5>
+            {{ rows(helps) }}
+            {% if likes %}
+            <div class="gp-line gp-free"><span class="gp-ico text-rose-400"><i class="fa-solid fa-heart"></i></span>
+                <div class="gp-what"><div>{{ likes }}</div><p>How often a viewer has to tap</p></div>
+                <span class="tn-seg" role="group" aria-label="{{ likes }}">{% for taps in [100, 200, 300, 500] %}<button type="button" data-action="giftsets.taps" data-taps="{{ taps }}" aria-pressed="false" data-notranslate>{{ taps }}</button>{% endfor %}<button type="button" class="hidden" data-action="giftsets.taps" data-taps="0" data-other aria-pressed="false" data-notranslate></button><button type="button" data-action="giftsets.taps" data-taps="0" aria-pressed="false">Off</button></span></div>
+            {% endif %}
+            <div class="gp-line gp-free"><span class="gp-ico text-amber-300"><i class="fa-solid fa-gifts"></i></span>
+                <div class="gp-what"><div>All other gifts</div><p>They help by their worth, at your prices</p></div>
+                <label class="tn-switch"><input type="checkbox" data-gift-others data-change="giftsets.others" aria-label="All other gifts"><span></span></label></div>
+        </div>
+        <div>
+            <h5 class="text-rose-300"><i class="fa-solid fa-cloud-bolt"></i> Makes trouble</h5>
+            {{ rows(troubles) }}
+        </div>
+    </div>
+    <p class="tn-hint" data-gift-worth></p>
+</div>
+{% endmacro %}
+{% macro rows(effects) %}
+            {% for key, art, name, line, what in effects %}
+            <div class="gp-line" data-gift-effect="{{ key }}"><span data-gift-art="{{ art }}"></span>
+                <div class="gp-what" title="{{ what }}"><div data-gift-name>{{ name }}</div><p data-gift-what>{{ line }}</p></div>
+                <button type="button" class="gp-gift" data-action="giftsets.pick"></button></div>
+            {% endfor %}
+{% endmacro %}

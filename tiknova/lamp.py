@@ -60,7 +60,7 @@ PAUSE_SECONDS = 20                  # a lit sky is shown before the next night s
 OWED_MOST, OWED_SECONDS = 20, 1.5   # gifts kept for the next night, and the time between two of them there
 NEEDS_LIGHT, LIGHT_FIRST = ("hole", "eclipse", "newmoon"), 0.25     # what only puts stars out waits there until this share of them is lit
 SPARK_SECONDS, SPARK_RATE, SPARKS_MOST = 25.0, 6.0, 24
-SUPPORT_SECONDS = 15.0              # the spark of a follow or a share
+SUPPORT_SECONDS, SHORT_MOST = 15.0, 10      # the spark of a follow, a share or a gift that is worth less than every help; for such a gift only while there are fewer than this many
 BOOST_SECONDS, BOOST_RATE, BOOST_WIDE = 15.0, 3.0, 1.5
 CLOUD_RATE, CLOUD_SHARE, CLOUDS_MOST = 12.0, 0.035, 8
 ICE, ICE_MOST, THAW_SECONDS = 10, 20, 0.9      # cracks a frozen ship needs; the ship works one loose by itself this often
@@ -453,23 +453,25 @@ def _apply(game: dict, effect: str, who: dict | None, times: int = 1) -> None:
     _announce("effect", **extra)
 
 
-def _other(coins: int) -> tuple[str, int]:
-    """A gift that is not in the list helps, by what it is worth."""
-    if coins >= 500:
-        return "supernova", 1
-    if coins >= 30:
-        return "shower", 1
-    if coins >= 5:
-        return "boost", 1
-    return "spark", max(1, coins)
+def _short(game: dict, who: dict, support: str) -> None:
+    """The short spark of a viewer who follows, shares, or gives less than the cheapest help costs."""
+    sparks = [_spark(game, who, SUPPORT_SECONDS)] if support != "gift" or len(_sparks) < SHORT_MOST else []
+    _marks.update(dirty=True)
+    _announce("effect", effect="spark", times=1, who=_card(who), sparks=[{"id": spark["id"], "nickname": spark["nickname"]} for spark in sparks], support=support)
 
 
 def _wanted(settings: dict, event: dict) -> tuple[str | None, int]:
-    """Which effect a gift has and how many times: the one the streamer chose for it, or one by its worth; None if it does nothing here."""
+    """Which effect a gift has and how many times: the one the streamer chose for it, or one by its worth; None if it does
+    nothing here. A spark with no times is the short one. A gift that waited does what it did when it was sent."""
+    if "effect" in event:
+        return event["effect"], event["times"]
     effect = hosted.effect_of(settings, EFFECTS, event.get("gift"))
     if effect:
         return effect, event["count"]
-    return _other(event["diamonds_total"]) if settings["others"] else (None, 0)
+    if not settings["others"]:
+        return None, 0
+    effect, times = hosted.by_worth(settings, HELP, MOST, event["diamonds_total"])
+    return effect or "spark", times
 
 
 def _settle(settings: dict, game: dict, now: float) -> None:
@@ -492,11 +494,15 @@ def on_gift(event: dict) -> None:
         if effect is None:
             return
         if game["phase"] != "play":
-            game["owed"] = (game["owed"] + [{key: event.get(key) for key in ("username", "nickname", "avatar_remote", "gift", "count", "diamonds_total")}])[:OWED_MOST]
+            kept = {**{key: event.get(key) for key in ("username", "nickname", "avatar_remote", "gift", "count", "diamonds_total")}, "effect": effect, "times": times}
+            game["owed"] = (game["owed"] + [kept])[:OWED_MOST]
             _save()                                   # somebody paid for it
             _announce("kept", nickname=event.get("nickname") or event["username"])
             return
-        _apply(game, effect, _person(game, event), times)
+        if times:
+            _apply(game, effect, _person(game, event), times)
+        else:
+            _short(game, _person(game, event), "gift")
 
 
 def on_support(event: dict) -> None:
@@ -509,9 +515,7 @@ def on_support(event: dict) -> None:
         if event["type"] == "subscribe":
             _apply(game, "boost", who)
         else:
-            spark = _spark(game, who, SUPPORT_SECONDS)
-            _marks.update(dirty=True)
-            _announce("effect", effect="spark", times=1, who=_card(who), sparks=[{"id": spark["id"], "nickname": spark["nickname"]}], support=event["type"])
+            _short(game, who, event["type"])
 
 
 def on_like(event: dict) -> None:
@@ -816,16 +820,17 @@ def api_lamp():
 
 @app.route("/api/lamp/config", methods=["POST"])
 def api_lamp_config():
-    data, current = body(), config()
-    changes = {**arcade.switches(data), **arcade.numbers(data, current, _LIMITS)}
-    changes.update({key: bool(data[key]) for key in ("autopilot", "others") if key in data})
-    if data.get("sky") in SKIES:
-        changes["sky"] = data["sky"]
-    chosen, problem, about = hosted.chosen(data, current, EFFECTS, NAMES)
-    if problem:
-        return fail(problem, **about)
-    changes.update(chosen)
-    with _lock:
+    data = body()
+    with _lock:                                       # from the look at the settings on: two windows may give the same gift to two effects at the same moment
+        current = config()
+        changes = {**arcade.switches(data), **arcade.numbers(data, current, _LIMITS)}
+        changes.update({key: bool(data[key]) for key in ("autopilot", "others") if key in data})
+        if data.get("sky") in SKIES:
+            changes["sky"] = data["sky"]
+        chosen, problem, about = hosted.chosen(data, current, EFFECTS, NAMES)
+        if problem:
+            return fail(problem, **about)
+        changes.update(chosen)
         cfg_update("lamp", changes, DEFAULTS)
         stopped = arcade.only("lamp", changes)
         _go_on()

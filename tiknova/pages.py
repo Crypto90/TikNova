@@ -38,6 +38,11 @@ def _text(key, label, default=""):
     return {"key": key, "label": label, "type": "text", "default": default}
 
 
+def _gift(key, label):
+    """A gift, chosen by its picture. None ("") stands for all gifts."""
+    return {"key": key, "label": label, "type": "gift", "default": ""}
+
+
 def _sim(label, event):
     return {"label": label, "simulate": event}
 
@@ -213,8 +218,8 @@ OVERLAYS = [
     },
     {
         "id": "giftcounter", "name": "Gift Counter", "group": "Labels", "width": 340, "height": 120,
-        "description": "Counts how often one gift was sent in this stream, with an optional target. Leave the gift empty to count all gifts. Use it as many times as you like.",
-        "options": [_text("gift", "Gift to count (empty = all)", ""), _number("target", "Target (0 = none)", 0, 0, 100000000),
+        "description": "Counts how often one gift was sent in this stream, with an optional target. Use it as many times as you like.",
+        "options": [_gift("gift", "Gift to count"), _number("target", "Target (0 = none)", 0, 0, 100000000),
                     _select("count", "Counts", [["gifts", "Number of gifts"], ["coins", "Their coin value"]]), _text("label", "Own label", "")],
         "tests": [_sim("5 roses", _GIFT), _sim("Big gift", _BIG_GIFT)],
     },

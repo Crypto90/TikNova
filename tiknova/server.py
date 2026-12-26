@@ -22,6 +22,7 @@ def init() -> None:
     with app.app_context():
         ensure_schema()
         chatbot.seed_defaults()
+        gifts.tidy()
 
 
 def start_background() -> None:

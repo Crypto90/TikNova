@@ -195,12 +195,12 @@ def test_a_black_hole_an_eclipse_and_the_new_moon_put_stars_out(api, game):
 
 def test_a_gift_that_is_not_in_the_list_helps_by_its_worth_unless_that_is_switched_off(api):
     gift(api, "yuki", "Paper Crane", coins=99)
-    assert state(api)["dark"] == SKY - round(SKY * 0.06)        # worth a meteor shower
+    assert state(api)["dark"] == SKY - 3 * round(SKY * 0.06)    # worth three meteor showers of 30 coins
     gift(api, "yuki", "GG", coins=1, count=2)
     assert len(state(api)["sparks"]) == 2
     api.post("/api/lamp/config", {"others": False})
     gift(api, "yuki", "Corgi", coins=299)
-    assert state(api)["dark"] == SKY - round(SKY * 0.06) and state(api)["ship"]["boost"] == 0
+    assert state(api)["dark"] == SKY - 3 * round(SKY * 0.06) and state(api)["ship"]["boost"] == 0
 
 
 def test_likes_charge_the_flare_and_the_streamer_fires_it(api, game):

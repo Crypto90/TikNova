@@ -97,7 +97,7 @@ class Element extends Node {
   get selectionStart() { return null; } get selectionEnd() { return null; } click() { if (!this.disabled) this.dispatchEvent(new Event("click")); }      // the cursor stands at the end
   setRangeText(text, from, to) { this.value = this.value.slice(0, from) + text + this.value.slice(to); } setSelectionRange() {}
   get defaultValue() { return this.tagName === "TEXTAREA" ? this.textContent : this.attributes.value || ""; }
-  blur() { if (this.page.document.activeElement === this) this.page.document.activeElement = this.page.document.body; } select() {} play() { return Promise.resolve(); } pause() {} load() {}
+  blur() { if (this.page.document.activeElement === this) this.page.document.activeElement = this.page.document.body; } select() { this.page.selected = this; } play() { return Promise.resolve(); } pause() {} load() {}
 }
 
 /** A selector as a question to an element. Each is read once. */

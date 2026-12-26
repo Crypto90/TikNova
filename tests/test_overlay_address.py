@@ -71,6 +71,7 @@ def test_nothing_else_answers_under_the_name():
     for path in ("/", "/dock/chat", "/api/settings", "/api/stream/token/saved", "/api/stream/settings", "/api/remote", "/api/backup/export", "/api/logs", "/api/home/levels", "/events", "/remote/x/rule/1"):
         assert not let_in(path), path
     assert not let_in("/api/home/levels/redeem", "POST") and not let_in("/api/overlays/links", "POST")
+    assert let_in("/api/gifts") and not any(let_in(path, method, sent={}) for path in ("/api/gifts/refresh", "/api/gifts/presets") for method in ("GET", "POST"))
 
 
 def test_the_two_names_do_not_reach_each_other(client):

@@ -427,10 +427,8 @@
       return state.phase === "lit" ? ["fallen", TN.t("sky lit")] : !state.enabled ? ["off", TN.t("paused")] : state.ship.frozen ? ["live", TN.t("frozen")]
         : state.ship.mode === "hand" ? ["live", TN.t("you are flying")] : ["live", TN.t("flying by itself")];
     },
-    opened() {                                                  // the drawings beside the gifts are our own (static/js/art.js)
-      $$("[data-lamp-art]").forEach(function (place) { if (!place.childElementCount) setHTML(place, html`${raw(ART.svg(place.dataset.lampArt, 32))}`); });
-    },
     paint(state) {
+      if (TN.giftCard) TN.giftCard.fill("lamp", known.lamp, function (answer) { apply("lamp", answer); });      // which gift does what (static/js/dashboard/giftsets.js)
       $("#lamp-night").textContent = fmt.num(state.night);
       $("#lamp-dark").textContent = fmt.num(state.dark);
       $("#lamp-time").textContent = fmt.duration(state.elapsed);

@@ -2,6 +2,7 @@
    the sound) comes from the macro below and is handled the same way for all of them in arcade.js; a game
    only adds its own state, its test buttons and its rules. #}
 {% import "dashboard/_sound.html" as sound %}
+{% import "dashboard/_gifts.html" as gifts %}
 {% macro panel(id, name, icon, tint) %}
 <div class="hidden" data-arcade="{{ id }}">
 <div class="flex flex-col xl:flex-row gap-6 items-start">
@@ -755,42 +756,18 @@
             </div>
             <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
                 <label class="tn-switch"><input type="checkbox" name="autopilot" data-change="arcade.config"><span></span> Auto mode: the ship flies by itself while I do not steer</label>
-                <label class="tn-switch"><input type="checkbox" name="others" data-change="arcade.config"><span></span> Every other gift helps, by its worth</label>
             </div>
-            <p class="tn-hint">A sky of another size starts with the next night. The second helper of a night gets half of the coins, the third a quarter. With every other gift helping, no gift is ever wasted: a small one is a spark, one from 5 coins a bright lantern, from 30 a meteor shower and from 500 a supernova.</p>
-            <h4 class="tn-card-title pt-2"><i class="fa-solid fa-gift text-amber-300"></i> Gifts that help</h4>
-            <div class="space-y-3">
-                <div class="flex items-center gap-3"><span class="shrink-0 w-8 h-8" data-lamp-art="sparkle"></span>
-                    <div class="min-w-0 flex-1"><label class="font-bold text-white text-sm" for="lamp-gift-spark">Spark</label><p class="tn-hint">A light with the sender's name that lights stars for 25 seconds.</p></div>
-                    <input class="tn-input w-40 shrink-0" id="lamp-gift-spark" name="gift_spark" list="gift-names" maxlength="60" placeholder="No gift" data-change="arcade.config" data-notranslate></div>
-                <div class="flex items-center gap-3"><span class="shrink-0 w-8 h-8" data-lamp-art="lantern"></span>
-                    <div class="min-w-0 flex-1"><label class="font-bold text-white text-sm" for="lamp-gift-boost">Bright lantern</label><p class="tn-hint">Your lantern lights three times as fast for 15 seconds.</p></div>
-                    <input class="tn-input w-40 shrink-0" id="lamp-gift-boost" name="gift_boost" list="gift-names" maxlength="60" placeholder="No gift" data-change="arcade.config" data-notranslate></div>
-                <div class="flex items-center gap-3"><span class="shrink-0 w-8 h-8" data-lamp-art="comet"></span>
-                    <div class="min-w-0 flex-1"><label class="font-bold text-white text-sm" for="lamp-gift-shower">Meteor shower</label><p class="tn-hint">Meteors light a part of the sky at once.</p></div>
-                    <input class="tn-input w-40 shrink-0" id="lamp-gift-shower" name="gift_shower" list="gift-names" maxlength="60" placeholder="No gift" data-change="arcade.config" data-notranslate></div>
-                <div class="flex items-center gap-3"><span class="shrink-0 w-8 h-8" data-lamp-art="nova"></span>
-                    <div class="min-w-0 flex-1"><label class="font-bold text-white text-sm" for="lamp-gift-supernova">Supernova</label><p class="tn-hint">A ring from your ship lights almost a third of the sky.</p></div>
-                    <input class="tn-input w-40 shrink-0" id="lamp-gift-supernova" name="gift_supernova" list="gift-names" maxlength="60" placeholder="No gift" data-change="arcade.config" data-notranslate></div>
-            </div>
-            <h4 class="tn-card-title pt-2"><i class="fa-solid fa-cloud-bolt text-rose-300"></i> Gifts that make trouble</h4>
-            <div class="space-y-3">
-                <div class="flex items-center gap-3"><span class="shrink-0 w-8 h-8" data-lamp-art="stormcloud"></span>
-                    <div class="min-w-0 flex-1"><label class="font-bold text-white text-sm" for="lamp-gift-cloud">Dark cloud</label><p class="tn-hint">Drifts across the sky and puts out the stars under it.</p></div>
-                    <input class="tn-input w-40 shrink-0" id="lamp-gift-cloud" name="gift_cloud" list="gift-names" maxlength="60" placeholder="No gift" data-change="arcade.config" data-notranslate></div>
-                <div class="flex items-center gap-3"><span class="shrink-0 w-8 h-8" data-lamp-art="snowflake"></span>
-                    <div class="min-w-0 flex-1"><label class="font-bold text-white text-sm" for="lamp-gift-frost">Frost</label><p class="tn-hint">Freezes your ship until you have hammered it free.</p></div>
-                    <input class="tn-input w-40 shrink-0" id="lamp-gift-frost" name="gift_frost" list="gift-names" maxlength="60" placeholder="No gift" data-change="arcade.config" data-notranslate></div>
-                <div class="flex items-center gap-3"><span class="shrink-0 w-8 h-8" data-lamp-art="blackhole"></span>
-                    <div class="min-w-0 flex-1"><label class="font-bold text-white text-sm" for="lamp-gift-hole">Black hole</label><p class="tn-hint">Swallows the light of a part of the sky.</p></div>
-                    <input class="tn-input w-40 shrink-0" id="lamp-gift-hole" name="gift_hole" list="gift-names" maxlength="60" placeholder="No gift" data-change="arcade.config" data-notranslate></div>
-                <div class="flex items-center gap-3"><span class="shrink-0 w-8 h-8" data-lamp-art="eclipse"></span>
-                    <div class="min-w-0 flex-1"><label class="font-bold text-white text-sm" for="lamp-gift-eclipse">Eclipse</label><p class="tn-hint">A shadow crosses the sky and puts out a third of the lit stars.</p></div>
-                    <input class="tn-input w-40 shrink-0" id="lamp-gift-eclipse" name="gift_eclipse" list="gift-names" maxlength="60" placeholder="No gift" data-change="arcade.config" data-notranslate></div>
-                <div class="flex items-center gap-3"><span class="shrink-0 w-8 h-8" data-lamp-art="newmoon"></span>
-                    <div class="min-w-0 flex-1"><label class="font-bold text-white text-sm" for="lamp-gift-newmoon">New moon</label><p class="tn-hint">Puts out every star: the night starts over.</p></div>
-                    <input class="tn-input w-40 shrink-0" id="lamp-gift-newmoon" name="gift_newmoon" list="gift-names" maxlength="60" placeholder="No gift" data-change="arcade.config" data-notranslate></div>
-            </div>
-            <p class="tn-hint">Type the name of a gift as TikTok shows it, or pick one that TikNova has already seen. A gift can do one thing only; an effect without a gift is switched off. The game shows the list on stream, so your viewers know what each gift does. A follow or a share sends a short spark, a subscription makes the lantern bright.</p>
+            <p class="tn-hint">A sky of another size starts with the next night. The second helper of a night gets half of the coins, the third a quarter. The game shows on stream what each gift does. A follow or a share sends a short spark, a subscription makes the lantern bright.</p>
+{% elif part == "more" %}
+        {{ gifts.card("lamp", [
+            ("spark", "sparkle", "Spark", "Lights stars for 25 seconds", "A light with the sender's name that lights stars for 25 seconds."),
+            ("boost", "lantern", "Bright lantern", "Three times as fast for 15 seconds", "Your lantern lights three times as fast for 15 seconds."),
+            ("shower", "comet", "Meteor shower", "Lights a part of the sky at once", "Meteors light a part of the sky at once."),
+            ("supernova", "nova", "Supernova", "Lights almost a third of the sky", "A ring from your ship lights almost a third of the sky.")], [
+            ("cloud", "stormcloud", "Dark cloud", "Puts out the stars under it", "Drifts across the sky and puts out the stars under it."),
+            ("frost", "snowflake", "Frost", "Freezes your ship for a moment", "Freezes your ship until you have hammered it free."),
+            ("hole", "blackhole", "Black hole", "Swallows a part of the light", "Swallows the light of a part of the sky."),
+            ("eclipse", "eclipse", "Eclipse", "Puts out a third of the lit stars", "A shadow crosses the sky and puts out a third of the lit stars."),
+            ("newmoon", "newmoon", "New moon", "Puts out every star", "Puts out every star: the night starts over.")]) }}
 {% endif %}
 {% endcall %}

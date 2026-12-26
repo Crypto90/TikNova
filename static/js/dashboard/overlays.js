@@ -10,6 +10,9 @@
     if (option.type === "checkbox") {
       return html`<label class="tn-switch"><input type="checkbox" id="${id}" name="${option.key}" data-change="overlays.changed" ${value ? raw("checked") : ""}><span></span> ${option.label}</label>`;
     }
+    if (option.type === "gift") {                                // no gift: it counts all of them
+      return html`<div><span class="tn-label">${option.label}</span><input type="hidden" id="${id}" name="${option.key}" value="${value}" data-gift-field data-change="overlays.changed" aria-label="${option.label}" placeholder="All gifts"><button type="button" class="gp-gift" data-action="gifts.choose"></button></div>`;
+    }
     const input = option.type === "select"
       ? html`<select class="tn-input" id="${id}" name="${option.key}" data-change="overlays.changed">${option.choices.map(function (c) {
           return html`<option value="${c[0]}" ${c[0] === value ? raw("selected") : ""}>${c[1]}</option>`; })}</select>`
@@ -172,6 +175,7 @@
       setHTML("#overlays-groups", html`<button type="button" class="mu-tab" data-action="overlays.group" data-only="">All</button>${groups.map(function (group) {
         return html`<button type="button" class="mu-tab" data-action="overlays.group" data-only="${group}">${group}</button>`; })}`);
       search();
+      $$("#overlay-gallery [data-gift-field]").forEach(TN.gifts.tile);
       $$("[data-overlay]").forEach(function (cardNode) { refresh(cardNode, false); });
       // At once, not only when the field is left. The pasted text is in the field a moment after the event.
       $("#overlay-gallery").addEventListener("paste", function (event) { if (event.target.matches("[data-url]")) setTimeout(paste, 0, event.target); });

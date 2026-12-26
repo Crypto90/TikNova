@@ -19,7 +19,7 @@
     </div>
     <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-3" id="sim-fields">
         <div><label class="tn-label" for="sim-username">Viewer name</label><input class="tn-input" id="sim-username" name="username" placeholder="random viewer"></div>
-        <div><label class="tn-label" for="sim-gift">Gift</label><input class="tn-input" id="sim-gift" name="gift" value="Rose" list="gift-names"></div>
+        <div><span class="tn-label">Gift</span><input type="hidden" id="sim-gift" name="gift" value="Rose" data-gift-field data-change="live.simGift" aria-label="Gift"><button type="button" class="gp-gift" data-action="gifts.choose"></button></div>
         <div><label class="tn-label" for="sim-diamonds">Coins per gift</label><input class="tn-input" id="sim-diamonds" name="diamonds" type="number" min="0" value="1"></div>
         <div><label class="tn-label" for="sim-count">Amount</label><input class="tn-input" id="sim-count" name="count" type="number" min="1" value="5"></div>
         <div><label class="tn-label" for="sim-message">Chat message</label><input class="tn-input" id="sim-message" name="message" value="Hello from the simulator!"></div>
@@ -107,6 +107,3 @@
     </div>
     {% include "dashboard/_music.html" %}
 </div>
-<datalist id="gift-names">
-    {% for gift in ["Rose", "TikTok", "GG", "Finger Heart", "Heart Me", "Ice Cream Cone", "Doughnut", "Hand Heart", "Perfume", "Confetti", "Paper Crane", "Corgi", "Money Gun", "Galaxy", "Swan", "Train", "Sports Car", "Lion", "TikTok Universe"] %}<option value="{{ gift }}">{% endfor %}
-</datalist>

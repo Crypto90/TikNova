@@ -261,7 +261,7 @@
                         </select></div>
                 </div>
                 <div class="grid sm:grid-cols-2 gap-3" data-for-trigger="gift">
-                    <div><label class="tn-label" for="rule-gift">Which gift</label><input class="tn-input" id="rule-gift" name="gift_name" list="gift-names" placeholder="Any gift"></div>
+                    <div><span class="tn-label">Which gift</span><input type="hidden" id="rule-gift" name="gift_name" data-gift-field aria-label="Which gift" placeholder="Any gift"><button type="button" class="gp-gift" data-action="gifts.choose"></button></div>
                     <div><label class="tn-label" for="rule-mincoins">Worth at least (coins)</label><input class="tn-input" id="rule-mincoins" name="min_coins" type="number" min="0" value="0"></div>
                 </div>
                 <div class="grid sm:grid-cols-2 gap-3" data-for-trigger="chat">
@@ -532,4 +532,19 @@
             </div>
         </div>
     </div>
+</div>
+
+{# The picker: a gift is chosen by its picture (TN.gifts.pick in static/js/dashboard/gifts.js). It is the last of the dialogs, so it lies on top of the one it is opened from. #}
+<div id="gift-modal" class="tn-modal hidden" role="dialog" aria-modal="true" aria-labelledby="gift-title" aria-describedby="gift-hint">
+    <form class="tn-modal-box !max-w-5xl" data-submit="gifts.typed">
+        <div class="tn-modal-head"><div class="gp-for"><span id="gift-art"></span><div><span id="gift-title" data-notranslate></span><small id="gift-hint" data-notranslate></small></div></div>
+            <button type="button" class="tn-icon-btn" data-close="gift-modal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+        <div class="tn-modal-body">
+            <div class="gp-chips"><div class="gp-chips" id="gift-bands" role="group" aria-label="What it costs"></div>
+                <input type="search" class="tn-input" id="gift-find" data-input="gifts.find" placeholder="Search" aria-label="Search for a gift" autocomplete="off" maxlength="60"></div>
+            <div class="gp-grid tn-scroll" id="gift-grid"></div>
+            <p class="tn-hint" id="gift-swaps">A gift with a sign is in use already. Choose it, and the two change places.</p>
+        </div>
+        <div class="tn-modal-foot"><button type="button" class="tn-btn-ghost" data-action="gifts.none" id="gift-none"><i class="fa-solid fa-ban"></i> <span id="gift-none-name" data-notranslate></span></button></div>
+    </form>
 </div>

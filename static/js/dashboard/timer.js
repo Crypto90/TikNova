@@ -4,14 +4,14 @@
   const { $, $$, html, setHTML, api, post, overlayUrl, linkUrl } = TN;
   function giftRow(entry) {
     return html`<div class="grid grid-cols-[1fr_110px_32px] gap-2 items-center" data-gift-time>
-      <input class="tn-input" data-field="gift" list="gift-names" value="${entry.gift}" placeholder="Gift name" data-change="timer.save" aria-label="Gift">
+      <div class="min-w-0"><input type="hidden" data-field="gift" data-gift-field data-gift-group="timer" value="${entry.gift}" data-change="timer.save" aria-label="Gift with its own time"><button type="button" class="gp-gift" data-action="gifts.choose"></button></div>
       <input class="tn-input" data-field="seconds" type="number" value="${entry.seconds}" data-change="timer.save" aria-label="Seconds per gift">
       <button type="button" class="tn-icon-btn hover:!text-red-400" data-action="timer.dropGift" title="Take this gift off the list"><i class="fa-solid fa-xmark"></i></button></div>`;
   }
   function readGifts() {
     return $$("#timer-gifts [data-gift-time]").map(function (row) {
       return { gift: $('[data-field="gift"]', row).value.trim(), seconds: Number($('[data-field="seconds"]', row).value) || 0 };
-    }).filter(function (g) { return g.gift; });
+    });
   }
   let state = { running: false, remaining: 0, ends_at: 0 }, offset = 0, ticker = null;
 
@@ -31,7 +31,7 @@
     $("#timer-toggle").innerHTML = next.running ? '<i class="fa-solid fa-pause"></i> Pause' : '<i class="fa-solid fa-play"></i> Start';
     if (fillForm) {
       setHTML("#timer-gifts", html`${(next.gift_times || []).map(giftRow)}`);
-      $$('#timer-gifts [data-field="gift"]').forEach(TN.gifts.check);
+      $$("#timer-gifts [data-gift-field]").forEach(TN.gifts.tile);
       TN.form.fill("#timer-config", inFields(next));
     }
     $("#timer-missed").textContent = next.missed_end === null ? "" : [TN.t("The timer ran out while TikNova was not running."), next.on_end_rule ? TN.t("The rule for its end was not run.") : "",
@@ -69,9 +69,17 @@
     if (minutes === null || !Number(minutes)) return;
     added((await post("/api/timer/add", { seconds: Math.round(Number(minutes) * 60) })).timer, Number(minutes));
   });
-  TN.on("timer.addGift", function () {
-    $("#timer-gifts").insertAdjacentHTML("beforeend", giftRow({ gift: "", seconds: 60 }).value);
-    $("#timer-gifts [data-gift-time]:last-child input").focus();
+  TN.on("timer.addGift", async function () {
+    const gift = await TN.gifts.pick({ title: TN.t("Gift with its own time") });
+    if (!gift) return;
+    const rowOf = function () { return $$("#timer-gifts [data-gift-time]").find(function (row) { return GIFT_SETS.key($('[data-field="gift"]', row).value) === GIFT_SETS.key(gift); }); }, there = rowOf();
+    if (!there) {                                              // a gift that is on the list already keeps its row: only the first one would count
+      $("#timer-gifts").insertAdjacentHTML("beforeend", giftRow({ gift: gift, seconds: 60 }).value);
+      TN.gifts.tile($("[data-gift-field]", rowOf()));
+    }
+    const seconds = $('[data-field="seconds"]', rowOf());
+    seconds.focus(); seconds.select();                         // what is typed now takes the place of the minute
+    if (!there) return TN.handlers["timer.save"]();
   });
   TN.on("timer.dropGift", function (button) {
     const row = button.closest("[data-gift-time]");
