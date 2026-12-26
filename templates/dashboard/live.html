@@ -37,6 +37,7 @@
         <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="live.sim" data-type="subscribe"><i class="fa-solid fa-star text-yellow-300"></i> Subscribe</button>
         <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="live.sim" data-type="join"><i class="fa-solid fa-right-to-bracket text-emerald-400"></i> Join</button>
         <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="live.sim" data-type="chat"><i class="fa-solid fa-comment text-pink-300"></i> Chat message</button>
+        <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="live.sim" data-type="match"><i class="fa-solid fa-bolt text-orange-400"></i> Match</button>
     </div>
 </div>
 
@@ -59,6 +60,16 @@
     <button type="button" class="tn-stat lv-stat" data-action="live.gifts" title="Every gift of this stream"><div class="tn-stat-value" data-stat="gifts">0</div><div class="tn-stat-label">Gifts</div><div class="lv-best" data-best="gifts"></div></button>
     <button type="button" class="tn-stat lv-stat" data-action="live.top" data-by="shares"><div class="tn-stat-value" data-stat="shares">0</div><div class="tn-stat-label">Shares</div><div class="lv-best" data-best="shares"></div></button>
     <button type="button" class="tn-stat lv-stat" data-action="live.followers" title="Who followed in this stream"><div class="tn-stat-value" data-stat="followers">0</div><div class="tn-stat-label">New followers</div><div class="lv-best" data-best="followers"></div></button>
+</div>
+
+{# The match that is running (tiknova/matches.py), ours on the left. Without one there is no bar. #}
+<div class="mk-room hidden" id="live-match">
+    <div class="tn-card mk" role="group" aria-label="Match">
+        <div class="mk-side"><div class="mk-who" data-match="ours"></div><div class="mk-points" data-match="ourPoints" data-notranslate></div></div>
+        <div class="mk-clock"><b data-match="clock" data-notranslate></b><span data-match="note"></span></div>
+        <div class="mk-side other"><div class="mk-who" data-match="theirs"></div><div class="mk-points" data-match="theirPoints" data-notranslate></div></div>
+        <div class="mk-bar" aria-hidden="true"></div>
+    </div>
 </div>
 
 <div class="lv-main">

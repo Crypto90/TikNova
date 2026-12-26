@@ -83,7 +83,7 @@ curl -X POST http://127.0.0.1:5000/api/simulate -H "Content-Type: application/js
      -d '{"type": "gift", "gift": "Rose", "diamonds": 1, "count": 5, "username": "tester", "nickname": "Tester"}'
 ```
 
-`type` is one of `chat`, `gift`, `follow`, `like`, `share`, `join`, `subscribe`, `emote` or `viewer_count`.
+`type` is one of `chat`, `gift`, `follow`, `like`, `share`, `join`, `subscribe`, `emote` or `viewer_count`. `{"type": "match"}` is different: it runs a made-up match of a minute on the Live tab, and sent again it ends that match. While a real match runs it is refused.
 
 ## What is not open to other computers
 

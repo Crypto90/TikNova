@@ -238,6 +238,32 @@ button.lv-stat:hover { border-color: rgba(90, 162, 255, .5); }
 .lv-faces { display: flex; flex-shrink: 0; } .lv-faces > * + * { margin-left: -5px; } .lv-faces > * { box-shadow: 0 0 0 1.5px #111a33; }
 .lv-gift { overflow: hidden; text-overflow: ellipsis; min-width: 0; } .lv-gift + b { flex-shrink: 0; max-width: 60%; }
 .lv-best b { color: #e7edf9; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+/* The match: both sides with their helpers, the points beside the clock, and who is ahead as a bar. */
+.mk-room { container-type: inline-size; margin-bottom: .75rem; }
+.mk { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: .25rem 1.25rem; padding: .625rem 1rem !important; }
+.mk-side, .mk-who { display: flex; align-items: center; gap: .75rem; min-width: 0; } .mk-who { flex: 1; } .mk-side.other, .other .mk-who { flex-direction: row-reverse; } .mk-side.other { text-align: right; }
+.mk-text { min-width: 0; white-space: nowrap; }
+.mk-names, .mk-list { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); justify-content: start; min-width: 0; } .other .mk-names, .other .mk-list { justify-content: end; }      /* the short names in full, the long ones share what is left */
+.mk-names { gap: .375rem; font-size: .95rem; line-height: 1.2; color: #94a3c4; } .mk-names em { display: none; font-style: normal; font-weight: 700; }
+.mk-names b, .mk-list bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .mk-names b { color: #fff; font-weight: 700; }      /* each a box of its own: a long name loses its end, on whichever side that is */
+.mk-helpers { display: flex; align-items: center; gap: .375rem; min-height: 1.125rem; font-size: 12px; font-weight: 600; color: #94a3c4; } .other .mk-helpers { flex-direction: row-reverse; }
+.mk-list > span { display: flex; min-width: 0; overflow: hidden; } .mk-list i { flex-shrink: 0; font-style: normal; white-space: pre; }
+.mk-points { flex-shrink: 0; font-size: 1.5rem; line-height: 2rem; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
+.mk-clock { display: flex; flex-direction: column; justify-content: center; min-width: 4.75rem; min-height: 3rem; text-align: center; } .mk-clock b { font-size: 1.375rem; line-height: 1.5rem; color: #fff; font-variant-numeric: tabular-nums; }
+.mk-clock span { font-size: 12px; line-height: 1.5rem; font-weight: 700; color: #94a3c4; } .mk-clock > :empty { display: none; }
+.mk-clock.over b { font-size: 1.05rem; } .mk-clock.over span { line-height: 1.1rem; }
+.mk-clock em { font-style: normal; color: #fcd34d; font-variant-numeric: tabular-nums; }
+.mk-bar { grid-column: 1 / -1; display: flex; gap: 2px; height: .5rem; border-radius: 99px; overflow: hidden; background: #18213f; }
+.mk-bar i { flex: 0 1 0; min-width: .5rem; background: linear-gradient(90deg, #f472b6, #db2777); transition: flex-grow .4s; } .mk-bar i:first-child { background: linear-gradient(90deg, #2f84ff, #38bdf8); }
+.mk-bar i:nth-child(n + 3) { background: #9d3a72; } .mk-bar i:nth-child(n + 4) { background: #6d3560; }
+@container (max-width: 1150px) { .mk-names.many > b ~ :not(em) { display: none; } .mk-names.many > em { display: inline; } }      /* three or more on a side: the first by name */
+@container (max-width: 900px) {      /* the points go under the names */
+  .mk { gap: .25rem .75rem; padding: .5rem .75rem !important; } .mk-side, .mk-side.other { align-self: stretch; flex-direction: column; align-items: stretch; gap: .125rem; }
+  .mk-who { gap: .5rem; } .mk-who > .lv-faces > * { width: 28px !important; height: 28px !important; font-size: 13px !important; } .mk-points { font-size: 1.25rem; line-height: 1.5rem; }
+}
+@container (max-width: 480px) { .mk { gap: .25rem .5rem; } .mk-clock { max-width: 7rem; } .mk-clock span { line-height: 1.1rem; } .mk-helpers .lv-faces, .mk-who > .lv-faces:has(> :nth-child(2)), .rest .mk-comma { display: none; }
+  .mk-list.rest { grid-auto-flow: row; } .rest > span { justify-content: flex-end; }      /* the points of the others are never cut: each has a line */
+}
 .lv-main { display: grid; gap: .75rem; grid-template-columns: minmax(0, 1fr); }
 .lv-list { display: flex; flex-direction: column; min-height: 0; height: 420px; padding: .625rem .75rem !important; }
 .lv-list .tn-btn-sm { padding: .25rem .625rem; }
@@ -287,6 +313,7 @@ button.lv-stat:hover { border-color: rgba(90, 162, 255, .5); }
   #section-live:not(.hidden) { display: flex; flex-direction: column; margin: -1rem; min-height: calc(100vh - 2rem); }
   .lv-main { flex: 1 0 510px; height: 0; min-height: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows: minmax(0, 1fr) auto; }
   .lv-list { height: auto; }
+  #live-match:not(.hidden) ~ .lv-main { flex-basis: 440px; }      /* the bar must not push the music out of a window of 720 */
 }
 @media not all and (min-width: 768px) {      /* a small window beside the game, as wide as the bar at the top is there: one line for the buttons, one for the numbers, and the rest is for the lists */
   #section-live .tn-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }      /* the bar at the top says it already */
@@ -378,7 +405,7 @@ button.lv-stat:hover { border-color: rgba(90, 162, 255, .5); }
 }
 .lv-main.no-music .mu { display: none; }
 @media (min-width: 1440px) { .lv-main.no-music { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); } }
-@media (prefers-reduced-motion: reduce) { .mu-btn, .lv-stat, .lv-fold > i, .mu-range::-webkit-slider-thumb { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .mk-bar i, .mu-btn, .lv-stat, .lv-fold > i, .mu-range::-webkit-slider-thumb { transition: none; } }
 
 /* ── The World Clock ──────────────────────────────────────────────────────
    One hue from dark to light says how many people are likely to watch; the best hours carry a ring as well, so colour is never the only sign. */
