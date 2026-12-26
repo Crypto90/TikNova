@@ -317,6 +317,11 @@ def state() -> dict | None:
         known = _people.get(helper["id"])
         return bool(helper["name"]) and (known["username"] not in ignored if known else helper["name"].lower() not in names)
 
+    def shown(match: dict, number: int) -> dict:         # an ignored streamer still plays: the page calls whoever has no name "Opponent"
+        person = _who(match, number)
+        hidden = person["username"] != match["streamer"] and person["username"] in ignored
+        return {key: "" if hidden else person[key] for key in ("name", "avatar_url")}
+
     with _lock:
         for match in (_match, _before):
             if match and not match["away"] and not _gone(match) and (sides := _sides(match)):
@@ -325,7 +330,7 @@ def state() -> dict | None:
             return None
         left = _left(match)
         left = left if left is None else round(left, 1)
-        return {"sides": [{"people": [{key: _who(match, number)[key] for key in ("name", "avatar_url")} for number in side["members"]], "points": side["points"],
+        return {"sides": [{"people": [shown(match, number) for number in side["members"]], "points": side["points"],
                            "helpers": [{key: helper[key] for key in ("name", "avatar_url")} for helper in side["helpers"] if welcome(helper)][:HELPERS]} for side in sides],
                 "left": left, "most": _whole(match) - 1, "bonus": _bonus(match, left), "over": bool(match["over"]), "result": match["result"]}
 

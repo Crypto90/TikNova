@@ -511,6 +511,21 @@ def test_ignored_viewers_do_not_stand_among_the_helpers(watch, bar, api, sockets
     assert helpers(bar()["sides"][1]) == ["Tom"], "never heard in this stream, so only the name is left to tell"
 
 
+def test_an_ignored_streamer_on_the_other_side_has_neither_name_nor_picture(watch, bar, api, sockets):
+    page = sockets("dashboard")
+    tell(opened(), points({MELIS: army(100), MIA: army(20)}))
+    mia = bar()["sides"][1]["people"][0]
+    assert mia["name"] and mia["avatar_url"]
+    page.events()
+    api.post("/api/ignored", {"username": "@" + NAMES[MIA][0].upper()})        # typed by hand: the list holds no nickname
+    assert bar()["sides"][1]["people"] == [{"name": "", "avatar_url": ""}], "the page calls them Opponent"
+    assert bar()["sides"][1]["points"] == 20, "the match itself goes on"
+    told = [payload for name, payload in page.events() if name == "match"]
+    assert told[-1]["sides"][1]["people"] == [{"name": "", "avatar_url": ""}]
+    api.post("/api/ignored", {"username": NAMES[MELIS][0]})
+    assert bar()["sides"][0]["people"][0]["name"], "the streamer's own side is always named"
+
+
 # ── What the Live page gets ──────────────────────────────────────────────────
 
 
