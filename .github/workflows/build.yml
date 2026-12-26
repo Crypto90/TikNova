@@ -64,7 +64,7 @@ jobs:
             backend: _darwin
             icon: static/icon.png
             mode: --onedir
-          - os: ubuntu-latest
+          - os: ubuntu-22.04            # an old one on purpose: a build does not start on a Linux older than the one it was made on (scripts/linux_age.py)
             name: TikNova-Linux
             data_sep: ":"
             backend: _xorg
@@ -85,7 +85,7 @@ jobs:
         # cmake and libudev-dev: SDL is built from its source here (scripts/fetch_sdl.py).
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake libudev-dev python3-tk xvfb dbus libegl1 libgl1 libopengl0 libnss3 libasound2t64 libxkbcommon-x11-0 libxkbfile1 libxcomposite1 libxdamage1 libxrandr2 libxtst6 \
+          sudo apt-get install -y cmake libudev-dev python3-tk xvfb dbus libegl1 libgl1 libopengl0 libnss3 libasound2 libxkbcommon-x11-0 libxkbfile1 libxcomposite1 libxdamage1 libxrandr2 libxtst6 \
             libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1
       - name: Install
         env:
@@ -122,6 +122,10 @@ jobs:
             --hidden-import "pynput.keyboard.${{ matrix.backend }}" --hidden-import "pynput.mouse.${{ matrix.backend }}" \
             app.py
           if [ "$RUNNER_OS" = "macOS" ]; then sh scripts/mac_permissions.sh dist/TikNova.app; fi
+          if [ "$RUNNER_OS" = "Linux" ]; then rm -f dist/TikNova/_internal/libstdc++.so.6 dist/TikNova/_internal/libgcc_s.so.1; fi      # the graphics driver needs those of the system (scripts/linux_age.py)
+      - name: The Linux build runs on older and on newer systems, too
+        if: runner.os == 'Linux' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch')
+        run: python scripts/linux_age.py dist/TikNova
       - name: The Linux build opens a window of its own
         if: runner.os == 'Linux' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch')
         run: xvfb-run -a dist/TikNova/TikNova --check-window
@@ -156,10 +160,27 @@ jobs:
             ${{ env.ARCHIVE }}.sha256
           if-no-files-found: error
 
+  # The build comes from an old Ubuntu. Whether its window opens on a new Linux, with a newer graphics driver, shows only there.
+  fedora:
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+    container: fedora:43
+    steps:
+      - name: What every Linux with a desktop has
+        run: dnf install -y tar xorg-x11-server-Xvfb mesa-dri-drivers mesa-libGL mesa-libEGL mesa-libgbm libglvnd-opengl libwayland-client libwayland-cursor libwayland-egl libxcb libX11-xcb alsa-lib nss fontconfig dejavu-sans-fonts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: TikNova-Linux
+      - name: The Linux build opens a window on a new system
+        run: |
+          tar -xzf TikNova-Linux.tar.gz
+          xvfb-run -a TikNova/TikNova --check-window
+
   # Only when every build passed its checks is anything published.
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [pages, build]
+    needs: [pages, build, fedora]
     runs-on: ubuntu-latest
     permissions:
       contents: write

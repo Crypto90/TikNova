@@ -97,6 +97,33 @@ async function played(context, id) {
   await page.leave();
 }
 
+/** The Live page in small windows. Only a real browser knows whether something is cut off or pushed down. */
+async function inSmallWindows(page) {
+  const look = async function (width, what, find, more) {
+    await page.setViewportSize({ width: width, height: 800 });
+    await wait(300);
+    const wrong = await page.evaluate(find, more);
+    if (wrong) problems.add("the Live page " + width + " px wide: " + what + ": " + wrong);
+  };
+  await call("/api/simulate", { type: "gift", username: "lara", nickname: "Lara", gift: "Galaxy", diamonds: 29999, count: 1 });
+  await wait(600);
+  for (const width of [480, 640, 767]) await look(width, "the numbers take more than one line", function () { const high = document.querySelector("#live-stats").offsetHeight; return high > 90 ? high + " px" : ""; });
+  for (const width of [480, 768, 1024, 1280]) await look(width, "one cannot read who gave what", function () {
+    const row = Array.from(document.querySelectorAll('#live-feed [data-type="gift"] [data-line]')).filter(function (line) { return line.title.startsWith("Lara "); }).pop();
+    if (!row) return "there is no such row";
+    return [row, row.querySelector("b"), row.querySelector("[data-does]")].filter(function (part) { return part.clientWidth && part.scrollWidth > part.clientWidth + 1; }).map(function (part) { return part.textContent + " " + part.clientWidth + " of " + part.scrollWidth; }).join(", ");
+  });
+  await page.evaluate(function () { document.querySelector('[data-action="live.gifts"]').click(); });
+  await wait(800);
+  for (const width of [480, 640, 768]) for (const view of ["each", "by_viewer", "by_gift"]) await look(width, "the table of gifts is wider than its dialog", function (name) {
+    document.querySelector('#gifts-modal-tabs [data-view="' + name + '"]').click();
+    const box = document.querySelector("#gifts-modal-list"), over = box.scrollWidth - box.clientWidth;
+    return !box.clientWidth ? "it is not open" : over > 0 ? name + " by " + over + " px" : "";
+  }, view);
+  await page.evaluate(function () { window.TN.modal.close("gifts-modal"); });
+  await page.setViewportSize({ width: 1280, height: 800 });
+}
+
 const PARTS = {
   async dashboard(context) {
     const page = await open(context, "/", 1280, 800);
@@ -113,6 +140,7 @@ const PARTS = {
     await page.evaluate(function () { window.TN.show("live"); });
     await everyEvent();
     await wait(1500);
+    await inSmallWindows(page);
     const docks = (await call("/api/docks")).docks;
     await Promise.all(docks.map(function (dock) { return open(context, dock.path, 420, 700); }));
     await wait(800);

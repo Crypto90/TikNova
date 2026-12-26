@@ -73,6 +73,28 @@
     </div>
 </div>
 
+{# Every gift of this stream (Live tab): one by one, by viewer and by gift #}
+<div id="gifts-modal" class="tn-modal hidden" role="dialog" aria-modal="true" aria-labelledby="gifts-modal-title">
+    <div class="tn-modal-box max-w-3xl">
+        <div class="tn-modal-head"><span id="gifts-modal-title"><i class="fa-solid fa-gift text-amber-400 mr-2"></i> Gifts of this stream</span>
+            <button type="button" class="tn-icon-btn" data-close="gifts-modal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+        <div class="tn-modal-body">
+            <p class="font-bold text-white tabular-nums" id="gifts-modal-sum" data-notranslate></p>
+            <div class="flex flex-wrap gap-1.5" id="gifts-modal-tabs">
+                {% for view, label in [("each", "One by one"), ("by_viewer", "By viewer"), ("by_gift", "By gift")] %}
+                <button type="button" class="mu-tab" data-action="live.giftView" data-view="{{ view }}">{{ label }}</button>{% endfor %}
+            </div>
+            <div class="overflow-x-auto max-h-[55vh] overflow-y-auto tn-scroll" id="gifts-modal-list">
+                <table class="tn-table lv-table hidden" data-gifts="each"><thead><tr><th>Time</th><th>Viewer</th><th>Gift</th><th class="text-right">Amount</th><th class="text-right">Coins</th></tr></thead><tbody></tbody></table>
+                <table class="tn-table lv-table hidden" data-gifts="by_viewer"><thead><tr><th>Viewer</th><th class="text-right">Gifts</th><th class="text-right">Coins</th><th>What they gave</th></tr></thead><tbody></tbody></table>
+                <table class="tn-table lv-table hidden" data-gifts="by_gift"><thead><tr><th>Gift</th><th class="text-right">Coins each</th><th class="text-right">Amount</th><th class="text-right">Coins</th><th>Most of them from</th></tr></thead><tbody></tbody></table>
+                <p class="tn-empty !py-8 hidden" id="gifts-modal-empty"></p>
+            </div>
+            <p class="tn-hint hidden" id="gifts-modal-more" data-notranslate></p>
+        </div>
+    </div>
+</div>
+
 {# The streams so far, with a text to thank everybody (static/js/dashboard/streams.js) #}
 <div id="streams-modal" class="tn-modal hidden" role="dialog" aria-modal="true" aria-labelledby="streams-title">
     <div class="tn-modal-box max-w-3xl">

@@ -26,13 +26,14 @@ body { display: flex; flex-direction: column; justify-content: flex-end; padding
 {% block body %}<div id="list"></div>{% endblock %}
 {% block script %}
 const theme = TN.param("theme", "bubble"), max = TN.num("max", 8, 1, 30), hideAfter = TN.num("hide_after", 0, 0, 600) * 1000;
-const showBot = TN.flag("bot", true), showTranslations = TN.flag("translations", false), showClub = TN.flag("fan_club", false), list = document.getElementById("list");
+const showBot = TN.flag("bot", true), showTranslations = TN.flag("translations", false), showClub = TN.flag("fan_club", false), showBadges = TN.flag("badges", true), list = document.getElementById("list");
 const byId = new Map();
 document.body.classList.add("theme-" + theme);
 const COLORS = ["#60a5fa", "#34d399", "#f59e0b", "#f87171", "#a78bfa", "#22d3ee", "#fb923c", "#e879f9"];
 function colorFor(name) { let h = 0; for (const ch of String(name)) h = (h * 31 + ch.codePointAt(0)) >>> 0; return COLORS[h % COLORS.length]; }
 let hideTimer = null;
-function add(name, avatarUrl, message, roles, isBot, id, username) {
+function add(name, avatarUrl, message, roles, isBot, id, username, badges) {
+  const worn = showBadges ? badges : null;
   document.body.style.opacity = 1;
   const row = TN.el("div", "msg" + (isBot ? " bot" : ""));
   row.dataset.id = id || "";
@@ -42,14 +43,14 @@ function add(name, avatarUrl, message, roles, isBot, id, username) {
   const bubble = TN.el("div", "bubble"), label = TN.el("div", "name");
   label.style.color = colorFor(name);
   if (isBot) label.appendChild(TN.art("bot", 15, "badge"));
-  else if (roles && roles.moderator) label.appendChild(TN.art("shield", 15, "badge"));
-  else if (roles && roles.subscriber) label.appendChild(TN.art("star", 15, "badge"));
-  if (showClub && roles && roles.fan_level) {
+  else if (roles && roles.moderator && !ART.wears(worn, "moderator")) label.appendChild(TN.art("shield", 15, "badge"));
+  else if (roles && roles.subscriber && !ART.wears(worn, "subscriber")) label.appendChild(TN.art("star", 15, "badge"));
+  if (showClub && roles && roles.fan_level && !ART.wears(worn, "team")) {
     const club = TN.el("span", "club", String(roles.fan_level));
     club.prepend(TN.art("heart2", 11));
     label.appendChild(club);
   }
-  label.appendChild(TN.el("bdi", "", name));                          // a name in Arabic or Hebrew does not turn the badge and the row round
+  label.append(TN.badges(worn, "left"), TN.el("bdi", "", name), TN.badges(worn, "right"));      // a name in Arabic or Hebrew does not turn the badge and the row round
   const text = TN.el("div", "text", message);
   text.dir = "auto";                                                  // Arabic and Hebrew run from the right, with their full stop at the left
   bubble.append(label, text);
@@ -61,7 +62,7 @@ function add(name, avatarUrl, message, roles, isBot, id, username) {
   clearTimeout(hideTimer);
   if (hideAfter > 0) hideTimer = setTimeout(function () { document.body.style.opacity = 0; }, hideAfter);
 }
-TN.on("chat_message", function (m) { add(m.nickname || m.username, m.avatar_url, m.message, m.roles, false, m.id, m.username); });
+TN.on("chat_message", function (m) { add(m.nickname || m.username, m.avatar_url, m.message, m.roles, false, m.id, m.username, m.badges); });
 // A line the streamer or TikTok took off the stream, all lines of a viewer, or everything.
 TN.on("chat_removed", function (gone) {
   list.querySelectorAll(".msg").forEach(function (row) {
@@ -80,6 +81,7 @@ TN.on("chatbot_message", function (m) { if (showBot && m.show_on_overlay) add("T
 if (TN.preview) {
   add("Luna", "", "Hi everyone!", { fan_level: 12 }, false);
   add("Max", "", "This stream is awesome", { moderator: true }, false);
+  add("Rosalie", "", "This overlay looks great!", {}, false, 0, "", [{ kind: "level", side: "left", text: "26", color: "#2A19EEBF" }, { kind: "team", side: "left", text: "Team", color: "#FF5E3A80" }, { kind: "rank", side: "right", place: 1, color: "#FE2C5566" }]);
   add("Pixel Pete", "", "!song", { subscriber: true }, false);
   if (showTranslations) { add("Lucía", "", "Hola a todos, saludos desde México", {}, false, -1); byId.get(-1).appendChild(TN.el("div", "translation", "Hello everyone, greetings from Mexico")); }
 }

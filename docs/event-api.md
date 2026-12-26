@@ -17,7 +17,7 @@ The address below uses port 5000. If that port was taken, TikNova chose the next
 
 | `event` | When | Fields in `data` besides the ones every event has |
 |---|---|---|
-| `chat` | A chat message | `message`, `is_command`, `id`, `created_at` |
+| `chat` | A chat message | `message`, `is_command`, `id`, `created_at`, and `badges`: what TikTok shows beside the name, in its order. Each has a `kind` (`level`, `team`, `rank`, `moderator`, `subscriber` or `other`) and a `side` of the name (`left` or `right`), and where there is one a `text`, a `place` (1 for the top gifter), an `icon` or a `picture` (addresses at TikTok) and a `color` |
 | `gift` | A gift, once its streak has ended | `gift`, `count`, `diamonds` (price of one), `diamonds_total`, `gift_image`, and `to_guest` (`username`, `nickname`) if it was for a guest of the live |
 | `follow`, `share`, `subscribe`, `join` | A viewer follows, shares, subscribes or joins | |
 | `like` | Likes from one viewer | `count`, `user_likes_after` (all likes of this viewer in the stream so far) |

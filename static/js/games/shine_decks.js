@@ -45,6 +45,16 @@
     const beside = function (turn, far, half) { return at(turn, inner(far, half)); };
     const glows = function (colour, much) { return new THREE.MeshBasicMaterial({ color: new THREE.Color(colour).multiplyScalar(much || 1) }); };
     const airy = function (colour, opacity) { return new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: opacity, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }); };
+    /** A tube, or a piece of a ring, with its ends closed: a beam nobody looks into. only: 1 for its beginning, -1 for its end; without it both. */
+    const shut = function (shape, only) {
+      const S = shape.parameters.radialSegments, N = shape.parameters.tubularSegments, torus = shape.type === "TorusGeometry", p = shape.attributes.position, parts = [shape]; if (!P3.geometry) return shape;
+      [1, -1].forEach(function (way) {
+        if (only && way !== only) return; const spots = [0, 0, 0], uv = [0.5, 0.5], index = [];
+        for (let i = 0; i <= S; i++) { const from = torus ? i * (N + 1) + (way > 0 ? 0 : N) : (way > 0 ? 0 : N * (S + 1)) + i; ["getX", "getY", "getZ"].forEach(function (get, k) { const v = p[get](from); spots.push(v); if (i) spots[k] += v / S; }); uv.push(0.5 + 0.5 * Math.cos(i / S * TAU), 0.5 + 0.5 * Math.sin(i / S * TAU)); if (i) index.push(way > 0 ? i : i + 1, way > 0 ? i + 1 : i, 0); }
+        const end = new THREE.BufferGeometry(); end.setAttribute("position", new THREE.Float32BufferAttribute(spots, 3)); end.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); end.setIndex(index); end.computeVertexNormals(); parts.push(end);
+      });
+      return P3.geometry.mergeGeometries(parts);
+    };
     let fixed = null, moves = [], sliced = [], gladden = [], stalks = [], roll = d.dice(1);      // of the deck that is being built: what never moves, what does, and who wants to know
     /** A piece of a ring with round edges, lying around the middle of its group: a desk, a trough. */
     const bow = function (from, to, half, high) {
@@ -247,7 +257,7 @@
       });
     };
     const spun = new THREE.Quaternion(), turnY = function (angle) { return spun.setFromAxisAngle(upright, angle); };
-    const more = window.SHINE_MORE.build({ THREE: THREE, R: R, HEART: HEART, put: put, block: block, turned: turned, solid: solid, texture: d.texture, paint: d.paint, look: look, place: place, at: at, beside: beside, firmly: firmly, clear: clear, glows: glows, airy: airy, leafShape: leafShape, turnY: turnY,
+    const more = window.SHINE_MORE.build({ THREE: THREE, R: R, HEART: HEART, put: put, block: block, turned: turned, shut: shut, solid: solid, texture: d.texture, paint: d.paint, look: look, place: place, at: at, beside: beside, firmly: firmly, clear: clear, glows: glows, airy: airy, leafShape: leafShape, turnY: turnY,
       wall: d.wall, corner: d.corner, loosely: loosely, drum: drum, crate: crate, glassBall: glassBall, pedestal: pedestal, helperBot: helperBot, bumpers: bumpers, wakes: wakes, roll: function () { return roll(); }, still: function () { return fixed; },
       move: function (step) { moves.push(step); }, slice: function (tell) { sliced.push(tell); } });      // what the other six decks are built with
 
@@ -393,7 +403,7 @@
         const k = R / 19, stripe = solid(0x1a1c26, 0.6), tints = [ACCENT, SECOND, solid(0xd9553f, 0.4, 0.1), solid(0x4c9f70, 0.4, 0.1)];
         pedestal(2.0);
         for (let n = 0; n < 4; n++) { const spot = at(n * TAU / 4 + TAU / 8, 1.45); put(fixed, block(0.34, 3.7, 0.34, 0.1), ACCENT, spot.x, 2.3, spot.z).rotation.y = -n * TAU / 4 - TAU / 8; for (let h = 0; h < 3; h++) put(fixed, block(0.36, 0.18, 0.36, 0.05), stripe, spot.x, 1.2 + h * 1.1, spot.z, false).rotation.y = -n * TAU / 4 - TAU / 8; }      // the heart hangs in a press of four posts
-        put(fixed, turned([[1.0, 4.0], [1.75, 4.0], [1.8, 4.12], [1.75, 4.34], [1.0, 4.34], [0.95, 4.2]], 48), METAL, 0, 0, 0);
+        put(fixed, turned([[1.0, 4.0], [1.75, 4.0], [1.8, 4.12], [1.75, 4.34], [1.0, 4.34], [0.95, 4.2], [1.0, 4.0]], 48), METAL, 0, 0, 0);
         put(fixed, new THREE.TorusGeometry(1.79, 0.03, 6, 64), LINE, 0, 4.2, 0, false).rotation.x = Math.PI / 2;
         const ribShape = block(0.12, 2.0, 0.08, 0.03);
         const container = function (turn, far, along, long, colour, storey) {

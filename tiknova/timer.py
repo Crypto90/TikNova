@@ -8,7 +8,7 @@ import os
 import threading
 import time
 
-from . import paths, standstill
+from . import gifts, paths, standstill
 from .core import app, as_int, body, cfg_get, cfg_set, emit, logger, notify, ok
 
 DEFAULTS = {
@@ -181,7 +181,7 @@ def on_event(event_type: str, amount: int = 1, gift: str = "", count: int = 1) -
         elif event_type == "chat":
             seconds = config["add_message"]
         elif event_type == "gift":
-            special = next((g for g in config.get("gift_times") or [] if g["gift"].lower() == gift.lower()), None)
+            special = next((g for g in config.get("gift_times") or [] if gifts.key(g["gift"]) == gifts.key(gift)), None)
             seconds = special["seconds"] * count if special else config["add_coin"] * amount
         elif event_type == "like" and config["add_likes_100"]:
             _like_bucket += amount

@@ -26,9 +26,13 @@ function server(more) {
   const known = (url, body, method) => {
     const at = url.split("?")[0], asked = new URLSearchParams(url.split("?")[1]);
     if (at === "/api/app") return { version: say.version, started_at: say.started || 1 };
-    if (at === "/api/status") return { state: "idle", error: "", username: "me", clients: {} };
+    if (at === "/api/status") return say.status || { state: "idle", error: "", username: "me", clients: {} };
     if (at === "/api/stats") return { stats: { leaders: {} }, gifts: {}, lastx: {} };
-    if (at === "/api/events") return { events: [...say.events].reverse().slice(0, 40) };
+    if (at === "/api/events") return { events: say.events.filter((row) => !asked.get("type") || row.type === asked.get("type")).reverse().slice(0, Number(asked.get("limit"))), likes: say.likes || [], view: { likes: true, joins: true, ...say.view } };
+    if (at === "/api/live/view") { say.view = { ...say.view, ...body }; return { view: { likes: true, joins: true, ...say.view } }; }
+    if (at === "/api/stats/gifts") return structuredClone(say.gifts);
+    if (at === "/api/stats/followers") return { total: say.followed.length, viewers: say.followed };
+    if (at === "/api/chat" && asked.get("search")) { const rows = say.chat.filter((row) => row.message.toLowerCase().includes(asked.get("search").toLowerCase())).reverse(); return { messages: rows.slice(0, Number(asked.get("limit"))), total: rows.length }; }
     if (at === "/api/chat") { const older = say.chat.filter((row) => !Number(asked.get("before")) || row.id < Number(asked.get("before"))).reverse(), rows = older.slice(0, Number(asked.get("limit"))); return { messages: rows, more: older.length > rows.length }; }
     if (at === "/api/actions") { if (method === "POST") say.rules.push({ id: say.rules.length + 1, enabled: true, last: null, ...body }); return { rules: [...say.rules] }; }
     if (at === "/api/goals") return { goals: [...say.goals] };
@@ -313,6 +317,8 @@ await part(async () => {
   for (let id = 1; id <= 5; id++) page.news("chat_message", message(id));
   check("rows are collected for a moment", chat.children.length === 0); await page.pass(150); check("and added together", ids(chat).join() === "1,2,3,4,5", ids(chat));
   page.news("chat_message", message(6)); page.news("chat_translated", { id: 6, translated: "Zeile 6", language: "en" }); check("a translation finds a message that still waits", chat.children.at(-1).textContent.includes("Zeile 6"));
+  page.news("chat_message", message(6.5, { badges: [{ kind: "level", side: "left", text: "26", color: "#2A19EEBF" }, { kind: "rank", side: "right", place: 1 }] })); await page.pass(150);
+  { const row = chat.children.at(-1), worn = row.querySelectorAll("[data-badge]").map((one) => one.getAttribute("data-badge")); check("the badges of TikTok stand around the name", worn.join() === "level,rank" && /26U6\.5No\. 1/.test(row.textContent), [worn, row.textContent]); row.remove(); }
   // the list is filled again while chat goes on
   said.chat = [1, 2, 3, 4, 5, 6, 7].map((id) => message(id)); said.hold = "/api/chat"; page.document.dispatchEvent(new page.window.CustomEvent("tn:back")); await page.settle();
   page.news("chat_message", message(7)); page.news("chat_message", message(8, { nickname: "Gifts", message: "Gifts" })); await page.pass(150); page.news("chat_message", message(9)); said.release(); said.hold = null; await page.pass(200);
@@ -539,10 +545,242 @@ await part(async () => {
   check("an open game follows while it is dragged, but not with every dot", told().length - before >= 2 && told().length - before <= 6, told().length - before);
   mouse("pointerdown", 10, 10); mouse("pointermove", 500, 900); mouse("pointerup", 500, 900); await page.settle(); check("it cannot be dragged out of the picture", at(cam)[0] === 40 && Math.abs(at(cam)[1] + at(cam)[3] - 100) < 0.02, at(cam));
   cam.dispatchEvent(new E("keydown", { key: "ArrowUp" })); cam.dispatchEvent(new E("keydown", { key: "ArrowUp" })); cam.dispatchEvent(new E("keydown", { key: "ArrowLeft", shiftKey: true })); await page.pass(300); check("the arrow keys move it, too, and with Shift they change its size", Math.abs(told().at(-1).at[2] - 0.59) < 0.001 && Math.abs(told().at(-1).at[1] + told().at(-1).at[3] - 0.98) < 0.001, told().at(-1).at);
+  const key = (name, node = cam) => node.dispatchEvent(new E("keydown", { key: name })), top = () => at(cam)[1], stood = top(); page.said.hold = "/api/play/pictures"; key("ArrowUp"); await page.pass(210); const older = structuredClone(page.said.pictures); key("ArrowUp"); key("ArrowUp"); page.said.release(); await page.settle(); page.news("play_pictures", { pictures: older }); await page.settle();
+  check("an answer that is older than the last key does not put the webcam back", Math.abs(stood - top() - 3) < 0.02, [stood, top()]); await page.pass(210); page.news("play_pictures", { pictures: older }); await page.settle(); check("nor what the server says while the last change is on its way", Math.abs(stood - top() - 3) < 0.02, [stood, top()]);
+  page.said.hold = null; page.said.release(); await page.settle(); check("and in the end it stands where the keys put it, here and there", Math.abs(stood - top() - 3) < 0.02 && Math.abs(told().at(-1).at[1] * 100 - top()) < 0.02, [stood, top(), told().at(-1).at]);
   const now = structuredClone(page.said.pictures); now.tall.on = false; page.news("play_pictures", { pictures: now }); await page.settle(); check("a window that was closed by hand is switched off here as well", !field("tall", "on").checked);
   const wide = box("wide"), sheet = wide.querySelector("[data-sheet]"); await change("wide", "shape", "21:9"); check("the drawing takes the shape that was chosen", told().at(-1).shape === "21:9" && sheet.style.aspectRatio === "1920 / 810" && at(wide.querySelector("[data-scene]"))[3] === 100, sheet.style.aspectRatio);
   await change("wide", "shape", "bars"); check("with black bars the game lies between them", sheet.style.aspectRatio === "1920 / 1080" && at(wide.querySelector("[data-scene]"))[1] === 12.5 && at(wide.querySelector("[data-scene]"))[3] === 75, at(wide.querySelector("[data-scene]")));
   await change("wide", "shape", "16:9"); await change("wide", "cam", "right"); await change("wide", "cam", "free"); check("where I put it: it begins where it stood", Math.abs(told().at(-1).at[0] - 0.7) < 0.001 && Math.abs(told().at(-1).at[3] - 0.3) < 0.001, told().at(-1)); check("nothing broke", page.errors.every((error) => error.includes("PAD is not defined")), page.errors);      // the controller card next to it is not part of this check
+});
+
+// ── The menu: a slim bar in a narrow window, a sidebar that folds in a wide one ──
+await part(async () => {
+  const page = await start({}, { broad: false }), { $ } = page, menu = $("#menu"), button = $("#menu-button"), open = () => menu.classList.contains("open"), said = () => button.getAttribute("aria-expanded");
+  check("a narrow window begins with the menu closed, and the bar names the section", !open() && said() === "false" && $("#topbar-name").textContent === "Live" && $("#topbar-icon").classList.contains("fa-tower-broadcast"), $("#topbar-name").textContent);
+  page.mouse(button); await page.settle();
+  check("its button opens it, with the focus on the section that is open", open() && said() === "true" && page.focused().id === "tab-live" && $("#menu-shade").classList.contains("open"), page.focused().id);
+  check("the page behind it is out of reach", $("#main-content").inert === true && $("#topbar").inert === true && menu.getAttribute("role") === "dialog" && menu.getAttribute("aria-modal") === "true");
+  let inside = true; for (let i = 0; i < 70; i++) { page.key("Tab", { shiftKey: i > 40 }); inside = inside && menu.contains(page.focused()); }
+  check("Tab goes round in the menu, both ways", inside, page.focused().id);
+  $("#main-content").focus(); check("the focus is led back when something takes it away", page.focused().id === "tab-live", page.focused().id);
+  page.key("Escape"); await page.settle();
+  check("Escape closes it, and the focus is back on its button", !open() && said() === "false" && page.focused() === button && $("#main-content").inert === false && !menu.hasAttribute("role"), page.focused().id);
+  page.key("Enter"); await page.settle(); page.mouse($("#menu-shade")); await page.settle(); check("so does a press beside it", !open() && page.focused() === button, page.focused().id);
+  page.mouse(button); await page.settle(); page.mouse($("#menu-close")); await page.settle(); check("and the x, which lies where the button was", !open() && page.focused() === button);
+  page.mouse(button); await page.settle(); await page.tab("goals");
+  check("a section that is chosen closes it, and the bar names the new one", !open() && page.shows("section-goals") && $("#topbar-name").textContent === "Goals" && $("#topbar-icon").classList.contains("fa-trophy") && page.focused() === button, $("#topbar-name").textContent);
+  page.window.TN.show("sounds"); await page.settle(); check("also one that is opened by another button", $("#topbar-name").textContent === "Sounds" && !open());
+  // an update and its dialog, which lies above the menu
+  check("no mark without an update", !page.shows("menu-mark"));
+  page.news("update_status", { available: true, current: VERSION, latest: "9.9", stage: "", percent: 0 }); await page.settle(); check("an update that waits marks the button", page.shows("menu-mark") && page.shows("update-pill"));
+  page.mouse(button); await page.settle(); page.mouse($("#update-pill")); await page.settle(); check("its dialog opens above the menu and has the focus", page.shows("update-modal") && open() && $("#update-modal").contains(page.focused()), page.focused().id);
+  page.key("Tab"); check("and keeps it", $("#update-modal").contains(page.focused()), page.focused().id);
+  page.key("Escape"); await page.settle(); check("Escape closes only the dialog", !page.shows("update-modal") && open() && page.focused().id === "update-pill", page.focused().id);
+  page.key("Escape"); await page.settle(); check("and then the menu", !open() && page.focused() === button);
+  // another width
+  page.mouse(button); await page.settle(); page.resize(true); check("a wide window has its sidebar and nothing over the page", !open() && $("#main-content").inert === false && !$("#menu-shade").classList.contains("open") && !menu.hasAttribute("aria-modal"));
+  page.resize(false); await page.settle(); check("narrow again, the menu does not open by itself, nor does it slide", !open() && !menu.classList.contains("slides") && said() === "false");
+  // the state of TikTok
+  const status = page.window.TN.status, tell = async (state, error, username) => { Object.assign(page.said, { status: { state, error, username, clients: {} } }); page.news("tiktok_status"); await page.settle(); };
+  await tell("connected", "", "nova"); check("the bar shows how TikTok is connected", status.state === "connected" && $("#topbar-text").textContent === "Live: @nova" && $("#topbar-status").title === "Live: @nova" && $("#topbar-dot").classList.contains("bg-emerald-500"), $("#topbar-status").title);
+  await tell("error", "The user was not found.", "nova"); check("and what is wrong when the mouse is over it", $("#topbar-text").textContent === "Connection problem" && $("#topbar-status").title === "Connection problem\nThe user was not found." && $("#topbar-dot").classList.contains("bg-red-500"), $("#topbar-status").title);
+  check("nothing broke", page.errors.length === 0, page.errors);
+});
+await part(async () => {
+  const page = await start(), { $ } = page, root = page.document.documentElement, rail = () => root.classList.contains("tn-rail"), fold = $("#menu-fold");
+  check("a wide window begins with the whole sidebar", !rail() && fold.getAttribute("aria-expanded") === "true" && fold.title === "Collapse the menu" && !$("#tab-tts").title);
+  $("#menu-button").click(); check("the menu never lies over a wide page", !$("#menu").classList.contains("open"));
+  page.mouse(fold); check("folded, the icons say their names", rail() && $("#tab-tts").title === "Text-to-Speech" && $("#menu a[data-own-title]").title === "Buy me a coffee" && fold.getAttribute("aria-expanded") === "false" && fold.title === "Expand the menu" && fold.getAttribute("aria-label") === fold.title, $("#tab-tts").title);
+  page.news("update_status", { available: true, current: VERSION, latest: "9.9", stage: "", percent: 0 }); await page.settle(); check("the update, too", $("#update-pill").title === "Version 9.9 is available", $("#update-pill").title);
+  await page.tab("tts"); check("a section is chosen as ever", page.shows("section-tts") && rail());
+  const next = await start({}, { store: Object.fromEntries(page.store) }); check("it is remembered", next.document.documentElement.classList.contains("tn-rail") && next.$("#tab-tts").title === "Text-to-Speech");
+  next.mouse(next.$("#menu-fold")); check("and unfolded again", !next.document.documentElement.classList.contains("tn-rail") && !next.$("#tab-tts").title && next.store.get("tiknova_menu") === "full");
+  // Another language: the words come from the page, which arrives translated. They are not translated a second time.
+  const abroad = await start({}, { language: "de", words: { "Live": "Sounds", "Sounds": "Falsch", "Collapse the menu": "Menü einklappen", "Expand the menu": "Menü ausklappen", "No TikTok user set": "Kein Name", "Not connected": "Nicht verbunden", "Connection problem": "Verbindungsproblem" }, broad: false }), tab = abroad.$("#tab-live .tn-nav-word");
+  tab.nodes[0].nodeValue = "Sounds"; abroad.window.TN.show("live"); abroad.mouse(abroad.$("#menu-fold")); await abroad.settle();
+  check("a name that means something else in English stays as it is", abroad.$("#topbar-name").textContent === "Sounds" && abroad.$("#tab-live").title === "Sounds", [abroad.$("#topbar-name").textContent, abroad.$("#tab-live").title]);
+  check("the bar speaks the language, too", abroad.$("#topbar-text").textContent === "Nicht verbunden" && abroad.$("#topbar-status").title === "Nicht verbunden" && abroad.$("#menu-fold").title === "Menü ausklappen", [abroad.$("#topbar-text").textContent, abroad.$("#topbar-status").title]);
+});
+
+// ── The Live page: what happens, counted and filtered ────────────────────────
+const NOON = 1798000000, event = (type, name, at, more) => ({ type, username: name.toLowerCase(), nickname: name, avatar_url: "", at: NOON + at, ...more });
+const logged = (id, type, name, at, data = {}) => ({ id, type, username: name.toLowerCase(), nickname: name, avatar_url: "", data, created_at: new Date((NOON + at) * 1000).toISOString() });
+const lines = (box) => box.children.map((row) => row.querySelector("span.text-sm").textContent.replace(/\s+/g, " ").trim());
+await part(async () => {
+  const page = await start({}, { language: "de", words: { "Gifts": "Geschenke" } }), { $ } = page, feed = $("#live-feed"), happens = (...what) => page.news("live_event", event(...what)), likes = (name, at, total, count = 15) => happens("like", name, at, { count, user_likes_after: total });
+  for (let i = 1; i <= 5; i++) likes("Luna", i / 10, i * 15);
+  check("likes are collected for a moment", feed.children.length === 0); await page.pass(400); check("and one row says how many a viewer sent in this stream", lines(feed).join() === "Luna sent 75 likes so far", lines(feed));
+  happens("gift", "Mia", 2, { gift: "Rose", count: 2, diamonds_total: 2 }); happens("follow", "Gifts", 3); await page.pass(200);
+  for (let i = 1; i <= 100; i++) { likes("Luna", 3 + i, 75 + i); if (i % 10 === 0) await page.pass(300); }
+  check("whoever goes on tapping is counted where the row stands: gifts and follows stay in view", lines(feed).join() === "Luna sent 175 likes so far,Mia sent 2× Rose,Gifts followed", lines(feed));
+  check("so does the title, and what stands at the end of the row in a narrow list", feed.children[0].querySelector("[data-line]").title === "Luna sent 175 likes so far" && feed.children[0].querySelector(".lv-total").textContent === "175 likes", feed.children[0].querySelector(".lv-total").textContent);
+  likes("Luna", 104 + 119, 190); await page.pass(400); check("up to two minutes without a like", lines(feed)[0].includes("190"));
+  likes("Luna", 104 + 119 + 121, 191); await page.pass(400); check("after that the row goes and a new one comes at the bottom", lines(feed).join() === "Mia sent 2× Rose,Gifts followed,Luna sent 191 likes so far", lines(feed));
+  likes("Tom", 350, 1, 1); await page.pass(400); check("a single like is one like", lines(feed).at(-1) === "Tom sent 1 like so far", lines(feed).at(-1));
+  check("the time in the row is that of the last like", feed.children.at(-1).title === page.window.TN.fmt.clock(new Date((NOON + 350) * 1000).toISOString()), feed.children.at(-1).title);
+  // people who come in
+  happens("join", "Ana", 400); await page.pass(400); check("one who joins", lines(feed).at(-1) === "Ana joined", lines(feed).at(-1));
+  happens("join", "Gifts", 401); await page.pass(400); check("two who join are one row", lines(feed).at(-1) === "Gifts and 1 other joined" && feed.children.length === 5, lines(feed));
+  happens("join", "Ana", 402); happens("join", "<b>Cem</b>", 403); await page.pass(400);
+  check("the latest by name, everybody once, and no name is markup or a word of the app", lines(feed).at(-1) === "<b>Cem</b> and 2 others joined" && feed.children.at(-1).querySelector("span.text-sm").title === "<b>Cem</b>, Ana, Gifts", [lines(feed).at(-1), feed.children.at(-1).querySelector("span.text-sm").title]);
+  happens("share", "Tom", 410); happens("join", "Dan", 440); await page.pass(400); check("the row of joins stays where it is, too", lines(feed).slice(-2).join() === "Dan and 3 others joined,Tom shared the stream", lines(feed));
+  happens("join", "Eva", 501); await page.pass(400); check("after a minute without anybody a new row begins", lines(feed).slice(-3).join() === "Dan and 3 others joined,Tom shared the stream,Eva joined", lines(feed));
+  // a very busy stream
+  for (let i = 0; i < 60; i++) likes("V" + i, 510 + i / 100, 15); await page.pass(400);
+  const count = (type) => feed.children.filter((row) => row.dataset.type === type).length;
+  check("likes and joins are 40 rows at most, and push out nothing else", count("like") + count("join") === 40 && count("gift") === 1 && count("follow") === 1 && count("share") === 1, [count("like"), count("join")]);
+  for (let round = 1; round < 5; round++) { for (let i = 0; i < 60; i++) likes("V" + i, 510 + round, 15 + round); await page.pass(400); }
+  const order = feed.children.filter((row) => row.dataset.type === "like").map((row) => row.dataset.key.slice(5)).join(); check("sixty who tap at once do not drive each other round the list", order === Array.from({ length: 40 }, (_x, i) => "v" + (i + 20)).join() && lines(feed).at(-1) === "V59 sent 19 likes so far", order);
+  for (let i = 0; i < 100; i++) happens("follow", "F" + i, 520); await page.pass(300); check("beside them the newest 80 of everything else stay", count("follow") === 80 && count("like") + count("join") === 40, [count("follow"), count("like")]);
+  feed.scrollTop = 300; likes("V59", 530, 100); await page.pass(400); check("a row that counts up moves nothing for whoever reads further up", feed.scrollTop === 300 && lines(feed).includes("V59 sent 100 likes so far"), feed.scrollTop);
+  check("nothing broke", page.errors.length === 0, page.errors);
+});
+await part(async () => {
+  const page = await start({ events: [logged(1, "gift", "Mia", 0, { gift: "Rose", diamonds: 5, repeat_count: 3, gift_image: "/rose.png" }), logged(2, "follow", "Tom", 50)], likes: [{ username: "luna", nickname: "Luna", avatar_url: "", total: 300, at: NOON + 65, since: NOON + 60 }, { username: "ben", nickname: "Ben", avatar_url: "", total: 1200, at: NOON + 55, since: NOON + 20 }] });
+  const { $, said } = page, feed = $("#live-feed"), happens = (...what) => page.news("live_event", event(...what)), back = async () => { page.document.dispatchEvent(new page.window.CustomEvent("tn:back")); await page.pass(400); };
+  check("after a reload the likes are there again, each where the tapping began", lines(feed).join() === "Mia sent 3× Rose,Ben sent 1,200 likes so far,Tom followed,Luna sent 300 likes so far", lines(feed));
+  const gift = feed.children[0]; check("a gift stands out: its own picture, its colour and its coins", gift.classList.contains("lv-given") && gift.querySelector("[data-gift-picture]").getAttribute("src") === "/rose.png" && gift.querySelector(".lv-coins").textContent.trim() === "15" && !feed.children[2].classList.contains("lv-given"));
+  happens("gift", "Mia", 61, { gift: "Lion", count: 1, diamonds_total: 0, gift_image: "" }); await page.pass(200); check("without a picture it is the sign, without a price no coins", !feed.children.at(-1).querySelector("[data-gift-picture]") && !feed.children.at(-1).querySelector(".lv-coins") && feed.children.at(-1).querySelector("i").classList.contains("fa-gift"));
+  happens("like", "Luna", 70, { count: 15, user_likes_after: 315 }); await page.pass(400); check("and they count on", lines(feed)[3] === "Luna sent 315 likes so far", lines(feed));
+  happens("join", "Ana", 71); await page.pass(400);
+  // the app was away, and something happens while the list is on its way
+  said.events.push(logged(3, "gift", "Mia", 61, { gift: "Lion", diamonds: 0, repeat_count: 1 })); said.likes = [{ username: "luna", nickname: "Luna", avatar_url: "", total: 330, at: NOON + 80, since: NOON + 60 }]; said.hold = "/api/events"; await back();
+  happens("like", "Luna", 79, { count: 15, user_likes_after: 320 }); happens("like", "Ben", 81, { count: 1, user_likes_after: 1201 }); happens("join", "Eva", 82); happens("share", "Tom", 83); await page.pass(400); said.hold = null; said.release(); await page.pass(400);
+  check("the list is filled again while people tap and join: every row once, with the newest number", lines(feed).join() === "Mia sent 3× Rose,Tom followed,Luna sent 330 likes so far,Mia sent Lion,Eva and 1 other joined,Tom shared the stream,Ben sent 1,201 likes so far", lines(feed));
+  // Clear
+  page.mouse($('[data-action="live.clear"]')); await page.settle(); check("Clear asks the app", page.posts("/api/live/clear").at(-1).body.what === "activity");
+  page.news("live_cleared", { what: "activity" }); await page.settle(); check("and the list is empty", feed.children.length === 0 && page.shows("live-feed-empty"));
+  happens("like", "Luna", 90, { count: 15, user_likes_after: 345 }); happens("join", "Eva", 91); await page.pass(400); check("who goes on tapping gets a new row, with all their likes", lines(feed).join() === "Luna sent 345 likes so far,Eva joined" && !page.shows("live-feed-empty"), lines(feed));
+  happens("like", "Luna", 92, { count: 15, user_likes_after: 360 }); page.news("live_cleared", { what: "activity" }); await page.pass(400); check("what waited for its place is gone as well", feed.children.length === 0, lines(feed));
+  said.hold = "/api/events"; await back(); page.news("live_cleared", { what: "activity" }); said.hold = null; said.release(); await page.pass(400); check("an answer from before the clearing does not bring everything back", feed.children.length === 0, lines(feed));
+  check("nothing broke", page.errors.length === 0, page.errors);
+});
+await part(async () => {
+  const page = await start({ events: [logged(1, "gift", "Mia", 0, { gift: "Rose", diamonds: 1, repeat_count: 1 }), ...Array.from({ length: 60 }, (_x, i) => logged(i + 2, "share", "S" + i, i + 1)), logged(70, "follow", "Tom", 90)], likes: [{ username: "luna", nickname: "Luna", avatar_url: "", total: 300, at: NOON + 60, since: NOON + 60 }] });
+  const { $, said } = page, feed = $("#live-feed"), kind = $("#live-kind"), happens = (...what) => page.news("live_event", event(...what)), choose = async (name) => { page.mouse($('[data-kind="' + name + '"]')); await page.settle(); }, pressed = (name) => $('[data-noise="' + name + '"]').getAttribute("aria-pressed");
+  check("the newest 40 do not reach back to the gift", !lines(feed).some((line) => line.includes("Rose")));
+  await choose("gift"); check("Gifts asks for the gifts", page.calls.at(-1).url === "/api/events?live=1&type=gift&limit=80", page.calls.at(-1).url);
+  check("and shows only them, also older ones", page.shows("live-kind") && !page.shows("live-feed") && lines(kind).join() === "Mia sent Rose" && $('[data-kind="gift"]').getAttribute("aria-pressed") === "true" && $('[data-kind="all"]').getAttribute("aria-pressed") === "false", lines(kind));
+  check("where there are no likes there is nothing to hide", !page.shows("live-noise"));
+  happens("gift", "Ben", 100, { gift: "GG", count: 1, diamonds_total: 1 }); happens("follow", "Eva", 101); happens("like", "Luna", 102, { count: 1, user_likes_after: 301 }); await page.pass(400); check("new ones keep arriving, others do not", lines(kind).join() === "Mia sent Rose,Ben sent GG", lines(kind));
+  await choose("all"); check("back at All everything is there", page.shows("live-feed") && !page.shows("live-kind") && page.shows("live-noise") && lines(feed).slice(-2).join() === "Ben sent GG,Eva followed" && lines(feed).includes("Luna sent 301 likes so far"), lines(feed).slice(-3)); check("and one sees the end of it", feed.scrollTop >= feed.scrollHeight - feed.clientHeight, feed.scrollTop);
+  await choose("subscribe"); check("nothing of a kind says so", page.shows("live-kind-empty") && !page.shows("live-feed-empty")); happens("subscribe", "Eva", 103); await page.pass(200); check("until there is something", !page.shows("live-kind-empty") && kind.children.length === 1);
+  // a slow answer for a kind that is not shown any more
+  said.hold = "/api/events?live=1&type=share"; await choose("share"); said.hold = null; await choose("follow"); said.release(); await page.settle(); check("an older answer does not come over a newer one", lines(kind).join() === "Tom followed", lines(kind));
+  await choose("gift"); page.news("live_cleared", { what: "activity" }); await page.settle(); check("Clear empties it, too", kind.children.length === 0 && page.shows("live-kind-empty") && feed.children.length === 0);
+  await choose("all"); happens("like", "Luna", 104, { count: 1, user_likes_after: 302 }); happens("join", "Eva", 105); happens("gift", "Ben", 106, { gift: "GG", count: 1, diamonds_total: 1 }); await page.pass(400);
+  // hiding likes and joins
+  page.mouse($('[data-noise="likes"]')); await page.settle(); check("likes can be hidden, and the app remembers it", JSON.stringify(page.posts("/api/live/view").at(-1).body) === '{"likes":false}' && feed.classList.contains("no-likes") && !feed.classList.contains("no-joins") && pressed("likes") === "false" && pressed("joins") === "true", page.posts("/api/live/view").at(-1).body);
+  const press = (name) => $('[data-noise="' + name + '"]').title; check("the switches say what a press does", press("likes") === "Show likes" && press("joins") === "Hide who joined", [press("likes"), press("joins")]);
+  page.news("live_view", { likes: true, joins: false }); await page.settle(); check("every window follows", !feed.classList.contains("no-likes") && feed.classList.contains("no-joins") && pressed("likes") === "true" && pressed("joins") === "false");
+  page.news("live_cleared", { what: "activity" }); happens("join", "Eva", 107); await page.pass(400); check("a list of which nothing is seen says what comes here", feed.children.length === 1 && page.shows("live-feed-empty"));
+  page.news("live_view", { likes: true, joins: true }); await page.settle(); check("and shows it as soon as it may", !page.shows("live-feed-empty"));
+  const next = await start({ view: { likes: false } }); check("the next time it begins like that", next.$("#live-feed").classList.contains("no-likes") && next.$('[data-noise="likes"]').getAttribute("aria-pressed") === "false" && next.$('[data-kind="all"]').getAttribute("aria-pressed") === "true");
+  check("nothing broke", page.errors.length + next.errors.length === 0, [page.errors, next.errors]);
+});
+
+// A stream that goes on for hours: who keeps a row, and where the rows stand.
+await part(async () => {
+  const page = await start(), { $, said } = page, feed = $("#live-feed"), happens = (...what) => page.news("live_event", event(...what)), sent = new Map();
+  const likes = (name, at, count = 15) => { sent.set(name, (sent.get(name) || 0) + count); happens("like", name, at, { count, user_likes_after: sent.get(name) }); }, row = (name) => lines(feed).find((line) => line.startsWith(name + " sent") && line.includes("like")), count = (type) => feed.children.filter((node) => node.dataset.type === type).length;
+  for (let at = 0; at < 450; at += 5) { likes("Luna", at); if (at % 10 === 0) likes("Once" + at / 10, at + 1); await page.pass(300); }
+  check("whoever taps all the time keeps their row and its place, however many others tapped once", lines(feed)[0] === "Luna sent 1,350 likes so far" && count("like") === 40, lines(feed)[0]);
+  check("the row that goes is the one in which nothing has happened for the longest time", !row("Once0") && !row("Once5") && row("Once6") && row("Once44"), lines(feed).slice(0, 3));
+  // more tap at once than there are rows: they do not drive each other round, but whoever had to make room is back when there is some
+  const crowd = (from, to, at) => { for (let i = from; i < to; i++) likes("C" + i, at + i / 100); };
+  for (let round = 0; round < 3; round++) { crowd(0, 60, 1000 + round); await page.pass(300); } check("sixty at once: forty rows", count("like") === 40 && !row("C0") && row("C59"), count("like"));
+  for (let at = 1010; at < 1150; at += 10) { crowd(0, 30, at); await page.pass(300); } check("the others have stopped: everybody who still taps has a row", Array.from({ length: 30 }, (_x, i) => row("C" + i)).every(Boolean) && count("like") === 40, lines(feed));
+  // likes that are hidden
+  page.news("live_cleared", { what: "activity" }); page.news("live_view", { likes: false, joins: true }); ["Ana", "Ben", "Cem"].forEach((name, i) => happens("join", name, 2000 + i * 70)); await page.pass(300); for (let i = 0; i < 60; i++) likes("H" + i, 2200 + i); await page.pass(300);
+  check("hidden likes take no room from who joined", count("join") === 3 && count("like") === 40 && !page.shows("live-feed-empty"), [count("join"), count("like")]);
+  page.news("live_view", { likes: true, joins: true }); likes("H59", 2300); happens("follow", "Eva", 2301); await page.pass(300); check("shown again, they are 40 together", count("join") + count("like") === 40, [count("join"), count("like")]);
+  // somebody joins all the time
+  page.news("live_cleared", { what: "activity" }); for (let at = 3000, i = 0; at < 3600; at += 20, i++) { happens("join", "J" + i, at); if (i % 2) happens("share", "S" + i, at + 1); await page.pass(300); }
+  check("a new row comes about every minute while other things happen, so one sees who joins", count("join") >= 7 && count("join") <= 10 && feed.children.slice(-4).some((node) => node.dataset.type === "join"), lines(feed).slice(-6));
+  check("nobody is lost or counted twice", feed.children.filter((node) => node.dataset.type === "join").map((node) => node.querySelector("[data-own-title]").title.split(", ").length).reduce((a, b) => a + b, 0) === 30);
+  page.news("live_cleared", { what: "activity" }); for (let at = 4000, i = 0; at < 4240; at += 20, i++) { happens("join", "K" + i, at); await page.pass(300); } check("while nothing else happens it is one row", lines(feed).join() === "K11 and 11 others joined", lines(feed));
+  for (let at = 4240, i = 12; at < 4400; at += 20, i++) { happens("join", "K" + i, at); await page.pass(300); } check("but not for longer than five minutes: it remembers everybody in it", lines(feed).length === 2 && lines(feed)[1] === "K19 and 3 others joined", lines(feed));
+  check("nothing broke", page.errors.length === 0, page.errors);
+});
+// The list as the server hands it out: after a reload in a busy stream, after a restart, and when something comes in between.
+await part(async () => {
+  const tappers = Array.from({ length: 30 }, (_x, i) => ({ username: "t" + i, nickname: "T" + i, avatar_url: "", total: 500 + i, at: NOON + 100 - i / 10, since: NOON - 900 + i })), page = await start({ events: Array.from({ length: 12 }, (_x, i) => logged(i + 1, i % 3 ? "gift" : "follow", "V" + i, i * 8, i % 3 ? { gift: "Rose", diamonds: 1, repeat_count: 1 } : {})), likes: tappers });
+  const { $, said } = page, feed = $("#live-feed"), happens = (...what) => page.news("live_event", event(...what)), kinds = () => feed.children.map((node) => node.dataset.type), end = () => kinds().slice(-12).every((type) => type === "gift" || type === "follow");
+  check("after a reload the gifts and follows are at the end, not everybody who still taps", feed.children.length === 42 && end(), kinds()); happens("like", "T3", 101, { count: 1, user_likes_after: 504 }); await page.pass(400); check("and they stay there", end() && lines(feed).includes("T3 sent 504 likes so far"));
+  said.likes = []; page.document.dispatchEvent(new page.window.CustomEvent("tn:back")); await page.pass(400); check("a restarted app has no likes before it is back in the stream", feed.children.length === 12, feed.children.length);
+  said.likes = tappers; page.news("live_restored", {}); await page.pass(400); check("then the list is filled once more", feed.children.length === 42 && end(), kinds());
+  // asked twice, answered in the wrong order
+  said.likes = []; said.hold = "/api/events"; page.document.dispatchEvent(new page.window.CustomEvent("tn:back")); await page.pass(100); said.hold = null; said.likes = tappers.slice(0, 5); page.news("live_restored", {}); await page.pass(400); check("the newest answer counts", feed.children.length === 17, feed.children.length); said.release(); await page.pass(400); check("an older one that comes later changes nothing", feed.children.length === 17, feed.children.length);
+  said.hold = "/api/events"; said.likes = []; page.document.dispatchEvent(new page.window.CustomEvent("tn:back")); await page.pass(100); said.likes = [{ ...tappers[0], since: NOON + 20 }]; page.news("live_restored", {}); await page.pass(100); said.hold = null; said.release(); await page.pass(400);
+  check("two answers one after the other: every row at its place", feed.children.length === 13 && kinds().indexOf("like") === 3, kinds());
+  // the same gift several times in a minute, while the list is on its way
+  const rose = { gift: "Rose", diamonds: 1, repeat_count: 1 }, comes = { gift: "Rose", count: 1, diamonds_total: 1 }, kind = $("#live-kind"); said.events = [1, 2, 3].map((id) => logged(id, "gift", "Mia", 200 + id, rose)); said.events.push(logged(4, "gift", "Mia", 204, rose));
+  said.hold = "/api/events?live=1&type=gift"; page.mouse($('[data-kind="gift"]')); await page.settle(); happens("gift", "Mia", 204, comes); await page.pass(200); said.hold = null; said.release(); await page.settle(); check("the same gift four times is four rows, the one that came meanwhile only once", lines(kind).join() === Array(4).fill("Mia sent Rose").join(), lines(kind));
+  // what a narrow list leaves out can be left out
+  const parts = kind.children[0].querySelector("[data-does]"); check("in a gift row the gift stands apart from the words around it", parts.children.every((node) => node.classList.contains("lv-verb")) && parts.nodes.filter((node) => node.nodeType === 3).map((node) => node.nodeValue).join("") === "Rose" && kind.children[0].querySelector("[data-line]").title === "Mia sent Rose", parts.textContent);
+  check("nothing broke", page.errors.length === 0, page.errors);
+});
+// The words of the filter: only where all of them fit.
+await part(async () => {
+  const page = await start(), { $ } = page, line = $(".lv-filter"), kinds = $("#live-kinds"), noise = $("#live-noise"), wide = (node, width) => { node.getBoundingClientRect = () => ({ width: width() }); };
+  let card = 0; wide(line, () => card); wide(kinds, () => line.dataset.words ? 420 : 190); wide(noise, () => noise.classList.contains("hidden") ? 0 : line.dataset.words === "all" ? 144 : 72);
+  const at = (width) => { card = width; page.resize(true); return line.dataset.words; };
+  check("a full window shows the words of the choice, a wider one also those of the switches, a small one only signs", [at(553), at(600), at(437), at(498), at(497)].join() === "kinds,all,,kinds,", [at(553), at(600), at(437), at(498), at(497)]);
+  page.mouse($('[data-kind="gift"]')); await page.settle(); check("without the switches it stays as it is, so nothing jumps", at(497) === "" && noise.classList.contains("hidden")); at(553); at(0); check("on another tab it is left alone", line.dataset.words === "kinds");
+});
+
+// ── The gifts of this stream, and who followed ───────────────────────────────
+await part(async () => {
+  const who = (name) => ({ username: name.toLowerCase(), nickname: name, avatar_url: "" }), at = "2026-12-22T20:00:00", none = { gifts: 0, coins: 0, viewers: 0, entries: 0, kinds: 0, each: [], by_viewer: [], by_gift: [] };
+  const page = await start({ gifts: none, followed: [] }), { $, said } = page, open = async () => { page.mouse($('[data-action="live.gifts"]')); await page.settle(); }, view = async (name) => { page.mouse($('[data-view="' + name + '"]')); await page.settle(); }, body = (name) => $('[data-gifts="' + name + '"] tbody'), asked = () => page.calls.filter((call) => call.url === "/api/stats/gifts").length;
+  page.news("live_event", event("gift", "Mia", 1, { gift: "Rose", count: 1, diamonds_total: 1 })); page.news("gift_stats", {}); await page.pass(3000); check("nobody asks for the gifts while the dialog is closed", asked() === 0);
+  await open(); check("the tile Gifts opens them", page.shows("gifts-modal")); check("a stream without gifts says so", page.shows("gifts-modal-empty") && $("#gifts-modal-empty").textContent.startsWith("No gifts yet") && $("#gifts-modal-sum").textContent === "0 gifts · 0 coins · from 0 viewers", $("#gifts-modal-sum").textContent);
+  said.gifts = { gifts: 1005, coins: 1004, viewers: 1, entries: 1002, kinds: 1, each: [{ ...who("Mia"), gift: "Rose", image_url: "/rose.png", count: 5, coins: 5, to_guest: null, counted: true, created_at: at }, { ...who("<i>Tom</i>"), gift: "Lion", image_url: "", count: 1, coins: 29999, to_guest: who("Eva"), counted: false, created_at: at }],
+    by_viewer: [{ ...who("Mia"), count: 1005, coins: 1004, gifts: [{ gift: "Rose", image_url: "/rose.png", count: 1005 }] }], by_gift: [{ gift: "Rose", price: 1, image_url: "/rose.png", count: 1005, coins: 1004, from: { ...who("Mia"), count: 1005 } }] };
+  const before = asked(); for (let i = 0; i < 20; i++) { page.news("live_event", event("gift", "Mia", 2 + i, { gift: "Rose", count: 1, diamonds_total: 1 })); page.news("gift_stats", {}); await page.pass(50); } check("an open one does not ask for every gift", asked() === before, asked() - before); await page.pass(1500); check("but follows them", asked() === before + 1 && !page.shows("gifts-modal-empty") && body("each").children.length === 2, asked() - before);
+  check("the sums stand above", $("#gifts-modal-sum").textContent === "1,005 gifts · 1,004 coins · from 1 viewer", $("#gifts-modal-sum").textContent);
+  const [counted, aside] = body("each").children; check("one by one: who, what and how much", /Mia.*Rose.*5.*5/s.test(counted.textContent) && counted.querySelector("img[data-gift-picture]").getAttribute("src") === "/rose.png" && !counted.textContent.includes("not counted"), counted.textContent);
+  check("a gift for a guest names the guest, and that it was not counted", aside.textContent.includes("to Eva") && aside.textContent.includes("not counted") && aside.textContent.includes("<i>Tom</i>") && !counted.textContent.includes("to "), aside.textContent);
+  check("a long list says that it is not all", page.shows("gifts-modal-more") && $("#gifts-modal-more").textContent.startsWith("2 of 1,002 are listed."), $("#gifts-modal-more").textContent);
+  await view("by_viewer"); check("by viewer", !$('[data-gifts="by_viewer"]').classList.contains("hidden") && $('[data-gifts="each"]').classList.contains("hidden") && body("by_viewer").textContent.includes("Mia") && body("by_viewer").querySelector("img[data-gift-picture]") && !page.shows("gifts-modal-more") && $('[data-view="by_viewer"]').classList.contains("active"));
+  await view("by_gift"); check("by gift, with who gave most of it", /Rose.*1.*1,005.*1,004.*Mia.*1,005×/s.test(body("by_gift").textContent), body("by_gift").textContent);
+  body("by_gift").querySelector("img[data-gift-picture]").dispatchEvent(new page.window.Event("error")); check("a picture TikTok took away gives way to the sign", !body("by_gift").querySelector("img[data-gift-picture]") && body("by_gift").querySelector("i").classList.contains("fa-gift"));
+  said.gifts = none; page.news("gift_stats", null); await page.pass(1600); check("counters that were reset empty it", page.shows("gifts-modal-empty") && $("#gifts-modal-sum").textContent.startsWith("0 gifts"));
+  page.key("Escape"); await page.settle(); check("Escape closes it", !page.shows("gifts-modal"));
+  page.mouse($('[data-action="live.followers"]')); await page.settle(); check("the tile New followers opens a list", page.shows("list-modal") && $("#list-modal").textContent.includes("Nobody yet.")); page.key("Escape"); await page.settle();
+  said.followed = [{ ...who("Tom"), created_at: at }, { ...who("Mia"), created_at: at }]; page.mouse($('[data-action="live.followers"]')); await page.settle(); check("of who followed, the newest first", /@tom.*@mia/s.test($("#list-modal").textContent), $("#list-modal").textContent);
+  check("nothing broke", page.errors.length === 0, page.errors);
+});
+
+// ── The search in the chat of the Live page ──────────────────────────────────
+await part(async () => {
+  const page = await start({ chat: [message(1, { message: "Hello Rose" }), message(2), message(3, { message: "roses are red" })] }), { $, said } = page, chat = $("#live-chat"), found = $("#live-found"), field = $("#live-words"), ids = (box) => box.children.map((row) => Number(row.dataset.key)).join();
+  const searches = () => page.calls.filter((call) => call.url.includes("search=")).map((call) => call.url), told = () => $("#live-found-count").textContent, write = async (text) => { field.focus(); page.write(text); await page.pass(320); };
+  page.mouse($("#live-look")); await page.settle(); check("the magnifier opens the line, with the focus in it", page.shows("live-look-line") && page.focused() === field && $("#live-look").getAttribute("aria-expanded") === "true" && !page.shows("live-chat-clear"));
+  page.write("r"); await page.pass(100); page.write("ro"); await page.pass(100); page.write("rose"); await page.pass(100); check("the chat stays while one types", searches().length === 0 && page.shows("live-chat")); await page.pass(300);
+  check("then it is looked for once, in everything that was stored", searches().join() === "/api/chat?search=rose&limit=100", searches()); check("what was found is shown, the newest at the end", ids(found) === "1,3" && page.shows("live-found") && !page.shows("live-chat") && told() === "2 messages found", [ids(found), told()]);
+  check("a message of another day says of which", found.children[0].textContent.includes(page.window.TN.fmt.date("2026-12-22T20:00:00")) && !chat.children[0].textContent.includes(page.window.TN.fmt.date("2026-12-22T20:00:00")), found.children[0].textContent);
+  page.news("chat_message", message(4, { message: "A ROSE for you", created_at: new Date().toISOString() })); page.news("chat_message", message(5, { message: "something else" })); page.news("chat_message", message(6, { nickname: "Rosemarie", message: "hi" })); page.news("chat_message", message(7, { translated: "my rose", message: "meine Blume" })); await page.pass(300);
+  check("new messages that match are added: by text, name and translation", ids(found) === "1,3,4,6,7" && told() === "5 messages found", [ids(found), told()]); check("the chat goes on behind it", ids(chat) === "1,2,3,4,5,6,7", ids(chat));
+  check("the tools of a row are there", found.children[0].dataset.user === "u1" && found.children[0].querySelector('[data-action="moderation.hide"]') && found.children[0].querySelectorAll("button").length === chat.children[0].querySelectorAll("button").length);
+  page.news("chat_translated", { id: 1, translated: "Hallo Rose", language: "en" }); page.news("chat_removed", { ids: [3], usernames: [] }); check("a translation and a removal reach it, too", found.children[0].textContent.includes("Hallo Rose") && found.children[1].classList.contains("tn-gone"));
+  // answers that come in the wrong order
+  said.hold = "/api/chat?search=red"; await write("red"); said.hold = null; await write("line"); check("another word", ids(found) === "2" && told() === "1 message found", [ids(found), told()]); said.release(); await page.settle(); check("an older answer does not come over a newer one", ids(found) === "2", ids(found));
+  said.hold = "/api/chat?search=rose"; await write("rose"); page.news("chat_message", message(8, { message: "late rose" })); await page.pass(200); said.chat.push(message(8, { message: "late rose" }), message(9, { message: "last rose" })); said.hold = null; page.news("chat_message", message(9, { message: "last rose" })); said.release(); await page.pass(200);
+  check("what comes while the app is looking is there once", ids(found) === "1,3,8,9" && told() === "4 messages found", [ids(found), told()]);
+  await write("nowhere"); check("nothing found says so", found.children.length === 0 && told() === "No messages found" && !page.shows("live-chat-empty"), told());
+  await write(""); check("an empty field shows the chat", page.shows("live-chat") && !page.shows("live-found") && !page.shows("live-found-count") && page.shows("live-look-line"));
+  // Clear in another window, and the app that was away
+  await write("rose"); page.news("live_cleared", { what: "chat" }); await page.settle(); check("Clear empties the chat, not what was found: the log keeps everything", chat.children.length === 0 && found.children.length === 4 && !page.shows("live-chat-empty"));
+  said.chat.push(message(10, { message: "rose while away" })); page.document.dispatchEvent(new page.window.CustomEvent("tn:back")); await page.settle(); check("after a break the word is looked for again", ids(found) === "1,3,8,9,10" && page.shows("live-found"), ids(found)); check("and the chat is filled behind it", ids(chat).endsWith("10"), ids(chat));
+  said.gone = true; await write("line"); check("no answer: the chat is shown", page.shows("live-chat") && !page.shows("live-found")); said.gone = false; page.document.dispatchEvent(new page.window.CustomEvent("tn:back")); await page.settle(); check("the app is back: the word that still stands in the field is looked for", ids(found) === "2" && page.shows("live-found") && told() === "1 message found", [ids(found), told()]);
+  page.key("Escape"); await page.settle(); check("Escape closes it: the chat is back, at its end, and the focus on the magnifier", !page.shows("live-look-line") && page.shows("live-chat") && !page.shows("live-found") && page.shows("live-chat-clear") && page.focused().id === "live-look" && chat.scrollTop >= chat.scrollHeight - chat.clientHeight && $("#live-look").getAttribute("aria-expanded") === "false", page.focused().id);
+  page.news("chat_message", message(11, { message: "rose" })); await page.pass(200); check("and goes on as ever", ids(chat).endsWith("10,11") && found.children.length === 0);
+  // closed while an answer is on its way, by the x
+  page.mouse($("#live-look")); await page.settle(); said.hold = "/api/chat?search=rose"; await write("rose"); page.mouse($('[data-action="live.searchEnd"]')); said.hold = null; said.release(); await page.settle(); check("the x closes it, and a late answer does not open it again", page.shows("live-chat") && !page.shows("live-found") && found.children.length === 0 && !page.shows("live-look-line"));
+  page.mouse($("#live-look")); await write("rose"); page.window.TN.modal.open("goal-modal"); await page.settle(); page.key("Escape"); await page.settle(); check("Escape closes what lies on top first", !page.shows("goal-modal") && page.shows("live-found"));
+  check("nothing broke", page.errors.length === 0, page.errors);
 });
 
 console.log(failed ? failed + " failed" : "all fine");

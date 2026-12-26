@@ -3,11 +3,11 @@
     <button type="button" class="wc-strip" id="live-clocks" data-action="clock.open" title="World Clock" aria-label="World Clock"></button>
     <div class="flex flex-wrap items-center gap-2">
         <span id="live-state" class="tn-badge"></span>
-        <button type="button" class="tn-btn-ghost tn-btn-sm" id="live-test" data-action="live.test" aria-expanded="false" aria-controls="live-test-panel"><i class="fa-solid fa-flask text-cyan-400"></i> Test events</button>
-        <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="live.resetStats" title="Set this stream's counters back to zero"><i class="fa-solid fa-rotate-left"></i> Reset counters</button>
-        <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="streams.open" title="When you were live, what came of it, and who gave the most"><i class="fa-solid fa-calendar-days text-brand-300"></i> Past streams</button>
-        <button type="button" class="tn-btn-primary tn-btn-sm" id="live-connect" data-action="live.connect"><i class="fa-solid fa-plug"></i> Connect</button>
-        <button type="button" class="tn-btn-ghost tn-btn-sm hidden" id="live-disconnect" data-action="live.disconnect"><i class="fa-solid fa-plug-circle-xmark"></i> Disconnect</button>
+        <button type="button" class="tn-btn-ghost tn-btn-sm" id="live-test" data-action="live.test" aria-expanded="false" aria-controls="live-test-panel" title="Test events" aria-label="Test events"><i class="fa-solid fa-flask text-cyan-400"></i> <span class="lv-word">Test events</span></button>
+        <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="live.resetStats" title="Set this stream's counters back to zero" aria-label="Reset counters"><i class="fa-solid fa-rotate-left"></i> <span class="lv-word">Reset counters</span></button>
+        <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="streams.open" title="When you were live, what came of it, and who gave the most" aria-label="Past streams"><i class="fa-solid fa-calendar-days text-brand-300"></i> <span class="lv-word">Past streams</span></button>
+        <button type="button" class="tn-btn-primary tn-btn-sm" id="live-connect" data-action="live.connect" title="Connect" aria-label="Connect"><i class="fa-solid fa-plug"></i> <span class="lv-word">Connect</span></button>
+        <button type="button" class="tn-btn-ghost tn-btn-sm hidden" id="live-disconnect" data-action="live.disconnect" title="Disconnect" aria-label="Disconnect"><i class="fa-solid fa-plug-circle-xmark"></i> <span class="lv-word">Disconnect</span></button>
     </div>
 </div>
 
@@ -49,16 +49,16 @@
     </div>
 </div>
 
-{# Each number with the viewer who did most for it. A press opens the ranking of this stream. #}
+{# Each number with the viewer who did most for it. A press opens the ranking of this stream, its gifts or its new followers. #}
 <div class="lv-stats" id="live-stats">
     <button type="button" class="tn-stat lv-stat" data-action="live.top" data-by="here" title="Who is here now"><div class="tn-stat-value" data-stat="viewers">0</div><div class="tn-stat-label">Viewers</div><div class="lv-best" data-best="viewers"></div></button>
     <button type="button" class="tn-stat lv-stat" data-action="live.top" data-by="time"><div class="tn-stat-value" data-longest>–</div><div class="tn-stat-label">Longest here</div><div class="lv-best" data-best="time"></div></button>
     <button type="button" class="tn-stat lv-stat" data-action="live.top" data-by="messages"><div class="tn-stat-value" data-stat="messages">0</div><div class="tn-stat-label">Messages</div><div class="lv-best" data-best="messages"></div></button>
     <button type="button" class="tn-stat lv-stat" data-action="live.top" data-by="likes"><div class="tn-stat-value" data-stat="likes">0</div><div class="tn-stat-label">Likes</div><div class="lv-best" data-best="likes"></div></button>
     <button type="button" class="tn-stat lv-stat" data-action="live.top" data-by="coins"><div class="tn-stat-value" data-stat="diamonds">0</div><div class="tn-stat-label">Gift coins</div><div class="lv-best" data-best="coins"></div></button>
-    <div class="tn-stat lv-stat"><div class="tn-stat-value" data-stat="gifts">0</div><div class="tn-stat-label">Gifts</div><div class="lv-best" data-best="gifts"></div></div>
+    <button type="button" class="tn-stat lv-stat" data-action="live.gifts" title="Every gift of this stream"><div class="tn-stat-value" data-stat="gifts">0</div><div class="tn-stat-label">Gifts</div><div class="lv-best" data-best="gifts"></div></button>
     <button type="button" class="tn-stat lv-stat" data-action="live.top" data-by="shares"><div class="tn-stat-value" data-stat="shares">0</div><div class="tn-stat-label">Shares</div><div class="lv-best" data-best="shares"></div></button>
-    <div class="tn-stat lv-stat"><div class="tn-stat-value" data-stat="followers">0</div><div class="tn-stat-label">New followers</div><div class="lv-best" data-best="followers"></div></div>
+    <button type="button" class="tn-stat lv-stat" data-action="live.followers" title="Who followed in this stream"><div class="tn-stat-value" data-stat="followers">0</div><div class="tn-stat-label">New followers</div><div class="lv-best" data-best="followers"></div></button>
 </div>
 
 <div class="lv-main">
@@ -67,20 +67,46 @@
             <h4 class="tn-card-title mb-0"><i class="fa-solid fa-bolt text-yellow-400"></i> Activity</h4>
             <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="live.clear" data-what="activity" title="Empty this list. Counters, goals and coins stay as they are."><i class="fa-solid fa-eraser"></i> Clear</button>
         </div>
+        {# What the list shows: everything, or one kind. Beside "All", likes and joins can be hidden. #}
+        <div class="lv-filter">
+            <div class="lv-kinds" id="live-kinds" role="group" aria-label="What this list shows">
+                <button type="button" class="active" data-action="live.kind" data-kind="all" aria-pressed="true">All</button>
+                {% for kind, label, icon in [("gift", "Gifts", "fa-gift text-amber-400"), ("follow", "Followers", "fa-heart text-cyan-400"), ("share", "Shares", "fa-share text-violet-400"), ("subscribe", "Subscribers", "fa-star text-yellow-300")] %}
+                <button type="button" data-action="live.kind" data-kind="{{ kind }}" aria-pressed="false" title="{{ label }}" aria-label="{{ label }}"><i class="fa-solid {{ icon }}"></i> <span>{{ label }}</span></button>{% endfor %}
+            </div>
+            <div class="lv-noise" id="live-noise" role="group" aria-label="Also show">
+                {% for name, label, press, icon in [("likes", "Likes", "Hide likes", "fa-thumbs-up text-rose-400"), ("joins", "Joined", "Hide who joined", "fa-right-to-bracket text-emerald-400")] %}
+                <button type="button" data-action="live.noise" data-noise="{{ name }}" aria-pressed="true" title="{{ press }}" aria-label="{{ label }}"><i class="fa-solid {{ icon }}"></i> <span>{{ label }}</span></button>{% endfor %}
+            </div>
+        </div>
         <p class="tn-hint hidden" id="live-feed-empty">Follows, gifts, likes and shares appear here.</p>
         <div id="live-feed" class="flex-1 min-h-0 overflow-y-auto tn-scroll space-y-1 pr-1"></div>
+        <p class="tn-hint hidden" id="live-kind-empty">Nothing of this kind yet.</p>
+        <div id="live-kind" class="flex-1 min-h-0 overflow-y-auto tn-scroll space-y-1 pr-1 hidden"></div>
     </div>
     <div class="tn-card !p-4 lv-list">
         <div class="flex items-center justify-between gap-2 mb-2">
             <h4 class="tn-card-title mb-0"><i class="fa-solid fa-comments text-pink-300"></i> Chat</h4>
-            <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="live.clear" data-what="chat" title="Empty this list. The chat log keeps everything."><i class="fa-solid fa-eraser"></i> Clear</button>
+            <div class="flex gap-1.5">
+                <button type="button" class="tn-btn-ghost tn-btn-sm" id="live-look" data-action="live.search" title="Search chat" aria-label="Search chat" aria-expanded="false" aria-controls="live-look-line"><i class="fa-solid fa-magnifying-glass"></i></button>
+                <button type="button" class="tn-btn-ghost tn-btn-sm" id="live-chat-clear" data-action="live.clear" data-what="chat" title="Empty this list. The chat log keeps everything."><i class="fa-solid fa-eraser"></i> Clear</button>
+            </div>
+        </div>
+        {# Everything that was ever written, not only this stream. What is found stands in a list of its own, so the chat goes on behind it. #}
+        <div class="hidden mb-2" id="live-look-line">
+            <div class="flex items-center gap-1.5">
+                <input class="tn-input !py-1.5" id="live-words" data-input="live.look" maxlength="100" placeholder="Search messages, translations or viewers…" aria-label="Search chat" autocomplete="off" spellcheck="false">
+                <button type="button" class="tn-icon-btn shrink-0" data-action="live.searchEnd" title="Close the search" aria-label="Close the search"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p class="text-xs text-gray-400 mt-1 hidden" id="live-found-count" role="status" data-notranslate></p>
         </div>
         <p class="tn-hint hidden" id="live-chat-empty">What your viewers write appears here.</p>
         <div id="live-chat" class="flex-1 min-h-0 overflow-y-auto tn-scroll space-y-1 pr-1"></div>
+        <div id="live-found" class="flex-1 min-h-0 overflow-y-auto tn-scroll space-y-1 pr-1 hidden"></div>
         {% include "dashboard/_answer_bar.html" %}
     </div>
     {% include "dashboard/_music.html" %}
 </div>
 <datalist id="gift-names">
-    {% for gift in ["Rose", "TikTok", "GG", "Finger Heart", "Heart Me", "Ice Cream Cone", "Doughnut", "Hand Hearts", "Perfume", "Confetti", "Paper Crane", "Corgi", "Money Gun", "Galaxy", "Swan", "Train", "Sports Car", "Lion", "TikTok Universe"] %}<option value="{{ gift }}">{% endfor %}
+    {% for gift in ["Rose", "TikTok", "GG", "Finger Heart", "Heart Me", "Ice Cream Cone", "Doughnut", "Hand Heart", "Perfume", "Confetti", "Paper Crane", "Corgi", "Money Gun", "Galaxy", "Swan", "Train", "Sports Car", "Lion", "TikTok Universe"] %}<option value="{{ gift }}">{% endfor %}
 </datalist>

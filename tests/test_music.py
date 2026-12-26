@@ -1,10 +1,11 @@
-"""Who plays the requested songs, and the controls of the music panel."""
+"""Who plays the requested songs, the controls of the music panel, and the rest of the Live page."""
+import json
 import types
 
 import pytest
 
 from tiknova import music
-from tiknova.core import app
+from tiknova.core import app, cfg_set
 
 
 @pytest.fixture(autouse=True)
@@ -174,6 +175,166 @@ def test_clear_empties_the_live_page_and_nothing_else(api, sockets):
     api.post("/api/live/clear", {"what": "activity"})
     assert api.get("/api/events?live=1")["events"] == [] and len(api.get("/api/events")["events"]) == 1
     assert api.get("/api/stats")["stats"]["messages"] == 2 and not api.post("/api/live/clear", {"what": "everything"})["success"]
+
+
+def test_the_live_page_gets_the_likes_back_after_a_reload(api, monkeypatch):
+    from tiknova import state
+    from tiknova.state import Session, session
+    moment = types.SimpleNamespace(now=1_800_000_000.0)
+    monkeypatch.setattr(state.time, "time", lambda: moment.now)
+    assert "liked_at" in session.saved() and api.get("/api/events?live=1")["likes"] == []
+    for name in ("mia", "tom", "mia"):
+        moment.now += 10
+        api.sim(type="like", username=name, nickname=name.title(), count=15)
+    likes = api.get("/api/events?live=1")["likes"]
+    assert [(who["nickname"], who["total"], who["at"]) for who in likes] == [("Mia", 30, 1_800_000_030.0), ("Tom", 15, 1_800_000_020.0)]      # whoever tapped last is first
+    assert set(api.get("/api/events")) == {"success", "events"}                   # the dock and the phone get what they always got
+    moment.now += 5
+    api.post("/api/live/clear", {"what": "activity"})
+    assert api.get("/api/events?live=1")["likes"] == []
+    api.post("/api/live/clear", {"what": "chat"})
+    moment.now += 5
+    api.sim(type="like", username="tom", count=1)
+    assert [(who["username"], who["total"]) for who in api.get("/api/events?live=1")["likes"]] == [("tom", 16)]      # all of this stream, not only those since then
+    # a restart in the middle of a stream, also with what an older version kept
+    kept = json.loads(json.dumps(session.saved()))
+    again = Session()
+    again.restore(kept)
+    assert [(who["username"], who["at"]) for who in again.tappers(1)] == [("tom", 1_800_000_040.0)]
+    again.restore({key: value for key, value in kept.items() if key not in ("liked_at", "tapping_since")})
+    assert again.tappers(9) == [] and again.user_likes == {"mia": 30, "tom": 16}
+    session.forget({"tom"})
+    assert [who["username"] for who in session.tappers(9)] == ["mia"]
+    api.post("/api/stats/reset")
+    assert session.tappers(9) == [] and session.liked_at == {} == session.tapping_since
+
+
+def test_the_likes_come_with_the_time_the_tapping_began(api, monkeypatch):
+    """The page puts the row there. By the last like, everybody who still taps would stand under the gifts after a reload."""
+    from tiknova import state
+    from tiknova.state import session
+    moment = types.SimpleNamespace(now=1_800_000_000.0)
+    monkeypatch.setattr(state.time, "time", lambda: moment.now)
+
+    def since(name):
+        return next(who["since"] for who in api.get("/api/events?live=1")["likes"] if who["username"] == name) - 1_800_000_000
+    for _ in range(4):                                                            # two minutes without a like are still the same tapping
+        api.sim(type="like", username="mia", count=15)
+        moment.now += 120
+    api.sim(type="like", username="tom", count=1)
+    assert (since("mia"), since("tom")) == (0, 480)
+    moment.now += 1
+    api.sim(type="like", username="mia", count=15)
+    assert since("mia") == 481 and session.user_likes["mia"] == 75
+    del session.tapping_since["mia"]                                              # an older version did not write it down
+    assert since("mia") == 481
+    session.forget({"mia"})
+    assert "mia" not in session.tapping_since
+
+
+def test_the_live_page_remembers_whether_it_shows_likes_and_joins(api, sockets):
+    with app.app_context():
+        cfg_set("live_view", {"chat": 0, "activity": 0})                          # as an older version stored it
+    api.sim(type="follow", username="mia")
+    assert api.get("/api/events?live=1")["view"] == {"likes": True, "joins": True} and len(api.get("/api/events?live=1")["events"]) == 1
+    page = sockets("dashboard")
+    assert api.post("/api/live/view", {"likes": False, "chat": 99})["view"] == {"likes": False, "joins": True}
+    assert ("live_view", {"likes": False, "joins": True}) in page.events()        # every open window follows
+    api.post("/api/live/clear", {"what": "activity"})
+    assert api.get("/api/events?live=1")["view"] == {"likes": False, "joins": True} and api.get("/api/events?live=1")["events"] == []
+    assert api.post("/api/live/view", {"likes": True, "joins": False})["view"] == {"likes": True, "joins": False}
+    api.sim(type="chat", username="mia", message="still here")
+    assert len(api.get("/api/chat?live=1")["messages"]) == 1
+
+
+def test_one_kind_of_activity_reaches_further_back(api):
+    api.sim(type="gift", username="mia", gift="Rose", diamonds=1, count=2)
+    for number in range(50):
+        api.sim(type="share", username=f"v{number}")
+    assert "gift" not in {event["type"] for event in api.get("/api/events?live=1&limit=40")["events"]}
+    found = api.get("/api/events?live=1&type=gift&limit=80")["events"]
+    assert [(event["type"], event["username"], event["data"]["gift"]) for event in found] == [("gift", "mia", "Rose")]
+    assert len(api.get("/api/events?type=share&limit=80")["events"]) == 50 and api.get("/api/events?live=1&type=follow")["events"] == []
+    refused = api.get("/api/events?live=1&type=shoe-size")
+    assert not refused["success"] and refused["error"] == "Unknown event type."
+    api.post("/api/live/clear", {"what": "activity"})
+    assert api.get("/api/events?live=1&type=gift")["events"] == []
+
+
+def test_the_gifts_of_this_stream(api, monkeypatch):
+    from sqlalchemy import event as listen
+
+    from tiknova import engine
+    from tiknova.core import db
+    empty = api.get("/api/stats/gifts")
+    assert (empty["gifts"], empty["coins"], empty["viewers"], empty["entries"], empty["each"], empty["by_viewer"], empty["by_gift"]) == (0, 0, 0, 0, [], [], [])
+    api.sim(type="gift", username="mia", nickname="Mia", gift="Rose", diamonds=1, count=5)
+    api.sim(type="gift", username="tom", nickname="Tom", gift="Galaxy", diamonds=1000, count=1)
+    api.sim(type="gift", username="tom", nickname="Tom", gift="Rose", diamonds=1, count=3, gift_image="https://p16.example/rose.png")
+    api.sim(type="gift", username="mia", nickname="Mia", gift="Rose", diamonds=1, count=4)
+    guest = {"username": "guest", "nickname": "The Guest"}
+    engine.dispatch(engine.make_event("gift", "eva", "Eva", gift="Rose", diamonds=1, count=2, to_guest=guest))
+    api.post("/api/settings", {"guest_gifts": False})
+    engine.dispatch(engine.make_event("gift", "eva", "Eva", gift="Lion", diamonds=29999, count=1, to_guest=guest))
+    asked = []
+    note = lambda *what: asked.append(what[2])  # noqa: E731 - it is taken away again under this name
+    with app.app_context():
+        database = db.engine
+    listen.listen(database, "before_cursor_execute", note)
+    try:
+        found = api.get("/api/stats/gifts")
+    finally:
+        listen.remove(database, "before_cursor_execute", note)
+    assert len(asked) < 8, asked                                                  # not one more for every gift or viewer
+    stats = api.get("/api/stats")["stats"]
+    assert (found["gifts"], found["coins"]) == (stats["gifts"], stats["diamonds"]) == (15, 1014)      # the tiles say the same
+    assert found["viewers"] == 3 and found["entries"] == 6 and found["kinds"] == 2
+    assert [(one["nickname"], one["gift"], one["count"], one["coins"], one["counted"]) for one in found["each"]] == [
+        ("Eva", "Lion", 1, 29999, False), ("Eva", "Rose", 2, 2, True), ("Mia", "Rose", 4, 4, True), ("Tom", "Rose", 3, 3, True), ("Tom", "Galaxy", 1, 1000, True), ("Mia", "Rose", 5, 5, True)]
+    assert found["each"][0]["to_guest"] == guest and not found["each"][2]["to_guest"] and found["each"][0]["created_at"]
+    assert [(who["nickname"], who["count"], who["coins"], [(gift["gift"], gift["count"]) for gift in who["gifts"]]) for who in found["by_viewer"]] == [
+        ("Tom", 4, 1003, [("Galaxy", 1), ("Rose", 3)]), ("Mia", 9, 9, [("Rose", 9)]), ("Eva", 2, 2, [("Rose", 2)])]
+    assert [(one["gift"], one["price"], one["count"], one["coins"], one["from"]["nickname"], one["from"]["count"]) for one in found["by_gift"]] == [
+        ("Galaxy", 1000, 1, 1000, "Tom", 1), ("Rose", 1, 14, 14, "Mia", 9)]
+    assert found["by_gift"][1]["image_url"] == "https://p16.example/rose.png" == found["by_viewer"][1]["gifts"][0]["image_url"]      # Mia's own came without one
+    api.post("/api/live/clear", {"what": "activity"})
+    assert api.get("/api/stats/gifts")["gifts"] == 15                             # "Clear" is only about the list
+    monkeypatch.setattr(engine, "LISTED", 4)
+    short = api.get("/api/stats/gifts")
+    assert len(short["each"]) == 4 and (short["gifts"], short["coins"], short["entries"]) == (15, 1014, 6)      # the sums count all of them
+    api.post("/api/stats/reset")
+    assert api.get("/api/stats/gifts")["entries"] == 0
+    api.sim(type="gift", username="mia", gift="Rose", diamonds=1, count=1)
+    assert (api.get("/api/stats/gifts")["gifts"], api.get("/api/stats/gifts")["entries"]) == (1, 1)
+
+
+def test_a_restart_in_the_middle_of_a_stream_keeps_its_gifts(api):
+    """They come from the log, not from the memory of the running app."""
+    from tiknova.state import session
+    api.sim(type="gift", username="mia", gift="Rose", diamonds=1, count=5)
+    kept = json.loads(json.dumps(session.saved()))
+    session.reset()
+    assert api.get("/api/stats/gifts")["gifts"] == 0
+    session.restore(kept)
+    assert api.get("/api/stats/gifts")["gifts"] == 5
+
+
+def test_who_followed_in_this_stream(api):
+    from tiknova import engine
+    assert api.get("/api/stats/followers") == {"success": True, "total": 0, "viewers": []}
+    for name in ("mia", "tom", "mia"):                                            # the button was pressed again: no new follower
+        engine.dispatch(engine.make_event("follow", name, name.title()))
+    found = api.get("/api/stats/followers")
+    assert found["total"] == 2 == api.get("/api/stats")["stats"]["followers"] and [who["nickname"] for who in found["viewers"]] == ["Tom", "Mia"]
+    assert all(who["created_at"] for who in found["viewers"]) and len(api.get("/api/events?type=follow")["events"]) == 3
+    api.post("/api/stats/reset")
+    assert api.get("/api/stats/followers")["total"] == 0
+
+
+def test_the_search_finds_a_word_however_it_is_written(api):
+    for text in ("Öl und Äpfel", "mehr öl", "ÖL!", "Rose", "a ROSE", "nothing"):
+        api.sim(type="chat", username="mia", message=text)
+    assert [api.get("/api/chat?limit=100&search=" + word)["total"] for word in ("öl", "ÖL", "Öl", "rose", "ROSE", "äpfel")] == [3, 3, 3, 2, 2, 1]
 
 
 def test_the_best_viewers_of_this_stream(api, monkeypatch):

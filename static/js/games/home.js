@@ -218,7 +218,9 @@
     // ── The round ─────────────────────────────────────────────────────────
     const input = P3.input(o.pad), view = P3.view(o.canvas, o.pad), cheers = [], named = new Map(), carried = [], told = { cut: 0, party: 0, wild: 0, storm: 0, share: 0, rider: null, up: 0, moves: 0, work: 0, fast: 0 };
     let waiting = true, playing = false, elapsed = 0, meter = state.meter, ready = state.ready, turbo = 0, jam = 0, dark = 0, party = 0, twist = 0, twister = null, flood = null, mode = 0, before = 0, last = performance.now(), paced = last, pacedAt = null, shown = -1, written = "", hour = 12, cast = 0;
-    let surveyed = 0, mapped = 0, reports = 0, cranked = 0, knocked = 0, finishing = false, finale = 0, shake = 0, tapGoal = 0, tapPower = 0, tappedAt = 0, heat = state.heat || 0, wild = 0, turn = 0, swing = 0, handled = -1e9, work = 0, uneven = 0, wet = 0, up = 0, tilt = 0, lean = 0, steps = 0, lit = 0, probed = 0, storm = 0, happy = 0, orbit = 0, arrive = 0, blow = 0, quake = 0, veil = 0, gloomy = null, humming = "", gust = 0, struck = 0, settled = 0, jolted = 0;
+    const swing = P3.Swing();      // how the camera comes round behind the robot
+    let guard = null, lane = null, turned = 0, seated = 0, hub = [0, 0, 0];      // guard: it flies through nothing; lane: its way down to the robot when a round begins; turned: which way round it turns meanwhile
+    let surveyed = 0, mapped = 0, reports = 0, cranked = 0, knocked = 0, finishing = false, finale = 0, shake = 0, tapGoal = 0, tapPower = 0, tappedAt = 0, heat = state.heat || 0, wild = 0, wider = 0, handled = -1e9, work = 0, uneven = 0, wet = 0, up = 0, tilt = 0, lean = 0, steps = 0, lit = 0, probed = 0, storm = 0, happy = 0, orbit = 0, arrive = 0, blow = 0, quake = 0, veil = 0, gloomy = null, humming = "", gust = 0, struck = 0, settled = 0, jolted = 0;
     const seat = { at: new THREE.Vector3(), way: new THREE.Vector3() };
     function cheer(who, count, now) {                             // a viewer who taps: their name rises from the robot
       const colour = new THREE.Color().setHSL(hue(who.username) / 360, 0.9, 0.66), a = Math.random() * TAU;
@@ -226,7 +228,7 @@
       if (cheers.length >= 5 || cheers.some(function (item) { return item.name === who.username; })) return;
       let name = named.get(who.username);
       if (!name) { if (named.size >= 60) { const oldest = named.keys().next().value, gone = named.get(oldest); named.delete(oldest); gone.material.map.dispose(); gone.material.dispose(); } name = P3.label(THREE, who.nickname, "#" + colour.getHexString()); named.set(who.username, name); }
-      name.position.set(rider.x + Math.cos(a) * 1.6, 1.3, rider.z + Math.sin(a) * 1.6); scene.add(name); cheers.push({ name: who.username, sprite: name, born: now });
+      const slot = [0, 1, 2, 3, 4].find(function (n) { return !cheers.some(function (item) { return item.slot === n; }); }); scene.add(name); cheers.push({ name: who.username, sprite: name, born: now, slot: slot });
     }
     function crank() {                                            // one blow against the sock in the brushes
       if (!jam) return;
@@ -267,11 +269,11 @@
       rider = Object.assign(P3.Rider(Object.assign({ radius: 0.98, speed: place.speed * (PACE[next.size] || 1), turn: 2.6, grip: 9, pivot: true, shape: HOME.SHAPE }, place.drive || {})), place.start);
       lanes = P3.Lanes(floor, place.world, nav, { shape: HOME.SHAPE, width: place.width, depth: place.depth, speed: place.speed, turn: 2.6, brush: HOME.BRUSH, round: true });
       robot.mode(place.mode, true); robot.step(0.01, { speed: 0, steer: 0, work: 0, jolt: 0 }); robot.group.position.set(rider.x, 0, rider.z); robot.group.rotation.set(0, rider.heading, 0);
-      turn = rider.heading + Math.PI; swing = up = tilt = lean = work = wet = 0; feel.place(deck, { mode: place.mode, gifts: gifts, feel: place.feel }); view.back(); if (mode === 3 && before !== 3) mode = before;
+      swing.set(rider.heading + Math.PI); up = tilt = lean = work = wet = 0; feel.place(deck, { mode: place.mode, gifts: gifts, feel: place.feel }); view.back(); if (mode === 3 && before !== 3) mode = before;
       yield [0.86, "light"];
       told.rider = rider; hour = clockAt(); sky.place(!!place.probe, place.sky); sky.at(hour); scene.environmentIntensity = place.around; disco.light.position.y = Math.min(place.high, 12);
       if (kit.bloom) { kit.bloom.strength.value = place.glow[0]; kit.bloom.threshold.value = place.glow[1]; }
-      place.step(0.01, 0, told); nav.survey(); floor.flush(); scene.updateMatrixWorld(true); cast = 0; [0, 1, 2, 3, 4, 5, 6, 7].forEach(place.shadows); kit.renderer.shadowMap.needsUpdate = true;
+      place.step(0.01, 0, told); nav.survey(); floor.flush(); scene.updateMatrixWorld(true); guard = yield* HOME.guard(THREE, place, site, told); cast = 0; [0, 1, 2, 3, 4, 5, 6, 7].forEach(place.shadows); kit.renderer.shadowMap.needsUpdate = true;
       thrifty = HOME.spare(THREE, site.root, [litter.group]); thrifty.step(camera); const lamps = []; scene.traverse(function (l) { if (l.isLight && l.castShadow) lamps.push(l); }); still = HOME.still(THREE, kit, site.root, lamps); still.step(performance.now()); kit.beat = 0;      // from here on nothing is added to the place that stands still
       if (place.probe) place.probe.begin();
       yield kit.warm();
@@ -279,7 +281,7 @@
       if (place.probe) { place.probe.take(3, hiddenFromProbe()); probed = hour; }
       yield [0.96, "light"];
       kit.mirror = place.mirror || null; if (kit.mirror) kit.mirror.hidden.push(bubbles.group, whirl.group, sparks.points, signs);
-      arrive = 0; place.eye.step(1, rider, turn, { zoom: 1, lift: 0 }); glide(0); thrifty.step(camera); kit.draw();
+      arrive = 0; place.eye.step(1, rider, swing.angle, { zoom: 1, lift: 0 }); seated = 0; lane = guard.lane(place.tour(0), camera.position, core()); glide(0); thrifty.step(camera); kit.draw();
       shown = -1; lit = Math.floor(share() * 8); playing = next.phase === "play"; o.hud({ jam: 0 });
     }
     const hiddenFromProbe = function () { return [robot.group, litter.group, bubbles.group, whirl.group, sparks.points, signs].concat(helpers.map(function (one) { return one.group; })); };
@@ -344,36 +346,46 @@
       tagged.slice().forEach(function (one) { const age = (now - one.born) / 1000; if (age > 4.5) { down(one.tag); tagged.splice(tagged.indexOf(one), 1); return; } one.tag.position.set(one.x, one.y + Math.max(0, age - 3) * 0.8, one.z); one.tag.material.opacity = Math.min(1, age * 5, (4.5 - age) / 1.2); });
     }
 
-    function glide(more) {                                        // a place opens as it ends: first all of it from above, then the camera comes down behind the robot
+    const core = function () { const s = place.eye.state || {}; hub[0] = rider.x; hub[1] = Math.max(up, s.land || 0) + (s.hub || 0.95); hub[2] = rider.z; return hub; };      // what the camera must not lose sight of: a spot a little above the robot
+    function glide(more) {                                        // a place opens as it ends: first all of it from above, then the camera comes down behind the robot, round whatever is in between
       arrive = Math.min(1, arrive + more);
       const at = place.tour(0), soft = arrive * arrive * (3 - 2 * arrive), fov = camera.fov, side = function (x, z) { return Math.atan2(x, z); }, down = function (x, y, z) { return Math.atan2(y, Math.hypot(x, z)); };
       seat.at.copy(camera.position); camera.getWorldDirection(seat.way);
-      const x = at[3] - at[0], y = at[4] - at[1], z = at[5] - at[2], a = side(x, z) + wrap(side(seat.way.x, seat.way.z) - side(x, z)) * soft, b = down(x, y, z) + (down(seat.way.x, seat.way.y, seat.way.z) - down(x, y, z)) * soft;      // turned and tipped, never tilted: the horizon stays level
-      camera.up.set(0, 1, 0); camera.position.set(at[0], at[1], at[2]).lerp(seat.at, soft); camera.lookAt(camera.position.x + Math.sin(a) * Math.cos(b), camera.position.y + Math.sin(b), camera.position.z + Math.cos(a) * Math.cos(b));
+      const x = at[3] - at[0], y = at[4] - at[1], z = at[5] - at[2], by = wrap(side(seat.way.x, seat.way.z) - side(x, z)); turned = more ? by + TAU * Math.round((turned - by) / TAU) : by;      // it goes on turning the way it has begun, also when the robot drives on and the other way round has become the shorter one
+      const a = side(x, z) + turned * soft, b = down(x, y, z) + (down(seat.way.x, seat.way.y, seat.way.z) - down(x, y, z)) * soft;      // turned and tipped, never tilted: the horizon stays level
+      camera.up.set(0, 1, 0); guard.along(lane, seat.at, soft, camera.position); camera.lookAt(camera.position.x + Math.sin(a) * Math.cos(b), camera.position.y + Math.sin(b), camera.position.z + Math.cos(a) * Math.cos(b));
       camera.fov = (kit.tall ? 74 : 56) * (1 - soft) + fov * soft; camera.updateProjectionMatrix();
     }
     function look(now, dt) {
       if (garage) {                                               // the streamer chooses how the robot looks: the camera goes to and fro before it
         const a = corner + Math.sin(now / 2600) * 0.55 + view.yaw, far = (kit.tall ? 5.6 : 4.1) * view.zoom, x = rider.x + Math.sin(a) * far, z = rider.z + Math.cos(a) * far, ease = arrive < 1 ? 1 : 1 - Math.exp(-dt * 4), side = kit.tall ? 0 : 1.0; arrive = 1;
-        camera.up.set(0, 1, 0); camera.position.x += (x - camera.position.x) * ease; camera.position.z += (z - camera.position.z) * ease; camera.position.y += (up + 1.9 + view.pitch * 3 - camera.position.y) * ease; camera.fov += (40 - camera.fov) * ease; camera.updateProjectionMatrix(); camera.lookAt(rider.x + Math.cos(a) * side, up + (kit.tall ? -0.35 : 0.40), rider.z - Math.sin(a) * side);
+        const y = up + 1.9 + view.pitch * 3; if (seated !== 4) { seat.at.set(x, y, z); guard.begin(); seated = 4; }
+        camera.up.set(0, 1, 0); seat.at.x += (x - seat.at.x) * ease; seat.at.z += (z - seat.at.z) * ease; seat.at.y += (y - seat.at.y) * ease; camera.position.copy(seat.at); guard.step(dt, core(), 0); camera.fov += (40 - camera.fov) * ease; camera.updateProjectionMatrix(); camera.lookAt(rider.x + Math.cos(a) * side, up + (kit.tall ? -0.35 : 0.40), rider.z - Math.sin(a) * side);
         kit.lead = -side / Math.hypot(far, side) * 540 / Math.tan(camera.fov * Math.PI / 360) * Math.min(1, kit.lead / -40 + 0.05); return;      // the robot stands aside, next to the panel; other pictures of the game have no panel
       }
       if (kit.lead) kit.lead = kit.lead < -1 ? kit.lead * Math.exp(-dt * 4) : 0;
       // the camera: behind the robot, close to it, above it, or on a round through the place
       const free = view.free(), wait = input.busy() ? 700 : 3500, calm = now - handled > 1500;
-      if (!free && now - view.at > wait && Math.abs(rider.speed) > 0.4) { view.yaw *= Math.exp(-dt * 2.6); view.pitch *= Math.exp(-dt * 1.2); }
-      const to = wrap(rider.heading + Math.PI - turn), most = calm ? 0.95 : 9, wish = Math.max(-most, Math.min(most, to * (calm ? 1.1 : 3.2))); swing += (wish - swing) * (1 - Math.exp(-dt * (calm ? 2.2 : 14))); turn = wrap(turn + swing * dt);      // when it drives by itself, the camera comes round slowly: nobody gets dizzy at the end of a lane
+      view.home(!free && now - view.at > wait && Math.abs(rider.speed) > 0.4 ? dt : 0);
+      if (wider) { camera.fov -= wider; wider = 0; }               // what gifts added to the last picture: not every place sets its angle of view anew each time
+      const turn = swing.step(dt, rider.heading + Math.PI, calm);      // when it drives by itself, the camera comes round slowly: nobody gets dizzy at the end of a lane
       if (mode > 1) arrive = 1; if (mode !== 2 && camera.near !== 0.1) { camera.near = 0.1; camera.updateProjectionMatrix(); }      // from above, a place may be cut open at a height (clip): no roof and no crown of a tree lies between the camera and the floor
       if (mode < 2) {
+        if (seated > 1) guard.begin();
         if (arrive < 1) camera.position.copy(seat.at);
-        place.eye.step(dt, rider, turn + view.yaw, { zoom: view.zoom * (mode ? 0.62 : 1), lift: view.pitch * 4 + (place.dip ? place.dip.lift : 0), into: place.dip ? place.dip.into : 0, deep: place.dip ? place.dip.eye : 0 });
+        place.eye.step(dt, rider, turn + view.yaw, { zoom: view.zoom * (mode ? 0.62 : 1), lift: view.pitch * 4 + (place.dip ? place.dip.lift : 0), into: place.dip ? place.dip.into : 0, deep: place.dip ? place.dip.eye : 0, calm: calm });
+        if (seated === 4 && !arrive) { lane = guard.lane(place.tour(0), camera.position, core()); turned = 0; }      // the streamer has chosen a robot: the place opens once more
         if (arrive < 1) glide(dt / (now - handled < 400 || free ? 1.2 : 3.4));      // who already drives gets there sooner
+        guard.step(dt, core(), arrive * arrive);
       }
       else if (mode === 2) { const s = Math.sin(turn + Math.PI + view.yaw), c = Math.cos(turn + Math.PI + view.yaw), ease = 1 - Math.exp(-dt * 3.2), high = Math.min(place.above || place.high, (kit.tall ? 24 : 15) * view.zoom); camera.near = place.clip ? Math.max(0.1, camera.position.y - place.clip) : 0.1; camera.up.set(s, 0, c); const aside = function (at, half) { return Math.max(-half, Math.min(half, at)); };      // never so close to a wall that one looks along its curtains
-        camera.position.x += (aside(rider.x + s * 1.2, place.width / 2 - 7) - camera.position.x) * ease; camera.position.z += (aside(rider.z + c * 1.2, place.depth / 2 - 6) - camera.position.z) * ease; camera.position.y += (high - camera.position.y) * ease; camera.fov += ((kit.tall ? 72 : 60) - camera.fov) * ease; camera.updateProjectionMatrix(); camera.lookAt(camera.position.x, 0, camera.position.z); }
-      else { if (!free) orbit += dt; const at = place.tour(orbit + view.yaw * 6); camera.up.set(0, 1, 0); camera.position.set(at[0], Math.max(1, at[1] + view.pitch * 4), at[2]); camera.fov += ((kit.tall ? 74 : 56) - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix(); camera.lookAt(at[3], at[4], at[5]); }
-      if (mode < 2 && wild > 0.02) { camera.fov += 5 * wild; camera.updateProjectionMatrix(); }
-      if (now < shake || now < twist) { const hard = now < shake ? 0.05 : 0.018; camera.position.x += Math.sin(now / 17) * hard; camera.position.y += Math.sin(now / 13) * hard * 0.7; }
+        const x = aside(rider.x + s * 1.2, place.width / 2 - 7), z = aside(rider.z + c * 1.2, place.depth / 2 - 6); if (seated !== 2) { seat.at.copy(camera.position); if (!guard.clear(x, high, z)) seat.at.set(x, high, z); guard.begin(); }      // there is a roof or a tree above it: it does not fly up through that, it is there at once
+        seat.at.x += (x - seat.at.x) * ease; seat.at.z += (z - seat.at.z) * ease; seat.at.y += (high - seat.at.y) * ease; camera.position.copy(seat.at); camera.fov += ((kit.tall ? 72 : 60) - camera.fov) * ease; camera.updateProjectionMatrix(); camera.lookAt(seat.at.x, 0, seat.at.z);
+        if (place.clip && seat.at.y >= place.clip) guard.begin(); else guard.step(dt, null, 0); }
+      else { if (!free) orbit += dt; const at = place.tour(orbit + view.yaw * 6); camera.up.set(0, 1, 0); camera.position.set(at[0], Math.max(1, at[1] + view.pitch * 4), at[2]); camera.fov += ((kit.tall ? 74 : 56) - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix(); camera.lookAt(at[3], at[4], at[5]); if (seated !== 3) guard.begin(); guard.step(dt, null, 0); }
+      seated = mode;
+      if (mode < 2 && wild > 0.02) { wider = 2 * wild; camera.fov += wider; camera.updateProjectionMatrix(); }
+      if (now < shake) camera.position.y += Math.sin(now / 13) * 0.008;      // the robot and the things shake, the picture hardly does: on a phone a shaking picture is a blur, and it makes people sick
       const live = HOME.live && HOME.live.look; if (live) { camera.up.set(0, 1, 0); camera.position.set(live[0], live[1], live[2]); camera.lookAt(live[3], live[4], live[5]); }      // a check looks at something from where it likes
     }
     const orange = new THREE.Color(0xff9a2e), pink = new THREE.Color(0xff4fc8), red = new THREE.Color(0xff3030);
@@ -439,7 +451,7 @@
         rider.speed *= Math.exp(-dt * 4); rider.vx *= Math.exp(-dt * 4); rider.vz *= Math.exp(-dt * 4); work *= Math.exp(-dt * 6); if (state.phase === "won") { happy += dt * 2.4; washed(dt); litter.step(dt, rider, 0, foot()); treasure(now, dt); } }
       place.bodies.step(dt, rider);
       place.bodies.loose.forEach(function (one) { const b = one.body, v = b.velocity; if (v.x * v.x + v.z * v.z < 0.36 || Math.abs(b.position.x - rider.x) + Math.abs(b.position.z - rider.z) > 24) return; const low = b.aabb.lowerBound, high = b.aabb.upperBound; if (low.y < 0.5) litter.stir(b.position.x, b.position.z, Math.min(high.x - low.x, high.z - low.z) / 2, v.x, v.z, high.y); });      // a ball that rolls through leaves kicks them aside
-      cheers.slice().forEach(function (item) { const age = (now - item.born) / 1500; if (age >= 1) { scene.remove(item.sprite); cheers.splice(cheers.indexOf(item), 1); return; } item.sprite.position.y = 1.3 + age * 1.4; item.sprite.material.opacity = Math.min(1, (1 - age) * 2.2); });
+      cheers.slice().forEach(function (item) { const age = (now - item.born) / 1500; if (age >= 1) { scene.remove(item.sprite); cheers.splice(cheers.indexOf(item), 1); return; } P3.names.climb(item.sprite, item.slot, age, { x: rider.x, y: up, z: rider.z }, camera); });
       // The time of day follows the work. It never runs back, but for a party: then the night begins anew.
       const goal = clockAt(), by = goal - hour; if (by > 0) hour += Math.min(by, dt * (state.phase === "won" ? 0.8 : 0.22 + by * 0.2)); else if (now < party || now < blow || flood) hour += Math.max(by, -dt * 4);
       if (Math.abs(hour - sky.hour_ || 0) > 0.004 || sky.hour_ === undefined) { sky.hour_ = hour; sky.at(hour); }

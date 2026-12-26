@@ -764,7 +764,9 @@
     let before = 0;                                               // which camera the streamer had before the celebration
     let waiting = true;                                           // until the loading screen opens: the scene is drawn behind it, but nothing moves and no time runs
     let state = o.state, playing = false, elapsed = state.elapsed || 0, meter = state.meter, ready = state.ready, turbo = 0, jam = 0, dark = 0, mode = 0, last = performance.now(), shown = -1, written = "";
-    let surveyed = 0, mapped = 0, reports = 0, cranked = 0, tapped = 0, bumped = 0, cleaned = 0, sliced = 0, sweeping = 0, uneven = 0, sticky = 0, brush = null, hum = null, finishing = false, orbit = 0, shake = 0, load = 0, flow = 0, hover = 0, sway = { x: 0, vx: 0, y: 0, vy: 0, z: 0, vz: 0, speed: 0, gain: 0, jolt: 0 }, step = 2, way = 1, float = 0, lifted = false, lifter = null, music = null, finale = 0, tapGoal = 0, tapPower = 0, tappedAt = 0;
+    const swing = P3.Swing({ hands: { gain: 3.4, most: 2, soft: 11 } });      // how the camera comes round behind the pod; it stands further off than in a house, so it stays closer behind
+    let guard = null, seated = 0; const hub_ = [0, 1, 0], seat = [0, 0, 0];      // guard: the camera flies through nothing that stands on the deck; hub_: what it must not lose sight of; seat: where it would like to be
+    let handled = -1e9, surveyed = 0, mapped = 0, reports = 0, cranked = 0, tapped = 0, bumped = 0, cleaned = 0, sliced = 0, sweeping = 0, uneven = 0, sticky = 0, brush = null, hum = null, finishing = false, orbit = 0, shake = 0, load = 0, flow = 0, hover = 0, sway = { x: 0, vx: 0, y: 0, vy: 0, z: 0, vz: 0, speed: 0, gain: 0, jolt: 0 }, step = 2, way = 1, float = 0, lifted = false, lifter = null, music = null, finale = 0, tapGoal = 0, tapPower = 0, tappedAt = 0;
     // Viewers who tap: their names rise from the pod, and their tapping powers the brushes for as long as it goes on.
     const cheers = [], named = new Map(), carried = [];
     function cheer(who, count, now) {
@@ -777,9 +779,9 @@
         name = P3.label(THREE, who.nickname, "#" + colour.getHexString());
         named.set(who.username, name);
       }
-      name.position.set(rider.x + Math.cos(turn) * 1.7, 1.5, rider.z + Math.sin(turn) * 1.7);
+      const slot = [0, 1, 2, 3, 4].find(function (n) { return !cheers.some(function (item) { return item.slot === n; }); });
       scene.add(name);
-      cheers.push({ name: who.username, sprite: name, born: now });
+      cheers.push({ name: who.username, sprite: name, born: now, slot: slot });
     }
     const input = P3.input(o.pad), feel = SHINE.feel(o.pad), map = o.map.getContext("2d"), chart = document.createElement("canvas");
     chart.width = floor.cols; chart.height = floor.rows;          // the map's picture of the dust: one dot for every square of the count
@@ -831,6 +833,12 @@
       ripple(rider.x, rider.z, 1.2);
       for (let n = 0; n < 40; n++) { const turn = n / 40 * TAU; billow(rider.x + Math.cos(turn) * 1.4, 0.2, rider.z + Math.sin(turn) * 1.4, Math.cos(turn) * 6, 0.7 + Math.random(), Math.sin(turn) * 6, 1.1 + Math.random() * 0.6, 0.3); }
     }
+    /** Where on this deck there is room for a camera: under the dome, and not in what stands there. */
+    function* shelter() {
+      const all = { visible: true, children: [still, place, core], updateMatrixWorld: function () { scene.updateMatrixWorld(true); } };
+      const air = yield* P3.air(THREE, all, { x: [-R, R], y: [-1, R], z: [-R, R], loose: loose.map(function (one) { return { item: one.mesh }; }), free: [[START.x, 1, START.z], [0, R - 3, 0]], lid: function (x, z) { return R - 0.9 - Math.hypot(x, z); }, roof: function (x, z) { return Math.sqrt(Math.max(0, R * R - x * x - z * z)) - 1; } });
+      guard = P3.Guard(THREE, camera, air);
+    }
     /** A new shift, step by step (for P3.build): the deck is built if it is another one, gets its picture and its dirt, and everything goes back to where it starts. */
     function* round(next, snapshot) {
       waiting = true; playing = false;
@@ -846,7 +854,7 @@
       settle();
       if (mode === 3 && before !== 3) mode = before;
       shown = -1;
-      if (other) { yield [0.88, "light"]; mirror(); }
+      if (other) { yield [0.88, "light"]; yield* shelter(); mirror(); }
       yield [0.94, "light"];
       yield kit.warm();
       playing = next.phase === "play";
@@ -909,6 +917,7 @@
     function drive(now, dt) {
       let steer = input.steer(), throttle = input.throttle();
       const hands = !state.autopilot || input.idle() < 2, fast = now < turbo, sweep = power * (fast ? 2.2 : 1) * (1 + 0.5 * tapPower) * (1 + 0.5 * wild) / TRACK, ax = Math.sin(rider.heading), az = Math.cos(rider.heading);      // sweep: the speed at which the brushes leave nothing behind
+      if (hands && (state.autopilot || input.busy())) handled = performance.now();
       // Dust is work: the thicker it lies before the brushes, the slower the pod goes, just as slow as they need to take all of it. So one
       // pass leaves the deck clean; over a thin film it is quicker, and on the clean deck it glides at full speed.
       const ahead = (floor.work(rider.x + ax * 2.4, rider.z + az * 2.4) + floor.work(rider.x + ax * 2.3 + az * 0.8, rider.z + az * 2.3 - ax * 0.8) + floor.work(rider.x + ax * 2.3 - az * 0.8, rider.z + az * 2.3 + ax * 0.8)) / 3;      // slime is sticky: it counts for more      // what lies just ahead of the brushes, untouched
@@ -946,7 +955,7 @@
       cheers.slice().forEach(function (item) {                    // a tapper's name rises from the pod and fades
         const age = (now - item.born) / 1500;
         if (age >= 1) { scene.remove(item.sprite); cheers.splice(cheers.indexOf(item), 1); return; }
-        item.sprite.position.y = 1.5 + age * 1.4; item.sprite.material.opacity = Math.min(1, (1 - age) * 2.2);
+        P3.names.climb(item.sprite, item.slot, age, rider, camera);
       });
       wild += ((lifted ? 1 : heat) - wild) * Math.min(1, dt * 1.1);
       if (playing && state.enabled && !waiting) {
@@ -1183,38 +1192,38 @@
 
       // The camera: behind the pod, close to its brushes, above it, or circling the whole deck; turned and moved as the streamer likes (view).
       const tall = kit.tall;
-      camera.fov += ((tall ? 62 : 52) + 7 * wild - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix();
+      camera.fov += ((tall ? 62 : 52) + 2.5 * wild - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix();
       const fx = Math.sin(rider.heading), fz = Math.cos(rider.heading), dragged = view.free(), wait = input.busy() ? 700 : 3500;
-      if (!dragged && now - view.at > wait && Math.abs(rider.speed) > 0.4) { view.yaw *= Math.exp(-dt * 2.6); view.pitch *= Math.exp(-dt * 1.2); }
+      view.home(!dragged && now - view.at > wait && Math.abs(rider.speed) > 0.4 ? dt : 0);
       const ease = 1 - Math.exp(-dt * 3.2);
+      if (view.turn === null || mode !== seated && mode + seated !== 1) guard.begin(); const other = mode !== seated; seated = mode;
+      if (view.turn === null) { view.turn = swing.set(rider.heading + Math.PI); view.x = rider.x; view.z = rider.z; }
+      view.turn = swing.step(dt, rider.heading + Math.PI, now - handled > 1500);
       if (mode === 0 || mode === 1) {                             // behind the pod, always: the camera goes round with it, it does not trail after it
         const close = mode === 1, back = close ? (tall ? 5.2 : 4.1) : tall ? 10.5 : 8.2, high = close ? (tall ? 3.4 : 2.5) : tall ? 9 : 4.7, ahead = close ? 1.3 : tall ? 1.5 : 3.2;
-        const goal = rider.heading + Math.PI;
-        if (view.turn === null) { view.turn = goal; view.x = rider.x; view.z = rider.z; }
-        view.turn += wrap(goal - view.turn) * (1 - Math.exp(-dt * 5.5));
         view.far += (Math.hypot(back, high - 0.5) * view.zoom - view.far) * (1 - Math.exp(-dt * 6)); view.lift += (Math.atan2(high - 0.5, back) - view.lift) * ease;
         view.x += (rider.x - view.x) * (1 - Math.exp(-dt * 14)); view.z += (rider.z - view.z) * (1 - Math.exp(-dt * 14));
         const turn = view.turn + view.yaw, pitch = Math.max(0.05, Math.min(1.5, view.lift + view.pitch)), lead = ahead * Math.max(0, Math.cos(view.yaw)), ax = -Math.sin(view.turn), az = -Math.cos(view.turn);
         let cx = view.x + Math.sin(turn) * Math.cos(pitch) * view.far, cz = view.z + Math.cos(turn) * Math.cos(pitch) * view.far, cy = Math.min(R - 2, 0.5 + Math.sin(pitch) * view.far);
+        gaze.set(view.x + ax * lead, close ? 0.35 : 0.6, view.z + az * lead); camera.up.set(0, 1, 0); camera.position.set(cx, cy, cz); camera.lookAt(gaze);      // the way it looks is that of the open deck
         const room = Math.sqrt(Math.max(9, R * R - cy * cy)) - 1.6, out = Math.hypot(cx, cz);      // the camera stays under the dome, also when the pod is at the rim
         if (out > room) { cx *= room / out; cz *= room / out; cy += (out - room) * 0.55; }
         const gap = cy < 3.2 ? P3.gap(firm, cx, cz) : 9;
         view.over = (view.over || 0) + ((gap < 0.8 ? Math.max(0, 3.2 - cy) * Math.min(1, (0.8 - gap) / 0.6) : 0) - (view.over || 0)) * ease;      // over what stands in its way, not through it
-        camera.up.set(0, 1, 0);
-        camera.position.set(cx, cy + view.over, cz);
-        gaze.set(view.x + ax * lead, close ? 0.35 : 0.6, view.z + az * lead);
-        camera.lookAt(gaze);
+        hub_[0] = rider.x; hub_[1] = 1.05; hub_[2] = rider.z; seat[0] = cx; seat[1] = cy + view.over; seat[2] = cz; guard.step(dt, hub_, 1, seat);
       } else if (mode === 2) {
-        const turn = rider.heading + view.yaw;
+        const turn = view.turn + Math.PI + view.yaw;
         camera.up.set(Math.sin(turn), 0, Math.cos(turn));
-        camera.position.x += (rider.x - camera.position.x) * ease; camera.position.y += (Math.max(5, Math.min((tall ? 30 : 21) * view.zoom, Math.sqrt(Math.max(9, R * R - rider.x * rider.x - rider.z * rider.z)) - 1.6)) - camera.position.y) * ease; camera.position.z += (rider.z - camera.position.z) * ease;      // above the pod, but under the dome
-        camera.lookAt(camera.position.x, 0, camera.position.z);
+        const high = Math.max(5, Math.min((tall ? 30 : 21) * view.zoom, Math.sqrt(Math.max(9, R * R - rider.x * rider.x - rider.z * rider.z)) - 1.6));      // above the pod, but under the dome
+        if (other) { const flies = guard.clear(rider.x, high, rider.z); seat[0] = flies ? camera.position.x : rider.x; seat[1] = flies ? camera.position.y : high; seat[2] = flies ? camera.position.z : rider.z; }      // where something hangs in between it does not fly up through that, it is there at once
+        seat[0] += (rider.x - seat[0]) * ease; seat[1] += (high - seat[1]) * ease; seat[2] += (rider.z - seat[2]) * ease; camera.position.set(seat[0], seat[1], seat[2]);
+        guard.step(dt, null, 0); camera.lookAt(camera.position.x, 0, camera.position.z);
       } else {
         if (!dragged) orbit += dt * 0.07;
         const lift = Math.max(0.12, Math.min(1.35, 0.576 + view.pitch)), far = Math.min(R - 1.8, R * 0.954 * view.zoom), turn = orbit + view.yaw;
         camera.up.set(0, 1, 0);
         camera.position.set(Math.cos(turn) * far * Math.cos(lift), Math.max(1.2, far * Math.sin(lift)), Math.sin(turn) * far * Math.cos(lift));      // a slow round under the dome, looking across the whole deck
-        camera.lookAt(-Math.cos(turn) * R * 0.15, 0, -Math.sin(turn) * R * 0.15);
+        guard.step(dt, null, 0); camera.lookAt(-Math.cos(turn) * R * 0.15, 0, -Math.sin(turn) * R * 0.15);
       }
       if (window.SHINE.live && window.SHINE.live.look) { const look = window.SHINE.live.look; camera.up.set(0, 1, 0); camera.position.set(look[0], look[1], look[2]); camera.lookAt(look[3], look[4], look[5]); }      // a check looks at something from where it likes
       kit.draw();

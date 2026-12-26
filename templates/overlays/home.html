@@ -4,7 +4,7 @@
 {% block world_style %}
 #stage { background: linear-gradient(#251d3c, #5b3d56 60%, #a86a58); }
 /* Warmer than the station: the panels take the colours of the evening. */
-#stage { --panel: rgba(30, 23, 27, .72); } .panel, #chip { background: var(--panel); box-shadow: inset 0 0 0 1px rgba(255, 222, 184, .18); } #chip { box-shadow: inset 0 0 0 1px rgba(255, 201, 140, .5); }
+#stage { --panel: rgba(30, 23, 27, .72); --edge: rgba(255, 222, 184, .18); } .panel, #chip { background: var(--panel); box-shadow: inset 0 0 0 1px rgba(255, 222, 184, .18); } #chip { box-shadow: inset 0 0 0 1px rgba(255, 201, 140, .5); }
 #bar, #meter-bar, #tap-bar, #heat-bar { background: rgba(255, 236, 214, .13); }
 .caps, #best h4, #best .none, #legend li i { color: #d6c3b2; } #auto, #music { color: #d6c3b2; box-shadow: inset 0 0 0 1px rgba(255, 222, 184, .28); }
 #howto { background: rgba(26, 19, 22, .62); }
@@ -13,17 +13,19 @@
    being built (--share, 0 to 1, set by P3.Loading), a robot vacuums the lane below, and then one goes in through the door.
    Only what the browser can move by itself while the page is busy building is animated here (transform and opacity). */
 @property --hole { syntax: "<length>"; inherits: true; initial-value: 0px; }
-#loading { --share: 0; --eye: 43%; position: absolute; inset: 0; z-index: 5; overflow: hidden; background: radial-gradient(85% 34% at 50% 58%, rgba(255, 176, 116, .55), transparent 72%), linear-gradient(#1b1733 0, #33284e 26%, #6d4a66 46%, #c47f66 60%); }
-#loading .ground { --house: 25rem; position: absolute; left: 0; right: 0; bottom: 0; top: calc(var(--eye) + var(--house) * .143); background: radial-gradient(60% 60% at 50% 0, rgba(255, 180, 110, .30), transparent 75%), linear-gradient(#2c3030, #1a201d); }
+/* In a tall picture the words end where the chat begins (--free), and the house takes what is left over them: beside a webcam it is smaller, and never cut off. */
+#loading { --share: 0; --free: calc(var(--stage) - var(--under)); --sky: clamp(.8rem, (var(--free) - 18rem) * .3, 3.2rem); --house: clamp(0rem, (var(--free) - 13.6rem - var(--sky)) / .613, 25rem); --eye: max(var(--free) - 23.4rem, var(--house) * .47 + var(--sky)); position: absolute; inset: 0; z-index: 5; overflow: hidden; background: radial-gradient(85% 34% at 50% calc(var(--eye) + 15%), rgba(255, 176, 116, .55), transparent 72%), linear-gradient(#1b1733 0, #33284e calc(var(--eye) - 17%), #6d4a66 calc(var(--eye) + 3%), #c47f66 calc(var(--eye) + 17%)); }
+#loading .ground { position: absolute; left: 0; right: 0; bottom: 0; top: calc(var(--eye) + var(--house) * .143); background: radial-gradient(60% 60% at 50% 0, rgba(255, 180, 110, .30), transparent 75%), linear-gradient(#2c3030, #1a201d); }
 #loading.gone { display: none; }
 #loading .moon { position: absolute; left: 74%; top: 9%; width: 3.4rem; height: 3.4rem; border-radius: 50%; background: radial-gradient(circle at 38% 36%, #fffaf0, #f3e3c3 70%); box-shadow: 0 0 2.6rem .4rem rgba(255, 236, 200, .32); }
-#loading .house { position: absolute; left: 50%; top: var(--eye); width: 25rem; height: 25rem; transform: translate(-50%, -66%); }
+#loading .house { position: absolute; left: 50%; top: var(--eye); width: var(--house); height: var(--house); transform: translate(-50%, -66%); }
 #loading .house svg { width: 100%; height: 100%; overflow: visible; }
 #loading .lit { transition: opacity .5s; opacity: clamp(0, (var(--share) - var(--at)) * 14, 1); }
-#loading .smoke circle { animation: smoke 5.2s linear infinite; } #loading .smoke circle:nth-child(2) { animation-delay: -1.7s; } #loading .smoke circle:nth-child(3) { animation-delay: -3.4s; }
-@keyframes smoke { from { transform: translate(0, 0) scale(.6); opacity: 0; } 20% { opacity: .34; } to { transform: translate(18px, -62px) scale(2.1); opacity: 0; } }
-#loading .words { position: absolute; left: 50%; top: calc(var(--eye) + 12.2rem); width: 25rem; transform: translateX(-50%); text-align: center; }
-#loading h1 { font-size: 2.6rem; line-height: 1.1; font-weight: 900; letter-spacing: .02em; color: #fff7ea; text-shadow: 0 .1rem 1.4rem rgba(255, 190, 120, .45); white-space: nowrap; }
+/* Smoke: soft puffs that come out of the chimney one after the other, grow, are carried off by a light wind and dissolve. Each grows round its own middle (transform-box), or it would wander off. */
+#loading .smoke circle { transform-box: fill-box; transform-origin: center; opacity: 0; animation: smoke 7.2s linear infinite; animation-delay: calc(var(--n) * -.9s); }
+@keyframes smoke { 0% { transform: translate(0, 5px) scale(.42); opacity: .6; } 9% { transform: translate(-.5px, -7px) scale(.62); opacity: .62; } 34% { transform: translate(calc(-7px + var(--by)), -36px) scale(1.15); opacity: .5; } 67% { transform: translate(calc(-22px + var(--by) * 2), -70px) scale(1.85); opacity: .24; } 100% { transform: translate(calc(-43px + var(--by) * 3), -100px) scale(2.7); opacity: 0; } }
+#loading .words { position: absolute; left: 50%; top: calc(var(--free) - 11.2rem); width: min(25rem, 100% - var(--left) - var(--right)); transform: translateX(-50%); text-align: center; }
+#loading h1 { font-size: 2.4rem; line-height: 1.1; font-weight: 900; letter-spacing: .02em; color: #fff7ea; text-shadow: 0 .1rem 1.4rem rgba(255, 190, 120, .45); white-space: nowrap; }
 #loading .deck { margin-top: .4rem; font-size: 1.02rem; font-weight: 800; letter-spacing: .02em; color: #ffd9a6; white-space: nowrap; }
 #loading .lane { position: relative; height: 1.05rem; margin-top: 2.9rem; }
 #loading .track { position: absolute; inset: 0; border-radius: .4rem; overflow: hidden; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35), 0 .5rem 1.6rem rgba(0, 0, 0, .4); background: #6d5a49; }
@@ -41,7 +43,7 @@
 #loading .house, #loading .words { transition: opacity .35s, transform 1.3s cubic-bezier(.6, 0, .3, 1); } #loading.open .house { transform: translate(-50%, -66%) scale(2.6); opacity: 0; } #loading.open .words, #loading.closing .words { opacity: 0; }
 @keyframes iris { from { --hole: -3rem; } to { --hole: 125vmax; } }
 @media (orientation: landscape) {
-  #loading { --eye: 44%; } #loading .house { width: 34rem; height: 34rem; } #loading .ground { --house: 34rem; } #loading .words { width: 38rem; top: calc(var(--eye) + 14.6rem); } #loading h1 { font-size: 3.6rem; } #loading .moon { width: 5rem; height: 5rem; left: 78%; }
+  #loading { --eye: 44%; --house: 34rem; } #loading .words { width: 38rem; top: calc(var(--eye) + 14.6rem); } #loading h1 { font-size: 3.6rem; } #loading .moon { width: 5rem; height: 5rem; left: 78%; }
   #loading .lane { height: 1.3rem; margin-top: 3.2rem; } #loading .ride svg { left: -4rem; bottom: .7rem; width: 5.8rem; height: 2.35rem; } #loading .step { font-size: 1.2rem; margin-top: 1rem; } #loading .deck { font-size: 1.4rem; }
 }
 /* The workshop: a panel beside the robot, below it on a phone. */
@@ -80,9 +82,10 @@
         <linearGradient id="front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d6470"/><stop offset="1" stop-color="#594857"/></linearGradient>
         <linearGradient id="glow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0c4"/><stop offset="1" stop-color="#ffb45e"/></linearGradient>
         <radialGradient id="halo"><stop offset="0" stop-color="#ffc77a" stop-opacity=".55"/><stop offset="1" stop-color="#ffc77a" stop-opacity="0"/></radialGradient>
+        <radialGradient id="puff"><stop offset="0" stop-color="#efe2e8" stop-opacity=".95"/><stop offset=".45" stop-color="#e2d2dc" stop-opacity=".5"/><stop offset="1" stop-color="#d8c6d4" stop-opacity="0"/></radialGradient>
         <linearGradient id="path" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd08a" stop-opacity=".6"/><stop offset="1" stop-color="#ffd08a" stop-opacity="0"/></linearGradient>
       </defs>
-      <g class="smoke" fill="#e9d9e0"><circle cx="286" cy="92" r="7"/><circle cx="286" cy="92" r="7"/><circle cx="286" cy="92" r="7"/></g>
+      <g class="smoke" fill="url(#puff)"><circle cx="286.5" cy="92" r="14" style="--n: 0; --by: 0px"/><circle cx="286.5" cy="92" r="17" style="--n: 1; --by: -3px"/><circle cx="286.5" cy="92" r="13" style="--n: 2; --by: 2.5px"/><circle cx="286.5" cy="92" r="16" style="--n: 3; --by: -1px"/><circle cx="286.5" cy="92" r="18" style="--n: 4; --by: 3px"/><circle cx="286.5" cy="92" r="14" style="--n: 5; --by: -4px"/><circle cx="286.5" cy="92" r="16" style="--n: 6; --by: 1px"/><circle cx="286.5" cy="92" r="15" style="--n: 7; --by: -2px"/></g>
       <path d="M-40 322q30-52 64-18 14-40 46-10l6 28zM440 322q-26-60-62-22-16-30-42-4l-8 26z" fill="#28303a"/>
       <path d="M273 98h27v66h-27z" fill="#594857"/><path d="M269 92h35v10h-35z" fill="#4b3a4e"/>
       <path d="M74 188h252v134H74z" fill="url(#front)"/><path d="M200 78L46 192q-6 5 2 7h304q8-2 2-7z" fill="url(#roof)"/><path d="M200 78L46 192q-3 3-1 5l155-112 155 112q2-2-1-5z" fill="#6a5266"/>

@@ -4,7 +4,7 @@
   "use strict";
   const say = TN.say, el = TN.el, kept = CP.kept;
   const MOST = 120, MANY = 40;                              // rows in the list, and how many likes and joins beside them: those never push out a gift
-  const TOGETHER = 60000;                                   // likes of one viewer within a minute are one row that counts on
+  const TAPPING = 120000, JOINING = 60000;                  // without a like of this viewer, or without anybody joining, for so long, the next one gets a new row (as in the dashboard)
   const KINDS = [["all", say("All")], ["gift", say("Gifts")], ["follow", say("Followers")], ["share", say("Shares")], ["subscribe", say("Subscribers")]];
   const ALSO = [["like", say("Likes")], ["join", say("Join")]];
   const WORDS = {
@@ -12,18 +12,18 @@
     share: ["share", function () { return say("shared the stream"); }],
     subscribe: ["star", function () { return say("subscribed"); }],
     join: ["join", function () { return say("joined"); }],
-    like: ["thumb", function (e) { return say(TN.plural(e.count, "sent {0} like", "sent {0} likes"), [TN.format(e.count)]); }],
+    like: ["thumb", function (e) { return e.total ? say(TN.plural(e.total, "sent {0} like so far", "sent {0} likes so far"), [TN.format(e.total)]) : say(TN.plural(e.count, "sent {0} like", "sent {0} likes"), [TN.format(e.count)]); }],
     wheel: ["wheel", function (e) { return say("wheel landed on {0}", [e.label]); }],
   };
   const noisy = function (type) { return type === "like" || type === "join"; };
 
   CP.area("activity", say("Activity"), "giftbox", function (area) {
     let kind = "all";
-    const wanted = new Set((Array.isArray(kept.also) ? kept.also : []).filter(noisy)), rows = new Map();      // rows: the latest one of a viewer for likes and for joins
+    const wanted = new Set((Array.isArray(kept.also) ? kept.also : []).filter(noisy)), rows = new Map();      // rows: the latest one of a viewer who taps, and the one that counts who joins
     const list = el("div", "list scroll"), nothing = CP.nothing(say("Follows, gifts, shares and subscribers will show up here."));
     const also = ALSO.map(function (one) {
       return CP.flip(one[1], wanted.has(one[0]), function (on) {
-        if (on) wanted.add(one[0]); else { wanted.delete(one[0]); rows.clear(); list.querySelectorAll("." + one[0]).forEach(function (node) { node.remove(); }); look(); }
+        if (on) wanted.add(one[0]); else { wanted.delete(one[0]); list.querySelectorAll("." + one[0]).forEach(function (node) { node.remove(); }); rows.forEach(function (row, who) { if (!row.node.isConnected) rows.delete(who); }); look(); }
         kept.also = [...wanted];
         CP.keep();
       });
@@ -77,23 +77,48 @@
     });
     function arrived(e) {
       if (!known(e.type) || (noisy(e.type) && !wanted.has(e.type))) return;
-      const at = e.created_at || Date.now(), count = e.count || 1, who = e.type + "|" + e.username, before = noisy(e.type) && rows.get(who);
-      if (before && before.node.isConnected && Date.now() - before.since < TOGETHER) {
+      const at = e.created_at || Date.now(), count = e.count || 1, who = e.type === "like" ? "like|" + e.username : "join", before = noisy(e.type) && rows.get(who);
+      if (before && !isOver(before, e.type)) {
+        remember(who, before);
         before.e.count += count;
-        before.what.textContent = WORDS[e.type][1](before.e);
+        before.e.total = e.user_likes_after;
+        if (e.type === "join") joins(before, e); else before.what.textContent = WORDS.like[1](before.e);
         before.when.textContent = CP.clock(at);
         return;
       }
       nothing.remove();
-      const away = list.scrollTop, made = row({ type: e.type, name: e.nickname || e.username || "TikNova", avatar: e.avatar_url, at: at, gift: e.gift || say("a gift"), count: count, coins: e.diamonds_total || 0, image: e.gift_image, guest: e.to_guest, label: e.label }), node = made.node;
+      const away = list.scrollTop, made = row({ type: e.type, name: e.nickname || e.username || "TikNova", avatar: e.avatar_url, at: at, gift: e.gift || say("a gift"), count: count, total: e.user_likes_after, coins: e.diamonds_total || 0, image: e.gift_image, guest: e.to_guest, label: e.label }), node = made.node;
       node.classList.add("fresh");
       list.prepend(node);
-      if (noisy(e.type)) { rows.set(who, Object.assign(made, { since: Date.now() })); if (rows.size > 2 * MANY) rows.delete(rows.keys().next().value); }
+      if (noisy(e.type)) remember(who, Object.assign(made, { began: Date.now(), people: new Set([e.username]) }));
       if (away > 4) list.scrollTop = away + node.offsetHeight;      // whoever reads further down keeps their place
       const all = Array.from(list.children), many = all.filter(function (one) { return one.classList.contains("like") || one.classList.contains("join"); });
-      many.slice(MANY).concat(all.filter(function (one) { return !many.includes(one); }).slice(MOST)).forEach(function (one) { one.remove(); });
+      many.sort(function (one, other) { return other.counted - one.counted; }).slice(MANY).concat(all.filter(function (one) { return !many.includes(one); }).slice(MOST)).forEach(function (one) { one.remove(); });
       look();
       if (!noisy(e.type)) area.mark();
+    }
+    /** The rows that count on, the one that counted last at the end. */
+    function remember(who, row) {
+      row.since = row.node.counted = Date.now();
+      rows.delete(who);
+      rows.set(who, row);
+      if (rows.size > 2 * MANY) rows.delete(rows.keys().next().value);
+    }
+    /** Whether the next like or join begins a new row: after a break, and with joins also once the row stands under others for a minute, where
+        nobody would see it count (as in the dashboard). */
+    function isOver(row, type) {
+      const now = Date.now(), lasted = now - row.began;
+      if (!row.node.isConnected || now - row.since >= (type === "like" ? TAPPING : JOINING)) return true;
+      return type === "join" && (lasted > 5 * JOINING || (lasted > JOINING && Boolean(row.node.previousElementSibling)));
+    }
+    /** Whoever joins one after the other is one row: the latest by name, the others as a number. */
+    function joins(row, e) {
+      const name = e.nickname || e.username || "TikNova";
+      row.people.add(e.username);
+      const others = row.people.size - 1;
+      row.node.firstChild.replaceWith(TN.avatar(e.avatar_url, name, 42));
+      row.node.querySelector("b").textContent = others ? say(TN.plural(others, "{1} and {0} other joined", "{1} and {0} others joined"), [TN.format(others), name]) : name;
+      row.what.textContent = others ? "" : WORDS.join[1]();
     }
     TN.on("live_event", function (e) { if (loading) late.push(e); else arrived(e); });
   });

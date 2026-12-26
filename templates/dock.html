@@ -128,7 +128,9 @@ function chatRow(message) {
   const row = TN.el("div", "row chat"), text = TN.el("div", "text");
   const said = TN.el("span", "", message.message);
   said.dir = "auto";                                 // Arabic and Hebrew run from the right
-  text.append(TN.el("b", "", message.nickname || message.username), document.createTextNode("  "), said);
+  const who = TN.el("b");
+  who.append(TN.badges(message.badges, "left"), TN.el("bdi", "", message.nickname || message.username), TN.badges(message.badges, "right"));
+  text.append(who, document.createTextNode("  "), said);
   row.append(TN.avatar(message.avatar_url, message.nickname, 24), text);
   if (message.id && message.username !== "TikNova") row.appendChild(tools(message));
   const entry = { row: row, text: text, username: message.username, nickname: message.nickname || message.username, language: message.language || "", translation: null };

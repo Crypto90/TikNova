@@ -23,6 +23,12 @@ def test_a_rule_for_one_gift_ignores_other_gifts(api, run_now):
     assert ran(api) == [rose]
 
 
+def test_a_rule_with_the_old_name_of_a_gift_hears_the_new_one(api, run_now):
+    heart = api.post("/api/actions", rule("gift", {"gift_name": "Hand Hearts"}))["rule"]["id"]
+    api.sim(type="gift", gift="Hand Heart", diamonds=100, username="anna")
+    assert ran(api) == [heart]
+
+
 def test_minimum_coins_uses_the_whole_gift_value(api, run_now):
     api.post("/api/actions", rule("gift", {"min_coins": 100}))
     api.sim(type="gift", gift="Rose", diamonds=1, count=99, username="anna")

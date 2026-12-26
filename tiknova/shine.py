@@ -25,7 +25,7 @@ TROUBLE = ("dust", "slime", "jam", "blackout", "storm", "airlock")
 NAMES = {"drone": "Service drone", "turbo": "Power brushes", "crew": "Cleaning crew", "wave": "Shine wave",
          "dust": "Meteor dust", "slime": "Slime blob", "jam": "Jammed brushes", "blackout": "Power cut", "storm": "Dust storm", "airlock": "Airlock blast"}
 GIFTS = {"drone": "Rose", "turbo": "Finger Heart", "crew": "Doughnut", "wave": "Galaxy",
-         "dust": "TikTok", "slime": "Ice Cream Cone", "jam": "GG", "blackout": "Perfume", "storm": "Hand Hearts", "airlock": "Lion"}
+         "dust": "TikTok", "slime": "Ice Cream Cone", "jam": "GG", "blackout": "Perfume", "storm": "Hand Heart", "airlock": "Lion"}
 MOST = {"drone": 10, "turbo": 4, "crew": 3, "wave": 2, "dust": 5, "slime": 4, "jam": 2, "blackout": 2, "storm": 2, "airlock": 1,
         "name": 1, "pulse": 1}                      # what one gift sent many times can do at once
 

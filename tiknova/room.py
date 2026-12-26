@@ -167,6 +167,12 @@ def save(due: bool = False) -> bool:
         return False
 
 
+def waits() -> bool:
+    """Whether the numbers from before a restart are still to be read back."""
+    with _lock:
+        return bool(_kept)
+
+
 def let_go() -> None:
     """The numbers from before a restart are not wanted back: the streamer has set the counters to zero or forgotten all viewers."""
     global _kept, _changed

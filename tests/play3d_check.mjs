@@ -240,5 +240,39 @@ function wrapped(angle) { return Math.atan2(Math.sin(angle), Math.cos(angle)); }
   check("on a clean floor it rests", idle.steer === 0 && idle.throttle === 0);
 }
 
+// ── The names of viewers in the scene ──
+for (const [what, aspect, fov, place] of [["from above, tall", 0.5625, 74, [0, 9, 0.01]], ["behind it, tall", 0.5625, 74, [0, 3.2, 5.2]], ["far away, tall", 0.5625, 62, [0, 14, 22]], ["behind it, wide", 1.7778, 56, [0, 3.2, 5.2]]]) {
+  const camera = new THREE.PerspectiveCamera(fov, aspect, 0.1, 200), at = { x: 0, z: 0 }, high = aspect < 1 ? 960 : 540, edge = high * aspect;
+  camera.position.set(...place); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(true);
+  const name = (scale) => { const sprite = new THREE.Object3D(); sprite.scale.set(...scale, 1); sprite.material = {}; sprite.userData.most = [520, 46]; return sprite; };
+  const seen = (sprite) => { sprite.updateMatrixWorld(true); P3.names.fit(sprite, camera); const m = sprite.matrixWorld.elements, v = new THREE.Vector3(m[12], m[13], m[14]).applyMatrix4(camera.matrixWorldInverse), dots = camera.projectionMatrix.elements[5] * high / -v.z; return { x: v.x * dots, y: v.y * dots, wide: Math.hypot(m[0], m[1], m[2]) * dots, high: Math.hypot(m[4], m[5], m[6]) * dots, far: -v.z }; };
+  const five = [0, 1, 2, 3, 4].map((slot) => { const sprite = name([6, 0.5]); P3.names.climb(sprite, slot, 0.5, at, camera); return seen(sprite); }), from = camera.position.length();
+  check(what + ": no name is larger than it may be", five.every((one) => one.wide < 521 && one.high < 46.5), five.map((one) => one.wide.toFixed(0) + "x" + one.high.toFixed(0)).join(" "));
+  check(what + ": five at once stand over each other and over the robot", five.every((one, n) => one.y > (n ? five[n - 1].y + (one.high + five[n - 1].high) / 2 : 0)), five.map((one) => one.y.toFixed(0)).join(" "));
+  check(what + ": none comes towards the camera", five.every((one) => one.far > from * 0.85), five.map((one) => one.far.toFixed(1)).join(" ") + " of " + from.toFixed(1));
+  check(what + ": none is cut off at the side", five.every((one) => Math.abs(one.x) + one.wide / 2 <= edge * (aspect < 1 ? 0.72 : 1) + 1), five.map((one) => one.x.toFixed(0)).join(" "));
+}
+
+// ── The camera behind a robot: nobody gets seasick ──
+for (const [what, options, calm, most] of [["when it drives by itself", undefined, true, 0.7], ["with hands on it", undefined, false, 1.9], ["in Station Shine", { hands: { gain: 3.4, most: 2, soft: 11 } }, false, 2]]) {
+  const dt = 1 / 60, swing = P3.Swing(options), run = (seconds, goal) => { const angles = []; for (let t = 0; t < seconds; t += dt) angles.push(swing.step(dt, goal(t), calm)); return angles; };
+  swing.set(0);
+  const round = run(9, () => 3), pace = round.map((a, n) => (a - (n ? round[n - 1] : 0)) / dt), jerk = pace.map((v, n) => Math.abs(v - (n ? pace[n - 1] : 0)) / dt);
+  check("the camera " + what + ": it comes round, never faster than it may", Math.abs(round.at(-1) - 3) < 0.06 && Math.max(...pace) <= most + 1e-6, round.at(-1).toFixed(2) + " of 3, " + Math.max(...pace).toFixed(2) + " a second");
+  check("… it starts softly and does not swing past", Math.max(...round) < 3.03 && Math.max(...jerk) < most * 11.5, "up to " + Math.max(...round).toFixed(3) + ", jerk " + Math.max(...jerk).toFixed(1));
+  swing.set(0); const wiggle = run(4, (t) => 0.06 * Math.sin(t * 9));
+  check("… a wiggle of a few degrees leaves the picture almost where it is", Math.max(...wiggle.map(Math.abs)) < 0.0125, Math.max(...wiggle.map(Math.abs)).toFixed(4));
+  swing.set(3); const over = run(4, () => -3); check("… it takes the short way round the back", over.every((a) => Math.abs(a) > 2.9));
+  if (!calm) for (const pace of [2.6, 3.3]) {                      // whoever drives in circles: it falls behind and then keeps up, it never swings back
+    swing.set(0); let last = 0, back = 0, fast = 0; run(14, (t) => { const by = swing.pace; back = Math.min(back, by); fast = Math.max(fast, by); last = pace * t; return pace * t; });
+    check("… and goes round with somebody who drives in circles (" + pace + " a second)", back > -0.02 && fast < pace * 1.08 && Math.abs(swing.pace - pace) < 0.1, "between " + back.toFixed(2) + " and " + fast.toFixed(2));
+  }
+}
+for (const dt of [1 / 144, 1 / 60, 1 / 20]) {
+  const eye = { high: 2 }, way = []; for (let t = 0; t < 3; t += dt) { P3.settle(eye, "high", 6, 2.6, dt); way.push(eye.high); }
+  const at = way[Math.round(0.88 / dt) - 1];
+  check("a camera that has to look over something goes up softly and stops there, " + Math.round(1 / dt) + " pictures a second", way.every((h, n) => h <= 6.0001 && (!n || h >= way[n - 1])) && way[0] - 2 < 45 * dt * dt && at > 5.4 && way.at(-1) > 5.98, "after 0.88 s " + at.toFixed(2) + ", first step " + (way[0] - 2).toFixed(3));
+}
+
 console.log(failed ? failed + " checks failed" : "all checks passed");
 process.exit(failed ? 1 : 0);

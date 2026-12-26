@@ -453,6 +453,33 @@ def _catalogue() -> dict:
     return {entry["id"]: entry for entry in listed["levels"]}
 
 
+def _move(folder: Path, place: Path) -> None:
+    """Windows moves no folder in which a page or a virus scanner reads a file. That takes a moment, so it is tried for five seconds."""
+    for attempt in range(20):
+        try:
+            return os.replace(folder, place)
+        except PermissionError:
+            if attempt == 19:
+                raise
+            time.sleep(.25)
+
+
+def _put(folder: Path, level: str) -> None:
+    """The new files of a level take the place of the old ones, which stay whole until then: a level somebody bought never disappears."""
+    place, old = PACKS / level, PACKS / f".{level}.old"
+    shutil.rmtree(old, ignore_errors=True)
+    if not place.exists():
+        return _move(folder, place)
+    _move(place, old)
+    try:
+        _move(folder, place)
+    except OSError:
+        _move(old, place)
+        raise
+    _seen["replaced"] += 1                                      # a window that has the old one loads itself anew (HOME.unlock)
+    shutil.rmtree(old, ignore_errors=True)
+
+
 def _download(level: str, entry: dict) -> None:
     kept, held = _kept(), hashlib.sha256()
     who = {"owner": kept["owner"]} if level in bought() else {"key": kept["key"]}
@@ -480,10 +507,7 @@ def _download(level: str, entry: dict) -> None:
                 raise ShopError("A level holds something that does not belong there. It was not unpacked.")
             pack.extractall(folder)
         (folder / "pack.json").write_text(json.dumps({"engine": info.ENGINE, "sha256": entry["sha256"], "files": names}), encoding="utf-8")
-        if (PACKS / level).exists():
-            _seen["replaced"] += 1                              # a window that has the old one loads itself anew (HOME.unlock)
-            shutil.rmtree(PACKS / level, ignore_errors=True)
-        os.replace(folder, PACKS / level)
+        _put(folder, level)
     except requests.RequestException as error:
         raise Offline("The shop cannot be reached. Check the connection and try again.") from error
     finally:

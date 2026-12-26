@@ -11,14 +11,13 @@
 {% block play_style %}
 #scene3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
 #field { inset: 0; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; }
-#map { position: absolute; right: 1.25rem; top: 10.2rem; width: 6rem; height: 6rem; }
-#badge { position: absolute; left: 0; top: 9.2rem; display: none; white-space: nowrap; padding: .2rem .7rem; border-radius: 2rem; font-size: .62rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: #1c1005; background: #fb923c; box-shadow: 0 0 1rem rgba(251, 146, 60, .6); }
+#map { width: 6rem; height: 6rem; align-self: flex-end; }
+#badge { position: absolute; left: 0; display: none; white-space: nowrap; padding: .2rem .7rem; border-radius: 2rem; font-size: .62rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: #1c1005; background: #fb923c; box-shadow: 0 0 1rem rgba(251, 146, 60, .6); }
 #stage.turbo #badge { display: block; }
 #auto, #music { cursor: pointer; }
 /* Another picture of the game (static/js/pictures.js): what is only meant for the hands of the streamer is not in it. plain: nothing that comes from the viewers' platform; none: only the game. */
 #scene3d.film { display: none; } #film { position: absolute; inset: 0; overflow: hidden; } #film video { position: absolute; max-width: none; object-fit: fill; }
 #stage.view #howto, #stage.view #switches, #stage.view #meter-key, #stage.view #bare-note { display: none; } #stage.view { cursor: default; }
-@media (orientation: portrait) { #stage.view #legend { bottom: 1.2rem; } }
 #stage.plain #best, #stage.plain #legend, #stage.plain #tap, #stage.plain #heat, #stage.plain #line, #stage.plain #podium, #stage.plain #won-worst, #stage.plain #ballot, #stage.plain #meter, #stage.plain ~ #tn-thanks { display: none; }
 #more-pictures { position: fixed; right: .5rem; top: calc(50% + 1.4rem); z-index: 50; padding: .5rem .9rem; border: 0; border-radius: 2rem; font: inherit; font-size: .72rem; font-weight: 800; color: #06281b; background: #34d399; cursor: pointer; box-shadow: 0 .4rem 1.4rem rgba(0, 0, 0, .5); }
 .pad-at { outline: .2rem solid #e5ecff; outline-offset: .22rem; }      /* where a controller is in a dialog */
@@ -29,7 +28,7 @@
 #top, #hud, #best, #legend, #map, #howto, #line { transition: opacity .35s, visibility .35s; }
 #stage.bare #top, #stage.bare #hud, #stage.bare #best, #stage.bare #legend, #stage.bare #map, #stage.bare #howto, #stage.bare #line { opacity: 0; visibility: hidden; }
 #bare-note { position: absolute; left: 50%; bottom: 1rem; transform: translateX(-50%); padding: .35rem 1rem; border-radius: 2rem; font-size: .8rem; font-weight: 800; white-space: nowrap; color: #e5ecff; background: rgba(9, 11, 38, .74); opacity: 0; transition: opacity .5s; } #bare-note.on { opacity: 1; }
-#line { top: 16.4rem; }
+#line { top: calc(var(--over) + 19.3rem); }
 /* The deck that shines is what everybody has worked for: it is seen on its own for a moment, and the card then leaves it bright. */
 #veil { background: radial-gradient(circle at 50% 45%, rgba(5, 9, 23, .12), rgba(5, 9, 23, .5)); } #stage.over #veil { animation: unveil 2.6s ease both; } @keyframes unveil { 0%, 72% { opacity: 0; } 100% { opacity: 1; } }
 #stage.over #card { animation-delay: 1.9s; }
@@ -38,15 +37,17 @@
 @media (orientation: portrait) {
   #hud { display: flex; flex-wrap: wrap; gap: .5rem .9rem; padding: .55rem .85rem .65rem; } #count, #bar { width: 100%; margin: 0; } #count-number { font-size: 2.15rem; }
   #meter, #tap:not([hidden]), #heat:not([hidden]) { flex: 1 1 0; min-width: 0; display: block; margin: 0; position: relative; } #meter-bar, #tap-bar, #heat-bar { margin-top: .22rem; }
-  #hud .caps { display: block; overflow: hidden; text-overflow: ellipsis; } #meter-key { position: absolute; right: 0; top: -.2rem; padding: .04rem .4rem; font-size: .48rem; }
-  #switches { position: absolute; right: 0; top: -1.78rem; margin: 0; transform: translateX(-6.4rem); flex-wrap: nowrap; }
+  #hud .caps { display: block; overflow: hidden; text-overflow: ellipsis; } #meter-key { position: absolute; left: 0; top: -.2rem; display: none; padding: .04rem .5rem; font-size: .5rem; }
+  #stage.charged:not(.view) #meter-key { display: block; } #stage.charged:not(.view) #meter-word { visibility: hidden; }      /* the key stands where its name was, once it does something */
+  #badge { top: 12.5rem; }
+  #stage.over #top, #stage.over #side { opacity: 0; transition-delay: 1.6s; }      /* the card needs their place: under it lies the chat */
   #auto, #music { background: var(--panel, rgba(9, 11, 38, .74)); }      /* they stand on the picture here, and a sky can be as light as they are */
-  #legend { background: rgba(9, 11, 38, .66); }
+  #prompt { top: calc(var(--over) + 13.8rem); } #stage.stuck #map, #stage.stuck #badge { visibility: hidden; }      /* it takes their row for as long as it is there */
 }
 #legend { height: auto; }                                         /* as high as its rows: what tapping and giving do is in it as well */
 @media (orientation: landscape) {
   #card { zoom: 1.25; }                                          /* the number of a place has to be read from the sofa */
-  #map { right: auto; left: 2rem; top: auto; bottom: 4rem; width: 13rem; height: 13rem; }
+  #map { position: absolute; left: 2rem; bottom: 4rem; width: 13rem; height: 13rem; }
   #top { width: max-content; min-width: 22.5rem; } #title { white-space: nowrap; }
   #badge { left: calc(100% + .8rem); top: 50%; transform: translateY(-50%); font-size: 1rem; }      /* behind the round, however long the name of the game is */
   #line { top: 4.4rem; }
@@ -62,6 +63,9 @@
 .choice i { display: block; aspect-ratio: 16 / 9; background: center / cover; } .choice.plain { padding-top: 2.1rem; }
 .choice b { position: absolute; left: .4rem; top: .4rem; width: 1.75rem; height: 1.75rem; border-radius: 50%; display: grid; place-items: center; font-size: 1.05rem; font-weight: 900; color: #1c1005; background: #fbbf24; box-shadow: 0 .1rem .5rem rgba(0, 0, 0, .5); }
 .choice u { position: absolute; right: .4rem; top: .5rem; padding: .08rem .55rem; border-radius: 1rem; font-size: .8rem; font-weight: 900; text-decoration: none; color: #fff; background: rgba(9, 11, 38, .78); }
+.voters { position: relative; display: flex; align-items: center; height: 1.5rem; margin-top: -1.1rem; padding: 0 .35rem; } .choice.plain .voters { margin-top: 0; }
+.voters em { flex: none; font-style: normal; margin-right: -.38rem; border-radius: 50%; box-shadow: 0 0 0 .09rem #fff; animation: voter .45s cubic-bezier(.3, 1.6, .5, 1) both; } @keyframes voter { 0% { opacity: 0; transform: translateX(-.9rem) scale(.3); } }
+.voters em > * { width: 1.35rem !important; height: 1.35rem !important; font-size: .7rem !important; } .voters small { position: relative; margin-left: .1rem; padding: .1rem .38rem; border-radius: 1rem; font-size: .62rem; font-weight: 900; color: #1c1005; background: #fff; }
 .choice span { flex: 1; padding: .4rem .55rem .45rem; font-size: .7rem; font-weight: 800; line-height: 1.2; } .choice s { display: block; height: .3rem; width: calc(var(--share, 0) * 100%); background: #fbbf24; transition: width .3s; }
 /* The levels (L, or a controller): chosen without leaving the game, which waits behind them. */
 #choice { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; gap: .9rem; padding: 1.4rem 1.25rem 1.1rem; background: rgba(7, 9, 24, .96); color: #fff; } #choice[hidden], #choice-ask[hidden] { display: none; }
@@ -90,6 +94,7 @@
 {% block field %}<canvas id="map" width="560" height="560"></canvas><div id="badge"></div><div id="bare-note"></div><div id="notice"><b id="notice-word"></b><span id="notice-note"></span></div>{% endblock %}
 {% block play_script %}
 {% block world_words %}{% endblock %}
+const chart = function () { if (wide()) $("field").prepend($("map")); else $("side").appendChild($("map")); }; chart(); window.addEventListener("resize", chart);      // the map: in a tall picture it stands under the gifts, however high the panels are
 $("top").appendChild($("badge"));                              // it stands in the head row, behind the number of the round
 const VIEW = PICTURES.view;                                      // "tall" or "wide": another picture of the game, which another window plays
 const loading = PICTURES.mirrored(P3.Loading($("loading"), WORLD.loading));
@@ -107,6 +112,7 @@ function tapping(next) {                                       // what tapping a
   row("sparkle", say("Likes"), WORLD.likes);
   if (next.taps) row(WORLD.helper[0], say("{0} likes", [next.taps]), WORLD.helper[1]);
   if (next.escalate) row("nova", say("Every gift"), WORLD.peak);
+  gifts();
 }
 let pad = null, state = null, game = null, session = null, ends = 0, shift = "", starting = false;
 let late = null;                                                 // while a place is being built: what the server says meanwhile, so that no gift is lost
@@ -230,19 +236,31 @@ function ballot(vote) {
     list.replaceChildren.apply(list, vote.map(function (one, n) {
       const choice = TN.el("div", one.picture ? "choice" : "choice plain");
       if (one.picture) { const picture = TN.el("i", ""); picture.style.backgroundImage = 'url("' + one.picture + '")'; choice.appendChild(picture); }
-      choice.append(TN.el("b", "tn-tabular", String(n + 1)), TN.el("u", "tn-tabular", "0"), TN.el("span", "", one.name || WORLD.places[one.deck]), TN.el("s", ""));
+      choice.append(TN.el("b", "tn-tabular", String(n + 1)), TN.el("u", "tn-tabular", "0"), TN.el("div", "voters"), TN.el("span", "", one.name || WORLD.places[one.deck]), TN.el("s", ""));
       return choice;
     }));
   }
-  counted(vote.map(function (one) { return one.votes; }));
+  counted(vote.map(function (one) { return one.votes; }), vote.map(function (one) { return one.faces; }));
 }
-function counted(votes) {
-  PICTURES.tell("counted", votes);
+/** Who wants to go to a place: the faces of the last ones who voted, and how many more they are. The row is as high and as wide with one as with ten thousand. */
+function voters(row, faces, all) {
+  const shown = (faces || []).slice(0, all > 5 ? 4 : 5), there = new Map(Array.from(row.children).map(function (node) { return [node.dataset.who, node]; }));
+  there.forEach(function (node, who) { if (!shown.some(function (face) { return face.username === who; })) node.remove(); });
+  shown.forEach(function (face, n) {
+    let node = there.get(face.username);
+    if (!node) { node = TN.el("em", ""); node.dataset.who = face.username; node.appendChild(TN.avatar(face.avatar_url, face.nickname, Math.round(1.35 * rem()))); }
+    if (row.children[n] !== node) row.insertBefore(node, row.children[n] || null);      // who stays is not touched: only new ones slide in
+  });
+  if (shown.length && all > shown.length) row.appendChild(TN.el("small", "tn-tabular", "+" + TN.format(all - shown.length)));
+}
+function counted(votes, faces) {
+  PICTURES.tell("counted", votes, faces);
   const all = votes.reduce(function (sum, many) { return sum + many; }, 0), first = all ? votes.indexOf(Math.max.apply(null, votes)) : -1;      // the server takes the first of two with as many, too
   Array.from($("ballot-list").children).forEach(function (choice, n) {
     choice.classList.toggle("leads", n === first);
     choice.querySelector("u").textContent = TN.format(votes[n] || 0);
     choice.style.setProperty("--share", all ? (votes[n] || 0) / all : 0);
+    voters(choice.querySelector(".voters"), faces && faces[n], votes[n] || 0);
   });
 }
 function paint(next) {
@@ -304,17 +322,24 @@ function another() {
     if (!set) return; const w = window.innerWidth, h = window.innerHeight, plan = PICTURES.plan(VIEW, set, w, h), world_ = plan.world; high = world_[3] * h;
     Object.assign(stage.style, { inset: "auto", left: world_[0] * w + "px", top: world_[1] * h + "px", width: world_[2] * w + "px", height: high + "px" });
     document.documentElement.style.fontSize = Math.min(world_[2] * w * 0.02963, high * (h > w && world_[3] < 1 ? 0.0205 : 0.01667)) + "px";      // over or under a webcam a tall picture is less high, but it is read on the same phone
+    const safe = PICTURES.SAFE, below = 1 - world_[1] - world_[3];
+    if (VIEW === "tall") Object.entries({ left: (safe.side - world_[0]) * w, right: (safe.side - 1 + world_[0] + world_[2]) * w, over: (safe.over - world_[1]) * h, under: (safe.under - below) * h, head: Math.max(safe.over, world_[1], plan.within && plan.cam[1] < safe.over + 0.1 && plan.cam[1] + plan.cam[3] < 0.6 ? plan.cam[1] + plan.cam[3] : 0) * h, floor: Math.max(safe.under, below) * h, stage: high })
+      .forEach(function (one) { document.documentElement.style.setProperty("--" + one[0], Math.max(0, one[1]).toFixed(1) + "px"); });      // what a phone does not show, less what the webcam takes already (_play.html)
     stage.classList.toggle("plain", set.shows !== "all"); stage.classList.toggle("bare", set.shows === "none"); clear(plan);
     document.documentElement.style.background = document.body.style.background = set.shape === "bars" ? "#000" : "";      // black over and under the game, as in the cinema
   };
   const clear = function (plan) {                                // no panel lies under the webcam
     const at = plan.within, wide_ = plan.world[2] * window.innerWidth, down = plan.world[1] * window.innerHeight, cam = at ? [at[0] * wide_, at[1] * high, at[2] * wide_, at[3] * high] : null;
-    const groups = (wide() ? [["top", "side"], ["legend"]] : [["top", "hud"], ["legend"]]).concat([["card"]]);
-    ["top", "side", "hud", "legend", "card"].forEach(function (id) { ["translate", "scale", "transformOrigin"].forEach(function (what) { $(id).style[what] = ""; }); });
+    const groups = (wide() ? [["top", "side"], ["legend"]] : [["top", "hud", "legend", "map"]]).concat([["card"]]);
+    ["top", "side", "hud", "legend", "map", "card"].forEach(function (id) { ["translate", "scale", "transformOrigin"].forEach(function (what) { $(id).style[what] = ""; }); });
+    Object.assign($("map").style, wide() && cam && cam[0] < 15 * rem() && cam[1] + cam[3] > high - 17 * rem() ? { left: "auto", right: "2rem" } : { left: "", right: "" });      // in the wide picture it stands at the lower left: a webcam there sends it to the other side
+    const card = $("card"), veil = getComputedStyle($("veil")), from = wide() ? 0 : parseFloat(getComputedStyle($("line")).getPropertyValue("--over")) || 0, till = wide() ? high : high - (parseFloat(getComputedStyle($("line")).getPropertyValue("--under")) || 0), room = $("veil").clientHeight - parseFloat(veil.paddingTop) - parseFloat(veil.paddingBottom);
+    if (!cam && !wide() && card.offsetHeight > room) Object.assign(card.style, { scale: (room / card.offsetHeight).toFixed(3), transformOrigin: "50% 0" });      // under a webcam there is less room for it: smaller, and all of it is seen over the chat
     if (cam) groups.forEach(function (ids) {
-      const all = ids.map(function (id) { const node = $(id), much = parseFloat(getComputedStyle(node).zoom) || 1, r = node.getBoundingClientRect(), k = unzoomed ? much : 1; return { node: node, much: much, box: [r.left * k, r.top * k - down, r.width * k, r.height * k] }; }).filter(function (one) { return one.box[2] > 0 && one.box[3] > 0; }); if (!all.length) return;
+      const all = ids.map(function (id) { const node = $(id), much = parseFloat(getComputedStyle(node).zoom) || 1, r = node.getBoundingClientRect(), k = unzoomed ? much : 1, pop = id === "card" && !wide() && r.width ? node.offsetWidth / r.width : 1;      // the card is measured while it pops up out of its middle
+        return { node: node, much: much, box: [(r.left - r.width * (pop - 1) / 2) * k, (r.top - r.height * (pop - 1) / 2) * k - down, r.width * pop * k, r.height * pop * k] }; }).filter(function (one) { return one.box[2] > 0 && one.box[3] > 0; }); if (!all.length) return;
       const x0 = Math.min.apply(null, all.map(function (one) { return one.box[0]; })), y0 = Math.min.apply(null, all.map(function (one) { return one.box[1]; })), x1 = Math.max.apply(null, all.map(function (one) { return one.box[0] + one.box[2]; })), y1 = Math.max.apply(null, all.map(function (one) { return one.box[1] + one.box[3]; }));
-      const go = PICTURES.beside([x0, y0, x1 - x0, y1 - y0], cam, high); if (!go.y && go.scale === 1) return;
+      const go = PICTURES.beside([x0, y0 - from, x1 - x0, y1 - y0], [cam[0], cam[1] - from, cam[2], cam[3]], till - from); if (!go.y && go.scale === 1) return;
       all.forEach(function (one) { Object.assign(one.node.style, { transformOrigin: (x0 - one.box[0]) / one.much + "px " + (y0 - one.box[1]) / one.much + "px", translate: "0 " + go.y / one.much + "px", scale: String(go.scale) }); });
     });
   };
@@ -416,7 +441,7 @@ else {
 }
 TN.on(WORLD.key + "_event", function happened(data) {              // what waited is asked again when the place opens: if yet another round has begun by then, it belongs to that one
   if (VIEW) return;
-  if (data.effect === "vote") counted(data.votes);
+  if (data.effect === "vote") counted(data.votes, data.faces);
   else if (late) { if (late.length < 200) late.push(function () { happened(data); }); }
   else if (choice.open && !["charge", "tap", "heat"].includes(data.effect)) { if (choice.waiting.length < 200) choice.waiting.push(data); }      // the game stands still
   else if (game) game.event(data);

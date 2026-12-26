@@ -140,6 +140,8 @@
     },
     /** One of TikNova's own drawings (see art.js) as an element. */
     art(name, size, className) { return window.ART.el(name, size, className); },
+    /** The badges TikTok shows on this side of a name, as an element (see ART.badges). */
+    badges(list, side) { const span = document.createElement("span"); span.innerHTML = window.ART.badges(list, side, TN.say); span.style.display = "contents"; return span; },
     /** The picture of a gift. One that does not load (no internet, an old link) becomes our drawing of a gift box. */
     picture(url, className) {
       const img = TN.standIn(document.createElement("img"));

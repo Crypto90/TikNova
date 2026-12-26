@@ -344,10 +344,12 @@ def note_real(username: str) -> None:
 def forget_viewers(usernames: set[str]) -> None:
     """Take viewers out of everything TikNova stored about them and out of this stream's numbers. They start again from zero
     when they come back. Needs an app context."""
-    from . import games, giveaway, songs, wheel       # they import this module
+    from . import games, giveaway, home, shine, songs, wheel       # they import this module
     names = sorted(usernames)
     for feature in (giveaway, songs, wheel):          # what they paid for something still to come goes back first, and then with them
         feature.leave(usernames)
+    for played in (home.game, shine.game):
+        played.forget_viewers(usernames)
     for start in range(0, len(names), 400):
         some = names[start:start + 400]
         for table in (Viewer, Transaction, ChatMessage, LiveEvent):

@@ -10,9 +10,11 @@
    HOME.rug(THREE, { floor, x, z, width, depth, art, shade, random })      { group, high, on(x, z), brush(x, z, heading, r), uniforms }
    HOME.shafts(THREE, corners, { bars, long, floor })      light one can see in the air, behind a window; corners: three of its corners, bars: how many panes side by side; { mesh, step(sun, colour, strong, time) }
    HOME.probe(THREE, kit, [x, y, z])           the light of the room itself, taken where it is and thrown back: take(times, hidden); begin() before anything is made ready
-   HOME.eye(kit, { width, depth, high, walls, sides, ground }) the camera behind the robot: step(dt, rider, turn, view), never inside or behind what is tall;
+   HOME.eye(kit, { width, depth, high, walls, sides, ground }) the camera behind the robot: step(dt, rider, turn, view), where it sees the robot now and in the next second;
                                                walls: P3.box with y0 and y1 (from where to where up it goes); sides: [x0, x1, z0, z1] where it may
                                                stand, if that is not the room; view: { zoom, lift }: nearer or further, higher or lower than it would
+   HOME.guard(THREE, place, site, told)        what keeps that camera out of walls, things and trees, whatever the place has put there: P3.Guard with P3.air over the whole place (a generator,
+                                               the game asks for it once a place is ready; a place has to do nothing for it)
    HOME.bodies(C, world, { width, depth, base, fall })      (base: how high the ground is, below hills and hollows it finds that out itself; fall: how strongly things fall, less under water; slip: how little they slide, 0.35 on a floor, 0.03 on ice) loose things with a real body: loosen(item, shape, mass, damp, turn, soft), still(shape, x, y, z, turn) (shape: or several, [[shape, where in it]]), firm: what stands firm, as plain blocks until HOME.firm gives them their shape,
                                                pusher(r) (something else that drives and pushes them), remove(body), step(dt, rider); soft: { r, share }: how
                                                big it is seen from above and its weight against the robot's, so that it holds it up where it is jammed */
@@ -242,43 +244,68 @@
     }, dispose: function () { kit.scene.remove(eye); target.dispose(); if (made) { if (kit.scene.environment === made.texture) kit.scene.environment = null; made.dispose(); made = null; } maker.dispose(); } };
   };
 
+  /* The camera behind the robot. It has a few places it may take, all of them on the line behind the robot: the usual one, nearer and nearer ones that are a little higher each (a wall is
+     behind the robot), higher ones that look over what stands there (a shelf, a sofa), and low ones (the robot is under a table). It takes the first one from which it sees the robot, now
+     and in the next second, the way the robot drives and the view turns; so it has moved before a wall is reached. What still gets in its way is the business of P3.Guard. */
   HOME.eye = function (kit, o) {
-    const camera = kit.camera, PLACES = [[5.4, 2.35], [4.7, 3.3], [4.2, 4.6], [3.6, 6.2], [2.6, 7.6], [1.6, 8.6]], ROOM = 0.7, now = { back: 5.4, high: 2.35, aim: 0.75, ahead: 3 };
-    let chosen = 0, since = 0, about = [];
+    const camera = kit.camera, PLACES = [[5.4, 2.35], [4.7, 3.3], [4.2, 4.6], [3.6, 6.2], [2.6, 7.6], [1.6, 8.6]], NEAR = [0.92, 0.84, 0.76, 0.68, 0.6, 0.52, 0.44, 0.36, 0.28, 0.2, 0.12, 0.05], SOON = [0, 0.2, 0.4, 0.62, 0.86, 1.12], ROOM = 0.7, now = { back: 5.4, high: 2.35, aim: 0.75, ahead: 3, hub: 0.95 };
     const sides = o.sides || [-o.width / 2 + ROOM, o.width / 2 - ROOM, -o.depth / 2 + ROOM, o.depth / 2 - ROOM], beyond = o.beyond === undefined ? -ROOM : o.beyond;      // edge: the wall of a room of any shape (P3.outline); beyond: how far the camera may look in over it from outside
-    const held = function (x, z) {
-      x = Math.max(sides[0], Math.min(sides[1], x)); z = Math.max(sides[2], Math.min(sides[3], z));
-      if (o.edge) for (let k = 0; k < 2; k++) { const out = -beyond - o.edge(x, z); if (out <= 0) break; const h = 0.4, gx = o.edge(x + h, z) - o.edge(x - h, z), gz = o.edge(x, z + h) - o.edge(x, z - h), long = Math.hypot(gx, gz) || 1; x += gx / long * out; z += gz / long * out; }
-      return [x, z];
-    };
-    const cuts = function (wall, ax, ay, az, bx, by, bz) {        // does the line from a to b go through a box?
-      const turn = function (x, z) { const dx = x - wall.x, dz = z - wall.z; return [dx * wall.cos - dz * wall.sin, dx * wall.sin + dz * wall.cos]; }, a = turn(ax, az), b = turn(bx, bz), from = [a[0], ay, a[1]], way = [b[0] - a[0], by - ay, b[1] - a[1]], low = [-wall.hx - 0.25, wall.y0, -wall.hz - 0.25], high = [wall.hx + 0.25, wall.y1 + 0.2, wall.hz + 0.25];
-      let near = 0, far = 1;
-      for (let k = 0; k < 3; k++) { if (Math.abs(way[k]) < 1e-6) { if (from[k] < low[k] || from[k] > high[k]) return false; continue; } let s = (low[k] - from[k]) / way[k], t = (high[k] - from[k]) / way[k]; if (s > t) { const u = s; s = t; t = u; } near = Math.max(near, s); far = Math.min(far, t); if (near > far) return false; }
-      return true;
-    };
+    const spots = [{ near: 1 }].concat(NEAR.map(function (f) { return { near: f }; }), [1, 2, 3, 4, 5].map(function (n) { return { over: n }; }), [0.57, 0.4, 0.25].map(function (f) { return { low: f }; })), way = SOON.map(function () { return [0, 0, 0, 0]; });
+    let air = null, last = spots.find(function (s) { return s.near === 0.12; }), chosen = spots[0], since = 0, before = null, turns = 0; const from = camera.position.clone();
     const roof = function (x, z, more) { let low = 99; o.walls.forEach(function (wall) { if (wall.y0 < 0.5 || wall.y0 > 4) return; const dx = x - wall.x, dz = z - wall.z; if (Math.abs(dx * wall.cos - dz * wall.sin) < wall.hx + more && Math.abs(dx * wall.sin + dz * wall.cos) < wall.hz + more) low = Math.min(low, wall.y0); }); return low; };
-    const covered = function (rider, x, y, z, loose) { const through = function (wall) { return cuts(wall, rider.x, 0.95, rider.z, x, y, z); }; return o.walls.some(through) || (loose && about.some(through)); };
-    return { roof: roof, state: now,
+    /** From when on something is between the robot and this spot: a time of SOON, or 9. Something narrow does not count, nor what is over in a moment: the camera is past it at once. */
+    const blocked = function (s) {
+      let since = 9; for (let n = 0; n < way.length; n++) {
+        const w = way[n], a = w[2], y = w[3] + s.high, h = w[3] + now.hub, open = function (more) { return air.reach(w[0], h, w[1], w[0] + Math.sin(a + more) * s.back, y, w[1] + Math.cos(a + more) * s.back, 0.45) === 1; };
+        if (open(0) || open(0.11) && open(-0.11)) since = 9; else if (since < 9) return since; else since = SOON[n];
+      }
+      return 9;
+    };
+    const it = { roof: roof, state: now, sides: sides,
+      /** How far a spot is from the edge of where the camera may be. */
+      lid: function (x, z) { const in_ = Math.min(x - sides[0], sides[1] - x, z - sides[2], sides[3] - z); return (o.edge ? Math.min(in_, o.edge(x, z) + beyond) : in_) + 0.5; },
+      know: function (what) { air = what; },
       step: function (dt, rider, turn, view) {
-        const land = o.ground ? o.ground(rider.x, rider.z) : 0; now.land = now.land === undefined ? land : now.land + (land - now.land) * (1 - Math.exp(-dt * 5));      // it goes up and down hills with the robot
-        const zoom = view ? view.zoom : 1, lift = view ? view.lift : 0, into = view && view.into || 0;      // into: 0 to 1, how much it looks down at something that has fallen to view.deep, from nearer by
-        about = (o.loose || []).filter(function (one) { const p = one.body.position; return one.body.aabb.upperBound.y > 0.8 && (p.x - rider.x) * Math.sin(turn) + (p.z - rider.z) * Math.cos(turn) > 1.3; }).map(function (one) { const a = one.body.aabb.lowerBound, b = one.body.aabb.upperBound; return { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, hx: (b.x - a.x) / 2 - 0.35, hz: (b.z - a.z) / 2 - 0.35, y0: a.y, y1: b.y, cos: 1, sin: 0 }; });      // a cushion that lies behind the robot hides it as well as a chair does: the camera looks over it, and stays behind
-        const sin = Math.sin(turn), cos = Math.cos(turn), k = (kit.tall ? 1.35 : 1) * zoom, up = function (n) { return Math.min(Math.max(0.5, PLACES[n][1] * (kit.tall ? 1.6 : 1) * (0.35 + 0.65 * zoom) + lift), o.ceil ? o.ceil(rider.x, rider.z) : 99); }, place = function (n) { return [rider.x + sin * PLACES[n][0] * k, up(n), rider.z + cos * PLACES[n][0] * k]; };
-        const free = function (n) { const p = place(n); return p[0] > sides[0] && p[0] < sides[1] && p[2] > sides[2] && p[2] < sides[3] && (!o.edge || o.edge(p[0], p[2]) > -beyond) && p[1] < o.high - 1 && !covered(rider, p[0], p[1], p[2], n < 2); };
-        let back, high, aim = 0.75, ahead = 3;
-        const over = Math.min(roof(rider.x, rider.z, 0.4), roof(camera.position.x, camera.position.z, 0.3));
-        if (over < 90) { back = 3.1; high = Math.min(over - 0.42, 0.86); aim = 0.55; ahead = 1.5; chosen = 0; }      // under the sofa: down to the floor and after it
-        else {
-          let best = PLACES.length - 1; for (let n = 0; n < PLACES.length; n++) if (free(n)) { best = n; break; }
-          if (best > chosen) { chosen = best; since = 0; } else if (best < chosen) { since += dt; if (since > 0.5) { chosen = best; since = 0; } } else since = 0;
-          back = PLACES[chosen][0] * k; high = Math.min(o.high - 1, up(chosen)); ahead = 3 - chosen * 0.55; }
-        const hidden = over > 90 && covered(rider, camera.position.x, camera.position.y, camera.position.z, true), quick = 1 - Math.exp(-dt * (over < 90 ? 4.5 : hidden ? 8 : 2.6)); now.back += (back - now.back) * quick; now.high += (high - now.high) * quick; now.aim += (aim - now.aim) * quick; now.ahead += (ahead - now.ahead) * quick;
-        const fov = kit.tall ? 58 : 46; if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
-        const reach = now.back * (1 - 0.76 * into), at = held(rider.x + sin * reach, rider.z + cos * reach); camera.up.set(0, 1, 0); camera.position.set(at[0], o.ground ? Math.max(now.land + now.high, o.ground(at[0], at[1]) + 1.0) : now.high, at[1]);
-        const aside = Math.hypot(at[0] - rider.x - sin * reach, at[1] - rider.z - cos * reach), before = now.ahead * Math.max(0, 1 - aside / (kit.tall ? 1.2 : 2.6)) * (1 - into);      // a wall holds the camera beside its place: then it looks at the robot, so that this stays in the middle
-        camera.lookAt(rider.x - sin * before, (now.land + now.aim) * (1 - into) + (into ? view.deep * into : 0), rider.z - cos * before);
+        const land = o.ground ? o.ground(rider.x, rider.z) : 0; now.land = now.land === undefined || dt >= 1 ? land : now.land + (land - now.land) * (1 - Math.exp(-dt * 5));      // it goes up and down hills with the robot
+        const zoom = view ? view.zoom : 1, lift = view ? view.lift : 0, into = view && view.into || 0, tall = kit.tall, k = (tall ? 1.35 : 1) * zoom, big = 0.35 + 0.65 * zoom, top = Math.min(o.high - 1, o.ceil ? o.ceil(rider.x, rider.z) : 99);      // into: 0 to 1, how much it looks down at something that has fallen to view.deep, from nearer by
+        const up = function (n) { return Math.max(0.5, PLACES[n][1] * (tall ? 1.6 : 1) * big + lift); }, back0 = PLACES[0][0] * k, high0 = Math.min(up(0), top), most = Math.max(high0, Math.min(top, 0.9 + 3.3 * (tall ? 1.35 : 1) * big * Math.max(0.4, Math.min(1, 1 + lift / 6))));
+        spots.forEach(function (s) {                              // cost: what it is like for whoever watches
+          if (s.over) { s.back = PLACES[s.over][0] * k; s.high = up(s.over); s.shut = s.high > top; s.cost = 0.04 + 0.34 * s.over; } else if (s.low) { s.back = back0 * s.low; s.high = 0.62; s.cost = 2.7 - s.low; }
+          else { const f = 1 - s.near; s.back = back0 * (1 - f); s.high = high0 + (most - high0) * f * (2 - f); s.cost = 1.7 * f; }
+          if (s === chosen) s.cost -= 0.06;
+        }); spots.sort(function (a, b) { return a.cost - b.cost; });
+        from.copy(camera.position); const spin = before === null || dt >= 1 ? 0 : Math.max(-6, Math.min(6, Math.atan2(Math.sin(turn - before), Math.cos(turn - before)) / Math.max(dt, 0.004))); before = turn; turns += (spin - turns) * (1 - Math.exp(-dt * 9));
+        let quick = 1.4, under = false;
+        if (air) {
+          let hub = 0.95; while (hub > 0.5 && air.at(rider.x, now.land + hub, rider.z) < 0.3) hub -= 0.09; under = hub < 0.9; now.hub += (hub - now.hub) * (1 - Math.exp(-dt * 12)); if (dt >= 1) now.hub = hub;
+          let x = rider.x, z = rider.z; for (let n = 0, stop = false; n < SOON.length; n++) { const w = way[n], nx = rider.x + rider.vx * SOON[n], nz = rider.z + rider.vz * SOON[n]; if (!stop && air.at(nx, now.land + 0.7, nz) > 0.5) { x = nx; z = nz; } else if (n) stop = true; w[0] = x; w[1] = z; w[2] = turn + Math.max(-1.1, Math.min(1.1, turns * SOON[n])); w[3] = now.land; }
+          let best = null, late = null, when = -1; for (let n = 0; n < spots.length; n++) {
+            const s = spots[n]; if (s.shut) continue; if (best && s.cost > best.cost + 0.9) break; const t = blocked(s); if (t > when + 0.1) { when = t; late = s; } if (t < 9) continue;
+            const w = way[0], a = w[2], there = dt >= 1 || s === chosen || air.reach(from.x, from.y, from.z, w[0] + Math.sin(a) * s.back, w[3] + s.high, w[1] + Math.cos(a) * s.back, 0.3) === 1; if (there) { best = s; break; } if (!best) best = s;      // rather one that it can get to without a way round something
+          } if (!best) best = when > 0 ? late : last;
+          if (dt >= 1) { chosen = best; since = 0; quick = 50; }
+          else if (best !== chosen) { const t = chosen.shut ? 0 : blocked(chosen); if (t < 9) { chosen = best; since = 0; } else { since += dt; if (since > (view && view.calm ? 1.3 : 0.7)) { chosen = best; since = 0; } } } else since = 0;
+          const far = chosen.back - now.back, rise = chosen.high - now.high; quick = dt >= 1 ? 50 : (far < -0.05 || rise > 0.05 && far < 0.05) && !(view && view.calm) ? 2.2 : far < -0.05 || rise > 0.05 && far < 0.05 ? 1.25 : view && view.calm ? 1 : 1.4;
+        } else chosen = spots[0];
+        const goal = { back: chosen.back, high: chosen.high, aim: under ? 0.55 : 0.75, ahead: 3 * Math.pow(Math.min(1, chosen.back / back0), 1.85) };
+        ["back", "high", "aim", "ahead"].forEach(function (key) { P3.settle(now, key, goal[key], quick, dt); });
+        const fov = tall ? 58 : 46; if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+        const reach = now.back * (1 - 0.76 * into), sin = Math.sin(turn), cos = Math.cos(turn), ax = rider.x + sin * reach, az = rider.z + cos * reach, ahead = now.ahead * (1 - into);
+        camera.up.set(0, 1, 0); camera.position.set(ax, o.ground ? Math.max(now.land + now.high, o.ground(ax, az) + 0.6) : now.high, az);
+        camera.lookAt(rider.x - sin * ahead, (now.land + now.aim) * (1 - into) + (into ? view.deep * into : 0), rider.z - cos * ahead);
       } };
+    kit.eye = it; return it;
+  };
+
+  /** What keeps the camera out of walls, things and trees: a generator, once a place is ready. → P3.Guard, and the eye of the place knows as well where there is room; also if the place
+      has put something of its own round it (kit.eye: the last HOME.eye that was made).
+      told: what place.step is told. eye.turns: { parts, far(x, y, z) } large things of a place that turn or drive all the time, and how far a spot is from the nearest of them now */
+  HOME.guard = function* (THREE, place, site, told) {
+    const turns = place.eye.turns, W = place.width / 2, D = place.depth / 2, last = site.kit.eye, own = place.eye.know ? place.eye : last && last.state === place.eye.state ? last : {}, s = own.sides || [-W, W, -D, D], from = place.tour(0), start = place.start, land = function (x, z) { return place.ground ? place.ground(x, z) : 0; }; let low = 0; for (let x = -W; x <= W; x += 2) for (let z = -D; z <= D; z += 2) { const y = land(x, z); if (y < low) low = y; }
+    const span = function (half, a, b, c) { return [-half - 12 + Math.floor((Math.min(-half - 2, a - 1, c - 2) + half + 12) * 2) / 2, Math.max(half + 2, b + 1, c + 2)]; };
+    const air = yield* P3.air(THREE, site.root, { x: span(W, s[0], s[1], from[0]), z: span(D, s[2], s[3], from[2]), y: [Math.floor(Math.max(-3, low)) - 1, Math.max(Math.min(place.high + 2, 15), from[1] + 1.5, place.clip ? 0 : Math.min(place.above || place.high, 24) + 1)], skip: [place.litter && place.litter.group, place.lawn && place.lawn.group].concat(place.floor && place.floor.meshes || [], turns ? turns.parts : []), more: turns && turns.far, loose: place.bodies ? place.bodies.loose : [], nudge: told && function () { for (let n = 1; n < 11; n++) place.step(0.05, n * 0.05, told); },
+      free: [[start.x, land(start.x, start.z) + 0.9, start.z], [from[0], from[1], from[2]]], lid: own.lid });
+    if (own.know) own.know(air); site.kit.eye = null; return P3.Guard(THREE, site.kit.camera, air);
   };
 
   HOME.bodies = function (C, world, room) {

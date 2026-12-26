@@ -13,10 +13,11 @@
    P3.Loading(node)               the loading screen: how far it is, and the way it opens
    P3.build(work, told)           builds a game step by step, so that the loading screen moves while it does
    P3.input(pad)                  the keys that are held, as steering and throttle; pad: a controller as well (static/js/pad.js), whose buttons do what the keys do
-   P3.view(canvas, pad)           the camera is the streamer's: dragging turns it, the wheel or two fingers go nearer and further; the right stick does both, too
+   P3.view(canvas, pad)           the camera is the streamer's: dragging turns it, the wheel or two fingers go nearer and further; the right stick does both, too; view.home(dt): softly back behind what drives
    P3.label(THREE, text, colour)  a name that floats in the scene and always faces the camera
    P3.tag(THREE, who, colour)     a viewer in the scene: the profile picture in a ring, and the name under it
    P3.names                       all names that float in the scene, and names.apart(true): every picture hangs them up itself
+   P3.names.climb(…)              the name of a viewer who taps goes up over what the streamer drives
    P3.names.face(paint)           for a thing with a viewer's picture or letter on it: paint(secret) paints it anew, without them if secret; → away()
    P3.Stars(THREE, count, far)    stars that are points of light and twinkle, not dots in a picture
    P3.Mirror(THREE, extras, …)    what a polished floor reflects, and P3.polish(material, …): a floor that shows it
@@ -28,6 +29,8 @@
    P3.Reach(world, shape, …)      where the brushes of a rider can get to, so that no dirt lies where nothing can take it
    P3.Nav(floor, …)               the way to the nearest dirt around the furniture, for a pod that drives itself
    P3.Auto(floor, world, nav, …)  the driver of a pod that drives itself: long lanes, each close beside the last one
+   P3.air(THREE, root, o)         how much room there is at every spot of a finished place, for a camera that must not fly through anything (a generator)
+   P3.Guard(THREE, camera, air)   keeps the camera out of walls, things and trees, softly, whoever moves it
    P3.Sparks(THREE, scene, most)  small lights that fly and fade
    P3.Grains(THREE, scene, most, landed)  grains of dirt in the air: they fall, drift, bounce and lie on the floor again
    P3.session(key)                the talk with the server: the seat, the report, the won round
@@ -342,8 +345,11 @@
   P3.BUTTONS = { south: "Space", west: "KeyC", north: "KeyQ", back: "KeyM", east: "KeyH" };      // the key each button of a controller stands for
   P3.view = function (canvas, pad) {
     const held = new Map(), view = { yaw: 0, pitch: 0, zoom: 1, at: 0, held: held }, reach = function (by) { view.zoom = Math.max(0.42, Math.min(1.9, view.zoom * by)); };
-    let pinch = 0, stick = -1e9;
+    let pinch = 0, stick = -1e9, pace = 0;
     view.free = function () { return performance.now() - stick < 100 || Array.from(held.values()).some(function (one) { return one[2]; }); };
+    view.home = function (dt) {                                   // back behind what drives, once a picture: softly, and never as fast as a hand turns it. dt 0: it stays where the hand has put it
+      if (!dt) { pace = 0; return; } pace += (Math.max(-1.5, Math.min(1.5, -view.yaw * 2.2)) - pace) * (1 - Math.exp(-dt * 6)); view.yaw += pace * dt; view.pitch -= Math.max(-0.7, Math.min(0.7, view.pitch * 1.2)) * dt;
+    };
     view.back = function () { Object.assign(view, { yaw: 0, pitch: 0, zoom: 1, at: 0 }); };
     const turn = function (x, y) { const yaw = view.yaw - x; view.yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); view.pitch = Math.max(-1.2, Math.min(1.2, view.pitch + y)); };
     const drop = function (event) { held.delete(event.pointerId); pinch = 0; if (!held.size) canvas.style.cursor = "grab"; };
@@ -385,8 +391,27 @@
         is painted nowhere. paint(secret) is called whenever that changes. → what to call when the thing is gone */
     secret: false, faces: new Set(), face: function (paint) { P3.names.faces.add(paint); return function () { P3.names.faces.delete(paint); }; },
     hide: function (on) { if (P3.names.secret === !!on) return; P3.names.secret = !!on; P3.names.faces.forEach(function (paint) { paint(P3.names.secret); }); } };
-  const hang = function (sprite, canvas) {
-    const look = sprite.material; sprite.userData.canvas = canvas; sprite.layers.mask = apart ? 0 : 1; hung.add(sprite);
+  /** No name is drawn larger than this, however close to the camera it is: [broad, high] in dots of a stream of 1080 x 1920 or 1920 x 1080. → how much smaller it has to be */
+  P3.names.least = function (sprite, wide, high) { const most = sprite.userData.most; return Math.min(1, most[0] / wide, most[1] / high); };
+  /** A name goes up in the picture, over what the streamer drives (at: x, z and, where it is lifted, y), and not towards the camera, which may look down from above. slot: 0 to 4, so that the names of
+      five viewers who tap at once stand over each other, a line apart, however far away the camera is. age: 0 to 1 */
+  P3.names.climb = function (sprite, slot, age, at, camera) {
+    const low = (at.y || 0) + 0.5, c = camera.matrixWorld.elements, far = Math.max(0.5, c[8] * (c[12] - at.x) + c[9] * (c[13] - low) + c[10] * (c[14] - at.z)), dot = far * Math.tan(camera.fov * Math.PI / 360) / (camera.aspect < 1 ? 960 : 540), high = Math.min(sprite.scale.y, sprite.userData.most[1] * dot);
+    const x = [-0.2, -1, 0.4, -0.7, 0.1][slot], y = 0.7 + (slot + 0.5 + age * 1.3) * high * 1.12;
+    sprite.position.set(at.x + c[0] * x + c[4] * y, low + c[1] * x + c[5] * y, at.z + c[2] * x + c[6] * y); sprite.material.opacity = Math.min(1, (1 - age) * 2.2);
+  };
+  /** Makes a name that is too large for this camera smaller, and moves it in from the side: there a tall picture is cut off on large phones. */
+  P3.names.fit = function (sprite, camera) {
+    const m = sprite.matrixWorld.elements, v = camera.matrixWorldInverse.elements, c = camera.matrixWorld.elements, tall = camera.aspect < 1, high = tall ? 960 : 540, edge = high * camera.aspect;
+    const far = -(v[2] * m[12] + v[6] * m[13] + v[10] * m[14] + v[14]), dots = camera.projectionMatrix.elements[5] * high / Math.max(0.1, far), wide = Math.hypot(m[0], m[1], m[2]) * dots, less = P3.names.least(sprite, wide, Math.hypot(m[4], m[5], m[6]) * dots);
+    for (let n = 0; n < 8; n++) m[n] *= less;
+    const x = (v[0] * m[12] + v[4] * m[13] + v[8] * m[14] + v[12]) * dots, room = Math.max(0, edge * (tall ? 0.72 : 1) - wide * less / 2); if (Math.abs(x) > edge) return;
+    const by = (Math.max(-room, Math.min(room, x)) - x) / dots; for (let n = 0; n < 3; n++) m[12 + n] += c[n] * by;
+  };
+  const hang = function (sprite, canvas, most) {
+    const look = sprite.material; sprite.userData.canvas = canvas; sprite.userData.most = most; const kept = new Float32Array(16);
+    sprite.onBeforeRender = function (renderer, scene, camera) { kept.set(sprite.matrixWorld.elements); P3.names.fit(sprite, camera); };      // for this one picture, then it is as it was
+    sprite.onAfterRender = function () { sprite.matrixWorld.fromArray(kept); }; sprite.layers.mask = apart ? 0 : 1; hung.add(sprite);
     sprite.addEventListener("added", function () { hung.add(sprite); });      // one that was away for a while and comes back
     look.addEventListener("dispose", function () { hung.delete(sprite); });
     return sprite;
@@ -404,7 +429,7 @@
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false, depthTest: false }));
     sprite.scale.set(canvas.width / 64 * 0.5, 0.5, 1);
     sprite.renderOrder = 20;
-    return hang(sprite, canvas);
+    return hang(sprite, canvas, [520, 46]);
   };
 
   /** A viewer in the scene: the profile picture in a ring of a colour, the name under it. The picture is drawn when it has
@@ -442,7 +467,7 @@
     sprite.scale.set(1.5 * (size || 1), size || 1, 1);
     sprite.renderOrder = 20;
     sprite.away = function () { gone = true; texture.dispose(); sprite.material.dispose(); };
-    return hang(sprite, canvas);
+    return hang(sprite, canvas, [255, 170]);
   };
 
   /** Stars all around, as points of light: sharp at any size of the window, a few of them bright, all of them twinkling a little. */
@@ -1160,6 +1185,322 @@
       return go(aim(rider, p.x, p.z), Math.min(1, 0.35 + to * 0.45));
     };
     return lanes;
+  };
+  /** How a camera comes round behind what it follows, so that nobody gets seasick (the owner, 26 Dec 2026). A stream is watched on a phone in the
+      hand by people who do not steer: what turns stomachs is the whole picture swinging fast, starting with a jerk, and wobbling with every small
+      correction. So it starts and stops softly, never turns faster than `most`, and hardly answers to a wiggle of a few degrees. When the game
+      drives by itself (calm) it takes its time; with somebody's hands on it, it has to show in time what comes: there it may turn as fast as what
+      it follows once it has fallen far behind, or whoever drives in circles would have it fall back half a turn and swing round the other way.
+      step(dt, goal, calm) returns the new angle; set(angle) puts it there at once. */
+  P3.Swing = function (o) {
+    const hands = Object.assign({ gain: 2.6, most: 1.9, soft: 9 }, o && o.hands), calm = Object.assign({ gain: 0.95, most: 0.7, soft: 2.6 }, o && o.calm), wrap = function (a) { return Math.atan2(Math.sin(a), Math.cos(a)); };
+    let was = null, turns = 0;                                    // where the goal was, and how fast it turns
+    const it = { angle: 0, pace: 0, set: function (angle) { it.angle = wrap(angle); it.pace = turns = 0; was = null; return it.angle; },
+      step: function (dt, goal, easy) {
+        const how = easy ? calm : hands, by = was === null || !dt ? 0 : Math.max(-4, Math.min(4, wrap(goal - was) / dt)); was = goal; turns += (by - turns) * (1 - Math.exp(-dt * 3));
+        let off = wrap(goal - it.angle); if (Math.abs(off) > 2 && off * it.pace < 0 && Math.abs(it.pace) > 0.3) off -= Math.sign(off) * 2 * Math.PI;      // it goes on the way round it is going
+        const most = easy ? how.most : how.most + Math.max(0, Math.abs(turns) - how.most) * Math.max(0, Math.min(1, (Math.abs(off) - 1.2) / 0.6)), far = off * Math.abs(off) / (Math.abs(off) + 0.09), wish = Math.max(-most, Math.min(most, far * how.gain));
+        it.pace += (wish - it.pace) * (1 - Math.exp(-dt * how.soft)); return it.angle = wrap(it.angle + it.pace * dt);
+      } };
+    return it;
+  };
+  /** Goes from where it is to `goal` with a soft start and a soft stop, without running past it: at[key] is the value, at[key + "_"] its speed. */
+  P3.settle = function (at, key, goal, rate, dt) {
+    const w = rate * 1.75, fade = Math.exp(-w * dt), off = at[key] - goal, speed = at[key + "_"] || 0, push = (speed + w * off) * dt;
+    at[key] = goal + (off + push) * fade; at[key + "_"] = (speed - w * push) * fade;
+  };
+  /** Where there is room for a camera (the owner, 26 Dec 2026: it flew through walls and trees). Once, when a place is ready, everything one sees there is put into a grid that knows
+      for every spot how far the nearest surface is; after that a look into the grid is all it takes, however many triangles the place has. What counts: every closed, solid piece of
+      at least 0.3, and leaves, petals and sheets where they hang so densely that they are one body (the crown of a tree). What does not: glass, water, light, crumbs, what `skip` names.
+      A generator (yield* P3.air(…)), it stops for breath. o: { x: [from, to], y: [from, to], z: [from, to], skip: [things that do not count], loose: [{ item, body }] (what is pushed about),
+      free: [[x, y, z], …] (spots that are in the open: what cannot be reached from there is the inside of something), lid(x, z): how far a camera is from the edge of where it may be, roof(x, z): how high it may be there,
+      more(x, y, z): how far what counts besides is, now; nudge(): lets half a second go by there, so that it shows what moves by itself }
+        at(x, y, z)                  how much room there is, up to 1.6
+        reach(ax, ay, az, bx, by, bz, r)      how much of the way from a to b (0 to 1) is open for something as big as r; near a it may be narrower
+        look(x, z, at)               once a picture: what has moved, and is near there, or near the spot `at`
+        way(a, b, most)              a way from a to b round everything: [[x, y, z], …], or null; most: how many spots it may look at for that */
+  P3.air = function* (THREE, root, o) {
+    const S = 0.3, L = 0.5, FAR = 1.6, LEAST = 0.28, SHEET = 1.15, DENSE = 0.34, GAP = 0.19, sizes = [o.x, o.y, o.z].map(function (r) { return Math.max(2, Math.ceil((r[1] - r[0]) / S) + 1); }), nx = sizes[0], ny = sizes[1], nz = sizes[2], x0 = o.x[0], y0 = o.y[0], z0 = o.z[0], all = nx * ny * nz, row = ny, slab = ny * nx;
+    const skip = new Set(o.skip || []), loose = new Set((o.loose || []).map(function (one) { return one.item; })), m4 = new THREE.Matrix4(), own = new THREE.Matrix4(), movers = [];
+    const NOTHING = 0, FIRM = 1, LEAVES = 2, looks = new Map();
+    const kind = function (m) {
+      if (!m || m.visible === false || m.colorWrite === false || m.blending !== THREE.NormalBlending && m.blending !== THREE.NoBlending || m.wireframe || m.transmission > 0.2 || m.side === THREE.BackSide || m.isShadowMaterial) return NOTHING;
+      if (m.alphaTest > 0 || m.alphaHash || m.alphaMap) return LEAVES; if (m.transparent) return m.isShaderMaterial || m.opacity < 0.75 || m.map ? NOTHING : FIRM; return FIRM;
+    };
+    /** Does the graphics card put its corners somewhere else than the shape says? Then nobody here knows where it is. */
+    const elsewhere = function (m) {
+      if (looks.has(m)) return looks.get(m); let gone = false; const lib = Object.prototype.hasOwnProperty.call(m, "onBeforeCompile") && THREE.ShaderLib[{ MeshBasicMaterial: "basic", MeshLambertMaterial: "lambert", MeshPhongMaterial: "phong", MeshToonMaterial: "toon", MeshStandardMaterial: "physical", MeshPhysicalMaterial: "physical" }[m.type]];
+      if (lib) try { const kept = m.userData.shader, shader = { uniforms: THREE.UniformsUtils.clone(lib.uniforms), vertexShader: lib.vertexShader, fragmentShader: lib.fragmentShader, defines: {} }; m.onBeforeCompile(shader, {}); if (kept !== undefined) m.userData.shader = kept; const text = shader.vertexShader, from = /vec3 transformed\s*=\s*([^;]*);/.exec(text); gone = !text.includes("#include <begin_vertex>") && (!from || !/\bposition\b(?!\s*\.)/.test(from[1]) || /transformed\.(y|xyz)\s*=[^=]/.test(text)); } catch (error) { gone = false; }
+      looks.set(m, gone); return gone;
+    };
+    /** A shape as plain numbers: its corners, its triangles, how large it is. */
+    const shapes = new Map(), shape = function (g) {
+      if (shapes.has(g)) return shapes.get(g); const p = g.attributes.position, n = p.count, ix = g.index, faces = Math.floor((ix ? ix.count : n) / 3), low = [0, 0, 0], high = [0, 0, 0];
+      let at = p.array; if (!(at instanceof Float32Array) || p.itemSize !== 3 || p.isInterleavedBufferAttribute) { at = new Float32Array(n * 3); for (let i = 0; i < n; i++) { at[i * 3] = p.getX(i); at[i * 3 + 1] = p.getY(i); at[i * 3 + 2] = p.getZ(i); } }
+      let index = ix && !ix.isInterleavedBufferAttribute ? ix.array : null; if (!index) { index = new Uint32Array(faces * 3); for (let i = 0; i < index.length; i++) index[i] = ix ? ix.getX(i) : i; }
+      for (let k = 0; k < 3; k++) { let a = Infinity, b = -Infinity; for (let i = k; i < n * 3; i += 3) { const v = at[i]; if (v < a) a = v; if (v > b) b = v; } low[k] = a; high[k] = b; }
+      const made = { at: at, index: index, faces: faces, low: low, high: high, whole: Math.max(high[0] - low[0], high[1] - low[1], high[2] - low[2]), shared: !!ix, long: null, need: 0 }; shapes.set(g, made); return made;
+    };
+    /** A long loop in short pieces: what is called often is made fast at once, one long call is not. */
+    const sliced = function (count, run) { for (let c = 0; c < count; c += 4096) run(c, Math.min(count, c + 4096)); };
+    const top = function (up, i) { let u = up[i]; while (u !== i) { const v = up[u]; up[i] = v; i = v; u = up[i]; } return i; }, join = function (up, a, b) { a = top(up, a); b = top(up, b); if (a < b) up[b] = a; else up[a] = b; };
+    /** For every triangle of a shape how long the piece is that it belongs to: what hangs together at its corners is one piece, also where two corners only lie on each other. need: from this length on
+        nobody asks how much longer it is; a triangle as long as that by itself is a piece of its own, unless it is part of a sheet. → s.long */
+    const pieces = function (s, need, sheet) {
+      if (s.need >= need) return s; s.need = need; const long = s.long = new Float32Array(s.faces), at = s.at, index = s.index, n = at.length / 3; if (s.whole < (sheet ? need * 0.19 : need) && need < Infinity) { long.fill(s.whole); return s; }
+      const all_ = sheet || need === Infinity; let short = all_ ? s.faces : 0; if (!all_) sliced(s.faces, function (from, to) {
+        for (let f = from; f < to; f++) { const a = index[f * 3] * 3, b = index[f * 3 + 1] * 3, c = index[f * 3 + 2] * 3, x = at[a], y = at[a + 1], z = at[a + 2], u = at[b], v = at[b + 1], w = at[b + 2], p = at[c], q = at[c + 1], r = at[c + 2]; if ((long[f] = Math.max(Math.max(x, u, p) - Math.min(x, u, p), Math.max(y, v, q) - Math.min(y, v, q), Math.max(z, w, r) - Math.min(z, w, r))) < need) short++; }
+      }); if (!short) return s;
+      const list = new Uint32Array(short), up = new Int32Array(n).fill(-1), box = new Float32Array(n * 6), size = function (t) { return Math.max(box[t + 3] - box[t], box[t + 4] - box[t + 1], box[t + 5] - box[t + 2]); }; let end = 0;
+      sliced(s.faces, function (from, to) { for (let f = from; f < to; f++) if (all_ || long[f] < need) { list[end++] = f; for (let q = f * 3; q < f * 3 + 3; q++) { const i = index[q]; if (up[i] >= 0) continue; up[i] = i; const a = i * 3, b = i * 6; box[b] = box[b + 3] = at[a]; box[b + 1] = box[b + 4] = at[a + 1]; box[b + 2] = box[b + 5] = at[a + 2]; } join(up, index[f * 3], index[f * 3 + 1]); join(up, index[f * 3], index[f * 3 + 2]); } });
+      const fold = function (from, to) { for (let i = from; i < to; i++) { if (up[i] < 0) continue; const t = top(up, i) * 6, b = i * 6; if (t === b) continue; for (let k = 0; k < 3; k++) { if (box[b + k] < box[t + k]) box[t + k] = box[b + k]; if (box[b + k + 3] > box[t + k + 3]) box[t + k + 3] = box[b + k + 3]; } } };
+      const measure = function (from, to) { for (let k = from; k < to; k++) { const f = list[k], much = long[f] = size(top(up, index[f * 3]) * 6); if (much < need) short++; } };
+      if (s.shared) { short = 0; sliced(n, fold); sliced(end, measure); if (!short) return s; }
+      const fine = 1 / (Math.max(s.whole, 1e-3) * 2e-5), room = 1 << Math.ceil(Math.log2(Math.min(n, end * 3) * 2 + 2)), slots = new Int32Array(room).fill(-1), keys = new Float64Array(n), x0 = s.low[0], y0 = s.low[1], z0 = s.low[2];
+      sliced(n, function (from, to) {
+        for (let i = from, q = from * 3; i < to; i++, q += 3) {
+          if (up[i] < 0 || size(top(up, i) * 6) >= need) continue; const a = Math.round((at[q] - x0) * fine), b = Math.round((at[q + 1] - y0) * fine), c = Math.round((at[q + 2] - z0) * fine), key = (a * 65536 + b) * 65536 + c; let h = Math.imul(a, -1640531535) ^ Math.imul(b, -2048144789) ^ Math.imul(c, -1028477379); h = (h ^ h >>> 15) & room - 1; keys[i] = key;
+          for (;;) { const j = slots[h]; if (j < 0) { slots[h] = i; break; } if (keys[j] === key) { join(up, i, j); break; } h = h + 1 & room - 1; }
+        }
+      });
+      sliced(n, fold); sliced(end, measure); return s;
+    };
+    /** What moves, as boxes in its own measure that lie close about it, so that one can look through a wheel or a ring: [middle x, y, z, half x, y, z, …], the first one is about all of it. */
+    const fit = function (m) {
+      const s = pieces(shape(m.part.geometry), (m.runs.some(function (run) { return run[2].side === THREE.DoubleSide; }) ? SHEET : LEAST) / m.scale, true), A = s.at, index = s.index, list = [], most = m.part.isInstancedMesh ? 9 : 48; m.runs.forEach(function (run) { if (run[3] === LEAVES) return; const least = (run[2].side === THREE.DoubleSide ? SHEET : LEAST) / m.scale; for (let f = run[0]; f < run[1]; f++) if (s.long[f] >= least) list.push(f); }); if (!list.length) return null;
+      const about = function (faces) { const b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (let n = 0; n < faces.length; n++) for (let q = 0; q < 3; q++) { const i = index[faces[n] * 3 + q] * 3; for (let k = 0; k < 3; k++) { const v = A[i + k]; if (v < b[k]) b[k] = v; if (v > b[k + 3]) b[k + 3] = v; } } return { faces: faces, b: b, long: Math.max(b[3] - b[0], b[4] - b[1], b[5] - b[2]) }; };
+      const whole = about(list), all_ = [whole]; for (; all_.length < most;) {
+        let n = -1; all_.forEach(function (one, i) { if (one.faces.length > 2 && one.long * m.scale > 1 && (n < 0 || one.long > all_[n].long)) n = i; }); if (n < 0) break; const one = all_[n], b = one.b, k = b[3] - b[0] >= one.long ? 0 : b[4] - b[1] >= one.long ? 1 : 2, half = (b[k] + b[k + 3]) * 1.5, left = [], right = [];
+        for (let i = 0; i < one.faces.length; i++) { const f = one.faces[i] * 3; (A[index[f] * 3 + k] + A[index[f + 1] * 3 + k] + A[index[f + 2] * 3 + k] < half ? left : right).push(one.faces[i]); } if (!left.length || !right.length) { one.long = 0; continue; } all_.splice(n, 1, about(left), about(right));
+      }
+      const out = []; [whole].concat(all_.length > 1 ? all_ : []).forEach(function (one) { const b = one.b; out.push((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2, (b[3] - b[0]) / 2, (b[4] - b[1]) / 2, (b[5] - b[2]) / 2); }); return new Float32Array(out);
+    };
+    const build = function* () {
+      let P = new Float32Array(300000), many = 0, into = null, world = new Float32Array(0), green = null, tick = performance.now(); const near = new Int32Array(all).fill(-1), far = new Float32Array(all).fill(1e9), REACH = (FAR + 0.5) * (FAR + 0.5);      // for every cell: which spot of P is the nearest one, and how far it is, squared
+      const lx = Math.ceil((o.x[1] - x0) / L) + 1, ly = Math.ceil((o.y[1] - y0) / L) + 1, lz = Math.ceil((o.z[1] - z0) / L) + 1, late = function () { if (performance.now() - tick < 40) return false; tick = performance.now(); return true; };
+      /** One spot of a surface: the cell it lies in keeps the one nearest to its middle. */
+      const spot = function (x, y, z) {
+        if (into) { into(x, y, z, 0); return; } const i = Math.floor((x - x0) / S + 0.5), j = Math.floor((y - y0) / S + 0.5), k = Math.floor((z - z0) / S + 0.5); if (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz) return;
+        const c = k * slab + i * row + j, dx = x - x0 - i * S, dy = y - y0 - j * S, dz = z - z0 - k * S, d = dx * dx + dy * dy + dz * dz; if (d >= far[c]) return;
+        let p = near[c]; if (p < 0) { if (many + 3 > P.length) { const more = new Float32Array(P.length * 2); more.set(P); P = more; } p = near[c] = many; many += 3; } P[p] = x; P[p + 1] = y; P[p + 2] = z; far[c] = d;
+      };
+      const leaf = function (x, y, z, much) { if (into) { into(x, y, z, much); return; } const i = Math.floor((x - x0) / L), j = Math.floor((y - y0) / L), k = Math.floor((z - z0) / L); if (i < 0 || j < 0 || k < 0 || i >= lx || j >= ly || k >= lz) return; if (!green) green = new Float32Array(lx * ly * lz); green[(k * lx + i) * ly + j] += much; };
+      /** A triangle (a corner and the two sides from there) as spots that lie closer together than the cells; what is large is cut in four first, and what lies outside is left out. much: leaves, how much of a square metre; 0: firm. */
+      const lay = function (ax, ay, az, ux, uy, uz, vx, vy, vz, much) {
+        const uu = ux * ux + uy * uy + uz * uz, vv = vx * vx + vy * vy + vz * vz, wide = Math.max(uu, vv, (ux - vx) * (ux - vx) + (uy - vy) * (uy - vy) + (uz - vz) * (uz - vz)), gap = much ? L * 0.4 : GAP;
+        if (wide < gap * gap) { const x = ax + (ux + vx) / 3, y = ay + (uy + vy) / 3, z = az + (uz + vz) / 3; if (much) leaf(x, y, z, much); else spot(x, y, z); return; }
+        if (Math.max(ax, ax + ux, ax + vx) < o.x[0] || Math.min(ax, ax + ux, ax + vx) > o.x[1] || Math.max(ay, ay + uy, ay + vy) < o.y[0] || Math.min(ay, ay + uy, ay + vy) > o.y[1] || Math.max(az, az + uz, az + vz) < o.z[0] || Math.min(az, az + uz, az + vz) > o.z[1]) return;
+        if (wide > 36) { const a = ux / 2, b = uy / 2, c = uz / 2, d = vx / 2, e = vy / 2, f = vz / 2, m = much / 4; lay(ax, ay, az, a, b, c, d, e, f, m); lay(ax + a, ay + b, az + c, a, b, c, d, e, f, m); lay(ax + d, ay + e, az + f, a, b, c, d, e, f, m); lay(ax + a + d, ay + b + e, az + c + f, -a, -b, -c, -d, -e, -f, m); return; }
+        if (uu < wide) { if (vv === wide) lay(ax, ay, az, vx, vy, vz, ux, uy, uz, much); else lay(ax + ux, ay + uy, az + uz, vx - ux, vy - uy, vz - uz, -ux, -uy, -uz, much); return; }      // its longest side first: row by row beside that, so that a long thin one takes few
+        const long = Math.sqrt(uu), px = uy * vz - uz * vy, py = uz * vx - ux * vz, pz = ux * vy - uy * vx, flat = Math.sqrt(px * px + py * py + pz * pz) / long, rows = Math.max(1, Math.ceil(flat / gap));
+        if (much) { let sum = 0; for (let j = 0; j < rows; j++) sum += Math.ceil(long * (1 - (j + 0.5) / rows) / gap); for (let j = 0; j < rows; j++) { const r = (j + 0.5) / rows, n = Math.max(1, Math.ceil(long * (1 - r) / gap)); for (let i = 0; i < n; i++) { const q = (i + 0.5) / n * (1 - r); leaf(ax + ux * q + vx * r, ay + uy * q + vy * r, az + uz * q + vz * r, much / sum); } } return; }
+        for (let j = 0, last = flat < gap / 2 ? 0 : rows; j <= last; j++) { const r = j / rows, n = Math.max(1, Math.ceil(long * (1 - r) / gap)); for (let i = 0; i <= n; i++) { const q = i / n * (1 - r); spot(ax + ux * q + vx * r, ay + uy * q + vy * r, az + uz * q + vz * r); } }
+      };
+      /** Every triangle of a mesh, laid where the matrix e puts it. */
+      const each = function (s, runs, e, scale) {
+        const A = s.at, ix = s.index, long = s.long; if (world.length < A.length) world = new Float32Array(A.length * 2); const w = world;
+        sliced(A.length / 3, function (from, to) { for (let i = from * 3; i < to * 3; i += 3) { const x = A[i], y = A[i + 1], z = A[i + 2]; w[i] = e[0] * x + e[4] * y + e[8] * z + e[12]; w[i + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; w[i + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; } });
+        for (let r = 0; r < runs.length; r++) {
+          const cut = runs[r][3] === LEAVES, sheet = runs[r][2].side === THREE.DoubleSide, least = (sheet ? SHEET : LEAST) / scale, half = sheet && !cut ? 0.5 : 0.25, first = runs[r][0]; sliced(runs[r][1] - first, function (from, to) { for (let f = from + first, last = to + first; f < last; f++) {
+            const a = ix[f * 3] * 3, b = ix[f * 3 + 1] * 3, c = ix[f * 3 + 2] * 3, x = w[a], y = w[a + 1], z = w[a + 2], ux = w[b] - x, uy = w[b + 1] - y, uz = w[b + 2] - z, vx = w[c] - x, vy = w[c + 1] - y, vz = w[c + 2] - z, lost = cut || long[f] < least;
+            if (lost || sheet && long[f] < least * 1.25) { const px = uy * vz - uz * vy, py = uz * vx - ux * vz, pz = ux * vy - uy * vx, much = Math.sqrt(px * px + py * py + pz * pz) * half; if (much > 1e-9) lay(x, y, z, ux, uy, uz, vx, vy, vz, much); }      // a large leaf is both
+            if (!lost) lay(x, y, z, ux, uy, uz, vx, vy, vz, 0);
+          } });
+        }
+      };
+      /** Many of the same thing need few spots each: → { firm: [x, y, z, …], leaves: [x, y, z, how much, …] }, as it is made, for things about `scale` large */
+      const few = function (s, runs, scale) {
+        const firm = [], leaves = [], seen = new Map(), by = GAP * 0.9, wide = L * 0.7, e = own.makeScale(scale, scale, scale).elements.slice();
+        into = function (x, y, z, much) { const d = much ? wide : by, key = (Math.round(x / d) * 4194304 + Math.round(y / d) * 2048 + Math.round(z / d)) * 2 + (much ? 1 : 0), had = seen.get(key); if (had === undefined) { seen.set(key, leaves.length); if (much) leaves.push(x / scale, y / scale, z / scale, much); else firm.push(x / scale, y / scale, z / scale); } else if (much) leaves[had + 3] += much; };
+        each(s, runs, e, scale); into = null; return { firm: firm, leaves: leaves };
+      };
+      const lie = function (part, s, runs, need, sheet) {
+        const count = part.isInstancedMesh ? part.count : 1, sets = new Map(), cx = (s.low[0] + s.high[0]) / 2, cy = (s.low[1] + s.high[1]) / 2, cz = (s.low[2] + s.high[2]) / 2, half = s.whole * 0.87; for (let i = 0; i < count; i++) {
+          m4.copy(part.matrixWorld); if (part.isInstancedMesh) { part.getMatrixAt(i, own); m4.multiply(own); } const e = m4.elements, scale = m4.getMaxScaleOnAxis(); if (!(scale > 1e-4) || !Number.isFinite(e[12] + e[13] + e[14])) continue;
+          const x = e[0] * cx + e[4] * cy + e[8] * cz + e[12], y = e[1] * cx + e[5] * cy + e[9] * cz + e[13], z = e[2] * cx + e[6] * cy + e[10] * cz + e[14], far_ = half * scale; if (x + far_ < o.x[0] || x - far_ > o.x[1] || y + far_ < o.y[0] || y - far_ > o.y[1] || z + far_ < o.z[0] || z - far_ > o.z[1]) continue;
+          pieces(s, need, sheet); if (count < 4) { each(s, runs, e, scale); continue; }
+          const step = Math.round(Math.log2(scale) * 2); let set = sets.get(step); if (!set) { sets.set(step, set = few(s, runs, Math.pow(2, step / 2 + 0.25))); }
+          const F = set.firm, G = set.leaves; for (let q = 0; q < F.length; q += 3) spot(e[0] * F[q] + e[4] * F[q + 1] + e[8] * F[q + 2] + e[12], e[1] * F[q] + e[5] * F[q + 1] + e[9] * F[q + 2] + e[13], e[2] * F[q] + e[6] * F[q + 1] + e[10] * F[q + 2] + e[14]);
+          for (let q = 0; q < G.length; q += 4) leaf(e[0] * G[q] + e[4] * G[q + 1] + e[8] * G[q + 2] + e[12], e[1] * G[q] + e[5] * G[q + 1] + e[9] * G[q + 2] + e[13], e[2] * G[q] + e[6] * G[q + 1] + e[10] * G[q + 2] + e[14], G[q + 3]);
+        }
+      };
+      const parts = []; root.updateMatrixWorld(true);
+    (function gather(part, pushed) { if (part.visible === false || skip.has(part)) return; pushed = pushed || loose.has(part); if (part.isMesh && part.geometry.attributes.position && !part.geometry.isInstancedBufferGeometry && part.geometry.attributes.position.count > 2 && part.layers.mask) parts.push([part, pushed]); part.children.forEach(function (child) { gather(child, pushed); }); })(root, false);
+    if (o.nudge) {                                                // what goes round or to and fro by itself is no part of the place: its first spot must not stay in the way for good
+      const before = parts.map(function (one) { const part = one[0]; return [Float64Array.from(part.matrixWorld.elements), part.isInstancedMesh ? part.instanceMatrix.array.slice(0, 6400) : null]; }), ball = new THREE.Vector3();
+      const far = function (a, b, r, i) { let most = 0, t = 0; for (let k = 0; k < 9; k += 4) most = Math.max(most, Math.hypot(a[i + k] - b[i + k], a[i + k + 1] - b[i + k + 1], a[i + k + 2] - b[i + k + 2])); for (let k = 12; k < 15; k++) { const d = a[i + k] - b[i + k] + (a[i + k - 12] - b[i + k - 12]) * ball.x + (a[i + k - 8] - b[i + k - 8]) * ball.y + (a[i + k - 4] - b[i + k - 4]) * ball.z; t += d * d; } return Math.sqrt(t) + most * r; };
+      o.nudge(); root.updateMatrixWorld(true); parts.forEach(function (one, n) {
+        const part = one[0], g = part.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); ball.copy(g.boundingSphere.center); const r = g.boundingSphere.radius; let most = far(part.matrixWorld.elements, before[n][0], r, 0);
+        if (before[n][1]) { const a = part.instanceMatrix.array, b = before[n][1], scale = part.matrixWorld.getMaxScaleOnAxis(); ball.copy(g.boundingSphere.center); for (let i = 0; i < b.length && i / 16 < part.count; i += 16) most = Math.max(most, far(a, b, r, i) * scale); } if (most > 0.15) one[1] = true;
+      });
+    }
+
+      const fits = new Map(); for (let n = 0; n < parts.length; n++) {
+        const part = parts[n][0], g = part.geometry, looks_ = Array.isArray(part.material) ? part.material : null, faces = Math.floor((g.index ? g.index.count : g.attributes.position.count) / 3), first = Math.floor(g.drawRange.start / 3), last = Math.min(faces, first + (g.drawRange.count === Infinity ? faces : Math.floor(g.drawRange.count / 3)));
+        const runs = (looks_ ? g.groups.map(function (r) { return [Math.max(first, r.start / 3), Math.min(last, (r.start + r.count) / 3), looks_[r.materialIndex]]; }) : [[first, last, part.material]]).map(function (r) { return r.concat(kind(r[2])); }).filter(function (r) { return r[1] > r[0] && r[3] !== NOTHING && !elsewhere(r[2]); }); if (!runs.length) continue;
+        const many_ = part.isInstancedMesh, scale = part.matrixWorld.getMaxScaleOnAxis(), pushed = parts[n][1], s = shape(g);
+        if (s.whole * scale >= LEAST || many_) {
+          const m = { part: part, faces: faces, last: Float64Array.from(part.matrixWorld.elements), version: many_ ? part.instanceMatrix.version : 0, runs: runs, scale: scale, fit: null, boxes: null, pushed: pushed }; movers.push(m);
+          if (pushed) { const had = fits.get(g); if (had && Math.abs(had.scale - scale) < 1e-3 * scale && had.look === part.material) m.fit = had.fit; else { m.fit = fit(m); fits.set(g, { scale: scale, look: part.material, fit: m.fit }); } }
+        }
+        if (!pushed && !(many_ && part.instanceMatrix.usage === THREE.DynamicDrawUsage)) { const sheet = runs.some(function (r) { return r[2].side === THREE.DoubleSide; }); lie(part, s, runs, many_ ? Infinity : (sheet ? SHEET * 1.25 : LEAST) / Math.max(scale, 1e-6), sheet); }      // what is loose is asked where it is
+        if (late()) yield [0.88, "light"];
+      }
+      shapes.clear();
+      /** From cell to cell through a grid, wherever it is free, from where `begin` says: seen becomes 1. The outermost cells count as seen from the start (2), so nobody ever leaves the grid. todo: room for as many numbers as there are cells */
+      const flood = function (seen, todo, a, b, c, free, begin) {
+        for (let k = 0; k < c; k++) for (let i = 0; i < a; i++) { const at = (k * a + i) * b; if (!i || !k || i === a - 1 || k === c - 1) seen.fill(2, at, at + b); else seen[at + b - 1] = 2; }
+        const wide = a * b, sides = [b, -b, wide, -wide]; let end = 0; const go = function (at) { if (!seen[at] && free(at)) { seen[at] = 1; todo[end++] = at; } };
+        const some = function () { for (let n = 0; end && n < 512; n++) {      // a whole column at a time, and beside it only where another one begins
+          let low = todo[--end], high = low; while (!seen[low - 1] && free(low - 1)) seen[--low] = 1; while (!seen[high + 1] && free(high + 1)) seen[++high] = 1;
+          for (let q = 0; q < 4; q++) for (let at = low + sides[q], last = high + sides[q], on = false; at <= last; at++) { const is = !seen[at] && free(at); if (is && !on) { seen[at] = 1; todo[end++] = at; } on = is; }
+        } }; begin(go); while (end) some();
+      };
+      // Leaves that hang densely are a body: there is something of them in the cell itself or on two sides of it, and enough round about.
+      const crowns = function () {
+        const mine = green, up = ly * lx, most = mine.length, sum = function (list, by) { const next = new Float32Array(most); sliced(most - by * 2, function (from, to) { for (let c = from + by; c < to + by; c++) next[c] = list[c - by] + list[c] + list[c + by]; }); return next; }, sums = sum(sum(sum(mine, 1), ly), up), body = new Uint8Array(most), open = new Uint8Array(most), todo = new Int32Array(most), sides = [1, -1, ly, -ly, up, -up];
+        sliced(most - up * 2, function (from, to) { for (let c = from + up; c < to + up; c++) if (sums[c] >= DENSE) { let by = mine[c] > 0.012 ? 2 : 0; for (let q = 0; by < 2 && q < 6; q++) if (mine[c + sides[q]] > 0.012) by++; if (by > 1) body[c] = 1; } });
+        const alone = function (c) { let n = 0, end = 1; todo[0] = c; open[c] = 1; while (n < end) { const at = todo[n++]; for (let q = 0; q < 6; q++) { const d = at + sides[q]; if (body[d] && !open[d]) { open[d] = 1; todo[end++] = d; } } } if (end < 4) while (end) body[todo[--end]] = 0; }; sliced(most, function (from, to) { for (let c = from; c < to; c++) if (body[c] && !open[c]) alone(c); });      // a single pot of flowers is none
+        open.fill(0); flood(open, todo, lx, ly, lz, function (c) { return !body[c]; }, function (go) { for (let k = 1; k < lz - 1; k++) for (let i = 1; i < lx - 1; i++) { const c = (k * lx + i) * ly; go(c + ly - 2); if (i === 1 || k === 1 || i === lx - 2 || k === lz - 2) for (let j = 0; j < ly - 1; j++) go(c + j); } });
+        sliced(most, function (from, to) { for (let c = from; c < to; c++) if (!open[c]) body[c] = 1; });      // what they enclose belongs to them
+        const skin = function (k) { for (let i = 0, c = k * up; i < lx; i++) for (let j = 0; j < ly; j++, c++) if (body[c] && !(body[c + 1] && body[c - 1] && body[c + ly] && body[c - ly] && body[c + up] && body[c - up])) for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) for (let d = 0; d < 3; d++) spot(x0 + (i + a / 2) * L, y0 + (j + b / 2) * L, z0 + (k + d / 2) * L); }; for (let k = 0; k < lz; k++) skin(k);
+      };
+      if (green) { crowns(); if (late()) yield [0.88, "light"]; }
+      /** From cell to cell the nearest spot is passed on: once through one slice of the grid, i and j from one end to the other. */
+      const pass = function (k, back, di, dj) {
+        const p = P, z = z0 + k * S; for (let i = di > 0 ? 0 : nx - 1; i >= 0 && i < nx; i += di) {
+          const x = x0 + i * S, side = i - di >= 0 && i - di < nx ? -di * row : 0; let before = -1; for (let n = 0, j = dj > 0 ? 0 : ny - 1, c = k * slab + i * row + j; n < ny; n++, j += dj, c += dj) {
+            const mine = near[c]; let had = far[c]; if (had < 0.03) { before = mine; continue; } let best = mine; const a = back ? near[c + back] : -1, b = side ? near[c + side] : -1; if (a < 0 && b < 0 && before < 0) { before = mine; continue; } const y = y0 + j * S;
+            if (a >= 0 && a !== best) { const dx = p[a] - x, dy = p[a + 1] - y, dz = p[a + 2] - z, d = dx * dx + dy * dy + dz * dz; if (d < had) { had = d; best = a; } }
+            if (b >= 0 && b !== best && b !== a) { const dx = p[b] - x, dy = p[b + 1] - y, dz = p[b + 2] - z, d = dx * dx + dy * dy + dz * dz; if (d < had) { had = d; best = b; } }
+            if (before >= 0 && before !== best && before !== a && before !== b) { const dx = p[before] - x, dy = p[before + 1] - y, dz = p[before + 2] - z, d = dx * dx + dy * dy + dz * dz; if (d < had) { had = d; best = before; } }
+            if (best !== mine) { if (had < REACH) { near[c] = best; far[c] = had; before = best; } else before = mine; } else before = mine;
+          }
+        }
+      };
+      for (let round = 0; round < 2; round++) for (let n = 0; n < nz; n++) { const k = round ? nz - 1 - n : n, back = n ? round ? slab : -slab : 0, dj = round ? -1 : 1; pass(k, back, 1, dj); pass(k, 0, -1, -dj); if (late()) yield [0.89, "light"]; }
+      const room = new Uint8Array(all), slice = function (k) { for (let i = 0, c = k * slab; i < nx; i++) { const x = x0 + i * S, z = z0 + k * S, most = Math.min(FAR, o.lid ? o.lid(x, z) : FAR), top_ = o.roof ? o.roof(x, z) : 1e9; for (let j = 0; j < ny; j++, c++) { const d = far[c], much = Math.min(d < 9 ? Math.sqrt(d) : FAR, most, top_ - y0 - j * S); room[c] = much > 0 ? much * 100 : 0; } } };
+      for (let k = 0; k < nz; k++) slice(k); if (late()) yield [0.89, "light"];
+      // What cannot be reached from the open is the inside of something.
+      if (o.free) {
+        const open = new Uint8Array(all); flood(open, near, nx, ny, nz, function (c) { return room[c] >= 24; }, function (go) { o.free.forEach(function (p) { const i = Math.round((p[0] - x0) / S), j = Math.round((p[1] - y0) / S), k = Math.round((p[2] - z0) / S); for (let a = -1; a < 2; a++) for (let b = -1; b < 4; b++) for (let d = -1; d < 2; d++) if (i + a >= 0 && i + a < nx && j + b >= 0 && j + b < ny && k + d >= 0 && k + d < nz) go((k + d) * slab + (i + a) * row + j + b); }); });
+        const shut = function (k) { for (let i = 0, c = k * slab; i < nx; i++) { const in_ = (k ? k < nz - 1 ? 0 : -slab : slab) + (i ? i < nx - 1 ? 0 : -row : row); for (let j = 0; j < ny; j++, c++) if (room[c] >= 24 && open[c + in_ - (j === ny - 1 ? 1 : 0)] !== 1) room[c] = 0; } }; for (let k = 0; k < nz; k++) shut(k);
+      }
+      return room;
+    };
+    const room = yield* build();
+    let shut = false; const close = [], air = {
+      still: function (x, y, z) {                                 // between the middles of eight cells; outside of the grid it counts as at its edge, less how far outside
+        let u = (x - x0) / S, v = (y - y0) / S, w = (z - z0) / S, out = 0; if (u < 0) { out -= u; u = 0; } else if (u > nx - 1.001) { out += u - nx + 1.001; u = nx - 1.001; } if (w < 0) { out -= w; w = 0; } else if (w > nz - 1.001) { out += w - nz + 1.001; w = nz - 1.001; } if (v < 0) { out -= v; v = 0; } else if (v > ny - 1.001) v = ny - 1.001;
+        const i = Math.floor(u), j = Math.floor(v), k = Math.floor(w), a = u - i, b = v - j, d = w - k, c = k * slab + i * row + j, near_ = (room[c] * (1 - b) + room[c + 1] * b) * (1 - a) + (room[c + row] * (1 - b) + room[c + row + 1] * b) * a, far_ = (room[c + slab] * (1 - b) + room[c + slab + 1] * b) * (1 - a) + (room[c + slab + row] * (1 - b) + room[c + slab + row + 1] * b) * a;
+        return Math.max(0, (near_ * (1 - d) + far_ * d) / 100 - out * S);
+      },
+      at: function (x, y, z) {
+        let far = air.still(x, y, z); if (o.more) far = Math.min(far, o.more(x, y, z)); for (let n = 0; n < close.length; n++) {
+          const b = close[n], e = b.back, q = b.fit, X = e[0] * x + e[4] * y + e[8] * z + e[12], Y = e[1] * x + e[5] * y + e[9] * z + e[13], Z = e[2] * x + e[6] * y + e[10] * z + e[14];
+          for (let k = 0; k < q.length; k += 6) { const u = Math.max(0, Math.abs(X - q[k]) - q[k + 3]) * b.sx, v = Math.max(0, Math.abs(Y - q[k + 1]) - q[k + 4]) * b.sy, w = Math.max(0, Math.abs(Z - q[k + 2]) - q[k + 5]) * b.sz, d = Math.max(0, Math.sqrt(u * u + v * v + w * w) - 0.12); if (d >= far) { if (!k) break; } else if (k || q.length === 6) far = d; }
+        } return far;                                             // a little less than there is beside what moves: it comes nearer by itself
+      },
+      reach: function (ax, ay, az, bx, by, bz, r) {
+        const dx = bx - ax, dy = by - ay, dz = bz - az, long = Math.sqrt(dx * dx + dy * dy + dz * dz); if (long < 1e-6) return 1;
+        for (let s = 0; ;) { const t = s / long, need = Math.min(r, 0.16 + s * 0.28), room_ = air.at(ax + dx * t, ay + dy * t, az + dz * t) - need; if (room_ < 0) return t; if (s >= long) return 1; s = Math.min(long, s + Math.max(0.12, room_ * 0.9)); }
+      },
+      look: function (x, z, at) {
+        let busy = false; close.length = 0; for (let n = 0; n < movers.length; n++) {
+          const m = movers[n], part = m.part, e = part.matrixWorld.elements, version = part.isInstancedMesh ? part.instanceMatrix.version : 0, many_ = part.isInstancedMesh && part.instanceMatrix.usage === THREE.DynamicDrawUsage;
+          if (!m.boxes) { let same = !m.pushed && !many_ && version === m.version; for (let k = 0; same && k < 16; k++) if (Math.abs(e[k] - m.last[k]) > 1e-4) same = false; if (same || busy) continue; busy = m.faces > 500; if (!m.fit) { m.fit = fit(m); shapes.clear(); } m.runs = null; if (!m.fit) { movers.splice(n--, 1); continue; } m.boxes = []; m.stale = true; }      // it stood still until now; one a picture, so that nobody notices
+          for (let k = 0; !m.stale && k < 16; k++) if (Math.abs(e[k] - m.last[k]) > 1e-4) m.stale = true; if (version !== m.version) m.stale = true;
+          if (m.stale) { m.stale = false; m.version = version; m.last.set(e); const q = m.fit, count = part.isInstancedMesh ? Math.min(400, part.count) : 1; for (let i = 0; i < count; i++) {
+            m4.copy(part.matrixWorld); if (part.isInstancedMesh) { part.getMatrixAt(i, own); m4.multiply(own); } const a = m4.elements, b = m.boxes[i] || (m.boxes[i] = { back: new Float64Array(16), fit: q, sx: 0, sy: 0, sz: 0, x: 0, y: 0, z: 0, r: 0 });
+            b.sx = Math.hypot(a[0], a[1], a[2]); b.sy = Math.hypot(a[4], a[5], a[6]); b.sz = Math.hypot(a[8], a[9], a[10]); b.r = Math.hypot(q[3] * b.sx, q[4] * b.sy, q[5] * b.sz); if (Math.max(q[3] * b.sx, q[4] * b.sy, q[5] * b.sz) * 2 < LEAST || !Number.isFinite(a[12]) || !(b.sx * b.sy * b.sz > 1e-12)) { b.r = 0; continue; }
+            b.x = a[0] * q[0] + a[4] * q[1] + a[8] * q[2] + a[12]; b.y = a[1] * q[0] + a[5] * q[1] + a[9] * q[2] + a[13]; b.z = a[2] * q[0] + a[6] * q[1] + a[10] * q[2] + a[14]; own.copy(m4).invert(); b.back.set(own.elements);
+          } m.boxes.length = count; }
+          let seen = true; for (let p = part; p; p = p.parent) if (!p.visible) { seen = false; break; } if (!seen) continue;
+          for (let i = 0; i < m.boxes.length; i++) { const b = m.boxes[i]; if (b.r && (Math.hypot(b.x - x, b.z - z) < b.r + 11 || at && Math.hypot(b.x - at[0], b.z - at[2]) < b.r + 4)) close.push(b); }
+        }
+      },
+      way: function (a, b, most, inside) {
+        if (air.reach(a[0], a[1], a[2], b[0], b[1], b[2], 0.4) === 1) return [a, b]; const tight = function (back, r) { const line = [a]; for (let n = 0; n < back.length - 1;) { let m = back.length - 1; while (m > n + 1 && air.reach(back[n][0], back[n][1], back[n][2], back[m][0], back[m][1], back[m][2], r) < 1) m--; line.push(back[m]); n = m; } return line; };
+        const N = 3, mx = Math.floor((nx - 1) / N) + 1, my = Math.floor((ny - 1) / N) + 1, mz = Math.floor((nz - 1) / N) + 1, cost = new Float32Array(mx * my * mz).fill(1e9), from = new Int32Array(cost.length).fill(-1), done = new Uint8Array(cost.length), heap = [], spot_ = function (n) { const j = n % my, i = (n - j) / my % mx; return [x0 + i * N * S, y0 + j * N * S, z0 + Math.floor(n / my / mx) * N * S]; };
+        const push = function (n, w) { let c = heap.length; heap.push([w, n]); while (c) { const up = c - 1 >> 1; if (heap[up][0] <= heap[c][0]) break; const t = heap[up]; heap[up] = heap[c]; heap[c] = t; c = up; } }, pop = function () { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let c = 0; for (;;) { let d = c * 2 + 1; if (d >= heap.length) break; if (d + 1 < heap.length && heap[d + 1][0] < heap[d][0]) d++; if (heap[c][0] <= heap[d][0]) break; const t = heap[d]; heap[d] = heap[c]; heap[c] = t; c = d; } } return top; };
+        const about = function (p, tell) { const i = Math.round((p[0] - x0) / S / N), j = Math.round((p[1] - y0) / S / N), k = Math.round((p[2] - z0) / S / N); for (let d = -1; d < 2; d++) for (let e = -1; e < 2; e++) for (let f = -1; f < 2; f++) { const u = i + d, v = j + e, w = k + f; if (u >= 0 && v >= 0 && w >= 0 && u < mx && v < my && w < mz) tell((w * mx + u) * my + v); } }, goal = new Set();
+        about(b, function (n) { const p = spot_(n); if (air.reach(b[0], b[1], b[2], p[0], p[1], p[2], 0.35) === 1) goal.add(n); }); about(a, function (n) { const p = spot_(n); if (air.reach(a[0], a[1], a[2], p[0], p[1], p[2], 0.35) === 1) { cost[n] = Math.hypot(p[0] - a[0], p[1] - a[1], p[2] - a[2]); push(n, cost[n] + Math.hypot(p[0] - b[0], p[1] - b[1], p[2] - b[2])); } }); let end = -1, many = goal.size ? 0 : Infinity;
+        while (heap.length && many < (most || 1e9)) { const n = pop()[1]; if (done[n]) continue; done[n] = 1; if (goal.has(n)) { end = n; break; } many++; const p = spot_(n); about(p, function (q) { if (done[q]) return; const t = spot_(q), room_ = air.still(t[0], t[1], t[2]); if (room_ < 0.35) return; const w = cost[n] + Math.hypot(t[0] - p[0], t[1] - p[1], t[2] - p[2]) * (1 + 0.8 * Math.max(0, 1 - room_)); if (w >= cost[q] || air.reach(p[0], p[1], p[2], t[0], t[1], t[2], 0.3) < 1) return; cost[q] = w; from[q] = n; push(q, w + Math.hypot(t[0] - b[0], t[1] - b[1], t[2] - b[2])); }); }
+        if (end >= 0) { const back = [b]; for (let n = end; n >= 0; n = from[n]) back.push(spot_(n)); back.push(a); return tight(back.reverse(), 0.4); } shut = many > 300; if (inside || shut) return null;      // it is in the open, and the other end is not
+        // It is in a nook so narrow that the wide steps above find no way out: from cell to cell, to where they do.
+        const came = new Map(), todo = [], step = function (c, d) { if (room[d] >= 31 && !came.has(d)) { came.set(d, c); todo.push(d); } }, i = Math.round((a[0] - x0) / S), j = Math.round((a[1] - y0) / S), k = Math.round((a[2] - z0) / S); let last = null;
+        for (let d = -1; d < 2; d++) for (let e = -1; e < 2; e++) for (let f = -1; f < 2; f++) step(-1, (k + f) * slab + (i + d) * row + j + e);
+        for (let n = 0, tries = 0; n < todo.length && n < 9000 && tries < 6; n++) {
+          const c = todo[n], put = function (c) { const h = c % ny; return [x0 + (c - h) / ny % nx * S, y0 + h * S, z0 + Math.floor(c / slab) * S]; }, p = put(c); if (room[c] >= 50 && (!last || Math.hypot(p[0] - last[0], p[1] - last[1], p[2] - last[2]) > 0.8)) { tries++; last = p; const rest = air.way(p, b, most, true); if (rest) { const back = []; for (let q = c; q >= 0; q = came.get(q)) back.push(put(q)); back.push(a); return tight(back.reverse(), 0.31).concat(rest.slice(1)); } if (shut) return null; }
+          step(c, c + 1); step(c, c - 1); step(c, c + row); step(c, c - row); step(c, c + slab); step(c, c - slab);
+        } return null;
+      } };
+    return air;
+  };
+  /** The last word on where a camera is: it goes where it is wished to be, but never through anything. Something in its way holds it, it glides along its side, and once the way is free it
+      finds back softly; if a wall has come between it and what it follows, it comes round the end of the wall on the way that was driven there.
+      step(dt, hub, aim)  after the camera was put where it is wished to be: hub: [x, y, z] of what it follows, a little above it (or null: it follows nothing); aim: 0 to 1, how much it may
+                          turn to that when it is held aside; rather: [x, y, z], where it is wished to be, if that is not where it was put to look the right way
+      begin()             the next picture is a new one, not the next step of a way; clear(x, y, z): is the way from where the camera is to there free?
+      lane(from, to, hub) the camera comes from far away: its way there round everything; along(lane, to, share, at): where on it, to: where it ends by now */
+  P3.Guard = function (THREE, camera, air) {
+    const HARD = 0.31, SOFT = 0.5, BODY = 1.25, TURN = 1.1, c = [0, 0, 0], off = [0, 0, 0], pace = [0, 0, 0], g = [0, 0, 0], p = [0, 0, 0], to = [0, 0, 0], was = [0, 0, 0], hub_ = [0, 0, 0], seen = [0, 0, 0], spare = [0, 0, 0], see = new THREE.Vector3(), from_ = new THREE.Vector3(), turn = { by: 0, pace: 0 }, tip = { by: 0, pace: 0 }; let there = false, trail = [], route = null, lost = 0, pull = 0, stuck = 0, wait = 0, astray = 0, held_ = 0, buried = 0;
+    const near = function (x, y, z) { return Math.hypot(x - hub_[0], y - hub_[1] + 0.4, z - hub_[2]) - BODY; };      // how far it is from what drives there
+    /** Where it leads away from what is near, into g; → how sure that is (0 to 1). */
+    const slope = function (x, y, z) { const h = 0.12; g[0] = air.at(x + h, y, z) - air.at(x - h, y, z); g[1] = air.at(x, y + h, z) - air.at(x, y - h, z); g[2] = air.at(x, y, z + h) - air.at(x, y, z - h); if (near(x, y, z) < 0.3) g[1] += 0.1; const long = Math.hypot(g[0], g[1], g[2]); if (long > 1e-5) { g[0] /= long; g[1] /= long; g[2] /= long; } return Math.min(1, long / 0.24); };
+    const push = function (by) { p[0] += g[0] * by; p[1] += g[1] * by; p[2] += g[2] * by; return air.at(p[0], p[1], p[2]); };
+    const swerve = function (s, goal, dt) { const k = 9, most = Math.max(-TURN, Math.min(TURN, (goal - s.by) * 4.5)); s.pace += (most - s.pace) * (1 - Math.exp(-k * dt)); s.by += s.pace * dt; };
+    /** From where it is towards a spot, in small steps, never nearer to anything than HARD; and never so far round a corner that the straight line from picture to picture leads through it. */
+    const travel = function (x, y, z, dt) {
+      const steps = Math.max(1, Math.min(60, Math.ceil(Math.hypot(x - c[0], y - c[1], z - c[2]) / 0.12))), soft = 1 - Math.exp(-dt * 9 / steps), a = c[0], b = c[1], d = c[2];
+      for (let n = 0; n < steps; n++) {
+        const left = 1 / (steps - n), here = air.at(c[0], c[1], c[2]); p[0] = c[0] + (x - c[0]) * left; p[1] = c[1] + (y - c[1]) * left; p[2] = c[2] + (z - c[2]) * left;
+        const body = near(p[0], p[1], p[2]); if (body < 0) { g[0] = p[0] - hub_[0]; g[1] = Math.max(0.25, p[1] - hub_[1] + 0.4); g[2] = p[2] - hub_[2]; const long = Math.hypot(g[0], g[1], g[2]); g[0] /= long; g[1] /= long; g[2] /= long; push(Math.min(0.12, -body)); }      // what it follows comes towards it: it gives way, and rather upwards
+        let free = air.at(p[0], p[1], p[2]); if (free < SOFT) { const steep = slope(p[0], p[1], p[2]); free = push((SOFT - free) * soft * steep); }
+        for (let k = 0; k < 4 && free < HARD; k++) { slope(p[0], p[1], p[2]); free = push(Math.min(here < HARD ? 0.03 : 0.3, HARD - free + 0.012)); }
+        if (free < HARD && free <= here || Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) > 0.3 || n > 1 && air.reach(a, b, d, p[0], p[1], p[2], 0.22) < 1) break; c[0] = p[0]; c[1] = p[1]; c[2] = p[2];
+      }
+    };
+    const guard = { air: air, off: off, get lost() { return lost; }, free: function () { return air.at(c[0], c[1], c[2]); },
+      begin: function () { there = false; trail = []; }, clear: function (x, y, z) { const w = camera.position; return air.reach(w.x, w.y, w.z, x, y, z, SOFT) === 1; },
+      lane: function (from, end, hub) {
+        const a = [from[0], from[1], from[2]], b = [end.x, end.y, end.z], line = air.way(a, b) || [a, b]; for (let k = 0; k < 3; k++) { c[k] = a[k]; was[k] = seen[k] = hub[k]; off[k] = pace[k] = 0; } trail = line.slice(1).concat([hub.slice()]); lost = pull = stuck = wait = astray = turn.by = turn.pace = tip.by = tip.pace = 0; route = null; there = true;
+        for (let round = 0; round < 3; round++) for (let n = line.length - 2; n > 0; n--) { const p = line[n], q = line[n - 1], r = line[n + 1], u = [0, 1, 2].map(function (k) { return p[k] + (q[k] - p[k]) * 0.28; }), v = [0, 1, 2].map(function (k) { return p[k] + (r[k] - p[k]) * 0.28; }); line.splice(n, 1, u, v); }      // corners are rounded
+        return line;
+      },
+      along: function (line, end, share, at) {
+        let long = 0; const n = line.length, far = []; for (let i = 1; i < n; i++) { const q = i === n - 1 ? [end.x, end.y, end.z] : line[i], p = line[i - 1]; far.push(Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2])); long += far[i - 1]; }
+        let s = share * long, i = 0; while (i < n - 2 && s > far[i]) s -= far[i++]; const p = line[i], q = i === n - 2 ? [end.x, end.y, end.z] : line[i + 1], t = far[i] ? Math.min(1, s / far[i]) : 1; at.set(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t);
+      },
+      step: function (dt, hub, aim, rather) {
+        const w = camera.position; from_.copy(w); if (rather) w.set(rather[0], rather[1], rather[2]); if (!hub) { spare[0] = w.x; spare[1] = -99; spare[2] = w.z; hub = spare; } const alone = hub === spare, hop = there === false || !alone && Math.hypot(hub[0] - was[0], hub[2] - was[2]) > 1.5; hub_[0] = hub[0]; hub_[1] = hub[1]; hub_[2] = hub[2]; air.look(hub[0], hub[2], c);
+        if (hop && alone) { let rise = 0; while (Math.abs(rise) < 12 && (w.y + rise < 1.5 && rise < 0 || air.at(w.x, w.y + rise, w.z) < HARD)) rise = rise < 0 ? -rise : -rise - 0.2; if (Math.abs(rise) >= 12) return; c[0] = w.x; c[1] = w.y + rise; c[2] = w.z; pace[0] = pace[1] = pace[2] = 0; there = true; travel(c[0], c[1], c[2], dt); }      // it begins in something: just below or above that
+        else if (hop) { let t = air.reach(hub[0], hub[1], hub[2], w.x, w.y, w.z, SOFT); if (air.at(hub[0], hub[1], hub[2]) < 0.2) for (t = 0.2; t < 1 && air.at(hub[0] + (w.x - hub[0]) * t, hub[1] + (w.y - hub[1]) * t, hub[2] + (w.z - hub[2]) * t) < HARD;) t += 0.05; t = Math.max(0.05, t); for (let k = 0; k < 3; k++) { c[k] = hub[k] + ([w.x, w.y, w.z][k] - hub[k]) * t; pace[k] = 0; }      // what it follows is under something: as near as there is room again, or else above it
+          if (air.at(c[0], c[1], c[2]) < 0.2) for (let rise = 0; rise < 12; rise += 0.2) if (air.at(hub[0], hub[1] + rise, hub[2]) > HARD) { c[0] = hub[0]; c[1] = hub[1] + rise; c[2] = hub[2]; break; }
+          trail.length = 0; lost = pull = astray = 0; route = null; there = true; travel(c[0], c[1], c[2], dt); }
+        else {
+          const open = alone || air.at(hub[0], hub[1], hub[2]) < 0.2 || air.reach(hub[0], hub[1], hub[2], c[0], c[1], c[2], 0.2) === 1; if (open) { trail.length = 0; lost = 0; seen[0] = hub[0]; seen[1] = hub[1]; seen[2] = hub[2]; }
+          else { lost += dt; const last = trail[trail.length - 1]; if (!last) trail.push(seen.slice()); else if (air.reach(hub[0], hub[1], hub[2], last[0], last[1], last[2], 0.2) < 1) trail.push(was.slice()); while (trail.length > 1 && air.reach(c[0], c[1], c[2], trail[1][0], trail[1][1], trail[1][2], 0.3) === 1) trail.shift(); }
+          const held = Math.hypot(off[0], off[1], off[2]); if (held < 0.8 || alone) astray = 0; else if (held > 2.5 && held > held_ - dt && air.at(w.x, w.y, w.z) > 0.4 && air.reach(hub[0], hub[1], hub[2], w.x, w.y, w.z, 0.2) === 1) astray += dt; held_ = held; if (!lost && !astray) { route = null; stuck = 0; } wait -= dt;
+          if ((lost > 0.35 || astray > 0.5) && held > 0.6 && !trail.length && !(route && route.length)) stuck = 1;
+          if ((lost > 0.35 || astray > 0.5) && held > 0.6 && (trail.length || route && route.length || wait <= 0)) {      // it does not see what it follows, or hangs far away from its place, and cannot get there: back on the way that was driven, or, if that is too narrow for it, on any other
+            if (stuck > 0.2 && wait <= 0) { stuck = 0; wait = 0.5; const x = w.x, y = w.y, z = w.z, free = air.at(x, y, z) > 0.4; route = air.way(c, free ? [x, y, z] : hub, 600); if (route) route.shift(); }
+            pull = Math.min(8, pull + dt * 14); const line = route && route.length ? route : trail.length ? trail : [c.slice()], a = line[0], far = Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]) || 1, by = Math.min(1, pull * dt / far), x = c[0], y = c[1], z = c[2]; if (far < 0.4 && (line === route || trail.length > 1)) line.shift();
+            travel(x + (a[0] - x) * by, y + (a[1] - y) * by, z + (a[2] - z) * by, dt); stuck = Math.hypot(c[0] - x, c[1] - y, c[2] - z) < 0.3 * pull * dt || far < 0.4 && line.length < 2 ? stuck + dt : Math.max(0, stuck - dt);
+          } else {
+            pull = Math.max(0, pull - dt * 8); const rate = 3.4, k_ = rate * 1.75, fade = Math.exp(-k_ * dt); for (let k = 0; k < 3; k++) { const push = (pace[k] + k_ * off[k]) * dt; to[k] = (k ? k > 1 ? w.z : w.y : w.x) + (off[k] + push) * fade; pace[k] = (pace[k] - k_ * push) * fade; } travel(to[0], to[1], to[2], dt);
+          }
+        }
+        buried = air.at(c[0], c[1], c[2]) < 0.05 ? buried + dt : 0; if (buried > 0.25 && !alone) { buried = 0; there = false; }      // something large that moves has come over it and stays: the next picture is a new one
+        const fresh = hop ? 0 : 1; for (let k = 0; k < 3; k++) { const now = c[k] - (k ? k > 1 ? w.z : w.y : w.x); if (fresh && Math.abs(now - off[k]) > 1e-6 && Math.abs(c[k] - to[k]) > 1e-4) pace[k] = Math.max(-9, Math.min(9, (now - off[k]) / dt)); off[k] = now; was[k] = hub[k]; }
+        // Held aside it looks at what it follows as well as it can, but it never turns or tips faster than TURN for that; and right above it the picture does not spin round.
+        const held = Math.hypot(c[0] - from_.x, c[1] - from_.y, c[2] - from_.z); w.copy(from_); if (hop || alone) turn.by = turn.pace = tip.by = tip.pace = 0; if (alone || held < 1e-4 && Math.abs(turn.by) + Math.abs(tip.by) < 1e-4) { if (alone) w.set(c[0], c[1], c[2]); return; }
+        const long = Math.max(2, Math.hypot(w.x - hub[0], w.y - hub[1], w.z - hub[2])), k = Math.min(1, held / 2) * aim; see.set(1, 0, 0).applyQuaternion(camera.quaternion); const way = Math.atan2(see.z, -see.x); camera.getWorldDirection(see); const down = Math.asin(Math.max(-1, Math.min(1, see.y)));
+        see.multiplyScalar(long).add(w); const x = see.x + (hub[0] - see.x) * k - c[0], y = see.y + (hub[1] - 0.3 - see.y) * k - c[1], z = see.z + (hub[2] - see.z) * k - c[2], flat = Math.hypot(x, z), share = Math.max(0, Math.min(1, (flat - 0.5) / 2)) * aim;
+        let by = Math.atan2(x, z) - way; by = Math.atan2(Math.sin(by), Math.cos(by)); if (Math.abs(by - turn.by) > Math.PI && Math.abs(by) > 2.3) by -= Math.PI * 2 * Math.sign(by); swerve(turn, by * share * share * (3 - 2 * share), dt); const a = way + turn.by, ahead = Math.max(0.05, x * Math.sin(a) + z * Math.cos(a)); swerve(tip, (Math.atan2(y, ahead) - down) * aim, dt);
+        const b = Math.max(-1.55, Math.min(1.55, down + tip.by)); w.set(c[0], c[1], c[2]); camera.up.set(0, 1, 0); camera.lookAt(w.x + Math.sin(a) * Math.cos(b), w.y + Math.sin(b), w.z + Math.cos(a) * Math.cos(b));
+      } };
+    return guard;
   };
   /** Something that drives: a pod, a robot. heading 0 looks along +z; steering to the right turns towards -x.
       options: speed (metres a second at full throttle), turn (radians a second), grip, pivot (true: it has a wheel on either side

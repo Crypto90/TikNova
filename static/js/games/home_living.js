@@ -69,7 +69,7 @@
     const day = new THREE.RectAreaLight(0xcfe2ff, 0, long, WIN.high); day.position.set(-W / 2 - 0.2, WIN.high / 2, middle); day.lookAt(0, WIN.high / 2 - 1, middle); site.add(day);
     const beam = new THREE.SpotLight(0xe8f3ff, 0, 24, 0.58, 0.8, 0.55); site.add(beam, beam.target);
     const sun = sky.light; Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 26, bottom: -26, near: 5, far: 120 }); sun.shadow.mapSize.set(3072, 3072); sun.shadow.radius = 2; sun.shadow.bias = -0.0006;
-    const motes = site.motes(site.fine ? 300 : 120, [-W / 2, W * 0.3, -D * 0.4, D * 0.4, 9], 0.04, 0xffeccb), eye = HOME.eye(kit, { width: W, depth: D, high: H, walls: low, loose: bodies.loose }), probe = HOME.probe(THREE, kit, [0, 6.5, 0]); site.trash.push(probe);
+    const motes = site.motes(site.fine ? 300 : 120, [-W / 2, W * 0.3, -D * 0.4, D * 0.4, 9], 0.04, 0xffeccb), eye = HOME.eye(kit, { width: W, depth: D, high: H, walls: low }), probe = HOME.probe(THREE, kit, [0, 6.5, 0]); site.trash.push(probe);
     if (ground.mirror) ground.mirror.hidden = [litter.group, motes.dots];
     [film, lamp.down].forEach(function (light) { light.shadow.autoUpdate = false; });
     let strong = 0;
