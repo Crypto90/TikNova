@@ -100,7 +100,7 @@
 
   // ── The main window ──
   const book = {}, views = new Map(), windows = new Map(), closed = new Map();      // what was told last, the pictures that have joined, their windows, and since when one of them is gone
-  let given = null, kit = null, wanted = {}, stream = null, sheet = null, reach = 0, level = 0, frames = 0, slow = 0, way = "", ask = null; const opening = new Set(), blocked = new Set(); let turn = Promise.resolve();
+  let given = null, kit = null, wanted = {}, stream = null, sheet = null, reach = 0, level = 0, frames = 0, slow = 0, way = "", ask = null, waits = false; const opening = new Set(), blocked = new Set(); let turn = Promise.resolve();
   const post = function (path, data) { return fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }).then(function (answer) { return answer.json(); }); };
   const each = function (run) { views.forEach(function (one, kind) { try { run(one, kind); } catch (error) { console.warn("[TikNova] a picture could not be reached", error); } }); };      // its window may close at any moment
 
@@ -108,6 +108,7 @@
     const told = Array.prototype.slice.call(arguments, 1);
     if (what === "hud") book.hud = Object.assign(book.hud || {}, told[0]); else if (what !== "line" && what !== "cannons") book[what] = told;
     each(function (one) { one.show[what].apply(null, told); });
+    if (what === "paint" && waits && told[0].enabled) { waits = false; obey(wanted); }      // the streamer plays this game again: its pictures come back
   };
   PICTURES.mirrored = function (loading) {
     if (PICTURES.view) return loading;
@@ -179,7 +180,8 @@
     if (opening.has(kind) || views.has(kind)) return; opening.add(kind);
     // One after the other: not every system says which address the window is for that it is asked to open, so the one that was announced last has to be the one that comes.
     turn = turn.then(function () { return post("/api/play/picture", { game: given.game, kind: kind }); }).then(function (told) {      // the server keeps where this window was, and tells the program that opens it
-      if (!told.success || views.has(kind) || !wanted[kind] || !wanted[kind].on) return;
+      if (told.waits) waits = true;                                // another game is being played, and this one is only still open: that one has the pictures now
+      if (told.waits || !told.success || views.has(kind) || !wanted[kind] || !wanted[kind].on) return;
       const app = new URLSearchParams(window.location.search).has("app") ? "&app=1" : "", win = window.open("/overlay/" + given.game + "?view=" + kind + app, "tiknova-" + given.game + "-" + kind, "popup=1,width=" + told.width + ",height=" + told.height);
       if (win) { windows.set(kind, win); blocked.delete(kind); if (window.focus) window.focus(); } else blocked.add(kind);      // a browser only opens a window when somebody clicks
       asking();
@@ -197,12 +199,12 @@
     if (views.size) lay();
   };
   /** A window the streamer has closed is switched off, so it does not come back by itself. Not at once: when the game itself is being closed, its other windows close
-      a moment before this page is gone, and next time they should be there again. */
+      a moment before this page is gone, and next time they should be there again. And not while another game with the same settings is being played: the server knows. */
   const watch = function () {
     windows.forEach(function (win, kind) {
       if (!win.closed) { closed.delete(kind); return; } if (views.has(kind)) part(kind);
       if (!closed.has(kind)) { closed.set(kind, performance.now()); return; } if (performance.now() - closed.get(kind) < 2000) return;
-      windows.delete(kind); closed.delete(kind); if (wanted[kind] && wanted[kind].on) { wanted[kind] = Object.assign({}, wanted[kind], { on: false }); post("/api/play/pictures", { kind: kind, on: false }).catch(function () { /* the app has ended */ }); }
+      windows.delete(kind); closed.delete(kind); if (wanted[kind] && wanted[kind].on) { wanted[kind] = Object.assign({}, wanted[kind], { on: false }); post("/api/play/pictures", { kind: kind, on: false, game: given.game }).then(function (told) { if (told.waits) { waits = true; wanted = told.pictures; } }).catch(function () { /* the app has ended */ }); }
     });
   };
   PICTURES.play = function (options) {
