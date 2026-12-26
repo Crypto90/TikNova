@@ -2,7 +2,7 @@
 "use strict";
 const assert = require("node:assert/strict");
 const path = require("node:path");
-const clock = require(path.join(__dirname, "..", "static", "js", "dashboard", "clock.js"));
+const clock = require(path.join(__dirname, "..", "static", "js", "worldclock.js"));
 const utc = function (text) { return Date.parse(text + "Z"); }, HOUR = 3600000;
 const place = function (zone, country, main) { return { zone: zone, country: country, main: Boolean(main) }; };
 const BERLIN = place("Europe/Berlin", "DE"), TOKYO = place("Asia/Tokyo", "JP"), INDIA = place("Asia/Kolkata", "IN"), SAO_PAULO = place("America/Sao_Paulo", "BR"), RIYADH = place("Asia/Riyadh", "SA");
@@ -12,6 +12,19 @@ clock.PLACES.forEach(function (entry) { assert.match(entry.country, /^[A-Z]{2}$/
 assert.equal(new Set(clock.PLACES.map(function (entry) { return entry.country; })).size, clock.PLACES.length);
 assert.ok(clock.PLACES.length > 200);
 assert.equal(clock.at(0, "Mars/Olympus"), null);
+
+// An older browser knows some zones by their old name only: they have their time all the same, in the names and lists of the page as well.
+{
+  const all = Intl.DateTimeFormat, file = require.resolve(path.join(__dirname, "..", "static", "js", "worldclock.js"));
+  Intl.DateTimeFormat = function (language, options) { if (options && /Kyiv|Nuuk/.test(options.timeZone)) throw new RangeError(options.timeZone); return new all(language, options); };
+  delete require.cache[file];
+  const old = require(file), words = old.words("en", "Europe/Berlin"), KYIV = place("Europe/Kyiv", "UA"), when = utc("2026-01-15T18:00");
+  assert.equal(old.at(when, "Europe/Kyiv").hour, 20);
+  assert.match(words.time(when, "Europe/Kyiv"), /8|20/);
+  assert.match(words.there([KYIV, BERLIN], when, when + HOUR)[0], /Ukraine/);
+  assert.ok(words.primeTime(KYIV, when) && words.time(when, "America/Nuuk"));
+  Intl.DateTimeFormat = all;
+}
 
 // Winter and summer time, zones off by half an hour, and the day over there.
 assert.deepEqual(clock.at(utc("2026-01-15T18:00"), "Europe/Berlin"), { hour: 19, minute: 0, weekday: 3, day: 20468 });

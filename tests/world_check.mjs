@@ -9,6 +9,7 @@ import { open } from "./mini_dom.mjs";
 const JS = path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), "static/js/"), HTML = fs.readFileSync(process.argv[2], "utf8"), STATES = JSON.parse(fs.readFileSync(process.argv[3], "utf8"));
 const OWN = [...HTML.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]).find((code) => code.includes("const WORLD"));
 const PLACES = ["observatory", "lagoon", "cargo", "candy"];
+const PICTURES_SET = { tall: { on: false, cam: "top", at: [0, 0, 0.4, 0.2], shows: "all", look: "broad", whole: false }, wide: { on: false, cam: "none", at: [0, 0, 0.4, 0.2], shows: "plain", look: "broad", whole: false } };
 let failed = 0;
 const check = (what, fine, more) => { if (!fine) failed++; console.log((fine ? "ok   " : "FAIL ") + what + (fine || more === undefined ? "" : "  " + JSON.stringify(more))); };
 
@@ -39,8 +40,9 @@ function celebrate(left, held = false, from = STATES.won) {
   const it = { seat: "", round: structuredClone(from), said: [], ends: left * 1000, held, asked: [], lines: new Set() };
   it.state = () => ({ ...structuredClone(it.round), held: it.held, left: it.round.phase === "won" ? Math.max(0, it.ends - it.page.time) / 1000 : 0 });
   it.begin = () => { it.round = { ...structuredClone(STATES.next), round: it.round.round + 1, seed: it.round.seed + 1 }; };
-  it.page = open(HTML, [{ code: BROWSER }, JS + "overlay.js", { code: AROUND }, JS + "play3d.js", { code: GAME }, { code: OWN }], (url, body) => {
+  it.page = open(HTML, [{ code: BROWSER }, JS + "overlay.js", { code: AROUND }, JS + "play3d.js", JS + "pictures.js", { code: GAME }, { code: OWN }], (url, body) => {
     const what = url.split("/").pop();
+    if (url === "/api/play/pictures") return { pictures: structuredClone(PICTURES_SET) };
     if (!url.startsWith("/api/shine/")) return {};
     it.asked.push([what, it.page.time]); it.said.push([what, body]);
     if (what === "places") return { places: PLACES.map((deck) => ({ deck, picture: "/static/img/decks/" + deck + ".webp" })), records: {} };
@@ -179,6 +181,27 @@ function celebrate(left, held = false, from = STATES.won) {
   check("no round begins while the streamer is choosing", !it.page.$("#choice").hidden && !it.since("begin", 0).length && own.BUILT.length === 1, own.BUILT);
   own.dispatchEvent(new own.Event("keydown", { code: "Escape", key: "Escape" })); await it.pass(8);
   check("and it does as soon as the list is closed", it.since("begin", 0).length === 1 && own.BUILT.length === 2 && !it.away(), [own.BUILT, it.page.errors]);
+}
+
+// ── Another picture of the same game (static/js/pictures.js): the same page, opened by the window that plays ──
+{
+  const it = celebrate(20), main = it.page.window; await it.pass(4);
+  const asked = [];
+  const second = open(HTML, [{ code: BROWSER + 'location.search = "?view=tall"; innerWidth = 540; innerHeight = 960; devicePixelRatio = 1;' }, JS + "overlay.js", { code: AROUND + "\nHEARD = []; SFX = { hear: function (_sound, audible) { HEARD.push(audible); } }; CHEERS = 0; FX = { cannons: function () { CHEERS += 1; } };" },
+    JS + "play3d.js", JS + "pictures.js", { code: "opener = null; const go = PICTURES.join; PICTURES.join = function (show, gone) { JOIN = function (main) { window.opener = main; go(show, gone); }; };" }, { code: GAME }, { code: OWN }], (url) => { asked.push(url); return {}; }, {}), page = second.window, s = second.$, on = async (seconds) => { for (let i = 0; i < seconds * 4; i++) { await it.pass(0.25); await second.pass(250); } };
+  page.JOIN(main); await on(4);
+  check("it takes no seat, asks the server for nothing the game asks for, and makes no sound", !asked.some((url) => /seat|report|begin|leave|won/.test(url)) && page.HEARD.every((audible) => !audible) && page.BUILT.length === 0, [asked, page.HEARD]);
+  check("it shows what the game shows: the round, the card with the winners and the vote", s("#podium").children.length === it.page.$("#podium").children.length && s("#podium").children.length > 0 && !s("#ballot").hidden && second.document.querySelectorAll(".choice").length === STATES.won.vote.length && s("#chip").textContent === it.page.$("#chip").textContent, second.errors);
+  it.event({ effect: "vote", votes: [3, 0, 1] }); await on(0.5); check("votes are counted in it, too", second.document.querySelectorAll(".choice u").map((node) => node.textContent).join() === "3,0,1");
+  check("the game has what the webcam at the top leaves of its window", s("#stage").style.top === (540 * 9 / 16) + "px" && s("#stage").style.height === (960 - 540 * 9 / 16) + "px", s("#stage").style.top);
+  main.PICTURES.tell("hud", { share: 0.25, elapsed: 61, jam: 0 }); await on(0.25); check("the bar and the time go along", s("#bar-fill").style.width === "25.0%" && s("#time").textContent === "1:01", [s("#bar-fill").style.width, s("#time").textContent]);
+  await on(30); check("the next round is begun once, by the game, and both show it", it.since("begin", 0).length === 1 && !s("#stage").classList.contains("won") === !it.page.$("#stage").classList.contains("won") && s("#chip").textContent === it.page.$("#chip").textContent, [s("#chip").textContent, it.page.$("#chip").textContent]);
+  check("and what is said on the line is said in both", second.errors.length === 0 && s("#line").textContent !== "" && s("#line").textContent === it.page.$("#line").textContent, [s("#line").textContent, second.errors]);
+  const sets = main.PICTURES; it.page.news("play_pictures", { pictures: { ...PICTURES_SET, tall: { ...PICTURES_SET.tall, on: true, shows: "plain", cam: "none" } } }); await on(0.5);
+  check("the streamer changes what it shows: at once, and the game's own window stays as it is", s("#stage").classList.contains("plain") && s("#stage").style.top === "0px" && !it.page.$("#stage").classList.contains("plain"), s("#stage").className);
+  it.page.news("play_pictures", { pictures: { ...PICTURES_SET, tall: { ...PICTURES_SET.tall, on: true, shows: "none", cam: "none" } } }); await on(0.5);
+  check("only the game: also without the winners, the votes and the thanks, which a display that is switched off still shows", ["plain", "bare"].every((one) => s("#stage").classList.contains(one)), s("#stage").className);
+  main.closed = true; let shut = 0; page.close = () => { shut += 1; }; await second.pass(1000); check("the game is closed: this window closes, too", shut > 0);
 }
 console.log(failed ? `${failed} failed` : "all fine");
 process.exit(failed ? 1 : 0);

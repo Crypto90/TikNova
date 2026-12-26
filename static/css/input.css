@@ -98,6 +98,12 @@
   .tn-modal-head { @apply flex items-center justify-between px-6 py-4 border-b border-gray-800 text-lg font-bold text-white; }
   .tn-modal-body { @apply px-6 py-5 space-y-4; }
   .tn-modal-foot { @apply flex justify-end gap-3 px-6 py-4 border-t border-gray-800; }
+  /* The little drawing of another picture of a game, with the webcam in it (static/js/dashboard/pictures.js) */
+  .tn-picture { @apply relative shrink-0 overflow-hidden rounded-lg bg-gray-950 border border-gray-600; }
+  .tn-picture-scene { @apply absolute overflow-hidden bg-cover bg-center bg-gray-800; }
+  .tn-picture-panel { @apply absolute rounded bg-gray-950/75 border border-white/20; }
+  .tn-picture-cam { @apply absolute flex items-center justify-center rounded bg-brand-600/80 border border-white/70 text-white cursor-move touch-none select-none focus-visible:ring-2 focus-visible:ring-white; }
+  .tn-picture-cam > span { @apply absolute right-0 bottom-0 w-3.5 h-3.5 bg-white rounded-tl cursor-nwse-resize; }
   .tn-stat { @apply bg-gray-900 border border-gray-700 rounded-xl px-4 py-3; }
   .tn-stat-value { @apply text-2xl font-black text-white tabular-nums; }
   .tn-stat-label { @apply text-[11px] uppercase tracking-wide text-gray-400 font-bold; }

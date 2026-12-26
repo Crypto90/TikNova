@@ -17,7 +17,7 @@ import requests
 from flask import request, send_from_directory
 
 from . import economy, i18n, moderation, paths
-from .core import app, as_int, body, cfg_get, cfg_set, cfg_update, db, emit_audio, fail, logger, notify, ok
+from .core import ChatMessage, app, as_int, body, cfg_get, cfg_set, cfg_update, db, emit, emit_audio, fail, logger, notify, ok, seldom
 from .state import session
 from .state import run_async
 
@@ -97,6 +97,7 @@ _EDGE_BY_LOCALE = {
     "id-ID": ("id-ID-GadisNeural", "id-ID-ArdiNeural"),
 }
 _TIKTOK_INDEX = {v[0]: v for v in TIKTOK_VOICES}
+_EDGE_NAME = re.compile(r"edge:[a-z]{2,3}(?:-[A-Za-z]{2,12}){1,2}-[A-Za-z]+Neural")      # edge:de-AT-JonasNeural, edge:zh-CN-liaoning-XiaobeiNeural
 # The voice of a streamer who has not chosen one, by the language of the app.
 _FIRST_VOICE = {
     "en": "en_us_001", "de": "de_001", "fr": "fr_001", "es": "es_002", "pt": "br_001", "ja": "jp_001", "ko": "kr_003", "id": "id_001",
@@ -170,6 +171,11 @@ def all_voices() -> list[dict]:
     return voices + edge_voices()
 
 
+def is_voice(name) -> bool:
+    """Whether a voice may be called this. Asks nobody, so a Microsoft voice that does not exist may still pass."""
+    return isinstance(name, str) and (name in _TIKTOK_INDEX or bool(_EDGE_NAME.fullmatch(name)))
+
+
 def language_of(voice: str) -> str:
     """The language a voice speaks: "de" for de_001 and for edge:de-AT-JonasNeural."""
     locale = voice[5:] if voice.startswith("edge:") else _TIKTOK_INDEX[voice][3] if voice in _TIKTOK_INDEX else "en"
@@ -196,6 +202,12 @@ def _edge_fallback_for(voice: str) -> str:
     return male if entry and entry[4] == "Male" else female
 
 
+def _complain(what: str, *about) -> None:
+    """A line in the log, once a minute for each kind: a busy chat without internet would push everything else out of there."""
+    if seldom(what):
+        logger.warning(what, *about, stacklevel=2)
+
+
 def _tiktok_synthesize(text: str, voice: str) -> bytes | None:
     try:
         response = requests.post(TIKTOK_TTS_URL, json={"text": text, "voice": voice}, timeout=15)
@@ -203,9 +215,9 @@ def _tiktok_synthesize(text: str, voice: str) -> bytes | None:
             payload = response.json()
             if payload.get("success") and payload.get("data"):
                 return base64.b64decode(payload["data"])
-        logger.warning("TikTok voice service answered %s", response.status_code)
+        _complain("TikTok voice service answered %s", response.status_code)
     except (requests.RequestException, ValueError) as error:
-        logger.warning("TikTok voice service failed: %s", error)
+        _complain("TikTok voice service failed: %s", error)
     return None
 
 
@@ -223,7 +235,7 @@ def _edge_synthesize(text: str, voice: str, rate: int = 0, pitch: int = 0) -> by
         data = _run(collect())
         return data or None
     except Exception as error:  # noqa: BLE001
-        logger.warning("Microsoft voice %s failed: %s", voice, error)
+        _complain("Microsoft voice %s failed: %s", voice, error)
         return None
 
 
@@ -398,7 +410,7 @@ def _take_place() -> _Place:
 
 
 def _hand_in(place: _Place, audio: dict | None) -> None:
-    """The speech of this place is ready, or (None) there is none."""
+    """The speech of this place is ready, or there is none: None if it could not be made, {} if it was stopped before."""
     with _line_lock:
         place.ready, place.audio = True, audio
         gone = _move_on() if place in _line else [(place, _send(place))]
@@ -407,11 +419,11 @@ def _hand_in(place: _Place, audio: dict | None) -> None:
 
 def _send(place: _Place) -> bool | str:
     """It took a moment to make, and it may have waited its turn: meanwhile the message may have been taken off, or all speech stopped."""
-    if not place.audio:
+    if place.audio is None:
         return False
     try:
         with app.app_context():
-            if not moderation.may_speak(place.about):
+            if not place.audio or not moderation.may_speak(place.about):
                 return i18n.t("stopped before it was read")
             emit_audio("play_tts", {**place.audio, "id": place.about["id"], "username": place.about["username"]})
             return True
@@ -453,14 +465,17 @@ def _speak_now(place: _Place, text: str, voice: str, volume: int, rate: int = 0,
     """Returns whether there was something to hear."""
     audio = None
     try:
-        audio = {"url": synthesize(text, voice, rate, pitch), "volume": max(0, min(100, volume)) / 100, "text": text}
+        if moderation.may_speak(place.about):
+            audio = {"url": synthesize(text, voice, rate, pitch), "volume": max(0, min(100, volume)) / 100, "text": text}
+        else:
+            audio = {}                                  # stopped while it waited to be made: so a long line ends at once, and no service is asked for it
     except SpeechError as error:
         notify(f"Text-to-speech: {error}", "error")
     except Exception:  # noqa: BLE001 - a full disk, for example
         logger.exception("Speech could not be made")
     finally:
         _hand_in(place, audio)
-    return audio is not None
+    return bool(audio)
 
 
 def speak(text: str, voice: str | None = None, volume: int | None = None):
@@ -566,6 +581,18 @@ def _other_alphabet(text: str) -> bool:
     return False
 
 
+def _without_links(message: str, settings: dict) -> str:
+    """What of a chat message is read aloud, as long as the settings allow."""
+    return " ".join(_BARE_LINK.sub("", _URL.sub("", message)).split())[: as_int(settings.get("max_length"), 200, 10, MAX_CHARS)]
+
+
+def _ended(answer, fine: str) -> tuple[bool, str]:
+    """Whether speech was heard, and what the log says about it. ``answer`` is what ``_when_done`` gives: False if no speech could be
+    made, or a text that says why it was not read."""
+    heard = answer is not False and not isinstance(answer, str)
+    return heard, answer if isinstance(answer, str) else fine if heard else i18n.t("failed: no voice service answered")
+
+
 def handle_chat(event: dict) -> bool:
     """Read a chat message aloud if the settings say so. Returns True if it was queued."""
     settings = config()
@@ -602,7 +629,7 @@ def handle_chat(event: dict) -> bool:
     if settings.get("latin_only") and _other_alphabet(message):
         _note(event, i18n.t("skipped: other alphabet"), message)
         return False
-    to_read = " ".join(_BARE_LINK.sub("", _URL.sub("", message)).split())[: as_int(settings.get("max_length"), 200, 10, MAX_CHARS)]
+    to_read = _without_links(message, settings)
     if not clean_text(to_read):
         _note(event, i18n.t("skipped: only a link"), message)
         return False
@@ -624,13 +651,11 @@ def handle_chat(event: dict) -> bool:
     entry = _note(event, i18n.t("on its way"), to_read, read=None)
 
     def done(answer) -> None:
-        """Only now the log may say "read". ``answer``: False if no speech could be made, or a text that says why it was not read."""
-        heard = answer is not False and not isinstance(answer, str)
+        """Only now the log may say "read"."""
+        heard, status = _ended(answer, i18n.t("read aloud in your language") if settings.get("read_translation") else i18n.t("read aloud"))
         if not heard and cost:
             economy.earn(username, cost, "text-to-speech given back", counts_for_level=False)
             db.session.commit()
-        status = answer if isinstance(answer, str) else i18n.t("failed: no voice service answered") if not heard \
-            else i18n.t("read aloud in your language") if settings.get("read_translation") else i18n.t("read aloud")
         entry.update(status=status + (" " + i18n.t("(coins given back)") if cost and not heard else ""), read=heard)
 
     with moderation.about(event):
@@ -639,6 +664,59 @@ def handle_chat(event: dict) -> bool:
         else:
             _when_done(speak(says(name, to_read, voice), voice, settings["volume"]), done)
     return True
+
+
+def read_message(number: int, translated: bool | None = None) -> None:
+    """Read a message of the chat log aloud, because the streamer wants it heard: in the language it was written in, or ``translated`` into
+    theirs (None: as the settings say). So nobody asks who may use speech, how often and for how many coins. Filtered words and what was
+    taken off the stream stay unheard all the same. Raises SpeechError if it cannot be read. Needs an app context."""
+    from . import translate
+    settings, row = config(), db.session.get(ChatMessage, number)
+    if row is None:
+        raise SpeechError("This message is not in the chat log any more.")
+    # The moment is this one: what is stopped or taken off while the translation is on its way is not heard any more.
+    event = {"id": row.id, "username": row.username or "", "nickname": row.nickname or "", "message": row.message or "", **moderation.moment()}
+    if not moderation.may_speak(event):
+        raise SpeechError("What was taken off the stream is not read aloud.")
+    text, prefix = event["message"].strip(), (settings["prefix"] or "").strip()
+    if prefix and re.match(re.escape(prefix) + r"\s", text, re.I):
+        text = text[len(prefix):]
+    text, language = _without_links(text, settings), translate.language_for(row, event["username"])
+    if not clean_text(text):
+        raise SpeechError("There is nothing to read in this message.")
+    into, bad = settings["read_translation"] if translated is None else translated, _bad(text)
+    # Chat that is not translated has no language in the log: the service says which one a sentence is in. What its viewer wrote in before is
+    # the answer for a "lol", and if no service has one.
+    unsure = not language or (not row.language and translate.tells_the_language(text))
+    if not bad and (into or unsure):
+        mine = translate.config()["my_language"]
+        db.session.commit()                              # the service takes its time: meanwhile somebody else can have this line to the database
+        try:
+            said, found = translate.translate(text, mine)
+        except translate.TranslationError as error:
+            if into:
+                raise SpeechError(str(error)) from error
+            said, found = text, ""
+        if into:
+            text, language = text if translate.same_language(found, mine) else said[:MAX_CHARS], mine
+        else:
+            language = found or language
+        bad = _bad(text)
+    if bad:
+        raise SpeechError("Not spoken: a filtered word is in it.")
+    named = fit_to_say(event)
+    own = viewers().get(event["username"].lower(), {}).get("voice")
+    voice = own or translate.voice_speaking(language, settings["voice"])
+    if not own and settings["random_voice"]:
+        voice = _any_voice(voice)
+    entry = _note(event, i18n.t("on its way"), text, read=None)
+
+    def done(answer) -> None:
+        heard, status = _ended(answer, i18n.t("read aloud in your language") if into else i18n.t("read aloud"))
+        entry.update(status=status, read=heard)
+
+    with moderation.about(event):
+        _when_done(speak(says((named["nickname"] or named["username"]) if settings["read_name"] else "", text, voice), voice), done)
 
 
 # ── Routes ───────────────────────────────────────────────────────────────────
@@ -680,8 +758,8 @@ def api_tts_config():
             changes["pitch"] = as_int(data["pitch"], 0, -50, 50)
         if "coin_cost" in data:
             changes["coin_cost"] = as_int(data["coin_cost"], 0, 0, 1_000_000)
-        if data.get("voice"):
-            changes["voice"] = str(data["voice"])[:80]
+        if is_voice(data.get("voice")):
+            changes["voice"] = data["voice"]
         if "volume" in data:
             changes["volume"] = as_int(data["volume"], 100, 0, 100)
         if "max_length" in data:
@@ -694,6 +772,7 @@ def api_tts_config():
                 words = re.split(r"[,\n]", words)
             changes["filter_words"] = [w.strip()[:40] for w in words if isinstance(w, str) and w.strip()][:200]
         cfg_update("tts", changes, DEFAULTS)
+        emit("tts_config", config(), to="dashboard")
     return ok(config=config())
 
 
@@ -720,6 +799,17 @@ def api_tts_users():
     return ok(users=[dict(v, username=k) for k, v in sorted(viewers().items())])
 
 
+@app.route("/api/tts/message", methods=["POST"])
+def api_tts_message():
+    """{id} reads this message of the chat log aloud on stream; with {translated} it is said whether in the streamer's language."""
+    data = body()
+    try:
+        read_message(as_int(data.get("id"), 0, 0), bool(data["translated"]) if "translated" in data else None)
+    except SpeechError as error:
+        return fail(str(error))
+    return ok()
+
+
 @app.route("/api/tts/speak", methods=["POST"])
 def api_tts_speak():
     """Synthesize once and return the audio link (used by the test buttons and the translator)."""
@@ -729,10 +819,10 @@ def api_tts_speak():
         return fail("Type something to say first.")
     try:
         settings = config()
-        url = synthesize(text, data.get("voice") or settings["voice"], as_int(data.get("rate"), settings["rate"], -50, 100),
+        url = synthesize(text, data["voice"] if is_voice(data.get("voice")) else settings["voice"], as_int(data.get("rate"), settings["rate"], -50, 100),
                          as_int(data.get("pitch"), settings["pitch"], -50, 50))
     except SpeechError as error:
         return fail(str(error), 502)
     if data.get("on_stream"):
-        emit_audio("play_tts", {"url": url, "volume": as_int(data.get("volume"), 100, 0, 100) / 100, "text": text})
+        emit_audio("play_tts", {"url": url, "volume": as_int(data.get("volume"), settings["volume"], 0, 100) / 100, "text": text})
     return ok(url=url)

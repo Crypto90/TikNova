@@ -96,8 +96,8 @@ One monitor, and the game fills it? Put a phone or a tablet beside you. Open **P
 
 ![The Companion on a tablet](docs/screenshots/companion-tablet.jpg)
 
-- **Made for fingers.** Live figures, chat with translation and answers, activity, music, your own rules as big buttons, timer, giveaway, wheel, and the games with their next level. Upright a phone shows one area at a time, sideways and on a tablet two or three stand side by side, and you say which.
-- **Only what it needs.** A device is let in with a code that works once, and you can throw it out at any time. Stream key, passwords, files and settings cannot be reached from it. It is off until you switch it on.
+- **Made for fingers.** Live figures, chat with translation and answers, activity, music, your own rules as big buttons, timer, giveaway, wheel, the games with their next level, the translator, text-to-speech and the world clock. Upright a phone shows one area at a time, sideways and on a tablet two or three stand side by side, and you say which.
+- **Only what it needs.** A device is let in with a code that works once, and you can throw it out at any time. Stream key, passwords and files cannot be reached from it, and of the settings only the few its pages show. It is off until you switch it on.
 
 [How to connect a device, and what to do if it does not get through](docs/companion.md).
 
@@ -165,7 +165,7 @@ One more game in the Arcade is yours to play: in **Lamplighter** you fly a ship 
 
 ## 3D Games you play yourself
 
-Full 3D games where you are the player and your viewers are not: they help you or get in your way, with gifts, and you choose which gift does what. Each game is a handful of places built in detail, runs in a window of its own that you can make as big as you like (or fullscreen) and that opens again where you left it, as big as it was, and has an auto mode for when you want to talk to chat. Every place keeps your fastest round and has three stars to earn, and at the end of a round your chat votes where it goes next. Few games, each of them polished: [the 3D games page](docs/3d-games.md) describes them.
+Full 3D games where you are the player and your viewers are not: they help you or get in your way, with gifts, and you choose which gift does what. Each game is a handful of places built in detail, runs in a window of its own that you can make as big as you like (or fullscreen) and that opens again where you left it, as big as it was, and has an auto mode for when you want to talk to chat. Every place keeps your fastest round and has three stars to earn, and at the end of a round your chat votes where it goes next. If you stream to TikTok and Twitch at once, the game shows [a tall and a wide picture of itself](docs/3d-games.md#two-streams-at-once) at the same time, each in a window of its own. Few games, each of them polished: [the 3D games page](docs/3d-games.md) describes them.
 
 ![Station Shine](docs/screenshots/game-shine-deck.jpg)
 
@@ -266,7 +266,7 @@ How the code is laid out:
 | `tiknova/tiktok.py` | Connection to TikTok LIVE with reconnect; `tests/fake_tiktok.py` stands in for TikTok in the tests |
 | `tiknova/room.py` | What TikNova remembers about the stream it is in (counted messages, open gift combos, the numbers), so a dropped connection, a restart or an update does not lose or double anything |
 | `tiknova/streams.py` | The streams so far, with their numbers and who did the most |
-| `tiknova/worldclock.py` | The audiences a streamer wants to reach, and how many people watched in which hour (`static/js/dashboard/clock.js` does the arithmetic) |
+| `tiknova/worldclock.py` | The audiences a streamer wants to reach, and how many people watched in which hour (`static/js/worldclock.js` does the arithmetic) |
 | `tiknova/moderation.py` | What has to go from the stream: chat lines, speech, ignored viewers |
 | `tiknova/backup.py` | Profiles and setup files |
 | `tiknova/actions.py` | Rules: matching, conditions, cooldowns, actions |
@@ -296,6 +296,7 @@ How the code is laid out:
 | `templates/overlays/_world.html` | The page every 3D game shares: the seat, the loading screen, the panels, the change from one round to the next |
 | `static/js/play3d.js`, `static/vendor/three/` | The 3D games' tool box (a floor of dirt that is real material, driving with collisions, way-finding, grains in the air) and the three.js library it stands on |
 | `tiknova/play.py` | Opens a game the streamer plays in a window of its own, in the app or in the browser |
+| `tiknova/pictures.py`, `static/js/pictures.js`, `tiknova/picturewindow.py` | A tall picture for TikTok and a wide one for Twitch from one running 3D game: what the streamer has set, how one drawing becomes several pictures, and their windows on Mac and Linux |
 | `vacuumadventure.py`, `tiknova/alone.py`, `tiknova/program.py`, `static/js/alone/`, `static/js/played.js` | VacuumAdventure as a game of its own, without TikNova (in the making): its launcher, its small server, its start screen, and the rules of the 3D games in the page itself |
 | `mobile/android/`, `scripts/phone.py`, `scripts/build_apk.py`, `static/js/alone/phone.js` | The same game on Android phones, tablets and TVs (in the making): a small shell in Java, the script that puts the pages together, the one that builds the APK, and what the page does there instead of the server |
 | `tiknova/gamewindow.py`, `windows/GameWindow.cs`, `scripts/build_game_windows.py` | On Windows that window is a program with the name of the game, so a streaming program that captures it never takes the dashboard for it |

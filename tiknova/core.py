@@ -28,15 +28,25 @@ from werkzeug.exceptions import HTTPException
 
 from . import paths
 
-VERSION = "2.3.9"
+VERSION = "2.4.1"
 VERSION = paths.THIS.version or VERSION      # the game of its own counts by itself (program.py)
 
 # ── Logging ──────────────────────────────────────────────────────────────────
 
+_CONTROL = re.compile(r"[\x00-\x08\x0e-\x1f\x7f-\x9f]")      # signs that steer a terminal, not text
+
+
+class _Entry(logging.Formatter):
+    """An entry begins at the edge, and whatever follows it is set in. So words from outside (a name, a song, an address, what a
+    service answers) cannot make an entry of their own, whichever part of the app writes them down."""
+    def format(self, record):
+        return "\n    ".join(_CONTROL.sub("", super().format(record)).splitlines())
+
+
 logger = logging.getLogger("tiknova")
 if not logger.handlers:
     logger.setLevel(logging.INFO)
-    _fmt = logging.Formatter("%(asctime)s [%(levelname)s] %(message)s")
+    _fmt = _Entry("%(asctime)s [%(levelname)s] %(message)s")
     _file = RotatingFileHandler(paths.LOG_FILE, maxBytes=1024 * 1024, backupCount=3, encoding="utf-8")
     _file.setFormatter(_fmt)
     logger.addHandler(_file)
@@ -221,7 +231,31 @@ def _errors_as_json(error):
 def body() -> dict:
     """The JSON body of the current request, always a dict."""
     data = request.get_json(silent=True)
-    return data if isinstance(data, dict) else {}
+    if not isinstance(data, dict):
+        return {}
+    text = json.dumps(data, ensure_ascii=False)
+    whole = whole_signs(text)
+    return data if whole == text else json.loads(whole)
+
+
+def whole_signs(text: str) -> str:
+    """The text without half signs, as are left of an emoji that was cut in two: they can be stored, but never be sent or saved to a file again."""
+    return text.encode("utf-8", "replace").decode("utf-8")
+
+
+logged: dict[str, float] = {}                 # when a line that may come over and over was last let into the log
+
+
+def seldom(what: str) -> bool:
+    """True once a minute: whatever causes a line in the log over and over does not get to push everything else out of there."""
+    now = time.monotonic()
+    if now - logged.get(what, -60.0) < 60:
+        return False
+    logged[what] = now
+    return True
+
+
+LARGEST = 2 ** 63 - 1                       # the database holds no larger number
 
 
 def as_int(value, default: int = 0, minimum: int | None = None, maximum: int | None = None) -> int:
@@ -233,7 +267,7 @@ def as_int(value, default: int = 0, minimum: int | None = None, maximum: int | N
         number = max(minimum, number)
     if maximum is not None:
         number = min(maximum, number)
-    return number
+    return number if number is None else max(-LARGEST, min(LARGEST, number))      # None: what whoever asks wants to get for something that is no number
 
 
 # ── Connected pages ──────────────────────────────────────────────────────────

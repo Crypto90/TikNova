@@ -408,6 +408,7 @@ def _tell(settings: bool) -> None:
     emit("socials_updated", widgets.socials())
     emit("game_config_updated", integrations.game_config())
     emit("translation_config", translate._public_config())
+    emit("tts_config", tts.config(), to="dashboard")
     emit("chatbot_config_changed", {})
     emit("music_settings", songs.config(), to="dashboard")
     gamedetect.refresh()
@@ -515,7 +516,7 @@ def api_profile_delete():
 
 @app.route("/api/backup/export")
 def api_backup_export():
-    payload = json.dumps(build(shared=True), indent=2, ensure_ascii=False)
+    payload = json.dumps(build(shared=True), indent=2, ensure_ascii=False).encode("utf-8", "replace")      # an older version may have stored half a sign
     name = "tiknova-backup-" + time.strftime("%Y%m%d-%H%M") + ".json"
     return Response(payload, mimetype="application/json", headers={"Content-Disposition": f'attachment; filename="{name}"'})
 

@@ -25,6 +25,7 @@ class Node {
     this.page.changed({ type: "childList", target: this, addedNodes: nodes });
   }
   remove() { if (this.parentNode) this.parentNode.nodes.splice(this.parentNode.nodes.indexOf(this), 1); this.parentNode = null; }
+  after(...nodes) { this.parentNode.put(nodes, this.parentNode.nodes.indexOf(this) + 1); }
   replaceWith(...nodes) { const home = this.parentNode, at = home.nodes.indexOf(this); this.remove(); home.put(nodes, at); }
   addEventListener(type, run, capture) { (this.listeners ||= []).push({ type, run, capture: Boolean(capture && (capture === true || capture.capture)) }); }
   removeEventListener(type, run) { this.listeners = (this.listeners || []).filter((entry) => entry.type !== type || entry.run !== run); }
@@ -64,7 +65,7 @@ class Element extends Node {
     if (this.tagName === "OPTION") return this.attributes.value ?? this.textContent;
     return this.typed ?? (this.tagName === "TEXTAREA" ? this.textContent : this.attributes.value ?? (this.type === "checkbox" ? "on" : ""));
   }
-  set value(value) { if (this.tagName === "SELECT") this.chosen = String(value); else this.typed = String(value); }
+  set value(value) { if (this.tagName === "SELECT") this.chosen = String(value); else if (this.tagName === "OPTION") this.attributes.value = String(value); else this.typed = String(value); }
   get children() { return this.nodes.filter((node) => node.nodeType === 1); } get firstElementChild() { return this.children[0] || null; } get lastElementChild() { return this.children.at(-1) || null; }
   get nextElementSibling() { const all = this.parentNode.children; return all[all.indexOf(this) + 1] || null; }
   get childElementCount() { return this.children.length; } get firstChild() { return this.nodes[0] || null; }

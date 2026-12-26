@@ -197,7 +197,7 @@ function dressing() {
 }
 function dress(change) { Object.assign(garage.chosen, change); garage.left = 60; dressing(); if (state && game) { Object.assign(state, change); game.wear(garage.chosen); } choose(change); }
 function workshop(on) {
-  if (!game || garage.open === on || on && choice.open) return;
+  if (VIEW || !game || garage.open === on || on && choice.open) return;      // the workshop is for the hands of the streamer: not in another picture of the game
   garage.open = on; garage.left = 60; $("garage").hidden = !on; stage.classList.toggle("garage", on); game.garage(on);
   if (on) $("garage-go").focus({ preventScroll: true });
   if (pad) pad.menu(on ? $("garage") : null, { back: function () { workshop(false); }, moved: function () { garage.left = 60; } });

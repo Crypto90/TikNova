@@ -108,6 +108,7 @@
     };
     if (runes) { const before = material.onBeforeCompile; material.onBeforeCompile = function (shader) { before(shader); shader.fragmentShader = shader.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n { float r_ = length(spot - runesFrom), bare = 1.0 - smoothstep(0.03, 0.22, lies); totalEmissiveRadiance += texture2D(runeMap, vMapUv).rgb * bare * (runes.x * (0.70 + 0.30 * sin(runes.y * 1.3 - r_ * 0.45)) + 2.4 * fresh + runes.w * exp(-(r_ - runes.z) * (r_ - runes.z) * 0.35)); }"); }; }
     material.customProgramCacheKey = function () { return "home-ground" + (runes ? "-runes" : "") + (crisp ? "-crisp" : "") + (dirt ? "-washed" : "") + (mirror ? "-mirror" : "") + (o.waves ? "-waves" : "") + (o.pile ? "-pile" + (o.pile === "crisp" ? "-part" : "") : "") + (crisp && crisp.tinted ? "-tinted" : ""); };
+    if (dirt) mesh.userData.keeps = dirt.maps.concat(dirt.wet ? [dirt.wet.texture] : []);
     return { mesh: mesh, mirror: mirror, uniforms: uniforms };
   };
 
@@ -145,7 +146,7 @@
     const random = o.random || Math.random, group = new THREE.Group(), HIGH = o.high || 0.13, cell = 0.14, cols = Math.ceil(o.width / cell), rows = Math.ceil(o.depth / cell), bytes = new Uint8Array(cols * rows * 4), lay = new THREE.DataTexture(bytes, cols, rows, THREE.RGBAFormat);
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const i = (r * cols + c) * 4, a = Math.sin(c * 0.11 + r * 0.05) * 2 + Math.sin(r * 0.13 - c * 0.07) * 2 + random() * 0.8; bytes[i] = 128 + Math.cos(a) * 62; bytes[i + 1] = 128 + Math.sin(a) * 62; bytes[i + 3] = 255; }      // people walked here all evening: it lies every way
     lay.magFilter = lay.minFilter = THREE.LinearFilter; lay.needsUpdate = true;
-    const uniforms = Object.assign(shared(THREE, o), { yarnMap: { value: yarn(THREE, random) }, layMap: { value: lay }, rugAt: { value: new THREE.Vector4(o.x, o.z, o.width, o.depth) } });
+    const uniforms = Object.assign(shared(THREE, o), { yarnMap: { value: yarn(THREE, random) }, layMap: { value: lay }, rugAt: { value: new THREE.Vector4(o.x, o.z, o.width, o.depth) } }); group.userData.keeps = [lay, uniforms.yarnMap.value];
     const material = new THREE.MeshStandardMaterial({ map: o.art, roughness: 1, envMapIntensity: 0.95 });
     material.onBeforeCompile = function (shader) {
       Object.assign(shader.uniforms, uniforms);

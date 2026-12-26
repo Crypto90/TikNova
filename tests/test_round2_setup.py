@@ -208,7 +208,7 @@ def test_every_stored_setting_is_in_a_profile_or_left_out_on_purpose():
     source = "\n".join(read("tiknova", name) for name in os.listdir(os.path.join(ROOT, "tiknova")) if name.endswith(".py"))
     stored = set(re.findall(r'cfg_(?:get|set|update)\("([a-z_]+)"', source)) - {"game_"}
     left_out = {
-        "controller", "overlay_links", "ui", "logbook", "server", "updates", "last_update", "spotify", "remote", "tiktok", "companion", "companion_devices", "start",      # this computer, or a secret ("start": which game was played last, in VacuumAdventure without TikNova)
+        "controller", "play_pictures", "overlay_links", "ui", "logbook", "server", "updates", "last_update", "spotify", "remote", "tiktok", "companion", "companion_devices", "start",      # this computer, or a secret ("start": which game was played last, in VacuumAdventure without TikNova)
         "profiles", "setup_before", "live_view", "lastx", "last_look", "gift_catalog", "gift_list", "giveaway_history", "giveaway_paid", "wheel_waiting", "rules", "obs", "coinjar", "pond_albums",      # what happened, not how it is set up
     }
     states = {name for name in stored if name.endswith(("_game", "_raid"))}
@@ -412,7 +412,9 @@ def test_every_open_page_hears_of_a_new_setup(api, client, sockets):
     page = sockets("dashboard")
     for url, data in (("/api/profiles/load", {"name": "A"}), ("/api/profiles/back", {}), ("/api/backup/import", {"data": export(client), "mode": "add"})):
         page.events()
-        assert api.post(url, data)["success"] and "setup_loaded" in [name for name, _data in page.events()]
+        assert api.post(url, data)["success"]
+        heard = {name for name, _data in page.events()}
+        assert "setup_loaded" in heard and ("mode" in data or {"tts_config", "translation_config", "worldclock_updated"} <= heard), url      # a phone follows these; adding rules leaves the settings alone
     script = read("static", "js", "dashboard", "settings.js")
     listener = script[script.index('TN.socket.on("setup_loaded"'):script.index('TN.on("welcome.save"')]
     assert "tab.show()" in listener and 'TN.on("setup_loaded", loadRules);' in read("templates", "dock.html")

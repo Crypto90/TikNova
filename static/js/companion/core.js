@@ -25,6 +25,11 @@
     two: '<rect class="line" x="4" y="5" width="16" height="14" rx="2.500"/><path class="line" d="M12 5v14"/>', three: '<rect class="line" x="3" y="5" width="18" height="14" rx="2.500"/><path class="line" d="M9 5v14M15 5v14"/>',
     dots: '<circle cx="5.500" cy="12" r="1.900"/><circle cx="12" cy="12" r="1.900"/><circle cx="18.500" cy="12" r="1.900"/>', device: '<rect class="line" x="6.500" y="3" width="11" height="18" rx="2.500"/><path class="line" d="M11 17.700h2"/>',
     off: '<path class="line" d="M4 4l16 16M9.500 5.500A9.500 9.500 0 0121.500 12a13 13 0 01-2.600 3.400M6 7.500A13 13 0 002.500 12a9.700 9.700 0 0012.300 6"/>', full: '<path class="line" d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/>',
+    star: '<path class="line" d="M12 3.800l2.500 5.100 5.700.800-4.100 4 1 5.600-5.100-2.700-5.100 2.700 1-5.600-4.100-4 5.700-.800z"/>', swap: '<path class="line" d="M7.500 20V5M4 8.500L7.500 5 11 8.500M16.500 4v15M13 15.500l3.500 3.500 3.500-3.500"/>',
+    translate: '<path class="line" d="M3 6.200h10.500M8.200 3.700v2.500M11.300 6.200c-.700 3.900-3.500 6.900-7.300 8.300M5.300 9c1.100 2.400 3 4.100 5.400 5.100M12.300 20.500l4.200-10 4.200 10M13.700 17.200h5.600"/>', person: '<circle class="line" cx="9.500" cy="8" r="3.700"/><path class="line" d="M3 20c.300-3.900 2.900-6.100 6.500-6.100 1.300 0 2.500.300 3.500.900M16 15.500l5 5M21 15.500l-5 5"/>',
+    shuffle: '<path class="line" d="M3.500 7.500h2.700c2 0 3.300 1 4.400 2.800l2.300 3.400c1.200 1.800 2.400 2.800 4.400 2.800H20M3.500 16.500h2.700c1.400 0 2.400-.500 3.200-1.300M14.100 8.800c.900-.800 1.900-1.300 3.200-1.300H20M17.300 4.700l2.800 2.800-2.800 2.800M17.300 13.700l2.800 2.800-2.800 2.800"/>', ban: '<circle class="line" cx="12" cy="12" r="8"/><path class="line" d="M6.400 6.400l11.200 11.200"/>',
+    repeat: '<path class="line" d="M4 11.500V10a3.500 3.500 0 013.500-3.500H19M16.300 3.800L19 6.500l-2.700 2.700M20 12.500V14a3.500 3.500 0 01-3.500 3.500H5M7.700 14.800L5 17.500l2.700 2.700"/>', once: '<path class="line" d="M4 11.500V10a3.500 3.500 0 013.500-3.500H19M16.300 3.800L19 6.500l-2.700 2.700M20 12.500V14a3.500 3.500 0 01-3.500 3.500H5M7.700 14.800L5 17.500l2.700 2.700M11 11l1.300-.900v4"/>',
+    again: '<path class="line" d="M19.200 14.500a7.600 7.600 0 11-1.800-7.900L20.500 9.500M20.500 4.500v5h-5"/>',
   };
   CP.sign = function (name, size) {
     const node = el("span", "sign");
@@ -72,13 +77,15 @@
     CP.press(node, run);
     return node;
   };
+  /** run(node, again) does what the button is for. Until it is done, a press does nothing; again() says whether there was one. */
   CP.press = function (node, run) {
-    let busy = false;
+    let busy = false, more = false;
     node.addEventListener("click", async function () {
-      if (busy) return;                                     // a finger that taps twice means it once
+      if (busy) { more = true; return; }                    // a finger that taps twice means it once
       busy = true;
+      more = false;
       try {
-        const result = await run(node);
+        const result = await run(node, function () { return more; });
         if (result && result.success === false) { CP.problem(result.error); flash("failed"); } else if (result) flash("done");
       } catch (error) { console.error("[TikNova]", error); CP.problem(); flash("failed"); } finally { busy = false; }
     });
@@ -137,6 +144,56 @@
       const result = await change(next);
       if (result && result.success === false) { node.set(!next); return result; }
     });
+    return node;
+  };
+  /** One of many, in the list the device has for that. change(value) returns the promise of the request. node.fill([[value, words], …]) keeps what is chosen. */
+  CP.select = function (label, change) {
+    const node = el("select");
+    node.setAttribute("aria-label", label);
+    node.fill = function (entries) {
+      const before = node.value;
+      node.replaceChildren(...entries.map(function (entry) { const option = el("option", "", entry[1]); option.value = entry[0]; return option; }));
+      node.value = before;
+    };
+    node.addEventListener("change", async function () {
+      const result = change && await change(node.value);
+      if (result && result.success === false) CP.problem(result.error);
+    });
+    return node;
+  };
+  /** A slider between two loudspeakers. send(value) returns the promise of the request; it runs while the finger moves, five times a second
+      at most. node.set(value) is what the computer says: it does not pull the slider from under the finger. */
+  CP.slider = function (label, send) {
+    const slider = el("input"), node = CP.box("volume", CP.sign("low", 24), slider, CP.sign("loud", 24));
+    let turning = 0, sent = 0, timer = 0, busy = false, next = null;
+    slider.type = "range"; slider.min = 0; slider.max = 100;
+    slider.setAttribute("aria-label", label);
+    function show(value) { slider.value = value; slider.style.setProperty("--at", value + "%"); }
+    async function run(value) {
+      if (busy) { next = value; return; }             // a slow computer gets where the finger is now, not every place it has been
+      busy = true; sent = Date.now();
+      const result = await send(value);
+      busy = false;
+      if (result && result.success === false) CP.problem(result.error);
+      if (next !== null) { value = next; next = null; run(value); }
+    }
+    slider.addEventListener("input", function () {
+      const value = Number(slider.value);
+      turning = Date.now() + 1500;
+      show(value);
+      clearTimeout(timer);
+      if (Date.now() - sent > 200) run(value); else timer = setTimeout(run, 200, value);
+    });
+    node.set = function (value) { if (Date.now() > turning) show(value); };
+    return node;
+  };
+  /** A field or a list with its name above it. */
+  CP.named = function (name, control) { const node = el("label", "named"); node.append(el("span", "", name), control); return node; };
+  /** A piece of an area with its headline. node.words is the headline, node.more stands at its end. */
+  CP.part = function (title, art, ...inside) {
+    const words = el("h3", "", title), more = el("span", "count"), node = CP.box("part", CP.box("head", TN.art(art, 22), words, more), ...inside);
+    node.more = more;
+    node.words = words;
     return node;
   };
   CP.nothing = function (text) { return el("p", "nothing", text); };

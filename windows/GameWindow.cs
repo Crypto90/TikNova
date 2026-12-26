@@ -8,7 +8,9 @@
 // TikNova starts it (tiknova/gamewindow.py) and talks to it in lines:
 //   VacuumAdventure.exe <address> <folder of the browser> <width> <height> [<x> <y>]
 //   it is told:  front | size <width> <height> | fill | close        (the end of the input means that TikNova has ended)
+//                picture <kind> inner|dots <width> <height> [<x> <y>]        where another picture of the game belongs, see Picture
 //   it says:     place <x> <y> <width> <height> | ready | failed <why> | closed
+//                picture <kind> <x> <y> <width> <height>
 // Places are counted like in the window of the dashboard (pywebview): in pixels, divided by how much Windows enlarges them. With three
 // decimals, so that a window opens on exactly the pixel where it was, at 125 % too.
 //
@@ -186,7 +188,8 @@ static class GameWindow
         if (gone) return;
         Tell();
         gone = true;
-        EndSoon();
+        EndSoon();                                                        // first: an engine that hangs while a picture is closed must not keep the program
+        Picture.CloseAll();
         Say("closed");
         CoreWebView2Controller browser = controller;
         controller = null;
@@ -231,7 +234,7 @@ static class GameWindow
                     IntPtr done = Native.DefWindowProcW(window, message, first, second);
                     if (controller != null)
                     {
-                        Fit();
+                        Fit(handle, controller);
                         controller.NotifyParentWindowPositionChanged();
                     }
                     Tell();
@@ -247,19 +250,48 @@ static class GameWindow
 
     // ── The page in it ──────────────────────────────────────────────────────
 
-    static void Fit()
+    static void Fit(IntPtr window, CoreWebView2Controller browser)
     {
         Native.Box box;
-        if (Native.IsIconic(handle) || !Native.GetClientRect(handle, out box)) return;
+        if (Native.IsIconic(window) || !Native.GetClientRect(window, out box)) return;
         Rectangle size = new Rectangle(0, 0, box.Right, box.Bottom);
-        if (controller.Bounds != size) controller.Bounds = size;
+        if (browser.Bounds != size) browser.Bounds = size;
+    }
+
+    /// Set up like the window of the dashboard.
+    static void Prepare(IntPtr window, CoreWebView2Controller browser)
+    {
+        browser.DefaultBackgroundColor = Night;
+        Fit(window, browser);
+        browser.AcceleratorKeyPressed += delegate(object sender, CoreWebView2AcceleratorKeyPressedEventArgs key)
+        {
+            if (key.KeyEventKind != CoreWebView2KeyEventKind.SystemKeyDown || key.VirtualKey != 0x73) return;      // Alt+F4
+            key.Handled = true;
+            Native.PostMessageW(window, Native.Closing, IntPtr.Zero, IntPtr.Zero);
+        };
+        CoreWebView2Settings settings = browser.CoreWebView2.Settings;
+        settings.AreBrowserAcceleratorKeysEnabled = false;
+        settings.AreDefaultContextMenusEnabled = false;
+        settings.AreDevToolsEnabled = false;
+        settings.IsStatusBarEnabled = false;
+        settings.IsSwipeNavigationEnabled = false;
+    }
+
+    /// A link goes to the browser of the streamer.
+    static void Elsewhere(object sender, CoreWebView2NewWindowRequestedEventArgs link)
+    {
+        link.Handled = true;
+        if (!link.Uri.StartsWith("http://", StringComparison.OrdinalIgnoreCase) && !link.Uri.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) return;
+        try { Process.Start(link.Uri); }
+        catch (Exception error) { Debug.WriteLine(error); }
     }
 
     static async void Browse(string address, string folder)
     {
         try
         {
-            CoreWebView2EnvironmentOptions options = new CoreWebView2EnvironmentOptions("--disable-features=ElasticOverscroll");
+            // The game and its pictures go on while other windows cover them: the streamer plays in fullscreen on top of what is captured.
+            CoreWebView2EnvironmentOptions options = new CoreWebView2EnvironmentOptions("--disable-features=ElasticOverscroll,CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows --disable-renderer-backgrounding");
             CoreWebView2Environment environment = await CoreWebView2Environment.CreateAsync(null, folder, options);
             CoreWebView2Controller made = await environment.CreateCoreWebView2ControllerAsync(handle);
             if (gone)                                                     // closed again meanwhile
@@ -268,26 +300,14 @@ static class GameWindow
                 return;
             }
             controller = made;
-            controller.DefaultBackgroundColor = Night;
-            Fit();
-            controller.AcceleratorKeyPressed += delegate(object sender, CoreWebView2AcceleratorKeyPressedEventArgs key)
-            {
-                if (key.KeyEventKind != CoreWebView2KeyEventKind.SystemKeyDown || key.VirtualKey != 0x73) return;      // Alt+F4
-                key.Handled = true;
-                Native.PostMessageW(handle, Native.Closing, IntPtr.Zero, IntPtr.Zero);
-            };
-            CoreWebView2 page = controller.CoreWebView2;                  // set up like the window of the dashboard
-            page.Settings.AreBrowserAcceleratorKeysEnabled = false;
-            page.Settings.AreDefaultContextMenusEnabled = false;
-            page.Settings.AreDevToolsEnabled = false;
-            page.Settings.IsStatusBarEnabled = false;
-            page.Settings.IsSwipeNavigationEnabled = false;
+            Prepare(handle, controller);
+            CoreWebView2 page = controller.CoreWebView2;
+            string own = new Uri(address).GetLeftPart(UriPartial.Authority) + "/";
             page.NewWindowRequested += delegate(object sender, CoreWebView2NewWindowRequestedEventArgs link)
             {
-                link.Handled = true;
-                if (!link.Uri.StartsWith("http://", StringComparison.OrdinalIgnoreCase) && !link.Uri.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) return;
-                try { Process.Start(link.Uri); }                          // in the browser of the streamer
-                catch (Exception error) { Debug.WriteLine(error); }
+                Picture picture = link.Uri.StartsWith(own, StringComparison.OrdinalIgnoreCase) ? Picture.Asked(link.Uri) : null;
+                if (picture == null) Elsewhere(sender, link);
+                else picture.Open(environment, link);
             };
             page.Navigate(address);
             if (Native.GetForegroundWindow() == handle) controller.MoveFocus(CoreWebView2MoveFocusReason.Programmatic);
@@ -299,6 +319,212 @@ static class GameWindow
             Fail(error);                                                  // TikNova opens the game in a window of its own instead
             gone = true;
             Native.DestroyWindow(handle);
+        }
+    }
+
+    // ── The other pictures of the game ──────────────────────────────────────
+
+    /// A tall one for TikTok and a wide one for Twitch (tiknova/pictures.py). The page of the game opens them itself: only then do all of
+    /// them run in one engine, and the game can hand them its picture. Each is a kind of window with a title of its own, so a program that
+    /// captures one of them never takes another one for it. They never take the keys from the game.
+    sealed class Picture
+    {
+        const int Beside = 24, Frame = Overlapped & ~0x00050000;          // always in the shape of the stream: no edges to pull at (0x40000), and it cannot fill the screen (0x10000)
+        static readonly Dictionary<string, Picture> all = new Dictionary<string, Picture>();
+        static readonly Dictionary<string, bool> known = new Dictionary<string, bool>();
+        static readonly Native.Procedure answers = Hear;
+        readonly string kind, word;
+        string[] asked;                                                   // as TikNova has said it, see above
+        string told = "";
+        IntPtr window;
+        CoreWebView2Controller browser;
+        bool dragged;
+
+        Picture(string kind)
+        {
+            this.kind = kind;
+            word = kind == "tall" ? "TikTok" : "Twitch";
+        }
+
+        /// Where a picture belongs: the one the page opens in a moment, or the one that is there.
+        public static void Belongs(string[] words)
+        {
+            Picture picture;
+            if (!all.TryGetValue(words[1], out picture)) all[words[1]] = picture = new Picture(words[1]);
+            picture.asked = words;
+            if (picture.window != IntPtr.Zero) picture.Place();
+        }
+
+        /// The picture that belongs to an address the page wants to open.
+        public static Picture Asked(string address)
+        {
+            foreach (Picture picture in all.Values)
+                if (address.Contains("view=" + picture.kind)) return picture;
+            return null;
+        }
+
+        public static void CloseAll()
+        {
+            foreach (Picture picture in all.Values) picture.Close();
+        }
+
+        public async void Open(CoreWebView2Environment environment, CoreWebView2NewWindowRequestedEventArgs link)
+        {
+            link.Handled = true;
+            CoreWebView2Deferral later = link.GetDeferral();
+            try
+            {
+                Close();
+                IntPtr mine = window = Make();
+                Place();
+                CoreWebView2Controller made = await environment.CreateCoreWebView2ControllerAsync(mine);
+                if (window != mine)                                       // closed again meanwhile
+                {
+                    made.Close();
+                    return;
+                }
+                browser = made;
+                Prepare(window, browser);
+                browser.CoreWebView2.NewWindowRequested += Elsewhere;
+                browser.CoreWebView2.WindowCloseRequested += delegate { Native.PostMessageW(mine, Native.Closing, IntPtr.Zero, IntPtr.Zero); };
+                link.NewWindow = browser.CoreWebView2;
+            }
+            catch (Exception error)                                       // the page sees that no window came; the game goes on
+            {
+                Debug.WriteLine(error);
+                Close();
+            }
+            finally
+            {
+                later.Complete();
+            }
+        }
+
+        IntPtr Make()
+        {
+            IntPtr program = Native.GetModuleHandleW(null);
+            string name = Game.Program + word;
+            if (!known.ContainsKey(name))
+            {
+                Native.Kind made = new Native.Kind();
+                made.Size = (uint)Marshal.SizeOf(typeof(Native.Kind));
+                made.Procedure = answers;
+                made.Program = program;
+                made.Icon = Native.LoadIconW(program, new IntPtr(32512));
+                made.Cursor = Native.LoadCursorW(IntPtr.Zero, new IntPtr(32512));
+                made.Background = Native.CreateSolidBrush(ColorTranslator.ToWin32(Night));
+                made.Name = name;
+                if (Native.RegisterClassExW(ref made) == 0) throw new System.ComponentModel.Win32Exception();
+                known[name] = true;
+            }
+            IntPtr there = Native.CreateWindowExW(0, name, Game.Name + " " + word, Frame | ClipChildren, 0, 0, LeastSize, LeastSize, IntPtr.Zero, IntPtr.Zero, program, IntPtr.Zero);
+            if (there == IntPtr.Zero) throw new System.ComponentModel.Win32Exception();
+            int dark = 1;
+            Native.DwmSetWindowAttribute(there, 20, ref dark, 4);
+            return there;
+        }
+
+        bool Exact { get { return asked[2] == "dots"; } }
+
+
+        void Place()
+        {
+            int wide = Exact ? int.Parse(asked[3], CultureInfo.InvariantCulture) : Pixels(asked[3]), high = Exact ? int.Parse(asked[4], CultureInfo.InvariantCulture) : Pixels(asked[4]), left = 0, top = 0;
+            Native.Box box = new Native.Box();                            // the size of the picture itself: the window around it comes on top
+            box.Right = wide;
+            box.Bottom = high;
+            Native.AdjustWindowRectEx(ref box, Frame, false, 0);
+            wide = box.Right - box.Left;
+            high = box.Bottom - box.Top;
+            uint how = Native.Asleep;
+            bool there = Native.IsWindowVisible(window);
+            if (there && (Native.IsIconic(window) || Native.IsZoomed(window))) Native.ShowWindow(window, 4);
+            if (asked.Length > 6)
+            {
+                left = Pixels(asked[5]);
+                top = Pixels(asked[6]);
+            }
+            else if (there) how |= Native.SamePlace;
+            else                                                          // the first time: at the edge of the screen the game is on
+            {
+                Native.Box free = Native.ScreenOf(Native.MonitorFromWindow(handle, 2)).Free;
+                left = kind == "wide" ? free.Left + Beside : Math.Max(free.Left, free.Right - wide - Beside);
+                top = free.Top + Beside;
+            }
+            Native.SetWindowPos(window, filled || Exact ? handle : IntPtr.Zero, left, top, wide, high, there ? how | Native.SameOrder : how | Native.Shown);      // shown in the same call: ShowWindow would lift it over the game again. One as big as the stream would cover the game, and so would any over a game that fills the screen: they belong behind it
+            Inform();
+        }
+
+        void Inform()
+        {
+            Native.Box box;
+            if (dragged || window == IntPtr.Zero || Native.IsIconic(window) || !Native.IsWindowVisible(window) || !Native.GetWindowRect(window, out box)) return;
+            string line = string.Join(" ", "picture", kind, Number(box.Left), Number(box.Top), Number(box.Right - box.Left), Number(box.Bottom - box.Top));
+            if (line != told) Say(told = line);
+        }
+
+        void Close()
+        {
+            if (window == IntPtr.Zero) return;
+            Inform();
+            IntPtr mine = window;
+            CoreWebView2Controller old = browser;
+            window = IntPtr.Zero;
+            browser = null;
+            told = "";
+            Native.ShowWindow(mine, 0);
+            try { if (old != null) old.Close(); }
+            catch (Exception error) { Debug.WriteLine(error); }
+            finally { Native.DestroyWindow(mine); }
+        }
+
+        static IntPtr Hear(IntPtr window, uint message, IntPtr first, IntPtr second)
+        {
+            try
+            {
+                Picture picture = null;
+                foreach (Picture one in all.Values)
+                    if (one.window == window) picture = one;
+                if (picture == null || window == IntPtr.Zero) return Native.DefWindowProcW(window, message, first, second);
+                switch (message)
+                {
+                    case Native.Closing:
+                        picture.Close();
+                        return IntPtr.Zero;
+                    case Native.Focus:
+                        if (picture.browser != null) picture.browser.MoveFocus(CoreWebView2MoveFocusReason.Programmatic);      // its page hands the keys to the game
+                        return IntPtr.Zero;
+                    case Native.Limits:
+                        IntPtr answer = Native.DefWindowProcW(window, message, first, second);
+                        if (picture.Exact)                                // ptMaxTrackSize: also bigger than the screen
+                        {
+                            Marshal.WriteInt32(second, 32, 16000);
+                            Marshal.WriteInt32(second, 36, 16000);
+                        }
+                        return answer;
+                    case Native.MoveBegins:
+                        picture.dragged = true;
+                        break;
+                    case Native.MoveEnds:
+                        picture.dragged = false;
+                        picture.Inform();
+                        break;
+                    case Native.Changed:
+                        IntPtr done = Native.DefWindowProcW(window, message, first, second);
+                        if (picture.browser != null)
+                        {
+                            Fit(window, picture.browser);
+                            picture.browser.NotifyParentWindowPositionChanged();
+                        }
+                        picture.Inform();
+                        return done;
+                }
+            }
+            catch (Exception error)
+            {
+                Debug.WriteLine(error);
+            }
+            return Native.DefWindowProcW(window, message, first, second);
         }
     }
 
@@ -336,6 +562,7 @@ static class GameWindow
             if (Native.IsIconic(handle)) Native.ShowWindow(handle, 9);
             Native.SetForegroundWindow(handle);
         }
+        else if (words[0] == "picture" && words.Length >= 5) Picture.Belongs(words);
         else if (words[0] == "size" && words.Length == 3)
         {
             if (filled) Fill();
@@ -380,7 +607,7 @@ static class GameWindow
 static class Native
 {
     public const uint Destroyed = 0x0002, Focus = 0x0007, Closing = 0x0010, Limits = 0x0024, Changed = 0x0047, MoveBegins = 0x0231, MoveEnds = 0x0232, Turn = 0x8000;
-    public const uint SameSize = 0x0001, SamePlace = 0x0002, SameOrder = 0x0004, Asleep = 0x0010, NewFrame = 0x0020;
+    public const uint SameSize = 0x0001, SamePlace = 0x0002, SameOrder = 0x0004, Asleep = 0x0010, NewFrame = 0x0020, Shown = 0x0040;
 
     public delegate IntPtr Procedure(IntPtr window, uint message, IntPtr first, IntPtr second);
 
@@ -435,6 +662,7 @@ static class Native
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr GetModuleHandleW(string name);
     [DllImport("gdi32.dll")] public static extern IntPtr CreateSolidBrush(int colour);
     [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr window, int what, ref int value, int size);
+    [DllImport("user32.dll")] public static extern bool AdjustWindowRectEx(ref Box box, int style, bool menu, int more);
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern ushort RegisterClassExW(ref Kind kind);
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern IntPtr CreateWindowExW(int more, string kind, string title, int style, int x, int y, int width, int height, IntPtr parent, IntPtr menu, IntPtr program, IntPtr with);
     [DllImport("user32.dll")] public static extern IntPtr DefWindowProcW(IntPtr window, uint message, IntPtr first, IntPtr second);

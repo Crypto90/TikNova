@@ -85,6 +85,7 @@
     },
     hide() { stopListening(); },
   });
+  TN.socket.on("tts_config", function (next) { $("#translation-read").checked = Boolean(next.read_translation); });      // changed on a phone, or in Text-to-Speech
   TN.on("translator.target", function () { store.set("tiknova_trans", { target: $("#trans-target").value }); paintVoices(); });
   TN.on("translator.voice", async function (select) {
     const change = {};

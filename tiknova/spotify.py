@@ -25,6 +25,7 @@ from flask import Response, request
 from .core import app, as_int, body, cfg_get, cfg_set, emit, fail, has_role, logger, ok
 
 clock = time.monotonic
+SHOWN = 20                                               # songs of what comes next that anybody gets to see
 URI = re.compile(r"spotify:(?:track|album|playlist|artist|episode|show):[A-Za-z0-9]{22}")
 _LINK = re.compile(r"https?://open\.spotify\.com/(?:intl-[a-z]+/)?(track|album|playlist|artist|episode|show)/([A-Za-z0-9]{22})")
 REPEAT = ("off", "all", "one")
@@ -101,7 +102,7 @@ def cli_path() -> str:
         places = ["/" + inside, os.path.join(os.path.expanduser("~"), inside)]
     else:
         places = []
-    found = next((place for place in places if os.path.lexists(place)), "") or shutil.which("spotify_cli") or ""      # lexists: the Store's link cannot be followed
+    found = next((place for place in places if os.path.lexists(place)), "") or shutil.which("spotify_cli.exe" if sys.platform == "win32" else "spotify_cli") or ""      # lexists: the Store's link cannot be followed
     _cli_seen.update(at=now, path=found)
     return found
 
@@ -116,7 +117,7 @@ def cli(*words: str, flags: tuple[str, ...] = (), timeout: float = 10) -> dict:
             done = _run([path, *words, *flags, "--format", "json"], timeout)
         except subprocess.TimeoutExpired as error:
             raise SpotifyError("Spotify does not answer. Close it and open it again.") from error
-        except OSError as error:
+        except (OSError, ValueError) as error:         # ValueError: a sign no program can be given
             _cli_seen["at"] = -1e9
             raise SpotifyError("Spotify does not answer. Close it and open it again.") from error
     try:
@@ -194,7 +195,7 @@ def _waiting() -> tuple[str, list[dict]]:
 
 def up_next() -> list[dict]:
     """The same as a list for the dashboard. ``queued``: somebody put it there by hand."""
-    rows = _waiting()[1][:20]
+    rows = _waiting()[1][:SHOWN]
     return [{**song, "queued": row.get("provider") == "queue"} for song, row in zip(_rows(rows, lambda item: item.get("artist")), rows, strict=True)]
 
 
@@ -212,6 +213,8 @@ def jump(uri: str, place: int = 0) -> None:
         if not listed:                                # the list has moved on since it was shown
             place = next((number for number, row in enumerate(rows) if row["uri"] == uri), -1)
         queued = next((number for number, row in enumerate(rows) if row.get("provider") != "queue"), len(rows))
+        if min(place, queued) >= SHOWN:               # further down than anybody can see: each step there and back starts the program once more
+            place = -1
         if place > queued:
             cli("queue", "add", uri)
             for _look in range(4):

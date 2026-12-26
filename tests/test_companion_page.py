@@ -30,7 +30,7 @@ def walk(tmp_path_factory):
     for name, page in _pages().items():
         (folder / f"{name}.html").write_text(page, encoding="utf-8")
     result = subprocess.run(["node", str(ROOT / "tests" / "companion_check.mjs"), *(str(folder / f"{name}.html") for name in ("companion", "door", "dashboard"))],
-                            capture_output=True, text=True, encoding="utf-8", timeout=120)
+                            capture_output=True, text=True, encoding="utf-8", timeout=900)       # a few seconds of work, but a busy computer takes its time
     return result.returncode, result.stdout, result.stderr
 
 

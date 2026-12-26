@@ -1,5 +1,6 @@
 """Timer, wheel, goals, chatbot, speech, songs, games and backup."""
 import json
+import time
 
 import pytest
 
@@ -92,6 +93,23 @@ def test_goal_when_reached(api, sockets, mode, expected):
     goal = api.get("/api/goals")["goals"][0]
     assert (goal["current_value"], goal["target_value"]) == expected
     assert [name for name, _ in overlay.events()].count("goal_reached") == 1
+
+
+def test_a_goal_that_raises_itself_takes_a_huge_step_at_once(api):
+    """It went up in steps of one, a thousand million times, and nobody else could write to the database meanwhile."""
+    goal = api.post("/api/goals", {"name": "G", "goal_type": "custom", "target_value": 3, "on_complete": "raise"})["goal"]["id"]
+    began = time.monotonic()
+    changed = api.post(f"/api/goals/{goal}/change", {"mode": "add", "amount": 1_000_000_000})["goal"]
+    assert (changed["current_value"], changed["target_value"]) == (1_000_000_000, 1_000_000_002) and time.monotonic() - began < 2
+
+
+def test_the_search_takes_signs_as_they_are_written(api):
+    for text in ("100% yes", "1000 yes", "a_b", "acb"):
+        api.sim(type="chat", username="mia", message=text)
+    assert [message["message"] for message in api.get("/api/chat?search=100%25")["messages"]] == ["100% yes"]
+    assert [message["message"] for message in api.get("/api/chat?search=A_B")["messages"]] == ["a_b"]
+    assert api.get("/api/chat?page=99999999999999999999999")["messages"] == [], "a number no database holds"
+    assert len(api.get("/api/chat?before=99999999999999999999999999")["messages"]) == 4
 
 
 # ── Chatbot ──────────────────────────────────────────────────────────────────

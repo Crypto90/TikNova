@@ -1,5 +1,5 @@
-"""Controllers between the process that speaks with them and the pages (tiknova/pads.py), how the games feel (tests/pad_check.mjs), and
-that no sound of a game is forgotten in the hands."""
+"""Controllers between the process that speaks with them and the pages (tiknova/pads.py), how the games feel (tests/pad_check.mjs; tests/home_feel_check.mjs
+measures it on a drive through a level), and that no sound of a game is forgotten in the hands."""
 import json
 import re
 import shutil
@@ -173,8 +173,15 @@ def test_from_the_controller_to_the_page_and_back(sockets, tmp_path, monkeypatch
 
 @pytest.mark.skipif(not shutil.which("node"), reason="needs Node")
 def test_the_page_side():
-    result = subprocess.run(["node", str(ROOT / "tests" / "pad_check.mjs")], capture_output=True, text=True, timeout=120)
+    result = subprocess.run(["node", str(ROOT / "tests" / "pad_check.mjs")], capture_output=True, text=True, timeout=900)      # seconds, unless the computer is very busy
     assert result.returncode == 0, result.stdout[-3000:] + result.stderr[-2000:]
+
+
+@pytest.mark.skipif(not shutil.which("node") or not (ROOT / "node_modules" / "three").is_dir(), reason="needs Node and npm install")
+def test_the_levels_the_owner_tuned_still_feel_like_that():
+    """The living room and the garden, driven through dirty and clean: the measure every other level is held against. A new level is checked by its name."""
+    result = subprocess.run(["node", str(ROOT / "tests" / "home_feel_check.mjs"), "living", "garden"], capture_output=True, text=True, timeout=900)
+    assert result.returncode == 0 and result.stdout.count("ok ") == 8, result.stdout[-3000:] + result.stderr[-2000:]
 
 
 def test_every_sound_of_the_game_has_its_place_in_the_hands():

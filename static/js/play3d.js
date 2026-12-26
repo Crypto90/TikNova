@@ -9,12 +9,15 @@
    P3.shapes()                    three.js' tools for shapes, which P3.weld needs
    P3.weld(THREE, group)          everything in a group that never moves, made into as few shapes as it has materials
    P3.boot(THREE, canvas, quality) renderer, scene and camera that follow the size of the window, as sharp as the computer can draw fluently
+   kit.cuts([rect, …])            more pictures than one from the same drawing: what lies around the window is drawn as well, where another picture shows it (static/js/pictures.js)
    P3.Loading(node)               the loading screen: how far it is, and the way it opens
    P3.build(work, told)           builds a game step by step, so that the loading screen moves while it does
    P3.input(pad)                  the keys that are held, as steering and throttle; pad: a controller as well (static/js/pad.js), whose buttons do what the keys do
    P3.view(canvas, pad)           the camera is the streamer's: dragging turns it, the wheel or two fingers go nearer and further; the right stick does both, too
    P3.label(THREE, text, colour)  a name that floats in the scene and always faces the camera
    P3.tag(THREE, who, colour)     a viewer in the scene: the profile picture in a ring, and the name under it
+   P3.names                       all names that float in the scene, and names.apart(true): every picture hangs them up itself
+   P3.names.face(paint)           for a thing with a viewer's picture or letter on it: paint(secret) paints it anew, without them if secret; → away()
    P3.Stars(THREE, count, far)    stars that are points of light and twinkle, not dots in a picture
    P3.Mirror(THREE, extras, …)    what a polished floor reflects, and P3.polish(material, …): a floor that shows it
    P3.Spring(stiff, damp)         a value that swings to where it should be, as a thing on a spring does
@@ -32,7 +35,7 @@
    Everything is measured in metres; y is up, and the floor lies in x and z around the middle of the room. */
 (function () {
   "use strict";
-  const P3 = {};
+  const P3 = { over: { value: 1 } };                              // over: how many times higher the drawing is than the window (more than 1 where it makes several pictures: kit.cuts), as a uniform for whatever works out the size of a point
 
   P3.load = function () { return import("/static/vendor/three/three.module.js"); };
   /** The mirror for the floor, or null where it cannot be loaded (it finds the library through the page's import map). */
@@ -50,7 +53,7 @@
     renderer.toneMappingExposure = 1.2;
     renderer.shadowMap.enabled = fine;
     renderer.shadowMap.type = THREE.PCFShadowMap;
-    const kit = { THREE: THREE, renderer: renderer, scene: scene, camera: camera, fine: fine, tall: false, picture: null, bloom: null, mirror: null, share: 1, dots: 0 };      // dots: a scene that costs a lot may say how many dots it draws at most, also where the window has more
+    const kit = { THREE: THREE, renderer: renderer, scene: scene, camera: camera, fine: fine, tall: false, picture: null, bloom: null, mirror: null, share: 1, dots: 0, over: { x: 1, y: 1 }, wider: null, after: null, lead: 0 };      // dots: a scene that costs a lot may say how many dots it draws at most, also where the window has more; after(): once a picture is drawn, while it can still be copied; lead: how far to the right (dots of a stream, see kit.cuts) a game has put what matters right now, to make room for a panel in its own window
     /** The fine picture: the scene is drawn once, smooth and with more light than a screen can show; what is brighter than `threshold` gets a
         soft glow (made from smaller and smaller copies, so it costs little), and both go to the window in one last step. The glow is there
         to make lamps look lit, not to put a haze over the picture: keep `strength` low. */
@@ -96,16 +99,60 @@
     kit.draw = function () {
       // dull: hardly anything can be seen in the floor right now, so every second picture is enough. beat: a game that counts its pictures has the floor mirror in the even ones and draws its shadows in the odd ones
       if (kit.mirror && (kit.beat === undefined ? !kit.dull || ++turns % 2 : kit.beat % 2 === 0)) { scene.updateMatrixWorld(); camera.updateMatrixWorld(); if (kit.reflecting) kit.reflecting(true); kit.mirror.render(renderer, scene, camera); if (kit.reflecting) kit.reflecting(false); }
+      if (mask) mask.visible = true;                              // only while the picture itself is drawn: what else looks at the scene (the floor mirror, which sees it the other way round, the light that is caught in a room) sees everything
       if (kit.picture) kit.picture.render(); else renderer.render(scene, camera);
+      if (mask) mask.visible = false;
+      if (kit.after) kit.after();
+    };
+    /** More pictures than one, from one drawing. Every rect ({ x0, y0, x1, y1 }) says what another picture shows, counted from the middle of the
+        window's own picture, x to the right and y up, in the dots of a stream: the window is 1080 of them high, a tall window 1920. What lies outside
+        the window is drawn as well where a rect needs it: the camera of the game stays as it is and only looks further to the sides, and the canvas
+        is larger than the window, which shows its own part. The corners that no picture shows are laid shut first, so they cost next to nothing.
+        kit.wider then says what the canvas holds: { width, height: of the canvas in its own dots, left, top, wide, high: the window's part of it, dot: how
+        many of them one dot of the stream is, x, y: the middle of the window's picture }, and kit.over how many times further than the window the
+        drawing reaches on its farther side. `sharp`: how many real dots one of those of the stream is where the largest of them is shown. */
+    let rects = [], needed = 0, mask = null;
+    kit.cuts = function (list, sharp) { rects = (list || []).slice(); needed = sharp || 0; kit.fit(); };
+    const shut = function (wide, high, holes) {                   // everything outside the holes ([left, top, right, bottom] in dots), as faces right before the eye
+      const cut = function (n, most) { return Array.from(new Set([0, most].concat(holes.map(function (h) { return h[n]; }), holes.map(function (h) { return h[n + 2]; })).map(function (v) { return Math.max(0, Math.min(most, v)); }))).sort(function (a, b) { return a - b; }); };
+      const xs = cut(0, wide), ys = cut(1, high), at = [], px = function (x) { return x / wide * 2 - 1; }, py = function (y) { return 1 - y / high * 2; };
+      for (let i = 1; i < xs.length; i++) for (let k = 1; k < ys.length; k++) {
+        const x = (xs[i - 1] + xs[i]) / 2, y = (ys[k - 1] + ys[k]) / 2; if (holes.some(function (h) { return x > h[0] && x < h[2] && y > h[1] && y < h[3]; })) continue;
+        const a = px(xs[i - 1]), b = px(xs[i]), c = py(ys[k]), d = py(ys[k - 1]); at.push(a, c, 0, b, c, 0, b, d, 0, a, c, 0, b, d, 0, a, d, 0);
+      }
+      if (mask) { mask.geometry.dispose(); if (!at.length) { scene.remove(mask); mask.material.dispose(); mask = null; return; } }
+      if (!at.length) return;
+      if (!mask) {
+        mask = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ vertexShader: "void main() { gl_Position = vec4(position.xy, -1.0, 1.0); }", fragmentShader: "void main() { gl_FragColor = vec4(0.0); }", colorWrite: false, side: THREE.DoubleSide }));
+        Object.assign(mask, { frustumCulled: false, renderOrder: -1e9, visible: false, name: "outside every picture" }); mask.userData.moves = mask.userData.whole = true; scene.add(mask);
+      }
+      mask.geometry = new THREE.BufferGeometry(); mask.geometry.setAttribute("position", new THREE.Float32BufferAttribute(at, 3));
+    };
+    const spread = function (width, height) {                     // the canvas, larger than the window: on whole dots, so that the window shows exactly what it would show alone
+      const wide = canvas.width, high = canvas.height, dot = high / (kit.tall ? 1920 : 1080), x = wide / 2, y = high / 2, holes = rects.map(function (r) { return [x + r.x0 * dot, y - r.y1 * dot, x + r.x1 * dot, y - r.y0 * dot]; });
+      const beyond = function (n, edge, way) { return Math.max(0, Math.ceil(holes.reduce(function (most, h) { return Math.max(most, (h[n] - edge) * way); }, 0) - 0.01)); };
+      const left = beyond(0, 0, -1), top = beyond(1, 0, -1), right = beyond(2, wide, 1), bottom = beyond(3, high, 1), all = { width: wide + left + right, height: high + top + bottom, left: left, top: top, wide: wide, high: high, dot: dot, x: x + left, y: y + top };
+      shut(all.width, all.height, holes.concat([[0, 0, wide, high]]).map(function (h) { return [h[0] + left - 6, h[1] + top - 6, h[2] + left + 6, h[3] + top + 6]; }));      // a little more than is seen: a blurred floor reaches over the edge
+      canvas.width = all.width; canvas.height = all.height;       // not through the renderer: it goes on counting with the window's height, and so every spark keeps its size
+      const ratio = renderer.getPixelRatio(), one = width / wide; renderer.setViewport(0, 0, all.width / ratio, all.height / ratio);
+      Object.assign(canvas.style, { inset: "auto", left: -left * one + "px", top: -top * one + "px", width: all.width * one + "px", height: all.height * one + "px" });
+      camera.setViewOffset(wide, high, -left, -top, all.width, all.height);
+      kit.over = { x: 1 + 2 * Math.max(left, right) / wide, y: 1 + 2 * Math.max(top, bottom) / high }; kit.wider = all;
     };
     kit.fit = function () {
-      const width = canvas.clientWidth || window.innerWidth, height = canvas.clientHeight || window.innerHeight;
-      const most = Math.min(fine ? 2 : 1, window.devicePixelRatio || 1, kit.dots ? Math.sqrt(kit.dots / (width * height)) : Math.max(1, Math.sqrt((fine ? 2.6e6 : 1.4e6) / (width * height))));      // a stream is 1920 x 1080 at most: much more than that nobody sees
+      if (!rects.length && kit.wider) {                           // one picture again: first of all, because the canvas is measured next, and it has to have the size of the window for that
+        kit.wider = null; kit.over = { x: 1, y: 1 }; camera.clearViewOffset(); shut(1, 1, [[0, 0, 1, 1]]); ["inset", "left", "top", "width", "height"].forEach(function (side) { canvas.style[side] = ""; });
+      }
+      const width = rects.length ? window.innerWidth : canvas.clientWidth || window.innerWidth, height = rects.length ? window.innerHeight : canvas.clientHeight || window.innerHeight;
+      let most = Math.min(fine ? 2 : 1, window.devicePixelRatio || 1, kit.dots ? Math.sqrt(kit.dots / (width * height)) : Math.max(1, Math.sqrt((fine ? 2.6e6 : 1.4e6) / (width * height))));      // a stream is 1920 x 1080 at most: much more than that nobody sees
+      if (fine && rects.length) most = Math.max(most, Math.min(1, needed) * (height > width ? 1920 : 1080) / height);      // the streamer plays in a small window, but the other pictures are as large as the stream: they are drawn as sharp as that
       renderer.setPixelRatio(Math.max(0.6, most * kit.share));
       renderer.setSize(width, height, false);
-      if (kit.picture) { const size = renderer.getDrawingBufferSize(new THREE.Vector2()); kit.picture.size(size.x, size.y); }
       camera.aspect = width / height;
       kit.tall = height > width;
+      if (rects.length) spread(width, height);
+      P3.over.value = kit.wider ? kit.wider.height / kit.wider.high : 1;
+      if (kit.picture) { const size = renderer.getDrawingBufferSize(new THREE.Vector2()); kit.picture.size(kit.wider ? kit.wider.width : size.x, kit.wider ? kit.wider.height : size.y); }
       camera.updateProjectionMatrix();
     };
     /** Fluent before sharp: told how long every frame took, it draws fewer dots where the computer cannot keep up, and more again
@@ -147,6 +194,7 @@
     kit.afresh = function (elsewhere) { beats.length = 0; Object.assign(pace, { tries: 0, wait: elsewhere ? 3 : 1, easy: 0, calm: 0, top: elsewhere ? 1 : Math.min(1, pace.top * 1.12) }); if (elsewhere && kit.share < 0.8) { kit.share = 0.8; kit.fit(); } };      // elsewhere: another place altogether, so nothing learnt before counts
     window.addEventListener("resize", kit.fit);
     kit.fit();
+    if (P3.booted) P3.booted(kit);                                // whoever shows more pictures of the same drawing (static/js/pictures.js)
     return kit;
   };
 
@@ -329,6 +377,20 @@
     return view;
   };
 
+  /** The names that float in the scene. While there is one picture they are a part of it. Where one drawing makes several pictures (kit.cuts), they are
+      taken out of it: a name would be cut in two at the edge of one of them, and not every picture shows them. Then every picture hangs them up itself. */
+  const hung = new Set(); let apart = false;
+  P3.names = { all: hung, apart: function (on) { apart = !!on; hung.forEach(function (sprite) { sprite.layers.mask = apart ? 0 : 1; }); },
+    /** A viewer's picture that is painted on a thing of the scene cannot be taken out of one picture alone: while any of them shows nothing from the viewers' platform, it
+        is painted nowhere. paint(secret) is called whenever that changes. → what to call when the thing is gone */
+    secret: false, faces: new Set(), face: function (paint) { P3.names.faces.add(paint); return function () { P3.names.faces.delete(paint); }; },
+    hide: function (on) { if (P3.names.secret === !!on) return; P3.names.secret = !!on; P3.names.faces.forEach(function (paint) { paint(P3.names.secret); }); } };
+  const hang = function (sprite, canvas) {
+    const look = sprite.material; sprite.userData.canvas = canvas; sprite.layers.mask = apart ? 0 : 1; hung.add(sprite);
+    sprite.addEventListener("added", function () { hung.add(sprite); });      // one that was away for a while and comes back
+    look.addEventListener("dispose", function () { hung.delete(sprite); });
+    return sprite;
+  };
   P3.label = function (THREE, text, colour) {
     const canvas = document.createElement("canvas"), g = canvas.getContext("2d"), font = "800 44px " + getComputedStyle(document.body).fontFamily;
     g.font = font;
@@ -342,7 +404,7 @@
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false, depthTest: false }));
     sprite.scale.set(canvas.width / 64 * 0.5, 0.5, 1);
     sprite.renderOrder = 20;
-    return sprite;
+    return hang(sprite, canvas);
   };
 
   /** A viewer in the scene: the profile picture in a ring of a colour, the name under it. The picture is drawn when it has
@@ -380,7 +442,7 @@
     sprite.scale.set(1.5 * (size || 1), size || 1, 1);
     sprite.renderOrder = 20;
     sprite.away = function () { gone = true; texture.dispose(); sprite.material.dispose(); };
-    return sprite;
+    return hang(sprite, canvas);
   };
 
   /** Stars all around, as points of light: sharp at any size of the window, a few of them bright, all of them twinkling a little. */

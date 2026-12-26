@@ -1190,6 +1190,16 @@ def test_the_song_that_plays_can_be_played_again_from_the_list(api, monkeypatch)
     assert app_.now == "a" and app_.queued == [] and app_.asked == ["queue list", "next"]
 
 
+def test_a_song_far_down_does_not_start_the_program_a_hundred_times(api, monkeypatch):
+    app_ = Queue("q" * 59, "bcd")
+    monkeypatch.setattr(spotify, "cli", app_)
+    monkeypatch.setattr(spotify, "cli_path", lambda: "x")
+    monkeypatch.setitem(spotify._state, "running", True)
+    monkeypatch.setitem(spotify._state, "playing", True)
+    assert api.post("/api/spotify/jump", {"value": Queue.uri("c"), "place": 60})["success"]
+    assert app_.now == "c" and len(app_.asked) <= 3 and len(app_.queued) == 59
+
+
 def test_a_list_that_moved_on_or_does_not_obey_still_plays_the_song(api, monkeypatch):
     app_ = Queue("", "bcd")
     monkeypatch.setattr(spotify, "cli", app_)

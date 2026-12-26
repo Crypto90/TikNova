@@ -11,7 +11,7 @@ import threading
 import time
 
 from . import economy, i18n
-from .core import LiveEvent, app, as_int, body, cfg_get, cfg_set, db, emit, fail, logger, ok
+from .core import SECOND_DOOR, LiveEvent, app, as_int, body, cfg_get, cfg_set, db, emit, fail, logger, ok
 from .state import avatar_for
 
 DEFAULTS = {
@@ -31,6 +31,7 @@ DEFAULTS = {
 LOOKS = ("gold", "neon", "candy", "wood", "minimal")     # how the wheel is drawn; templates/overlays/wheel.html knows each of them
 RESULT_HOLD_SECONDS = 4
 CHANCE_MOST = 100_000
+PHONE_MOST = 20                                          # spins that wait: a phone adds none beyond them, each one takes ten seconds
 STILL_WANTED_SECONDS = 600      # closed for longer than this: the waiting spins belong to a stream that is over
 _COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 
@@ -310,6 +311,9 @@ def api_wheel():
 
 @app.route("/api/wheel/spin", methods=["POST"])
 def api_wheel_spin():
+    from flask import request
+    if SECOND_DOOR in request.environ and queue_state()["count"] >= PHONE_MOST:
+        return fail("That was too much at once. Try again in a moment.")
     spin(str(body().get("triggered_by") or "")[:60])
     return ok(queued=queue_state()["count"])
 

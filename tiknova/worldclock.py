@@ -1,7 +1,7 @@
 """World clock: what time it is for the audiences a streamer wants to reach, and when to go live for them.
 
 The page works out the times itself, because a browser knows every time zone and the summer time of every country
-(static/js/dashboard/clock.js). The server keeps what was chosen, and it remembers how many people watched in each hour of the
+(static/js/worldclock.js). The server keeps what was chosen, and it remembers how many people watched in each hour of the
 streamer's own real streams, so the advice gets better with time. TikTok does not say from which country viewers come.
 """
 import re
@@ -119,6 +119,35 @@ def api_worldclock():
     return ok(config=config(), hours=hours(), languages=languages(), most=MOST_PLACES)
 
 
+def _keep(changes: dict) -> dict:
+    updated = cfg_update("worldclock", changes, DEFAULTS)
+    emit("worldclock_updated", updated, to="dashboard")
+    return updated
+
+
+@app.route("/api/worldclock/place", methods=["POST"])
+def api_worldclock_place():
+    """One audience, {zone, country}: added with or without its star ({main}), or with {remove} taken away. So a phone need not send back
+    a whole list that may have changed on the computer meanwhile."""
+    data = body()
+    wanted = clean_places([data])
+    if not wanted:
+        return fail("That time zone is not known.")
+    place = wanted[0]
+    with _lock:
+        places = config()["places"]
+        at = next((index for index, one in enumerate(places) if (one["zone"], one["country"]) == (place["zone"], place["country"])), None)
+        if data.get("remove"):
+            places = [one for index, one in enumerate(places) if index != at]
+        elif at is not None:
+            places = [*places[:at], place, *places[at + 1:]]
+        elif len(places) >= MOST_PLACES:
+            return fail("There is no room for another country. Remove one first.")
+        else:
+            places = [*places, place]
+        return ok(config=_keep({"places": places}))
+
+
 @app.route("/api/worldclock/config", methods=["POST"])
 def api_worldclock_config():
     data, changes = body(), {}
@@ -129,9 +158,7 @@ def api_worldclock_config():
         changes["places"] = wanted
     if "on_live" in data:
         changes["on_live"] = bool(data["on_live"])
-    updated = cfg_update("worldclock", changes, DEFAULTS)
-    emit("worldclock_updated", updated, to="dashboard")
-    return ok(config=updated)
+    return ok(config=_keep(changes))
 
 
 @app.route("/api/worldclock/forget", methods=["POST"])

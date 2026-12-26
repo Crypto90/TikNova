@@ -13,7 +13,7 @@
 (function () {
   "use strict";
   const HOME = window.HOME = window.HOME || {}, TAU = Math.PI * 2;
-  const paint = HOME.paint = function (THREE, w, h, draw) { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d")); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+  const paint = HOME.paint = function (THREE, w, h, draw) { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d")); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (paint.kept) paint.kept.push(t); return t; };      // HOME.paint.kept: a list, while somebody wants to know what is painted (home.js)
   const all = function (group) { group.traverse(function (part) { if (part.isMesh) part.castShadow = part.receiveShadow = true; }); return group; };
   /** A place in a thing, as a place in the room. */
   const seat = HOME.seat = function (o) { const turn = o.turn || 0, cos = Math.cos(turn), sin = Math.sin(turn), P3 = window.P3; return {

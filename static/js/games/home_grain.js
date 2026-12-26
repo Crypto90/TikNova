@@ -164,7 +164,7 @@
         for (let n = 0; n < loose.length; n++) { const one = loose[n], b = one.body, v = b.velocity, fast = Math.hypot(v.x, v.z), x = b.position.x, z = b.position.z; if (fast < 0.12 && Math.abs(v.y) < 0.5) continue; const lies = grain.high(x, z); if (lies < 0.04) continue; const r = one.r || (one.soft && one.soft.r) || (b.shapes[0] && b.shapes[0].radius) || 0.5, low = b.position.y - r - heights(x, z); if (low > lies) continue;
           press(x, z, Math.min(0.9, r * 0.8), Math.max(0, Math.min(1, low / DEEP + 0.10)), 0.9); const drag = Math.exp(-dt * (o.drag === undefined ? 1.6 : o.drag) * Math.min(1, (lies - low) / 0.3)); v.x *= drag; v.z *= drag; }
       },
-      dispose: function () { map.dispose(); shadow.dispose(); floor.fresh = null; } };
+      dispose: function () { map.dispose(); shadow.dispose(); if (zone) zone.map.dispose(); (o.maps || []).forEach(function (t) { if (t) t.dispose(); }); floor.fresh = null; } };
     return grain;
   };
 

@@ -16,8 +16,8 @@ import pytest
 from pretend_obs import PretendObs
 from test_more import FakeMinecraft, coins, rule
 
-from tiknova import gamedetect, integrations, media, music, obs, server, songs, stream, stream_manager, translate, tts
-from tiknova.core import Song, app, db
+from tiknova import gamedetect, integrations, media, moderation, music, obs, server, songs, stream, stream_manager, translate, tts
+from tiknova.core import ChatMessage, Song, app, db
 from tiknova.obs_socket import ObsPasswordError
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -839,6 +839,182 @@ def test_speech_that_failed_is_given_back_and_the_log_says_so(api, run_now, monk
     api.sim(type="chat", username="luna", message="hello")
     entry = api.get("/api/tts/log")["log"][0]
     assert coins(api, "luna")["coins"] == 0 and entry["read"] is True and entry["status"] == "read aloud"
+
+
+# ── A message the streamer has read aloud ────────────────────────────────────
+
+READERS = [{"id": "edge:es-ES-ElviraNeural", "label": "Elvira", "group": "Microsoft", "locale": "es-ES", "gender": "Female"}, {"id": "edge:de-DE-KatjaNeural", "label": "Katja", "group": "Microsoft", "locale": "de-DE", "gender": "Female"}]
+
+
+@pytest.fixture()
+def written(api, run_now, speaks, monkeypatch):
+    """written("hola", "es") is the number of a chat message in the log; read(number) asks for it to be read aloud."""
+    monkeypatch.setattr(tts, "all_voices", lambda: READERS)
+    monkeypatch.setattr(translate, "translate", lambda text, target, source="auto": ("hello friends, I love your stream", "es") if "hola" in text else (text, target))
+    api.post("/api/translate/config", {"my_language": "en"})
+    api.post("/api/tts/config", {"voice": "en_us_001"})
+
+    def write(message, language="", translated="", username="luna", nickname="Luna"):
+        with app.app_context():
+            row = ChatMessage(username=username, nickname=nickname, message=message, language=language or None, translated=translated or None)
+            db.session.add(row)
+            db.session.commit()
+            return row.id
+    return write
+
+
+def test_the_streamer_has_a_message_read_aloud(api, written, speaks):
+    """Speech for viewers is off, and the button works all the same: in the language of the message, or translated."""
+    number = written("hola amigos, me encanta tu stream", "es", "hello friends, I love your stream")
+    assert api.get("/api/tts/config")["config"]["enabled"] is False
+    assert api.post("/api/tts/message", {"id": number})["success"]
+    assert speaks.pop() == ("Luna dice hola amigos, me encanta tu stream", "edge:es-ES-ElviraNeural")      # a Spanish voice, not an English one with an accent
+    assert api.get("/api/tts/log")["log"][0]["status"] == "read aloud"
+    api.post("/api/tts/message", {"id": number, "translated": True})
+    assert speaks.pop() == ("Luna says hello friends, I love your stream", "en_us_001")
+    assert api.get("/api/tts/log")["log"][0]["status"] == "read aloud in your language"
+    api.post("/api/tts/config", {"read_translation": True, "read_name": False})                              # the button in the dashboard goes by the settings
+    api.post("/api/tts/message", {"id": number})
+    assert speaks.pop() == ("hello friends, I love your stream", "en_us_001")
+    api.post("/api/tts/message", {"id": number, "translated": False})
+    assert speaks.pop() == ("hola amigos, me encanta tu stream", "edge:es-ES-ElviraNeural")
+
+
+def test_the_voice_fits_though_chat_is_not_translated(api, written, speaks, monkeypatch):
+    """The log knows no language then. The service is asked for it once; if it does not answer, the usual voice reads."""
+    api.post("/api/tts/message", {"id": written("hola amigos")})
+    assert speaks.pop() == ("Luna dice hola amigos", "edge:es-ES-ElviraNeural")
+
+    def down(text, target, source="auto"):
+        raise translate.TranslationError("No translation service answered. Is this computer online?")
+    monkeypatch.setattr(translate, "translate", down)
+    assert api.post("/api/tts/message", {"id": written("hola a todos")})["success"]
+    assert speaks.pop() == ("Luna says hola a todos", "en_us_001")
+
+
+def test_a_message_that_is_read_aloud_costs_nothing_and_waits_for_nobody(api, written, speaks):
+    """The rules for viewers are not asked: who may speak, how often, for how many coins, and who has a ban from speech."""
+    api.post("/api/tts/config", {"enabled": True, "prefix": "!tts", "permissions": "moderators", "user_cooldown": 600, "coin_cost": 50, "skip_mentions": True, "latin_only": True})
+    api.post("/api/tts/users", {"username": "luna", "blocked": True})
+    for text in ("hello @nova", "!tts hello there", "\u041f\u0440\u0438\u0432\u0435\u0442"):
+        assert api.post("/api/tts/message", {"id": written(text)})["success"], text
+    assert [text for text, _voice in speaks] == ["Luna says hello @nova", "Luna says hello there", "Luna says \u041f\u0440\u0438\u0432\u0435\u0442"]
+    api.post("/api/tts/users", {"username": "luna", "voice": "en_us_006"})
+    api.post("/api/tts/message", {"id": written("mine", "es")})
+    assert speaks[-1] == ("Luna says mine", "en_us_006")                                                    # the voice the streamer gave to this viewer
+
+
+def test_what_must_not_be_heard_is_not_read_for_the_streamer_either(api, written, speaks, monkeypatch):
+    api.post("/api/tts/config", {"filter_words": ["badword"]})
+
+    def refused(number, **more):
+        answer = api.post("/api/tts/message", {"id": number, **more})
+        return "" if answer["success"] else answer["error"]
+    assert "filtered word" in refused(written("what a b.a.d.w.o.r.d"))
+    monkeypatch.setattr(translate, "translate", lambda text, target, source="auto": ("such a badword", "es"))
+    assert "filtered word" in refused(written("palabrota", "es"), translated=True)
+    assert "nothing to read" in refused(written("https://spam.example/x discord.gg/abc"))
+    assert "not in the chat log" in refused(987654) and "not in the chat log" in refused(0)
+    gone = written("take this off")
+    api.post("/api/chat/remove", {"id": gone})
+    assert "taken off the stream" in refused(gone)
+    troll = written("let me speak", username="troll", nickname="Troll")
+    api.post("/api/ignored", {"username": "troll"})
+    assert "taken off the stream" in refused(troll)
+    assert speaks == []
+    api.post("/api/tts/message", {"id": written("fine", "en", username="b.a.d.w.o.r.d", nickname="badword")})
+    assert speaks == [("fine", "en_us_001")]                                                               # a name with such a word is left out
+
+
+def test_what_tiktok_took_from_a_viewer_is_not_read_later(api, written, speaks):
+    """A moderator there removed everything the viewer wrote. What they write from then on may be heard again."""
+    old, other = written("horrible insult", "en", username="troll", nickname="Troll"), written("fine", "en")
+    with app.app_context():
+        moderation.wrote(111, 222, old, "troll")
+        moderation.deleted_on_tiktok([], [222])
+    assert "taken off the stream" in api.post("/api/tts/message", {"id": old})["error"] and speaks == []
+    assert api.post("/api/tts/message", {"id": other})["success"]
+    assert api.post("/api/tts/message", {"id": written("sorry about that", "en", username="troll", nickname="Troll")})["success"]
+    assert [text for text, _voice in speaks] == ["Luna says fine", "Troll says sorry about that"]
+
+
+def test_the_numbers_of_deleted_lines_are_given_out_again(api, written, speaks):
+    """The chat log is emptied, or its newest lines are: a new message must not count as one of those that were removed."""
+    kept = written("kept", "en", username="troll")
+    for _ in range(3):
+        written("horrible insult", "en", username="troll")
+    with app.app_context():
+        moderation.take_off(usernames=["troll"])
+        moderation.forget(after=kept)
+        assert not moderation.may_speak({"id": kept, "username": "troll", **moderation.moment()})
+        assert moderation.may_speak({"id": kept + 1, "username": "troll", **moderation.moment()})
+        moderation.forget()
+        assert moderation.may_speak({"id": kept, "username": "troll", **moderation.moment()})
+
+
+def test_speech_that_is_stopped_while_it_is_translated_is_not_heard(api, written, speaks, sockets, monkeypatch):
+    page, number = sockets("alerts"), written("hola amigos", "es")
+
+    def from_elsewhere():
+        other = threading.Thread(target=lambda: app.test_client().post("/api/audio/clear"))
+        other.start()
+        other.join()
+    def meanwhile(stop):
+        def translated(text, target, source="auto"):
+            stop()
+            return "hello friends", "es"
+        monkeypatch.setattr(translate, "translate", translated)
+        page.events()
+        assert api.post("/api/tts/message", {"id": number, "translated": True})["success"]
+        return [name for name, _data in page.events()]
+    assert "play_tts" in meanwhile(lambda: None)
+    assert "play_tts" not in meanwhile(from_elsewhere)
+    assert api.get("/api/tts/log")["log"][0]["read"] is False
+    assert "play_tts" not in meanwhile(lambda: moderation.take_off(usernames=["luna"]))
+
+
+def test_a_sentence_tells_its_own_language(api, written, speaks, monkeypatch):
+    """What the viewer wrote in before is the answer for a "lol" only, and for when no service answers."""
+    written("hola amigos, me encanta tu stream", "es")
+    asked = []
+    monkeypatch.setattr(translate, "translate", lambda text, target, source="auto": asked.append(text) or (text, "en"))
+    api.post("/api/tts/message", {"id": written("hello everybody, I am back from work now"), "translated": False})
+    assert speaks.pop() == ("Luna says hello everybody, I am back from work now", "en_us_001") and len(asked) == 1
+    api.post("/api/tts/message", {"id": written("lol"), "translated": False})
+    assert speaks.pop()[1] == "edge:es-ES-ElviraNeural" and len(asked) == 1
+
+    def down(text, target, source="auto"):
+        raise translate.TranslationError("No translation service answered. Is this computer online?")
+    monkeypatch.setattr(translate, "translate", down)
+    api.post("/api/tts/message", {"id": written("otra vez aqui con ustedes"), "translated": False})
+    assert speaks.pop()[1] == "edge:es-ES-ElviraNeural"
+
+
+def test_only_names_of_voices_are_voices(api, speaks, sockets):
+    page = sockets("alerts")
+    api.post("/api/tts/config", {"voice": "de_001", "volume": 20})
+    known = [voice[0] for voice in tts.TIKTOK_VOICES] + list(tts._FIRST_VOICE.values()) + ["edge:" + name for pair in tts._EDGE_BY_LOCALE.values() for name in pair]
+    known += ["edge:zh-CN-liaoning-XiaobeiNeural", "edge:iu-Cans-CA-SiqiniqNeural", "edge:en-US-AndrewMultilingualNeural", "edge:fil-PH-BlessicaNeural"]
+    assert [voice for voice in known if not tts.is_voice(voice)] == []
+    for wrong in ("edge:zz", "zz", "edge:", "", None, 5, ["de_001"], "edge:de-DE-Killian", "edge:../../x"):
+        assert not tts.is_voice(wrong), wrong
+        api.post("/api/tts/config", {"voice": wrong})
+        api.post("/api/translate/voice", {"language": "es", "voice": wrong})
+        api.post("/api/tts/speak", {"text": "hi", "voice": wrong, "on_stream": True})
+        assert speaks.pop() == ("hi", "de_001"), wrong                                                      # the usual one reads instead
+    assert api.get("/api/tts/config")["config"]["voice"] == "de_001" and "es" not in api.get("/api/translate/config")["config"]["voices"]
+    assert {data["volume"] for name, data in page.events() if name == "play_tts"} == {0.2}, "as loud as speech is set, unless somebody says how loud"
+
+
+def test_no_translation_is_said_and_not_replaced_by_something_else(api, written, speaks, monkeypatch):
+    def down(text, target, source="auto"):
+        raise translate.TranslationError("No translation service answered. Is this computer online?")
+    number = written("hola a todos", "es")
+    monkeypatch.setattr(translate, "translate", down)
+    assert "No translation service" in api.post("/api/tts/message", {"id": number, "translated": True})["error"] and speaks == []
+    monkeypatch.setattr(translate, "translate", lambda text, target, source="auto": (text, "en"))
+    api.post("/api/tts/message", {"id": written("already mine"), "translated": True})
+    assert speaks == [("Luna says already mine", "en_us_001")]
 
 
 def test_the_log_waits_for_a_speech_that_is_being_made(api, monkeypatch):

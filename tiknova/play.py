@@ -15,12 +15,12 @@ import webbrowser
 
 from flask import request
 
-from . import gamewindow, window as desktop
+from . import gamewindow, picturewindow, window as desktop
 from .core import app, body, cfg_get, cfg_update, emit, fail, logger, notify, ok
 
 PLAYABLE = {"lamp": "Lamplighter", "shine": "Station Shine", "home": "VacuumAdventure"}                  # the games the streamer plays themselves; a new one is added here
 SHAPES = {"landscape": (1280, 720), "portrait": (540, 960)}
-PLACES = "play_windows"                              # game -> where its window was, and how big
+PLACES = "play_windows"                              # game -> where its window was, and how big; "home:tall" -> where another picture of that game was (pictures.py)
 PROGRAMS = "play_programs"                          # game -> True since its window belongs to a program of its own
 _windows: dict = {}                                 # game -> its window in the app
 _closed: dict = {}                                  # game -> when that window was closed
@@ -56,15 +56,21 @@ def remember(game: str, window=None) -> None:
         with app.app_context():
             if place and cfg_get(PLACES).get(game) != place:
                 cfg_update(PLACES, {game: place})
-                emit("play_windows", {"remembered": list(cfg_get(PLACES))}, to="dashboard")
+                emit("play_windows", {"remembered": _remembered()}, to="dashboard")
     except Exception as error:  # noqa: BLE001 - closing must always work
         logger.warning("Could not keep the place of the game window: %s", error)
+
+
+def _remembered() -> list[str]:
+    """The games whose window can be opened as it was the last time."""
+    return [game for game in cfg_get(PLACES) if game in PLAYABLE]
 
 
 def remember_all() -> None:
     """TikNova is about to end, and the windows of the games with it."""
     for game in PLAYABLE:
         remember(game)
+    picturewindow.keep_all()
 
 
 def _moved(game: str, window) -> None:
@@ -92,7 +98,7 @@ def _open(toolkit, game: str, url: str, shape: str) -> None:
     if program := gamewindow.installed(PLAYABLE[game]):
         try:
             before = game in cfg_get(PLACES)
-            _windows[game] = window = gamewindow.GameWindow(program, url, place, lambda moved: _moved(game, moved), lambda closed: _closing(game, closed))
+            _windows[game] = window = gamewindow.GameWindow(program, url, place, lambda moved: _moved(game, moved), lambda closed: _closing(game, closed), lambda kind, there: _picture_moved(game, kind, there))
             if window.appeared():
                 if not cfg_get(PROGRAMS).get(game):
                     cfg_update(PROGRAMS, {game: True})
@@ -103,6 +109,63 @@ def _open(toolkit, game: str, url: str, shape: str) -> None:
             logger.warning("The program for the window of %s does not start: %s", PLAYABLE[game], error)
     _windows[game] = window = toolkit.create_window("TikNova · " + PLAYABLE[game], url, **place, min_size=(360, 360), background_color="#050917")
     window.events.closing += lambda: _closing(game)
+    window.events.closed += lambda: picturewindow.close(window)      # its other pictures go with it, and come back with it
+
+
+# ── The other pictures of a game (pictures.py) ───────────────────────────────
+
+
+def _picture_moved(game: str, kind: str, place: dict) -> None:
+    try:
+        with app.app_context():
+            if min(place["width"], place["height"]) >= 180 and cfg_get(PLACES).get(f"{game}:{kind}") != place:
+                cfg_update(PLACES, {f"{game}:{kind}": place})
+    except Exception as error:  # noqa: BLE001 - it is shown, wherever it is
+        logger.warning("Could not keep the place of another picture: %s", error)
+
+
+def _smaller(toolkit, size: tuple) -> dict:
+    """Half as big as the stream, or as big as the screen lets it be."""
+    wide, high = size[0] / 2, size[1] / 2
+    try:
+        room = min(low - 120 for _x, _y, _wide, low in desktop._screens(toolkit)[:1])
+    except Exception:  # noqa: BLE001 - then the system makes it fit
+        room = high
+    much = max(.3, min(1, room / high))
+    return {"width": round(wide * much), "height": round(high * much)}
+
+
+def expect_picture(game: str, kind: str, size: tuple, whole: bool) -> dict:
+    """The page of a game opens another picture in a moment, ``size`` dots of the stream large. A window of the app is told where it was
+    and how big it is: nobody can pull it into another size. A browser finds a place itself. "none": this window of the app has no way to show one."""
+    window, toolkit = _window(game), _toolkit()
+    if window and toolkit:
+        known = cfg_get(PLACES).get(f"{game}:{kind}")
+        there = desktop.as_it_was(toolkit, known) if known else {}      # without x and y on a screen that is gone
+        place = {**_smaller(toolkit, size), **{key: there[key] for key in ("x", "y") if key in there}}
+        if isinstance(window, gamewindow.GameWindow):
+            window.picture(kind, place, size if whole else None)
+        elif not picturewindow.expect(window, kind, picture_title(game, kind), place, size if whole else None, lambda there: _picture_moved(game, kind, there)):
+            return {"window": "none"}
+        return {"window": "app", "width": place["width"], "height": place["height"]}
+    return {"window": "browser", "width": size[0] // 2, "height": size[1] // 2}
+
+
+def picture_title(game: str, kind: str) -> str:
+    """No other window has this title, so a streaming program finds the right one. windows/GameWindow.cs and the page build the same."""
+    return PLAYABLE[game] + (" TikTok" if kind == "tall" else " Twitch")
+
+
+def resize_pictures(kind: str, size: tuple, whole: bool) -> None:
+    """The streamer wants them as big as the stream, or no longer, or in another shape: windows that are there change at once."""
+    for game in PLAYABLE:
+        window, toolkit = _window(game), _toolkit()
+        if not window or not toolkit:
+            continue
+        if isinstance(window, gamewindow.GameWindow):
+            window.picture(kind, _smaller(toolkit, size), size if whole else None)
+        else:
+            picturewindow.resize(window, kind, _smaller(toolkit, size), size if whole else None)
 
 
 def close_all() -> None:
@@ -115,7 +178,7 @@ def close_all() -> None:
 @app.route("/api/play")
 def api_play():
     """The games whose window can be opened as it was the last time."""
-    return ok(remembered=list(cfg_get(PLACES)) if _toolkit() else [])
+    return ok(remembered=_remembered() if _toolkit() else [])
 
 
 @app.route("/api/play/open", methods=["POST"])

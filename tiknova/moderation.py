@@ -13,7 +13,7 @@ from contextlib import contextmanager
 
 from flask import request
 
-from .core import ChatMessage, app, as_int, body, cfg_get, cfg_set, db, emit, fail, ok
+from .core import ChatMessage, app, as_int, body, cfg_get, cfg_set, db, emit, fail, ok, whole_signs
 from .state import lastx_all, lastx_set, session
 
 REMEMBERED = 1000                                   # messages TikTok can still take back
@@ -22,7 +22,7 @@ _lock = threading.Lock()
 _written: "OrderedDict[int, int]" = OrderedDict()   # TikTok's number of a chat message -> ours
 _people: "OrderedDict[int, str]" = OrderedDict()    # TikTok's number of a viewer -> username
 _off: "deque[int]" = deque(maxlen=200)              # the lines taken off last
-_silenced: dict[str, int] = {}                      # viewers whose lines all went, and when (a number of _order)
+_silenced: dict[str, tuple[int, int]] = {}          # viewers whose lines all went: when (a number of _order), and the newest chat line there was
 _order = itertools.count(1)                         # what came first. A clock is too coarse for it: on Windows it stands still for 16 ms
 _turns = {"now": 0}                                 # how often all speech was stopped
 _asking = threading.local()                         # .event: whom the speech that is asked for at this moment is about
@@ -37,7 +37,9 @@ def forget(after: int = 0) -> None:
         kept = [number for number in _off if number <= after]
         _off.clear()
         _off.extend(kept)
-        if not after:
+        if after:
+            _silenced.update({username: (when, min(newest, after)) for username, (when, newest) in _silenced.items()})
+        else:
             _silenced.clear()
 
 
@@ -47,11 +49,12 @@ def forget(after: int = 0) -> None:
 def take_off(ids: list[int] | None = None, usernames: list[str] | None = None, everything: bool = False) -> None:
     """Take chat lines off every page that shows them on stream. The chat log keeps them. Needs an app context."""
     ids, usernames = list(ids or []), list(usernames or [])
+    newest = (db.session.query(db.func.max(ChatMessage.id)).scalar() or 0) if usernames else 0
     with _lock:
         _off.extend(ids)
         if len(_silenced) > REMEMBERED:
             _silenced.clear()
-        _silenced.update(dict.fromkeys(usernames, next(_order)))
+        _silenced.update(dict.fromkeys(usernames, (next(_order), newest)))
     emit("chat_removed", {"ids": ids, "usernames": usernames, "all": everything})
     last = lastx_all().get("commenter") or {}       # the label with the last comment
     said = [db.session.get(ChatMessage, number) for number in ids]
@@ -132,7 +135,7 @@ def api_ignored():
         if not username:
             return fail("Enter the viewer's TikTok username.")
         if data.get("remove"):
-            cfg_set("ignored", {name: shown for name, shown in ignored().items() if name != username.lower()})
+            cfg_set("ignored", {name: shown for name, shown in ignored().items() if whole_signs(name) != username.lower()})
             emit("leaderboard_changed", {})
         else:
             ignore(username, " ".join(str(data.get("nickname") or "").split())[:80])
@@ -172,7 +175,8 @@ def asked_about() -> dict:
 def may_speak(about: dict) -> bool:
     """Whether speech that was just made may still be heard. ``about`` comes from ``asked_about``. Needs an app context."""
     with _lock:
-        taken = about["id"] in _off or about["since"] < _silenced.get(about["username"], 0)
+        when, newest = _silenced.get(about["username"], (0, 0))
+        taken = about["id"] in _off or about["since"] < when or 0 < about["id"] <= newest      # an old line can be asked for long after it went
     return about["turn"] == turn() and not taken and not is_ignored(about["username"])
 
 

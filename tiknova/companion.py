@@ -10,11 +10,12 @@ first, pages, API and live connection alike:
 * It has to come from a device the streamer has let in. The QR code holds a code that works once and for a few minutes;
   whoever brings it gets a random key of their own in a cookie no script can read. Only the key's hash is stored.
 * What it asks for has to be named in ``WAYS``. What is not named is refused, and so is every field of a request that is
-  not named there. Of the answer it gets the named fields and no others.
+  not named there, and whatever changes something with words behind its address. Of the answer it gets the named fields and no others.
 * Events reach it over a Socket.IO namespace of its own (``SPACE``), again only the named ones with their named fields.
   The one of the dashboard and the overlays refuses whoever came through this door.
 * It has an end: a request in bytes and in seconds, a live connection in the size and number of its messages, and both in how many
-  there are. So nobody in the network can fill the memory or the log of the app, with a code or without.
+  there are. So nobody in the network can fill the memory or the log of the app, with a code or without. What asks a service,
+  opens a window or is heard on the stream has a pace of its own (``pace``): a device in the wrong hands must not wear any of it out.
 
 So something new is out of reach until it is written into the lists below, and tests/test_companion.py holds them to it.
 """
@@ -31,7 +32,7 @@ import socket
 import sys
 import threading
 import time
-from collections import deque
+from collections import Counter, deque
 from typing import NamedTuple
 
 from flask import has_request_context, render_template, request as flask_request
@@ -41,7 +42,7 @@ from werkzeug.serving import ThreadedWSGIServer, WSGIRequestHandler
 from werkzeug.wrappers import Request, Response
 
 from . import arcade, i18n, play, qr
-from .core import SECOND_DOOR, VERSION, app, as_int, body, cfg_get, cfg_set, cfg_update, emit, fail, logger, notify, ok, onlookers, socketio
+from .core import SECOND_DOOR, VERSION, app, as_int, body, cfg_get, cfg_set, cfg_update, emit, fail, logged, logger, notify, ok, onlookers, seldom, socketio
 
 SPACE = "/companion"
 PAGE = "/companion"
@@ -55,10 +56,15 @@ DEVICES_MOST = 12
 FORGET_AFTER = 90 * 86400                                # a device that was not here for so long has to be let in again
 COOKIE_SECONDS = 400 * 86400                             # as long as browsers keep one
 BODY_MOST = 64 * 1024
+LIST_MOST = 10                                           # things in a list a request brings
 HEAD_MOST = 32 * 1024                                    # the lines before the body, all of them together
 MESSAGE_MOST = 64 * 1024                                 # one message of a live connection
 MESSAGES, MESSAGES_SECONDS = 100, 10                     # so many of them in so many seconds are more than any page sends
 BEGIN_MOST = 30                                          # live connections a device may begin in a minute
+CHANGES, CHANGES_SECONDS = 100, 10                       # changes a device may ask for in so many seconds: a slider alone sends five a second while a finger is on it
+READS, READS_SECONDS = 200, 10                           # and questions: a tablet asks some thirty when it comes back
+WORK_EACH, WORK_ALL, WORK_LOOKS = 4, 8, 2                # requests the app works on at the same time: of one device, of all of them, and those that look through everything ever written. Each may hold a line to the database, and there are fifteen for the whole app
+WORK_WAIT = 10                                           # seconds a request waits for its turn
 SLOW_SECONDS = 20                                        # a request that takes longer to arrive, as a whole, is dropped
 SILENT_SECONDS = 70                                      # a live connection is asked for a sign of life every 25 seconds
 LINES_EACH, LINES_ALL = 40, 160                          # connections from one address, and from all of them
@@ -77,17 +83,32 @@ TEXT, NUMBER, SWITCH = str, float, (True, False)         # what a field of a req
 STATS = {name: ALL for name in ("started_at", "began", "viewers", "peak_viewers", "likes", "diamonds", "gifts", "followers", "shares", "subscribers", "messages")}
 CLOCK = {name: ALL for name in ("running", "remaining", "ends_at", "server_time", "added")}
 GOALS = [{name: ALL for name in ("id", "name", "goal_type", "target_value", "current_value", "active")}]
-MESSAGE = {name: ALL for name in ("id", "username", "nickname", "avatar_url", "message", "translated", "language", "language_name", "is_command", "created_at")}
+MESSAGE = {name: ALL for name in ("id", "username", "nickname", "avatar_url", "message", "translated", "language", "language_name", "is_command", "created_at")} | {"roles": {name: ALL for name in ("moderator", "subscriber", "fan_level")}}
 SONG = {name: ALL for name in ("id", "title", "requester", "thumbnail_url", "is_playing", "duration", "video_id", "channel", "platform", "uri")}
-SPOTIFY = {name: ALL for name in ("running", "playing", "title", "artist", "cover", "position", "duration", "volume", "ad", "can", "search")}
+SPOTIFY = {name: ALL for name in ("running", "playing", "title", "artist", "cover", "position", "duration", "volume", "ad", "can", "search", "shuffle", "repeat")}
 PERSON = {name: ALL for name in ("username", "nickname", "avatar_url")}
 GIVEAWAY = {**{name: ALL for name in ("phase", "number", "prize", "prize_coins", "word", "count", "left", "paused", "held")},
-            "winners": [{**PERSON, "status": ALL, "left": ALL, "shows_in": ALL}]}
+            "winners": [{**PERSON, **{name: ALL for name in ("status", "left", "shows_in", "here", "again")}}]}
 WORLD = {**{name: ALL for name in ("enabled", "open", "round", "phase", "deck", "begun", "next", "stay", "after", "left", "total", "dirt", "elapsed", "ready", "meter", "autopilot", "won")},
          "card": {"name": ALL}}
-SMALL_GAME = {name: ALL for name in ("running", "wins", "target", "count", "total", "remaining", "question")}
+SMALL_GAME = {**{name: ALL for name in ("running", "held", "wins", "target", "count", "total", "remaining", "question", "options", "counts", "left", "right", "left_label", "right_label", "goals", "saves", "currency")},
+              "winner": ALL,         # a side of the battle, a number of the poll, the viewer who won the Coin Match
+              "winners": [PERSON], "keeper": {"nickname": ALL, "saves": ALL}, "ranking": [{**PERSON, **{name: ALL for name in ("coins", "goals", "shots", "value")}}]}
 GAME_KEYS = "|".join(key for key in ("battle", "coinmatch", "wingoal", "likeathon", "pointsdrop", "penalty", "poll"))
+VIEWER = {**PERSON, **{name: ALL for name in ("coins", "likes", "messages", "shares", "time", "new", "ago", "sign")}}      # what somebody did in this stream
+IGNORED = {"viewers": [{"username": ALL, "nickname": ALL}]}
+SPINS = {name: ALL for name in ("count", "left_over", "names")}
 DONE: dict = {}                                          # it worked, and that is all there is to say
+ANSWERS = {name: ALL for name in ("my_language", "my_language_name", "chat", "autocorrect", "reply_speak", "reply_show", "voices")}      # the languages, and what happens to an answer
+SPEECH = {name: ALL for name in ("enabled", "voice", "volume", "permissions", "read_name", "random_voice", "read_translation")}      # and no filter words: some would rather not see them on a screen
+AUDIENCES = {"places": [{"zone": ALL, "country": ALL, "main": ALL}], "on_live": ALL}
+
+
+class Pace(NamedTuple):
+    """How often a device may do something."""
+    most: int
+    seconds: int
+    together: str = ""             # one count for all addresses that name the same here; empty: a count for this address alone
 
 
 class Way(NamedTuple):
@@ -95,15 +116,29 @@ class Way(NamedTuple):
     method: str
     path: re.Pattern
     gives: object                  # the shape of its answer; None: a file, passed on as it is
-    takes: dict = {}               # field of the request -> the values it may have, the form a text must have, TEXT or NUMBER
+    takes: dict = {}               # field of the request -> the values it may have, the form a text must have, TEXT, NUMBER, or a list with one of them
     why: bool = True               # whether a refusal of the app is passed on word for word; what a rule says could hold an address with a key in it
+    pace: Pace | None = None       # None: only what holds for all changes together
 
 
-def _way(method: str, path: str, gives, takes: dict | None = None, why: bool = True) -> Way:
-    return Way(method, re.compile(path), gives, takes or {}, why)
+def _way(method: str, path: str, gives, takes: dict | None = None, why: bool = True, pace: Pace | None = None) -> Way:
+    return Way(method, re.compile(path), gives, takes or {}, why, pace)
+
+
+WORDS = Pace(40, 60, "words")                            # what is translated, corrected or spoken, all of it together: faster than anybody types
+SONGS = Pace(30, 60)
+SPOTIFY_ORDERS = Pace(30, 60, "spotify")                  # each of them starts a program on the computer
+GIVEAWAYS = Pace(20, 60, "giveaway")                     # said in the chat and spoken
+LOOKS = Pace(120, 60)                                    # looks through everything that was ever written or played
+PRESSES = Pace(40, 20, "spotify presses")                # these start a program as well, but a finger is quick
 
 
 _SONG = re.compile(r"[A-Za-z0-9_-]{6,20}|spotify:[a-z]+:[A-Za-z0-9]{10,40}")           # YouTube, Spotify
+_SPOTIFY = re.compile(r"spotify:(?:track|album|playlist|artist|episode|show):[A-Za-z0-9]{22}")
+_LANGUAGE = re.compile(r"[A-Za-z]{2,3}(?:-[A-Za-z]{2,4})?")
+_WRITTEN_IN = re.compile(r"auto|" + _LANGUAGE.pattern)
+_VOICE = re.compile(r"(?:edge:)?[A-Za-z0-9_()-]{2,70}")                                  # what the voice services call their voices
+_ZONE, _COUNTRY = re.compile(r"[A-Za-z_]+(?:/[A-Za-z0-9_+-]+){1,2}"), re.compile(r"[A-Z]{2}")
 _PICTURE = re.compile(r"https://[^\s\"'<>]{1,240}|/static/icon-96\.png|")                 # never an address of the app: it would be asked for wherever the picture is shown
 
 WAYS = (
@@ -116,17 +151,37 @@ WAYS = (
     _way("GET", r"/api/i18n", {"language": ALL, "audience": ALL, "version": ALL}),
     # Live
     _way("GET", r"/api/status", {"version": ALL, "username": ALL, "state": ALL, "connected": ALL, "error": ALL, "stats": STATS}),
-    _way("POST", r"/api/tiktok/connect", {"state": ALL}),
+    _way("POST", r"/api/tiktok/connect", {"state": ALL}, pace=Pace(3, 60)),          # TikTok allows a few connections an hour
     _way("GET", r"/api/timer", {"timer": CLOCK}),
     _way("POST", r"/api/timer/(?:start|pause|reset)", {"timer": CLOCK}),
     _way("POST", r"/api/timer/add", {"timer": CLOCK}, {"seconds": NUMBER}),
     _way("GET", r"/api/goals", {"goals": GOALS}),
+    _way("POST", r"/api/goals/\d{1,9}/change", {"goal": GOALS[0]}, {"mode": ("add", "subtract"), "amount": (1,)}, pace=Pace(30, 10)),      # a goal may press a rule
+    _way("GET", r"/api/stats/top", {"by": ALL, "total": ALL, "known": ALL, "viewers": [VIEWER], "recent": [VIEWER]}, pace=LOOKS),
     # Chat and activity
-    _way("GET", r"/api/chat", {"more": ALL, "messages": [MESSAGE]}),
+    _way("GET", r"/api/chat", {"more": ALL, "messages": [MESSAGE]}, pace=LOOKS),
     _way("POST", r"/api/chat/remove", DONE, {"id": NUMBER, "all": SWITCH}),
-    _way("POST", r"/api/ignored", DONE, {"username": TEXT, "nickname": TEXT}),
+    _way("POST", r"/api/chatbot/say", DONE, {"text": TEXT}, pace=WORDS),
+    _way("GET", r"/api/ignored", IGNORED),
+    _way("POST", r"/api/ignored", IGNORED, {"username": TEXT, "nickname": TEXT, "remove": SWITCH}, pace=Pace(20, 60)),      # every name on it is looked through at every event
     _way("POST", r"/api/translate/reply", {"reply": {name: ALL for name in ("translated", "corrected", "language", "language_name", "to", "spoken", "shown", "note")}},
-         {"text": TEXT, "username": TEXT, "language": TEXT}),
+         {"text": TEXT, "username": TEXT, "language": TEXT}, pace=WORDS),
+    _way("GET", r"/api/translate/config", {"config": ANSWERS, "languages": [{"code": ALL, "name": ALL}]}),
+    _way("POST", r"/api/translate/config", {"config": ANSWERS}, {"my_language": _LANGUAGE, "chat": SWITCH, "autocorrect": SWITCH, "reply_speak": SWITCH, "reply_show": SWITCH}),
+    _way("POST", r"/api/translate/voice", {"config": ANSWERS}, {"language": _LANGUAGE, "voice": _VOICE}),
+    _way("GET", r"/api/translate/language", {"language": ALL, "language_name": ALL}),
+    _way("POST", r"/api/translate", {name: ALL for name in ("translated", "corrected", "language", "language_name")}, {"text": TEXT, "source": _WRITTEN_IN, "target": _LANGUAGE, "mine": SWITCH}, pace=WORDS),
+    # Speech. Who may use it, how it sounds and whether it is on; the words that are never read, the prices and the bans are up to the computer.
+    _way("POST", r"/api/tts/message", DONE, {"id": NUMBER, "translated": SWITCH}, pace=WORDS),
+    _way("POST", r"/api/tts/speak", DONE, {"text": TEXT, "voice": _VOICE, "volume": NUMBER, "on_stream": (True,)}, pace=WORDS),
+    _way("GET", r"/api/tts/voices", {"voices": [{name: ALL for name in ("id", "label", "group", "locale")}]}),
+    _way("GET", r"/api/tts/config", {"config": SPEECH}),
+    _way("POST", r"/api/tts/config", {"config": SPEECH}, {"enabled": SWITCH, "voice": _VOICE, "volume": NUMBER, "read_name": SWITCH, "random_voice": SWITCH, "read_translation": SWITCH,
+                                                          "permissions": ("everyone", "followers", "subscribers", "fan_club", "top_gifters", "moderators")}),
+    # The World Clock
+    _way("GET", r"/api/worldclock", {"config": AUDIENCES, "hours": [{"at": ALL, "viewers": ALL, "share": ALL}], "languages": [{"language": ALL, "viewers": ALL}], "most": ALL}, pace=LOOKS),
+    _way("POST", r"/api/worldclock/place", {"config": AUDIENCES}, {"zone": _ZONE, "country": _COUNTRY, "main": SWITCH, "remove": SWITCH}),
+    _way("POST", r"/api/worldclock/config", {"config": AUDIENCES}, {"on_live": SWITCH}),
     _way("GET", r"/api/events", {"events": [{"id": ALL, "type": ALL, **PERSON, "created_at": ALL,
                                              "data": {name: ALL for name in ("gift", "repeat_count", "diamonds", "gift_image", "label")} | {"to_guest": {"nickname": ALL}}}]}),
     # Music
@@ -135,29 +190,51 @@ WAYS = (
     _way("POST", r"/api/music/(?:toggle|play|pause|skip)", DONE),
     _way("POST", r"/api/music/play_now", DONE, {"value": NUMBER}),
     _way("POST", r"/api/songs/config", {"config": {"enabled": ALL, "volume": ALL}}, {"enabled": SWITCH, "volume": NUMBER}),
-    _way("POST", r"/api/action", DONE, {"action": ("remove", "first"), "id": NUMBER}),
-    _way("POST", r"/api/search", {"results": [SONG]}, {"query": TEXT}),
-    _way("POST", r"/api/add_manual", {"title": ALL, "id": ALL}, {"video_id": _SONG, "platform": ("youtube", "spotify"), "title": TEXT, "channel": TEXT, "duration": NUMBER, "thumbnail_url": _PICTURE}),
-    _way("POST", r"/api/spotify/(?:play|pause|next|previous)", DONE),
-    _way("POST", r"/api/spotify/volume", DONE, {"value": NUMBER}),
+    _way("POST", r"/api/action", DONE, {"action": ("remove", "first", "clear"), "id": NUMBER}),
+    _way("POST", r"/api/songs/block", DONE, {"id": NUMBER}, pace=Pace(20, 60)),          # allowing one again is up to the computer
+    _way("GET", r"/api/history", {"total": ALL, "history": [{**SONG, "played_at": ALL}]}, pace=LOOKS),
+    _way("POST", r"/api/history/readd", {"title": ALL}, {"id": NUMBER}, pace=SONGS),
+    _way("POST", r"/api/music/seek", DONE, {"value": NUMBER}),
+    _way("POST", r"/api/search", {"results": [SONG]}, {"query": TEXT}, pace=SONGS),
+    _way("POST", r"/api/add_manual", {"title": ALL, "id": ALL}, {"video_id": _SONG, "platform": ("youtube", "spotify"), "title": TEXT, "channel": TEXT, "duration": NUMBER, "thumbnail_url": _PICTURE}, pace=SONGS),
+    _way("POST", r"/api/spotify/(?:play|pause|next|previous)", DONE, pace=PRESSES),
+    _way("POST", r"/api/spotify/volume", DONE, {"value": NUMBER}, pace=Pace(80, 15)),
+    _way("POST", r"/api/spotify/seek", DONE, {"value": NUMBER}, pace=PRESSES),
+    _way("POST", r"/api/spotify/shuffle", DONE, {"value": SWITCH}, pace=PRESSES),
+    _way("POST", r"/api/spotify/repeat", DONE, {"value": ("off", "all", "one")}, pace=PRESSES),
+    _way("POST", r"/api/spotify/search", {"results": [SONG]}, {"query": TEXT}, pace=SPOTIFY_ORDERS),
+    _way("GET", r"/api/spotify/browse", {"queue": [{**SONG, "queued": ALL}], "playlists": [{"uri": ALL, "title": ALL}]}, pace=SPOTIFY_ORDERS),
+    _way("POST", r"/api/spotify/(?:start|queue)", DONE, {"value": _SPOTIFY}, pace=SPOTIFY_ORDERS),
+    _way("POST", r"/api/spotify/jump", DONE, {"value": _SPOTIFY, "place": NUMBER}, pace=Pace(10, 60)),
     # Controls
     _way("GET", r"/api/actions", {"rules": [{"id": ALL, "name": ALL, "enabled": ALL}]}),
-    _way("POST", r"/api/actions/\d+/run", DONE, why=False),
-    _way("POST", r"/api/wheel/spin", {"queued": ALL}),
+    _way("POST", r"/api/actions/\d{1,9}/run", DONE, why=False, pace=Pace(30, 10)),
+    _way("POST", r"/api/wheel/spin", {"queued": ALL}, pace=Pace(20, 20)),
+    _way("GET", r"/api/wheel", {"spinning": ALL, "waiting": SPINS}),
+    _way("POST", r"/api/wheel/waiting/(?:clear|spin)", {"waiting": SPINS}),
     _way("POST", r"/api/audio/(?:skip|clear)", DONE),
     _way("GET", r"/api/giveaway", {"state": GIVEAWAY}),
-    _way("POST", r"/api/giveaway/(?:open|close|draw)", {"state": GIVEAWAY}),
+    _way("POST", r"/api/giveaway/(?:open|close|draw)", {"state": GIVEAWAY}, pace=GIVEAWAYS),
+    _way("POST", r"/api/giveaway/(?:pause|clear|cancel)", {"state": GIVEAWAY}, pace=GIVEAWAYS),
+    _way("POST", r"/api/giveaway/more", {"state": GIVEAWAY}, {"seconds": NUMBER}, pace=GIVEAWAYS),
+    _way("POST", r"/api/giveaway/(?:redraw|confirm)", {"state": GIVEAWAY}, {"username": TEXT}, pace=GIVEAWAYS),
     _way("GET", r"/api/games", {"games": {key: SMALL_GAME for key in GAME_KEYS.split("|")}}),
     _way("POST", rf"/api/games/(?:{GAME_KEYS})/(?:start|stop)", {"game": ALL, "state": SMALL_GAME}),
     _way("POST", r"/api/games/wingoal/add", {"game": ALL, "state": SMALL_GAME}, {"amount": NUMBER}),
     # Games
     _way("GET", r"/api/arcade", {"running": {"key": ALL, "name": ALL}, "games": [{"key": ALL, "name": ALL}]}),
     _way("POST", r"/api/rounds/start", DONE),
-    _way("POST", r"/api/(?:titan/rally|comet/start|comet/boost|treasure/refill|skyline/storm|island/wave|guard/wave|guard/repair|stardrop/bonus|pond/frenzy|pond/weather|lamp/flare|lamp/crack)", DONE),
+    _way("POST", r"/api/(?:titan/rally|comet/start|comet/boost|treasure/refill|skyline/storm|island/wave|guard/wave|guard/repair|stardrop/bonus|pond/frenzy|pond/weather|lamp/flare|lamp/crack"
+                 r"|titan/strike|titan/next|clash/storm|clash/finish|comet/finish|treasure/new|treasure/show|skyline/calm|skyline/new|vault/extra|vault/new|vault/show"
+                 r"|versus/new|island/start|island/rescue|island/stop|drift/asteroids|drift/new|stardrop/shuffle|lamp/night)", DONE),
+    _way("POST", r"/api/(?:sprint|quiz|guess)/(?:skip|drop|stop)", DONE),
+    _way("POST", r"/api/quiz/ask", DONE, {"text": TEXT, "answers": [TEXT]}, pace=WORDS),
+    _way("POST", r"/api/guess/ask", DONE, {"text": TEXT, "answer": TEXT}, pace=WORDS),
+    _way("POST", r"/api/guess/solve", DONE, {"answer": TEXT}),
     _way("POST", r"/api/drift/wheel", DONE, {"side": ("left", "right")}),
     _way("POST", r"/api/versus/move", DONE, {"column": NUMBER}),
     _way("GET", r"/api/play", {"remembered": ALL}),
-    _way("POST", r"/api/play/open", {"window": ALL}, {"game": tuple(play.PLAYABLE), "shape": ("front", "last", "landscape", "portrait")}),
+    _way("POST", r"/api/play/open", {"window": ALL}, {"game": tuple(play.PLAYABLE), "shape": ("front", "last", "landscape", "portrait")}, pace=Pace(5, 15)),
     _way("GET", r"/api/(?:shine|home)", {"state": WORLD}),
     _way("POST", r"/api/(?:shine|home)/(?:play|then)", {"state": WORLD}, {"deck": TEXT}),
     _way("POST", r"/api/(?:shine|home)/(?:new|pulse)", {"state": WORLD}),
@@ -166,20 +243,31 @@ WAYS = (
 _SWITCH = {"state": {"enabled": ALL}}                     # a game is switched on and off through its settings: that one field and no other
 
 # What the page itself is made of. It is shown before a device is known, or nobody could enter a code.
-FILES = re.compile(r"/static/(?:js/companion/[a-z]+\.js|js/(?:overlay|art|socket\.io\.min)\.js|css/companion\.css|img/companion/[a-z0-9_-]+\.(?:webp|mp4|png|svg)|icon-96\.png)")
+FILES = re.compile(r"/static/(?:js/companion/[a-z]+\.js|js/(?:overlay|art|worldclock|socket\.io\.min)\.js|css/companion\.css|img/companion/[a-z0-9_-]+\.(?:webp|mp4|png|svg)|icon-96\.png)")
 
 EVENTS = {
     "stats": STATS,
     "tiktok_status": {"state": ALL, "error": ALL},
     "timer_updated": CLOCK,
+    "timer_ended": DONE,
     "goals_updated": {"goals": GOALS},
     "chat_message": MESSAGE,
+    "chatbot_message": {name: ALL for name in ("id", "text", "created_at")},
+    "leaderboard_changed": DONE,           # somebody was ignored, or is not any more
     "chat_translated": {name: ALL for name in ("id", "translated", "language", "language_name")},
+    "translation_config": ANSWERS,
+    "tts_config": SPEECH,
+    "worldclock_updated": AUDIENCES,
     "chat_removed": {"ids": ALL, "usernames": ALL, "all": ALL},
     "live_event": {"type": ALL, **PERSON, **{name: ALL for name in ("id", "gift", "count", "diamonds_total", "gift_image", "label", "created_at")}, "to_guest": {"nickname": ALL}},
     "queue_update": {"queue": [SONG], "playback_state": ALL},
     "music_position": {name: ALL for name in ("song", "position", "duration", "blocked", "paused")},
     "music_player": {"where": ALL},
+    "music_stuck": {"stuck": ALL},
+    "music_left": {"id": ALL},
+    "history_update": DONE,
+    "song_request_result": {name: ALL for name in ("success", "message", "requester")},
+    "wheel_waiting": SPINS,
     "music_settings": {"enabled": ALL, "volume": ALL, "here": ALL},
     "spotify_state": SPOTIFY,
     "giveaway_updated": {"state": GIVEAWAY, "event": ALL},
@@ -189,6 +277,7 @@ EVENTS = {
     "home_updated": {"state": WORLD},
     "shine_updated": {"state": WORLD},
     "home_levels_updated": DONE,
+    "play_windows": {"remembered": ALL},   # a game was closed: its window can be opened as it was
     "setup_loaded": DONE,
     "language_changed": {"language": ALL, "audience": ALL},
 }
@@ -206,9 +295,11 @@ def only(value, shape):
 def fits(value, allowed) -> bool:
     """Whether a field of a request may have this value. The app's own pages send a text where a text belongs, and so its handlers count on it."""
     if allowed is TEXT:
-        return isinstance(value, str)
+        return isinstance(value, str) and "\x00" not in value
     if allowed is NUMBER:
         return isinstance(value, (int, float)) and not isinstance(value, bool) and -1e9 <= value <= 1e9      # and so not NaN
+    if isinstance(allowed, list):
+        return isinstance(value, list) and len(value) <= LIST_MOST and all(fits(one, allowed[0]) for one in value)
     if isinstance(allowed, re.Pattern):
         return isinstance(value, str) and bool(allowed.fullmatch(value))
     return value in allowed
@@ -232,7 +323,8 @@ _here: dict[str, str] = {}                               # live connection -> de
 _lines: dict[socket.socket, str] = {}                    # every connection that is open right now -> the device it was let in as, or ""
 _code = {"text": "", "until": 0.0, "wrong": 0}
 _wrong: dict[str, list[float]] = {}                      # address -> when it tried a wrong code
-_begun: dict[str, deque] = {}                            # device -> when it began its last live connections
+_asked: dict[tuple[str, str], deque] = {}                # device and what it did -> when, the last times
+_room, _at_work = threading.Condition(), Counter()       # what the app works on for devices right now: device -> how many requests
 
 
 def _devices() -> list[dict]:
@@ -298,7 +390,8 @@ def _remove(device: str) -> bool:
         left = [one for one in devices if one["id"] != device]
         cfg_set("companion_devices", {"list": left})
         _seen.pop(device, None)
-        _begun.pop(device, None)
+        for one in [one for one in _asked if one[0] == device]:
+            del _asked[one]
     _cut(device)
     return len(left) < len(devices)
 
@@ -371,10 +464,11 @@ class _No(Exception):
 
 
 def _json(data: dict, status: int = 200) -> Response:
-    return Response(json.dumps(data, ensure_ascii=False), status, {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}, mimetype="application/json")
+    return Response(json.dumps(data, ensure_ascii=False).encode("utf-8", "replace"), status, {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}, mimetype="application/json")
 
 
 NOT_KNOWN = "This device is not connected. Scan the code on the computer."
+TOO_MUCH = "That was too much at once. Try again in a moment."
 
 
 def _same_network(address: str) -> bool:
@@ -416,14 +510,20 @@ def _look(request: Request) -> tuple[Way | None, dict | None, bytes]:
         upgrades = "upgrade" in [word.strip().lower() for word in request.headers.get("Connection", "").split(",")]
         if request.method != "GET" or not upgrades or request.headers.get("Upgrade", "").lower() != "websocket" or request.args.getlist("transport") != ["websocket"] or "sid" in request.args:
             raise _No(403, "The Companion cannot do that. Use the computer for it.")
-        if not _may_begin(device["id"]):
-            raise _No(429, "The Companion cannot do that. Use the computer for it.")
+        if not _within(device["id"], "line", BEGIN_MOST, 60):                # one that ends at once leaves its session behind for half a minute
+            raise _No(429, TOO_MUCH)
     elif not for_all and path not in (PAGE + "/me", PAGE + "/leave"):
         way = way_of(request.method, path)
         if way is None:
-            if _seldom("not open"):
-                logger.info("Companion: %s %s is not open to devices", request.method, path[:80])
+            if seldom("not open"):
+                logger.info("Companion: %s %r is not open to devices", request.method, path[:80])      # %r: a line break in it must not make a line of its own
             raise _No(403, "The Companion cannot do that. Use the computer for it.")
+        if changes and request.query_string:                                 # nothing the page does; what is said there is looked at nowhere
+            raise _No(403, "The Companion cannot do that. Use the computer for it.")
+        if changes and not _within(device["id"], "changes", CHANGES, CHANGES_SECONDS) or way.pace and not _within(device["id"], way.pace.together or way.path.pattern, way.pace.most, way.pace.seconds):
+            raise _No(429, TOO_MUCH)
+        if not changes and way.gives is not None and not _within(device["id"], "reads", READS, READS_SECONDS):
+            raise _No(429, TOO_MUCH)
     if not changes:
         return way, device, b""
     brought = request.get_data()
@@ -510,28 +610,18 @@ def _leave(device: str) -> None:
     _tell()
 
 
-_told: dict[str, float] = {}
-
-
-def _seldom(what: str) -> bool:
-    """Once a minute: whoever finds a way to cause a line in the log over and over does not get to push everything else out of there."""
-    now = time.monotonic()
-    if now - _told.get(what, -60.0) < 60:
-        return False
-    _told[what] = now
-    return True
-
-
 def _note_trouble() -> None:
-    if _seldom("trouble"):
+    if seldom("trouble"):
         logger.exception("Companion: a request could not be answered")
 
 
 class _Quiet(logging.Filter):
-    """The same for what goes wrong in the app itself while it answers a device."""
+    """The same for what the app itself writes while it answers a device: each line of its code once a minute, and one report of a failure."""
 
     def filter(self, record: logging.LogRecord) -> bool:
-        return not record.exc_info or not has_request_context() or SECOND_DOOR not in flask_request.environ or _seldom("trouble in the app")
+        if not has_request_context() or SECOND_DOOR not in flask_request.environ:
+            return True
+        return seldom("trouble in the app" if record.exc_info else f"{record.pathname}:{record.lineno}")
 
 
 logger.addFilter(_Quiet())
@@ -562,9 +652,39 @@ def gate(environ, start_response):
                    SECOND_DOOR: device["id"] if device else ""})
     if way is None and request.path == "/socket.io/":
         return _live(inside, start_response, line, device["id"])
-    if way is None or way.gives is None:
-        return app(inside, start_response)
-    return _shaped(way, Response.from_app(app, inside, buffered=True))(environ, start_response)
+    try:
+        with _turn(inside[SECOND_DOOR], way):
+            if device and not _still_in(device["id"]):       # it may have been removed while its request waited
+                raise _No(401, NOT_KNOWN, scan=True)
+            if way is None or way.gives is None:
+                return app(inside, start_response)
+            answer = _shaped(way, Response.from_app(app, inside, buffered=True))
+    except _No as no:
+        answer = no.answer
+    except Exception:  # noqa: BLE001 - an answer that cannot be passed on is none
+        _note_trouble()
+        answer = _json({"success": False, "error": "Something went wrong. Details are in the app log."}, 500)
+    return answer(environ, start_response)
+
+
+@contextlib.contextmanager
+def _turn(device: str, way: Way | None):
+    """What a device asks for waits until there is room for it. So a hundred slow requests of a phone take nothing away from the stream."""
+    needs = {device: WORK_EACH, "all of them": WORK_ALL}
+    if way is not None and way.pace is LOOKS:            # one after the other, so that a device does not keep the others from looking
+        needs |= {"looks": WORK_LOOKS, "looks of " + device: 1}
+    with _room:
+        if not _room.wait_for(lambda: all(_at_work[name] < most for name, most in needs.items()), WORK_WAIT):
+            raise _No(429, TOO_MUCH)
+        _at_work.update(needs.keys())
+    try:
+        yield
+    finally:
+        with _room:
+            _at_work.subtract(needs.keys())
+            for name in [name for name in needs if not _at_work[name]]:
+                del _at_work[name]
+            _room.notify_all()
 
 
 def _live(inside: dict, start_response, line, device: str):
@@ -591,13 +711,12 @@ def _live(inside: dict, start_response, line, device: str):
             pass
 
 
-def _may_begin(device: str) -> bool:
-    """A live connection that ends at once leaves its session behind for half a minute, so a device does not begin more of them than one that
-    loses its Wi-Fi all the time."""
+def _within(device: str, what: str, most: int, seconds: int) -> bool:
+    """Whether a device may do this once more: ``most`` times in so many seconds. What was refused does not count."""
     now = time.monotonic()
     with _lock:
-        times = _begun.setdefault(device, deque(maxlen=BEGIN_MOST))
-        if len(times) == BEGIN_MOST and now - times[0] < 60:
+        times = _asked.setdefault((device, what), deque(maxlen=most))
+        if len(times) == most and now - times[0] < seconds:
             return False
         times.append(now)
     return True
@@ -921,7 +1040,7 @@ def forget() -> None:
     """Drop everything kept in memory (tests)."""
     _shut()
     with _lock:
-        for memory in (_seen, _here, _wrong, _begun, _told):
+        for memory in (_seen, _here, _wrong, _asked, logged):
             memory.clear()
         _code.update(text="", until=0.0, wrong=0)
         _noted["at"] = 0.0

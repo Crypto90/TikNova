@@ -2,8 +2,10 @@
 the point of most of these tests, so they ask over the real listener wherever that is where a mistake would show."""
 import contextlib
 import json
+import logging
 import re
 import socket
+import sys
 import threading
 import time
 from pathlib import Path
@@ -12,7 +14,7 @@ import pytest
 import requests
 import simple_websocket
 
-from tiknova import companion, core, obs, play, qr
+from tiknova import companion, core, obs, play, qr, tts
 from tiknova.core import app, cfg_get, cfg_set, db, emit
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -205,16 +207,24 @@ def test_the_longest_absent_device_makes_room_and_who_never_comes_is_forgotten(a
 
 # Everything a device may ask for, spelled out a second time on purpose: whoever opens a new way has to write it here as well.
 READS = {"/api/status", "/api/timer", "/api/goals", "/api/chat", "/api/events", "/api/music", "/api/actions", "/api/giveaway", "/api/games", "/api/arcade", "/api/play",
-         "/api/shine", "/api/home", "/api/shine/places", "/api/home/places", "/api/i18n", "/api/spotify/cover", "/i18n.js"}
+         "/api/shine", "/api/home", "/api/shine/places", "/api/home/places", "/api/translate/config", "/api/translate/language", "/api/tts/config", "/api/tts/voices", "/api/worldclock",
+         "/api/i18n", "/api/spotify/cover", "/i18n.js", "/api/stats/top", "/api/ignored", "/api/history", "/api/spotify/browse", "/api/wheel"}
 FILE_READS = {"/avatars/<path:filename>", "/levels/home/<level>/picture"}
-CHANGES = {"/api/tiktok/connect", "/api/timer/start", "/api/timer/pause", "/api/timer/reset", "/api/timer/add", "/api/chat/remove", "/api/ignored", "/api/translate/reply",
+CHANGES = {"/api/tiktok/connect", "/api/timer/start", "/api/timer/pause", "/api/timer/reset", "/api/timer/add", "/api/chat/remove", "/api/ignored", "/api/translate/reply", "/api/translate/config", "/api/translate/voice", "/api/translate",
+           "/api/tts/message", "/api/tts/speak", "/api/tts/config", "/api/worldclock/place", "/api/worldclock/config",
            "/api/music/toggle", "/api/music/play", "/api/music/pause", "/api/music/skip", "/api/music/play_now", "/api/songs/config", "/api/action", "/api/search", "/api/add_manual",
            "/api/spotify/play", "/api/spotify/pause", "/api/spotify/next", "/api/spotify/previous", "/api/spotify/volume",
            "/api/actions/7/run", "/api/wheel/spin", "/api/audio/skip", "/api/audio/clear", "/api/giveaway/open", "/api/giveaway/close", "/api/giveaway/draw",
            *(f"/api/games/{game}/{what}" for game in companion.GAME_KEYS.split("|") for what in ("start", "stop")), "/api/games/wingoal/add",
            "/api/rounds/start", "/api/titan/rally", "/api/comet/start", "/api/comet/boost", "/api/treasure/refill", "/api/skyline/storm", "/api/island/wave", "/api/guard/wave",
            "/api/guard/repair", "/api/stardrop/bonus", "/api/pond/frenzy", "/api/pond/weather", "/api/lamp/flare", "/api/lamp/crack", "/api/drift/wheel", "/api/versus/move",
-           "/api/play/open", *(f"/api/{game}/{what}" for game in ("shine", "home") for what in ("play", "then", "new", "pulse"))}
+           "/api/play/open", *(f"/api/{game}/{what}" for game in ("shine", "home") for what in ("play", "then", "new", "pulse")),
+           "/api/goals/7/change", "/api/chatbot/say", "/api/songs/block", "/api/history/readd", "/api/music/seek", "/api/spotify/seek", "/api/spotify/shuffle", "/api/spotify/repeat", "/api/spotify/search",
+           "/api/spotify/start", "/api/spotify/queue", "/api/spotify/jump", "/api/wheel/waiting/clear", "/api/wheel/waiting/spin",
+           *(f"/api/giveaway/{what}" for what in ("pause", "clear", "cancel", "more", "redraw", "confirm")),
+           "/api/titan/strike", "/api/titan/next", "/api/clash/storm", "/api/clash/finish", "/api/comet/finish", "/api/treasure/new", "/api/treasure/show", "/api/skyline/calm", "/api/skyline/new",
+           "/api/vault/extra", "/api/vault/new", "/api/vault/show", "/api/versus/new", "/api/island/start", "/api/island/rescue", "/api/island/stop", "/api/drift/asteroids", "/api/drift/new",
+           "/api/stardrop/shuffle", "/api/lamp/night", *(f"/api/{game}/{what}" for game in ("sprint", "quiz", "guess") for what in ("skip", "drop", "stop")), "/api/quiz/ask", "/api/guess/ask", "/api/guess/solve"}
 FILL = {"level": "living", "action": "nonsense", "game": "battle", "what": "clear", "rule_id": "7", "goal_id": "7", "number": "7", "command_id": "7", "given": "key", "username": "mia",
         "filename": "x.txt", "overlay_id": "alerts", "dock_id": "chat", "name": "x"}
 
@@ -247,7 +257,7 @@ def test_every_address_of_the_app_is_shut_unless_it_is_named(api, door):
 
 CLOSED = ["/api/settings", "/api/stream/settings", "/api/stream/token/saved", "/api/integrations/keys", "/api/integrations/obs", "/api/integrations/discord", "/api/remote",
           "/api/logs", "/api/backup/export", "/api/profiles", "/api/companion", "/api/economy/users", "/api/app", "/dock/controls", "/overlay/alerts", "/user/sounds/x.mp3",
-          "/user/media/x.png", "/events", "/license", "/widget", "/api/sounds", "/static/js/dashboard/core.js", "/static/css/output.css", "/api/home/levels", "/api/translate/config",
+          "/user/media/x.png", "/events", "/license", "/widget", "/api/sounds", "/static/js/dashboard/core.js", "/static/css/output.css", "/api/home/levels", "/api/tts/log", "/api/tts/users", "/api/worldclock/forget", "/tts/x.mp3",
           "/api//status", "/api/status/", "/API/status", "/static/js/companion/../../../app.py", "/static/js/companion/%2e%2e/core.js", "/remote/key/rule/1", "/%61pi/settings", "http://127.0.0.1/api/settings", "/companion/../api/settings", "/api/status%00", "/api/status%0a", "/api/status;x"]
 
 
@@ -312,7 +322,16 @@ def test_only_the_same_network_gets_in(api, door):
 def test_a_request_may_only_hold_the_fields_that_are_named(api, door):
     phone = enter(api, door)
     for path, fields in (("/api/clash/config", {"enabled": True, "sound": False}), ("/api/clash/config", {"enabled": "yes"}), ("/api/songs/config", {"volume": 5, "blocked_words": []}),
-                         ("/api/action", {"action": "clear"}), ("/api/play/open", {"game": "clash"}), ("/api/play/open", {"game": "home", "shape": "x"}), ("/api/timer/start", {"seconds": 5})):
+                         ("/api/action", {"action": "skip"}), ("/api/songs/block", {"video_id": "aaaaaa", "allow": True}), ("/api/spotify/start", {"value": "https://evil.example"}), ("/api/spotify/queue", {"value": "--help"}),
+                         ("/api/spotify/repeat", {"value": True}), ("/api/goals/7/change", {"mode": "set", "amount": 1}), ("/api/goals/7/change", {"mode": "add", "amount": 1000}), ("/api/chatbot/say", {"text": "a\x00b"}), ("/api/goals/7/change", {"target_value": 5}), ("/api/giveaway/more", {"minutes": 5}),
+                         ("/api/giveaway/redraw", {"username": ["mia"]}), ("/api/quiz/ask", {"text": "a", "answers": ["a"] * 11}), ("/api/quiz/ask", {"text": "a", "answers": [{"a": 1}]}), ("/api/quiz/ask", {"text": "a", "answers": "abcd"}),
+                         ("/api/chatbot/say", {"text": "hi", "command": "x"}), ("/api/ignored", {"username": "mia", "remove": "yes"}), ("/api/play/open", {"game": "clash"}), ("/api/play/open", {"game": "home", "shape": "x"}), ("/api/timer/start", {"seconds": 5}),
+                         ("/api/translate/config", {"my_language": 5}), ("/api/translate/config", {"autocorrect": False, "voices": {"es": "es_002"}}), ("/api/translate/config", {"per_minute": 600}),
+                         ("/api/translate/config", {"reply_speak": "no"}), ("/api/translate", {"text": "hi", "target": "es&dt=x"}), ("/api/translate", {"text": ["hi"], "target": "es"}),
+                         ("/api/tts/message", {"id": "1"}), ("/api/tts/message", {"text": "anything"}), ("/api/tts/message", {"id": 1, "voice": "es_002"}),
+                         ("/api/tts/config", {"filter_words": []}), ("/api/tts/config", {"enabled": True, "coin_cost": 0}), ("/api/tts/config", {"permissions": "nobody"}), ("/api/tts/config", {"voice": "../x"}),
+                         ("/api/tts/speak", {"text": "hi", "on_stream": False}), ("/api/tts/speak", {"text": "hi", "voice": {"a": 1}}), ("/api/translate/voice", {"language": "es", "voice": "<b>"}),
+                         ("/api/worldclock/config", {"places": []}), ("/api/worldclock/place", {"zone": "<b>x</b>", "country": "DE"}), ("/api/worldclock/place", {"zone": "Europe/Berlin", "country": "de"})):
         assert phone.post(path, **fields).status_code == 403, (path, fields)
     assert phone.browser.post(door + "/api/clash/config", data='{"enabled": true}', headers={"Origin": door, "Content-Type": "text/plain"}, timeout=10).status_code == 403
     assert phone.browser.post(door + "/api/clash/config", data='[]', headers={"Origin": door, "Content-Type": "application/json"}, timeout=10).status_code == 403
@@ -322,6 +341,42 @@ def test_a_request_may_only_hold_the_fields_that_are_named(api, door):
     assert api.get("/api/arcade")["running"] is None
     assert phone.post("/api/clash/config", enabled=True).json() == {"success": True, "state": {"enabled": True}}
     assert api.get("/api/arcade")["running"]["key"] == "clash"
+
+
+def test_a_device_gets_of_these_settings_what_its_pages_show(api, door):
+    """Languages, speech and the World Clock. How much is translated, the words that are never read and the prices stay with the computer."""
+    api.post("/api/translate/config", my_language="de", voices={"es": "es_002"})
+    phone = enter(api, door)
+    given = phone.get("/api/translate/config").json()
+    assert set(given["config"]) == set(companion.ANSWERS) and given["config"]["my_language"] == "de"
+    assert {"code": "es", "name": "Spanish"} in given["languages"]
+    assert set(phone.post("/api/translate/config", autocorrect=False, reply_show=False).json()) == {"success", "config"}
+    kept = api.get("/api/translate/config")["config"]
+    assert (kept["autocorrect"], kept["reply_speak"], kept["reply_show"], kept["my_language"], kept["voices"]) == (False, True, False, "de", {"es": "es_002"})
+    api.post("/api/tts/config", filter_words=["never-say-this"], coin_cost=50)
+    line = phone.live()
+    line.send("40/companion,")
+    line.send('42/companion,["listen",["tts_config","translation_config","worldclock_updated"]]')
+    heard(line)
+    assert set(phone.get("/api/tts/config").json()["config"]) == set(companion.SPEECH)
+    assert set(phone.post("/api/tts/config", enabled=True, permissions="moderators", volume=30).json()["config"]) == set(companion.SPEECH)
+    speech = api.get("/api/tts/config")["config"]
+    assert (speech["enabled"], speech["permissions"], speech["volume"], speech["filter_words"], speech["coin_cost"]) == (True, "moderators", 30, ["never-say-this"], 50)
+    assert set(phone.get("/api/tts/voices").json()["voices"][0]) == {"id", "label", "group", "locale"}
+    assert phone.post("/api/translate/voice", language="fr", voice="fr_001").json()["config"]["voices"] == {"es": "es_002", "fr": "fr_001"}
+    berlin = {"zone": "Europe/Berlin", "country": "DE", "main": False}
+    assert phone.post("/api/worldclock/place", **berlin).json()["config"] == {"places": [berlin], "on_live": True}
+    assert set(phone.get("/api/worldclock").json()) == {"success", "config", "hours", "languages", "most"}
+    said = "".join(heard(line, 2))
+    assert all(f'["{name}"' in said for name in ("tts_config", "translation_config", "worldclock_updated")) and "never-say-this" not in said and "coin_cost" not in said, said
+
+
+def test_what_is_said_from_a_device_is_heard_on_the_stream_only(api, door, monkeypatch, sockets):
+    """The device gets no address of a sound: it is no loudspeaker, and it needs no way to the files."""
+    monkeypatch.setattr(tts, "synthesize", lambda *_a, **_k: "/tts/x.mp3")
+    phone, stream = enter(api, door), sockets("dashboard")
+    assert phone.post("/api/tts/speak", text="Welcome", voice="en_us_001", volume=40, on_stream=True).json() == {"success": True}
+    assert [data for name, data in stream.events() if name == "play_tts"] == [{"url": "/tts/x.mp3", "volume": 0.4, "text": "Welcome"}]
 
 
 # ── What the answers hold ────────────────────────────────────────────────────
@@ -355,7 +410,7 @@ def test_no_answer_and_no_event_holds_a_secret(api, door):
     heard(line)
     for path in sorted(READS):
         answer = phone.get(path)
-        assert answer.status_code in (200, 404), path
+        assert answer.status_code in (200, 404) or path in ("/api/spotify/browse", "/api/stats/top"), path      # no Spotify here; and that one wants to know which ranking
         assert not [secret for secret in SECRETS if secret in answer.text], path
     assert phone.get("/api/actions").json()["rules"] == [{"id": rule, "name": "Horn", "enabled": True}]
     ran = phone.post(f"/api/actions/{rule}/run")                  # it fails: nobody answers at that address, and the reason would name it
@@ -367,11 +422,36 @@ def test_no_answer_and_no_event_holds_a_secret(api, door):
     assert not [secret for secret in SECRETS if secret in said], said
 
 
+def test_what_the_newer_buttons_need(api, door):
+    """Rankings, ignored viewers, a goal, the bot, the history: with the fields the page shows, and no others."""
+    phone = enter(api, door)
+    api.sim(type="chat", username="mia", message="hello")
+    api.sim(type="gift", username="mia", gift="Rose", count=3)
+    best = phone.get("/api/stats/top?by=coins&limit=5").json()
+    assert best["viewers"][0]["username"] == "mia" and best["viewers"][0]["coins"] == 3 and set(best["viewers"][0]) <= set(companion.VIEWER)
+    assert phone.get("/api/stats/top?by=here").json()["known"] == 1
+    assert phone.post("/api/ignored", username="leo", nickname="Leo").json()["viewers"] == [{"username": "leo", "nickname": "Leo"}] == phone.get("/api/ignored").json()["viewers"]
+    assert phone.post("/api/ignored", username="leo", remove=True).json()["viewers"] == []
+    goal = api.post("/api/goals", name="Likes", target_value=50)["goal"]["id"]
+    assert phone.post(f"/api/goals/{goal}/change", mode="add", amount=1).json()["goal"]["current_value"] == 1
+    line = phone.live()
+    line.send("40/companion,")
+    line.send("42/companion," + json.dumps(["listen", ["chatbot_message", "chat_message"]]))
+    heard(line)
+    assert phone.post("/api/chatbot/say", text="Welcome").json() == {"success": True}
+    api.sim(type="chat", username="mod", message="hi", moderator=True)
+    said = "".join(heard(line, 2))
+    assert '"chatbot_message",{' in said and '"text":"Welcome"' in said.replace(": ", ":") and '"roles"' in said and "follower" not in said
+    wheel = phone.get("/api/wheel").json()
+    assert set(wheel) == {"success", "spinning", "waiting"} and wheel["waiting"]["count"] == 0, "neither its prizes nor its rules"
+    assert phone.get("/api/history").json() == {"success": True, "total": 0, "history": []}
+
+
 def test_every_field_of_a_request_has_a_kind():
     """A number where a text belongs is a mistake in the app and a line in its log for every request."""
     for way in companion.WAYS:
         for name, allowed in way.takes.items():
-            assert allowed in (companion.TEXT, companion.NUMBER) or isinstance(allowed, (tuple, re.Pattern)), (way.path.pattern, name)
+            assert allowed in (companion.TEXT, companion.NUMBER, [companion.TEXT]) or isinstance(allowed, (tuple, re.Pattern)), (way.path.pattern, name)
     assert not any(companion.fits(value, companion.NUMBER) for value in (float("nan"), float("inf"), 1e12, True, "5", None, [5]))
     assert companion.fits(-60, companion.NUMBER) and companion.fits("", companion.TEXT) and not companion.fits(5, companion.TEXT)
 
@@ -389,7 +469,7 @@ def test_the_page_gets_what_it_shows(api, door):
     api.sim(type="gift", username="mia", gift="Rose", count=3)
     api.post("/api/goals", name="Likes", target_value=50)
     chat = phone.get("/api/chat?limit=5").json()["messages"][0]
-    assert set(chat) == set(companion.MESSAGE)
+    assert set(chat) == set(companion.MESSAGE) - {"roles"}       # only a message that has just come knows them
     events = phone.get("/api/events?limit=5").json()["events"]
     assert {event["type"] for event in events} >= {"gift"} and events[0]["data"]["gift"] == "Rose" and events[0]["data"]["repeat_count"] == 3
     assert set(phone.get("/api/status").json()["stats"]) == set(companion.STATS)
@@ -515,6 +595,20 @@ def _open_line(door: str, start: str, *headers: str) -> socket.socket:
     return line
 
 
+def _until(true, seconds=5.0) -> None:
+    deadline = time.monotonic() + seconds
+    while not true() and time.monotonic() < deadline:
+        time.sleep(0.02)
+    assert true()
+
+
+def _raw_post(door: str, path: str, key: str, sent: bytes) -> str:
+    """A request whose line may be cut while it waits: what came back until then."""
+    line = _open_line(door, "POST " + path, f"Cookie: {companion.COOKIE}={key}", "Content-Type: application/json", f"Content-Length: {len(sent)}")
+    line.sendall(sent)
+    return _rest(line) or "cut"
+
+
 def _rest(line: socket.socket) -> str:
     said = b""
     try:
@@ -537,6 +631,26 @@ def test_a_request_that_was_under_way_when_its_device_was_removed_changes_nothin
         pass
     assert " 200 " not in _rest(line)[:20]
     assert api.get("/api/timer")["timer"]["remaining"] == before
+
+
+def test_a_request_that_waited_while_its_device_was_removed_changes_nothing(api, door, monkeypatch):
+    """There was no room for it yet when it was let in, and when there was, its device was gone."""
+    ran, go = [], threading.Event()
+    monkeypatch.setitem(app.view_functions, "api_chat", lambda: go.wait(8) and core.ok(total=0, messages=[]))
+    monkeypatch.setitem(app.view_functions, "api_chatbot_say", lambda: ran.append(1) or core.ok())
+    monkeypatch.setattr(companion, "WORK_EACH", 1)
+    phone, answers = enter(api, door), []
+    first = threading.Thread(target=lambda: phone.get("/api/chat"))
+    first.start()
+    _until(lambda: companion._at_work["looks"])
+    second = threading.Thread(target=lambda: answers.append(_raw_post(door, "/api/chatbot/say", phone.key(), b'{"text": "hi"}')))
+    second.start()
+    time.sleep(0.4)
+    api.post("/api/companion/remove", id=api.get("/api/companion")["devices"][0]["id"])
+    go.set()
+    first.join(10)
+    second.join(10)
+    assert not ran and answers and " 200 " not in answers[0][:20]
 
 
 def test_a_live_connection_that_begins_while_its_device_is_removed_does_not_stay(api, door, monkeypatch):
@@ -600,6 +714,175 @@ def test_a_device_does_not_begin_live_connections_without_end(api, door, monkeyp
     other.live().close()                                         # each device has its own count
 
 
+def test_a_device_has_a_pace(api, door, monkeypatch):
+    """What asks a service, opens a window or is heard on the stream: only so often, each device for itself, and what was refused does nothing."""
+    spun = []
+    monkeypatch.setitem(app.view_functions, "api_wheel_spin", lambda: spun.append(1) or core.ok(queued=0))
+    phone, other = enter(api, door), enter(api, door)
+    most = companion.way_of("POST", "/api/wheel/spin").pace[0]
+    answers = [phone.post("/api/wheel/spin") for _ in range(most + 3)]
+    assert [answer.status_code for answer in answers] == [200] * most + [429] * 3 and len(spun) == most
+    assert answers[-1].json()["error"] == companion.TOO_MUCH
+    assert other.post("/api/wheel/spin").status_code == 200, "each device has its own count"
+    assert phone.post("/api/timer/pause").status_code == 200, "and each thing one of its own"
+    for device in api.get("/api/companion")["devices"]:
+        api.post("/api/companion/remove", id=device["id"])
+    assert not companion._asked, "whoever is gone leaves nothing behind"
+
+
+def test_all_changes_of_a_device_together_have_an_end(api, door, monkeypatch):
+    monkeypatch.setattr(companion, "CHANGES", 5)
+    phone = enter(api, door)
+    assert [phone.post("/api/timer/pause").status_code for _ in range(7)] == [200] * 5 + [429] * 2
+    assert phone.get("/api/timer").status_code == 200, "looking is not changing"
+
+
+def test_everything_that_costs_something_has_a_pace():
+    for path in ("/api/tiktok/connect", "/api/translate", "/api/translate/reply", "/api/tts/message", "/api/tts/speak", "/api/search", "/api/add_manual", "/api/actions/7/run", "/api/wheel/spin", "/api/play/open",
+                 "/api/ignored", "/api/giveaway/open", "/api/giveaway/close", "/api/giveaway/draw", "/api/giveaway/redraw", "/api/giveaway/confirm", "/api/giveaway/more", "/api/giveaway/cancel",
+                 "/api/chatbot/say", "/api/songs/block", "/api/history/readd", "/api/spotify/search", "/api/spotify/start", "/api/spotify/queue", "/api/spotify/jump", "/api/quiz/ask", "/api/guess/ask", "/api/goals/7/change", "/api/spotify/play", "/api/spotify/next", "/api/spotify/volume", "/api/spotify/seek",
+                 "/api/spotify/shuffle", "/api/spotify/repeat"):
+        assert companion.way_of("POST", path).pace, path
+    for path in ("/api/chat", "/api/history", "/api/stats/top", "/api/worldclock"):      # these look through everything that was ever written
+        assert companion.way_of("GET", path).pace is companion.LOOKS, path
+
+
+def test_questions_have_an_end_too(api, door, monkeypatch):
+    monkeypatch.setattr(companion, "READS", 5)
+    phone = enter(api, door)
+    assert [phone.get("/api/timer").status_code for _ in range(7)] == [200] * 5 + [429] * 2
+
+
+def test_slow_requests_of_a_device_leave_room_for_the_stream(api, door, monkeypatch):
+    """Forty at once, each holding its line to the database while a service thinks: the dashboard stood still for half a minute."""
+    working, most, go, guard = [0], [0], threading.Event(), threading.Lock()
+
+    def slow():
+        with guard:
+            working[0] += 1
+            most[0] = max(most[0], working[0])
+        db.session.execute(db.text("select 1"))
+        go.wait(8)
+        with guard:
+            working[0] -= 1
+        return core.ok()
+    monkeypatch.setitem(app.view_functions, "api_translate", slow)
+    monkeypatch.setattr(companion, "WORK_WAIT", 1)
+    phones, answers = [enter(api, door) for _ in range(3)], []
+    asked = [threading.Thread(target=lambda phone=phone: answers.append(phone.post("/api/translate", text="hi").status_code)) for phone in phones for _ in range(8)]
+    for one in asked:
+        one.start()
+    deadline = time.monotonic() + 5
+    while working[0] < companion.WORK_ALL and time.monotonic() < deadline:
+        time.sleep(0.02)
+    began = time.monotonic()
+    api.get("/api/goals")
+    assert time.monotonic() - began < 2, "the app itself goes on"
+    time.sleep(1.5)
+    go.set()
+    for one in asked:
+        one.join(15)
+    assert most[0] == companion.WORK_ALL and sorted(set(answers)) == [200, 429] and answers.count(200) == companion.WORK_ALL
+    assert phones[0].post("/api/translate", text="hi").status_code == 200 and not companion._at_work, "and afterwards there is room again"
+
+
+def test_one_device_that_looks_through_everything_leaves_room_for_another(api, door, monkeypatch):
+    go = threading.Event()
+    slow = [True]
+    monkeypatch.setitem(app.view_functions, "api_chat", lambda: (slow[0] and go.wait(8)) or core.ok(total=0, messages=[]))
+    monkeypatch.setattr(companion, "WORK_WAIT", 1)
+    busy, other = enter(api, door), enter(api, door, agent="Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X)")
+    asked = [threading.Thread(target=lambda: busy.get("/api/chat?search=a")) for _ in range(5)]
+    for one in asked:
+        one.start()
+    _until(lambda: companion._at_work["looks"])
+    time.sleep(0.2)
+    assert companion._at_work["looks"] == 1
+    slow[0] = False
+    assert other.get("/api/chat").status_code == 200
+    go.set()
+    for one in asked:
+        one.join(10)
+
+
+def test_half_a_sign_breaks_nothing(api, door):
+    """An emoji cut in two is no text. It was stored, and from then on neither the list nor the backup could be sent."""
+    phone = enter(api, door)
+    answer = phone.browser.post(door + "/api/ignored", data='{"username": "leo", "nickname": "Leo \\ud83c"}', headers={"Origin": door, "Content-Type": "application/json"}, timeout=10)
+    assert answer.status_code == 200 and answer.json()["viewers"] == [{"username": "leo", "nickname": "Leo ?"}]
+    whole = phone.browser.post(door + "/api/ignored", data='{"username": "mia", "nickname": "Mia \\ud83c\\udf39"}', headers={"Origin": door, "Content-Type": "application/json"}, timeout=10)
+    assert whole.json()["viewers"][1]["nickname"] == "Mia \U0001f339", "a whole one stays"
+    core.cfg_set("ignored", {"old": "Old \ud83c"})             # as an older version stored it
+    assert phone.get("/api/ignored").json()["viewers"] == [{"username": "old", "nickname": "Old ?"}]
+    assert b"Old ?" in app.test_client().get("/api/backup/export").data
+    core.cfg_set("ignored", {"old\ud83c": "Old"})
+    assert api.post("/api/ignored", username="old\ud83c", remove=True)["viewers"] == [], "and it can be taken off the list"
+    for raw in (b'{"username": "bad\xed\xa0\xbd"}', '{"username": "bad\\ud83d"}'.encode("utf-16-le")):      # the same half sign, written in other ways
+        phone.browser.post(door + "/api/ignored", data=raw, headers={"Origin": door, "Content-Type": "application/json"}, timeout=10)
+        assert all(name.encode("utf-8") for name in core.cfg_get("ignored"))
+
+
+def test_a_failure_behind_the_gate_is_told_as_one(api, door, monkeypatch):
+    phone = enter(api, door)
+    monkeypatch.setattr(companion, "only", lambda *_: 1 / 0)
+    answer = phone.get("/api/timer")
+    assert answer.status_code == 500 and answer.json()["success"] is False and "Traceback" not in answer.text
+
+
+def test_a_device_does_not_empty_the_list_of_blocked_songs(api, door, monkeypatch):
+    from tiknova import songs
+    monkeypatch.setattr(songs, "BLOCKED_MOST", 3)
+    phone, numbers = enter(api, door), []
+    for name in ("aaaaaaaaaa1", "aaaaaaaaaa2", "aaaaaaaaaa3", "aaaaaaaaaa4"):
+        numbers.append(phone.post("/api/add_manual", video_id=name, platform="youtube", title=name, duration=100).json()["id"])
+    assert [phone.post("/api/songs/block", id=number).status_code for number in numbers[:3]] == [200] * 3
+    refused = phone.post("/api/songs/block", id=numbers[3])
+    assert refused.status_code == 400 and "Use the computer" in refused.json()["error"]
+    assert [entry["video_id"] for entry in songs.config()["blocked_songs"]] == ["aaaaaaaaaa1", "aaaaaaaaaa2", "aaaaaaaaaa3"]
+    api.post("/api/songs/block", id=numbers[3])
+    assert [entry["video_id"] for entry in songs.config()["blocked_songs"]] == ["aaaaaaaaaa2", "aaaaaaaaaa3", "aaaaaaaaaa4"], "on the computer the oldest one makes room, as before"
+
+
+def test_a_phone_does_not_fill_the_wheel_for_the_evening(api, door, monkeypatch):
+    from tiknova import wheel
+    monkeypatch.setattr(wheel, "PHONE_MOST", 2)
+    monkeypatch.setattr(wheel, "spin", lambda *_: None)
+    phone, state = enter(api, door), {"count": 1, "left_over": 0, "names": []}
+    monkeypatch.setattr(wheel, "queue_state", lambda: state)
+    assert phone.post("/api/wheel/spin").status_code == 200
+    state["count"] = 2
+    assert phone.post("/api/wheel/spin").status_code == 400
+    api.post("/api/wheel/spin")
+
+
+def test_words_have_one_count_wherever_they_go(api, door, monkeypatch):
+    """Answer, translate, read out: otherwise each address would give a device in the wrong hands another forty."""
+    for name in ("api_translate_reply", "api_translate", "api_tts_message", "api_tts_speak"):
+        assert name in app.view_functions, name
+        monkeypatch.setitem(app.view_functions, name, lambda: core.ok())
+    phone, paths_ = enter(api, door), ("/api/translate/reply", "/api/translate", "/api/tts/message", "/api/tts/speak")
+    monkeypatch.setattr(companion, "CHANGES", 1000)
+    answers = [phone.post(paths_[n % 4]).status_code for n in range(companion.WORDS.most + 8)]
+    assert answers == [200] * companion.WORDS.most + [429] * 8
+
+
+def test_words_from_outside_make_no_entry_of_their_own():
+    """Whatever a name, a song or a service's answer brings: only what the app writes begins at the edge of the log."""
+    line = core._Entry("%(asctime)s [%(levelname)s] %(message)s")
+    for said in ("a\n2026-12-25 12:00:00,000 [ERROR] forged", "a\r2026-12-25 [ERROR] forged", "a\u20282026-12-25 [ERROR] forged", "a\x1b[2K2026-12-25 [ERROR] forged", "a\x9b2K2026-12-25 [ERROR] forged"):
+        try:
+            raise ValueError(said)
+        except ValueError:
+            entry = line.format(logging.LogRecord("tiknova", logging.ERROR, "", 0, "It failed: %s", (said,), sys.exc_info()))
+        assert "forged" in entry and "\x1b" not in entry and "\x9b" not in entry
+        assert all(row.startswith("    ") for row in entry.splitlines()[1:]) and "It failed: a" in entry.splitlines()[0]
+
+
+def test_a_change_carries_nothing_behind_its_address(api, door):
+    phone = enter(api, door)
+    assert phone.post("/api/timer/pause?seconds=9").status_code == 403 and phone.get("/api/chat?limit=5").status_code == 200
+
+
 def test_messages_of_a_live_connection_have_an_end(api, door):
     phone = enter(api, door)
     line = phone.live()
@@ -635,6 +918,13 @@ def test_nonsense_does_not_fill_the_log(api, door, caplog, monkeypatch):
     for _ in range(4):
         phone.get("/api/nothing")
     assert len([record for record in caplog.records if "is not open to devices" in record.getMessage()]) == 1
+    monkeypatch.setattr(tts, "_run", lambda coroutine: coroutine.close() or 1 / 0)      # a voice of the right form that does not exist, over and over
+    for number in range(6):
+        assert phone.post("/api/tts/speak", text=f"hi {number}", voice=f"edge:de-DE-Nobody{'abcdef'[number]}Neural", on_stream=True).status_code == 502
+    assert len([record for record in caplog.records if "Microsoft voice" in record.getMessage()]) == 1
+    monkeypatch.setitem(app.view_functions, "api_queue_action", lambda: core.logger.warning("again") or {"success": True})      # any other line
+    assert [phone.post("/api/action", action="first", id=1).status_code for _ in range(4)] == [200] * 4
+    assert len([record for record in caplog.records if record.getMessage() == "again"]) == 1
 
 
 def test_a_song_from_a_device_brings_no_address_of_the_app(api, door):

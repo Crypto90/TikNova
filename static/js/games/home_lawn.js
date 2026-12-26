@@ -26,7 +26,7 @@
     const num = function (n) { return Number(n).toFixed(5); }, vec = function (list) { return "vec3(" + list.map(num).join(", ") + ")"; }, key = JSON.stringify(Object.assign({}, L, { paint: !!L.paint, fresh: 0 }));
     const cols = floor.cols, rows = floor.rows, lies = new Uint8Array(cols * rows * 4), lay = new THREE.DataTexture(lies, cols, rows, THREE.RGBAFormat);
     for (let i = 0; i < cols * rows; i++) { lies[i * 4] = lies[i * 4 + 1] = 128; lies[i * 4 + 3] = 255; }
-    lay.magFilter = lay.minFilter = THREE.LinearFilter; lay.needsUpdate = true;
+    lay.magFilter = lay.minFilter = THREE.LinearFilter; lay.needsUpdate = true; group.userData.keeps = [lay];
     const sun = o.sun, all = {
       grown: { value: floor.texture }, lay: { value: lay }, unrest: { value: P3.unrest(THREE) }, span: { value: new THREE.Vector2(o.width, o.depth) },
       robot: { value: new THREE.Vector4(0, 0, 0, 0) }, gust: { value: new THREE.Vector3(0, 0, 0) }, sun: { value: sun }, shine: { value: o.shine || new THREE.Vector3(1, 0.86, 0.66) }, around: { value: o.around || new THREE.Vector3(0.40, 0.46, 0.54) }, most: { value: MOST },
@@ -114,7 +114,7 @@
         geometry.instanceCount = MOST; geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.4, 0), PIECE * 0.85);
         return geometry;
       }), mesh = new THREE.Mesh(kinds_[0], material);
-      mesh.userData.near = kinds_[0]; mesh.userData.far = kinds_[1];
+      mesh.userData.near = kinds_[0]; mesh.userData.far = kinds_[1]; mesh.userData.keeps = kinds_;
       mesh.position.set((i + 0.5 - wide / 2) * PIECE, 0, (k + 0.5 - deep / 2) * PIECE); mesh.receiveShadow = true; mesh.updateMatrix(); mesh.matrixAutoUpdate = false;
       if (o.inside && !o.inside(mesh.position.x, mesh.position.z, PIECE)) continue;
       group.add(mesh); chunks.push(mesh);
