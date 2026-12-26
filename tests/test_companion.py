@@ -1002,10 +1002,12 @@ def test_a_change_carries_nothing_behind_its_address(api, door):
 
 
 def test_messages_of_a_live_connection_have_an_end(api, door):
-    phone = enter(api, door)
-    line = phone.live()
-    line.send("x" * (companion.MESSAGE_MOST + 1))
-    assert heard(line)[-1] == "closed"
+    phone, before = enter(api, door), set(companion._lines)
+    for _ in range(6):                                           # whoever waited for the message is not forgotten there: that depends on who is quicker
+        line = phone.live()
+        line.send("x" * (companion.MESSAGE_MOST + 1))
+        assert heard(line)[-1] == "closed"
+    _until(lambda: set(companion._lines) <= before)
     line = phone.live()
     line.send("40/companion,")
     heard(line)
@@ -1033,6 +1035,148 @@ def test_a_live_connection_takes_only_what_the_page_says(api, door, caplog, monk
     emit("match", {}, to="dashboard")
     assert heard(line, 2) == ['42/companion,["match",{}]']
     assert not fell and not [record for record in caplog.records if record.name == "tiknova"], [fell, caplog.records]
+
+
+class Slow:
+    """A phone in a weak network: it takes in little at a time, and nothing it does not ask for. It reads the frames by itself, so a broken one shows."""
+
+    def __init__(self, door: str, key: str, *events: str):
+        host = door.removeprefix("http://")
+        self.line, self.kept = socket.socket(), b""
+        self.line.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 32 * 1024)      # counts only when it is said before the line begins
+        self.line.settimeout(10)
+        self.line.connect(("127.0.0.1", int(host.rsplit(":", 1)[1])))
+        self.line.sendall("\r\n".join(["GET /socket.io/?EIO=4&transport=websocket HTTP/1.1", f"Host: {host}", f"Origin: {door}", f"Cookie: {companion.COOKIE}={key}",
+                                       "Connection: Upgrade", "Upgrade: websocket", "Sec-WebSocket-Version: 13", "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==", "", ""]).encode())
+        while b"\r\n\r\n" not in self.kept:
+            self.kept += self.line.recv(1)
+        assert self.kept.startswith(b"HTTP/1.1 101"), self.kept
+        self.kept = b""
+        with companion._lock:                                                      # the door's end of this line
+            self.end = next(line for line in companion._lines if line.fileno() > 0 and line.getpeername() == self.line.getsockname())
+        self.end.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 32 * 1024)        # how much a system keeps for whoever does not read differs a lot
+        self.say("40/companion,")
+        while not self.frame()[1].startswith(b"40/companion,"):                    # the answer to it, the last thing said at the beginning
+            pass
+        self.say("42/companion," + json.dumps(["listen", events]))
+        _until(lambda: all(core.socketio.server.manager.rooms.get(companion.SPACE, {}).get(event) for event in events))
+
+    def is_kept(self) -> bool:
+        return self.end in companion._lines
+
+    def _take(self, number: int) -> bytes:
+        while len(self.kept) < number:
+            part = self.line.recv(8192)
+            if not part:
+                raise ConnectionError("the line was cut")
+            self.kept += part
+            time.sleep(0.002)
+        taken, self.kept = self.kept[:number], self.kept[number:]
+        return taken
+
+    def frame(self) -> tuple[int, bytes]:
+        kind, size = self._take(2)
+        if size > 125:
+            size = int.from_bytes(self._take(2 if size == 126 else 8), "big")
+        return kind, self._take(size)
+
+    def say(self, text: str, kind: int = 0x81) -> None:
+        said = text.encode()
+        assert len(said) < 126
+        self.line.sendall(bytes([kind, 0x80 | len(said), 0, 0, 0, 0]) + said)
+
+
+TEXT, PING, PONG = 0x81, 0x89, 0x8A
+LONG = {"queue": [{"id": number, "title": f"Song {number} " + "la " * 80} for number in range(2000)]}      # some 540 KB
+
+
+def test_a_long_message_reaches_a_slow_phone_as_a_whole(api, door):
+    slow = Slow(door, enter(api, door).key(), "queue_update", "chat_message")
+    emit("queue_update", LONG)
+    emit("chat_message", {"message": "after it"})
+    time.sleep(0.3)                                              # the line is full by now, with the message under way
+    slow.say("there?", PING)                                     # what is answered in the meantime does not land in the middle of it
+    said = [slow.frame() for _ in range(3)]
+    assert sorted(kind for kind, _ in said) == [TEXT, TEXT, PONG], [(kind, text[:80]) for kind, text in said]
+    assert [json.loads(text.decode().split(",", 1)[1]) for kind, text in said if kind == TEXT] == [["queue_update", LONG], ["chat_message", {"message": "after it"}]]
+    assert (PONG, b"there?") in said
+
+
+def test_a_phone_that_takes_nothing_is_let_go(api, door, monkeypatch):
+    """It goes on asking, so it is not silent. But nothing gets through to it, and whoever waits for that waits for nothing."""
+    monkeypatch.setattr(companion, "SILENT_SECONDS", 1)
+    slow, began = Slow(door, enter(api, door).key(), "queue_update"), time.monotonic()
+    emit("queue_update", LONG)
+    while slow.is_kept() and time.monotonic() - began < 8:
+        with contextlib.suppress(OSError):
+            slow.say("there?", PING)
+        time.sleep(0.1)
+    assert not slow.is_kept() and not companion._here, "its line and its threads are still kept"
+
+
+def test_a_silent_phone_is_let_go(api, door, monkeypatch):
+    monkeypatch.setattr(companion, "SILENT_SECONDS", 1)
+    slow = Slow(door, enter(api, door).key())
+    assert slow.is_kept()
+    _until(lambda: not slow.is_kept() and not companion._here)
+    with pytest.raises(ConnectionError):
+        while True:                                              # what it was told before
+            slow.frame()
+
+
+def _flood(slow: Slow) -> None:
+    with contextlib.suppress(OSError):                           # cut while it still talks
+        for _ in range(companion.MESSAGES * 20):
+            slow.say('42/companion,["listen",[]]')
+
+
+@pytest.mark.parametrize("what", ["is removed", "is removed after closing its half", "closes its half", "says goodbye", "says goodbye and nonsense", "floods the door"])
+def test_nobody_is_kept_in_the_middle_of_a_long_message(api, door, what):
+    """The message would take SILENT_SECONDS to be given up. Whoever is out before that is out at once, and all that waited at the line with them."""
+    before = set(threading.enumerate())
+    slow = Slow(door, enter(api, door).key(), "queue_update")
+    reader, = (thread for thread in set(threading.enumerate()) - before if "Base._thread" in thread.name)
+    emit("queue_update", LONG)
+    time.sleep(0.3)
+    began = time.monotonic()
+    if "half" in what:
+        slow.line.shutdown(socket.SHUT_WR)
+    if "removed" in what:
+        api.post("/api/companion/remove", id=api.get("/api/companion")["devices"][0]["id"])
+    if "goodbye" in what:
+        slow.say("", 0x88)
+    if "nonsense" in what:
+        slow.say("", 0x8F)
+    if "flood" in what:
+        _flood(slow)
+    _until(lambda: not slow.is_kept() and not reader.is_alive())
+    assert time.monotonic() - began < 2
+    with pytest.raises(ConnectionError):
+        while True:                                              # what it was told before
+            slow.frame()
+
+
+def test_a_goodbye_is_answered(api, door, monkeypatch):
+    """The answer comes from another thread than the one that ends the line, and it may have to wait for a message that is just being sent."""
+    begin, send, ends = companion._Whole.__init__, companion._Whole.send, []
+    monkeypatch.setattr(companion._Whole, "__init__", lambda self, line: begin(self, line) or ends.append(self))
+    key = enter(api, door).key()
+    slow = Slow(door, key)
+    with ends[-1].turn:
+        slow.say("", 0x88)
+        time.sleep(0.1)
+    assert slow.frame()[0] == 0x88, "cut, because the line was busy for a moment"
+    slow = Slow(door, key)
+    monkeypatch.setattr(companion._Whole, "send", lambda self, data: time.sleep(0.1) or send(self, data))
+    slow.say("", 0x88)
+    assert slow.frame()[0] == 0x88, "cut, before the answer was sent"
+
+
+def test_words_that_are_no_packet_end_the_line_at_once(api, door, monkeypatch):
+    monkeypatch.setattr(companion, "GOODBYE_SECONDS", 10)        # nobody said goodbye, so nobody waits for that, and nobody goes on reading in the meantime
+    slow = Slow(door, enter(api, door).key())
+    slow.say("x")
+    _until(lambda: not slow.is_kept())
 
 
 def test_nonsense_does_not_fill_the_log(api, door, caplog, monkeypatch):

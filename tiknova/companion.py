@@ -67,6 +67,7 @@ WORK_EACH, WORK_ALL, WORK_LOOKS = 4, 8, 2                # requests the app work
 WORK_WAIT = 10                                           # seconds a request waits for its turn
 SLOW_SECONDS = 20                                        # a request that takes longer to arrive, as a whole, is dropped
 SILENT_SECONDS = 70                                      # a live connection is asked for a sign of life every 25 seconds
+GOODBYE_SECONDS = 0.5                                    # and whoever ends it is given so long for their goodbye
 LINES_EACH, LINES_ALL = 40, 160                          # connections from one address, and from all of them
 LOOK_SECONDS = 5
 
@@ -432,10 +433,15 @@ def _cut(device: str | None = None) -> None:
     if pages:
         time.sleep(0.1)                                  # for these words to leave. Nothing is heard or answered on the lines any more.
     for line in lines:
-        try:
-            line.shutdown(socket.SHUT_RDWR)
-        except OSError:                                  # gone already
-            pass
+        _end(line)
+
+
+def _end(line: socket.socket) -> None:
+    """Nothing more is said on a line, and whoever waits at it is woken. In two steps: once the other side has closed its half, a Mac refuses
+    to do both in one, and then it does neither."""
+    for half in (socket.SHUT_RD, socket.SHUT_WR):
+        with contextlib.suppress(OSError):               # gone already
+            line.shutdown(half)
 
 
 # ── The code that lets a device in ───────────────────────────────────────────
@@ -721,6 +727,7 @@ def _live(inside: dict, start_response, line, device: str):
         return _json({"success": False, "error": NOT_KNOWN, "scan": True}, 401)(inside, start_response)
     if line is not None:
         line.settimeout(SILENT_SECONDS)
+        inside["werkzeug.socket"] = _Whole(line)
     try:
         return app(inside, start_response)
     finally:
@@ -764,6 +771,38 @@ def _expected(said) -> bool:
     return len(told) == 2 and told[0] == "listen" and isinstance(told[1], list)
 
 
+class _Whole:
+    """The line of a live connection as simple_websocket gets it: what is sent goes out as a whole, one thing after the other.
+
+    A line with a time limit sends what fits and says how much that was, and simple_websocket does not listen to that: a phone that read
+    slowly got the beginning of a long message and then the next one. Several threads send, and what one of them answers to a ping must
+    not land in the middle of a message either. What has not arrived after SILENT_SECONDS is given up, and the line with it: whatever
+    came after half a message, nobody could read it."""
+
+    def __init__(self, line: socket.socket):
+        self.line, self.turn, self.recv = line, threading.Lock(), line.recv
+        self.news = threading.Event()                    # simple_websocket's own: whoever waits for a message waits for this
+
+    def send(self, data: bytes) -> int:
+        if not self.turn.acquire(timeout=GOODBYE_SECONDS if data[:1] == b"\x88" else -1):       # a goodbye does not wait for a long message: it is over anyway
+            _end(self.line)
+            raise BrokenPipeError
+        try:
+            self.line.sendall(data)                      # the time limit is one for all of it, however often a little gets through
+        except OSError:
+            _end(self.line)
+            raise
+        finally:
+            self.turn.release()
+        return len(data)
+
+    def close(self) -> None:
+        _end(self.line)
+        with self.turn:                                  # whoever sends is woken by that, but not if the line is taken away before they are awake
+            self.line.close()
+        self.news.set()                                  # after a message that is too long simple_websocket says so a moment too early, and nobody hears that it is over
+
+
 class _Words(socketio.server.eio._async["websocket"]):
     """A live connection of a device: its messages have an end, there are not endlessly many of them, and what no page says is dropped. Those of the app's own
     pages stay as they are."""
@@ -771,14 +810,21 @@ class _Words(socketio.server.eio._async["websocket"]):
     def __call__(self, environ, start_response):
         self.times = deque(maxlen=MESSAGES) if SECOND_DOOR in environ else None
         if self.times is not None:
-            self.server_args = {**self.server_args, "max_message_size": MESSAGE_MOST}
-        return super().__call__(environ, start_response)
+            self.server_args = {**self.server_args, "max_message_size": MESSAGE_MOST, "event_class": lambda: environ["werkzeug.socket"].news}
+        try:
+            return super().__call__(environ, start_response)
+        finally:
+            if self.times is not None and hasattr(self, "ws"):       # it is over. Whoever still reads the line is through before it is taken away
+                if not self.ws.connected:                # the other side said goodbye, and the answer is on its way. Without one nobody waits: the reader would only go on filling the memory
+                    self.ws.thread.join(GOODBYE_SECONDS)
+                _end(self.ws.sock.line)
+                self.ws.thread.join(SLOW_SECONDS)
 
     def wait(self):
         while (said := super().wait()) is not None and self.times is not None:
             self.times.append(time.monotonic())
             if len(self.times) == MESSAGES and self.times[-1] - self.times[0] < MESSAGES_SECONDS:
-                self.close()
+                _end(self.ws.sock.line)                  # without a goodbye: until that is through, the flood would go on
                 return None
             if _expected(said):
                 break
