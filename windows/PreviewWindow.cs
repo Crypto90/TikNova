@@ -871,8 +871,9 @@ static class PreviewWindow
                 return;
             }
             way.Cancel = true;
-            Log("elsewhere", "TikTok's page wanted to go to another place, which is not allowed");
-            if (way.IsUserInitiated && !way.IsRedirected) Elsewhere(way.Uri);
+            bool clicked = way.IsUserInitiated && !way.IsRedirected;
+            Log("elsewhere", clicked ? "a link on TikTok's page leads to another place: opened in the browser" : "TikTok's page wanted to go to another place, which is not allowed");
+            if (clicked) Elsewhere(way.Uri);
             else if (!arrived) Failed("led to another place");
         }
 

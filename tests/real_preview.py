@@ -47,7 +47,7 @@ for library, name, answer, *takes in ((user32, "GetWindowLongPtrW", ctypes.c_ssi
 
 PLACE, COOKIE = (.1, .1, .3, .7), "tiknova-made-up-cookie"
 result = {"code": 3, "said": "nothing was shown within 60 seconds"}
-said, notes, asked, wants, frames = [], [], [], [], {"count": 0}
+said, notes, asked, wants, elsewhere, frames = [], [], [], [], [], {"count": 0}
 
 
 class Notes(logging.Handler):
@@ -74,6 +74,8 @@ setInterval(function () { fetch("/frames", { method: "POST", body: JSON.stringif
 class Pages(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         asked.append(self.headers["Host"].split(":")[0] + self.path)
+        if self.path == "/elsewhere":
+            elsewhere.append({name: value for name, value in self.headers.items() if name.lower() not in ("host", "accept", "accept-encoding", "accept-language")})
         if self.path == "/drop":                                                # a connection that ends without an answer
             self.close_connection = True
             return
@@ -406,9 +408,11 @@ def try_page(helper, main: int, port: int) -> None:
     assert "sound off: True" in note("browser engine"), "it can be heard"
     assert 440 <= told["wide"] <= 520, f"it is drawn {told['wide']} wide, and TikTok's page wants about 480"
     wants.append(f"http://localhost:{port}/elsewhere")                         # another name, so another place
-    note("wanted to go to another place", 10)
+    print("the page leads elsewhere:", note("to another place", 10))
     time.sleep(1)
-    assert "localhost/elsewhere" not in asked and last("page") == "page on", "it went to a place that is not allowed"
+    print("the other place was asked:", elsewhere or "not at all")
+    assert last("page") == "page on" and colour(*middle(windows(main)[0]))[1] > 150, "it went to a place that is not allowed"
+    assert not elsewhere, "it asked at a place that is not allowed"
     helper.say("show none")
     until(lambda: not windows(main), "the page stays")
     helper.say(f"show page http://127.0.0.1:{port}/drop")
