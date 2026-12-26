@@ -334,8 +334,10 @@ def sign(folder: Path, seed: bytes, listed: dict) -> None:
     if for_app["offers"] and len(shown["offers"]) != len(for_app["offers"]) or shown["price"] != shop["member"] or shown["standalone"] != shop["standalone"]:
         sys.exit("The app would not take everything in paid/home/shop.json: an address, a price or an id is not what it should be. Nothing was signed.")
     text = json.dumps({**listed, "shop": for_app}, separators=(",", ":"), ensure_ascii=False)
-    if len(json.dumps({"list": text})) > MOST_LIST:
-        sys.exit("The list has become too long for the apps that are out there. Nothing was signed.")
+    answer = len(json.dumps({"list": text}, ensure_ascii=False).encode())      # as the shop writes it: signs of other languages as they are
+    if answer > MOST_LIST:
+        sys.exit(f"The list has become too long for the apps that are out there: {answer} of {MOST_LIST} bytes. Nothing was signed.")
+    print(f"the shop's answer: {answer} of {MOST_LIST} bytes")
     (folder / "levels.json").write_text(json.dumps({"list": text, "sig": ed25519.b64(ed25519.sign(seed, text.encode()))}), encoding="utf-8")
     (folder / "offers.json").write_text(json.dumps({"offers": [{"kofi": offer["kofi"], **({"levels": offer["levels"]} if offer["levels"] else {"all": True})} for offer in shop["offers"] if offer["kofi"]]}, indent=1) + "\n", encoding="utf-8")
 
