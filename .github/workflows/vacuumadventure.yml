@@ -121,6 +121,7 @@ jobs:
   # The package for Fedora and openSUSE on a Fedora: whether it names everything it needs shows only where nothing else was installed.
   fedora:
     needs: build
+    if: ${{ !cancelled() }}      # also when another system has failed: it needs only what Linux made
     runs-on: ubuntu-latest
     container: fedora:43
     steps:
