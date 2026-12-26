@@ -331,7 +331,7 @@ def sign(folder: Path, seed: bytes, listed: dict) -> None:
     shop = json.loads((PAID / "shop.json").read_text(encoding="utf-8"))
     for_app = {**shop, "offers": [{name: offer[name] for name in ("id", "levels", "price", "kofi")} for offer in shop["offers"] if offer.get("sold", True) and offer["kofi"]]}
     shown = levels_info.shop(for_app)
-    if for_app["offers"] and len(shown["offers"]) != len(for_app["offers"]) or shown["price"] != shop["member"] or shown["standalone"] != shop["standalone"]:
+    if for_app["offers"] and len(shown["offers"]) != len(for_app["offers"]) or shown["price"] != shop["member"] or shop["standalone"] not in ("", shown["standalone"]):      # empty: the app shows the address it knows itself
         sys.exit("The app would not take everything in paid/home/shop.json: an address, a price or an id is not what it should be. Nothing was signed.")
     text = json.dumps({**listed, "shop": for_app}, separators=(",", ":"), ensure_ascii=False)
     if len(json.dumps({"list": text})) > MOST_LIST:

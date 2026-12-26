@@ -793,7 +793,7 @@ def test_the_gift_list_comes_without_a_live(stage, api, sockets, monkeypatch):
         cfg_set("gift_list", {"at": time.time() - gifts.LIST_SECONDS - 1})
     assert api.post("/api/gifts/refresh")["asked"] is False                                     # asked a moment ago
     gifts._asked_at -= gifts.CLICK_SECONDS
-    assert api.post("/api/gifts/refresh")["asked"] is True
+    assert api.post("/api/gifts/refresh")["asked"] is True and until(lambda: not state._jobs)    # without the wait a slow computer asks the real TikTok, after this test
 
 
 def test_a_gift_list_that_did_not_come_is_asked_for_again(stage, api):

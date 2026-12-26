@@ -30,7 +30,7 @@ class Program(NamedTuple):
 TIKNOVA = Program("tiknova", "TikNova", "tiknova", "TIKNOVA_DATA_DIR", 5000, "TikNova_SingleInstance_Mutex_v5", before="LiveNova", repository="Crypto90/TikNova", downloads=(
     ("win32", "TikNova-Windows.zip"), ("darwin", "TikNova-macOS.zip"), ("darwin-intel", "TikNova-macOS-Intel.zip"), ("linux", "TikNova-Linux.tar.gz")))
 # On Windows VacuumAdventure.exe is the program the window of the game belongs to, here as in TikNova (gamewindow.py). So the one that starts it has another name.
-VACUUMADVENTURE = Program("vacuumadventure", "VacuumAdventure", "vacuumadventure", "VACUUMADVENTURE_DATA_DIR", 5300, "VacuumAdventure_SingleInstance_Mutex", version="0.1.0", windows="VacuumAdventureApp", repository="Crypto90/VacuumAdventure", downloads=(
+VACUUMADVENTURE = Program("vacuumadventure", "VacuumAdventure", "vacuumadventure", "VACUUMADVENTURE_DATA_DIR", 5300, "VacuumAdventure_SingleInstance_Mutex", version="1.0.0", windows="VacuumAdventureApp", repository="Crypto90/VacuumAdventure", downloads=(
     ("win32", "VacuumAdventure-Windows.zip"), ("darwin", "VacuumAdventure-macOS.zip"), ("darwin-intel", "VacuumAdventure-macOS-Intel.zip"), ("linux", "VacuumAdventure-Linux.tar.gz"),
     ("linux-appimage", "VacuumAdventure-Linux.AppImage"), ("linux-deb", "VacuumAdventure-Linux.deb"), ("linux-rpm", "VacuumAdventure-Linux.rpm")), icon=("static", "img", "apps", "vacuumadventure.png"))
 PORTS = 40

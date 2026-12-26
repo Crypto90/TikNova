@@ -14,7 +14,7 @@ A build that cannot do that is not released. Uses only the standard library.
 
 VacuumAdventure as a game of its own is checked the same way, in each package that scripts/build_desktop.py makes:
 
-    python scripts/rehearse_update.py --program vacuumadventure --version 0.1.0 --archive dist/vacuumadventure/packages/VacuumAdventure-macOS.zip
+    python scripts/rehearse_update.py --program vacuumadventure --version 1.0.0 --archive dist/vacuumadventure/packages/VacuumAdventure-macOS.zip
         --from VacuumAdventure-macOS.dmg             the copy that updates itself comes out of this image, moved into a folder as its window says
         --from VacuumAdventure-Windows-Setup.exe     or was put there by this installer, which also has to remove it again without a trace
 

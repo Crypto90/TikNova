@@ -1,13 +1,12 @@
 # The workflow of the repository Crypto90/VacuumAdventure, where the game is published. It lies there as .github/workflows/release.yml;
 # this copy is kept beside what it calls. A release is made like this:
 #
-#   1. Put the commit of Crypto90/TikNova that is to be built into both places below (it has to be pushed, and its version in
-#      tiknova/program.py has to be the one of the tag).
-#   2. Write what is new into notes/<tag>.md. The game shows it in Settings > Updates.
-#   3. Push a tag like v1.0.0. Only if every package on every system has been installed and has updated itself, it is published.
-#
-# What else lies there: README.md and notes/ (their first versions are in desktop/repository/), first-start.md, LICENSE, and pictures/ with
-# icon.png, garden.jpg and living-room.jpg.
+#   1. In Crypto90/TikNova: the version in tiknova/program.py, and what is new in desktop/repository/notes/<tag>.md. The game shows it in
+#      Settings > Updates. Push it.
+#   2. python scripts/game_repository.py <checkout of Crypto90/VacuumAdventure> puts everything there that lies in it: the page, the notes, the
+#      pictures, and this workflow with that commit in both places below. Commit and push it.
+#   3. Push a tag like v1.0.0. Only if every package on every system has been installed and has updated itself, it is published. If GitHub
+#      had no Mac free, "Re-run failed jobs" goes on from there.
 #
 # Two secrets of that repository sign the package for Android: ANDROID_KEY (the file of the key in base64) and ANDROID_KEY_PASS. The owner puts
 # them there with scripts/android_key_to_github.py. A phone takes an update only if it was signed with the key of the version before, so the key

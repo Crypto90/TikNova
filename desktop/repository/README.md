@@ -59,6 +59,6 @@ Your progress stays on your device. The game speaks with other computers only fo
 
 ## Source and licence
 
-This page is for the downloads. The source of the game lies in [Crypto90/TikNova](https://github.com/Crypto90/TikNova), because both apps are built from the same files. It may be read and used under its [licence](https://github.com/Crypto90/TikNova/blob/main/LICENSE): not for selling, but you may earn money with the streams and videos you make with the game. The levels that are sold are not in the source and may not be passed on.
+This page is for the downloads. The source of the game lies in [Crypto90/TikNova](https://github.com/Crypto90/TikNova/tree/standalone-app), because both apps are built from the same files. It may be read and used under its [licence](https://github.com/Crypto90/TikNova/blob/main/LICENSE): not for selling, but you may earn money with the streams and videos you make with the game. The levels that are sold are not in the source and may not be passed on.
 
 Something does not work? [Write it down here](https://github.com/Crypto90/VacuumAdventure/issues), with your system and what you saw.

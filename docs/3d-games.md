@@ -163,12 +163,12 @@ Ko-fi sends a code by e-mail. Enter it in the tab **3D Games**, on the page of V
 
 **New levels come by themselves.** The app looks what there is when you open the levels, the first time after every start and then once an hour at most. A new level appears under **Levels** with its name in your language, and is marked as new for seven days; TikNova does not have to be updated for it. If a level needs something this version cannot do yet, it says so and waits for the next update. **Have a look before you buy:** a level plays its film when the mouse is over it, and a click on one that is locked opens the film, large pictures and what waits there. They come from vacuumadventure.com, so this needs a connection.
 
-**One purchase, more than one app.** VacuumAdventure is also being made as an app of its own, without TikNova, with Station Shine as a free extra. Levels you bought and a membership work in both, with the same code. A membership also covers the project's other apps:
+**One purchase, more than one app.** VacuumAdventure is also there as [an app of its own](https://github.com/Crypto90/VacuumAdventure), without TikNova, for Windows, macOS, Linux and Android, with Station Shine as a free extra. Levels you bought and a membership work in both, with the same code. A membership also covers the project's other apps:
 
 | App | What a membership adds |
 |---|---|
 | TikNova | Every level of VacuumAdventure |
-| VacuumAdventure as an app of its own (in the making) | Every level, the same ones |
+| [VacuumAdventure](https://github.com/Crypto90/VacuumAdventure) as an app of its own | Every level, the same ones |
 | [ControlTogether](https://controltogether.com) | Every stream look, controller skin, nameplate, emote pack and entrance that is sold, a room link of your own and the project's relay |
 | [CryptoPad](https://github.com/Crypto90/CryptoPad) | Every controller skin that is sold, each new one included |
 

@@ -18,7 +18,7 @@ MEDIA = "https://vacuumadventure.com/media/"        # the game's website: the fi
 KOFI = "https://ko-fi.com/crypto90"
 KOFI_MEMBER = KOFI + "/tiers"
 MEMBER_PRICE = "4 €"            # a month
-STANDALONE = ""                 # where VacuumAdventure can be downloaded as an app of its own; empty: still in the making
+STANDALONE = "https://github.com/Crypto90/VacuumAdventure"      # where VacuumAdventure can be downloaded as an app of its own; empty: still in the making
 OFFERS = (                      # the one-time purchases; "kofi" is the last part of the item's address (ko-fi.com/s/…)
     {"id": "one", "levels": 1, "price": "3 €", "kofi": "b9bd366492"},
     {"id": "five", "levels": 5, "price": "10 €", "kofi": "45558a66ed"},

@@ -17,6 +17,7 @@ from tiknova.core import app
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import build_desktop  # noqa: E402
+import game_repository  # noqa: E402
 
 GAME, TIKNOVA = program.VACUUMADVENTURE, program.TIKNOVA
 WORKFLOW = (ROOT / ".github" / "workflows" / "vacuumadventure.yml").read_text(encoding="utf-8")
@@ -166,6 +167,24 @@ def test_the_page_of_the_game_offers_what_is_made():
     assert "(first-start.md)" in page and re.findall(r"!\[[^\]]*\]\(([^)]+)\)", page) == ["pictures/garden.jpg", "pictures/living-room.jpg"]
     shown = re.findall(r'pictures/[\w-]+\.\w+', page)
     assert len(shown) == 3 and all(3_000 < (ROOT / "desktop" / "repository" / one).stat().st_size < 700_000 for one in shown)
+
+
+def test_the_repository_of_the_game_gets_everything(tmp_path):
+    """scripts/game_repository.py: what the page and the workflow there ask for, with the commit in both places. What lies there already stays."""
+    commit = "0123456789" * 4
+    (tmp_path / "notes").mkdir()
+    (tmp_path / "notes" / "v0.9.0.md").write_text("an older version", encoding="utf-8")
+    made = game_repository.fill(tmp_path, commit)
+    assert {"README.md", "LICENSE", "first-start.md", ".github/workflows/release.yml", f"notes/v{GAME.version}.md"} <= set(made) and all((tmp_path / name).is_file() for name in made)
+    assert (tmp_path / "notes" / "v0.9.0.md").read_text(encoding="utf-8") == "an older version"
+    page = (tmp_path / "README.md").read_text(encoding="utf-8")
+    for name in re.findall(r"\]\((?!https?:)([^)#]+)\)", page) + re.findall(r'src="(?!https?:)([^"]+)"', page):
+        assert (tmp_path / name).is_file(), name
+    workflow = (tmp_path / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    assert f"uses: Crypto90/TikNova/.github/workflows/vacuumadventure.yml@{commit}\n" in workflow and f'source: "{commit}"' in workflow and game_repository.NOBODY not in workflow
+    for wrong in ("0" * 40, "HEAD", commit[:7]):
+        with pytest.raises(SystemExit):
+            game_repository.fill(tmp_path, wrong)
 
 
 def test_the_package_for_android_has_one_name():
