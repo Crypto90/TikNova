@@ -158,6 +158,14 @@ def test_the_updater_asks_for_what_is_made():
     assert GAME.repository == "Crypto90/VacuumAdventure" and TIKNOVA.repository == "Crypto90/TikNova"
 
 
+def test_the_page_of_the_game_offers_what_is_made():
+    page = (ROOT / "desktop" / "repository" / "README.md").read_text(encoding="utf-8")
+    offered = set(re.findall(r"releases/latest/download/([\w.-]+)", page))
+    names = {name if "macOS" not in name else name.replace(".zip", ".dmg") for name in dict(GAME.downloads).values()}
+    assert offered == names | {"VacuumAdventure-Windows-Setup.exe", "VacuumAdventure-Android.apk"}
+    assert "(first-start.md)" in page and re.findall(r"!\[[^\]]*\]\(([^)]+)\)", page) == ["pictures/garden.jpg", "pictures/living-room.jpg"]
+
+
 def test_the_package_for_android_has_one_name():
     """What the workflow makes, what the page looks for in a release, and what the guide names."""
     name = re.search(r'"package": "([^"]+)"', (ROOT / "scripts" / "phone.py").read_text(encoding="utf-8"))[1]

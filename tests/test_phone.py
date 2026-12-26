@@ -2,6 +2,7 @@
 on a computer. Both redeem the same codes in the same made-up shop, and after every step both have to say the same."""
 import base64
 import copy
+import getpass
 import hashlib
 import json
 import re
@@ -19,6 +20,7 @@ from tiknova import ed25519, i18n, levels_info, program
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+import android_key_to_github as handover  # noqa: E402
 import build_apk  # noqa: E402
 import phone  # noqa: E402
 
@@ -331,3 +333,37 @@ def test_the_shell_can_be_built(tmp_path):
     build_apk.shell(tmp_path, "1.2.3", places)
     assert (tmp_path / "classes.dex").stat().st_size > 10_000 and (tmp_path / "bare.apk").stat().st_size > 50_000
     assert build_apk.numbers("0.9.12") < build_apk.numbers("1.0.0") < build_apk.numbers("1.2.3") < build_apk.numbers("1.10.0")
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the owner does this on a Mac")
+def test_only_the_right_key_goes_to_github_and_nobody_sees_it(tmp_path, monkeypatch, capfd):
+    try:
+        keytool = str(build_apk.tool_places()[0] / "bin" / "keytool")
+    except SystemExit:
+        pytest.skip("needs a JDK and the Android SDK")
+    key, word, sent = tmp_path / "made-up.jks", "made up for this test", {}
+    subprocess.run([keytool, "-genkeypair", "-keystore", str(key), "-storepass", word, "-alias", "one", "-keyalg", "RSA", "-keysize", "2048", "-validity", "30", "-dname", "CN=Nobody"], check=True, capture_output=True)
+    monkeypatch.setattr(handover, "store", lambda name, value, trial: sent.update({name: value}))
+    monkeypatch.setattr(sys, "argv", ["it", "--key", str(key)])
+
+    def run(typed: str) -> str:
+        monkeypatch.setattr(getpass, "getpass", lambda _question: typed)
+        try:
+            handover.main()
+        except SystemExit as end:
+            return str(end)
+        return ""
+    assert "does not open the key" in run("wrong") and "another key" in run(word) and not sent, "nothing leaves before both are right"
+    monkeypatch.setattr(handover, "SIGNED_BY", tmp_path / "signed-by.txt")
+    handover.SIGNED_BY.write_text(handover.look(key, word) + "\n", encoding="utf-8")
+    assert run(word) == "" and base64.b64decode(sent["ANDROID_KEY"]) == key.read_bytes() and sent["ANDROID_KEY_PASS"] == word.encode()
+    seen = "".join(capfd.readouterr())
+    assert word not in seen and sent["ANDROID_KEY"].decode()[:40] not in seen
+
+    def visible(_question):
+        getpass.warnings.warn("Can not control echo on the terminal.", getpass.GetPassWarning, stacklevel=2)
+    sent.clear()
+    monkeypatch.setattr(getpass, "getpass", visible)
+    with pytest.raises(SystemExit, match="would be visible"):
+        handover.main()
+    assert not sent

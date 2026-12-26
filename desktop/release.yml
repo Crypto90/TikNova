@@ -6,8 +6,12 @@
 #   2. Write what is new into notes/<tag>.md. The game shows it in Settings > Updates.
 #   3. Push a tag like v1.0.0. Only if every package on every system has been installed and has updated itself, it is published.
 #
-# Two secrets of that repository sign the package for Android: ANDROID_KEY (the file of the key in base64) and ANDROID_KEY_PASS. A phone takes an
-# update only if it was signed with the key of the version before, so the key must never be lost (mobile/android/signed-by.txt says which one it is).
+# What else lies there: README.md and notes/ (their first versions are in desktop/repository/), first-start.md, LICENSE, and pictures/ with
+# icon.png, garden.jpg and living-room.jpg.
+#
+# Two secrets of that repository sign the package for Android: ANDROID_KEY (the file of the key in base64) and ANDROID_KEY_PASS. The owner puts
+# them there with scripts/android_key_to_github.py. A phone takes an update only if it was signed with the key of the version before, so the key
+# must never be lost (mobile/android/signed-by.txt says which one it is).
 name: Release
 
 on:
