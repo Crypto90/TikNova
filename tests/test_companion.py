@@ -1114,6 +1114,47 @@ def test_a_phone_that_takes_nothing_is_let_go(api, door, monkeypatch):
     assert not slow.is_kept() and not companion._here, "its line and its threads are still kept"
 
 
+def test_what_waits_for_a_phone_has_an_end(api, door, monkeypatch):
+    """Everything it does not take in stays in the memory of the app. That ends long before its silence does, and another phone does not notice."""
+    slow, quick = Slow(door, enter(api, door).key(), "queue_update"), enter(api, door).live()
+    quick.send("40/companion,")
+    heard(quick)
+    quick.send('42/companion,["listen",["queue_update"]]')
+    _until(lambda: len(core.socketio.server.manager.rooms[companion.SPACE].get("queue_update", ())) == 2)
+    lines = [core.socketio.server.eio.sockets[line] for _, line in core.socketio.server.manager.get_participants(companion.SPACE, "queue_update")]
+    size, told = len(json.dumps(LONG)), 0
+    while slow.is_kept() and told < 60:
+        emit("queue_update", LONG)
+        assert json.loads(quick.receive(timeout=5).split(",", 1)[1]) == ["queue_update", LONG]
+        told += 1
+    assert not slow.is_kept(), f"{told * size >> 20} MB wait for it"
+    assert told * size > companion.WAITING_MOST, "let go too early"
+    _until(lambda: len(companion._here) == 1 and not any(line.queue.qsize() for line in lines))      # and nothing of it is kept
+    monkeypatch.setattr(companion, "WAITING_MOST", 1000)         # one message alone is never too much
+    emit("queue_update", LONG)
+    assert json.loads(quick.receive(timeout=5).split(",", 1)[1]) == ["queue_update", LONG]
+
+
+@pytest.mark.parametrize("last", ["x", "1"])
+def test_nothing_is_kept_for_a_line_that_is_over(api, door, last):
+    """The one word is no packet, and engine.io falls over it without noticing the end. The other one is its own goodbye, after which nothing new is said to
+    the line and nobody would look how much waits."""
+    before = set(threading.enumerate())
+    slow = Slow(door, enter(api, door).key(), "queue_update")
+    reader, = (thread for thread in set(threading.enumerate()) - before if "Base._thread" in thread.name)
+    (_, name), = core.socketio.server.manager.get_participants(companion.SPACE, "queue_update")
+    line = core.socketio.server.eio.sockets[name]
+    for _ in range(6):                                           # the first is in the hands of whoever sends, the others wait
+        emit("queue_update", LONG)
+    assert line.queue.qsize() > 3
+    slow.say(last)
+    _until(lambda: not slow.is_kept() and not reader.is_alive(), 2)
+    for _ in range(3):
+        emit("queue_update", LONG)
+    assert line.queue.qsize() < 2 and not line.queue.size, "it is still told everything"      # the sign that it is over may lie there
+    assert line.closed and not companion._here, "it still counts as here"
+
+
 def test_a_silent_phone_is_let_go(api, door, monkeypatch):
     monkeypatch.setattr(companion, "SILENT_SECONDS", 1)
     slow = Slow(door, enter(api, door).key())
