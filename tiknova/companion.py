@@ -13,9 +13,10 @@ first, pages, API and live connection alike:
   not named there, and whatever changes something with words behind its address. Of the answer it gets the named fields and no others.
 * Events reach it over a Socket.IO namespace of its own (``SPACE``), again only the named ones with their named fields.
   The one of the dashboard and the overlays refuses whoever came through this door.
-* It has an end: a request in bytes and in seconds, a live connection in the size and number of its messages, and both in how many
-  there are. So nobody in the network can fill the memory or the log of the app, with a code or without. What asks a service,
-  opens a window or is heard on the stream has a pace of its own (``pace``): a device in the wrong hands must not wear any of it out.
+* It has an end: a request in bytes and in seconds, a live connection in the size and number of its messages and in what
+  waits to be sent to it, and both in how many there are. So nobody in the network can fill the memory or the log of the app, with a
+  code or without. What asks a service, opens a window or is heard on the stream has a pace of its own (``pace``): a device in the
+  wrong hands must not wear any of it out.
 
 So something new is out of reach until it is written into the lists below, and tests/test_companion.py holds them to it.
 """
@@ -33,10 +34,12 @@ import sys
 import threading
 import time
 from collections import Counter, deque
+from queue import Queue
 from typing import NamedTuple
 
 from flask import has_request_context, render_template, request as flask_request
 from flask_socketio import join_room
+from simple_websocket import ConnectionClosed
 from werkzeug.exceptions import HTTPException, RequestEntityTooLarge
 from werkzeug.serving import ThreadedWSGIServer, WSGIRequestHandler
 from werkzeug.wrappers import Request, Response
@@ -67,6 +70,7 @@ WORK_EACH, WORK_ALL, WORK_LOOKS = 4, 8, 2                # requests the app work
 WORK_WAIT = 10                                           # seconds a request waits for its turn
 SLOW_SECONDS = 20                                        # a request that takes longer to arrive, as a whole, is dropped
 SILENT_SECONDS = 70                                      # a live connection is asked for a sign of life every 25 seconds
+WAITING_MOST = 8 * 1024 * 1024                           # bytes that may wait for a device that takes in less than it is told. Whoever is that far behind does not catch up any more
 GOODBYE_SECONDS = 0.5                                    # and whoever ends it is given so long for their goodbye
 LINES_EACH, LINES_ALL = 40, 160                          # connections from one address, and from all of them
 LOOK_SECONDS = 5
@@ -803,6 +807,39 @@ class _Whole:
         self.news.set()                                  # after a message that is too long simple_websocket says so a moment too early, and nobody hears that it is over
 
 
+class _Waiting(Queue):
+    """What engine.io has yet to send to a device. Its own queue has no end: a phone that took in a little all the time and went on saying that it is here was
+    never let go, and everything the app told it in the meantime stayed in the memory. So its line ends when too much waits. A page comes back by itself and
+    asks how things stand, which is less than all it has missed. engine.io takes out everything at once to send it, so there can be twice as much."""
+
+    def __init__(self, line: socket.socket, begun: Queue):
+        super().__init__()
+        self.line, self.size = line, 0
+        while not begun.empty():                         # the first words, from before the line was known
+            self.put(begun.get())
+
+    def _put(self, packet) -> None:
+        if self.size > WAITING_MOST:                     # before this one is counted: a single message is never too long, however quick the phone is
+            _end(self.line)
+        self.size += self._bytes(packet)
+        super()._put(packet)
+
+    def _get(self):
+        packet = super()._get()
+        self.size -= self._bytes(packet)
+        return packet
+
+    def drop(self) -> None:
+        """Nobody takes anything out any more. engine.io keeps a connection for half a minute after its end, and with it all that was never sent."""
+        with self.mutex:
+            self.queue.clear()
+            self.size = 0
+
+    @staticmethod
+    def _bytes(packet) -> int:
+        return len(packet.data) if packet is not None and isinstance(packet.data, (str, bytes)) else 0      # None is the end, and a ping carries nothing
+
+
 class _Words(socketio.server.eio._async["websocket"]):
     """A live connection of a device: its messages have an end, there are not endlessly many of them, and what no page says is dropped. Those of the app's own
     pages stay as they are."""
@@ -811,6 +848,7 @@ class _Words(socketio.server.eio._async["websocket"]):
         self.times = deque(maxlen=MESSAGES) if SECOND_DOOR in environ else None
         if self.times is not None:
             self.server_args = {**self.server_args, "max_message_size": MESSAGE_MOST, "event_class": lambda: environ["werkzeug.socket"].news}
+            self.app.__self__.queue = _Waiting(environ["werkzeug.socket"].line, self.app.__self__.queue)      # the connection as engine.io knows it. Nobody waits at its queue yet
         try:
             return super().__call__(environ, start_response)
         finally:
@@ -818,9 +856,16 @@ class _Words(socketio.server.eio._async["websocket"]):
                 if not self.ws.connected:                # the other side said goodbye, and the answer is on its way. Without one nobody waits: the reader would only go on filling the memory
                     self.ws.thread.join(GOODBYE_SECONDS)
                 _end(self.ws.sock.line)
+                self.app.__self__.queue.drop()
+                self.app.__self__.close(wait=False, abort=True)      # after words that are no packet engine.io does not notice that it is over, and goes on telling it everything
                 self.ws.thread.join(SLOW_SECONDS)
 
     def wait(self):
+        if self.times is not None and self.app.__self__.closed:      # engine.io is through with it, and what still waits is sent. Nothing new comes to such a line, so nothing would end it
+            with contextlib.suppress(ConnectionClosed):
+                self.ws.receive(timeout=GOODBYE_SECONDS)
+            _end(self.ws.sock.line)
+            return None
         while (said := super().wait()) is not None and self.times is not None:
             self.times.append(time.monotonic())
             if len(self.times) == MESSAGES and self.times[-1] - self.times[0] < MESSAGES_SECONDS:
