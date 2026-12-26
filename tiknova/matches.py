@@ -319,7 +319,8 @@ def state() -> dict | None:
 
     def shown(match: dict, number: int) -> dict:         # an ignored streamer still plays: the page calls whoever has no name "Opponent"
         person = _who(match, number)
-        hidden = person["username"] != match["streamer"] and person["username"] in ignored
+        hidden = person["username"] in ignored if person["username"] else person["name"].lower() in names
+        hidden = hidden and person["username"] != match["streamer"]
         return {key: "" if hidden else person[key] for key in ("name", "avatar_url")}
 
     with _lock:

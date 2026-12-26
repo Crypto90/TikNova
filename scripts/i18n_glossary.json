@@ -2630,7 +2630,10 @@
 "The match is over": "Das Match ist vorbei",
 "x{0} in {1}": "x{0} in {1}",
 "x{0} for {1}": "x{0} noch {1}",
-"A real match is running.": "Gerade läuft ein echtes Match."
+"A real match is running.": "Gerade läuft ein echtes Match.",
+"Gifts in {0}": "Geschenke in {0}",
+"One touch on a preset changes the gifts in VacuumAdventure, Station Shine and Lamplighter together.": "Einmal auf ein Preset tippen ändert die Geschenke in VacuumAdventure, Station Shine und Lamplighter zusammen.",
+"One touch on a preset changes only the gifts in {0}.": "Einmal auf ein Preset tippen ändert nur die Geschenke in {0}."
 },
 "tl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Idagdag ang mga overlay sa streaming program mo.</1> Sa OBS: Sources → + → Browser, tapos i-paste ang link ng overlay. Sa TikTok LIVE Studio: Add Source → Link. Nasa tab na Overlays ang lahat ng link.",
@@ -3480,7 +3483,10 @@
 "The match is over": "Tapos na ang laban",
 "x{0} in {1}": "x{0} pagkalipas ng {1}",
 "x{0} for {1}": "x{0} nang {1} pa",
-"A real match is running.": "May totoong laban na nagaganap ngayon."
+"A real match is running.": "May totoong laban na nagaganap ngayon.",
+"Gifts in {0}": "Mga gift sa {0}",
+"One touch on a preset changes the gifts in VacuumAdventure, Station Shine and Lamplighter together.": "Isang pindot sa preset, sabay na nagbabago ang mga gift sa VacuumAdventure, Station Shine at Lamplighter.",
+"One touch on a preset changes only the gifts in {0}.": "Isang pindot sa preset, ang mga gift lang sa {0} ang nagbabago."
 },
 "zh-TW": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不用開播也能試用。</1>每個疊加層都有「測試」按鈕，「Live」分頁的「測試事件」可以送出虛構的禮物、追蹤和留言。",
@@ -4347,7 +4353,10 @@
 "The match is over": "對戰已結束",
 "x{0} in {1}": "{1} 後 x{0}",
 "x{0} for {1}": "x{0} 還剩 {1}",
-"A real match is running.": "目前正在進行一場真實的對戰。"
+"A real match is running.": "目前正在進行一場真實的對戰。",
+"Gifts in {0}": "{0} 的禮物",
+"One touch on a preset changes the gifts in VacuumAdventure, Station Shine and Lamplighter together.": "輕觸一個範本，就會同時更換 VacuumAdventure、Station Shine 和 Lamplighter 的禮物。",
+"One touch on a preset changes only the gifts in {0}.": "輕觸一個範本，只會更換 {0} 的禮物。"
 },
 "ja": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>配信しなくても試せます。</1>どのオーバーレイにもテストボタンがあり、「Live」タブの「テストイベント」ではダミーのギフト、フォロー、コメントを送信できます。",
@@ -5310,7 +5319,10 @@
 "The match is over": "マッチ終了",
 "x{0} in {1}": "{1}後にx{0}",
 "x{0} for {1}": "x{0} 残り{1}",
-"A real match is running.": "本物のマッチが進行中です。"
+"A real match is running.": "本物のマッチが進行中です。",
+"Gifts in {0}": "{0}のギフト",
+"One touch on a preset changes the gifts in VacuumAdventure, Station Shine and Lamplighter together.": "プリセットをタッチすると、VacuumAdventure、Station Shine、Lamplighterのギフトがまとめて変わります。",
+"One touch on a preset changes only the gifts in {0}.": "プリセットをタッチすると、{0}のギフトだけが変わります。"
 },
 "es": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Pruébalo sin transmitir en vivo.</1> Todos los overlays tienen botones de prueba, y “Eventos de prueba” en la pestaña Live envía regalos, seguidores y mensajes de chat ficticios.",
@@ -6249,7 +6261,10 @@
 "The match is over": "La batalla terminó",
 "x{0} in {1}": "x{0} en {1}",
 "x{0} for {1}": "x{0} durante {1}",
-"A real match is running.": "Hay una batalla real en curso."
+"A real match is running.": "Hay una batalla real en curso.",
+"Gifts in {0}": "Regalos en {0}",
+"One touch on a preset changes the gifts in VacuumAdventure, Station Shine and Lamplighter together.": "Con un toque en un preajuste cambian a la vez los regalos de VacuumAdventure, Station Shine y Lamplighter.",
+"One touch on a preset changes only the gifts in {0}.": "Con un toque en un preajuste cambian solo los regalos de {0}."
 },
 "fr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Essayez sans passer en direct.</1> Chaque overlay a ses boutons de test, et « Événements de test » dans l'onglet Live envoie de faux cadeaux, follows et messages.",
@@ -7119,7 +7134,10 @@
 "The match is over": "Le match est terminé",
 "x{0} in {1}": "x{0} dans {1}",
 "x{0} for {1}": "x{0} pendant {1}",
-"A real match is running.": "Un vrai match est en cours."
+"A real match is running.": "Un vrai match est en cours.",
+"Gifts in {0}": "Cadeaux dans {0}",
+"One touch on a preset changes the gifts in VacuumAdventure, Station Shine and Lamplighter together.": "Toucher un préréglage change en même temps les cadeaux de VacuumAdventure, Station Shine et Lamplighter.",
+"One touch on a preset changes only the gifts in {0}.": "Toucher un préréglage ne change que les cadeaux de {0}."
 },
 "pt": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Experimente sem entrar ao vivo.</1> Todos os overlays têm botões de teste, e “Eventos de teste” na aba Live envia presentes, seguidores e mensagens de chat fictícios.",
@@ -7932,7 +7950,10 @@
 "The match is over": "A batalha acabou",
 "x{0} in {1}": "x{0} em {1}",
 "x{0} for {1}": "x{0} por {1}",
-"A real match is running.": "Há uma batalha de verdade em andamento."
+"A real match is running.": "Há uma batalha de verdade em andamento.",
+"Gifts in {0}": "Presentes em {0}",
+"One touch on a preset changes the gifts in VacuumAdventure, Station Shine and Lamplighter together.": "Um toque em uma predefinição muda os presentes de VacuumAdventure, Station Shine e Lamplighter ao mesmo tempo.",
+"One touch on a preset changes only the gifts in {0}.": "Um toque em uma predefinição muda só os presentes de {0}."
 },
 "it": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Aggiungi gli overlay al tuo programma di streaming.</1> In OBS: Sorgenti → + → Browser, poi incolla il link dell'overlay. In TikTok LIVE Studio: Aggiungi sorgente → Link. Trovi tutti i link nella scheda Overlays.",
@@ -8771,7 +8792,10 @@
 "The match is over": "La sfida è finita",
 "x{0} in {1}": "x{0} tra {1}",
 "x{0} for {1}": "x{0} per {1}",
-"A real match is running.": "È in corso una sfida vera."
+"A real match is running.": "È in corso una sfida vera.",
+"Gifts in {0}": "Regali in {0}",
+"One touch on a preset changes the gifts in VacuumAdventure, Station Shine and Lamplighter together.": "Un tocco su un preset cambia insieme i regali di VacuumAdventure, Station Shine e Lamplighter.",
+"One touch on a preset changes only the gifts in {0}.": "Un tocco su un preset cambia solo i regali di {0}."
 },
 "pl": {
 "+{0} light-years #few": "+{0} lata świetlne",
@@ -9726,7 +9750,10 @@
 "The match is over": "Mecz się skończył",
 "x{0} in {1}": "x{0} za {1}",
 "x{0} for {1}": "x{0} jeszcze {1}",
-"A real match is running.": "Trwa prawdziwy mecz."
+"A real match is running.": "Trwa prawdziwy mecz.",
+"Gifts in {0}": "Prezenty w {0}",
+"One touch on a preset changes the gifts in VacuumAdventure, Station Shine and Lamplighter together.": "Dotknięcie szablonu zmienia prezenty jednocześnie w VacuumAdventure, Station Shine i Lamplighter.",
+"One touch on a preset changes only the gifts in {0}.": "Dotknięcie szablonu zmienia prezenty tylko w {0}."
 },
 "tr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Canlı yayına geçmeden deneyin.</1> Her overlayin Test düğmeleri var; Live sekmesindeki “Test olayları” ise deneme amaçlı hediye, takip ve sohbet mesajı gönderir.",
@@ -10586,7 +10613,10 @@
 "The match is over": "Maç bitti",
 "x{0} in {1}": "{1} sonra x{0}",
 "x{0} for {1}": "x{0}, {1} daha",
-"A real match is running.": "Şu anda gerçek bir maç sürüyor."
+"A real match is running.": "Şu anda gerçek bir maç sürüyor.",
+"Gifts in {0}": "Hediyeler: {0}",
+"One touch on a preset changes the gifts in VacuumAdventure, Station Shine and Lamplighter together.": "Bir hazır ayara dokunmak VacuumAdventure, Station Shine ve Lamplighter oyunlarının hediyelerini birlikte değiştirir.",
+"One touch on a preset changes only the gifts in {0}.": "Bir hazır ayara dokunmak yalnızca {0} oyununun hediyelerini değiştirir."
 },
 "ru": {
 "+{0} light-years #few": "+{0} световых года",
@@ -11545,7 +11575,10 @@
 "The match is over": "Матч окончен",
 "x{0} in {1}": "x{0} через {1}",
 "x{0} for {1}": "x{0} ещё {1}",
-"A real match is running.": "Сейчас идёт настоящий матч."
+"A real match is running.": "Сейчас идёт настоящий матч.",
+"Gifts in {0}": "Подарки в {0}",
+"One touch on a preset changes the gifts in VacuumAdventure, Station Shine and Lamplighter together.": "Одно касание пресета меняет подарки сразу в VacuumAdventure, Station Shine и Lamplighter.",
+"One touch on a preset changes only the gifts in {0}.": "Одно касание пресета меняет подарки только в {0}."
 },
 "id": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Coba dulu tanpa live.</1> Setiap overlay punya tombol Tes, dan “Event tes” di tab Live mengirim gift, follow, dan pesan chat bohongan.",
@@ -12452,7 +12485,10 @@
 "The match is over": "Pertandingan selesai",
 "x{0} in {1}": "x{0} dalam {1}",
 "x{0} for {1}": "x{0} selama {1}",
-"A real match is running.": "Pertandingan sungguhan sedang berlangsung."
+"A real match is running.": "Pertandingan sungguhan sedang berlangsung.",
+"Gifts in {0}": "Gift di {0}",
+"One touch on a preset changes the gifts in VacuumAdventure, Station Shine and Lamplighter together.": "Satu sentuhan pada preset mengubah gift di VacuumAdventure, Station Shine, dan Lamplighter sekaligus.",
+"One touch on a preset changes only the gifts in {0}.": "Satu sentuhan pada preset hanya mengubah gift di {0}."
 },
 "nl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Voeg overlays toe aan je streamprogramma.</1> In OBS: Bronnen → + → Browser, en plak daar de link van de overlay. In TikTok LIVE Studio: Bron toevoegen → Link. Alle links staan op het tabblad Overlays.",
@@ -13230,7 +13266,10 @@
 "The match is over": "De match is voorbij",
 "x{0} in {1}": "x{0} over {1}",
 "x{0} for {1}": "x{0} nog {1}",
-"A real match is running.": "Er is nu een echte match bezig."
+"A real match is running.": "Er is nu een echte match bezig.",
+"Gifts in {0}": "Cadeaus in {0}",
+"One touch on a preset changes the gifts in VacuumAdventure, Station Shine and Lamplighter together.": "Eén tik op een preset verandert de cadeaus in VacuumAdventure, Station Shine en Lamplighter tegelijk.",
+"One touch on a preset changes only the gifts in {0}.": "Eén tik op een preset verandert alleen de cadeaus in {0}."
 },
 "uk": {
 "+{0} light-years #few": "+{0} світлові роки",
@@ -14111,7 +14150,10 @@
 "The match is over": "Матч завершено",
 "x{0} in {1}": "x{0} через {1}",
 "x{0} for {1}": "x{0} ще {1}",
-"A real match is running.": "Зараз триває справжній матч."
+"A real match is running.": "Зараз триває справжній матч.",
+"Gifts in {0}": "Подарунки в {0}",
+"One touch on a preset changes the gifts in VacuumAdventure, Station Shine and Lamplighter together.": "Один дотик до набору змінює подарунки одразу у VacuumAdventure, Station Shine і Lamplighter.",
+"One touch on a preset changes only the gifts in {0}.": "Один дотик до набору змінює подарунки лише в {0}."
 },
 "ms": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Tambah overlay pada program penstriman anda.</1> Dalam OBS: Sumber → + → Pelayar (Browser), kemudian tampal pautan overlay. Dalam TikTok LIVE Studio: Add Source → Link. Semua pautan ada dalam tab Overlays.",
@@ -14916,7 +14958,10 @@
 "The match is over": "Perlawanan tamat",
 "x{0} in {1}": "x{0} dalam {1}",
 "x{0} for {1}": "x{0} selama {1}",
-"A real match is running.": "Perlawanan sebenar sedang berlangsung."
+"A real match is running.": "Perlawanan sebenar sedang berlangsung.",
+"Gifts in {0}": "Hadiah dalam {0}",
+"One touch on a preset changes the gifts in VacuumAdventure, Station Shine and Lamplighter together.": "Satu sentuhan pada pratetap menukar hadiah dalam VacuumAdventure, Station Shine dan Lamplighter serentak.",
+"One touch on a preset changes only the gifts in {0}.": "Satu sentuhan pada pratetap hanya menukar hadiah dalam {0}."
 },
 "vi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Dùng thử mà không cần phát trực tiếp.</1> Lớp phủ nào cũng có nút thử, còn “Sự kiện thử nghiệm” trong tab Live sẽ gửi quà, lượt theo dõi và tin nhắn giả lập.",
@@ -15793,7 +15838,10 @@
 "The match is over": "Trận đấu đã kết thúc",
 "x{0} in {1}": "x{0} sau {1}",
 "x{0} for {1}": "x{0} còn {1}",
-"A real match is running.": "Đang có một trận đấu thật diễn ra."
+"A real match is running.": "Đang có một trận đấu thật diễn ra.",
+"Gifts in {0}": "Quà trong {0}",
+"One touch on a preset changes the gifts in VacuumAdventure, Station Shine and Lamplighter together.": "Chạm vào một mẫu sẽ đổi quà trong VacuumAdventure, Station Shine và Lamplighter cùng lúc.",
+"One touch on a preset changes only the gifts in {0}.": "Chạm vào một mẫu chỉ đổi quà trong {0}."
 },
 "th": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>เพิ่มโอเวอร์เลย์ลงในโปรแกรมสตรีมของคุณ</1> ใน OBS: Sources (แหล่งที่มา) → + → Browser (เบราว์เซอร์) แล้ววางลิงก์ของโอเวอร์เลย์ ใน TikTok LIVE Studio: Add Source → Link ลิงก์ทั้งหมดอยู่ในแท็บ Overlays",
@@ -16666,7 +16714,10 @@
 "The match is over": "แมตช์จบแล้ว",
 "x{0} in {1}": "x{0} ในอีก {1}",
 "x{0} for {1}": "x{0} เหลืออีก {1}",
-"A real match is running.": "ขณะนี้มีแมตช์จริงกำลังดำเนินอยู่"
+"A real match is running.": "ขณะนี้มีแมตช์จริงกำลังดำเนินอยู่",
+"Gifts in {0}": "ของขวัญใน {0}",
+"One touch on a preset changes the gifts in VacuumAdventure, Station Shine and Lamplighter together.": "แตะพรีเซ็ตหนึ่งครั้ง ของขวัญใน VacuumAdventure, Station Shine และ Lamplighter จะเปลี่ยนพร้อมกัน",
+"One touch on a preset changes only the gifts in {0}.": "แตะพรีเซ็ตหนึ่งครั้ง จะเปลี่ยนเฉพาะของขวัญใน {0}"
 },
 "ko": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>라이브를 시작하지 않고도 사용해 볼 수 있습니다.</1> 모든 오버레이에 테스트 버튼이 있으며, Live 탭의 \"테스트 이벤트\"로 가상의 선물, 팔로우, 채팅 메시지를 보낼 수 있습니다.",
@@ -17582,7 +17633,10 @@
 "The match is over": "매치가 끝났습니다",
 "x{0} in {1}": "{1} 후 x{0}",
 "x{0} for {1}": "x{0} {1} 남음",
-"A real match is running.": "실제 매치가 진행 중입니다."
+"A real match is running.": "실제 매치가 진행 중입니다.",
+"Gifts in {0}": "{0} 선물",
+"One touch on a preset changes the gifts in VacuumAdventure, Station Shine and Lamplighter together.": "프리셋을 터치하면 VacuumAdventure, Station Shine, Lamplighter의 선물이 함께 바뀝니다.",
+"One touch on a preset changes only the gifts in {0}.": "프리셋을 터치하면 {0}의 선물만 바뀝니다."
 },
 "ro": {
 "+{0} light-years #few": "+{0} ani-lumină",
@@ -18478,7 +18532,10 @@
 "The match is over": "Meciul s-a terminat",
 "x{0} in {1}": "x{0} peste {1}",
 "x{0} for {1}": "x{0} încă {1}",
-"A real match is running.": "Se desfășoară un meci adevărat."
+"A real match is running.": "Se desfășoară un meci adevărat.",
+"Gifts in {0}": "Cadouri în {0}",
+"One touch on a preset changes the gifts in VacuumAdventure, Station Shine and Lamplighter together.": "O atingere pe o presetare schimbă cadourile din VacuumAdventure, Station Shine și Lamplighter deodată.",
+"One touch on a preset changes only the gifts in {0}.": "O atingere pe o presetare schimbă doar cadourile din {0}."
 },
 "cs": {
 "+{0} light-years #few": "+{0} světelné roky",
@@ -19307,7 +19364,10 @@
 "The match is over": "Zápas skončil",
 "x{0} in {1}": "x{0} za {1}",
 "x{0} for {1}": "x{0} ještě {1}",
-"A real match is running.": "Právě běží skutečný zápas."
+"A real match is running.": "Právě běží skutečný zápas.",
+"Gifts in {0}": "Dárky v {0}",
+"One touch on a preset changes the gifts in VacuumAdventure, Station Shine and Lamplighter together.": "Klepnutí na předvolbu změní dárky zároveň v VacuumAdventure, Station Shine a Lamplighter.",
+"One touch on a preset changes only the gifts in {0}.": "Klepnutí na předvolbu změní jen dárky v {0}."
 },
 "sv": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Testa utan att gå live.</1> Varje overlay har testknappar, och ”Testhändelser” på fliken Live skickar påhittade gåvor, följare och chattmeddelanden.",
@@ -20107,7 +20167,10 @@
 "The match is over": "Matchen är slut",
 "x{0} in {1}": "x{0} om {1}",
 "x{0} for {1}": "x{0} i {1} till",
-"A real match is running.": "En riktig match pågår."
+"A real match is running.": "En riktig match pågår.",
+"Gifts in {0}": "Gåvor i {0}",
+"One touch on a preset changes the gifts in VacuumAdventure, Station Shine and Lamplighter together.": "Ett tryck på en förinställning ändrar gåvorna i VacuumAdventure, Station Shine och Lamplighter samtidigt.",
+"One touch on a preset changes only the gifts in {0}.": "Ett tryck på en förinställning ändrar bara gåvorna i {0}."
 },
 "el": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Προσθέστε overlays στο πρόγραμμα του stream σας.</1> Στο OBS: Πηγές → + → Browser και επικολλήστε τον σύνδεσμο του overlay. Στο TikTok LIVE Studio: Add Source → Link. Όλοι οι σύνδεσμοι βρίσκονται στην καρτέλα «Overlays».",
@@ -20918,7 +20981,10 @@
 "The match is over": "Ο αγώνας τελείωσε",
 "x{0} in {1}": "x{0} σε {1}",
 "x{0} for {1}": "x{0} για {1}",
-"A real match is running.": "Αυτή τη στιγμή παίζεται πραγματικός αγώνας."
+"A real match is running.": "Αυτή τη στιγμή παίζεται πραγματικός αγώνας.",
+"Gifts in {0}": "Δώρα στο {0}",
+"One touch on a preset changes the gifts in VacuumAdventure, Station Shine and Lamplighter together.": "Ένα άγγιγμα σε έτοιμες ρυθμίσεις αλλάζει μαζί τα δώρα στα VacuumAdventure, Station Shine και Lamplighter.",
+"One touch on a preset changes only the gifts in {0}.": "Ένα άγγιγμα σε έτοιμες ρυθμίσεις αλλάζει μόνο τα δώρα στο {0}."
 },
 "hu": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Próbáld ki élő adás nélkül.</1> Minden overlayhez vannak tesztgombok, a Live lapon pedig a „Tesztesemények” kitalált ajándékokat, követéseket és chatüzeneteket küld.",
@@ -21747,7 +21813,10 @@
 "The match is over": "A meccsnek vége",
 "x{0} in {1}": "x{0} {1} múlva",
 "x{0} for {1}": "x{0} még {1}",
-"A real match is running.": "Éppen egy valódi meccs zajlik."
+"A real match is running.": "Éppen egy valódi meccs zajlik.",
+"Gifts in {0}": "Ajándékok: {0}",
+"One touch on a preset changes the gifts in VacuumAdventure, Station Shine and Lamplighter together.": "Ha megérintesz egy sablont, egyszerre változnak a VacuumAdventure, a Station Shine és a Lamplighter ajándékai.",
+"One touch on a preset changes only the gifts in {0}.": "Ha megérintesz egy sablont, csak a(z) {0} ajándékai változnak."
 },
 "hi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>बिना लाइव हुए इसे आज़माएँ।</1> हर ओवरले में टेस्ट बटन हैं, और Live टैब का “टेस्ट इवेंट” बटन नकली गिफ़्ट, फ़ॉलो और चैट संदेश भेजता है।",
@@ -22684,7 +22753,10 @@
 "The match is over": "मैच खत्म हुआ",
 "x{0} in {1}": "{1} में x{0}",
 "x{0} for {1}": "{1} तक x{0}",
-"A real match is running.": "अभी एक असली मैच चल रहा है।"
+"A real match is running.": "अभी एक असली मैच चल रहा है।",
+"Gifts in {0}": "{0} के गिफ़्ट",
+"One touch on a preset changes the gifts in VacuumAdventure, Station Shine and Lamplighter together.": "प्रीसेट को एक बार छूने से VacuumAdventure, Station Shine और Lamplighter के गिफ़्ट एक साथ बदल जाते हैं।",
+"One touch on a preset changes only the gifts in {0}.": "प्रीसेट को एक बार छूने से सिर्फ़ {0} के गिफ़्ट बदलते हैं।"
 },
 "zh-CN": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不开播也能试用。</1>每个叠加层都有测试按钮，“Live”页面的“测试事件”可以发送虚拟的礼物、关注和聊天消息。",
@@ -23546,7 +23618,10 @@
 "The match is over": "对战已结束",
 "x{0} in {1}": "{1}后x{0}",
 "x{0} for {1}": "x{0} 还剩{1}",
-"A real match is running.": "正在进行一场真实的对战。"
+"A real match is running.": "正在进行一场真实的对战。",
+"Gifts in {0}": "{0} 的礼物",
+"One touch on a preset changes the gifts in VacuumAdventure, Station Shine and Lamplighter together.": "轻触一个预设，就会同时更换 VacuumAdventure、Station Shine 和 Lamplighter 的礼物。",
+"One touch on a preset changes only the gifts in {0}.": "轻触一个预设，只会更换 {0} 的礼物。"
 },
 "terms": {
 "de": {

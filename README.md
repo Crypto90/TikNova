@@ -96,7 +96,7 @@ One monitor, and the game fills it? Put a phone or a tablet beside you. Open **P
 
 ![The Companion on a tablet](docs/screenshots/companion-tablet.jpg)
 
-- **Made for fingers.** Live figures, chat with translation and answers, activity, the gifts and new followers of the stream as lists, music, your own rules as big buttons, timer, giveaway, wheel, the games with their next level, the translator, text-to-speech and the world clock. Upright a phone shows one area at a time, sideways and on a tablet two or three stand side by side, and you say which.
+- **Made for fingers.** Live figures, the match that runs with points and time, chat with translation and answers, activity, the gifts and new followers of the stream as lists, music, your own rules as big buttons, timer, giveaway, wheel, the games with their next level and their gift presets, the translator, text-to-speech and the world clock. Upright a phone shows one area at a time, sideways and on a tablet two or three stand side by side, and you say which.
 - **Only what it needs.** A device is let in with a code that works once, and you can throw it out at any time. Stream key, passwords and files cannot be reached from it, and of the settings only the few its pages show. It is off until you switch it on.
 
 [How to connect a device, and what to do if it does not get through](docs/companion.md).
@@ -291,6 +291,7 @@ How the code is laid out:
 | `tiknova/lamp.py`, `templates/overlays/lamp.html` | Lamplighter, the Arcade game the streamer plays: the server moves the ship, the sparks and the clouds ten times a second |
 | `tiknova/hosted.py`, `templates/overlays/_play.html`, `static/js/play.js` | What the games the streamer plays share: which gift does what, the panels around the play field, the fullscreen button; and what the server does for a 3D game |
 | `static/js/gift_sets.js`, `static/js/dashboard/giftsets.js`, `templates/dashboard/_gifts.html` | The presets for the gifts in these games, and the card "Gifts" that shows them |
+| `tiknova/giftsets.py`, `static/js/companion/giftsets.js` | A preset chosen on the phone: the same rules on the server, because a phone names a preset and never sends gifts |
 | `tiknova/shine.py`, `templates/overlays/shine.html`, `static/js/games/shine.js` | Station Shine, the first 3D game: the station, the pod, the dust and all that moves; its eleven decks are in `static/js/games/shine_decks.js` and `shine_decks_more.js` |
 | `tiknova/home.py`, `templates/overlays/home.html`, `static/js/games/home.js` | VacuumAdventure, the second 3D game: the round, the gifts, the camera. A place is a file of its own (`home_living.js`, `home_garden.js`), built from what the other `home_*.js` files hold: floors and rugs, grass, dirt, the sky, the robot |
 | `tiknova/levels.py`, `tiknova/levels_info.py`, `scripts/home_levels.py` | The levels of VacuumAdventure that are sold: codes, membership, downloads, and the script that packs them. The levels themselves are not in this repository |
