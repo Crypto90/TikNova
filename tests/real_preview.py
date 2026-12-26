@@ -352,12 +352,15 @@ def try_switch(helper, main: int, studio: LiveStudio) -> None:
     finally:
         user32.UnregisterHotKey(None, 77)
     before = len(said)
+    user32.SetForegroundWindow(main)                                            # whoever presses TikNova's button has clicked into it
     helper.let_through()
     helper.say("back")
     until(lambda: "went back" in said[before:], "the way back by the button of TikNova")
     studio.tell("minimize main")
     until(lambda: last("program") == "program studio 2", "it did not notice that LIVE Studio is minimised")
     print("minimised before the switch:", go(), "|", note("it was minimised"))
+    user32.SetForegroundWindow(main)
+    helper.let_through()
     helper.say("back")
     until(lambda: not sign(), "the sign stays")
     front(main)
