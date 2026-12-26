@@ -261,31 +261,32 @@
       }
       return 9;
     };
+    const roomy = function (s) { const w = way[0]; return !s.shut && air.at(w[0] + Math.sin(w[2]) * s.back, w[3] + s.high, w[1] + Math.cos(w[2]) * s.back) > 0.45; };
     const it = { roof: roof, state: now, sides: sides,
       /** How far a spot is from the edge of where the camera may be. */
       lid: function (x, z) { const in_ = Math.min(x - sides[0], sides[1] - x, z - sides[2], sides[3] - z); return (o.edge ? Math.min(in_, o.edge(x, z) + beyond) : in_) + 0.5; },
       know: function (what) { air = what; },
       step: function (dt, rider, turn, view) {
         const land = o.ground ? o.ground(rider.x, rider.z) : 0; now.land = now.land === undefined || dt >= 1 ? land : now.land + (land - now.land) * (1 - Math.exp(-dt * 5));      // it goes up and down hills with the robot
-        const zoom = view ? view.zoom : 1, lift = view ? view.lift : 0, into = view && view.into || 0, tall = kit.tall, k = (tall ? 1.35 : 1) * zoom, big = 0.35 + 0.65 * zoom, top = Math.min(o.high - 1, o.ceil ? o.ceil(rider.x, rider.z) : 99);      // into: 0 to 1, how much it looks down at something that has fallen to view.deep, from nearer by
+        const calm = !!(view && view.calm), zoom = view ? view.zoom : 1, lift = view ? view.lift : 0, into = view && view.into || 0, tall = kit.tall, k = (tall ? 1.35 : 1) * zoom, big = 0.35 + 0.65 * zoom, top = Math.min(o.high - 1, o.ceil ? o.ceil(rider.x, rider.z) : 99);      // into: 0 to 1, how much it looks down at something that has fallen to view.deep, from nearer by
         const up = function (n) { return Math.max(0.5, PLACES[n][1] * (tall ? 1.6 : 1) * big + lift); }, back0 = PLACES[0][0] * k, high0 = Math.min(up(0), top), most = Math.max(high0, Math.min(top, 0.9 + 3.3 * (tall ? 1.35 : 1) * big * Math.max(0.4, Math.min(1, 1 + lift / 6))));
         spots.forEach(function (s) {                              // cost: what it is like for whoever watches
           if (s.over) { s.back = PLACES[s.over][0] * k; s.high = up(s.over); s.shut = s.high > top; s.cost = 0.04 + 0.34 * s.over; } else if (s.low) { s.back = back0 * s.low; s.high = 0.62; s.cost = 2.7 - s.low; }
-          else { const f = 1 - s.near; s.back = back0 * (1 - f); s.high = high0 + (most - high0) * f * (2 - f); s.cost = 1.7 * f; }
-          if (s === chosen) s.cost -= 0.06;
+          else { const f = 1 - s.near; s.back = back0 * (1 - f); s.high = high0 + (most - high0) * f * (2 - f); s.cost = 1.7 * f + (calm && s.back < 1.6 ? 0.6 : 0); }      // so near that the picture tips up and down with every metre the robot drives: only if there is nothing else
+          if (s === chosen) s.cost -= calm ? 0.26 : 0.06;         // who only watches would rather have it stay than go two steps back out
         }); spots.sort(function (a, b) { return a.cost - b.cost; });
         from.copy(camera.position); const spin = before === null || dt >= 1 ? 0 : Math.max(-6, Math.min(6, Math.atan2(Math.sin(turn - before), Math.cos(turn - before)) / Math.max(dt, 0.004))); before = turn; turns += (spin - turns) * (1 - Math.exp(-dt * 9));
         let quick = 1.4, under = false;
         if (air) {
-          let hub = 0.95; while (hub > 0.5 && air.at(rider.x, now.land + hub, rider.z) < 0.3) hub -= 0.09; under = hub < 0.9; now.hub += (hub - now.hub) * (1 - Math.exp(-dt * 12)); if (dt >= 1) now.hub = hub;
+          let hub = 0.95; for (let h = hub, most = 0; h > 0.4 && most < 0.42; h -= 0.09) { const free = air.at(rider.x, now.land + h, rider.z); if (free > most + 0.02) { most = free; hub = h; } } under = hub < 0.9; now.hub += (hub - now.hub) * (1 - Math.exp(-dt * 12)); if (dt >= 1) now.hub = hub;
           let x = rider.x, z = rider.z; for (let n = 0, stop = false; n < SOON.length; n++) { const w = way[n], nx = rider.x + rider.vx * SOON[n], nz = rider.z + rider.vz * SOON[n]; if (!stop && air.at(nx, now.land + 0.7, nz) > 0.5) { x = nx; z = nz; } else if (n) stop = true; w[0] = x; w[1] = z; w[2] = turn + Math.max(-1.1, Math.min(1.1, turns * SOON[n])); w[3] = now.land; }
           let best = null, late = null, when = -1; for (let n = 0; n < spots.length; n++) {
             const s = spots[n]; if (s.shut) continue; if (best && s.cost > best.cost + 0.9) break; const t = blocked(s); if (t > when + 0.1) { when = t; late = s; } if (t < 9) continue;
             const w = way[0], a = w[2], there = dt >= 1 || s === chosen || air.reach(from.x, from.y, from.z, w[0] + Math.sin(a) * s.back, w[3] + s.high, w[1] + Math.cos(a) * s.back, 0.3) === 1; if (there) { best = s; break; } if (!best) best = s;      // rather one that it can get to without a way round something
-          } if (!best) best = when > 0 ? late : last;
+          } if (!best) best = when > 0 ? late : roomy(chosen) ? chosen : spots.find(roomy) || last;      // nobody sees it anywhere (it drives through the branches of a tree): it stays where there is room, and does not go in after it
           if (dt >= 1) { chosen = best; since = 0; quick = 50; }
-          else if (best !== chosen) { const t = chosen.shut ? 0 : blocked(chosen); if (t < 9) { chosen = best; since = 0; } else { since += dt; if (since > (view && view.calm ? 1.3 : 0.7)) { chosen = best; since = 0; } } } else since = 0;
-          const far = chosen.back - now.back, rise = chosen.high - now.high; quick = dt >= 1 ? 50 : (far < -0.05 || rise > 0.05 && far < 0.05) && !(view && view.calm) ? 2.2 : far < -0.05 || rise > 0.05 && far < 0.05 ? 1.25 : view && view.calm ? 1 : 1.4;
+          else if (best !== chosen) { const t = chosen.shut ? 0 : blocked(chosen); if (t < 9) { chosen = best; since = 0; } else { since += dt; if (since > (calm ? 3 : 0.7)) { chosen = best; since = 0; } } } else since = 0;
+          const far = chosen.back - now.back, rise = chosen.high - now.high; quick = dt >= 1 ? 50 : far < -0.05 || rise > 0.05 && far < 0.05 ? calm ? 1.25 : 2.2 : calm ? 1 : 1.4;
         } else chosen = spots[0];
         const goal = { back: chosen.back, high: chosen.high, aim: under ? 0.55 : 0.75, ahead: 3 * Math.pow(Math.min(1, chosen.back / back0), 1.85) };
         ["back", "high", "aim", "ahead"].forEach(function (key) { P3.settle(now, key, goal[key], quick, dt); });

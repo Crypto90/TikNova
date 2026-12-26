@@ -835,8 +835,8 @@
     }
     /** Where on this deck there is room for a camera: under the dome, and not in what stands there. */
     function* shelter() {
-      const all = { visible: true, children: [still, place, core], updateMatrixWorld: function () { scene.updateMatrixWorld(true); } };
-      const air = yield* P3.air(THREE, all, { x: [-R, R], y: [-1, R], z: [-R, R], loose: loose.map(function (one) { return { item: one.mesh }; }), free: [[START.x, 1, START.z], [0, R - 3, 0]], lid: function (x, z) { return R - 0.9 - Math.hypot(x, z); }, roof: function (x, z) { return Math.sqrt(Math.max(0, R * R - x * x - z * z)) - 1; } });
+      const all = { visible: true, children: [deck, still, place, core], updateMatrixWorld: function () { scene.updateMatrixWorld(true); } }, quiet = Object.assign({}, scene_, { felt: function () {}, waves: [], rider: Object.assign({}, rider, { x: START.x, z: START.z, vx: 0, vz: 0, speed: 0 }) });      // what moves by itself is moved for half a second, without a sound
+      const air = yield* P3.air(THREE, all, { x: [-R, R], y: [-1, R], z: [-R, R], loose: loose.map(function (one) { return { item: one.mesh }; }), nudge: function () { for (let n = 1; n < 11; n++) deckNow.step(performance.now() + n * 50, 0.05, performance.now() / 1000 + n * 0.05, quiet); }, free: [[START.x, 1, START.z], [0, R - 3, 0]], lid: function (x, z) { return R - 0.9 - Math.hypot(x, z); }, roof: function (x, z) { return Math.sqrt(Math.max(0, R * R - x * x - z * z)) - 1; } });
       guard = P3.Guard(THREE, camera, air);
     }
     /** A new shift, step by step (for P3.build): the deck is built if it is another one, gets its picture and its dirt, and everything goes back to where it starts. */

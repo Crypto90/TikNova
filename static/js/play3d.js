@@ -1212,7 +1212,7 @@
   /** Where there is room for a camera (the owner, 26 Dec 2026: it flew through walls and trees). Once, when a place is ready, everything one sees there is put into a grid that knows
       for every spot how far the nearest surface is; after that a look into the grid is all it takes, however many triangles the place has. What counts: every closed, solid piece of
       at least 0.3, and leaves, petals and sheets where they hang so densely that they are one body (the crown of a tree). What does not: glass, water, light, crumbs, what `skip` names.
-      A generator (yield* P3.air(…)), it stops for breath. o: { x: [from, to], y: [from, to], z: [from, to], skip: [things that do not count], loose: [{ item, body }] (what is pushed about),
+      A generator (yield* P3.air(…)), it stops for breath. o: { x: [from, to], y: [from, to], z: [from, to], skip: [things that do not count], loose: [{ item, body }] (what is pushed about; the list itself, so that it knows what is thrown in later and what is taken away again),
       free: [[x, y, z], …] (spots that are in the open: what cannot be reached from there is the inside of something), lid(x, z): how far a camera is from the edge of where it may be, roof(x, z): how high it may be there,
       more(x, y, z): how far what counts besides is, now; nudge(): lets half a second go by there, so that it shows what moves by itself }
         at(x, y, z)                  how much room there is, up to 1.6
@@ -1221,7 +1221,7 @@
         way(a, b, most)              a way from a to b round everything: [[x, y, z], …], or null; most: how many spots it may look at for that */
   P3.air = function* (THREE, root, o) {
     const S = 0.3, L = 0.5, FAR = 1.6, LEAST = 0.28, SHEET = 1.15, DENSE = 0.34, GAP = 0.19, sizes = [o.x, o.y, o.z].map(function (r) { return Math.max(2, Math.ceil((r[1] - r[0]) / S) + 1); }), nx = sizes[0], ny = sizes[1], nz = sizes[2], x0 = o.x[0], y0 = o.y[0], z0 = o.z[0], all = nx * ny * nz, row = ny, slab = ny * nx;
-    const skip = new Set(o.skip || []), loose = new Set((o.loose || []).map(function (one) { return one.item; })), m4 = new THREE.Matrix4(), own = new THREE.Matrix4(), movers = [];
+    const skip = new Set(o.skip || []), list = o.loose || [], loose = new Set(list.map(function (one) { return one.item; })), m4 = new THREE.Matrix4(), own = new THREE.Matrix4(), movers = [];
     const NOTHING = 0, FIRM = 1, LEAVES = 2, looks = new Map();
     const kind = function (m) {
       if (!m || m.visible === false || m.colorWrite === false || m.blending !== THREE.NormalBlending && m.blending !== THREE.NoBlending || m.wireframe || m.transmission > 0.2 || m.side === THREE.BackSide || m.isShadowMaterial) return NOTHING;
@@ -1275,14 +1275,36 @@
       }
       const out = []; [whole].concat(all_.length > 1 ? all_ : []).forEach(function (one) { const b = one.b; out.push((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2, (b[3] - b[0]) / 2, (b[4] - b[1]) / 2, (b[5] - b[2]) / 2); }); return new Float32Array(out);
     };
+    /** Everything with a skin below a part, into `into`: [mesh, is it pushed about (the loose thing it belongs to), is it hidden for now: it may be shown later]. */
+    const gather = function (part, pushed, asleep, into) {
+      if (skip.has(part)) return into; if (loose.has(part)) pushed = part; asleep = asleep || part.visible === false; if (part.isMesh && part.geometry.attributes.position && !part.geometry.isInstancedBufferGeometry && part.geometry.attributes.position.count > 2 && part.layers.mask) into.push([part, pushed, asleep]);
+      part.children.forEach(function (child) { gather(child, pushed, asleep, into); }); return into;
+    };
+    /** What of a mesh counts: [[first triangle, last triangle, its material, its kind], …] */
+    const runsOf = function (part) {
+      const g = part.geometry, looks_ = Array.isArray(part.material) ? part.material : null, faces = Math.floor((g.index ? g.index.count : g.attributes.position.count) / 3), first = Math.floor(g.drawRange.start / 3), last = Math.min(faces, first + (g.drawRange.count === Infinity ? faces : Math.floor(g.drawRange.count / 3)));
+      return (looks_ ? g.groups.map(function (r) { return [Math.max(first, r.start / 3), Math.min(last, (r.start + r.count) / 3), looks_[r.materialIndex]]; }) : [[first, last, part.material]]).map(function (r) { return r.concat(kind(r[2])); }).filter(function (r) { return r[1] > r[0] && r[3] !== NOTHING && !elsewhere(r[2]); });
+    };
+    /** What moves, may move, or is not there yet: boxes are laid about it as soon as they are needed. pushed: it belongs to no place of its own; asleep: nobody sees it yet; flies: the loose thing, as long as it is in the air */
+    const mover = function (part, runs, scale, pushed, asleep, flies) { const many_ = part.isInstancedMesh, m = { part: part, faces: runs[runs.length - 1][1], last: Float64Array.from(part.matrixWorld.elements), version: many_ ? part.instanceMatrix.version : 0, runs: runs, scale: scale, fit: null, boxes: null, pushed: pushed, asleep: asleep, flies: flies }; movers.push(m); return m; };
+    /** Is it still part of the place, and does anybody see it? */
+    const shows = function (part) { for (let p = part; p; p = p.parent) { if (!p.visible) return false; if (p === root || !root.isObject3D && root.children.includes(p)) return true; } return false; }, there_ = function (part) { while (part && part !== root) part = part.parent; return !!part; };
+    let counted = list.length, latest = list[counted - 1];
+    /** What was thrown in since, and what was taken away again. A thing that is still falling is let by until it has lain down once: to dodge it would be a jerk. */
+    const sort = function () {
+      if (list.length === counted && list[counted - 1] === latest) return; counted = list.length; latest = list[counted - 1]; for (let n = movers.length - 1; n >= 0; n--) if (movers[n].pushed && movers[n].pushed !== true && !there_(movers[n].part)) { loose.delete(movers[n].pushed); movers.splice(n, 1); }
+      list.forEach(function (one) { if (loose.has(one.item) || !there_(one.item)) return; loose.add(one.item); gather(one.item, one.item, false, []).forEach(function (got) { const runs = runsOf(got[0]); if (runs.length) mover(got[0], runs, Math.max(1, got[0].matrixWorld.getMaxScaleOnAxis()), one.item, false, one.body ? one : null); }); });
+    };
     const build = function* () {
       let P = new Float32Array(300000), many = 0, into = null, world = new Float32Array(0), green = null, tick = performance.now(); const near = new Int32Array(all).fill(-1), far = new Float32Array(all).fill(1e9), REACH = (FAR + 0.5) * (FAR + 0.5);      // for every cell: which spot of P is the nearest one, and how far it is, squared
-      const lx = Math.ceil((o.x[1] - x0) / L) + 1, ly = Math.ceil((o.y[1] - y0) / L) + 1, lz = Math.ceil((o.z[1] - z0) / L) + 1, late = function () { if (performance.now() - tick < 40) return false; tick = performance.now(); return true; };
-      /** One spot of a surface: the cell it lies in keeps the one nearest to its middle. */
+      const lx = Math.ceil((o.x[1] - x0) / L) + 1, ly = Math.ceil((o.y[1] - y0) / L) + 1, lz = Math.ceil((o.z[1] - z0) / L) + 1, rest = function* (share) { if (performance.now() - tick < 40) return; yield [share, "light"]; tick = performance.now(); };      // for breath. The wait itself does not count: in a window that is covered it takes a tenth of a second each time
+      const keep = function (c, d, x, y, z) { if (d >= far[c]) return; let p = near[c]; if (p < 0) { if (many + 3 > P.length) { const more = new Float32Array(P.length * 2); more.set(P); P = more; } p = near[c] = many; many += 3; } P[p] = x; P[p + 1] = y; P[p + 2] = z; far[c] = d; };
+      /** One spot of a surface: the cell it lies in keeps the one nearest to its middle, and so do the three next to that on the side where the spot lies: of two sheets that lie closer together than
+          the cells (a door of paper, a board) each is known on its own side. */
       const spot = function (x, y, z) {
         if (into) { into(x, y, z, 0); return; } const i = Math.floor((x - x0) / S + 0.5), j = Math.floor((y - y0) / S + 0.5), k = Math.floor((z - z0) / S + 0.5); if (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz) return;
-        const c = k * slab + i * row + j, dx = x - x0 - i * S, dy = y - y0 - j * S, dz = z - z0 - k * S, d = dx * dx + dy * dy + dz * dz; if (d >= far[c]) return;
-        let p = near[c]; if (p < 0) { if (many + 3 > P.length) { const more = new Float32Array(P.length * 2); more.set(P); P = more; } p = near[c] = many; many += 3; } P[p] = x; P[p + 1] = y; P[p + 2] = z; far[c] = d;
+        const c = k * slab + i * row + j, dx = x - x0 - i * S, dy = y - y0 - j * S, dz = z - z0 - k * S, d = dx * dx + dy * dy + dz * dz, D = d + S * S; keep(c, d, x, y, z);
+        if (dx > 0 ? i < nx - 1 : i) keep(dx > 0 ? c + row : c - row, D - 2 * S * Math.abs(dx), x, y, z); if (dy > 0 ? j < ny - 1 : j) keep(dy > 0 ? c + 1 : c - 1, D - 2 * S * Math.abs(dy), x, y, z); if (dz > 0 ? k < nz - 1 : k) keep(dz > 0 ? c + slab : c - slab, D - 2 * S * Math.abs(dz), x, y, z);
       };
       const leaf = function (x, y, z, much) { if (into) { into(x, y, z, much); return; } const i = Math.floor((x - x0) / L), j = Math.floor((y - y0) / L), k = Math.floor((z - z0) / L); if (i < 0 || j < 0 || k < 0 || i >= lx || j >= ly || k >= lz) return; if (!green) green = new Float32Array(lx * ly * lz); green[(k * lx + i) * ly + j] += much; };
       /** A triangle (a corner and the two sides from there) as spots that lie closer together than the cells; what is large is cut in four first, and what lies outside is left out. much: leaves, how much of a square metre; 0: firm. */
@@ -1324,27 +1346,21 @@
           for (let q = 0; q < G.length; q += 4) leaf(e[0] * G[q] + e[4] * G[q + 1] + e[8] * G[q + 2] + e[12], e[1] * G[q] + e[5] * G[q + 1] + e[9] * G[q + 2] + e[13], e[2] * G[q] + e[6] * G[q + 1] + e[10] * G[q + 2] + e[14], G[q + 3]);
         }
       };
-      const parts = []; root.updateMatrixWorld(true);
-    (function gather(part, pushed) { if (part.visible === false || skip.has(part)) return; pushed = pushed || loose.has(part); if (part.isMesh && part.geometry.attributes.position && !part.geometry.isInstancedBufferGeometry && part.geometry.attributes.position.count > 2 && part.layers.mask) parts.push([part, pushed]); part.children.forEach(function (child) { gather(child, pushed); }); })(root, false);
-    if (o.nudge) {                                                // what goes round or to and fro by itself is no part of the place: its first spot must not stay in the way for good
-      const before = parts.map(function (one) { const part = one[0]; return [Float64Array.from(part.matrixWorld.elements), part.isInstancedMesh ? part.instanceMatrix.array.slice(0, 6400) : null]; }), ball = new THREE.Vector3();
-      const far = function (a, b, r, i) { let most = 0, t = 0; for (let k = 0; k < 9; k += 4) most = Math.max(most, Math.hypot(a[i + k] - b[i + k], a[i + k + 1] - b[i + k + 1], a[i + k + 2] - b[i + k + 2])); for (let k = 12; k < 15; k++) { const d = a[i + k] - b[i + k] + (a[i + k - 12] - b[i + k - 12]) * ball.x + (a[i + k - 8] - b[i + k - 8]) * ball.y + (a[i + k - 4] - b[i + k - 4]) * ball.z; t += d * d; } return Math.sqrt(t) + most * r; };
-      o.nudge(); root.updateMatrixWorld(true); parts.forEach(function (one, n) {
-        const part = one[0], g = part.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); ball.copy(g.boundingSphere.center); const r = g.boundingSphere.radius; let most = far(part.matrixWorld.elements, before[n][0], r, 0);
-        if (before[n][1]) { const a = part.instanceMatrix.array, b = before[n][1], scale = part.matrixWorld.getMaxScaleOnAxis(); ball.copy(g.boundingSphere.center); for (let i = 0; i < b.length && i / 16 < part.count; i += 16) most = Math.max(most, far(a, b, r, i) * scale); } if (most > 0.15) one[1] = true;
-      });
-    }
-
+      root.updateMatrixWorld(true); const parts = gather(root, false, false, []);
+      if (o.nudge) {                                              // what goes round or to and fro by itself is no part of the place: its first spot must not stay in the way for good
+        const before = parts.map(function (one) { const part = one[0]; return [Float64Array.from(part.matrixWorld.elements), part.isInstancedMesh ? part.instanceMatrix.array.slice(0, 6400) : null]; }), ball = new THREE.Vector3();
+        const far = function (a, b, r, i) { let most = 0, t = 0; for (let k = 0; k < 9; k += 4) most = Math.max(most, Math.hypot(a[i + k] - b[i + k], a[i + k + 1] - b[i + k + 1], a[i + k + 2] - b[i + k + 2])); for (let k = 12; k < 15; k++) { const d = a[i + k] - b[i + k] + (a[i + k - 12] - b[i + k - 12]) * ball.x + (a[i + k - 8] - b[i + k - 8]) * ball.y + (a[i + k - 4] - b[i + k - 4]) * ball.z; t += d * d; } return Math.sqrt(t) + most * r; };
+        o.nudge(); root.updateMatrixWorld(true); parts.forEach(function (one, n) {
+          const part = one[0], g = part.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); ball.copy(g.boundingSphere.center); const r = g.boundingSphere.radius; let most = far(part.matrixWorld.elements, before[n][0], r, 0);
+          if (before[n][1]) { const a = part.instanceMatrix.array, b = before[n][1], scale = part.matrixWorld.getMaxScaleOnAxis(); ball.copy(g.boundingSphere.center); for (let i = 0; i < b.length && i / 16 < part.count; i += 16) most = Math.max(most, far(a, b, r, i) * scale); } if (most > 0.15) one[1] = true;
+        });
+      }
       const fits = new Map(); for (let n = 0; n < parts.length; n++) {
-        const part = parts[n][0], g = part.geometry, looks_ = Array.isArray(part.material) ? part.material : null, faces = Math.floor((g.index ? g.index.count : g.attributes.position.count) / 3), first = Math.floor(g.drawRange.start / 3), last = Math.min(faces, first + (g.drawRange.count === Infinity ? faces : Math.floor(g.drawRange.count / 3)));
-        const runs = (looks_ ? g.groups.map(function (r) { return [Math.max(first, r.start / 3), Math.min(last, (r.start + r.count) / 3), looks_[r.materialIndex]]; }) : [[first, last, part.material]]).map(function (r) { return r.concat(kind(r[2])); }).filter(function (r) { return r[1] > r[0] && r[3] !== NOTHING && !elsewhere(r[2]); }); if (!runs.length) continue;
-        const many_ = part.isInstancedMesh, scale = part.matrixWorld.getMaxScaleOnAxis(), pushed = parts[n][1], s = shape(g);
-        if (s.whole * scale >= LEAST || many_) {
-          const m = { part: part, faces: faces, last: Float64Array.from(part.matrixWorld.elements), version: many_ ? part.instanceMatrix.version : 0, runs: runs, scale: scale, fit: null, boxes: null, pushed: pushed }; movers.push(m);
-          if (pushed) { const had = fits.get(g); if (had && Math.abs(had.scale - scale) < 1e-3 * scale && had.look === part.material) m.fit = had.fit; else { m.fit = fit(m); fits.set(g, { scale: scale, look: part.material, fit: m.fit }); } }
-        }
+        const part = parts[n][0], g = part.geometry, runs = runsOf(part); if (!runs.length) continue;
+        const many_ = part.isInstancedMesh, scale = part.matrixWorld.getMaxScaleOnAxis(), pushed = parts[n][1]; if (parts[n][2] || scale < 0.05) { const m = mover(part, runs, Math.max(1, scale), pushed || true, true, null); if (!(m.fit = fit(m))) movers.pop(); yield* rest(0.88); continue; }      // it is hidden, or as good as nothing: it stands nowhere yet
+        const s = shape(g); if (s.whole * scale >= LEAST || many_) { const m = mover(part, runs, scale, pushed, false, null); if (pushed) { const had = fits.get(g); if (had && Math.abs(had.scale - scale) < 1e-3 * scale && had.look === part.material) m.fit = had.fit; else { m.fit = fit(m); fits.set(g, { scale: scale, look: part.material, fit: m.fit }); } } }
         if (!pushed && !(many_ && part.instanceMatrix.usage === THREE.DynamicDrawUsage)) { const sheet = runs.some(function (r) { return r[2].side === THREE.DoubleSide; }); lie(part, s, runs, many_ ? Infinity : (sheet ? SHEET * 1.25 : LEAST) / Math.max(scale, 1e-6), sheet); }      // what is loose is asked where it is
-        if (late()) yield [0.88, "light"];
+        yield* rest(0.88);
       }
       shapes.clear();
       /** From cell to cell through a grid, wherever it is free, from where `begin` says: seen becomes 1. The outermost cells count as seen from the start (2), so nobody ever leaves the grid. todo: room for as many numbers as there are cells */
@@ -1365,7 +1381,7 @@
         sliced(most, function (from, to) { for (let c = from; c < to; c++) if (!open[c]) body[c] = 1; });      // what they enclose belongs to them
         const skin = function (k) { for (let i = 0, c = k * up; i < lx; i++) for (let j = 0; j < ly; j++, c++) if (body[c] && !(body[c + 1] && body[c - 1] && body[c + ly] && body[c - ly] && body[c + up] && body[c - up])) for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) for (let d = 0; d < 3; d++) spot(x0 + (i + a / 2) * L, y0 + (j + b / 2) * L, z0 + (k + d / 2) * L); }; for (let k = 0; k < lz; k++) skin(k);
       };
-      if (green) { crowns(); if (late()) yield [0.88, "light"]; }
+      if (green) { crowns(); yield* rest(0.88); }
       /** From cell to cell the nearest spot is passed on: once through one slice of the grid, i and j from one end to the other. */
       const pass = function (k, back, di, dj) {
         const p = P, z = z0 + k * S; for (let i = di > 0 ? 0 : nx - 1; i >= 0 && i < nx; i += di) {
@@ -1378,9 +1394,9 @@
           }
         }
       };
-      for (let round = 0; round < 2; round++) for (let n = 0; n < nz; n++) { const k = round ? nz - 1 - n : n, back = n ? round ? slab : -slab : 0, dj = round ? -1 : 1; pass(k, back, 1, dj); pass(k, 0, -1, -dj); if (late()) yield [0.89, "light"]; }
+      for (let round = 0; round < 2; round++) for (let n = 0; n < nz; n++) { const k = round ? nz - 1 - n : n, back = n ? round ? slab : -slab : 0, dj = round ? -1 : 1; pass(k, back, 1, dj); pass(k, 0, -1, -dj); yield* rest(0.89); }
       const room = new Uint8Array(all), slice = function (k) { for (let i = 0, c = k * slab; i < nx; i++) { const x = x0 + i * S, z = z0 + k * S, most = Math.min(FAR, o.lid ? o.lid(x, z) : FAR), top_ = o.roof ? o.roof(x, z) : 1e9; for (let j = 0; j < ny; j++, c++) { const d = far[c], much = Math.min(d < 9 ? Math.sqrt(d) : FAR, most, top_ - y0 - j * S); room[c] = much > 0 ? much * 100 : 0; } } };
-      for (let k = 0; k < nz; k++) slice(k); if (late()) yield [0.89, "light"];
+      for (let k = 0; k < nz; k++) slice(k); yield* rest(0.89);
       // What cannot be reached from the open is the inside of something.
       if (o.free) {
         const open = new Uint8Array(all); flood(open, near, nx, ny, nz, function (c) { return room[c] >= 24; }, function (go) { o.free.forEach(function (p) { const i = Math.round((p[0] - x0) / S), j = Math.round((p[1] - y0) / S), k = Math.round((p[2] - z0) / S); for (let a = -1; a < 2; a++) for (let b = -1; b < 4; b++) for (let d = -1; d < 2; d++) if (i + a >= 0 && i + a < nx && j + b >= 0 && j + b < ny && k + d >= 0 && k + d < nz) go((k + d) * slab + (i + a) * row + j + b); }); });
@@ -1402,12 +1418,13 @@
         } return far;                                             // a little less than there is beside what moves: it comes nearer by itself
       },
       reach: function (ax, ay, az, bx, by, bz, r) {
-        const dx = bx - ax, dy = by - ay, dz = bz - az, long = Math.sqrt(dx * dx + dy * dy + dz * dz); if (long < 1e-6) return 1;
-        for (let s = 0; ;) { const t = s / long, need = Math.min(r, 0.16 + s * 0.28), room_ = air.at(ax + dx * t, ay + dy * t, az + dz * t) - need; if (room_ < 0) return t; if (s >= long) return 1; s = Math.min(long, s + Math.max(0.12, room_ * 0.9)); }
+        const dx = bx - ax, dy = by - ay, dz = bz - az, long = Math.sqrt(dx * dx + dy * dy + dz * dz); if (!(long > 1e-6)) return 1;      // also if somebody asks with a number that is none: the loop below would never end
+        for (let s = 0; ;) { const t = s / long, need = Math.min(r, 0.16 + s * 0.28), room_ = air.at(ax + dx * t, ay + dy * t, az + dz * t) - need; if (!(room_ >= 0)) return t; if (s >= long) return 1; s = Math.min(long, s + Math.max(0.12, room_ * 0.9)); }
       },
       look: function (x, z, at) {
-        let busy = false; close.length = 0; for (let n = 0; n < movers.length; n++) {
+        let busy = false; close.length = 0; sort(); for (let n = 0; n < movers.length; n++) {
           const m = movers[n], part = m.part, e = part.matrixWorld.elements, version = part.isInstancedMesh ? part.instanceMatrix.version : 0, many_ = part.isInstancedMesh && part.instanceMatrix.usage === THREE.DynamicDrawUsage;
+          if (m.asleep) { if (busy || !shows(part)) continue; m.asleep = false; } if (m.flies) { const v = m.flies.body.velocity; if (v.x * v.x + v.y * v.y + v.z * v.z > 6) continue; m.flies = null; }
           if (!m.boxes) { let same = !m.pushed && !many_ && version === m.version; for (let k = 0; same && k < 16; k++) if (Math.abs(e[k] - m.last[k]) > 1e-4) same = false; if (same || busy) continue; busy = m.faces > 500; if (!m.fit) { m.fit = fit(m); shapes.clear(); } m.runs = null; if (!m.fit) { movers.splice(n--, 1); continue; } m.boxes = []; m.stale = true; }      // it stood still until now; one a picture, so that nobody notices
           for (let k = 0; !m.stale && k < 16; k++) if (Math.abs(e[k] - m.last[k]) > 1e-4) m.stale = true; if (version !== m.version) m.stale = true;
           if (m.stale) { m.stale = false; m.version = version; m.last.set(e); const q = m.fit, count = part.isInstancedMesh ? Math.min(400, part.count) : 1; for (let i = 0; i < count; i++) {
@@ -1415,7 +1432,7 @@
             b.sx = Math.hypot(a[0], a[1], a[2]); b.sy = Math.hypot(a[4], a[5], a[6]); b.sz = Math.hypot(a[8], a[9], a[10]); b.r = Math.hypot(q[3] * b.sx, q[4] * b.sy, q[5] * b.sz); if (Math.max(q[3] * b.sx, q[4] * b.sy, q[5] * b.sz) * 2 < LEAST || !Number.isFinite(a[12]) || !(b.sx * b.sy * b.sz > 1e-12)) { b.r = 0; continue; }
             b.x = a[0] * q[0] + a[4] * q[1] + a[8] * q[2] + a[12]; b.y = a[1] * q[0] + a[5] * q[1] + a[9] * q[2] + a[13]; b.z = a[2] * q[0] + a[6] * q[1] + a[10] * q[2] + a[14]; own.copy(m4).invert(); b.back.set(own.elements);
           } m.boxes.length = count; }
-          let seen = true; for (let p = part; p; p = p.parent) if (!p.visible) { seen = false; break; } if (!seen) continue;
+          if (!shows(part)) continue;
           for (let i = 0; i < m.boxes.length; i++) { const b = m.boxes[i]; if (b.r && (Math.hypot(b.x - x, b.z - z) < b.r + 11 || at && Math.hypot(b.x - at[0], b.z - at[2]) < b.r + 4)) close.push(b); }
         }
       },
@@ -1438,33 +1455,55 @@
     return air;
   };
   /** The last word on where a camera is: it goes where it is wished to be, but never through anything. Something in its way holds it, it glides along its side, and once the way is free it
-      finds back softly; if a wall has come between it and what it follows, it comes round the end of the wall on the way that was driven there.
+      finds back softly. If a wall has come between it and what it follows, it comes round the end of the wall on the way that was driven there; and if it would lose sight of it at the wished place
+      at once again, it does not go back and forth: it stays nearer, beside or above it, until that place has been good for a second.
       step(dt, hub, aim)  after the camera was put where it is wished to be: hub: [x, y, z] of what it follows, a little above it (or null: it follows nothing); aim: 0 to 1, how much it may
                           turn to that when it is held aside; rather: [x, y, z], where it is wished to be, if that is not where it was put to look the right way
       begin()             the next picture is a new one, not the next step of a way; clear(x, y, z): is the way from where the camera is to there free?
       lane(from, to, hub) the camera comes from far away: its way there round everything; along(lane, to, share, at): where on it, to: where it ends by now */
   P3.Guard = function (THREE, camera, air) {
-    const HARD = 0.31, SOFT = 0.5, BODY = 1.25, TURN = 1.1, c = [0, 0, 0], off = [0, 0, 0], pace = [0, 0, 0], g = [0, 0, 0], p = [0, 0, 0], to = [0, 0, 0], was = [0, 0, 0], hub_ = [0, 0, 0], seen = [0, 0, 0], spare = [0, 0, 0], see = new THREE.Vector3(), from_ = new THREE.Vector3(), turn = { by: 0, pace: 0 }, tip = { by: 0, pace: 0 }; let there = false, trail = [], route = null, lost = 0, pull = 0, stuck = 0, wait = 0, astray = 0, held_ = 0, buried = 0;
+    const HARD = 0.31, SOFT = 0.5, BODY = 1.25, TURN = 1.1, FAST = 6.5, c = [0, 0, 0], off = [0, 0, 0], lag = [0, 0, 0], pace = [0, 0, 0], g = [0, 0, 0], p = [0, 0, 0], to = [0, 0, 0], was = [0, 0, 0], hub_ = [0, 0, 0], seen = [0, 0, 0], spare = [0, 0, 0], goal = [0, 0, 0], before = [0, 0, 0], still = [0, 0, 0];
+    const see = new THREE.Vector3(), from_ = new THREE.Vector3(), turn = { by: 0, pace: 0 }, tip = { by: 0, pace: 0 };
+    let there = false, trail = [], route = null, lost = 0, pull = 0, stuck = 0, wait = 0, astray = 0, held_ = 0, buried = 0, good = 0, saved = false, aside = null, rise_ = null, down_ = 0, facing = null, wide = 0;
     const near = function (x, y, z) { return Math.hypot(x - hub_[0], y - hub_[1] + 0.4, z - hub_[2]) - BODY; };      // how far it is from what drives there
+    /** How much room there is for it: what it follows counts like a wall. */
+    const room = function (x, y, z) { return Math.min(air.at(x, y, z), Math.max(0, near(x, y, z) + HARD)); };
     /** Where it leads away from what is near, into g; → how sure that is (0 to 1). */
-    const slope = function (x, y, z) { const h = 0.12; g[0] = air.at(x + h, y, z) - air.at(x - h, y, z); g[1] = air.at(x, y + h, z) - air.at(x, y - h, z); g[2] = air.at(x, y, z + h) - air.at(x, y, z - h); if (near(x, y, z) < 0.3) g[1] += 0.1; const long = Math.hypot(g[0], g[1], g[2]); if (long > 1e-5) { g[0] /= long; g[1] /= long; g[2] /= long; } return Math.min(1, long / 0.24); };
-    const push = function (by) { p[0] += g[0] * by; p[1] += g[1] * by; p[2] += g[2] * by; return air.at(p[0], p[1], p[2]); };
-    const swerve = function (s, goal, dt) { const k = 9, most = Math.max(-TURN, Math.min(TURN, (goal - s.by) * 4.5)); s.pace += (most - s.pace) * (1 - Math.exp(-k * dt)); s.by += s.pace * dt; };
-    /** From where it is towards a spot, in small steps, never nearer to anything than HARD; and never so far round a corner that the straight line from picture to picture leads through it. */
-    const travel = function (x, y, z, dt) {
-      const steps = Math.max(1, Math.min(60, Math.ceil(Math.hypot(x - c[0], y - c[1], z - c[2]) / 0.12))), soft = 1 - Math.exp(-dt * 9 / steps), a = c[0], b = c[1], d = c[2];
+    const slope = function (x, y, z) { const h = 0.12; g[0] = room(x + h, y, z) - room(x - h, y, z); g[1] = room(x, y + h, z) - room(x, y - h, z); g[2] = room(x, y, z + h) - room(x, y, z - h); if (near(x, y, z) < 0.3) g[1] += 0.1; const long = Math.hypot(g[0], g[1], g[2]); if (long > 1e-5) { g[0] /= long; g[1] /= long; g[2] /= long; } return Math.min(1, long / 0.24); };
+    const push = function (by) { p[0] += g[0] * by; p[1] += g[1] * by; p[2] += g[2] * by; return room(p[0], p[1], p[2]); };
+    const swerve = function (s, goal, most, dt) { const k = 9, wish = Math.max(-most, Math.min(most, (goal - s.by) * 4.5)); s.pace += (wish - s.pace) * (1 - Math.exp(-k * dt)); s.by += s.pace * dt; };
+    /** From where it is towards a spot, in small steps, never nearer to anything than HARD (and where something moves over it, or what it follows, it does not give way through a wall or the floor), on a way that was looked for (tight) a little nearer; and never so far round a corner that the straight line from picture to picture leads through it. */
+    const travel = function (x, y, z, dt, tight) {
+      const steps = Math.max(1, Math.min(60, Math.ceil(Math.hypot(x - c[0], y - c[1], z - c[2]) / 0.12))), soft = 1 - Math.exp(-dt * 9 / steps), a = c[0], b = c[1], d = c[2], hard = tight || HARD;
       for (let n = 0; n < steps; n++) {
-        const left = 1 / (steps - n), here = air.at(c[0], c[1], c[2]); p[0] = c[0] + (x - c[0]) * left; p[1] = c[1] + (y - c[1]) * left; p[2] = c[2] + (z - c[2]) * left;
-        const body = near(p[0], p[1], p[2]); if (body < 0) { g[0] = p[0] - hub_[0]; g[1] = Math.max(0.25, p[1] - hub_[1] + 0.4); g[2] = p[2] - hub_[2]; const long = Math.hypot(g[0], g[1], g[2]); g[0] /= long; g[1] /= long; g[2] /= long; push(Math.min(0.12, -body)); }      // what it follows comes towards it: it gives way, and rather upwards
-        let free = air.at(p[0], p[1], p[2]); if (free < SOFT) { const steep = slope(p[0], p[1], p[2]); free = push((SOFT - free) * soft * steep); }
-        for (let k = 0; k < 4 && free < HARD; k++) { slope(p[0], p[1], p[2]); free = push(Math.min(here < HARD ? 0.03 : 0.3, HARD - free + 0.012)); }
-        if (free < HARD && free <= here || Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) > 0.3 || n > 1 && air.reach(a, b, d, p[0], p[1], p[2], 0.22) < 1) break; c[0] = p[0]; c[1] = p[1]; c[2] = p[2];
+        const left = 1 / (steps - n), here = room(c[0], c[1], c[2]), firm = air.still(c[0], c[1], c[2]); p[0] = c[0] + (x - c[0]) * left; p[1] = c[1] + (y - c[1]) * left; p[2] = c[2] + (z - c[2]) * left;
+        let free = room(p[0], p[1], p[2]); if (free < SOFT) { const steep = slope(p[0], p[1], p[2]); free = push((SOFT - free) * soft * steep); }
+        for (let k = 0; k < 4 && free < hard; k++) { slope(p[0], p[1], p[2]); free = push(Math.min(here < hard ? 0.03 : 0.3, hard - free + 0.012)); }
+        const now = free < hard ? air.still(p[0], p[1], p[2]) : hard; if (now < hard && now < firm - 0.001 || free < hard && free <= here || Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) > 0.3 || n > 1 && air.reach(a, b, d, p[0], p[1], p[2], 0.22) < 1) break; c[0] = p[0]; c[1] = p[1]; c[2] = p[2];
       }
     };
-    const guard = { air: air, off: off, get lost() { return lost; }, free: function () { return air.at(c[0], c[1], c[2]); },
+    const sees = function (x, y, z) { return air.reach(hub_[0], hub_[1], hub_[2], x, y, z, 0.2) === 1; };
+    /** The spot seen from what it follows in a direction (turned from the wished one, and how steeply up), as far as it is open there, into goal; → how far that is. dt: it is there already, and comes nearer or goes further softly. */
+    const spot = function (one, w, dt) { const a = Math.atan2(w.x - hub_[0], w.z - hub_[2]) + one.turn, up = Math.sin(one.up), flat = Math.cos(one.up), x = Math.sin(a) * flat, z = Math.cos(a) * flat, far = air.reach(hub_[0], hub_[1], hub_[2], hub_[0] + x * one.far, hub_[1] + up * one.far, hub_[2] + z * one.far, 0.42) * one.far; if (dt) P3.settle(one, "now", far, 2.4, dt); else { one.now = far; one.now_ = 0; } goal[0] = hub_[0] + x * one.now; goal[1] = hub_[1] + up * one.now; goal[2] = hub_[2] + z * one.now; return far; };
+    /** Another place than the wished one, from where one sees what it follows; as near to the wished one, and to where the camera is, as there is one. → { turn, up, far } or null */
+    const other = function (w, now) {
+      const long = Math.hypot(w.x - hub_[0], w.y - hub_[1], w.z - hub_[2]), up = Math.asin(Math.max(-1, Math.min(1, (w.y - hub_[1]) / Math.max(long, 1e-6)))), far = Math.max(2.6, Math.min(6, long)); let best = null, least = 9;
+      [up, 0.05, 0.3, 0.6, 0.95, 1.3].forEach(function (steep) { [0, 0.45, -0.45, 0.9, -0.9, 1.5, -1.5, 2.2, -2.2, 3.1].forEach(function (by) {
+        const one = { turn: by, up: Math.max(0.05, steep), far: far }, much = spot(one, w); if (much < 1.7) return; const cost = 0.5 * Math.max(0, Math.min(4.2, far) - much) + 0.8 * Math.abs(by) + 0.5 * Math.abs(steep - up) + (now ? 0.12 * Math.hypot(goal[0] - c[0], goal[1] - c[1], goal[2] - c[2]) : 0); if (cost < least) { least = cost; best = one; }
+      }); }); return best;
+    };
+    /** The next picture is a new one: as near to the wished place as one can see what it follows. */
+    const land = function (w) {
+      const h = hub_, long = Math.hypot(w.x - h[0], w.y - h[1], w.z - h[2]); let t = air.reach(h[0], h[1], h[2], w.x, w.y, w.z, SOFT); aside = null; if (t * long < 1.7 && long > 1.7 && (aside = other(w, false))) { spot(aside, w); c[0] = goal[0]; c[1] = goal[1]; c[2] = goal[2]; return; }
+      if (air.at(h[0], h[1], h[2]) < 0.2) for (t = 0.2; t < 1 && air.at(h[0] + (w.x - h[0]) * t, h[1] + (w.y - h[1]) * t, h[2] + (w.z - h[2]) * t) < HARD;) t += 0.05; t = Math.max(0.05, t); c[0] = h[0] + (w.x - h[0]) * t; c[1] = h[1] + (w.y - h[1]) * t; c[2] = h[2] + (w.z - h[2]) * t;      // what it follows is under something: as near as there is room again, or else above it
+      if (air.at(c[0], c[1], c[2]) < 0.2) for (let rise = 0; rise < 12; rise += 0.2) if (air.at(h[0], h[1] + rise, h[2]) > SOFT) { c[0] = h[0]; c[1] = h[1] + rise; c[2] = h[2]; break; }
+    };
+    /** A spot of the way that was driven, as high above it as there is room, up to the height the camera would like: nobody is pulled along over the floor. */
+    const above = function (at, high) { const most = Math.max(0, Math.min(3.5, high - at[1])), up = most ? Math.max(0, air.reach(at[0], at[1], at[2], at[0], at[1] + most, at[2], 0.42) * most) : 0; return [at[0], at[1] + up, at[2]]; };
+    const guard = { air: air, off: off,
       begin: function () { there = false; trail = []; }, clear: function (x, y, z) { const w = camera.position; return air.reach(w.x, w.y, w.z, x, y, z, SOFT) === 1; },
       lane: function (from, end, hub) {
-        const a = [from[0], from[1], from[2]], b = [end.x, end.y, end.z], line = air.way(a, b) || [a, b]; for (let k = 0; k < 3; k++) { c[k] = a[k]; was[k] = seen[k] = hub[k]; off[k] = pace[k] = 0; } trail = line.slice(1).concat([hub.slice()]); lost = pull = stuck = wait = astray = turn.by = turn.pace = tip.by = tip.pace = 0; route = null; there = true;
+        const a = [from[0], from[1], from[2]], b = [end.x, end.y, end.z], line = air.way(a, b) || [a, b]; for (let k = 0; k < 3; k++) { c[k] = before[k] = still[k] = a[k]; was[k] = seen[k] = hub[k]; off[k] = lag[k] = pace[k] = 0; } trail = line.slice(1).concat([hub.slice()]); saved = false; lost = pull = stuck = wait = astray = good = turn.by = turn.pace = tip.by = tip.pace = 0; route = aside = facing = rise_ = null; there = true;
         for (let round = 0; round < 3; round++) for (let n = line.length - 2; n > 0; n--) { const p = line[n], q = line[n - 1], r = line[n + 1], u = [0, 1, 2].map(function (k) { return p[k] + (q[k] - p[k]) * 0.28; }), v = [0, 1, 2].map(function (k) { return p[k] + (r[k] - p[k]) * 0.28; }); line.splice(n, 1, u, v); }      // corners are rounded
         return line;
       },
@@ -1473,31 +1512,35 @@
         let s = share * long, i = 0; while (i < n - 2 && s > far[i]) s -= far[i++]; const p = line[i], q = i === n - 2 ? [end.x, end.y, end.z] : line[i + 1], t = far[i] ? Math.min(1, s / far[i]) : 1; at.set(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t);
       },
       step: function (dt, hub, aim, rather) {
-        const w = camera.position; from_.copy(w); if (rather) w.set(rather[0], rather[1], rather[2]); if (!hub) { spare[0] = w.x; spare[1] = -99; spare[2] = w.z; hub = spare; } const alone = hub === spare, hop = there === false || !alone && Math.hypot(hub[0] - was[0], hub[2] - was[2]) > 1.5; hub_[0] = hub[0]; hub_[1] = hub[1]; hub_[2] = hub[2]; air.look(hub[0], hub[2], c);
+        const w = camera.position; from_.copy(w); if (rather) w.set(rather[0], rather[1], rather[2]); if (!hub) { spare[0] = w.x; spare[1] = -99; spare[2] = w.z; hub = spare; } const alone = hub === spare; hub_[0] = hub[0]; hub_[1] = hub[1]; hub_[2] = hub[2]; air.look(hub[0], hub[2], c); const hop = there === false || !alone && (Math.hypot(hub[0] - was[0], hub[2] - was[2]) > 1.5 || wide > 0.2 && air.at(c[0], c[1], c[2]) < 0.02);      // the last: something large that was pushed falls on it in this very picture
+        goal[0] = w.x; goal[1] = w.y; goal[2] = w.z; const rise = w.y - hub[1], leap = hop || alone || rise_ === null || Math.abs(rise - rise_) < 0.25 ? 0 : rise - rise_; rise_ = alone ? null : rise;
         if (hop && alone) { let rise = 0; while (Math.abs(rise) < 12 && (w.y + rise < 1.5 && rise < 0 || air.at(w.x, w.y + rise, w.z) < HARD)) rise = rise < 0 ? -rise : -rise - 0.2; if (Math.abs(rise) >= 12) return; c[0] = w.x; c[1] = w.y + rise; c[2] = w.z; pace[0] = pace[1] = pace[2] = 0; there = true; travel(c[0], c[1], c[2], dt); }      // it begins in something: just below or above that
-        else if (hop) { let t = air.reach(hub[0], hub[1], hub[2], w.x, w.y, w.z, SOFT); if (air.at(hub[0], hub[1], hub[2]) < 0.2) for (t = 0.2; t < 1 && air.at(hub[0] + (w.x - hub[0]) * t, hub[1] + (w.y - hub[1]) * t, hub[2] + (w.z - hub[2]) * t) < HARD;) t += 0.05; t = Math.max(0.05, t); for (let k = 0; k < 3; k++) { c[k] = hub[k] + ([w.x, w.y, w.z][k] - hub[k]) * t; pace[k] = 0; }      // what it follows is under something: as near as there is room again, or else above it
-          if (air.at(c[0], c[1], c[2]) < 0.2) for (let rise = 0; rise < 12; rise += 0.2) if (air.at(hub[0], hub[1] + rise, hub[2]) > HARD) { c[0] = hub[0]; c[1] = hub[1] + rise; c[2] = hub[2]; break; }
-          trail.length = 0; lost = pull = astray = 0; route = null; there = true; travel(c[0], c[1], c[2], dt); }
+        else if (hop) { land(w); if (!aside) { goal[0] = w.x; goal[1] = w.y; goal[2] = w.z; } pace[0] = pace[1] = pace[2] = 0; trail.length = 0; lost = pull = astray = good = 0; saved = false; route = null; there = true; travel(c[0], c[1], c[2], dt); }
         else {
-          const open = alone || air.at(hub[0], hub[1], hub[2]) < 0.2 || air.reach(hub[0], hub[1], hub[2], c[0], c[1], c[2], 0.2) === 1; if (open) { trail.length = 0; lost = 0; seen[0] = hub[0]; seen[1] = hub[1]; seen[2] = hub[2]; }
-          else { lost += dt; const last = trail[trail.length - 1]; if (!last) trail.push(seen.slice()); else if (air.reach(hub[0], hub[1], hub[2], last[0], last[1], last[2], 0.2) < 1) trail.push(was.slice()); while (trail.length > 1 && air.reach(c[0], c[1], c[2], trail[1][0], trail[1][1], trail[1][2], 0.3) === 1) trail.shift(); }
-          const held = Math.hypot(off[0], off[1], off[2]); if (held < 0.8 || alone) astray = 0; else if (held > 2.5 && held > held_ - dt && air.at(w.x, w.y, w.z) > 0.4 && air.reach(hub[0], hub[1], hub[2], w.x, w.y, w.z, 0.2) === 1) astray += dt; held_ = held; if (!lost && !astray) { route = null; stuck = 0; } wait -= dt;
-          if ((lost > 0.35 || astray > 0.5) && held > 0.6 && !trail.length && !(route && route.length)) stuck = 1;
-          if ((lost > 0.35 || astray > 0.5) && held > 0.6 && (trail.length || route && route.length || wait <= 0)) {      // it does not see what it follows, or hangs far away from its place, and cannot get there: back on the way that was driven, or, if that is too narrow for it, on any other
-            if (stuck > 0.2 && wait <= 0) { stuck = 0; wait = 0.5; const x = w.x, y = w.y, z = w.z, free = air.at(x, y, z) > 0.4; route = air.way(c, free ? [x, y, z] : hub, 600); if (route) route.shift(); }
-            pull = Math.min(8, pull + dt * 14); const line = route && route.length ? route : trail.length ? trail : [c.slice()], a = line[0], far = Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]) || 1, by = Math.min(1, pull * dt / far), x = c[0], y = c[1], z = c[2]; if (far < 0.4 && (line === route || trail.length > 1)) line.shift();
-            travel(x + (a[0] - x) * by, y + (a[1] - y) * by, z + (a[2] - z) * by, dt); stuck = Math.hypot(c[0] - x, c[1] - y, c[2] - z) < 0.3 * pull * dt || far < 0.4 && line.length < 2 ? stuck + dt : Math.max(0, stuck - dt);
+          const under = !alone && air.at(hub_[0], hub_[1], hub_[2]) < 0.2, open = alone || under || sees(c[0], c[1], c[2]), fine = alone || under || sees(w.x, w.y, w.z), other_ = aside; if (open) { trail.length = 0; lost = 0; seen[0] = hub_[0]; seen[1] = hub_[1]; seen[2] = hub_[2]; }
+          else { lost += dt; const last = trail[trail.length - 1]; if (!last) trail.push(above(seen, w.y)); else if (!sees(last[0], last[1], last[2])) trail.push(above(was, w.y)); while (trail.length > 1 && air.reach(c[0], c[1], c[2], trail[1][0], trail[1][1], trail[1][2], 0.3) === 1) trail.shift(); }
+          if (fine) { good += dt; if (aside && good > 1) aside = null; } else { good = 0; if (saved && open && !aside) aside = other(w, true); } if (open) saved = false;      // it has just been fetched back, and at the wished place it would lose sight of it at once again: it does not go back and forth, it stays beside it
+          if (aside && spot(aside, w, aside === other_ ? dt : 0) < 1.6) { aside = other(w, true); if (aside) spot(aside, w); } if (!aside) { goal[0] = w.x; goal[1] = w.y; goal[2] = w.z; } const fresh = aside !== other_;
+          for (let k = 0; k < 3; k++) lag[k] = c[k] - (fresh ? goal[k] - (hub_[k] - was[k]) : before[k]); if (!aside && !fresh) lag[1] -= leap;      // a wished place that leaps up or down (over the edge of a hedge) is followed as softly as any other
+          const held = Math.hypot(lag[0], lag[1], lag[2]); if (held < 0.8 || alone) astray = 0; else if (held > 2.5 && held > held_ - dt && air.at(goal[0], goal[1], goal[2]) > 0.4 && sees(goal[0], goal[1], goal[2])) astray += dt; held_ = held; if (!lost && !astray) { route = null; stuck = 0; } wait -= dt;
+          if ((lost > 0.3 || astray > 0.5) && held > 0.6 && !trail.length && !(route && route.length)) stuck = 1;
+          if ((lost > 0.3 || astray > 0.5) && held > 0.6 && (trail.length || route && route.length || wait <= 0)) {      // it does not see what it follows, or hangs far away from its place, and cannot get there: back on the way that was driven, or, if that is too narrow for it, on any other
+            if (stuck > 0.2 && wait <= 0) { stuck = 0; wait = 0.5; route = air.way(c, air.at(goal[0], goal[1], goal[2]) > 0.4 ? goal.slice() : hub, 600); if (route) route.shift(); }
+            saved = true; pull = Math.min(FAST, pull + dt * 14); const line = route && route.length ? route : trail.length ? trail : [c.slice()], a = line[0], far = Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]) || 1, by = Math.min(1, pull * dt / far), x = c[0], y = c[1], z = c[2]; if (far < 0.4 && (line === route || trail.length > 1)) line.shift();
+            travel(x + (a[0] - x) * by, y + (a[1] - y) * by, z + (a[2] - z) * by, dt, line === route ? 0.22 : HARD); stuck = Math.hypot(c[0] - x, c[1] - y, c[2] - z) < 0.3 * pull * dt || far < 0.4 && line.length < 2 ? stuck + dt : Math.max(0, stuck - dt);
           } else {
-            pull = Math.max(0, pull - dt * 8); const rate = 3.4, k_ = rate * 1.75, fade = Math.exp(-k_ * dt); for (let k = 0; k < 3; k++) { const push = (pace[k] + k_ * off[k]) * dt; to[k] = (k ? k > 1 ? w.z : w.y : w.x) + (off[k] + push) * fade; pace[k] = (pace[k] - k_ * push) * fade; } travel(to[0], to[1], to[2], dt);
+            pull = Math.max(0, pull - dt * 8); const fast = FAST * Math.max(1, Math.hypot(goal[0] - hub_[0], goal[1] - hub_[1], goal[2] - hub_[2]) / 6), k_ = 5.95, fade = Math.exp(-k_ * dt); let long = 0; for (let k = 0; k < 3; k++) { const push = (pace[k] + k_ * lag[k]) * dt; to[k] = (lag[k] + push) * fade - lag[k]; pace[k] = (pace[k] - k_ * push) * fade; long += to[k] * to[k]; }
+            const less = Math.min(1, fast * dt / Math.max(1e-9, Math.sqrt(long))); for (let k = 0; k < 3; k++) { to[k] = goal[k] + lag[k] + to[k] * less; pace[k] *= less; } travel(to[0], to[1], to[2], dt);
           }
         }
-        buried = air.at(c[0], c[1], c[2]) < 0.05 ? buried + dt : 0; if (buried > 0.25 && !alone) { buried = 0; there = false; }      // something large that moves has come over it and stays: the next picture is a new one
-        const fresh = hop ? 0 : 1; for (let k = 0; k < 3; k++) { const now = c[k] - (k ? k > 1 ? w.z : w.y : w.x); if (fresh && Math.abs(now - off[k]) > 1e-6 && Math.abs(c[k] - to[k]) > 1e-4) pace[k] = Math.max(-9, Math.min(9, (now - off[k]) / dt)); off[k] = now; was[k] = hub[k]; }
-        // Held aside it looks at what it follows as well as it can, but it never turns or tips faster than TURN for that; and right above it the picture does not spin round.
-        const held = Math.hypot(c[0] - from_.x, c[1] - from_.y, c[2] - from_.z); w.copy(from_); if (hop || alone) turn.by = turn.pace = tip.by = tip.pace = 0; if (alone || held < 1e-4 && Math.abs(turn.by) + Math.abs(tip.by) < 1e-4) { if (alone) w.set(c[0], c[1], c[2]); return; }
-        const long = Math.max(2, Math.hypot(w.x - hub[0], w.y - hub[1], w.z - hub[2])), k = Math.min(1, held / 2) * aim; see.set(1, 0, 0).applyQuaternion(camera.quaternion); const way = Math.atan2(see.z, -see.x); camera.getWorldDirection(see); const down = Math.asin(Math.max(-1, Math.min(1, see.y)));
-        see.multiplyScalar(long).add(w); const x = see.x + (hub[0] - see.x) * k - c[0], y = see.y + (hub[1] - 0.3 - see.y) * k - c[1], z = see.z + (hub[2] - see.z) * k - c[2], flat = Math.hypot(x, z), share = Math.max(0, Math.min(1, (flat - 0.5) / 2)) * aim;
-        let by = Math.atan2(x, z) - way; by = Math.atan2(Math.sin(by), Math.cos(by)); if (Math.abs(by - turn.by) > Math.PI && Math.abs(by) > 2.3) by -= Math.PI * 2 * Math.sign(by); swerve(turn, by * share * share * (3 - 2 * share), dt); const a = way + turn.by, ahead = Math.max(0.05, x * Math.sin(a) + z * Math.cos(a)); swerve(tip, (Math.atan2(y, ahead) - down) * aim, dt);
+        for (let k = 0; k < 3; k++) { const now = c[k] - goal[k]; if (!hop && Math.abs(now - lag[k]) > 1e-6 && Math.abs(c[k] - to[k]) > 1e-4) pace[k] = Math.max(-FAST, Math.min(FAST, (now - lag[k]) / dt)); before[k] = goal[k]; off[k] = c[k] - (k ? k > 1 ? w.z : w.y : w.x); was[k] = hub_[k]; }
+        const free = room(c[0], c[1], c[2]), slow = Math.hypot(c[0] - still[0], c[1] - still[1], c[2] - still[2]) < 0.2 * dt; still[0] = c[0]; still[1] = c[1]; still[2] = c[2]; wide = free; buried = free < 0.05 || free < HARD - 0.03 && slow && Math.hypot(off[0], off[1], off[2]) > 1.5 ? buried + dt : 0; if (buried > (free < 0.05 ? 0.25 : 0.4) && !alone) { buried = 0; there = false; }      // something large that moves has come over it and stays, or it is wedged in: the next picture is a new one
+        // Held aside it looks at what it follows as well as it can. It does not turn or tip faster than TURN for that, or than the hand turns the view, or a little faster as what it follows is about to leave the picture; and right above it the picture does not spin round.
+        const held = Math.hypot(c[0] - from_.x, c[1] - from_.y, c[2] - from_.z); w.copy(from_); camera.getWorldDirection(see); const down = Math.asin(Math.max(-1, Math.min(1, see.y))); if (hop || alone) turn.by = turn.pace = tip.by = tip.pace = 0; else if (leap) tip.by += down_ - down; down_ = down; if (alone || held < 1e-4 && Math.abs(turn.by) + Math.abs(tip.by) < 1e-4) { if (alone) w.set(c[0], c[1], c[2]); facing = null; return; }
+        const dist = Math.hypot(w.x - hub[0], w.y - hub[1], w.z - hub[2]), long = Math.max(2, dist), k = Math.min(1, held / Math.max(0.6, Math.min(2, dist * 0.35))) * aim; see.set(1, 0, 0).applyQuaternion(camera.quaternion); const way = Math.atan2(see.z, -see.x); camera.getWorldDirection(see); const hand = facing === null ? 0 : Math.min(4, Math.abs(Math.atan2(Math.sin(way - facing), Math.cos(way - facing))) / Math.max(dt, 0.004)); facing = way;
+        see.multiplyScalar(long).add(w); const x = see.x + (hub[0] - see.x) * k - c[0], y = see.y + (hub[1] - 0.3 - see.y) * k - c[1], z = see.z + (hub[2] - see.z) * k - c[2], flat = Math.hypot(x, z), share = Math.max(0, Math.min(1, (flat / Math.max(0.9, Math.abs(y)) - 0.15) / 0.6)) * aim;
+        let by = Math.atan2(x, z) - way; by = Math.atan2(Math.sin(by), Math.cos(by)); if (Math.abs(by - turn.by) > Math.PI && Math.abs(by) > 2.3) by -= Math.PI * 2 * Math.sign(by); const s = share * share * (3 - 2 * share), gone = Math.min(1, Math.max(0, (Math.abs(by * s - turn.by) - 0.35) / 0.5)); if (hop) turn.by = by * s; else swerve(turn, by * s, TURN + hand + 1.2 * gone, dt);
+        const a = way + turn.by, ahead = Math.max(0.05, (x * Math.sin(a) + z * Math.cos(a)) * (1 - s) + flat * s); if (hop) tip.by = (Math.atan2(y, ahead) - down) * aim; else swerve(tip, (Math.atan2(y, ahead) - down) * aim, TURN, dt);
         const b = Math.max(-1.55, Math.min(1.55, down + tip.by)); w.set(c[0], c[1], c[2]); camera.up.set(0, 1, 0); camera.lookAt(w.x + Math.sin(a) * Math.cos(b), w.y + Math.sin(b), w.z + Math.cos(a) * Math.cos(b));
       } };
     return guard;

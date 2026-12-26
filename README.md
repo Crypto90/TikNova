@@ -220,7 +220,7 @@ run.bat           # Windows
 
 The first start creates a Python environment and installs the packages; after a `git pull` that needs others, the next start installs those. For game controllers run `python scripts/fetch_sdl.py` once with that environment: it fetches [SDL](https://libsdl.org), which the downloads have inside (on Linux it builds it: `sudo apt install cmake libudev-dev`). `python app.py --no-window` runs only the local server; you then open the dashboard in your browser.
 
-On Linux the window comes with Qt WebEngine, which is among the requirements. On some systems Qt wants one more package, on Debian, Ubuntu and Mint it is `sudo apt install libxcb-cursor0`. Where Qt cannot open a window, TikNova uses the window of an installed Chrome, Chromium, Edge or Brave, without tabs and address bar.
+On Linux the window comes with Qt WebEngine, which is among the requirements. On some systems Qt wants one more package, on Debian, Ubuntu and Mint it is `sudo apt install libxcb-cursor0`. A very slim desktop may lack `libwayland-server0` as well; GNOME and KDE bring it. Where Qt cannot open a window, TikNova uses the window of an installed Chrome, Chromium, Edge or Brave, without tabs and address bar.
 
 | Option | Meaning |
 |---|---|

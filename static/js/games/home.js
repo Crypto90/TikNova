@@ -253,7 +253,7 @@
       waiting = true; playing = false; state = next;
       clear();
       if (music) { music.stop(); music = null; }
-      if (site) { kit.mirror = null; place = null; thrifty = null; if (still) still.end(); still = null; site.away(); site = null; if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+      if (site) { kit.mirror = null; place = null; thrifty = null; guard = lane = null; if (still) still.end(); still = null; site.away(); site = null; if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
       yield [0.30, "house"];
       dressed();
       const open = yield HOME.unlock(next.deck), deck = open ? next.deck : HOME.ORDER[0], building = HOME.site(THREE, { from: HOME.PLACES[deck].from, kit: kit, C: C, sky: sky, extras: o.extras, sound: sound, library: library, seed: 4711, much: MUCH[next.size] || 1, taken: taken });      // the place itself is always the same; its dirt is not
@@ -360,7 +360,7 @@
       if (garage) {                                               // the streamer chooses how the robot looks: the camera goes to and fro before it
         const a = corner + Math.sin(now / 2600) * 0.55 + view.yaw, far = (kit.tall ? 5.6 : 4.1) * view.zoom, x = rider.x + Math.sin(a) * far, z = rider.z + Math.cos(a) * far, ease = arrive < 1 ? 1 : 1 - Math.exp(-dt * 4), side = kit.tall ? 0 : 1.0; arrive = 1;
         const y = up + 1.9 + view.pitch * 3; if (seated !== 4) { seat.at.set(x, y, z); guard.begin(); seated = 4; }
-        camera.up.set(0, 1, 0); seat.at.x += (x - seat.at.x) * ease; seat.at.z += (z - seat.at.z) * ease; seat.at.y += (y - seat.at.y) * ease; camera.position.copy(seat.at); guard.step(dt, core(), 0); camera.fov += (40 - camera.fov) * ease; camera.updateProjectionMatrix(); camera.lookAt(rider.x + Math.cos(a) * side, up + (kit.tall ? -0.35 : 0.40), rider.z - Math.sin(a) * side);
+        camera.up.set(0, 1, 0); seat.at.x += (x - seat.at.x) * ease; seat.at.z += (z - seat.at.z) * ease; seat.at.y += (y - seat.at.y) * ease; camera.position.copy(seat.at); camera.lookAt(rider.x + Math.cos(a) * side, up + (kit.tall ? -0.35 : 0.40), rider.z - Math.sin(a) * side); guard.step(dt, core(), 1); camera.fov += (40 - camera.fov) * ease; camera.updateProjectionMatrix();
         kit.lead = -side / Math.hypot(far, side) * 540 / Math.tan(camera.fov * Math.PI / 360) * Math.min(1, kit.lead / -40 + 0.05); return;      // the robot stands aside, next to the panel; other pictures of the game have no panel
       }
       if (kit.lead) kit.lead = kit.lead < -1 ? kit.lead * Math.exp(-dt * 4) : 0;
