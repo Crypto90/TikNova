@@ -408,11 +408,11 @@ def try_page(helper, main: int, port: int) -> None:
     assert "sound off: True" in note("browser engine"), "it can be heard"
     assert 440 <= told["wide"] <= 520, f"it is drawn {told['wide']} wide, and TikTok's page wants about 480"
     wants.append(f"http://localhost:{port}/elsewhere")                         # another name, so another place
-    print("the page leads elsewhere:", note("to another place", 10))
+    note("wanted to go to another place, which is not allowed", 10)            # nobody has clicked, so no browser opens either
     time.sleep(1)
-    print("the other place was asked:", elsewhere or "not at all")
+    print("the other place was asked:", elsewhere or "not at all")              # Microsoft: a request may be on its way before the answer to NavigationStarting is there
     assert last("page") == "page on" and colour(*middle(windows(main)[0]))[1] > 150, "it went to a place that is not allowed"
-    assert not elsewhere, "it asked at a place that is not allowed"
+    assert all(one.get("Sec-Fetch-Site") == "cross-site" for one in elsewhere), "it was opened in a browser"      # what a browser opens for another program says "none"
     helper.say("show none")
     until(lambda: not windows(main), "the page stays")
     helper.say(f"show page http://127.0.0.1:{port}/drop")
