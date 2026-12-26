@@ -35,17 +35,6 @@ SKINS = ("classic", "ladybird", "bee", "cat", "racer", "timber", "gold", "galaxy
 DECKS = levels_info.DECKS
 
 
-def _other(coins: int) -> tuple[str, int]:
-    """A gift that is not in the list helps, by what it is worth."""
-    if coins >= 500:
-        return "bubbles", 1
-    if coins >= 30:
-        return "crew", 1
-    if coins >= 5:
-        return "turbo", 1
-    return "helper", max(1, coins)
-
-
-game = hosted.Played("home", "VacuumAdventure", HELP, TROUBLE, NAMES, GIFTS, MOST, _other, {"follow": "helper", "share": "helper", "subscribe": "turbo", "tap": "helper"}, DECKS, peak="tornado", skins=SKINS)
+game = hosted.Played("home", "VacuumAdventure", HELP, TROUBLE, NAMES, GIFTS, MOST, {"follow": "helper", "share": "helper", "subscribe": "turbo", "tap": "helper"}, DECKS, peak="tornado", skins=SKINS)
 levels.order = DECKS                  # a level that came later is not in here: it says itself what it is (tiknova/levels_cards.py)
 game.known, game.playable, game.about, game.face = levels.every, levels.playable, levels.about, levels.face       # living room and garden are free, the others are bought (tiknova/levels.py)

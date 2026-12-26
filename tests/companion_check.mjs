@@ -27,6 +27,7 @@ const MISSING = { code: `
   { const line = io(); line.connect = () => {}; }
 ` };
 
+const SEEN = { enabled: true, volume: 60, here: true, answer: true, answer_added: false, show_next: true, show_answers: false, look: "modern", look_next: "", look_answers: "gold" };      // the settings of the songs a device knows
 const RULES = [{ id: 1, name: "Confetti", enabled: true }, { id: 2, name: "Applause", enabled: false }];
 const SONGS = [{ id: 4, video_id: "aaa", title: "One", channel: "C", duration: 100, requester: "mia", platform: "youtube", is_playing: true, thumbnail_url: "" },
   { id: 5, video_id: "bbb", title: "Two", channel: "C", duration: 100, requester: "leo", platform: "youtube", is_playing: false, thumbnail_url: "" }, { id: 6, video_id: "ccc", title: "Three", channel: "C", duration: 100, requester: "ida", platform: "youtube", is_playing: false, thumbnail_url: "" }];
@@ -34,7 +35,8 @@ const round = (more) => ({ enabled: true, open: true, phase: "play", deck: "livi
 const TRACK = (letter, title) => ({ video_id: "spotify:track:" + letter.repeat(22), platform: "spotify", title, channel: "Artist", duration: 200, thumbnail_url: "https://i.scdn.co/image/" + letter });
 const PLAYED = Array.from({ length: 45 }, (_none, n) => ({ id: 100 - n, video_id: "old" + n + "xxxx", title: "Old " + n, requester: n ? "v" + n : "", channel: "C", duration: 90, platform: "youtube", thumbnail_url: "", played_at: n < 2 ? new Date(1798000000000 - n * 60000).toISOString() : "2026-11-05T20:00:00Z" }));
 function server(more = {}) {
-  const say = { gone: false, away: false, home: round({ enabled: false, open: false, begun: false }), running: null, rules: RULES, songs: SONGS, played: PLAYED, spotify: { running: false, can: [] }, give: { phase: "idle", count: 0, left: null, winners: [] }, spins: { count: 0, left_over: 0, names: [] }, refuse: {}, reply: {}, speaks: { mia: "en", sofia: "es" },
+  const sets = [["busy", "", 1, 29999], ["even", "", 1, 2150], ["earn", "", 5, 5000], ["big", "", 30, 29999], ["0a1b2c3d", "Friday <b>night</b>", 5, 5], ["1b2c3d4e", "Nobody knows", 0, 0]].map(([id, name, least, most]) => ({ id, name, least, most }));
+  const say = { together: true, gifts: Object.fromEntries(["home", "shine", "lamp"].map((game) => [game, { preset: "busy", changed: false, mixture: false, sets: structuredClone(sets) }])), gone: false, away: false, home: round({ enabled: false, open: false, begun: false }), running: null, rules: RULES, songs: SONGS, played: PLAYED, spotify: { running: false, can: [] }, give: { phase: "idle", count: 0, left: null, winners: [] }, spins: { count: 0, left_over: 0, names: [] }, refuse: {}, reply: {}, speaks: { mia: "en", sofia: "es" },
     answers: { my_language: "en", my_language_name: "English", chat: false, autocorrect: true, reply_speak: true, reply_show: false, voices: {} },
     speech: { enabled: false, voice: "en_us_001", volume: 80, permissions: "everyone", read_name: true, random_voice: false, read_translation: false }, clocks: { places: [{ zone: "Europe/Berlin", country: "DE", main: true }, { zone: "Asia/Tokyo", country: "JP", main: false }], on_live: true }, chat: [
     { id: 1, username: "mia", nickname: "Mia", message: "hello <b>you</b>", avatar_url: "", language: "en", language_name: "English" }, { id: 2, username: "sofia", nickname: "Sofia", message: "hola", translated: "hello", language: "es", language_name: "Spanish", avatar_url: "" }], ...more };
@@ -46,6 +48,12 @@ function server(more = {}) {
     if (say.slow) await say.slow[at];                        // an answer that waits until the check lets it go
     if (say.refuse[at]) return { success: false, error: say.refuse[at] };
     if (at === "/api/status") return { state: "connected", username: "me", error: "", began: 1797999000, stats: { viewers: 12, peak_viewers: 40, likes: 900, diamonds: 50, followers: 3, gifts: 4, shares: 1, subscribers: 0 } };
+    if (at === "/api/stats") return { stats: {}, gifts: {}, match: structuredClone(say.match || null) };
+    if (at === "/api/gifts/choice" || at === "/api/gifts/choose") {
+      const game = body ? body.game : new URLSearchParams(url.split("?")[1]).get("game"), one = say.gifts[game];
+      if (body) { if (!one.sets.some((set) => set.id === body.id)) return { success: false, error: "There is no preset with that name." }; for (const key of say.together ? Object.keys(say.gifts) : [game]) Object.assign(say.gifts[key], { preset: body.id, changed: false, mixture: false }); }
+      return { game, all: say.together, ...structuredClone(one) };
+    }
     if (at === "/api/timer") return { timer: { remaining: 90, running: false, server_time: 1798000000, ends_at: 0 } };
     if (at === "/api/goals") return { goals: [{ id: 1, name: "Roses", current_value: 5, target_value: 10, active: true }] };
     if (at === "/api/chat") {
@@ -61,7 +69,7 @@ function server(more = {}) {
     if (at === "/api/stats/gifts") return structuredClone(say.given || { gifts: 0, coins: 0, viewers: 0, entries: 0, each: [], by_viewer: [], by_gift: [] });
     if (at === "/api/stats/followers") return { total: 3, viewers: [{ username: "leo", nickname: "Leo", avatar_url: "", created_at: "2026-12-25T20:00:00Z" }, { username: "ida", nickname: "Ida", avatar_url: "", created_at: "2026-12-25T19:00:00Z" }] };
     if (at === "/api/stats/top") { const asked = new URLSearchParams(url.split("?")[1]), top = say.top || {}; return { by: asked.get("by"), known: 0, total: 0, recent: [], ...top, viewers: (top.viewers || []).slice(0, Number(asked.get("limit"))) }; }
-    if (at === "/api/music") return { queue: say.songs, playback_state: "playing", settings: { enabled: true, volume: 60, here: true }, where: "songs", stuck: false, left: say.left || 0, spotify: say.spotify, position: { song: 4, position: 10, duration: 100, blocked: false } };
+    if (at === "/api/music") return { queue: say.songs, playback_state: "playing", settings: { ...SEEN, ...say.seen }, where: "songs", stuck: false, left: say.left || 0, spotify: say.spotify, position: { song: 4, position: 10, duration: 100, blocked: false } };
     if (at === "/api/search") return { results: [{ video_id: "dQw4w9WgXcQ", title: "Found", channel: "C", duration: 60, thumbnail_url: "", platform: "youtube", secret: "x" }] };
     if (at === "/api/add_manual") return { id: 9, title: "Found" };
     if (at === "/api/spotify/search") return { results: say.hits || [TRACK("A", "Moon"), { ...TRACK("B", "An album"), video_id: "spotify:album:" + "B".repeat(22) }] };
@@ -103,10 +111,10 @@ function server(more = {}) {
   return say;
 }
 async function start(more = {}, options = {}) {
-  const said = server(more), before = { code: MISSING.code + (options.code || "") }, shown = scripts(PAGE, /overlay|worldclock|companion\//);
+  const said = server(more), before = { code: MISSING.code + (options.code || "") }, shown = scripts(PAGE, /overlay|worldclock|gift_sets|companion\//);
   const page = open(PAGE, [before, ...shown], said.answer, options);
   page.said = said;
-  await page.settle();
+  if (!options.quick) await page.settle();                   // quick: the connection stands before the first answer is here, as on a phone in the same room
   page.socket.connected = true; page.news("connect");
   await page.settle();
   Object.keys(page.socket.on).forEach((name) => events.add(name));
@@ -145,6 +153,54 @@ await part(async () => {
   check("and gone when it is looked at", page.all(".tab.new").length === 0);
   const again = await start({}, { store: { tiknova_companion: '{"tab":"gone","panes":["chat","chat","no"],"many":7}' } });
   check("a memory that names what is not there does no harm", again.sees() === "live" && again.errors.length === 0, again.errors);
+});
+
+// ── Live: the match ──────────────────────────────────────────────────────────
+const MATCH = (more) => ({ sides: [{ people: [{ name: "Nova", avatar_url: "" }], points: 1480 }, { people: [{ name: "Luna <b>x</b>", avatar_url: "https://p16.tiktokcdn.com/luna.jpg" }], points: 390 }], left: 100.4, most: 299, bonus: null, over: false, result: "", ...more });
+await part(async () => {
+  const page = await start({}, { code: "var JUMP = 0; { const real = Date.now; Date.now = () => real() + JUMP; }" }), { $ } = page, box = $(".match"), text = (name) => $(".match ." + name).textContent;
+  check("without a match there is nothing", box.hidden && page.calls.filter((call) => call.url === "/api/stats").length === 1);
+  page.news("match", MATCH());
+  check("it stands above the figures, with names and points", !box.hidden && box.nextElementSibling === $(".hero") && text("names-of.ours") === "Nova" && text("names-of.theirs") === "Luna <b>x</b>" && page.all(".match .points").map((one) => one.textContent).join() === "1,480,390", box.textContent);
+  check("a name is text, never markup", !$(".match .names-of b") && $(".match .theirs img").src === "https://p16.tiktokcdn.com/luna.jpg");
+  check("the bar shows who leads", page.all(".match .forces i").map((one) => one.style.flexGrow).join() === "1480,390" && $(".match .bonus").hidden);
+  check("the time is there", text("left") === "1:41", text("left"));
+  page.news("match", MATCH({ left: 300.6 })); check("a match of five minutes begins with 4:59, as on TikTok", text("left") === "4:59", text("left")); await page.pass(1000); check("and stands there until its clock has come so far", text("left") === "4:59", text("left"));
+  page.news("match", MATCH());
+  await page.pass(30000); check("and runs on without any news", text("left") === "1:11", text("left"));
+  const face = $(".match .theirs img"); page.news("match", MATCH({ left: 60, bonus: { times: 2, in: 12 } }));
+  check("what comes is said, too", text("bonus") === "x2 in 0:12" && !$(".match .bonus").hidden && !$(".match .bonus").classList.contains("now"), text("bonus"));
+  check("a picture stays while the points change", $(".match .theirs img") === face);
+  await page.pass(5000); check("with its own seconds", text("bonus") === "x2 in 0:07" && text("left") === "0:55", [text("bonus"), text("left")]);
+  page.news("match", MATCH({ left: 40, bonus: { times: 3, for: 20 } })); check("and what counts now", text("bonus") === "x3 for 0:20" && $(".match .bonus").classList.contains("now"), text("bonus"));
+  await page.pass(90000); check("no clock runs below nothing", text("left") === "0:00" && text("bonus") === "x3 for 0:00", [text("left"), text("bonus")]);
+  for (const [result, said] of [["won", "You won"], ["lost", "You lost"], ["draw", "A draw"], ["", "The match is over"]]) { page.news("match", MATCH({ left: null, over: true, result })); check("the end: " + said, text("left") === said && $(".match .bonus").hidden && box.dataset.end === (result || "over"), text("left")); }
+  check("words stand above the pictures, a clock between them", $(".match .sides").classList.contains("above"), $(".match .sides").className); page.news("match", MATCH()); check("the clock comes back between them", !$(".match .sides").classList.contains("above") && !$(".match .left").classList.contains("word"));
+  const wide = () => Number($(".match .scores").style["--wide"]), few = wide(); page.news("match", MATCH({ sides: [1284500, 1096300].map((points, n) => ({ people: [{ name: "P" + n, avatar_url: "" }], points })) })); check("numbers get smaller when they are long", few > 4 && few < 6 && wide() > 10 && wide() < 11, [few, wide()]);
+  page.news("match", MATCH({ left: 50 })); page.window.JUMP = 40000; await page.pass(1000); check("a phone that puts its time of day right counts on as before", text("left") === "0:49", text("left"));
+  page.news("match", MATCH({ left: null, sides: MATCH().sides.map((one) => ({ ...one, points: null })) })); check("what nobody has told is not made up", text("left") === "Match" && page.all(".match .points").every((one) => one.textContent === "–") && page.all(".match .forces i").every((one) => String(one.style.flexGrow) === "1"), box.textContent);
+  page.news("match", {}); check("afterwards it is gone again", box.hidden);
+  check("nothing broke", !page.errors.length, page.errors);
+});
+await part(async () => {                                    // one that runs already, a connection that was lost, and somebody who is ignored
+  const page = await start({ match: MATCH({ left: 50 }) }, { quick: true }), { $ } = page, box = $(".match"), names = (side) => page.all(".match .names-of." + side + " bdi").map((one) => one.textContent).join("|"), asked = (from) => page.calls.slice(from).filter((call) => call.url === "/api/stats").length;
+  check("a match that runs when the page is opened is there", !box.hidden && $(".match .left").textContent === "0:50", box.textContent);
+  page.socket.connected = false; page.news("disconnect"); page.said.match = MATCH({ left: 20, bonus: { times: 2, for: 9 } }); await page.pass(4000);
+  page.socket.connected = true; page.news("connect"); await page.settle(); check("back after a lost connection it is how it stands now", $(".match .left").textContent === "0:20" && $(".match .bonus").textContent === "x2 for 0:09", box.textContent);
+  page.said.match = null; page.news("connect"); await page.settle(); check("or gone, if it ended meanwhile", box.hidden);
+  let let_go; page.said.match = MATCH({ left: 30 }); page.said.slow = { "/api/stats": new Promise((done) => { let_go = done; }) };
+  page.news("connect"); await page.settle(); page.news("match", MATCH({ left: null, over: true, result: "won" })); let_go(); await page.settle(); check("an answer from before the last news does not turn time back", $(".match .left").textContent === "You won", $(".match .left").textContent);
+  page.news("match", MATCH({ sides: [{ people: [{ name: "Nova", avatar_url: "" }, { name: "Friend", avatar_url: "" }], points: 5 }, { people: [{ name: "", avatar_url: "" }, { name: "Luna", avatar_url: "https://a/b.jpg" }], points: 7 }] }));
+  check("teams stand together, each with a line of their own, and who has no name is the opponent", names("ours") === "Nova|Friend" && names("theirs") === "Opponent|Luna", $(".match .players").textContent);
+  const team = page.said.match = MATCH({ left: 30, sides: [{ people: [{ name: "Nova", avatar_url: "" }], points: 5 }, { people: [{ name: "", avatar_url: "" }, { name: "", avatar_url: "" }], points: 7 }] }); await page.pass(5000); page.news("leaderboard_changed"); await page.pass(1100);
+  check("somebody the computer ignores from now on is gone from the bar", names("theirs") === "Opponent|Opponent" && !$(".match .theirs img"), names("theirs"));
+  const looked = page.calls.length; page.said.match = { ...team, sides: [team.sides[0], { people: [{ name: "Luna", avatar_url: "" }], points: 7 }] }; for (let n = 0; n < 4; n++) { page.news("leaderboard_changed"); await page.pass(1200); } check("a busy stream does not make it ask all the time", asked(looked) <= 1, asked(looked)); await page.pass(1500); check("until they are not ignored any more", names("theirs") === "Luna", names("theirs"));
+  page.said.match = { ...team, left: 12 }; page.document.dispatchEvent(new page.window.Event("visibilitychange")); await page.settle(); check("a phone that was asleep asks how it stands", $(".match .left").textContent === "0:12", $(".match .left").textContent);
+  page.news("match", MATCH({ sides: [9, 80, 70, 6].map((points, n) => ({ people: [{ name: "P" + n, avatar_url: "" }], points })) }));
+  check("everybody against everybody: the others stand below", page.all(".match .chip").map((one) => one.textContent).join() === "P270,P36" && page.all(".match .forces i").length === 4, page.all(".match .chip").map((one) => one.textContent));
+  page.news("match", MATCH({ sides: [["Nova", "Mika", "Kim"], ["Luna"]].map((people) => ({ people: people.map((name) => ({ name, avatar_url: "" })), points: 1 })) })); check("three of a team need the room of the clock", $(".match .sides").classList.contains("above") && page.all(".match .faces.ours > *").length === 3 && page.all(".match .faces > *").every((one) => one.style.width === "36px"));
+  await page.pass(5000); const looks = page.calls.length; page.news("match", {}); page.news("leaderboard_changed"); await page.pass(1100); check("without a match nobody is asked about it", !asked(looks));
+  check("nothing broke", !page.errors.length, page.errors);
 });
 
 // ── Live: the viewers of this stream ─────────────────────────────────────────
@@ -619,6 +675,28 @@ await part(async () => {                                    // one song: its she
   check("an empty queue has nothing to clear", !page.has("music", "Clear queue") && !page.has("music", "More") && page.pull.disabled && page.$(".time").textContent === "");
   check("no error in all this", page.errors.length === 0, page.errors);
 });
+await part(async () => {                                    // what the viewers see of the requests: overlays, chatbot and design
+  const page = await music(), sent = () => page.posts("/api/songs/config").map((call) => JSON.stringify(call.body)).join();
+  await page.press("music", "What your viewers see");
+  const switches = () => page.all("#sheet .toggle").map((node) => node.getAttribute("aria-checked")).join(), looks = () => page.all("#sheet select"), values = () => looks().map((node) => node.value).join("|"), options = (at) => looks()[at].children;
+  check("the sheet shows how it stands", switches() === "true,false,false,true" && values() === "modern||gold", [switches(), values()]);
+  check("every design has the name it has on the computer", options(0).length >= 32 && options(0)[0].textContent === "Record player" && options(1).length === options(0).length + 1 && options(1)[0].textContent === "The same as the player", options(0).length);
+  const flip = async (at) => { page.mouse(page.all("#sheet .toggle")[at]); await page.settle(); }, choose = async (at, look) => { looks()[at].value = look; looks()[at].dispatchEvent(new page.window.Event("change")); await page.settle(); };
+  for (const at of [0, 1, 2, 3]) await flip(at);
+  check("four switches, each saved by itself", sent() === '{"show_next":false},{"show_answers":true},{"answer_added":true},{"answer":false}' && switches() === "false,true,true,false", sent());
+  page.calls.length = 0; await choose(0, "vinyl"); await choose(1, "gold"); await choose(2, "");
+  check("and three designs", sent() === '{"look":"vinyl"},{"look_next":"gold"},{"look_answers":""}', sent());
+  const first = options(0)[0]; page.news("queue_update", { queue: SONGS, playback_state: "playing" }); page.news("music_settings", { ...SEEN, show_next: false, look: "comic", look_answers: "" }); await page.settle();
+  check("a change on the computer is seen here, and a list that is open stays open", switches() === "false,false,false,true" && values() === "comic||" && options(0)[0] === first, [switches(), values()]);
+  page.said.refuse["/api/songs/config"] = "That did not work."; await choose(0, "led"); await flip(0);
+  check("what failed goes back, and it is said", values() === "comic||" && switches() === "false,false,false,true" && /did not work/.test(page.word()), [values(), switches(), page.word()]);
+  page.news("music_settings", { ...SEEN, look: "neon-old" }); await page.settle();
+  check("a design of an older version stands there by its name", looks()[0].value === "neon-old" && options(0).at(-1).textContent === "neon-old", looks()[0].value);
+  await page.press("sheet", "Close"); page.news("music_settings", {}); await page.press("music", "What your viewers see");
+  check("before the computer has answered there is no nameless design", options(0).every((option) => option.value), options(0).length);
+  await page.press("sheet", "Close"); page.news("music_settings", SEEN); await page.settle();
+  check("nothing broke", page.sheet() === "" && page.errors.length === 0, page.errors);
+});
 await part(async () => {                                    // songs left from last time, a player that is stuck, a request that was refused
   const page = await music({ songs: SONGS.slice(1), left: 6 });
   check("songs from last time wait for the streamer", /left from last time/.test(page.note.textContent) && page.has("music", "Play them"), page.note.textContent);
@@ -1025,6 +1103,52 @@ await part(async () => {                                    // the window opens 
   check("for one start, then it is the last window again", shapes() === "last,last,portrait,last", shapes());
 });
 
+await part(async () => {                                    // what gifts do: a preset with one touch
+  const page = await start({}, { store: { tiknova_companion: '{"tab":"games"}' } }), { $ } = page, box = $(".gift-sets"), sets = () => page.all(".preset"), lit = () => sets().filter((one) => one.getAttribute("aria-pressed") === "true" && one.classList.contains("on")).map((one) => one.querySelector("b").textContent).join(), touch = async (n) => { page.mouse(sets()[n]); await page.settle(); };
+  const posts = () => page.posts("/api/gifts/choose").map((call) => call.body), asked = () => page.calls.filter((call) => /gifts\/choice/.test(call.url)).length;
+  check("the presets stand above the levels, one of them is lit", !box.hidden && box.nextElementSibling === $(".levels") && lit() === "Lots going on", lit());
+  check("each has its name and what its gifts cost", sets().map((one) => one.textContent).join("|") === "Lots going on1 to 29,999|Balanced1 to 2,150|Earn more5 to 5,000|Big gifts30 to 29,999|Friday <b>night</b>5|Nobody knows–", sets().map((one) => one.textContent));
+  check("it says which games a touch changes", /VacuumAdventure, Station Shine and Lamplighter together/.test(box.textContent) && $(".gift-sets h3").textContent === "Gifts in VacuumAdventure", box.textContent);
+  check("nothing can be made, renamed or deleted here", page.all(".gift-sets button").filter((one) => !one.closest("[hidden]") && !one.hidden).length === 6);
+  const second = sets()[1]; await touch(1);
+  check("one touch chooses, without a question", JSON.stringify(posts()) === '[{"game":"home","id":"even"}]' && lit() === "Balanced" && sets()[1] === second, posts());
+  await page.press("games", "Station Shine"); check("the other game has it, too", lit() === "Balanced" && $(".gift-sets h3").textContent === "Gifts in Station Shine", lit());
+  await touch(4); check("one of the streamer's own as well", posts()[1].id === "0a1b2c3d" && posts()[1].game === "shine" && lit() === "Friday <b>night</b>" && !$(".preset b b"), lit());
+  page.said.together = false; Object.assign(page.said.gifts.shine, { preset: "big" }); const before = asked(); ["home_updated", "shine_updated"].forEach((name) => page.news(name, { state: page.said.home, event: "config" })); page.news("gift_choice", {}); await page.pass(300);
+  check("what is chosen on the computer is lit here, with one question", lit() === "Big gifts" && asked() === before + 1, [lit(), asked() - before]);
+  check("and the switch of the computer counts", /changes only the gifts in Station Shine\./.test(box.textContent), box.textContent);
+  page.news("shine_updated", { state: page.said.home, event: "beat" }); await page.pass(300); check("a round that goes on asks nothing", asked() === before + 1);
+  Object.assign(page.said.gifts.shine, { changed: true }); page.news("shine_updated", { state: page.said.home, event: "config" }); await page.pass(300); check("a gift that was exchanged is told", /Big gifts is changed\./.test(box.textContent) && lit() === "Big gifts", box.textContent);
+  Object.assign(page.said.gifts.shine, { preset: "", changed: false, mixture: true, sets: page.said.gifts.shine.sets.slice(0, 5).concat({ id: "before", name: "", least: 1, most: 9 }) }); page.news("gift_presets", {}); await page.pass(300);
+  check("a mixture, and what was there before", lit() === "" && /This is your own mixture\./.test(box.textContent) && sets().at(-1).textContent === "What you had before1 to 9" && sets().length === 6, box.textContent);
+  await touch(5); check("comes back with a touch", posts().at(-1).id === "before");
+  page.said.gifts.home.sets.splice(4, 1); await page.press("games", "VacuumAdventure"); page.said.gifts.home.sets.splice(0, 0); check("a deleted one is gone when the game is shown again", sets().length === 5 && !/Friday/.test(box.textContent), box.textContent);
+  page.said.refuse["/api/gifts/choose"] = "There is no preset with that name."; await touch(2); check("a refusal is told, and nothing is lit that does not count", $("#word").textContent === "There is no preset with that name." && lit() !== "Earn more", [lit(), $("#word").textContent]);
+  page.said.refuse = {}; await page.press("games", "Arcade"); check("those of Lamplighter stand below the list of games", $(".gift-sets h3").textContent === "Gifts in Lamplighter" && !box.hidden && $(".arcade").nextElementSibling === box);
+  page.said.running = { key: "lamp", name: "Lamplighter" }; page.news("arcade_changed"); await page.settle(); check("and above it while it runs", box.nextElementSibling === $(".arcade"));
+  await touch(3); check("they are chosen for Lamplighter", posts().at(-1).game === "lamp"); await page.press("games", "VacuumAdventure"); check("then the levels come behind them again", box.nextElementSibling === $(".levels"));
+  page.said.gifts.home.sets = page.said.gifts.home.sets.concat(Array.from({ length: 12 }, (_none, n) => ({ id: "own" + n, name: "Own " + n, least: 1, most: 2 }))); page.news("gift_presets", {}); await page.pass(300);
+  check("many are folded", sets().length === 10 && page.has("games", "Load more"), sets().length); await page.press("games", "Load more"); check("and unfolded", sets().length === 17 && !page.has("games", "Load more"), sets().length);
+  await page.tab("Live"); const still = asked(); page.news("gift_choice", {}); await page.pass(300); check("nobody is asked while something else is open", asked() === still); await page.tab("Games"); check("but when it is opened again", asked() === still + 1, asked() - still);
+  check("nothing broke", !page.errors.length, page.errors);
+});
+await part(async () => {                                    // the page is opened where the presets are
+  const page = await start({}, { store: { tiknova_companion: '{"tab":"games"}' }, quick: true }), { $ } = page, asked = () => page.calls.filter((call) => /gifts\/choice/.test(call.url)).length;
+  check("the presets are there without a touch, for one question", !$(".gift-sets").hidden && page.all(".preset").length === 6 && asked() === 1, [$(".gift-sets").hidden, asked()]);
+  await page.press("games", "Station Shine"); check("another game is asked for once as well", $(".gift-sets h3").textContent === "Gifts in Station Shine" && asked() === 2, asked());
+  page.news("connect"); await page.settle(); check("and once more after a lost connection", asked() === 3, asked());
+  check("a short list has no name in its head", $(".gift-sets .count").textContent === "", $(".gift-sets .count").textContent);
+  check("nothing broke", !page.errors.length, page.errors);
+});
+await part(async () => {                                    // the one that counts is always in sight, and an answer that comes late counts for nothing
+  const page = await start({}, { store: { tiknova_companion: '{"tab":"games"}' } }), { $ } = page, lit = () => page.all(".preset").filter((one) => one.classList.contains("on")).map((one) => one.querySelector("b").textContent).join();
+  page.said.gifts.home.sets = page.said.gifts.home.sets.concat(Array.from({ length: 12 }, (_none, n) => ({ id: "own" + n, name: "Own " + n, least: 1, most: 2 }))); page.said.gifts.home.preset = "own9"; page.news("gift_choice", {}); await page.pass(300);
+  check("also behind the fold, and the head names it", lit() === "Own 9" && page.all(".preset").length === 18 && $(".gift-sets .count").textContent === "Own 9", [lit(), page.all(".preset").length, $(".gift-sets .count").textContent]);
+  let let_go; page.said.slow = { "/api/gifts/choice": new Promise((done) => { let_go = done; }) }; page.news("gift_choice", {}); await page.pass(300); page.said.slow = {};
+  page.mouse(page.all(".preset")[1]); await page.settle(); check("a touch counts at once", lit() === "Balanced", lit());
+  page.said.gifts.home.preset = "big"; let_go(); await page.settle(); check("whatever was asked for before it", lit() === "Balanced", lit());
+});
+
 // ── A tablet ─────────────────────────────────────────────────────────────────
 await part(async () => {
   const page = await start({}, { code: "BROAD = true; innerWidth = 1180; innerHeight = 820;" }), { $ } = page;
@@ -1200,7 +1324,7 @@ await part(async () => {
 await part(async () => {
   const state = { on: false, problem: "", address: "", port: 0, code: false, system: "win32", devices: [], addresses: [{ address: "192.168.1.5", card: "Wi-Fi", virtual: false }, { address: "10.8.0.2", card: "tun0", virtual: true }] };
   const VERSION = DASHBOARD.match(/data-version="([^"]+)"/)[1], sent = [];
-  const page = open(DASHBOARD, [{ code: "Date.now = () => 1798000000000 + performance.now();" }, ...scripts(DASHBOARD, /speaker|worldclock|dashboard\//)], async (url, body, method) => {
+  const page = open(DASHBOARD, [{ code: "Date.now = () => 1798000000000 + performance.now();" }, ...scripts(DASHBOARD, /speaker|worldclock|gift_sets|dashboard\//)], async (url, body, method) => {
     if (method === "POST" && url.startsWith("/api/companion")) sent.push([url.replace("/api/companion/", ""), body]);
     if (url === "/api/companion/config") Object.assign(state, body.on === false ? { on: false, address: "", port: 0, code: false } : { on: true, address: body.address || "192.168.1.5", port: 5050 });
     if (url === "/api/companion/code") { state.code = true; return { rows: ["101", "010", "111"], code: "ABCD-2345", address: "http://192.168.1.5:5050", seconds: 300 }; }

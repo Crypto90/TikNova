@@ -1,5 +1,6 @@
 """The connection to TikTok and what TikNova remembers about a stream, played through with the real library
 (tests/fake_tiktok.py says what is real about it)."""
+import asyncio
 import json
 import os
 import re
@@ -16,17 +17,18 @@ from fake_tiktok import FakeTikTok, badge, chat, control, drawn, follow, gift, j
 from TikTokLiveProto.v3.webcast.model.data import UserIdentity  # noqa: E402
 
 from tiknova import engine, gifts, goals, integrations, paths, room, state, tiktok  # noqa: E402
-from tiknova.core import ChatMessage, GoalConfig, Viewer, app, cfg_set, db, ensure_schema  # noqa: E402
+from tiknova.core import ChatMessage, GoalConfig, Viewer, app, cfg_get, cfg_set, db, ensure_schema  # noqa: E402
 from tiknova.state import session  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-BUILD = tiktok._build_client                 # conftest takes it away from every test, so none reaches TikTok by accident
+BUILD, LIST = tiktok._build_client, tiktok._list_client      # conftest takes them away from every test, so none reaches TikTok by accident
 
 
 @pytest.fixture()
 def stage(monkeypatch):
     """The stand-in for TikTok, the worker that takes the events, and a note of who was announced."""
     monkeypatch.setattr(tiktok, "_build_client", BUILD)
+    monkeypatch.setattr(tiktok, "_list_client", LIST)
     monkeypatch.setattr(tiktok, "AFTER_DROP", (0.05, 0.1, 0.15, 0.2))
     monkeypatch.setattr(tiktok, "RETRY_OFFLINE", 0.3)
     fake = FakeTikTok(monkeypatch)
@@ -743,9 +745,8 @@ def test_what_went_wrong_reaches_the_dashboard_without_technical_words(stage):
 # ── Gifts: the list, the spelling, the guests ────────────────────────────────
 
 
-def test_tiktoks_own_gift_list_fills_the_catalogue(stage, api, monkeypatch):
+def test_tiktoks_own_gift_list_fills_the_catalogue(stage, api):
     from TikTokLiveProto.v3.webcast.model import Gift, base
-    monkeypatch.setattr(gifts, "_asked_at", 0.0)
     rows = [Gift(name="Rose", diamond_count=1, image=base.ImageModel(url_list=["https://example.test/rose.png"])), Gift(name="Lion", diamond_count=29999)]
     for gift_ in rows:
         assert {"name", "diamond_count", "image"} <= set(type(gift_).__dataclass_fields__)      # what the app looks for is what the library calls it
@@ -759,15 +760,83 @@ def test_tiktoks_own_gift_list_fills_the_catalogue(stage, api, monkeypatch):
     assert gifts.list_is_due() is False
 
 
-def test_a_gift_list_that_does_not_come_changes_nothing(stage, api, monkeypatch):
+def test_a_gift_list_that_does_not_come_changes_nothing(stage, api):
     from TikTokLive.client.web.routes.fetch_gift_list import FailedFetchGiftListError
-    monkeypatch.setattr(gifts, "_asked_at", 0.0)
     stage.gifts = FailedFetchGiftListError("blocked")
     go_live(stage)
     stage.says(gift(person("luna")))
     assert until(lambda: session.gifts == 1) and tiktok.status()["state"] == "connected"
     with app.app_context():
         assert gifts.learn({"weird": [1, None, {"name": 5}]}) == 0
+        for broken in ({"gifts": [{"name": "A", "diamond_count": None}]}, {"gifts": [{"name": f"Gift {n}", "diamond_count": n + 1} for n in range(gifts.LIST_LEAST - 1)]}):
+            assert gifts.learn(broken) and cfg_get("gift_list") == {}                            # half an answer: it is asked for again, not in three days
+
+
+def test_the_gift_list_comes_without_a_live(stage, api, sockets, monkeypatch):
+    """Whoever sets up a game in the afternoon sees names, prices and pictures as well."""
+    monkeypatch.setattr(gifts, "LIST_LEAST", 1)
+    closed, close = [], tiktok._close
+
+    async def closes(client):
+        closed.append(client)
+        await close(client)
+    monkeypatch.setattr(tiktok, "_close", closes)
+    stage.live, stage.gifts = False, {"gifts": [{"name": "Rose", "diamond_count": 1, "is_global_gift": True}]}
+    page = sockets("dashboard")
+    assert api.post("/api/gifts/refresh")["asked"] is True
+    assert until(lambda: api.get("/api/gifts")["gifts"]) == [{"name": "Rose", "coins": 1, "image_url": ""}]
+    assert until(lambda: not state._jobs) and len(closed) == 1 and closed[0].web.httpx_client.is_closed
+    assert ("gift_catalog", {"gifts": 1}) in page.events()
+    assert tiktok.status()["state"] == "idle" and not stage.asked and not stage.signed          # no stream was looked for
+    assert api.post("/api/gifts/refresh")["asked"] is False                                     # it is there for three days
+    with app.app_context():
+        cfg_set("gift_list", {"at": time.time() - gifts.LIST_SECONDS - 1})
+    assert api.post("/api/gifts/refresh")["asked"] is False                                     # asked a moment ago
+    gifts._asked_at -= gifts.CLICK_SECONDS
+    assert api.post("/api/gifts/refresh")["asked"] is True
+
+
+def test_a_gift_list_that_did_not_come_is_asked_for_again(stage, api):
+    """Until 2.4.2 one failed try kept the list away for a whole day."""
+    stage.gifts = RuntimeError("blocked")
+    assert api.post("/api/gifts/refresh")["asked"] is True and until(lambda: not state._jobs)
+    assert api.get("/api/gifts")["gifts"] == [] and api.post("/api/gifts/refresh")["asked"] is False
+    gifts._asked_at -= gifts.CLICK_SECONDS
+    assert gifts.list_is_due()                                                                  # who looked at gifts before the LIVE has not used up the try that comes with it
+    gifts._asked_at -= gifts.CLICK_SECONDS
+    assert not gifts.list_is_due()                                                              # by itself not every minute …
+    stage.gifts = {"gifts": [{"name": "Rose", "diamond_count": 1}]}
+    assert api.post("/api/gifts/refresh")["asked"] is True and until(lambda: api.get("/api/gifts")["gifts"])
+    gifts._asked_at -= gifts.CLICK_SECONDS
+    gifts._tried_at -= gifts.RETRY_SECONDS
+    assert gifts.list_is_due()                                                                  # … but every hour
+
+
+def test_closing_does_not_wait_for_the_gift_list(api, monkeypatch):
+    """The window is gone, and TikTok hangs: the app is not to stay open for half a minute."""
+    async def hangs():
+        await asyncio.sleep(30)
+    monkeypatch.setattr(tiktok, "_gift_list", hangs)
+    assert api.post("/api/gifts/refresh")["asked"] is True and until(lambda: tiktok._reading)
+    began = time.monotonic()
+    tiktok.shut_down()                                                                          # as app.py does it
+    state.finish(10)
+    assert time.monotonic() - began < 5 and not state._jobs and not tiktok._reading
+    tiktok.shut_down()                                                                          # with nothing under way
+
+
+def test_a_name_that_stands_in_the_list_with_two_prices_has_the_one_of_the_gift_sold_everywhere(api):
+    car = lambda coins, everywhere: {"name": "Sports Car", "diamond_count": coins, "is_global_gift": everywhere}      # noqa: E731
+    with app.app_context():
+        for rows in ([car(7000, True), car(4999, False)], [car(4999, False), car(7000, True)]):
+            assert gifts.learn({"gifts": rows, "pages": [{"gifts": rows}]}) == 1 and gifts.price("sports car") == 7000
+        for rows in ([12000, 1], [1, 12000]):                                                   # both are sold everywhere: the cheap one must not make the dear one cheap
+            gifts.learn({"gifts": [{"name": "Red Lightning", "diamond_count": coins, "is_global_gift": True} for coins in rows]})
+            assert gifts.price("Red Lightning") == 12000
+        gifts.remember("Red Lightning", "", 1)
+        assert gifts.price("Red Lightning") == 12000
+        gifts.learn({"gifts": [{"name": "Red Lightning", "diamond_count": 9000}]})
+        assert gifts.price("Red Lightning") == 9000                                             # TikTok's list can lower a price, a gift on a stream cannot
 
 
 def test_gifts_for_a_guest_can_be_left_out(stage, api, run_now):
@@ -911,38 +980,6 @@ def test_every_list_of_viewers_offers_what_the_server_understands():
         assert f'id="{name}-fan-field"' in page(name + ".html") and f'TN.fanField("#{name}-fan-field")' in (ROOT / f"static/js/dashboard/{name}.js").read_text(encoding="utf-8")
 
 
-def test_a_gift_nobody_has_seen_gets_a_hint_under_its_field(tmp_path):
-    """The real script of the Gift Catalogue tab, with just enough of a page around it."""
-    import shutil
-    import subprocess
-    node = shutil.which("node")
-    if not node:
-        pytest.skip("Node is not installed")
-    script = tmp_path / "check.js"
-    script.write_text("""
-const listeners = {}, options = [{ value: "Rose" }, { value: "Finger Heart" }];
-const list = { options: options, appendChild(option) { options.push(option); } };
-global.window = global; global.getComputedStyle = function (node) { return { display: node.grid ? "grid" : "block" }; };
-global.document = { addEventListener(kind, fn) { listeners[kind] = fn; }, createElement() { return { dataset: {}, style: {}, matches() { return true; }, remove() { this.field.nextElementSibling = null; } }; } };
-global.TN = { $() { return list; }, html: String.raw, setHTML() {}, fmt: {}, t(text) { return text; }, tab() {}, on() {}, debounce(fn) { return fn; }, socket: { on() {} },
-  api() { return Promise.resolve({ gifts: [{ name: "Boat Party" }] }); } };
-require(process.argv[2]);
-const spot = function () { return { nextElementSibling: null, matches(what) { return what.includes("gift-names"); }, after(hint) { hint.field = this; this.nextElementSibling = hint; } }; };
-const field = Object.assign(spot(), { value: "", parentElement: {} });
-const type = function (value) { field.value = value; listeners.change({ target: field }); return field.nextElementSibling ? field.nextElementSibling.textContent : ""; };
-const button = spot(), inGrid = Object.assign(spot(), { value: "Roze", parentElement: { grid: true, lastElementChild: button } });
-setTimeout(function () {
-  const said = [type("Roze"), type("Rozze"), type("rose"), type("Roze"), type(""), type(" boat party ")];
-  listeners.change({ target: inGrid });                            // a row of the timer: gift, seconds, a button. The hint goes under all of it
-  console.log(JSON.stringify([said, inGrid.nextElementSibling, button.nextElementSibling.style.gridColumn]));
-}, 20);
-""", encoding="utf-8")
-    done = subprocess.run([node, str(script), str(ROOT / "static/js/dashboard/gifts.js")], capture_output=True, encoding="utf-8", timeout=30, check=False)
-    assert done.returncode == 0, done.stderr
-    hint = "TikNova has not seen this gift yet. Check the spelling."
-    assert json.loads(done.stdout) == [[hint, hint, "", hint, "", ""], None, "1 / -1"]
-
-
 def test_a_login_of_an_earlier_version_is_gone_from_the_disk_as_well():
     """Deleting a setting leaves its old text in the database file and in the one with the latest changes until something else takes the place."""
     from tiknova import chatbot
@@ -954,14 +991,6 @@ def test_a_login_of_an_earlier_version_is_gone_from_the_disk_as_well():
         assert kept()
         chatbot.seed_defaults()
     assert not kept()
-
-
-def test_a_wrong_gift_name_that_was_saved_long_ago_gets_the_hint_as_well():
-    """Every form is filled by TN.form.fill, so that is where a stored name is looked at; the list of the timer is drawn by itself."""
-    core = (ROOT / "static/js/dashboard/core.js").read_text(encoding="utf-8")
-    fill = core[core.index("    fill(container, data) {"):core.index("function fanField")]
-    assert 'if (field.getAttribute("list") === "gift-names") TN.gifts.check(field);' in fill
-    assert """$$('#timer-gifts [data-field="gift"]').forEach(TN.gifts.check);""" in (ROOT / "static/js/dashboard/timer.js").read_text(encoding="utf-8")
 
 
 def test_what_happens_to_an_answer_is_said_in_the_language_of_the_app():

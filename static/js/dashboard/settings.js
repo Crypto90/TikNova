@@ -175,6 +175,7 @@
     TN.toast(TN.t("Loaded: {0} rules, {1} commands, {2} goals.", [result.rules, result.commands, result.goals]), "success");
     if (result.settings) TN.toast("The options of the wheel, timer, speech, hotkeys, games and everything else come from the file now.", "info", 6000);
     if (result.left_out) TN.toast(TN.count(result.left_out, "{0} entry that does something outside TikNova was left out.", "{0} entries that do something outside TikNova were left out."), "info", 6000);
+    if (result.no_room) TN.toast(TN.count(result.no_room, "{0} gift preset was left out: there can be up to 30.", "{0} gift presets were left out: there can be up to 30."), "info", 6000);
     if (result.look.length) TN.showList("These rules need a look", "They are loaded, but cannot do their work yet. Sounds and pictures do not travel with a setup file: add them under Sounds and Alert Media.", result.look.map(function (one) {
       return html`<div class="flex flex-wrap gap-x-3 py-2 border-b border-gray-800"><span class="font-bold text-white">${one.name}</span><span class="text-gray-300">${TN.t(one.problem)}</span><span class="text-gray-400 break-all">${one.file}</span></div>`; }));
     paintProfiles(await api("/api/profiles"));

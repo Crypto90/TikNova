@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1{% if phone %}, viewport-fit=cover, user-scalable=no{% endif %}">
     <title data-notranslate>{% if program %}{{ program }}{% else %}TikNova - {{ overlay.name }}{% endif %}</title>
     <link rel="stylesheet" href="/static/css/overlay.css">
+    {% block head %}{% endblock %}
     <style>{% block style %}{% endblock %}</style>
 </head>
 <body>

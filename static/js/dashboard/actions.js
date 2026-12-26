@@ -199,7 +199,7 @@
   // The gift animations of the alerts overlay, with the kinds of gifts each one is used for.
   const GALLERY = [
     ["lanes", "giftbox", "Small cards", "the everyday alert; the same gift again raises the counter"],
-    ["rose", "rose", "Rose petals", "Rose, Rosa, flowers, bouquets, Sakura"], ["hearts", "heart", "Hearts", "Heart Me, Finger Heart, Hand Hearts, Love you, kisses"],
+    ["rose", "rose", "Rose petals", "Rose, Rosa, flowers, bouquets, Sakura"], ["hearts", "heart", "Hearts", "Heart Me, Finger Heart, Hand Heart, Love you, kisses"],
     ["tiktok", "note", "TikTok glitch", "TikTok"], ["gg", "gamepad", "GG arcade", "GG, Game Controller"], ["sweets", "doughnut", "Sweets", "Doughnut, Ice Cream Cone, cakes, candy"],
     ["perfume", "sparkle", "Sparkling mist", "Perfume, Lipstick, Mirror"], ["party", "popper", "Party", "Confetti, Fireworks, Balloons, Garland, Thumbs Up"],
     ["cash", "banknote", "Cash rain", "Money Gun, Gold Mine, coins, treasure"], ["paws", "pup", "Paws", "Corgi, Panda, kittens, bunnies, Tiny Diny"],

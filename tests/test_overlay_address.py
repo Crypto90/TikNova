@@ -62,7 +62,7 @@ def test_nothing_else_answers_under_the_name():
         "/overlay/<overlay_id>", "/overlay/goals/<int:goal_id>", "/widget", "/static/<path:filename>", "/i18n.js", "/user/sounds/<path:filename>", "/user/media/<path:filename>",
         "/tts/<path:filename>", "/avatars/<path:filename>", "/levels/home/<level>/scripts", "/levels/home/<level>/picture", "/levels/home/<level>/<path:name>",
         "/api/games/<game>", "/api/game/current", "/api/gifts", "/api/giveaway", "/api/giveaway/pool", "/api/goals", "/api/i18n", "/api/interactions", "/api/lastx", "/api/leaderboard",
-        "/api/overlays/coinjar", "/api/spotify/cover", "/api/stats", "/api/timer", "/api/wheel", "/api/widget_sync", "/api/widgets/socials",
+        "/api/overlays/coinjar", "/api/songs/board", "/api/spotify/cover", "/api/stats", "/api/timer", "/api/wheel", "/api/widget_sync", "/api/widgets/socials",
         "/api/home/places", "/api/shine/places"}
     assert sends == {"/api/home/config", "/api/shine/config", "/api/lamp/config", "/api/mark_played"}
     for game in ("home", "shine", "lamp"):                                    # the buttons of the dashboard, and settings no page shows
@@ -71,6 +71,7 @@ def test_nothing_else_answers_under_the_name():
     for path in ("/", "/dock/chat", "/api/settings", "/api/stream/token/saved", "/api/stream/settings", "/api/remote", "/api/backup/export", "/api/logs", "/api/home/levels", "/events", "/remote/x/rule/1"):
         assert not let_in(path), path
     assert not let_in("/api/home/levels/redeem", "POST") and not let_in("/api/overlays/links", "POST")
+    assert let_in("/api/gifts") and not any(let_in(path, method, sent={}) for path in ("/api/gifts/refresh", "/api/gifts/presets") for method in ("GET", "POST"))
 
 
 def test_the_two_names_do_not_reach_each_other(client):

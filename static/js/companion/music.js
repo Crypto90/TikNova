@@ -60,13 +60,14 @@
     const clear = function () { return [CP.careful(say("Clear queue"), function () { return CP.post("/api/action", { action: "clear" }); }, "small bad"), el("p", "hint ends", say("All waiting songs and the current one are removed."))]; };
     const reason = el("p"), rest = CP.box("keys", CP.button(say("Play them"), function () { return CP.post("/api/music/play"); }, "small main", "play"), ...clear()), note = CP.box("why", reason, rest);
     const requests = CP.toggle(say("Viewers may request songs"), true, function (on) { return CP.post("/api/songs/config", { enabled: on }); }), refused = el("p", "hint");
+    const seen = CP.box("keys", CP.button(say("What your viewers see"), function () { openSeen(); }, "", "eye"));
     refused.hidden = true; refused.dir = "auto";
     const list = CP.box("songs"), count = el("span", "count"), found = CP.box("songs"), search = el("form", "write"), field = el("input"), go = el("button", "key main");
     const upNext = CP.head(say("Up next"), count, CP.button(say("Played"), function () { openPlayed(); }, "small")), foot = CP.box("keys", ...clear());
     field.type = "search"; field.autocomplete = "off"; field.enterKeyHint = "search";
     go.type = "submit"; go.setAttribute("aria-label", say("Search")); go.append(CP.sign("search", 22));
     search.append(field, go);
-    area.box.append(source, CP.box("card now", CP.box("song-now", cover, CP.box("words", title, under, time)), seek, transport, loudness, lists), note, search, found, upNext, list, foot, requests, refused);
+    area.box.append(source, CP.box("card now", CP.box("song-now", cover, CP.box("words", title, under, time)), seek, transport, loudness, lists), note, search, found, upNext, list, foot, requests, seen, refused);
 
     const playing = function () { return inSpotify() ? spotify.playing : Boolean(current()) && !paused; };
     function progress() {
@@ -196,6 +197,41 @@
       paintMenu();
     }
 
+    // ── What the viewers see: the two overlays, the chatbot and the design ──
+    const LOOKS = [...document.querySelectorAll("#looks [data-look]")].map(function (node) { return [node.dataset.look, node.textContent]; });
+    let paintSeen = function () {};
+    function openSeen() {
+      const watchers = [];
+      const save = function (name) { return async function (value) { const result = await CP.post("/api/songs/config", { [name]: value }); if (result.success === false) paintSeen(); return result; }; };
+      function lever(name, label, hint) {
+        const node = CP.toggle(label, false, save(name), hint);
+        watchers.push(function () { node.set(Boolean(settings[name])); });
+        return node;
+      }
+      /** A design by its name. One of an older version, which is not offered any more, stands in the list as long as it is worn. */
+      function design(name, label, before) {
+        const node = CP.select(label, save(name)), known = (before ? [before] : []).concat(LOOKS);
+        node.fill(known);
+        watchers.push(function () {
+          const now = settings[name];
+          if (now === undefined) return;                    // the computer has not answered yet
+          if (![...node.children].some(function (option) { return option.value === now; })) node.fill(known.concat([[now, now]]));      // only then: a list that is open would close
+          node.value = now;
+        });
+        return node;
+      }
+      const same = ["", say("The same as the player")];
+      CP.sheet(say("What your viewers see"), [
+        CP.part(say("Design"), "paintpot", design("look", say("Design")), el("p", "hint", say("One look for the player, the next songs and the answers. It changes at once, also in OBS."))),
+        CP.part(say("Next Songs"), "note", lever("show_next", say("Show it on the stream")), CP.named(say("Design"), design("look_next", say("Design of the next songs"), same))),
+        CP.part(say("Song Request Answers"), "check", lever("show_answers", say("Show it on the stream")), CP.named(say("Design"), design("look_answers", say("Design of the answers"), same))),
+        CP.part(say("Chatbot"), "bot", lever("answer_added", say("The chatbot confirms a song that was added")), lever("answer", say("The chatbot tells viewers why a request was refused"))),
+        el("p", "hint", say("Your viewers see an overlay only if it is in your scene in OBS. Its link is on the computer, under Song Requests.")),
+      ], function () { paintSeen = function () {}; });
+      paintSeen = function () { watchers.forEach(function (run) { run(); }); };
+      paintSeen();
+    }
+
     // ── The search ─────────────────────────────────────────────────────────
     // On YouTube, or in Spotify if its app can be asked. What is found there goes where the streamer is looking: from the requests into
     // the queue of requests, from the view of Spotify into its own.
@@ -317,7 +353,7 @@
       late = null;
       if (!data.success) return;
       settings = data.settings; where = data.where; stuck = data.stuck; left = data.left || 0; spotify = data.spotify; at = data.position; since = spotifySince = now;
-      takeQueue(data);
+      takeQueue(data); paintSeen();
       mine.forEach(function (again) { again(); });
       if (played) played();
     });
@@ -326,7 +362,7 @@
     TN.on("music_player", hear(function (data) { where = data.where; paint(); }));
     TN.on("music_stuck", hear(function (data) { stuck = data.stuck; paint(); }));
     TN.on("music_left", hear(function (data) { left = data.id; paint(); }));
-    TN.on("music_settings", hear(function (data) { settings = data; paint(); }));
+    TN.on("music_settings", hear(function (data) { settings = data; paint(); paintSeen(); }));
     TN.on("spotify_state", hear(function (data, now) { spotify = data; spotifySince = now; paint(); }));
     TN.on("history_update", function () { if (played) played(); });
     let forget = 0;

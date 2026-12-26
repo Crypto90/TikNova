@@ -5,8 +5,8 @@ import logging
 import socket
 import threading
 
-from . import (account, actions, arcade, backup, chatbot, clash, comet, companion, dictation, drift, economy, engine, eventfeed, gamedetect, games, gifts, giveaway, goals, hotkeys, i18n,  # noqa: F401
-               guard, guess, home, hosted, integrations, island, lamp, levels, logbook, media, misc, moderation, music, obs, pads, pages, pictures, play, pond, quiz, remote, room, rounds, shine, skyline, songs, spotify, sprint, standstill, stardrop, stream, streams, tiktok, timer, titan, translate, treasure, tts, updater, vault, versus, wheel, widgets, worldclock)
+from . import (account, actions, arcade, backup, chatbot, clash, comet, companion, dictation, drift, economy, engine, eventfeed, gamedetect, games, gifts, giftsets, giveaway, goals, hotkeys, i18n,  # noqa: F401
+               guard, guess, home, hosted, integrations, island, lamp, levels, logbook, matches, media, misc, moderation, music, obs, pads, pages, pictures, play, pond, quiz, remote, room, rounds, shine, skyline, songboard, songs, spotify, sprint, standstill, stardrop, stream, streams, tiktok, timer, titan, translate, treasure, tts, updater, vault, versus, wheel, widgets, worldclock)
 from .core import app, cfg_get, cfg_update, ensure_schema, logger
 from .ports import _is_free, choose_port, listen  # noqa: F401 - app.py and the tests know them from here
 from .state import lastx_save
@@ -20,6 +20,7 @@ def init() -> None:
     with app.app_context():
         ensure_schema()
         chatbot.seed_defaults()
+        gifts.tidy()
 
 
 def start_background() -> None:

@@ -81,6 +81,10 @@ class _Game:
             _take(event)
 
     @staticmethod
+    def match() -> None:
+        """There is no match bar in this game."""
+
+    @staticmethod
     def words(sentence: str) -> str:
         return WORDS.get(sentence, sentence)
 

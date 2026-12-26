@@ -882,7 +882,7 @@
       if (!TUNED[data.effect] || !music || !music.sting(TUNED[data.effect]) || data.effect === "zero") SFX.sample(SOUND[data.effect], data.support === "tap" ? { gain: 0.5 } : undefined);
       if (!trouble) deckNow.glad(2200);
       if (data.effect === "zero") rise(who);
-      else if (data.effect === "drone") { for (let n = 0; n < times; n++) if (data.support !== "tap" || drones.length < 10) drone(who, data.support === "tap" ? 10 : data.support ? 15 : 30); }      // a tapper's own drone is a short visit, and ten at once are enough
+      else if (data.effect === "drone") { for (let n = 0; n < times; n++) if (!["tap", "gift"].includes(data.support) || drones.length < 10) drone(who, data.support === "tap" ? 10 : data.support ? 15 : 30); }      // a tapper's own drone is a short visit, and ten at once are enough
       else if (data.effect === "turbo") turbo = Math.max(now, turbo) + 20000 * times;
       else if (data.effect === "crew") {
         ripple(0, 0, 0.5);

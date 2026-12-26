@@ -74,7 +74,7 @@ def test_other_gifts_help_by_their_worth_and_a_closed_game_hears_nothing(api, ga
     page = sockets("overlay")
     gift(api, "yuki", "Paper Crane", coins=99)
     gift(api, "yuki", "Corgi", coins=299, count=2)
-    assert [e["effect"] for e in effects(page)] == ["crew", "wave", "zero"]      # two big gifts in a row in a quiet chat: gift power is full
+    assert [(e["effect"], e["times"]) for e in effects(page)] == [("crew", 3), ("crew", 3), ("zero", 1)]      # the crew costs 30 and the wave 1000; two big gifts in a row in a quiet chat: gift power is full
     api.post("/api/shine/config", {"others": False})
     gift(api, "yuki", "Paper Crane", coins=99)
     assert effects(page) == []

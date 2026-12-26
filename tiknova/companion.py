@@ -41,7 +41,7 @@ from werkzeug.exceptions import HTTPException, RequestEntityTooLarge
 from werkzeug.serving import ThreadedWSGIServer, WSGIRequestHandler
 from werkzeug.wrappers import Request, Response
 
-from . import arcade, i18n, play, qr
+from . import arcade, gifts, giftsets, i18n, play, qr, songs
 from .core import SECOND_DOOR, VERSION, app, as_int, body, cfg_get, cfg_set, cfg_update, emit, fail, logged, logger, notify, ok, onlookers, seldom, socketio
 
 SPACE = "/companion"
@@ -76,19 +76,24 @@ clock = time.time                                        # tests put their own c
 
 # ── What a device may ask for ────────────────────────────────────────────────
 # The shape of an answer: True is everything there is (a number, a text, a list of texts), a dict names the fields that go
-# through, and a list with one shape in it stands for a list of such things.
+# through, and a list with one shape in it stands for a list of such things. A function is given what there is, and says itself what goes through.
 
 ALL = True
+
+
 TEXT, NUMBER, SWITCH = str, float, (True, False)         # what a field of a request may be, if not one of a few values or a text of a certain form
 STATS = {name: ALL for name in ("started_at", "began", "viewers", "peak_viewers", "likes", "diamonds", "gifts", "followers", "shares", "subscribers", "messages")}
 CLOCK = {name: ALL for name in ("running", "remaining", "ends_at", "server_time", "added")}
 GOALS = [{name: ALL for name in ("id", "name", "goal_type", "target_value", "current_value", "active")}]
 MESSAGE = {name: ALL for name in ("id", "username", "nickname", "avatar_url", "message", "translated", "language", "language_name", "is_command", "created_at")} | {"roles": {name: ALL for name in ("moderator", "subscriber", "fan_level")}, "badges": [{name: ALL for name in ("kind", "side", "text", "place", "icon", "picture", "color")}]}
 SONG = {name: ALL for name in ("id", "title", "requester", "thumbnail_url", "is_playing", "duration", "video_id", "channel", "platform", "uri")}
+REQUESTS = {name: ALL for name in ("enabled", "volume", "here", "answer", "answer_added", "show_next", "show_answers", "look", "look_next", "look_answers")}      # and neither prices nor who is barred
 SPOTIFY = {name: ALL for name in ("running", "playing", "title", "artist", "cover", "position", "duration", "volume", "ad", "can", "search", "shuffle", "repeat")}
 PERSON = {name: ALL for name in ("username", "nickname", "avatar_url")}
 GIVEAWAY = {**{name: ALL for name in ("phase", "number", "prize", "prize_coins", "word", "count", "left", "paused", "held")},
             "winners": [{**PERSON, **{name: ALL for name in ("status", "left", "shows_in", "here", "again")}}]}
+MATCH = {**{name: ALL for name in ("left", "most", "over", "result")}, "bonus": {name: ALL for name in ("times", "in", "for")},
+         "sides": [{"people": [{name: ALL for name in ("name", "avatar_url")}], "points": ALL}]}      # without the helpers: the bar has no place for them
 WORLD = {**{name: ALL for name in ("enabled", "open", "round", "phase", "deck", "begun", "next", "stay", "after", "left", "total", "dirt", "elapsed", "ready", "meter", "autopilot", "won")},
          "card": {"name": ALL}}
 SMALL_GAME = {**{name: ALL for name in ("running", "held", "wins", "target", "count", "total", "remaining", "question", "options", "counts", "left", "right", "left_label", "right_label", "goals", "saves", "currency")},
@@ -102,6 +107,7 @@ SPINS = {name: ALL for name in ("count", "left_over", "names")}
 DONE: dict = {}                                          # it worked, and that is all there is to say
 ANSWERS = {name: ALL for name in ("my_language", "my_language_name", "chat", "autocorrect", "reply_speak", "reply_show", "voices")}      # the languages, and what happens to an answer
 SPEECH = {name: ALL for name in ("enabled", "voice", "volume", "permissions", "read_name", "random_voice", "read_translation")}      # and no filter words: some would rather not see them on a screen
+PRESETS = {**{name: ALL for name in ("game", "all", "preset", "changed", "mixture")}, "sets": [{name: ALL for name in ("id", "name", "least", "most")}]}      # and not which gift does what
 AUDIENCES = {"places": [{"zone": ALL, "country": ALL, "main": ALL}], "on_live": ALL}
 
 
@@ -140,6 +146,7 @@ _SPOTIFY = re.compile(r"spotify:(?:track|album|playlist|artist|episode|show):[A-
 _LANGUAGE = re.compile(r"[A-Za-z]{2,3}(?:-[A-Za-z]{2,4})?")
 _WRITTEN_IN = re.compile(r"auto|" + _LANGUAGE.pattern)
 _VOICE = re.compile(r"(?:edge:)?[A-Za-z0-9_()-]{2,70}")                                  # what the voice services call their voices
+_PRESET = re.compile(r"[A-Za-z0-9_-]{1,20}")                                               # one of TikNova's own, one the streamer has made, or "before"
 _ZONE, _COUNTRY = re.compile(r"[A-Za-z_]+(?:/[A-Za-z0-9_+-]+){1,2}"), re.compile(r"[A-Z]{2}")
 _PICTURE = re.compile(r"https://[^\s\"'<>]{1,240}|/static/icon-96\.png|")                 # never an address of the app: it would be asked for wherever the picture is shown
 
@@ -153,6 +160,7 @@ WAYS = (
     _way("GET", r"/api/i18n", {"language": ALL, "audience": ALL, "version": ALL}),
     # Live
     _way("GET", r"/api/status", {"version": ALL, "username": ALL, "state": ALL, "connected": ALL, "error": ALL, "stats": STATS}),
+    _way("GET", r"/api/stats", {"match": MATCH}, pace=Pace(30, 60)),                 # the match that runs, for a page that was opened or got its connection back
     _way("POST", r"/api/tiktok/connect", {"state": ALL}, pace=Pace(3, 60)),          # TikTok allows a few connections an hour
     _way("GET", r"/api/timer", {"timer": CLOCK}),
     _way("POST", r"/api/timer/(?:start|pause|reset)", {"timer": CLOCK}),
@@ -192,10 +200,11 @@ WAYS = (
                                              "data": {name: ALL for name in ("gift", "repeat_count", "diamonds", "gift_image", "label")} | {"to_guest": {"nickname": ALL}}}]}),
     # Music
     _way("GET", r"/api/music", {"queue": [SONG], "playback_state": ALL, "where": ALL, "stuck": ALL, "left": ALL, "spotify": SPOTIFY,
-                                "position": {name: ALL for name in ("song", "position", "duration", "blocked")}, "settings": {name: ALL for name in ("enabled", "volume", "here")}}),
+                                "position": {name: ALL for name in ("song", "position", "duration", "blocked")}, "settings": REQUESTS}),
     _way("POST", r"/api/music/(?:toggle|play|pause|skip)", DONE),
     _way("POST", r"/api/music/play_now", DONE, {"value": NUMBER}),
-    _way("POST", r"/api/songs/config", {"config": {"enabled": ALL, "volume": ALL}}, {"enabled": SWITCH, "volume": NUMBER}),
+    _way("POST", r"/api/songs/config", {"config": REQUESTS}, {"enabled": SWITCH, "volume": NUMBER, "answer": SWITCH, "answer_added": SWITCH, "show_next": SWITCH, "show_answers": SWITCH,
+                                                             "look": songs.LOOKS, "look_next": ("", *songs.LOOKS), "look_answers": ("", *songs.LOOKS)}),
     _way("POST", r"/api/action", DONE, {"action": ("remove", "first", "clear"), "id": NUMBER}),
     _way("POST", r"/api/songs/block", DONE, {"id": NUMBER}, pace=Pace(20, 60)),          # allowing one again is up to the computer
     _way("GET", r"/api/history", {"total": ALL, "history": [{**SONG, "played_at": ALL}]}, pace=LOOKS),
@@ -244,16 +253,19 @@ WAYS = (
     _way("GET", r"/api/(?:shine|home)", {"state": WORLD}),
     _way("POST", r"/api/(?:shine|home)/(?:play|then)", {"state": WORLD}, {"deck": TEXT}),
     _way("POST", r"/api/(?:shine|home)/(?:new|pulse)", {"state": WORLD}),
+    _way("GET", r"/api/gifts/choice", PRESETS),
+    _way("POST", r"/api/gifts/choose", PRESETS, {"game": gifts.GAMES, "id": _PRESET}, pace=Pace(20, 20)),      # viewers see at once what their gifts do now. Chosen only: what makes and changes presets (/api/gifts/presets) is not here
     _way("GET", r"/api/(?:shine|home)/places", {"places": [{"deck": ALL, "name": ALL, "picture": ALL}]}),
 )
 _SWITCH = {"state": {"enabled": ALL}}                     # a game is switched on and off through its settings: that one field and no other
 
 # What the page itself is made of. It is shown before a device is known, or nobody could enter a code.
-FILES = re.compile(r"/static/(?:js/companion/[a-z]+\.js|js/(?:overlay|art|worldclock|socket\.io\.min)\.js|css/companion\.css|img/companion/[a-z0-9_-]+\.(?:webp|mp4|png|svg)|icon-96\.png)")
+FILES = re.compile(r"/static/(?:js/companion/[a-z]+\.js|js/(?:overlay|art|worldclock|gift_sets|socket\.io\.min)\.js|css/companion\.css|img/companion/[a-z0-9_-]+\.(?:webp|mp4|png|svg)|icon-96\.png)")
 
 EVENTS = {
     "stats": STATS,
     "tiktok_status": {"state": ALL, "error": ALL},
+    "match": MATCH,
     "timer_updated": CLOCK,
     "timer_ended": DONE,
     "goals_updated": {"goals": GOALS},
@@ -274,14 +286,17 @@ EVENTS = {
     "history_update": DONE,
     "song_request_result": {name: ALL for name in ("success", "message", "requester")},
     "wheel_waiting": SPINS,
-    "music_settings": {"enabled": ALL, "volume": ALL, "here": ALL},
+    "music_settings": REQUESTS,
     "spotify_state": SPOTIFY,
     "giveaway_updated": {"state": GIVEAWAY, "event": ALL},
     "giveaway_entered": {"count": ALL},
     "game_updated": {"game": ALL, "state": SMALL_GAME},
     "arcade_changed": {"game": ALL, "enabled": ALL},
-    "home_updated": {"state": WORLD},
-    "shine_updated": {"state": WORLD},
+    "home_updated": {"state": WORLD, "event": ALL},
+    "shine_updated": {"state": WORLD, "event": ALL},
+    "lamp_updated": {"event": ALL},        # "config": perhaps another gift does something now
+    "gift_presets": DONE,                  # and here a preset was made, renamed or deleted
+    "gift_choice": DONE,                   # or chosen, or the switch "For all games" was moved
     "home_levels_updated": DONE,
     "play_windows": {"remembered": ALL},   # a game was closed: its window can be opened as it was
     "setup_loaded": DONE,
@@ -293,6 +308,8 @@ def only(value, shape):
     """Of ``value`` what ``shape`` names, and nothing else."""
     if shape is ALL:
         return value
+    if callable(shape):
+        return shape(value)
     if isinstance(shape, list):
         return [only(item, shape[0]) for item in value] if isinstance(value, list) else []
     return {name: only(value[name], inner) for name, inner in shape.items() if name in value} if isinstance(value, dict) else None
@@ -733,8 +750,23 @@ def _still_in(device: str) -> bool:
         return any(one["id"] == device for one in _devices())
 
 
+def _expected(said) -> bool:
+    """Whether a message of a device goes on to the app. The page has one thing to tell it: which events it wants to hear. Anything else that calls itself
+    an event would end as a report of a failure in the log, one for every message, and soon there would be nothing else in there."""
+    if not isinstance(said, str) or said.startswith(("45", "46")):       # an event in pieces, as for sending files
+        return False
+    if not said.startswith("42"):                        # signs of life, the beginning and the end
+        return True
+    try:
+        told = json.loads(said[said.index("["):])
+    except (ValueError, RecursionError):
+        return False
+    return len(told) == 2 and told[0] == "listen" and isinstance(told[1], list)
+
+
 class _Words(socketio.server.eio._async["websocket"]):
-    """A live connection of a device: its messages have an end, and there are not endlessly many of them. Those of the app's own pages stay as they are."""
+    """A live connection of a device: its messages have an end, there are not endlessly many of them, and what no page says is dropped. Those of the app's own
+    pages stay as they are."""
 
     def __call__(self, environ, start_response):
         self.times = deque(maxlen=MESSAGES) if SECOND_DOOR in environ else None
@@ -743,12 +775,13 @@ class _Words(socketio.server.eio._async["websocket"]):
         return super().__call__(environ, start_response)
 
     def wait(self):
-        said = super().wait()
-        if self.times is not None and said is not None:
+        while (said := super().wait()) is not None and self.times is not None:
             self.times.append(time.monotonic())
             if len(self.times) == MESSAGES and self.times[-1] - self.times[0] < MESSAGES_SECONDS:
                 self.close()
                 return None
+            if _expected(said):
+                break
         return said
 
     def close(self):

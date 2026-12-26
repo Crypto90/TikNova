@@ -17,7 +17,7 @@ from datetime import timedelta
 
 from flask import Response, request
 
-from . import actions, arcade, chatbot, economy, gamedetect, games, giveaway, goals, hotkeys, integrations, pages, songs, timer, translate, tts, wheel, widgets, worldclock
+from . import actions, arcade, chatbot, economy, gamedetect, games, gifts, giveaway, goals, hotkeys, integrations, pages, songs, timer, translate, tts, wheel, widgets, worldclock
 from .core import (VERSION, ActionRule, ChatCommand, EconomyConfig, GoalConfig, Settings, app, as_int, body, cfg_get, cfg_set, cfg_together, cfg_update, db,
                    emit, fail, logger, now, ok)
 from .state import session
@@ -35,7 +35,7 @@ _NOW = {                            # how a game stands is not part of a setup
     "poll": ("running", "ends_at", "votes", "winner", *_CLOCK),
 }
 _NOT_IN_FILES = ("minecraft", "streamerbot")      # addresses on this computer or in this home: they are no use elsewhere, and the saved password goes to them
-_ONLY_IN_FILES = ("ignored", "quiz_left_out", "guess_left_out")      # who is ignored and which questions were taken out does not depend on the setup of the evening, so switching profiles leaves it alone
+_ONLY_IN_FILES = ("ignored", "quiz_left_out", "guess_left_out", "gift_presets")      # who is ignored, which questions were taken out and which gift presets the streamer has made does not depend on the setup of the evening, so switching profiles leaves it alone
 _ONLY_TRUSTED = {"discord": ("live_alert", "live_message"), "game": ("manual_name", "manual_image")}
 
 
@@ -47,6 +47,7 @@ def _features() -> dict[str, tuple[dict, tuple]]:
     """Every feature that belongs to a setup: an example of what is stored for it (it says which settings there are and what
     kind of value each one is) and the settings that stay out, because they are secret or say how things stand right now."""
     segment = {"label": "", "color": "", "weight": 1.0, "rule_id": 0, "coins": 0}
+    preset = {"name": "", "taps": 0, **dict.fromkeys(gifts.STEPS, "")}
     return {
         "tts": ({**tts.DEFAULTS, "rate": -50, "pitch": -50, "filter_words": [""]}, ()),
         "tts_users": ({_ANY: {"voice": "", "blocked": False}}, ()),
@@ -62,6 +63,7 @@ def _features() -> dict[str, tuple[dict, tuple]]:
         "economy": (economy.EXTRA_DEFAULTS, ()),
         "giveaway": (giveaway.DEFAULTS, ()),
         "giveaway_presets": ({"saved": {_ANY: giveaway.DEFAULTS}}, ()),
+        "gift_presets": ({"own": [{**preset, "id": ""}], "before": {_ANY: preset}}, ()),
         "quiz_own": ({"text": ""}, ()),
         "quiz_left_out": ({"marks": [""]}, ()),
         "guess_left_out": ({"marks": [""]}, ()),
@@ -144,6 +146,8 @@ def _tidy(key: str, stored, example: dict) -> dict:
         value = {name: pages._options(pages._BY_ID[name], options) for name, options in stored.items() if name in pages._BY_ID}
         return {name: options for name, options in value.items() if options}
     value = _fit(stored, example) or {}
+    if key == "songs":
+        value.update({name: value[name][:50] for name in ("look_next", "look_answers") if name in value})
     if key == "wheel" and "segments" in value:
         value["segments"] = wheel._clean_segments(value["segments"])
         if len(value["segments"]) < 2:
@@ -160,6 +164,8 @@ def _tidy(key: str, stored, example: dict) -> dict:
         value = giveaway._changes(value, giveaway.DEFAULTS)
     elif key == "giveaway_presets":
         value = {"saved": {name[:60]: giveaway._changes(preset, giveaway.DEFAULTS) for name, preset in value.get("saved", {}).items()}}
+    elif key == "gift_presets":
+        value = gifts.clean_presets(value)
     return value
 
 
@@ -309,9 +315,11 @@ def _put_entries(setup: dict, wanted: list[dict], replace: bool, newest: int) ->
     return rules, rows, new
 
 
-def _keep_names(key: str, current: dict, incoming: dict) -> None:
+def _keep_names(key: str, current: dict, incoming: dict) -> int:
     """Whom the streamer has blocked stays blocked, and an own voice stays with its viewer: names are added by a record, never taken
-    away. Otherwise a viewer blocked last night could speak again after switching to a profile from last week."""
+    away. Otherwise a viewer blocked last night could speak again after switching to a profile from last week. The same goes for
+    the gift presets the streamer has made. Returns how many of these there was no room for."""
+    no_room = 0
     if key in ("tts_users", "ignored"):
         incoming.update(current)
     elif key == "songs":
@@ -319,22 +327,26 @@ def _keep_names(key: str, current: dict, incoming: dict) -> None:
             kept = current.get(name) or []
             if kept:
                 incoming[name] = [*kept, *(one for one in incoming.get(name) or [] if one not in kept)][:most]
+    elif key == "gift_presets":
+        incoming["own"], no_room = gifts.joined(current.get("own") or [], incoming["own"])
+        incoming["before"] = {**incoming["before"], **current.get("before", {})}
     elif key.endswith("_left_out"):
         incoming["marks"] = list(dict.fromkeys([*current.get("marks", []), *incoming.get("marks", [])]))
     elif key == "giveaway" and current.get("blocked"):
         more = giveaway._names(incoming.get("blocked")) - giveaway._names(current["blocked"])
         incoming["blocked"] = ", ".join([current["blocked"], *sorted(more)])[:4000]
+    return no_room
 
 
-def _put_settings(setup: dict, put, rules: dict[int, int], file: bool, trusted: bool) -> int:
-    """Write the settings of the features. Returns how many features were in the record."""
-    count = 0
+def _put_settings(setup: dict, put, rules: dict[int, int], file: bool, trusted: bool) -> tuple[int, int]:
+    """Write the settings of the features. Returns how many features were in the record, and how many gift presets there was no room for."""
+    count = no_room = 0
     for key, (_example, out) in _features().items():
         if key not in setup["settings"] or (file and key in _NOT_IN_FILES) or (key == "ignored" and not trusted):
             continue
         stays = set(out) | set(() if trusted else _ONLY_TRUSTED.get(key, ())) | ({"enabled"} if file and key in arcade._GAMES else set())      # a file does not start a game
         current, incoming = cfg_get(key), {k: v for k, v in setup["settings"][key].items() if k not in stays}
-        _keep_names(key, current, incoming)
+        no_room += _keep_names(key, current, incoming)
         if setup["complete"]:
             current = {k: v for k, v in current.items() if k in stays}      # what the record does not name stood at its default
         put(key, {**current, **_relink(key, incoming, rules)})
@@ -348,7 +360,7 @@ def _put_settings(setup: dict, put, rules: dict[int, int], file: bool, trusted: 
     if setup["look"] and look:
         for key, value in setup["look"].items():
             setattr(look, key, value)
-    return count
+    return count, no_room
 
 
 def restore(data: dict, replace: bool = True, settings: bool = True, file: bool = False, trusted: bool = True) -> dict:
@@ -359,13 +371,13 @@ def restore(data: dict, replace: bool = True, settings: bool = True, file: bool 
     settings = settings or replace                              # options of the old setup would point to rules that are gone
     wanted = [rule for rule in setup["rules"] if trusted or rule["action_type"] not in REACHES]
     left_out = len(setup["rules"]) - len(wanted)
-    with timer._lock, games._lock, giveaway._lock, actions._numbering:         # these write settings and state in one: not in the middle of this
+    with timer._lock, games._lock, giveaway._lock, gifts._keeping, actions._numbering:         # these write settings and state in one: not in the middle of this
         with cfg_together() as put:
             put("setup_before", build())
             newest = actions.newest()
             rules, rows, commands = _put_entries(setup, wanted, replace, newest)
             put("rules", {"newest": max([newest, *rules.values()])})           # a number is given out once, see actions._new_id
-            count = _put_settings(setup, put, rules, file, trusted) if settings else 0
+            count, no_room = _put_settings(setup, put, rules, file, trusted) if settings else (0, 0)
             look = [{"name": rule["name"], "problem": problem, "file": name} for rule in map(actions.serialize, rows) for name, problem in _problems(rule)]
         if settings:
             games.read_again()                                  # a Chat Poll that runs lives in memory
@@ -376,7 +388,7 @@ def restore(data: dict, replace: bool = True, settings: bool = True, file: bool 
     except Exception:  # noqa: BLE001 - the setup is loaded; a page that missed it shows it after a reload
         logger.exception("Not every page could be told about the new setup")
     return {"rules": len(rows), "commands": commands, "goals": len(setup["goals"]), "settings": count,
-            "left_out": left_out, "skipped": setup["skipped"], "look": look[:100]}
+            "left_out": left_out, "skipped": setup["skipped"], "no_room": no_room, "look": look[:100]}
 
 
 def _problems(rule: dict) -> list[tuple[str, str]]:
@@ -410,7 +422,9 @@ def _tell(settings: bool) -> None:
     emit("translation_config", translate._public_config())
     emit("tts_config", tts.config(), to="dashboard")
     emit("chatbot_config_changed", {})
-    emit("music_settings", songs.config(), to="dashboard")
+    with songs.telling:
+        emit("music_settings", songs.public(), to="dashboard")
+    emit("gift_presets", gifts.presets(), to="dashboard")
     gamedetect.refresh()
     economy.mark_board_dirty()
     hotkeys.restart()

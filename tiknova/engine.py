@@ -10,8 +10,8 @@ from datetime import datetime, timedelta, timezone
 
 from flask import request
 
-from . import actions, arcade, badges, chatbot, clash, comet, drift, economy, emojis, eventfeed, games, gifts, giveaway, goals, guard, guess, home, island, lamp, logbook, misc, moderation, pond, quiz, room, shine, skyline, songs, sprint, standstill, stardrop, streams, timer, titan, translate, treasure, tts, vault, versus, worldclock
-from .core import ChatMessage, LiveEvent, Viewer, app, as_int, body, cfg_get, cfg_update, db, emit, fail, iso, logger, now, ok
+from . import actions, arcade, badges, chatbot, clash, comet, drift, economy, emojis, eventfeed, games, gifts, giveaway, goals, guard, guess, home, island, lamp, logbook, matches, misc, moderation, pond, quiz, room, shine, skyline, songs, sprint, standstill, stardrop, streams, timer, titan, translate, treasure, tts, vault, versus, worldclock
+from .core import ChatMessage, LiveEvent, Viewer, app, as_int, body, cfg_get, cfg_update, db, emit, fail, get_settings, iso, logger, now, ok
 from .events import make_event  # noqa: F401 - the simulator and the games take it from here
 from .state import AVATAR_KEEP, TOP_KINDS, avatar_for, lastx_all, lastx_save, lastx_set, run_async, session, tidy_avatars
 
@@ -51,6 +51,7 @@ def enter_stream(number) -> bool:
         waited = room.waits()
         other, first = room.enter(number)
         if other:
+            matches.new_stream()
             goals.new_stream()
         elif waited:
             emit("live_restored", {}, to="dashboard")      # the likes in the Activity list come from these numbers, and a page that was filled before has none
@@ -79,6 +80,9 @@ def _handle(event: dict) -> None:
     kind = event.get("type")
     if kind == "chat_deleted":                       # TikTok took messages back; it waits its turn behind the messages themselves
         moderation.deleted_on_tiktok(event.get("messages") or [], event.get("people") or [])
+        return
+    if kind == "match":                              # so do the steps of a match
+        matches.heard(event["step"], event["streamer"])
         return
     if kind not in EVENT_TYPES or moderation.is_ignored(event.get("username")):
         return
@@ -297,6 +301,7 @@ def _housekeeping() -> None:
                     emit("stats", session.snapshot())
                 economy.flush_board()
                 goals.settle()
+                _let(matches.tick)
                 room.save(due=True)
                 streams.note(due=True)
                 if time.time() >= next_tidy:
@@ -328,7 +333,7 @@ def start_background() -> None:
 
 @app.route("/api/stats")
 def api_stats():
-    return ok(stats=session.snapshot(), lastx=lastx_all(), gifts=session.gift_stats())
+    return ok(stats=session.snapshot(), lastx=lastx_all(), gifts=session.gift_stats(), match=matches.state())
 
 
 @app.route("/api/stats/top")
@@ -486,6 +491,8 @@ def api_simulate():
     global _sim_counter
     data = body()
     kind = data.get("type")
+    if kind == "match":
+        return ok() if matches.try_out(get_settings().tiktok_username) else fail("A real match is running.")
     if kind not in EVENT_TYPES:
         return fail("Unknown event type.")
     _sim_counter += 1

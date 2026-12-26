@@ -108,7 +108,7 @@ def is_ignored(username: str | None) -> bool:
 
 def ignore(username: str, nickname: str = "") -> None:
     """From now on nothing of this viewer reaches the app, and what is on stream of them goes. Needs an app context."""
-    from . import giveaway, home, shine, songs, wheel      # late: they speak, and speech asks here first
+    from . import giveaway, home, matches, shine, songs, wheel      # late: they speak, and speech asks here first
     wanted = username.lower()
     cfg_set("ignored", {**ignored(), wanted: nickname})
     with session.lock:
@@ -124,6 +124,7 @@ def ignore(username: str, nickname: str = "") -> None:
         feature.leave(names)
     for played in (home.game, shine.game):
         played.forget_viewers(names)
+    matches.refresh()
     emit("gift_stats", session.gift_stats())
     emit("leaderboard_changed", {})
 
@@ -174,12 +175,17 @@ def asked_about() -> dict:
     return getattr(_asking, "event", None) or {"id": 0, "username": "", **moment()}
 
 
-def may_speak(about: dict) -> bool:
-    """Whether speech that was just made may still be heard. ``about`` comes from ``asked_about``. Needs an app context."""
+def gone(about: dict) -> bool:
+    """Whether the chat line something is about was taken off meanwhile, or its viewer is ignored. ``about`` comes from ``asked_about``. Needs an app context."""
     with _lock:
         when, newest = _silenced.get(about["username"], (0, 0))
         taken = about["id"] in _off or about["since"] < when or 0 < about["id"] <= newest      # an old line can be asked for long after it went
-    return about["turn"] == turn() and not taken and not is_ignored(about["username"])
+    return taken or is_ignored(about["username"])
+
+
+def may_speak(about: dict) -> bool:
+    """Whether speech that was just made may still be heard. Needs an app context."""
+    return about["turn"] == turn() and not gone(about)
 
 
 @app.route("/api/audio/<what>", methods=["POST"])

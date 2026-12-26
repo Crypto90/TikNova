@@ -75,7 +75,7 @@ exports.open = function (name, query, answers, more) {
     addEventListener(kind, run) { windowEvents.addEventListener(kind, run); }, removeEventListener() {},
     setTimeout(run, ms) { return later(run, ms, 0, Array.from(arguments).slice(2)); }, setInterval(run, ms) { return later(run, ms, Math.max(1, ms)); },
     clearTimeout(id) { jobs = jobs.filter(function (job) { return job.id !== id; }); }, requestAnimationFrame(run) { frames += 1; const id = later(function () { run(now); }, 16); jobs[jobs.length - 1].frame = true; return id; },
-    performance: { now() { return now; } }, Image: class extends Node_ { constructor() { super("img"); this.complete = false; this.naturalWidth = 0; } }, CustomEvent: class {}, MutationObserver: class { observe() {} },
+    performance: { now() { return now; } }, Image: class extends Node_ { constructor() { super("img"); this.complete = false; this.naturalWidth = 0; } }, CustomEvent: class {}, MutationObserver: class { observe() {} }, ResizeObserver: class { observe() {} }, IntersectionObserver: class { observe() {} },
     sessionStorage: { kept: {}, getItem(key) { return this.kept[key] || null; }, setItem(key, value) { this.kept[key] = String(value); } },
     getComputedStyle() { return { fontSize: "16px" }; },
     fetch(url) { log.asked.push(url); const answer = (answers || {})[String(url).replace("http://127.0.0.1:5000", "")]; return answer instanceof Error ? Promise.reject(answer) : Promise.resolve({ ok: true, json() { return Promise.resolve(answer || {}); }, text() { return Promise.resolve(String(answer)); } }); },

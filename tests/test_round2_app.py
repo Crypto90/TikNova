@@ -848,7 +848,7 @@ global.window = global;
 let cards = [];
 global.IntersectionObserver = class { constructor() { watching += 1; } observe() { watched += 1; } disconnect() { watching -= 1; } };
 global.TN = { $: (what) => (what === "#section-overlays" ? { classList: { contains: () => false } } : nothing), $$: (what) => (what === "[data-overlay]" ? cards : []), html: () => "", raw: String, gameName: String, post: async () => ({}), overlayUrl: String, linkUrl: String, linksFor() {}, debounce: (run) => run,
-  setHTML(where) { if (where === "#overlay-gallery") cards = [node]; }, t: String, count: String, on() {}, tab(_id, what) { tab = what; }, socket: { on() {} }, form: { read: () => ({}), fill() {} }, esc: String, copy() {}, toast() {},
+  setHTML(where) { if (where === "#overlay-gallery") cards = [node]; }, t: String, count: String, on() {}, tab(_id, what) { tab = what; }, socket: { on() {} }, form: { read: () => ({}), fill() {} }, esc: String, copy() {}, toast() {}, gifts: { tile() {} },
   api: async (path) => { await new Promise(done => setTimeout(done, 5)); if (path === "/api/overlays" && failing) throw new Error("no answer");
     return { overlays: [{ id: "goals", path: "/overlay/goals", options: [], tests: [], chosen: {} }], socials: { items: [], seconds: 6 }, docks: [], rules: [], clients: {} }; } };
 require(process.argv[1]);

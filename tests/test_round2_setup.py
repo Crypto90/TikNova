@@ -210,7 +210,7 @@ def test_every_stored_setting_is_in_a_profile_or_left_out_on_purpose():
     left_out = {
         "controller", "play_pictures", "picture_places", "overlay_links", "ui", "logbook", "server", "updates", "last_update", "spotify", "remote", "tiktok", "companion", "companion_devices", "start",      # this computer, or a secret ("start": which game was played last, in VacuumAdventure without TikNova)
         "audience_tiktok",      # only VacuumAdventure as a game of its own keeps it (tiknova/audience.py), and that has no profiles
-        "profiles", "setup_before", "live_view", "lastx", "last_look", "gift_catalog", "gift_list", "giveaway_history", "giveaway_paid", "wheel_waiting", "rules", "obs", "coinjar", "pond_albums",      # what happened, not how it is set up
+        "profiles", "setup_before", "live_view", "lastx", "last_look", "gift_catalog", "gift_list", "giveaway_history", "giveaway_paid", "wheel_waiting", "rules", "obs", "coinjar", "pond_albums", "gift_choice",      # what happened, not how it is set up
     }
     states = {name for name in stored if name.endswith(("_game", "_raid"))}
     with app.app_context():
@@ -796,3 +796,74 @@ def test_the_options_of_the_overlays_come_along_and_nothing_odd_does(api, client
     api.post("/api/backup/import", {"data": data, "mode": "replace"})
     with app.app_context():
         assert cfg_get("overlay_options") == {"frame": {"look": "gold", "thickness": 12}}
+
+
+# ── The streamer's own gift presets ──────────────────────────────────────────
+
+MIXTURE = {"name": "Friday", "taps": 300, "help1": "Rose", "help2": "", "help3": "Doughnut", "help4": "Galaxy", "trouble1": "TikTok", "trouble2": "", "trouble3": "GG", "trouble4": "Perfume", "trouble5": "", "trouble6": "Lion"}
+
+
+def test_a_gift_preset_survives_a_file_with_its_empty_steps(api, client):
+    """A list in a file loses its empty words, so a preset is no list: an effect without a gift would move all the others."""
+    made = api.post("/api/gifts/presets", {"do": "save", "preset": MIXTURE})["own"]
+    before = api.post("/api/gifts/presets", {"do": "before", "game": "lamp", "preset": {**MIXTURE, "name": ""}})["before"]
+    data = export(client)
+    assert data["settings"]["gift_presets"] == {"own": made, "before": before}
+    for _twice in range(2):                                      # nothing doubles
+        assert api.post("/api/backup/import", {"data": data, "mode": "replace"})["success"]
+        assert api.get("/api/gifts/presets")["own"] == made
+    with app.app_context():
+        cfg_set("gift_presets", {})
+    api.post("/api/backup/import", {"data": data, "mode": "replace"})
+    kept = api.get("/api/gifts/presets")
+    assert (kept["own"], kept["before"]) == (made, before) and {step: made[0][step] for step in MIXTURE} == MIXTURE
+
+
+def test_a_gift_preset_made_after_a_profile_was_saved_survives_that_profile(api, sockets):
+    api.post("/api/profiles", {"name": "Last week"})
+    made = api.post("/api/gifts/presets", {"do": "save", "preset": MIXTURE})["own"]
+    page = sockets("dashboard")
+    api.post("/api/profiles/load", {"name": "Last week"})
+    assert api.get("/api/gifts/presets")["own"] == made and ("gift_presets", {"own": made, "before": {}}) in page.events()
+    api.post("/api/profiles/back")
+    assert api.get("/api/gifts/presets")["own"] == made
+
+
+def test_a_file_adds_its_gift_presets_to_those_of_the_streamer(api, client):
+    api.post("/api/gifts/presets", {"do": "save", "preset": MIXTURE})
+    data = export(client)
+    theirs = data["settings"]["gift_presets"]
+    theirs["own"] += [{"name": "By hand", "id": "busy", "help1": "Rose", "trouble1": "rose", "trouble6": ["Lion"], "taps": "many", "odd": 1}, {"help1": "Rose"}, {"name": " ", "id": "x"}, "nonsense"]      # a word the page uses itself, a gift twice, no name
+    theirs["before"] = {"home": {"name": "", "help1": "Corgi"}, "titan": {"help1": "Rose"}}
+    with app.app_context():
+        cfg_set("gift_presets", {})
+    mine = api.post("/api/gifts/presets", {"do": "save", "preset": {**MIXTURE, "name": "Mine"}})["own"]
+    api.post("/api/gifts/presets", {"do": "before", "game": "home", "preset": {"help1": "Swan"}})
+    for _twice in range(2):                                      # the second time nothing is new
+        assert api.post("/api/backup/import", {"data": data, "mode": "add", "settings": True})["success"]
+    kept = api.get("/api/gifts/presets")
+    assert re.fullmatch(r"[0-9a-f]{8}", kept["own"][2]["id"])
+    assert kept["own"][0] == mine[0] and [one["name"] for one in kept["own"]] == ["Mine", "Friday", "By hand"] and len({one["id"] for one in kept["own"]}) == 3
+    assert (kept["own"][2]["help1"], kept["own"][2]["trouble1"], kept["own"][2]["trouble6"], kept["own"][2]["taps"]) == ("Rose", "", "", 0)
+    assert list(kept["before"]) == ["home"] and kept["before"]["home"]["help1"] == "Swan"      # what the streamer had here before is not what somebody else had
+
+
+def test_a_file_brings_back_a_gift_preset_that_was_overwritten(api, client):
+    """The one here keeps its place: nobody knows which of the two the streamer wants."""
+    made = api.post("/api/gifts/presets", {"do": "save", "preset": MIXTURE})["own"][0]
+    data = export(client)
+    spoilt = api.post("/api/gifts/presets", {"do": "save", "id": made["id"], "preset": {"name": "Friday"}})["own"][0]
+    for _twice in range(2):
+        assert api.post("/api/backup/import", {"data": data, "mode": "replace"})["success"]
+        own = api.get("/api/gifts/presets")["own"]
+        assert len(own) == 2 and own[0] == spoilt and {**own[1], "id": made["id"]} == made and own[1]["id"] != made["id"]
+
+
+def test_a_file_says_how_many_gift_presets_there_was_no_room_for(api, client):
+    data = export(client)
+    data["settings"]["gift_presets"] = {"own": [{**MIXTURE, "name": f"Theirs {number}"} for number in range(40)]}
+    for number in range(25):
+        api.post("/api/gifts/presets", {"do": "save", "preset": {**MIXTURE, "name": f"Mine {number}"}})
+    told = api.post("/api/backup/import", {"data": data, "mode": "replace"})["imported"]
+    names = [one["name"] for one in api.get("/api/gifts/presets")["own"]]
+    assert told["no_room"] == 35 and names == [f"Mine {number}" for number in range(25)] + [f"Theirs {number}" for number in range(5)]

@@ -42,6 +42,47 @@
     best("followers", last ? html`${avatar(last.avatar_url, last.nickname || last.username, 16)}<b data-notranslate dir="auto">${last.nickname || last.username}</b>` : null);
   }
 
+  // ── The match ────────────────────────────────────────────────────────────
+  let match = null, matchAt = 0, matchTimer = null, matchNews = 0;      // what the server said last, and when; the timer that runs only while there is a match; how often something came
+  const painted = {};
+  const ENDS = { won: function () { return TN.t("You won"); }, lost: function () { return TN.t("You lost"); }, draw: function () { return TN.t("A draw"); } };
+  const playing = function (who) { return who.name || TN.t("Opponent"); };       // whose name nobody told
+  const score = function (side) { return side.points === null ? "–" : fmt.num(side.points); };
+  function matchPart(name, content) {
+    const next = content || html``;
+    if (painted[name] !== next.value) { painted[name] = next.value; setHTML('#live-match [data-match="' + name + '"]', next); }
+  }
+  function matchSide(side, rest) {                 // rest: when everybody plays against everybody, the others and their points take the place of the helpers
+    const more = side.people.length - 1, list = rest.length ? rest.slice(0, 2).map(function (other) { return [other.people.map(playing).join(" & "), " " + score(other)]; }) : side.helpers.map(function (who) { return [who.name, ""]; });
+    if (rest.length > 2) list.push(["", "+" + (rest.length - 2)]);
+    return html`<span class="lv-faces">${side.people.map(function (who) { return avatar(who.avatar_url, playing(who), 40); })}</span>
+      <div class="mk-text"><div class="mk-names ${more > 1 ? "many" : ""}" data-notranslate>${side.people.map(function (who, index) { return html`${index ? html`<span>&amp;</span>` : ""}<b dir="auto">${playing(who)}</b>`; })}${more > 1 ? html`<em>+${more}</em>` : ""}</div>
+      <div class="mk-helpers" data-notranslate>${rest.length ? "" : html`<span class="lv-faces">${side.helpers.map(function (who) { return avatar(who.avatar_url, who.name, 18); })}</span>`}<span class="mk-list ${rest.length ? "rest" : ""}">${list.map(function (one, index) { return html`<span><bdi>${one[0]}</bdi><i>${one[1]}</i><i class="mk-comma">${index === list.length - 1 ? "" : rest.length ? " · " : ", "}</i></span>`; })}</span></div></div>`;
+  }
+  /** The server says how much time is left; in between the page counts. */
+  function paintClock() {
+    const gone = (performance.now() - matchAt) / 1000, bonus = match.bonus, at = function (seconds) { return fmt.duration(Math.ceil(Math.max(0, seconds - gone))); };
+    matchPart("clock", match.over ? html`${match.result ? ENDS[match.result]() : ""}` : match.left === null ? null : html`${at(Math.min(match.left, match.most + gone))}`);
+    matchPart("note", match.over ? html`${TN.t("The match is over")}` : !bonus ? (match.left === null ? html`${TN.t("Match")}` : null)
+      : html`<em data-notranslate><i class="fa-solid fa-bolt"></i> ${"in" in bonus ? TN.t("x{0} in {1}", [bonus.times, at(bonus.in)]) : TN.t("x{0} for {1}", [bonus.times, at(bonus.for)])}</em>`);
+  }
+  function paintMatch(now) {
+    matchNews++;
+    match = now && now.sides ? now : null;
+    matchAt = performance.now();
+    $("#live-match").classList.toggle("hidden", !match);
+    clearInterval(matchTimer);
+    if (!match) return;
+    matchTimer = setInterval(paintClock, 250);
+    $("#live-match .mk-clock").classList.toggle("over", match.over);
+    const [ours, theirs, ...rest] = match.sides, bar = $("#live-match .mk-bar"), played = match.sides.some(function (side) { return side.points; });
+    matchPart("ours", matchSide(ours, [])); matchPart("ourPoints", html`${score(ours)}`);
+    matchPart("theirs", matchSide(theirs, rest)); matchPart("theirPoints", html`${score(theirs)}`);
+    if (bar.children.length !== match.sides.length) setHTML(bar, html`${match.sides.map(function () { return html`<i></i>`; })}`);
+    match.sides.forEach(function (side, index) { bar.children[index].style.flexGrow = played ? side.points || 0 : 1; });
+    paintClock();
+  }
+
   const did = function (sign) {
     return { chat: TN.t("wrote"), emote: TN.t("wrote"), gift: TN.t("sent a gift"), like: TN.t("liked"), follow: TN.t("followed"), share: TN.t("shared the stream"), subscribe: TN.t("subscribed"), join: TN.t("joined") }[sign] || TN.t("was active");
   };
@@ -432,13 +473,14 @@
   const emptied = { activity: 0, chat: 0 };                  // how often each list was cleared: an answer from before that is out of date
   let fills = 0;
   async function fill() {
-    const before = Object.assign({}, emptied), mine = ++fills;
+    const before = Object.assign({ match: matchNews }, emptied), mine = ++fills;
     filling++;
     try {
       feed.mark(); said.mark();
       const [stats, events, chat] = await Promise.all([api("/api/stats"), api("/api/events?limit=40&live=1"), api("/api/chat?limit=40&live=1")]);
       if (mine !== fills) return;                          // it was asked for once more meanwhile: that answer counts
       paintStats(stats.stats); paintGift(stats.gifts); paintFollower(stats.lastx);
+      if (before.match === matchNews) paintMatch(stats.match);      // or the bar of a match that is over by now would come back for good
       if (events.view) paintView(events.view);
       if (before.activity === emptied.activity) {
         const rows = events.events.reverse().map(function (e) { const one = fromLog(e); return { at: one.at, row: feedRow(one) }; });
@@ -464,6 +506,7 @@
       new ResizeObserver(fitFilter).observe($(".lv-filter"));
       if (document.fonts) document.fonts.ready.then(fitFilter);      // the signs have their width only then
       TN.socket.on("stats", paintStats);
+      TN.socket.on("match", paintMatch);
       TN.socket.on("gift_stats", function (gifts) { paintGift(gifts); refreshGifts(); });      // also when the counters were reset
       TN.socket.on("last_x_update", function (entry) { if (entry.slot !== "follower") return; if (entry.username) followers = followers || 1; paintFollower({ follower: entry.username ? entry : null }); });      // nobody: that viewer was removed
       TN.socket.on("live_cleared", function (data) {
@@ -516,6 +559,7 @@
   }
   TN.on("live.test", function () { openTest($("#live-test-panel").classList.contains("hidden")); });
   $("#live-test-panel").addEventListener("keydown", function (event) { if (event.key === "Escape") openTest(false); });
+  TN.on("live.simGift", function (field) { const coins = TN.gifts.price(field.value); if (coins) $("#sim-diamonds").value = coins; });      // what it costs on TikTok; another price can still be tried
   TN.on("live.sim", async function (button) {
     const fields = TN.form.read("#sim-fields");
     const payload = { type: button.dataset.type, username: fields.username.trim(), follower: $("#sim-follower").checked,

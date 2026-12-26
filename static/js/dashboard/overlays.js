@@ -10,6 +10,9 @@
     if (option.type === "checkbox") {
       return html`<label class="tn-switch"><input type="checkbox" id="${id}" name="${option.key}" data-change="overlays.changed" ${value ? raw("checked") : ""}><span></span> ${option.label}</label>`;
     }
+    if (option.type === "gift") {                                // no gift: it counts all of them
+      return html`<div><span class="tn-label">${option.label}</span><input type="hidden" id="${id}" name="${option.key}" value="${value}" data-gift-field data-change="overlays.changed" aria-label="${option.label}" placeholder="All gifts"><button type="button" class="gp-gift" data-action="gifts.choose"></button></div>`;
+    }
     const input = option.type === "select"
       ? html`<select class="tn-input" id="${id}" name="${option.key}" data-change="overlays.changed">${option.choices.map(function (c) {
           return html`<option value="${c[0]}" ${c[0] === value ? raw("selected") : ""}>${c[1]}</option>`; })}</select>`
@@ -159,6 +162,18 @@
     $$("#overlays-groups button").forEach(function (button) { const on = button.dataset.only === only; button.classList.toggle("active", on); button.setAttribute("aria-pressed", String(on)); });
   }
   TN.on("overlays.search", search);
+  /** From another tab straight to the card of one overlay. */
+  TN.on("overlays.open", function (button) { wanted = button.dataset.id; TN.show("overlays"); });
+  let wanted = "";
+  function jump() {
+    const cardNode = wanted && $('#overlay-gallery [data-overlay="' + wanted + '"]');
+    wanted = "";
+    if (!cardNode) return;
+    only = "";
+    $("#overlays-search").value = "";
+    search();
+    cardNode.scrollIntoView({ block: "start" });
+  }
   TN.on("overlays.group", function (button) { only = button.dataset.only; search(); });
   let gallery = null, seen = false;                             // the cards; the first visit of the tab has to wait for them
   TN.tab("overlays", {
@@ -172,6 +187,7 @@
       setHTML("#overlays-groups", html`<button type="button" class="mu-tab" data-action="overlays.group" data-only="">All</button>${groups.map(function (group) {
         return html`<button type="button" class="mu-tab" data-action="overlays.group" data-only="${group}">${group}</button>`; })}`);
       search();
+      $$("#overlay-gallery [data-gift-field]").forEach(TN.gifts.tile);
       $$("[data-overlay]").forEach(function (cardNode) { refresh(cardNode, false); });
       // At once, not only when the field is left. The pasted text is in the field a moment after the event.
       $("#overlay-gallery").addEventListener("paste", function (event) { if (event.target.matches("[data-url]")) setTimeout(paste, 0, event.target); });
@@ -190,7 +206,7 @@
       }, { root: $("#main-content"), rootMargin: "200px" });
       $$("[data-overlay]").forEach(function (cardNode) { observer.observe(cardNode); });
       paintLive((await api("/api/status", { quiet: true })).clients || {});
-      await Promise.all([loadExtras(), paintRules(), lookUp(api("/api/overlays/links"))]);
+      await Promise.all([loadExtras().finally(jump), paintRules(), lookUp(api("/api/overlays/links"))]);
     },
     hide() {
       if (observer) observer.disconnect();

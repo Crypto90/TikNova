@@ -6,7 +6,7 @@
   **Alerts, overlays, games, text-to-speech, a chatbot and song requests for your TikTok LIVE.**<br />
   TikNova is free, and everything runs on your own computer. Only one of its games, VacuumAdventure, has extra levels you can buy.
 
-  [Download](https://github.com/Crypto90/TikNova/releases) · [What it does](#what-it-does) · [Overlays](#36-overlays) · [The Arcade](#the-arcade-fifteen-games-your-chat-plays) · [3D Games](#3d-games-you-play-yourself) · [Run from source](#run-from-source) · [For developers](docs/event-api.md) · [Licence](#licence)
+  [Download](https://github.com/Crypto90/TikNova/releases) · [What it does](#what-it-does) · [Overlays](#38-overlays) · [The Arcade](#the-arcade-fifteen-games-your-chat-plays) · [3D Games](#3d-games-you-play-yourself) · [Run from source](#run-from-source) · [For developers](docs/event-api.md) · [Licence](#licence)
 </div>
 
 <br />
@@ -40,7 +40,7 @@ TikNova connects to your TikTok LIVE with nothing but your username (no TikTok p
 
 Every rule can also be started by a hotkey, from a Stream Deck button and from a dock inside OBS. On a Mac, allow TikNova in the System Settings under Privacy & Security: Input Monitoring to hear hotkeys, Accessibility to press keys.
 
-## 36 overlays
+## 38 overlays
 
 ![Goals, alerts, the Wheel of Fortune, the timer, top gifters, chat and Stream Buddies together](docs/screenshots/overlays-together.jpg)
 
@@ -48,7 +48,7 @@ Seven overlays as they look together on a stream. The backdrop stands in for you
 
 | Group | Overlays |
 |---|---|
-| Essentials | Alerts with sounds and speech, chat (with TikTok's badges beside the names, and translations if you like), activity feed, gift feed, goals, subtitles for your answers, song request player |
+| Essentials | Alerts with sounds and speech, chat (with TikTok's badges beside the names, and translations if you like), activity feed, gift feed, goals, subtitles for your answers, song request player, next songs, answers to song requests |
 | Labels | Leaderboards (top gifters, top likers, richest viewers, highest levels, Likeathon), last follower / gifter / comment / share / subscriber, counters, gift counters, top gift and longest streak, viewer count, now playing (game), social media rotator, "how to interact" tips, running banner |
 | Interactive | Subathon timer, Wheel of Fortune, giveaway, coin jar, Stream Buddies, points and level-ups |
 | Effects | Gift rain, gift fireworks, gift cannon, like fountain, chat reactions, weather, webcam frame |
@@ -82,7 +82,7 @@ This begins as a rule of thumb: many people watch between seven and ten in the e
 
 ## Your stream at a glance, with the music
 
-The Live tab is made to stay open while you stream: activity and chat side by side, the numbers of this stream with the viewer who did most for each of them (gift coins, likes, messages, shares, time here), and the music. The likes of each viewer are one row that counts up, people who join are gathered, and the activity can be filtered to gifts, followers, shares or subscribers. The chat can be searched right there, older streams included. A press on a number opens the ranking, a press on the gifts lists every single one, by viewer and by kind too. A press on the viewers shows who is here now, as far as TikTok lets anybody know: everyone who joined, wrote, liked or sent something in the last five minutes, the ones TikTok itself lists, and below them who was here recently. Test events open from a button at the top, and so do your past streams: when each one was, its numbers and who gave the most, with a text to copy for a thank-you post.
+The Live tab is made to stay open while you stream: activity and chat side by side, the numbers of this stream with the viewer who did most for each of them (gift coins, likes, messages, shares, time here), and the music. The likes of each viewer are one row that counts up, people who join are gathered, and the activity can be filtered to gifts, followers, shares or subscribers. While a match runs, a bar shows both sides with their points, their best helpers and the time that is left. The chat can be searched right there, older streams included. A press on a number opens the ranking, a press on the gifts lists every single one, by viewer and by kind too. A press on the viewers shows who is here now, as far as TikTok lets anybody know: everyone who joined, wrote, liked or sent something in the last five minutes, the ones TikTok itself lists, and below them who was here recently. Test events open from a button at the top, and so do your past streams: when each one was, its numbers and who gave the most, with a text to copy for a thank-you post.
 
 - **What has to go, goes.** Next to every chat message, here, in the Chat Log and in the chat dock, one button takes it off the stream, together with its speech and its alert. Another ignores the viewer altogether: nothing of theirs is shown, read or counted any more, and they leave the rankings and an open giveaway. A message a moderator deletes on TikTok leaves the stream as well.
 - **Song requests** with everything a player needs: search, play now, up next, a jump to any place in the song, volume.
@@ -96,7 +96,7 @@ One monitor, and the game fills it? Put a phone or a tablet beside you. Open **P
 
 ![The Companion on a tablet](docs/screenshots/companion-tablet.jpg)
 
-- **Made for fingers.** Live figures, chat with translation and answers, activity, the gifts and new followers of the stream as lists, music, your own rules as big buttons, timer, giveaway, wheel, the games with their next level, the translator, text-to-speech and the world clock. Upright a phone shows one area at a time, sideways and on a tablet two or three stand side by side, and you say which.
+- **Made for fingers.** Live figures, the match that runs with points and time, chat with translation and answers, activity, the gifts and new followers of the stream as lists, music, your own rules as big buttons, timer, giveaway, wheel, the games with their next level and their gift presets, the translator, text-to-speech and the world clock. Upright a phone shows one area at a time, sideways and on a tablet two or three stand side by side, and you say which.
 - **Only what it needs.** A device is let in with a code that works once, and you can throw it out at any time. Stream key, passwords and files cannot be reached from it, and of the settings only the few its pages show. It is off until you switch it on.
 
 [How to connect a device, and what to do if it does not get through](docs/companion.md).
@@ -108,7 +108,7 @@ One monitor, and the game fills it? Put a phone or a tablet beside you. Open **P
 | ![The text-to-speech tab](docs/screenshots/dashboard-tts.jpg) | ![The chatbot tab](docs/screenshots/dashboard-chatbot.jpg) |
 | **Text-to-speech.** More than 300 voices in over 70 languages, all free. You decide who may use it, what a message costs in coins, how fast and how high it speaks, and which viewer gets a voice of their own. A word filter keeps it clean, also of words spelled in disguise, and a log says why a message stayed silent. "Skip this one" and "Stop all speech" are one press away, in the Controls dock too, and a viewer whose message could not be spoken gets the coins back. | **Chatbot.** Your own commands with placeholders (a viewer's coins, level and rank, the song that plays …), pauses and prices. Answers appear in the chat overlay and can be spoken. |
 
-**Song requests.** Viewers write `!sr song name` or paste a YouTube or Spotify link. There are limits per viewer, a longest song, a price in coins, `!revoke` to take a request back and `!skip` for moderators, with a player overlay, a history and charts. You can block a song, words in titles and single viewers. The chatbot says why a request was refused, and the coins come back for a song nobody heard.
+**Song requests.** Viewers write `!sr song name` or paste a YouTube or Spotify link. There are limits per viewer, a longest song, a price in coins, `!revoke` to take a request back and `!skip` for moderators, with a player overlay, a history and charts. You can block a song, words in titles and single viewers. The chatbot says why a request was refused, and the coins come back for a song nobody heard. Two overlays show your viewers more, if you want them to: "Next Songs" lists what plays now, what comes next and who asked for it, how many songs are waiting and how to request one, and it follows every change, also of the songs you play in Spotify. "Song Request Answers" tells a viewer that the song is in the queue, at which place and in about how many minutes it plays, or why it was not added. Both wear the design of the player, or one of their own: a record player, a cassette, a neon sign, a jukebox, a chalkboard, a comic and eleven more, all drawn for TikNova, next to simple cards in many colours. You see them move in the Song Requests tab before you choose, and a click changes them on the stream without a new link. The chatbot can confirm a song too, and says it out loud if it may speak.
 
 ## Viewer coins, goals, the timer and the Wheel of Fortune
 
@@ -165,7 +165,7 @@ One more game in the Arcade is yours to play: in **Lamplighter** you fly a ship 
 
 ## 3D Games you play yourself
 
-Full 3D games where you are the player and your viewers are not: they help you or get in your way, with gifts, and you choose which gift does what. Each game is a handful of places built in detail, runs in a window of its own that you can make as big as you like (or fullscreen) and that opens again where you left it, as big as it was, and has an auto mode for when you want to talk to chat. Every place keeps your fastest round and has three stars to earn, and at the end of a round your chat votes where it goes next. If you stream to TikTok and Twitch at once, the game shows [a tall and a wide picture of itself](docs/3d-games.md#two-streams-at-once) at the same time, each in a window of its own. Few games, each of them polished: [the 3D games page](docs/3d-games.md) describes them.
+Full 3D games where you are the player and your viewers are not: they help you or get in your way, with gifts, and you choose which gift does what: with one press on a preset, or gift by gift by its picture. Each game is a handful of places built in detail, runs in a window of its own that you can make as big as you like (or fullscreen) and that opens again where you left it, as big as it was, and has an auto mode for when you want to talk to chat. Every place keeps your fastest round and has three stars to earn, and at the end of a round your chat votes where it goes next. If you stream to TikTok and Twitch at once, the game shows [a tall and a wide picture of itself](docs/3d-games.md#two-streams-at-once) at the same time, each in a window of its own. Few games, each of them polished: [the 3D games page](docs/3d-games.md) describes them.
 
 ![Station Shine](docs/screenshots/game-shine-deck.jpg)
 
@@ -177,7 +177,7 @@ Full 3D games where you are the player and your viewers are not: they help you o
 
 ## Also inside
 
-- **Gift catalogue** that remembers every gift your stream has seen, with picture and price
+- **Gift catalogue** with picture and price of TikTok's gifts and of every gift your stream has seen. Wherever TikNova wants to know a gift (a rule, the timer, the Gift Battle, a game), you choose it there by its picture
 - **Sound library** with a soundboard, alert pictures, GIFs and clips
 - **Your language**: the app and the docks for OBS come in 26 languages (Settings > Language; it follows your computer's language until you choose). English is the original; the others were translated by machine and read through text by text, but not yet by native speakers, so please tell us if something reads wrong. Overlays, games and the chatbot can speak another language than the app: choose it under "Language on the stream". What you typed yourself stays as it is
 - **Profiles**: keep several setups side by side and switch with one click, and go back just as easily; save a setup into a file to keep it or to share it. The file holds no logins, no webhook addresses, no sounds or pictures, and no coins or levels of viewers, and a file from somebody else shows what it would do outside TikNova before you load it. For a full backup, close TikNova and copy the data folder (Settings shows where it is). Never send that folder to anybody: it holds your logins
@@ -267,6 +267,7 @@ How the code is laid out:
 | `tiknova/room.py` | What TikNova remembers about the stream it is in (counted messages, open gift combos, the numbers), so a dropped connection, a restart or an update does not lose or double anything |
 | `tiknova/streams.py` | The streams so far, with their numbers and who did the most |
 | `tiknova/worldclock.py` | The audiences a streamer wants to reach, and how many people watched in which hour (`static/js/worldclock.js` does the arithmetic) |
+| `tiknova/matches.py` | The match on the Live page: both sides, their points and helpers, and the clock |
 | `tiknova/moderation.py` | What has to go from the stream: chat lines, speech, ignored viewers |
 | `tiknova/backup.py` | Profiles and setup files |
 | `tiknova/actions.py` | Rules: matching, conditions, cooldowns, actions |
@@ -289,6 +290,8 @@ How the code is laid out:
 | `tiknova/pond.py`, `templates/overlays/pond.html` | Moon Pond: thirty creatures (data in the module, drawn by the page) and every viewer's album |
 | `tiknova/lamp.py`, `templates/overlays/lamp.html` | Lamplighter, the Arcade game the streamer plays: the server moves the ship, the sparks and the clouds ten times a second |
 | `tiknova/hosted.py`, `templates/overlays/_play.html`, `static/js/play.js` | What the games the streamer plays share: which gift does what, the panels around the play field, the fullscreen button; and what the server does for a 3D game |
+| `static/js/gift_sets.js`, `static/js/dashboard/giftsets.js`, `templates/dashboard/_gifts.html` | The presets for the gifts in these games, and the card "Gifts" that shows them |
+| `tiknova/giftsets.py`, `static/js/companion/giftsets.js` | A preset chosen on the phone: the same rules on the server, because a phone names a preset and never sends gifts |
 | `tiknova/shine.py`, `templates/overlays/shine.html`, `static/js/games/shine.js` | Station Shine, the first 3D game: the station, the pod, the dust and all that moves; its eleven decks are in `static/js/games/shine_decks.js` and `shine_decks_more.js` |
 | `tiknova/home.py`, `templates/overlays/home.html`, `static/js/games/home.js` | VacuumAdventure, the second 3D game: the round, the gifts, the camera. A place is a file of its own (`home_living.js`, `home_garden.js`), built from what the other `home_*.js` files hold: floors and rugs, grass, dirt, the sky, the robot |
 | `tiknova/levels.py`, `tiknova/levels_info.py`, `scripts/home_levels.py` | The levels of VacuumAdventure that are sold: codes, membership, downloads, and the script that packs them. The levels themselves are not in this repository |

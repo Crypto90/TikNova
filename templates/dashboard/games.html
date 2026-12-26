@@ -13,17 +13,17 @@
             </div>
         </div>
         <p class="tn-hint">Two gifts race to a target. Viewers pick a side by sending that gift.</p>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="space-y-2 p-3 rounded-lg border border-gray-800">
                 <div class="flex items-center justify-between"><span class="tn-label mb-0">Left team</span><span class="text-xl font-black tabular-nums" id="battle-left">0</span></div>
                 <input class="tn-input" name="left_label" placeholder="Team name" data-change="games.config" data-game="battle" aria-label="Left team name">
-                <input class="tn-input" name="left_gift" list="gift-names" placeholder="Gift" data-change="games.config" data-game="battle" aria-label="Left team gift">
+                <div><input type="hidden" name="left_gift" data-gift-field data-gift-group="battle" data-change="games.config" data-game="battle" aria-label="Left team gift"><button type="button" class="gp-gift" data-action="gifts.choose"></button></div>
                 <input type="color" name="left_color" class="w-full h-9 rounded-lg bg-black border border-gray-700 cursor-pointer" data-change="games.config" data-game="battle" aria-label="Left team colour">
             </div>
             <div class="space-y-2 p-3 rounded-lg border border-gray-800">
                 <div class="flex items-center justify-between"><span class="tn-label mb-0">Right team</span><span class="text-xl font-black tabular-nums" id="battle-right">0</span></div>
                 <input class="tn-input" name="right_label" placeholder="Team name" data-change="games.config" data-game="battle" aria-label="Right team name">
-                <input class="tn-input" name="right_gift" list="gift-names" placeholder="Gift" data-change="games.config" data-game="battle" aria-label="Right team gift">
+                <div><input type="hidden" name="right_gift" data-gift-field data-gift-group="battle" data-change="games.config" data-game="battle" aria-label="Right team gift"><button type="button" class="gp-gift" data-action="gifts.choose"></button></div>
                 <input type="color" name="right_color" class="w-full h-9 rounded-lg bg-black border border-gray-700 cursor-pointer" data-change="games.config" data-game="battle" aria-label="Right team colour">
             </div>
         </div>

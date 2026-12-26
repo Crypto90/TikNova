@@ -1,5 +1,6 @@
-// The player in OBS (templates/widget.html) in Node, with a made-up YouTube: which titles come up, and when. Run by tests/test_spotify.py.
+// The player in OBS (templates/widget.html) in Node, with a made-up YouTube: which titles come up, when, and in which look. Run by tests/test_spotify.py.
 import fs from "node:fs";
+import path from "node:path";
 import { open } from "./mini_dom.mjs";
 
 const html = fs.readFileSync(process.argv[2], "utf8").replace("{{ version|tojson }}", '"1"'), code = html.slice(html.lastIndexOf("<script>") + 8, html.lastIndexOf("</script>"));
@@ -8,13 +9,14 @@ const check = (what, fine, more) => { if (!fine) failed++; console.log((fine ? "
 const own = (id, title) => ({ id, own: true, title, requester: "", artist: "Band", thumbnail_url: "/x.png" }), asked = (id, title) => ({ ...own(id, title), own: false, requester: "mia" });
 
 /** One life of the page. `youtube`: "none" (out of reach), "half" (its script came, but the player never gets ready) or "ready". `kept` is what the browser remembers of the life before. */
-function start(youtube, show, kept = {}) {
+const LOOKS = path.join(path.dirname(process.argv[2]), "../static/js/songlooks.js");
+function start(youtube, show, kept = {}, search = "") {
   const say = { success: true, version: "1", language: "en", playback_state: "playing", command: "stop", show };
-  const before = `Date.now = () => performance.now(); document.head = document.querySelector("head"); var kept = ${JSON.stringify(kept)};
+  const before = `Date.now = () => performance.now(); document.head = document.querySelector("head"); location.search = ${JSON.stringify(search)}; var kept = ${JSON.stringify(kept)};
     var sessionStorage = { getItem: (key) => kept[key] ?? null, setItem: (key, value) => { kept[key] = String(value); }, removeItem: (key) => { delete kept[key]; } };
     var made = { PlayerState: { ENDED: 0 }, Player: class { constructor(_id, how) { if (${youtube === "ready"}) setTimeout(() => how.events.onReady(), 300); } getCurrentTime() { return 5; } getDuration() { return 200; }
       getPlayerState() { return 1; } setVolume() {} loadVideoById() {} playVideo() {} pauseVideo() {} stopVideo() {} seekTo() {} } };`;
-  const page = open(html, [{ code: before }, { code }, ...(youtube === "none" ? [] : [{ code: "globalThis.YT = made;" + (youtube === "ready" ? " onYouTubeIframeAPIReady();" : "") }])], async () => ({ ...say }));
+  const page = open(html, [{ code: before }, LOOKS, { code }, ...(youtube === "none" ? [] : [{ code: "globalThis.YT = made;" + (youtube === "ready" ? " onYouTubeIframeAPIReady();" : "") }])], async () => ({ ...say }));
   const box = page.$("#np-box");
   let up = false;
   /** Let time pass, and tell what came up meanwhile. */
@@ -57,6 +59,19 @@ for (const youtube of ["ready", "none"]) {
   say.show = own(8, "Own"); const came = await watch(3);
   check("a paused request is marked, the streamer's own song is not", badge === "block" && came === "Own / Band" && page.$("#pause-indicator").style.display === "none", [badge, came]);
   check("the page says that it knows the titles", page.calls.every((call) => !call.url.includes("widget_sync") || call.url.includes("titles=1")), page.calls.slice(0, 2));
+}
+{
+  const { page, say, watch } = start("ready", asked(7, "Wish")), card = () => page.$("#np-card").firstElementChild, body = page.document.body, before = body.className;
+  await watch(2); check("a simple look is the box it always was", before.includes("theme-") && body.className === before && !card() && !page.$("#np-box").classList.contains("dressed"), body.className);
+  say.look = "jukebox"; await watch(2);
+  check("another look on the server is there at once, with its card", body.classList.contains("theme-jukebox") && !body.className.includes("modern") && page.$("#np-box").classList.contains("dressed") && card().textContent === "Now PlayingWishRequested by @mia", [body.className, card() && card().textContent]);
+  say.playback_state = "paused"; await watch(2); check("paused is said on the card too", card().classList.contains("paused") && card().textContent.startsWith("Paused"), card().textContent);
+  say.playback_state = "playing"; await watch(14); check("the card goes with the title, so nothing moves unseen", !card());
+  const old = card; say.show = own(8, "Second"); await watch(2); const drawn = old(), words = drawn.querySelector(".words");
+  say.show = { ...own(8, "Second, longer") }; await watch(2); check("a title that is put right does not come in again", card() === drawn && drawn.querySelector(".words") === words && drawn.textContent.includes("Second, longer"), drawn.textContent);
+  say.look = "gold"; await watch(2); check("and back to a simple look", !card() && body.classList.contains("theme-gold") && !page.$("#np-box").classList.contains("dressed"), body.className);
+  const fixed = start("ready", asked(7, "Wish"), {}, "?theme=ocean"); fixed.say.look = "jukebox"; await fixed.watch(3);
+  check("a look in the link of the source stays", !fixed.page.document.body.className.includes("jukebox"), fixed.page.document.body.className);
 }
 console.log(failed ? failed + " failed" : "all fine");
 process.exit(failed ? 1 : 0);

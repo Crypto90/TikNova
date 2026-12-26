@@ -64,6 +64,13 @@ def only(key: str, changes: dict) -> list[str]:
     return stopped
 
 
+def put(key: str, changes: dict) -> None:
+    """Change settings of a game from another part of the app; its page and its panel are told. Needs an app context."""
+    _name, defaults, announce, _carry_on = _GAMES[key]
+    cfg_update(key, changes, defaults)
+    announce()
+
+
 def _taken_apart(stored: dict) -> dict:
     """What has to change in settings an older version stored: see config()."""
     changes = {}
@@ -161,14 +168,14 @@ def thank(key: str, event: dict) -> None:
                          "gift": event["gift"], "count": event["count"]})
 
 
-def keep(key: str, game: dict, event: dict, now: float) -> None:
+def keep(key: str, game: dict, event: dict, now: float, **more) -> None:
     """Thank for a gift the game has no use for right now, and keep it for when it has. The game saves itself right
-    after this: somebody paid for it."""
+    after this: somebody paid for it. ``more`` is what the game wants to know of it then."""
     gifts = game.setdefault("gifts", [])
     if event.get("kept_at"):
         gifts.insert(0, event)                        # it was kept already, and its chance passed: back in front, without a second thank-you
         return
-    gifts.append({**{name: event.get(name) for name in ("username", "nickname", "avatar_remote", "avatar_url", "gift", "gift_image", "count", "diamonds_total")}, "kept_at": now})
+    gifts.append({**{name: event.get(name) for name in ("username", "nickname", "avatar_remote", "avatar_url", "gift", "gift_image", "count", "diamonds_total")}, **more, "kept_at": now})
     if len(gifts) > GIFTS_KEPT:
         gifts.remove(min(gifts, key=lambda gift: gift["diamonds_total"]))
     thank(key, event)
