@@ -72,6 +72,10 @@ class Element extends Node {
   get scrollHeight() { return Math.max(this.clientHeight, this.children.length * 20); }      // every row is 20 high
   getAttribute(name) { return this.attributes[name] ?? null; } hasAttribute(name) { return name in this.attributes; } removeAttribute(name) { delete this.attributes[name]; }
   setAttribute(name, value) { this.attributes[name] = String(value); this.page.changed({ type: "attributes", target: this, attributeName: name, addedNodes: [] }); }
+  get innerHTML() {                                                // enough for one page to hand something to another
+    const safe = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+    return this.nodes.map((node) => node.nodeType === 3 ? safe(node.nodeValue) : `<${node.tagName.toLowerCase()}${Object.entries(node.attributes).map(([name, value]) => ` ${name}="${safe(value)}"`).join("")}>${node.innerHTML}</${node.tagName.toLowerCase()}>`).join("");
+  }
   set innerHTML(html) { this.clear(); this.put(parse(this.page, html)); }
   insertAdjacentHTML(where, html) { this.put(parse(this.page, html), where === "afterbegin" ? 0 : undefined); }
   appendChild(node) { this.put([node]); return node; } append(...nodes) { this.put(nodes.map((node) => typeof node === "string" ? new Text(this.page, node) : node)); } prepend(...nodes) { this.put(nodes, 0); }

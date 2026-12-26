@@ -9,7 +9,8 @@
    In the game of its own (tiknova/alone.py) `alone` is set: then the rules run in this page (static/js/alone/host.js), and the start screen with its
    pages lies over it (static/js/alone/menu.js). Everything that differs goes through `server` and `menu`.
    More pictures than one (static/js/pictures.js): opened with ?view=tall or ?view=wide by the window that plays, this page is another picture of the same game. It asks for no seat,
-   makes no sound and takes no switches: `show` is what it is told. What the game's own window shows is told with PICTURES.tell, so whatever a viewer has to see goes through there. #}
+   makes no sound and takes no switches: `show` is what it is told. What the game's own window shows is told with PICTURES.tell, so whatever a viewer has to see goes through there.
+   In the game of its own such a page has `calm` set instead of `alone`: nobody plays along there yet, so nothing on it speaks of viewers. #}
 {% block play_style %}
 #scene3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
 #field { inset: 0; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; }
@@ -85,10 +86,10 @@
   <div id="choice-list"></div>
   <div id="choice-ask" hidden><div id="choice-box"><div id="choice-picture"></div><div id="choice-name"></div><button type="button" id="choice-now"></button><button type="button" id="choice-next"></button><button type="button" id="choice-back"></button><p id="choice-note"></p></div></div>
 </div>
-{% if alone %}{% include "alone/menu.html" %}{% endif %}
+{% if alone or calm %}{% include "alone/soon.html" %}{% endif %}{% if alone %}{% include "alone/menu.html" %}{% endif %}
 {% endblock %}
 {% block card %}<div id="stars"></div><div id="ballot" hidden><h4 id="ballot-word"></h4><div id="ballot-list"></div></div>{% endblock %}
-{% block play_libs %}<script src="/static/js/play3d.js"></script><script src="/static/js/pictures.js"></script><script src="/static/js/pad.js"></script>{% block world_libs %}{% endblock %}{% if alone %}<link rel="stylesheet" href="/static/css/alone.css">{% if phone %}<link rel="stylesheet" href="/static/css/phone.css">{% else %}<script src="/alone-words.js"></script>{% endif %}<script src="/static/js/played.js"></script><script src="/static/js/alone/host.js"></script><script src="/static/js/alone/menu.js"></script>{% if phone %}<script src="/static/js/alone/touch.js"></script>{% endif %}{% endif %}{% endblock %}
+{% block play_libs %}<script src="/static/js/play3d.js"></script><script src="/static/js/pictures.js"></script><script src="/static/js/pad.js"></script>{% block world_libs %}{% endblock %}{% if alone or calm %}<link rel="stylesheet" href="/static/css/alone.css">{% endif %}{% if alone %}{% if phone %}<link rel="stylesheet" href="/static/css/phone.css">{% else %}<script src="/alone-words.js"></script>{% endif %}<script src="/static/js/played.js"></script><script src="/static/js/alone/host.js"></script>{% if not phone %}<script src="/static/js/alone/streams.js"></script>{% endif %}<script src="/static/js/alone/menu.js"></script>{% if phone %}<script src="/static/js/alone/touch.js"></script>{% endif %}{% endif %}{% endblock %}
 {% block backdrop %}<script type="importmap">{ "imports": { "three": "/static/vendor/three/three.module.js" } }</script><canvas id="scene3d" tabindex="0"></canvas>{% endblock %}
 {% block field %}<canvas id="map" width="560" height="560"></canvas><div id="badge"></div><div id="bare-note"></div><div id="notice"><b id="notice-word"></b><span id="notice-note"></span></div>{% endblock %}
 {% block play_script %}
@@ -101,6 +102,7 @@ const server = window.ALONE ? ALONE.server(WORLD) : {
   places: function () { return fetch("/api/" + WORLD.key + "/places").then(function (answer) { return answer.json(); }); },
 };
 const VIEW = PICTURES.view;                                      // "tall" or "wide": another picture of the game, which another window plays
+const CALM = {{ "true" if calm else "false" }};                                              // and nobody plays along with it
 const loading = PICTURES.mirrored(P3.Loading($("loading"), WORLD.loading));
 loading.to(0.02, WORLD.first);
 if (!VIEW) PLAY.setup({ game: WORLD.key, label: say("Fullscreen (F)") });
@@ -292,7 +294,7 @@ function paint(next) {
 function beat() {
   if (!state || !game || late) return;                            // a window that was opened while a won round is celebrated: first it opens, then the next round begins
   const left = ends ? Math.max(0, (ends - performance.now()) / 1000) : 0;
-  $("next").textContent = state.phase !== "won" || menu && menu.waits() ? "" : state.held ? stage.classList.contains("plain") ? "" : say("The chat is not connected right now. The clock waits.") : WORLD.next(Math.ceil(left));
+  $("next").textContent = state.phase !== "won" || (menu ? menu.waits() : CALM && !state.autopilot) ? "" : state.held ? stage.classList.contains("plain") ? "" : say("The chat is not connected right now. The clock waits.") : WORLD.next(Math.ceil(left));
   if (VIEW) return;                                              // the next round is begun by the window that plays
   if (state.phase === "won" && ends && left <= 0 && !starting && !resting() && !(menu && menu.waits())) {  // the celebration is over: this window starts the next round, unless the streamer is just choosing it
     onward();
@@ -317,21 +319,23 @@ setInterval(beat, 250);
 function cheer() { FX.cannons({ count: 110, colors: ["#fbbf24", "#fde68a", "#ffffff", "#a5f3fc"] }); }
 /** A sentence for the stream: in every picture. */
 function aloud(text, colour) { line(text, colour); PICTURES.tell("line", text, colour); }
+/** Something of the start screen that viewers have to see as well, as it is now: what is about to happen (#soon). */
+function copied(id) { PICTURES.tell("copied", id, $(id).innerHTML, $(id).hidden); }
 /** This page is another picture of the game: it plays nothing, it shows what the window that plays tells it. */
 function another() {
   let set = null, film = null, high = 0, lost = false; const old = document.body.appendChild(TN.el("div")); old.style.cssText = "position:absolute;visibility:hidden;width:100px;height:1px;zoom:2"; const unzoomed = old.getBoundingClientRect().width < 150; old.remove();      // an older engine measures what is enlarged (zoom) in its own small dots
-  stage.classList.add("view"); game = {}; document.title = {{ overlay.name | tojson }} + (VIEW === "tall" ? " TikTok" : " Twitch");
+  stage.classList.add("view"); game = {}; document.title = {{ (program or overlay.name) | tojson }} + (VIEW === "tall" ? " TikTok" : " Twitch");
   const shape = function () {                                    // the game has the window for itself, or what the webcam leaves of it
     if (!set) return; const w = window.innerWidth, h = window.innerHeight, plan = PICTURES.plan(VIEW, set, w, h), world_ = plan.world; high = world_[3] * h;
     Object.assign(stage.style, { inset: "auto", left: world_[0] * w + "px", top: world_[1] * h + "px", width: world_[2] * w + "px", height: high + "px" });
     document.documentElement.style.fontSize = Math.min(world_[2] * w * 0.02963, high * (h > w && world_[3] < 1 ? 0.0205 : 0.01667)) + "px";      // over or under a webcam a tall picture is less high, but it is read on the same phone
-    stage.classList.toggle("plain", set.shows !== "all"); stage.classList.toggle("bare", set.shows === "none"); clear(plan);
+    stage.classList.toggle("plain", set.shows !== "all" && !CALM); stage.classList.toggle("bare", set.shows === "none"); clear(plan);
     document.documentElement.style.background = document.body.style.background = set.shape === "bars" ? "#000" : "";      // black over and under the game, as in the cinema
   };
   const clear = function (plan) {                                // no panel lies under the webcam
     const at = plan.within, wide_ = plan.world[2] * window.innerWidth, down = plan.world[1] * window.innerHeight, cam = at ? [at[0] * wide_, at[1] * high, at[2] * wide_, at[3] * high] : null;
-    const groups = (wide() ? [["top", "side"], ["legend"]] : [["top", "hud"], ["legend"]]).concat([["card"]]);
-    ["top", "side", "hud", "legend", "card"].forEach(function (id) { ["translate", "scale", "transformOrigin"].forEach(function (what) { $(id).style[what] = ""; }); });
+    const groups = (wide() ? [["top", "side"], ["legend"]] : [["top", "hud"], ["legend"]]).concat([["card"]], $("soon") ? [["soon"]] : []);
+    [].concat.apply(["side", "hud"], groups).forEach(function (id) { ["translate", "scale", "transformOrigin"].forEach(function (what) { $(id).style[what] = ""; }); });
     if (cam) groups.forEach(function (ids) {
       const all = ids.map(function (id) { const node = $(id), much = parseFloat(getComputedStyle(node).zoom) || 1, r = node.getBoundingClientRect(), k = unzoomed ? much : 1; return { node: node, much: much, box: [r.left * k, r.top * k - down, r.width * k, r.height * k] }; }).filter(function (one) { return one.box[2] > 0 && one.box[3] > 0; }); if (!all.length) return;
       const x0 = Math.min.apply(null, all.map(function (one) { return one.box[0]; })), y0 = Math.min.apply(null, all.map(function (one) { return one.box[1]; })), x1 = Math.max.apply(null, all.map(function (one) { return one.box[0] + one.box[2]; })), y1 = Math.max.apply(null, all.map(function (one) { return one.box[1] + one.box[3]; }));
@@ -345,9 +349,9 @@ function another() {
     film: function () { if (film) return film; const box = TN.el("div"); box.id = "film"; film = document.createElement("video"); film.muted = film.autoplay = film.playsInline = true; box.appendChild(film); $("scene3d").classList.add("film"); $("scene3d").after(box); return film; },
     map: function (from) { const to = $("map"); if (to.width !== from.width || to.height !== from.height) { to.width = from.width; to.height = from.height; } const g = to.getContext("2d"); g.clearRect(0, 0, to.width, to.height); g.drawImage(from, 0, 0); },
     set: function (next) { set = next; shape(); }, where: where, paint: function (next) { paint(next); shape(); }, counted: counted, line: line, cannons: cheer, hud: display,
-    count: function (number) { $("count-number").textContent = number; },
+    count: function (number) { $("count-number").textContent = number; }, copied: function (id, html, hidden) { const node = $(id); if (node) { node.innerHTML = html; node.hidden = hidden; shape(); } },
     loading: function (how, share, key) { if (how === "to") loading.to(share, key); else loading[how](); } };
-  PICTURES.join(show, function () { lost = true; away({{ overlay.name | tojson }}, say("This picture belongs to the window of the game. Open the game, and it comes by itself.")); });
+  PICTURES.join(show, function () { lost = true; away({{ overlay.name | tojson }}, say("This picture belongs to the window of the game. Open the game, and it comes by itself.")); }, WORLD.key);
 }
 function broken(error) { console.error("[TikNova]", error); away(say("3D is not available here"), say("This window cannot draw 3D graphics. Try the game in your browser or update your graphics driver.")); }
 function where(next) {                                           // the round and the place that are being built
@@ -386,7 +390,7 @@ function display(now) {
 }
 function begin(THREE, answer, extras, cannon) {
   where(answer.state);
-  PICTURES.play({ game: WORLD.key, canvas: $("scene3d"), map: $("map"), words: { open: say("Open the other picture") } });
+  if (!window.PHONE) PICTURES.play({ game: WORLD.key, canvas: $("scene3d"), map: $("map"), words: { open: say("Open the other picture") }, page: menu ? window.location.pathname : "", name: menu ? "vacuumadventure" : "", refused: menu && menu.refused });      // a phone has one window
   pad = PAD.open({ say: function (what, data) { TN.socket.volatile.emit(what, data); }, hear: TN.on, table: WORLD.feel });      // volatile: what it felt like while the app was away is of no use later
   if (WORLD.steered) WORLD.steered(pad);
   const start = pad.pressed && pad.pressed.start; if (pad.pressed) pad.pressed.start = function () { if (menu) menu.start(); else if (choice.open) choosing(false); else if (start) start(); else choosing(true); };
@@ -419,7 +423,7 @@ function sit(THREE) {                                            // ask for the 
   });
 }
 const menu = window.ALONE && !TN.preview ? ALONE.menu({      // what the start screen needs of this page; the rest it does by itself
-  WORLD: WORLD, EFFECT: EFFECT, WORDS_OF: WORDS_OF, SIZE: SIZE, rests: rests, anew: anew, onward: onward, choose: choose, titled: titled, line: line, clock: clock, printed: function (button, key) { return printed(button, key); },
+  WORLD: WORLD, EFFECT: EFFECT, WORDS_OF: WORDS_OF, SIZE: SIZE, rests: rests, anew: anew, onward: onward, choose: choose, titled: titled, line: aloud, copied: copied, clock: clock, printed: function (button, key) { return printed(button, key); },
   pad: function () { return pad; }, state: function () { return state; }, ready: function () { return !!game && !late; }, share: function () { return Number($("loading").style.getPropertyValue("--share")) || 0; },
 }) : null;
 guide();

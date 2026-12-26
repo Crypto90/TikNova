@@ -11,15 +11,17 @@
    PICTURES.webcam(kind, set, width, height)    where the streamer's webcam goes: [left, top, width, height] as shares of the window, or null
    PICTURES.plan(kind, set, width, height)      → { cam, world: the part of the window the game is shown in (same shares), within: the webcam as shares of that part, if it lies in it, cut: what of the drawing (see kit.cuts) }
    PICTURES.beside(box, cam, high)              how far a panel moves up or down, and how much smaller it gets, so that the webcam does not cover it: { y, scale }
+   PICTURES.Drawing(kind, nodes, how)           the little drawing of a picture where the streamer sets it, with the webcam to drag (see there)
 
    The main window:
-   PICTURES.play({ game, canvas, map, words })  opens and closes the windows as the streamer has set it, from now on
+   PICTURES.play({ game, canvas, map, words })  opens and closes the windows as the streamer has set it, from now on. In the game of its own also page: the address of
+                                                this page; name: what the windows are called, because both games share them; refused(why): none can be opened here
    PICTURES.tell(what, …)                       something every other picture has to show, too
    PICTURES.mirrored(loading)                   the loading screen, shown in every picture
 
    Another window:
    PICTURES.view                                "tall" or "wide", or "" in the main window
-   PICTURES.join(show)                          asks the main window for its picture; show[what](…) is called with what it tells */
+   PICTURES.join(show, gone, game)              asks the main window for its picture of this game; show[what](…) is called with what it tells, gone() when there is none */
 (function () {
   "use strict";
   const PICTURES = {}, KINDS = ["tall", "wide"], FULL = { tall: [1080, 1920], wide: [1920, 1080] }, BROAD = 64 / 27;      // what is sold as 21:9: 2560 x 1080, or 1920 x 810
@@ -66,6 +68,51 @@
     if (!cam || !box[2] || !box[3] || box[0] >= cam[0] + cam[2] || box[0] + box[2] <= cam[0] || box[1] >= cam[1] + cam[3] + gap || box[1] + box[3] <= cam[1] - gap) return stays;
     const over = cam[1] - gap * 2, under = high - cam[1] - cam[3] - gap * 2, below = under >= over, room = Math.max(1, below ? under : over), scale = clamp(room / box[3], 0.4, 1), tall = box[3] * scale;
     return { y: (below ? Math.max(cam[1] + cam[3] + gap, Math.min(box[1], high - gap - tall)) : clamp(box[1], gap, Math.max(gap, cam[1] - gap - tall))) - box[1], scale: scale };
+  };
+
+  // ── The little drawing of a picture, where the streamer sets it ──
+  const PANELS = {                                                 // what the display looks like, roughly: [left, top, width, height] as shares of the part the game has
+    tall: { all: [[0.04, 0.02, 0.92, 0.15], [0.04, 0.81, 0.92, 0.17]], plain: [[0.04, 0.02, 0.92, 0.12]], none: [] },
+    wide: { all: [[0.02, 0.03, 0.21, 0.56], [0.77, 0.03, 0.21, 0.6]], plain: [[0.02, 0.03, 0.21, 0.3]], none: [] },
+  };
+  /** Laid out with the same sums as the picture itself, so what makes room here makes room there. The webcam in it can be dragged and pulled larger.
+      nodes: { sheet: the picture, scene: the game in it, panels: [two of the display], cam, corner: what the webcam is pulled larger by }
+      how: { set(): the settings, moved(changes): the webcam is somewhere else, told a few times a second while it is dragged and once more when it is let go }
+      → { draw(), where(): the webcam now, shift(x, y, larger): move it by so much, in shares of the picture, held(): it is being moved, and what the server says now is older } */
+  PICTURES.Drawing = function (kind, nodes, how) {
+    const cam = nodes.cam, put = function (node, at) { ["left", "top", "width", "height"].forEach(function (side, n) { node.style[side] = (at[n] * 100).toFixed(2) + "%"; }); };
+    let hand = null, waiting = 0;
+    const draw = function () {
+      const set = how.set(), full = PICTURES.full(kind, set), plan = PICTURES.plan(kind, set, full[0], full[1]), world = plan.world;
+      nodes.sheet.style.aspectRatio = full[0] + " / " + full[1]; put(nodes.scene, world);
+      nodes.panels.forEach(function (panel, n) {
+        const at = PANELS[kind][set.shows][n]; panel.classList.toggle("hidden", !at); if (!at) return;
+        const high = full[1] * world[3], place = [at[0] * full[0], at[1] * high, at[2] * full[0], at[3] * high], within = plan.within, go = within ? PICTURES.beside(place, [within[0] * full[0], within[1] * high, within[2] * full[0], within[3] * high], high) : { y: 0, scale: 1 };
+        put(panel, [at[0], (place[1] + go.y) / high, at[2] * go.scale, at[3] * go.scale]);
+      });
+      cam.classList.toggle("hidden", !plan.cam); if (plan.cam) put(cam, plan.cam);
+    };
+    const where = function () { const set = how.set(), full = PICTURES.full(kind, set); return PICTURES.webcam(kind, set, full[0], full[1]); };
+    const tell = function () { waiting = 0; how.moved({ cam: "free", at: how.set().at }); };
+    const soon = function () { if (!waiting) waiting = setTimeout(tell, 200); };      // at most five times a second
+    /** From wherever it stood: one that is dragged stands where the streamer puts it. */
+    const move = function (from, x, y, larger) {
+      const at = from.slice(), set = how.set();
+      if (larger) { at[2] = clamp(at[2] + x, 0.1, 1 - at[0]); at[3] = clamp(at[3] + y, 0.05, 1 - at[1]); } else { at[0] = clamp(at[0] + x, 0, 1 - at[2]); at[1] = clamp(at[1] + y, 0, 1 - at[3]); }
+      set.cam = "free"; set.at = at.map(function (share) { return Math.round(share * 10000) / 10000; }); draw();
+    };
+    cam.addEventListener("pointerdown", function (event) {
+      if (!how.set()) return; event.preventDefault(); cam.focus(); cam.setPointerCapture(event.pointerId);
+      hand = { x: event.clientX, y: event.clientY, from: where(), larger: event.target === nodes.corner, moved: false };
+    });
+    cam.addEventListener("pointermove", function (event) {
+      if (!hand) return; const size = nodes.sheet.getBoundingClientRect();
+      hand.moved = hand.moved || Math.hypot(event.clientX - hand.x, event.clientY - hand.y) > 2; if (!hand.moved) return;      // only touched: a webcam at the top stays at the top
+      move(hand.from, (event.clientX - hand.x) / size.width, (event.clientY - hand.y) / size.height, hand.larger); soon();
+    });
+    const loose = function () { if (!hand) return; const moved = hand.moved; hand = null; if (moved) { clearTimeout(waiting); tell(); } };      // the last word counts
+    cam.addEventListener("pointerup", loose); cam.addEventListener("pointercancel", loose);
+    return { draw: draw, where: where, held: function () { return hand !== null || waiting !== 0; }, shift: function (x, y, larger) { const from = where(); if (from) { move(from, x, y, larger); soon(); } } };
   };
 
   // ── Names in the air: every picture hangs them up itself ──
@@ -167,11 +214,12 @@
 
   const part = function (kind) { const one = views.get(kind); views.delete(kind); if (one) try { one.win.removeEventListener("resize", one.sized); } catch (error) { /* it is gone */ } lay(); };
   /** Another window has loaded its page and asks for its picture, and goes on asking: true at once when it has it. The same window with a new page is another one. Not before the settings are here: until then nobody knows what it must not show. */
-  PICTURES.joined = function (win, kind, show) {
+  PICTURES.joined = function (win, kind, show, game) {
+    if (game && given && game !== given.game) return false;      // it still shows the other game: its window is just going over to this one
     if (!given || !KINDS.includes(kind) || !wanted[kind]) return false; if (views.has(kind)) { if (views.get(kind).win === win && views.get(kind).show === show) return true; part(kind); }
     const one = { win: win, show: show, set: wanted[kind] || {}, plan: null, laid: null, film: null, pen: null, sized: function () { if (views.get(kind) === one) lay(); } };
     one.sheet = Sheet(win.document, show.place()); windows.set(kind, win); closed.delete(kind); show.set(one.set);
-    if (book.where) show.where.apply(null, book.where); if (book.paint) show.paint.apply(null, book.paint); if (book.count) show.count.apply(null, book.count); if (book.hud) show.hud(book.hud);
+    if (book.where) show.where.apply(null, book.where); if (book.paint) show.paint.apply(null, book.paint); if (book.count) show.count.apply(null, book.count); if (book.hud) show.hud(book.hud); if (book.copied) show.copied.apply(null, book.copied);
     show.loading("to", book.loading.share, book.loading.key); if (book.loading.open) show.loading("away");
     win.addEventListener("resize", one.sized); views.set(kind, one); lay(); return true;
   };
@@ -180,9 +228,10 @@
     if (opening.has(kind) || views.has(kind)) return; opening.add(kind);
     // One after the other: not every system says which address the window is for that it is asked to open, so the one that was announced last has to be the one that comes.
     turn = turn.then(function () { return post("/api/play/picture", { game: given.game, kind: kind }); }).then(function (told) {      // the server keeps where this window was, and tells the program that opens it
+      if (!told.success && given.refused) given.refused(told.error);
       if (told.waits) waits = true;                                // another game is being played, and this one is only still open: that one has the pictures now
       if (told.waits || !told.success || views.has(kind) || !wanted[kind] || !wanted[kind].on) return;
-      const app = new URLSearchParams(window.location.search).has("app") ? "&app=1" : "", win = window.open("/overlay/" + given.game + "?view=" + kind + app, "tiknova-" + given.game + "-" + kind, "popup=1,width=" + told.width + ",height=" + told.height);
+      const app = new URLSearchParams(window.location.search).has("app") ? "&app=1" : "", win = window.open((given.page || "/overlay/" + given.game) + "?view=" + kind + app, (given.name || "tiknova-" + given.game) + "-" + kind, "popup=1,width=" + told.width + ",height=" + told.height);
       if (win) { windows.set(kind, win); blocked.delete(kind); if (window.focus) window.focus(); } else blocked.add(kind);      // a browser only opens a window when somebody clicks
       asking();
     }).catch(function (error) { console.warn("[TikNova] the other picture could not be opened", error); }).finally(function () { opening.delete(kind); });
@@ -228,13 +277,13 @@
     window.addEventListener("resize", function () { if (size) back(); });
     return function (set) { const full = PICTURES.full(PICTURES.view, set), wide = size ? size[0] : Math.round(Math.min(window.innerWidth, window.innerHeight * full[0] / full[1])); size = [wide, Math.round(wide * full[1] / full[0])]; back(); };
   };
-  PICTURES.join = function (show, gone) {
+  PICTURES.join = function (show, gone, game) {
     let main = null, since = performance.now(), told = false;
     try { main = window.opener || (window.parent !== window ? window.parent : null); } catch (error) { main = null; }      // the window that opened it, or the page that shows it in a frame
     if (!main) { gone(); return; } const sized = keep(), set = show.set; show.set = function (next) { set(next); sized(next); };
     const look = function () {
       let there = false;
-      try { if (main.closed) { window.close(); return; } there = !!main.PICTURES && main.PICTURES.joined(window, PICTURES.view, show); } catch (error) { there = false; }
+      try { if (main.closed) { window.close(); return; } there = !!main.PICTURES && main.PICTURES.joined(window, PICTURES.view, show, game); } catch (error) { there = false; }
       if (there) { since = performance.now(); told = false; } else if (!told && performance.now() - since > 12000) { told = true; gone(); }      // the game is loading its page anew, or it is not there any more
     };
     look(); setInterval(look, 400);

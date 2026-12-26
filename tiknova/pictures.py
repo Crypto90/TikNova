@@ -12,10 +12,15 @@ a window to lie on the screen.
 
 "plain" shows nothing that comes from TikTok: no names, no gifts, no likes. The wide picture starts with it, because Twitch does not let a
 stream there show what happens on other platforms.
+
+Two programs are made from this source, and both have these pictures: whoever opens the windows puts itself into ``windows`` here. That is
+play.py in TikNova (server.py does it) and alone.py in VacuumAdventure as a game of its own. It says which games it has (``PLAYABLE``) and
+whether it shows windows (``shows_windows``), and is told when one comes (``expect_picture``) or gets another size (``resize_pictures``).
 """
+import threading
+
 from flask import request
 
-from . import home, play, shine
 from .core import app, body, cfg_get, cfg_update, emit, fail, notify, ok
 
 KINDS = ("tall", "wide")
@@ -27,7 +32,9 @@ DEFAULTS = {
     "tall": {"on": False, "cam": "none", "at": [0.55, 0.06, 0.4, 0.2], "shows": "all", "look": "broad", "whole": True},      # whole: as large as the stream
     "wide": {"on": False, "cam": "none", "at": [0.72, 0.72, 0.25, 0.25], "shows": "plain", "look": "broad", "whole": True, "shape": "16:9"},
 }
-GAMES = {"home": home.game, "shine": shine.game}     # those that have other pictures: they share these settings
+GAMES: dict = {}                                     # those that can be open side by side and share these settings: hosted.Played, in TikNova
+windows = None                                       # see above
+_changing = threading.Lock()                         # two changes of one picture at the same moment: the second begins with what the first has made of it
 _LEAST = (0.1, 0.05)                                 # a webcam narrower or lower than this is no webcam
 
 
@@ -70,20 +77,22 @@ def api_play_pictures():
     """GET: the settings. POST: changes of one of them, which an open game follows at once. With ``game`` it is the page of that
     game, whose other window was closed by hand; "waits": nothing was changed, because another game is being played."""
     if request.method == "GET":
-        return ok(pictures=config(), app=bool(play._toolkit()))
+        return ok(pictures=config(), app=windows.shows_windows())
     data = body()
     kind = data.get("kind")
     if kind not in KINDS:
         return fail("There is no such picture.", 404)
     if data.get("on") is False and _waits(str(data.get("game") or "")):
         return ok(pictures=config(), waits=True)
-    before = config()[kind]
-    after = {**before, **clean(kind, data)}
+    with _changing:
+        before = config()[kind]
+        after = {**before, **clean(kind, data)}
+        if after != before:
+            cfg_update("play_pictures", {kind: after})
     if after != before:
-        cfg_update("play_pictures", {kind: after})
         emit("play_pictures", {"pictures": config()})
         if after["whole"] != before["whole"] or size(kind, after) != size(kind, before):
-            play.resize_pictures(kind, size(kind, after), after["whole"])
+            windows.resize_pictures(kind, size(kind, after), after["whole"])
     return ok(pictures=config())
 
 
@@ -93,12 +102,12 @@ def api_play_picture():
     "waits": not now, because another game is being played."""
     data = body()
     game, kind = str(data.get("game") or ""), data.get("kind")
-    if game not in play.PLAYABLE or kind not in KINDS:
+    if game not in windows.PLAYABLE or kind not in KINDS:
         return fail("There is no such picture.", 404)
     if _waits(game):
         return ok(waits=True)
     picture = config()[kind]
-    answer = play.expect_picture(game, kind, size(kind, picture), picture["whole"])
+    answer = windows.expect_picture(game, kind, size(kind, picture), picture["whole"])
     if answer["window"] == "none":
         notify("The other pictures of the game cannot be shown on this computer. The game itself goes on as before.", "error")
         return fail("No window can be opened here.", 409)

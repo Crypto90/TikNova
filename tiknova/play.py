@@ -124,48 +124,27 @@ def _picture_moved(game: str, kind: str, place: dict) -> None:
         logger.warning("Could not keep the place of another picture: %s", error)
 
 
-def _smaller(toolkit, size: tuple) -> dict:
-    """Half as big as the stream, or as big as the screen lets it be."""
-    wide, high = size[0] / 2, size[1] / 2
-    try:
-        room = min(low - 120 for _x, _y, _wide, low in desktop._screens(toolkit)[:1])
-    except Exception:  # noqa: BLE001 - then the system makes it fit
-        room = high
-    much = max(.3, min(1, room / high))
-    return {"width": round(wide * much), "height": round(high * much)}
+def shows_windows() -> bool:
+    return bool(_toolkit())
 
 
 def expect_picture(game: str, kind: str, size: tuple, whole: bool) -> dict:
-    """The page of a game opens another picture in a moment, ``size`` dots of the stream large. A window of the app is told where it was
-    and how big it is: nobody can pull it into another size. A browser finds a place itself. "none": this window of the app has no way to show one."""
-    window, toolkit = _window(game), _toolkit()
-    if window and toolkit:
-        known = cfg_get(PLACES).get(f"{game}:{kind}")
-        there = desktop.as_it_was(toolkit, known) if known else {}      # without x and y on a screen that is gone
-        place = {**_smaller(toolkit, size), **{key: there[key] for key in ("x", "y") if key in there}}
-        if isinstance(window, gamewindow.GameWindow):
-            window.picture(kind, place, size if whole else None)
-        elif not picturewindow.expect(window, kind, picture_title(game, kind), place, size if whole else None, lambda there: _picture_moved(game, kind, there)):
-            return {"window": "none"}
-        return {"window": "app", "width": place["width"], "height": place["height"]}
-    return {"window": "browser", "width": size[0] // 2, "height": size[1] // 2}
+    """The page of a game opens another picture in a moment, ``size`` dots of the stream large (picturewindow.announce says what comes back)."""
+    known = cfg_get(PLACES).get(f"{game}:{kind}")
+    return picturewindow.announce(_toolkit(), _window(game), kind, picture_title(game, kind), known, size, whole, lambda there: _picture_moved(game, kind, there))
 
 
 def picture_title(game: str, kind: str) -> str:
-    """No other window has this title, so a streaming program finds the right one. windows/GameWindow.cs and the page build the same."""
-    return PLAYABLE[game] + (" TikTok" if kind == "tall" else " Twitch")
+    """No other window has this title, so a streaming program finds the right one."""
+    return f"{PLAYABLE[game]} {picturewindow.NAMES[kind]}"
 
 
 def resize_pictures(kind: str, size: tuple, whole: bool) -> None:
     """The streamer wants them as big as the stream, or no longer, or in another shape: windows that are there change at once."""
     for game in PLAYABLE:
         window, toolkit = _window(game), _toolkit()
-        if not window or not toolkit:
-            continue
-        if isinstance(window, gamewindow.GameWindow):
-            window.picture(kind, _smaller(toolkit, size), size if whole else None)
-        else:
-            picturewindow.resize(window, kind, _smaller(toolkit, size), size if whole else None)
+        if window and toolkit:
+            picturewindow.change(toolkit, window, kind, size, whole)
 
 
 def close_all() -> None:

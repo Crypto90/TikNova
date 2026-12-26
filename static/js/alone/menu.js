@@ -298,10 +298,13 @@
               much({ key: "volume", word: say("Sound effects"), now: function () { return sound().on ? sound().volume : 0; }, set: function (n) { set(n ? { sound: true, volume: n } : { sound: false }); } }),
               much({ key: "music", word: say("Music"), now: function () { return sound().music ? sound().music_volume : 0; }, set: function (n) { set(n ? { ambience: true, music_volume: n } : { ambience: false }); } }),
               few({ key: "quality", word: say("Picture"), note: say("Beautiful needs more power"), under: true, all: [["high", say("Beautiful")], ["low", say("Smooth")]], now: function () { return state.quality; }, set: function (value) { if (value !== state.quality) set({ quality: value }); } }),
+              DEVICE ? null : leads("streams", say("One game, two streams"), function () { return ALONE.streams.said(); }),
               DEVICE ? null : (function () { const one = row({ tag: "button" }, "", say("Fullscreen")); one.type = "button"; one.dataset.key = "full"; one.appendChild(el("small", "", "F")); one.addEventListener("click", full); return one; })(),
             ]));
           body.appendChild(two);
         } },
+      streams: { title: function () { return say("One game, two streams"); }, note: function () { return say("Stream tall to TikTok and wide to Twitch at the same time, while you play in the window of the game, in fullscreen too. Each picture is a window of its own with a layout of its own. The game runs only once and is heard only once, so the second picture costs little."); },
+        make: function () { ALONE.streams.make({ body: body, el: el, flip: flip, box: box, button: button, update: update, picture: function () { return pictured(state.deck); } }); }, first: function () { return "tall-on"; } },
       surprises: { title: function () { return say("Surprises"); }, note: function () { return say("When you play on your own, something happens by itself now and then. You decide how often."); },
         make: function () {
           const four = el("div", "four", ""), what = effects(), alone = rules.alone, two = el("div", "two", ""), rare = alone.once, all = function () { return state.surprises === "sometimes" || state.surprises === "often"; }, none = function () { return state.surprises === "off"; };
@@ -365,9 +368,18 @@
     let tongue = "", asked = null;
     const tongues = function () { return asked = asked || fetch("/api/i18n").then(function (answer) { return answer.json(); }).then(function (told) { const now = told.languages.find(function (one) { return one.code === told.language; }); tongue = now ? now.name : ""; redraw(); return told; }); };
 
+    // What stands under the last line of a long page would never be seen by somebody without a mouse: nothing there can be chosen, so nothing leads there.
+    let touched = -1e9; body.addEventListener("pointerdown", function () { touched = performance.now(); }, true);
+    body.addEventListener("focusin", function (event) {
+      if (performance.now() - touched < 500) return; const low = function (one) { return one.getBoundingClientRect().bottom; }, end = low(event.target) + 4;      // with a mouse the page must not move away under the click
+      if (Array.from(body.querySelectorAll("button")).every(function (one) { return low(one) <= end; })) body.scrollTop = body.scrollHeight;
+    });
+
     // ── From one page to the next ──
     const here = function () { return way[way.length - 1] || null; };
     const redraw = function () { drawn.forEach(function (run) { run(); }); };
+    if (ALONE.streams) ALONE.streams.changed = redraw;             // also when one of the windows is closed by hand
+    menu.refused = function (why) { if (menu.open && here() && here().name === "streams") news(why, true); };
     const focus = function (key, first) {                        // first: where the page begins, if there is no such button any more
       const line = here() && body.querySelector("input"); if (line && !key) { if (!spells()) { line.focus(); return; } key = body.querySelector(".letters button").dataset.key; }      // a page to write on
       const all = Array.from((here() ? $("menu-page") : lines).querySelectorAll("button")), named = function (key) { return all.find(function (b) { return b.dataset.key === key; }); }, one = key && named(key) || first && named(first) || (here() ? body.querySelector("button") || $("menu-back") : LINES[chosen].button); one.focus();
@@ -483,17 +495,18 @@
     if (told) page.WORDS_OF.told = function (deck, key) { return nobody(key) ? "" : told(deck, key); };
     if (own) Object.keys(own).forEach(function (key) { const words = own[key]; Object.defineProperty(own, key, { get: function () { return nobody(key) ? "" : words; } }); });
     const said = $("soon").querySelector("div > span");           // the drawing beside it is made of a span as well
+    page.copied("soon");                                           // a picture for a stream may still show what this page announced before it was loaded anew
     function boxes(effect, words, ms) {
       const what = effects()[effect]; clearTimeout(boxed);
       $("soon").firstElementChild.replaceChildren(TN.art(what[1], 64)); $("soon").querySelector("b").textContent = what[0]; said.textContent = words;
-      $("soon").hidden = false; boxed = setTimeout(quiet, ms);
+      $("soon").hidden = false; boxed = setTimeout(quiet, ms); page.copied("soon");
     }
-    function quiet() { clearTimeout(boxed); clearInterval(counts); $("soon").hidden = true; }
+    function quiet() { clearTimeout(boxed); clearInterval(counts); if ($("soon").hidden) return; $("soon").hidden = true; page.copied("soon"); }
     /** In three seconds there will be trouble: time enough to look where it comes from. */
     menu.soon = function (effect) {
       let left = SOON; const words = function () { return say(TN.plural(left, "in {0} second", "in {0} seconds"), [left]); };
       clearInterval(counts); boxes(effect, words(), (SOON + 1) * 1000); SFX.sample("tick-1", { gain: 0.5 });
-      counts = setInterval(function () { left -= 1; if (left > 0) said.textContent = words(); else clearInterval(counts); }, 1000);
+      counts = setInterval(function () { left -= 1; if (left > 0) { said.textContent = words(); page.copied("soon"); } else clearInterval(counts); }, 1000);
     };
     menu.happens = function (data) {
       if (data.who || connected()) return;

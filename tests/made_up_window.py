@@ -37,8 +37,11 @@ for line in sys.stdin:
         kind, _how, *there = numbers
         say("picture " + " ".join([kind, *(there[2:] or ("700", "40")), *there[:2]]))
     elif word == "drag":                        # what the streamer does with the mouse
-        box = numbers
-        say("place " + " ".join(box))
+        if numbers[0].isalpha():                # another picture
+            say("picture " + " ".join(numbers))
+        else:
+            box = numbers
+            say("place " + " ".join(box))
     elif word == "close":
         break
 else:

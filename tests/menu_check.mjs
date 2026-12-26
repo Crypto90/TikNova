@@ -1,7 +1,7 @@
 // VacuumAdventure as a game of its own: the real page (templates/overlays/_world.html with static/js/alone/) and the real rules
 // (static/js/played.js), with a made-up program behind it, a made-up game in front and a clock that only moves when a check says so.
 // Run by tests/test_alone.py, or by hand: node tests/menu_check.mjs <folder> [part]
-// In the folder: home.html and shine.html as a computer gets them; phone.html and info.js as a phone does (scripts/phone.py). There the page
+// In the folder: home.html and shine.html as a computer gets them, and tall.html, another picture of the first for a stream (?view=tall); phone.html and info.js as a phone does (scripts/phone.py). There the page
 // answers itself (static/js/alone/phone.js), and only the shell around it is made up.
 import fs from "node:fs";
 import path from "node:path";
@@ -9,12 +9,12 @@ import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 import { open } from "./mini_dom.mjs";
 
-const JS = path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), "static/js/"), given = (name) => fs.readFileSync(path.join(process.argv[2], name), "utf8"), PAGES = { home: given("home.html"), shine: given("shine.html"), phone: given("phone.html") };
+const JS = path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), "static/js/"), given = (name) => fs.readFileSync(path.join(process.argv[2], name), "utf8"), PAGES = { home: given("home.html"), shine: given("shine.html"), phone: given("phone.html"), tall: given("tall.html") };
 let failed = 0;
 const check = (what, fine, more) => { if (!fine) failed++; console.log((fine ? "ok   " : "FAIL ") + what + (fine || more === undefined ? "" : "  " + JSON.stringify(more))); };
 
 const BROWSER = `
-  location.search = ""; location.href = "http://127.0.0.1/play/home"; innerWidth = 1280; innerHeight = 720; sessionStorage = localStorage;
+  location.search = ""; location.href = "http://127.0.0.1/play/home"; location.pathname = "/play/home"; innerWidth = 1280; innerHeight = 720; sessionStorage = localStorage;
   Date.now = function () { return 1.8e12 + performance.now(); };
   location.replace = function (address) { location.href = address; };
   matchMedia = function () { return { matches: false }; };
@@ -46,7 +46,8 @@ const GAME = `
   HOME = Object.assign({ ORDER: ["living", "garden"], PAINTS: [], LIGHTS: [], SKINS: { classic: plain, ladybird: plain, bee: plain, cat: plain, racer: plain, timber: plain, gold: plain, galaxy: plain, melon: plain, frog: plain, donut: plain } }, made); SHINE = made;`;
 
 /** The program: it keeps what the page gives it, and knows one seat. A second page can be opened with the same one. */
-const program = () => ({ kept: {}, seat: "", asked: [], broken: false, store: {}, shop: shop() });
+const program = () => ({ kept: {}, seat: "", asked: [], broken: false, store: {}, shop: shop(), app: true,
+  pictures: { tall: { on: false, cam: "none", at: [0.55, 0.06, 0.4, 0.2], shows: "all", look: "broad", whole: true }, wide: { on: false, cam: "none", at: [0.72, 0.72, 0.25, 0.25], shows: "plain", look: "broad", whole: true, shape: "16:9" } } });
 /** The levels that are sold, as levels.public in tiknova/levels.py says it: three of them, one newer than the program. */
 const shop = () => ({ levels: [{ id: "living", state: "free" }, { id: "garden", state: "free" }, { id: "pirate", state: "locked", shots: 2 }, { id: "moon", state: "locked", shots: 0 }, { id: "pinball", state: "locked", new: true, shots: 0, name: "Pinball machine", line: "Bumpers", told: "Between bumpers and flippers.", picture: "/levels/home/pinball/picture?1" }].map((level) => ({ ready: level.state === "free", waits: false, new: false, ...level })),
   credits: 0, redeemed: false, member: 0, ended: 0, offers: [{ id: "one", levels: 1, price: "3 €" }, { id: "five", levels: 5, price: "10 €" }, { id: "all", levels: 0, price: "25 €" }], price: "4 €", media: "https://vacuumadventure.com/media/", busy: { level: "", done: 0, of: 0, error: "" }, late: 0 });
@@ -69,19 +70,21 @@ const carried = (it, at, text) => {
   const said = JSON.parse(text), answer = (what) => queueMicrotask(() => at.page.window.SHELL.answer(said.id, what)); it.said.push(said);
   if (said.what === "keep") it.start.kept[said.name] = said.text; else if (said.what === "begun") it.start.fell = false; else if (said.what === "visit") answer({ fine: it.browser }); else if (said.id) answer({ error: "no connection" });
 };
-function play(world, it = program()) {
+function play(world, it = program(), around = {}) {                // around: the window that opened this one, and what stands in its address
   const own = [...PAGES[world].matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]).find((code) => code.includes("const WORLD"));
-  let page = null, more = {};
-  const scripts = [{ code: BROWSER }, JS + "overlay.js", { code: AROUND }, JS + "play3d.js", JS + "played.js", JS + "alone/host.js", JS + "alone/menu.js", { code: GAME }, { code: own + "\nwindow.MENU = menu;" }];
+  let page = null, more = { ...around.window };
+  const scripts = [{ code: BROWSER + "location.search = " + JSON.stringify(around.search || "") + ";" }, JS + "overlay.js", { code: AROUND }, JS + "play3d.js", JS + "pictures.js", JS + "played.js", ...(around.search ? [] : [JS + "alone/host.js"]), ...(it.kind || around.search ? [] : [JS + "alone/streams.js"]), ...(around.search ? [] : [JS + "alone/menu.js"]), { code: GAME }, { code: own + (around.search ? "" : "\nwindow.MENU = menu;") }];
   if (it.kind) {                                                   // as scripts/phone.py puts it together: the shell first, then what stands there for the program, and the fingers
     scripts.splice(0, 2, { code: BROWSER }, { code: "SHELL_START = " + JSON.stringify(it.start) + ";" }, { code: given("info.js") }, JS + "alone/ed25519.js", JS + "alone/levels.js", JS + "alone/phone.js", JS + "overlay.js");
-    scripts.splice(scripts.indexOf(JS + "alone/menu.js"), 0, JS + "alone/touch.js"); more = { SHELL_SEND: (text) => carried(it, more, text), Response, TextEncoder, TextDecoder, Uint8Array, crypto, atob, btoa };
+    scripts.splice(scripts.indexOf(JS + "alone/menu.js"), 0, JS + "alone/touch.js"); more = { ...more, SHELL_SEND: (text) => carried(it, more, text), Response, TextEncoder, TextDecoder, Uint8Array, crypto, atob, btoa };
   }
   page = more.page = open(PAGES[it.kind ? "phone" : world], scripts, (url, body) => {
     const what = url.split("/").pop();
     it.asked.push([what, body]);      // the first question comes while the page is still being opened
     if (url === "/api/i18n") { if (body) it.language = body.language; return { language: "en", chosen: it.language || "", languages: [{ code: "en", name: "English" }, { code: "de", name: "Deutsch" }] }; }
     if (url.startsWith("/api/home/levels/")) return trade(it, what, body);
+    if (url === "/api/play/pictures") { if (body) { const { kind, ...set } = body; Object.assign(it.pictures[kind], set); } return { success: true, pictures: structuredClone(it.pictures), app: it.app }; }
+    if (url === "/api/play/picture") return it.none ? { success: false, error: "This window cannot open other ones." } : { success: true, window: "app", width: 540, height: 960, waits: false };
     if (!url.startsWith("/api/alone/")) return { success: true };
     if (what === "seat") { if (it.seat && it.seat !== body.before && it.seat !== body.page) return { success: true, granted: false }; it.seat = body.page; return { success: true, granted: true, kept: structuredClone(it.kept), window: true, version: "1", levels: levelsOf(it) }; }
     if (what === "levels") return { success: true, levels: levelsOf(it) };
@@ -240,6 +243,31 @@ const mode = process.argv[3] || "all", parts = {
     let big = 0; tv.win.PAD.one.pressed.south = () => { big += 1; }; await tv.press("Enter"); check("OK is the big moment", big === 1 && tv.$("#meter-key").textContent === "OK", [big, tv.$("#meter-key").textContent]); tv.win.SHELL.hear("back"); await tv.click("shop"); await tv.click("code"); check("nobody has a keyboard: the letters are there", !tv.$(".letters").hidden && tv.focus() === "letter-2", tv.focus()); await tv.press("ArrowRight"); await tv.press("Enter"); check("and are chosen with the arrows", tv.$("#menu-write").value === "3", tv.$("#menu-write").value);
     await tv.press("Escape"); await tv.press("Escape"); await tv.click("apps"); await tv.click("app-tiknova"); check("without a browser the address is said", tv.$("#menu-news").textContent.endsWith("github.com/Crypto90/TikNova"), tv.$("#menu-news").textContent);
     check("nothing went wrong", !a.wrong() && !b.wrong() && !c.wrong() && !tv.wrong(), [a.page.errors, b.page.errors, c.page.errors, tv.page.errors]);
+  },
+  async streams() {                                                // the other pictures of the game for a stream: set in the menu, seen in windows of their own
+    const opened = [], opens = (address, name) => { const child = play("tall", a.it, { search: address.slice(address.indexOf("?")), window: { opener: a.win, open: () => null, closed: false } }); opened.push({ address, name, child }); child.win.close = () => { child.win.closed = true; }; return child.win; };
+    const a = play("home", program(), { window: { open: (...what) => opens(...what) } }), told = () => a.it.asked.filter(([name, body]) => name === "pictures" && body).map(([, body]) => body), both = async (seconds) => { for (let n = 0; n < seconds * 4; n++) { await a.pass(0.25); for (const one of opened) await one.child.pass(0.25); } }, pressed = (key) => a.on(key).getAttribute("aria-pressed") === "true";
+    await a.pass(8); await a.click("settings"); check("the settings lead there, and say that no other picture is on", a.line("streams").endsWith("Off"), a.line("streams")); await a.click("streams");
+    check("both pictures are off, and nothing was sent", a.title() === "One game, two streams" && a.focus() === "tall-on" && a.on("tall-on").getAttribute("aria-checked") === "false" && a.on("wide-on").getAttribute("aria-checked") === "false" && !told().length, [a.title(), a.focus()]);
+    await a.click("wide-shape-21:9"); check("the shape of the wide one", told().at(-1).shape === "21:9" && pressed("wide-shape-21:9") && !pressed("wide-shape-16:9") && a.page.document.querySelectorAll(".sheet")[1].style.aspectRatio === "1920 / 810", told());
+    await a.click("tall-look-saving"); check("and how much the tall one shows", told().at(-1).kind === "tall" && told().at(-1).look === "saving" && pressed("tall-look-saving"));
+    const cam = a.page.document.querySelectorAll(".sheet .cam")[0], place = () => ["left", "top", "width", "height"].map((side) => parseFloat(cam.style[side])), moves = a.on("tall-left").parentNode;
+    check("without a webcam there is none in the drawing, and nothing to move it with", cam.classList.contains("hidden") && moves.hidden); await a.click("tall-cam-top"); check("a webcam at the top is as wide as the picture", !cam.classList.contains("hidden") && place()[1] === 0 && place()[2] === 100 && moves.hidden, place());
+    await a.click("tall-cam-free"); const was = place(); check("where I put it: it begins where it stood", was[1] === 0 && was[2] === 100 && !moves.hidden && told().at(-1).at[2] === 1, was);
+    for (let n = 0; n < 5; n++) await a.click("tall-less"); await a.click("tall-down"); await a.click("tall-right"); await a.pass(0.5); const now = place(); check("a controller can move it and make it smaller, too", now[2] === 80 && now[1] === 4 && now[0] === 4 && Math.abs(told().at(-1).at[2] - 0.8) < 0.001 && told().at(-1).cam === "free", [now, told().at(-1)]);
+    ["tall-cam-top", "tall-cam-free", "tall-less", "tall-less"].forEach((key) => a.on(key).click()); await a.pass(1); check("pressed faster than the program answers, nothing is lost", Math.abs(told().at(-1).at[2] - 0.92) < 0.001 && place()[2] === 92 && a.it.pictures.tall.at[2] === 0.92, [told().at(-1), place()]);
+    await a.click("wide-shows"); const off = told().at(-1).shows; await a.click("wide-shows"); check("time and progress: the wide picture never gets more than what does not come from TikTok", off === "none" && told().at(-1).shows === "plain", told().slice(-2)); await a.click("tall-shows"); await a.click("tall-shows"); check("and the tall one shows all there is", told().at(-1).shows === "all");
+    await a.click("tall-whole"); check("smaller than the stream, for a small screen", told().at(-1).whole === false);
+    a.it.none = true; await a.click("wide-on"); a.page.news("play_pictures", { pictures: structuredClone(a.it.pictures) }); await a.pass(1); check("a window that cannot be opened: the page says why", a.$("#menu-news").textContent === "This window cannot open other ones." && !opened.length, a.$("#menu-news").textContent); a.it.none = false; await a.click("wide-on"); a.page.news("play_pictures", { pictures: structuredClone(a.it.pictures) }); await a.pass(1);
+    await a.click("tall-on"); a.page.news("play_pictures", { pictures: structuredClone(a.it.pictures) }); await both(2); const view = opened[0];
+    check("one switch, and the window is there: this game's own page, under a name both games share", opened.length === 1 && view.address === "/play/home?view=tall" && view.name === "vacuumadventure-tall", opened.map((one) => [one.address, one.name]));
+    check("it has no start screen, and what does not count here is not in it", !view.child.$("#menu") && view.child.$("#soon").hidden && view.child.page.document.title === "VacuumAdventure TikTok", view.child.page.document.title);
+    await a.press("Escape"); check("back in the settings the line says it", a.line("streams").endsWith("TikTok"), a.line("streams")); await a.press("Escape"); await a.press("Escape"); await both(1); check("the greeting is in every picture", view.child.$("#line").textContent === a.$("#line").textContent && a.$("#line").textContent.includes("Living room"), view.child.$("#line").textContent);
+    a.win.MENU.soon("popcorn"); await both(0.5); const said = view.child.$("#soon"); check("so is what is about to happen", !said.hidden && said.querySelector("b").textContent === a.$("#soon").querySelector("b").textContent && said.lastElementChild.querySelector("span").textContent === "in 3 seconds", said.textContent); await both(1); check("with its seconds", said.lastElementChild.querySelector("span").textContent === "in 2 seconds", said.textContent); await both(6); check("and gone again", said.hidden && a.$("#soon").hidden);
+    a.win.WIN(); await both(1); check("a place that is clean: the card is in both, and no picture speaks of a next round that nobody has asked for", view.child.$("#stage").classList.contains("over") && view.child.$("#next").textContent === "", view.child.$("#next").textContent);
+    a.it.pictures.tall.on = false; a.page.news("play_pictures", { pictures: structuredClone(a.it.pictures) }); await both(1); check("switched off, the window goes", view.child.win.closed); await a.press("Escape"); await a.click("settings"); check("and the line in the settings knows", a.line("streams").endsWith("Off"), a.line("streams"));
+    const b = play("home", { ...program(), app: false }); await b.pass(1); await b.click("settings"); await b.click("streams"); check("in a browser there is no size to choose, and it says that a window may be blocked", !b.on("tall-whole") && b.$("#menu-body").textContent.includes("your browser") && b.$("#menu-body").textContent.includes("In TikNova they play along"), b.$("#menu-body").textContent.slice(-300));
+    check("nothing went wrong", !a.wrong() && !b.wrong() && !view.child.page.errors.length, [a.page.errors, b.page.errors, view.child.page.errors]);
   },
   async shine() {                                                  // Station Shine has the same start screen
     const a = play("shine"); await a.pass(0.5); check("Station Shine leads back to VacuumAdventure", a.line("other") === "VacuumAdventureThe little robot vacuum" && !a.on("workshop") && !a.on("shop")); await a.pass(8);

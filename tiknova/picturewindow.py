@@ -1,5 +1,8 @@
-"""The windows of the other pictures of a 3D game (pictures.py), where the games are windows of the app itself: on a Mac and on Linux. On
-Windows they belong to the program of the game (gamewindow.py, windows/GameWindow.cs).
+"""The windows of the other pictures of a 3D game (pictures.py). On a Mac and on Linux the games are windows of the app itself, and these
+as well. On Windows they belong to the program of the game (gamewindow.py, windows/GameWindow.cs), which is only told where they go.
+
+Two programs show them: TikNova (play.py) and VacuumAdventure as a game of its own (alone.py). Both ask ``announce`` before the page opens
+one, and ``change`` when it is to have another size.
 
 The page of the game opens such a window itself, with window.open: only then do both run in one engine, and one can hand its picture to the
 other inside the graphics card. pywebview gives every window that a page opens to the browser of the computer, so its answer to that
@@ -13,8 +16,10 @@ import sys
 import threading
 import time
 
+from . import gamewindow, window as desktop
 from .core import logger
 
+NAMES = {"tall": "TikTok", "wide": "Twitch"}         # what stands behind the name of the game in the title. windows/GameWindow.cs and the page say the same
 WAITS = 20.0                                         # the page opens its window right after it has asked; a question that comes later is another one
 _lock = threading.RLock()
 _expected: dict = {}                                 # (id() of the window of a game, kind) -> the Picture that comes next
@@ -52,6 +57,40 @@ class Picture:
             if _open.get((id(self.owner), self.kind)) is self:
                 del _open[(id(self.owner), self.kind)]
         self.native = self.view = self.delegate = None
+
+
+def smaller(toolkit, size: tuple) -> dict:
+    """Half as big as the stream, or as big as the screen lets it be."""
+    wide, high = size[0] / 2, size[1] / 2
+    try:
+        room = min(low - 120 for _x, _y, _wide, low in desktop._screens(toolkit)[:1])
+    except Exception:  # noqa: BLE001 - then the system makes it fit
+        room = high
+    much = max(.3, min(1, room / high))
+    return {"width": round(wide * much), "height": round(high * much)}
+
+
+def announce(toolkit, window, kind: str, title: str, known: dict | None, size: tuple, whole: bool, moved) -> dict:
+    """The page in the ``window`` of a game opens another picture in a moment, ``size`` dots of the stream large. It comes where it was
+    (``known``), and always in its own size: nobody can pull it into another one. Without a window the game runs in a browser, which finds
+    a place itself. The answer is for the page; "none": this window has no way to show one."""
+    if not window or not toolkit:
+        return {"window": "browser", "width": size[0] // 2, "height": size[1] // 2}
+    there = desktop.as_it_was(toolkit, known) if known else {}      # without x and y on a screen that is gone
+    place = {**smaller(toolkit, size), **{key: there[key] for key in ("x", "y") if key in there}}
+    if isinstance(window, gamewindow.GameWindow):
+        window.picture(kind, place, size if whole else None)
+    elif not expect(window, kind, title, place, size if whole else None, moved):
+        return {"window": "none"}
+    return {"window": "app", "width": place["width"], "height": place["height"]}
+
+
+def change(toolkit, window, kind: str, size: tuple, whole: bool) -> None:
+    """One that is there gets another size or shape at once."""
+    if isinstance(window, gamewindow.GameWindow):
+        window.picture(kind, smaller(toolkit, size), size if whole else None)
+    else:
+        resize(window, kind, smaller(toolkit, size), size if whole else None)
 
 
 def expect(owner, kind: str, title: str, place: dict, whole, moved) -> bool:

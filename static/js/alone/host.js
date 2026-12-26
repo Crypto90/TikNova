@@ -120,7 +120,7 @@
     if (left) return;                                              // it is on its way already
     const last = goodbye();
     if (last) await ask("leave", { kept: last });
-    if (window.PHONE) PHONE.go(address); else if (address) location.href = address; else location.reload();
+    if (window.PHONE) PHONE.go(address); else if (address) location.href = address + location.search; else location.reload();      // ?app=1: it is still the window of the program
   };
   ALONE.renew = function () { return ALONE.go(""); };
   ALONE.left = function () { return left; };

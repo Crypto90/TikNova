@@ -185,9 +185,18 @@ def _screens(webview) -> list[tuple]:
     if sys.platform == "darwin":                                    # a Mac counts upwards
         return [(s.x, screens[0].height - s.y - s.height, s.width, s.height) for s in screens]
     if sys.platform == "win32":                                     # real pixels, while a window counts in enlarged ones (at 150 % a screen of 1920 has 1280)
-        scale = next((getattr(w.native, "_scale", 1) for w in getattr(webview, "windows", ()) if getattr(w, "native", None)), 1)
+        scale = next((getattr(w.native, "_scale", 1) for w in getattr(webview, "windows", ()) if getattr(w, "native", None)), 0) or _enlarged()
         return [(s.x / scale, s.y / scale, s.width / scale, s.height / scale) for s in screens]
     return [(s.x, s.y, s.width, s.height) for s in screens]
+
+
+def _enlarged() -> float:
+    """How much Windows enlarges a window, where the toolkit has none that could be asked: 1.5 at 150 %."""
+    try:
+        import ctypes
+        return max(96, ctypes.windll.user32.GetDpiForSystem()) / 96
+    except (AttributeError, OSError):              # before Windows 10 1607, or in a test on another system
+        return 1
 
 
 def on_a_screen(webview, x, y, width) -> bool:

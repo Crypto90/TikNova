@@ -12,6 +12,7 @@ from .ports import _is_free, choose_port, listen  # noqa: F401 - app.py and the 
 from .state import lastx_save
 
 _started = False
+pictures.windows, pictures.GAMES = play, {"home": home.game, "shine": shine.game}      # the games play in windows of TikNova, or in programs of their own
 
 
 def init() -> None:

@@ -32,6 +32,7 @@ class Frame:
         for change in (window.events.moved, window.events.resized, window.events.maximized, window.events.restored):
             change += self.changed
         window.events.closing += self.closes
+        window.events.closed += self.closed
 
     def fullscreen(self) -> None:
         self.window.toggle_fullscreen()
@@ -42,9 +43,15 @@ class Frame:
         self.window.destroy()
 
     def closes(self) -> None:
+        from tiknova import picturewindow
         if not self.closing:                        # what the system does to it from here on is not how the player left it
             self.closing = True
             self.remember()
+            picturewindow.keep_all()
+
+    def closed(self) -> None:
+        from tiknova import picturewindow
+        picturewindow.close(self.window)            # the other pictures for a stream go with the game, and come back with it
 
     def look(self) -> dict | None:
         """Where it is. While it fills the screen or is minimised that says nothing, and the place it had before counts."""
@@ -84,6 +91,65 @@ class Frame:
             logger.warning("Could not keep the place of the window: %s", error)
 
 
+class ProgramFrame:
+    """The same on Windows, where the window belongs to a program with the name of the game (tiknova/gamewindow.py), as it does when TikNova
+    opens it: a streaming program finds it by that name in both, and the other pictures for a stream can only be opened from there. It
+    says by itself where it is. Only this side lets it fill the screen, so that is known here."""
+
+    def __init__(self, toolkit, program_: str, url: str, place: dict, full: bool):
+        from tiknova import alone, gamewindow
+        self.toolkit, self.full, self.gone = toolkit, full, threading.Event()
+        self.window = gamewindow.GameWindow(program_, url, place, self.moved, lambda _window: self.gone.set(), alone.picture_moved)
+
+    def appeared(self) -> bool:
+        """Wait until the game is shown, and let it fill the screen if it did so the last time."""
+        shown = self.window.appeared()
+        if shown and self.full:
+            self.window.toggle_fullscreen()
+        return shown
+
+    def fullscreen(self) -> None:
+        self.window.toggle_fullscreen()
+        self.full = not self.full
+        self.remember()
+
+    def close(self) -> None:
+        self.window.destroy()
+
+    def moved(self, window) -> None:
+        self.remember(window.place)
+
+    def remember(self, place: dict | None = None) -> None:
+        """At once: it says where it is when somebody has let go of it, and not while it is being dragged."""
+        from tiknova.core import app, cfg_get, cfg_update, logger
+        try:
+            wanted = {**({"place": place} if place else {}), "full": self.full}
+            with app.app_context():
+                if any(cfg_get(PLACE).get(name) != value for name, value in wanted.items()):
+                    cfg_update(PLACE, wanted)
+        except Exception as error:  # noqa: BLE001 - the game goes on
+            logger.warning("Could not keep the place of the window: %s", error)
+
+
+def _open_program(toolkit, url: str, place: dict, full: bool) -> bool:
+    """Show the game in that program until it is closed. False: there is none, or it cannot show the game."""
+    from tiknova import alone, gamewindow
+    from tiknova.core import logger
+    path = gamewindow.installed(program.THIS.name)
+    if not path:
+        return False
+    try:
+        alone.frame = frame = ProgramFrame(toolkit, path, url, place, full)        # known from the first moment on: the page asks for its other pictures while it still loads
+    except OSError as error:                        # an antivirus program may not let it start
+        logger.warning("The program for the window does not start: %s", error)
+        return False
+    if not frame.appeared():
+        alone.frame = None
+        return False
+    frame.gone.wait()
+    return True
+
+
 def _open_window(url: str) -> bool:
     """Show the game in a window of its own, as it was the last time. Returns False if that is not possible here."""
     from tiknova import alone, paths, window as desktop
@@ -100,6 +166,9 @@ def _open_window(url: str) -> bool:
     shown = threading.Event()
     try:
         place = desktop.as_it_was(webview, kept["place"]) if kept["place"] else {"width": 1280, "height": 720}
+        if _open_program(webview, url + "?app=1", place, bool(kept["full"])):
+            time.sleep(0.4)                         # the last word of the page may still be on its way
+            return True
         window = webview.create_window(launcher.WINDOW_TITLE, url + "?app=1", **place, fullscreen=bool(kept["full"]), min_size=(360, 360), background_color="#1b1733")
     except Exception as error:  # noqa: BLE001
         logger.warning("No window can be opened here: %s", error)

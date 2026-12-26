@@ -307,6 +307,86 @@ def test_the_window_comes_back_as_it_was(tmp_path):
     assert opened(tmp_path, ["close"]) == was
 
 
+def through_windows(folder: Path, *steps, how="good") -> tuple:
+    """The same as on Windows, where a program with the name of the game shows it: how the toolkit opened it (or nothing), and what the
+    program was told."""
+    notes = folder / "notes.txt"
+    notes.unlink(missing_ok=True)
+    done = subprocess.run([sys.executable, str(ROOT / "tests" / "made_up_frame.py"), json.dumps([["program", how, str(notes)], *steps]), "--data-dir", str(folder / "game")], cwd=ROOT, capture_output=True, text=True, timeout=60,
+                          env={**os.environ, "TIKNOVA_DATA_DIR": str(folder / "tiknova"), "PYTHONDONTWRITEBYTECODE": "1"})
+    assert done.returncode == (3 if ["crash"] in steps else 0), done.stdout + done.stderr
+    toolkit = next((json.loads(line) for line in done.stdout.splitlines() if line.startswith("{")), None)
+    return toolkit, [line for line in notes.read_text(encoding="utf-8").splitlines() if line != "TikNova has ended"]
+
+
+def test_on_windows_it_comes_back_as_it_was_too(tmp_path):
+    """There it is a window of VacuumAdventure.exe, as in TikNova, so a streaming program finds it by the same name. Every start shows
+    whether the one before was kept."""
+    place, full = "1280 720", False
+    for turn, (steps, then) in enumerate([
+        ([["close"]], False),
+        ([["game"], ["close"]], True),
+        ([["rest"], ["crash"]], True),                                 # it came up filling the screen, and nothing said that it no longer does
+        ([["game"], ["quit"]], False),
+        ([["game"], ["rest"], ["crash"]], True),
+        ([["quit"]], True),
+    ]):
+        if not full:
+            here = f"{100 + turn} {120 + turn} {1000 + turn} {700 + turn}"
+            steps = [["put", *here.split()], *steps]
+        toolkit, told = through_windows(tmp_path, *steps)
+        assert toolkit is None and re.fullmatch(r"start http://127\.0\.0\.1:\d+/\?app=1 " + place, told[0]), (turn, told)
+        assert told.count("fill") == full + steps.count(["game"]), (turn, told)
+        if not full:
+            place = " ".join(here.split()[2:] + here.split()[:2])
+        full = then
+
+
+@pytest.mark.parametrize("how", ["failed", "gone"])
+def test_without_that_program_it_is_a_window_like_everywhere(tmp_path, how):
+    toolkit, told = through_windows(tmp_path, ["close"], how=how)
+    assert toolkit == {"width": 1280, "height": 720, "fullscreen": False} and told[0].startswith("start ")
+
+
+def test_the_pictures_for_a_stream_come_back_where_they_were(tmp_path):
+    """As large as the stream, whatever the screen is like, and for both games in the same place: it is the same window."""
+    _toolkit, told = through_windows(tmp_path, ["picture", "tall"], ["drag", "tall", "50", "60", "1080", "1920"], ["picture", "wide"], ["close"])
+    assert [line for line in told if line.startswith("picture")] == ["picture tall dots 1080 1920", "picture wide dots 1920 1080"]
+    _toolkit, told = through_windows(tmp_path, ["picture", "tall"], ["picture", "wide"], ["crash"])
+    assert [line for line in told if line.startswith("picture")] == ["picture tall dots 1080 1920 50 60", "picture wide dots 1920 1080 700 40"]
+
+
+# ── The other pictures for a stream ──────────────────────────────────────────
+
+
+def test_another_picture_has_no_start_screen(game):
+    """It plays nothing and speaks of nobody who watches; which game is played next is not its business."""
+    game.get("/play/shine")
+    for world in ("home", "shine"):
+        for kind in ("tall", "wide"):
+            page = game.get(f"/play/{world}?view={kind}&app=1")
+            assert "/static/js/pictures.js" in page and 'id="soon"' in page and "/static/css/alone.css" in page and "const CALM = true" in page, (world, kind)
+            assert "/static/js/alone/" not in page and "/static/js/played.js" not in page and 'id="menu"' not in page, (world, kind)
+    assert game.ask("/")[2].url.endswith("/play/shine") and 'id="menu"' in game.get("/play/shine?view=round")
+    page = game.get("/play/home")
+    assert "/static/js/alone/streams.js" in page and "const CALM = false" in page and page.index("alone/streams.js") < page.index("alone/menu.js") and page.count('id="soon"') == 1
+
+
+def test_the_pictures_are_set_in_the_game(game):
+    """The same settings as in TikNova. This copy has no window of its own, so its browser finds a place for them."""
+    def asks(address, **data):
+        return json.loads(game.ask(address, data or None)[1])
+    told = asks("/api/play/pictures")
+    assert not told["app"] and not told["pictures"]["tall"]["on"] and told["pictures"]["wide"]["shows"] == "plain"
+    assert asks("/api/play/pictures", kind="wide", shape="21:9", cam="right", whole="no")["pictures"]["wide"]["shape"] == "21:9"
+    now = asks("/api/play/pictures")["pictures"]["wide"]
+    assert (now["shape"], now["cam"], now["whole"]) == ("21:9", "right", True)
+    assert asks("/api/play/picture", game="home", kind="tall") == {"success": True, "window": "browser", "width": 540, "height": 960}
+    assert asks("/api/play/picture", game="shine", kind="wide")["height"] == 405
+    assert game.ask("/api/play/picture", {"game": "lamp", "kind": "wide"})[0] == 404
+    asks("/api/play/pictures", kind="wide", shape="16:9", cam="none")
+
+
 # ── Two programs from one source ─────────────────────────────────────────────
 
 
@@ -353,6 +433,7 @@ def pages(game, tmp_path_factory):
     folder = tmp_path_factory.mktemp("pages")
     for name in ("home", "shine"):
         (folder / f"{name}.html").write_text(game.get("/play/" + name), encoding="utf-8")
+    (folder / "tall.html").write_text(game.get("/play/home?view=tall"), encoding="utf-8")
     code = ("import sys, pathlib; sys.path[:0] = ['.', 'scripts']; import phone; folder = pathlib.Path(sys.argv[1])\n"
             "(folder / 'phone.html').write_text(phone.pages()['home'], encoding='utf-8'); (folder / 'info.js').write_text(phone.info_js(phone.constants()), encoding='utf-8')")
     done = subprocess.run([sys.executable, "-c", code, str(folder)], cwd=ROOT, env={**os.environ, "TIKNOVA_DATA_DIR": str(folder / "data"), "VACUUMADVENTURE_DATA_DIR": str(folder / "data")}, capture_output=True, text=True, timeout=120)
@@ -361,7 +442,7 @@ def pages(game, tmp_path_factory):
 
 
 @needs_node
-@pytest.mark.parametrize("part", ["start", "rounds", "settings", "alone", "shop", "phone", "shine"])
+@pytest.mark.parametrize("part", ["start", "rounds", "settings", "alone", "shop", "phone", "streams", "shine"])
 def test_the_menu(pages, part):
     """The start screen, its pages, the pause, the surprises and the winners' card: the real page in Node (tests/menu_check.mjs)."""
     result = subprocess.run(["node", str(ROOT / "tests" / "menu_check.mjs"), str(pages), part], capture_output=True, text=True, encoding="utf-8", timeout=120)

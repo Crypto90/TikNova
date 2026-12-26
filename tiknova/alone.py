@@ -16,7 +16,7 @@ import webbrowser
 
 from flask import jsonify, redirect, render_template, request
 
-from . import i18n, levels, levels_info, pads  # noqa: F401 - pads, i18n and levels bring addresses of their own that the page asks
+from . import i18n, levels, levels_info, pads, pictures, picturewindow  # noqa: F401 - pads, i18n, levels and pictures bring addresses of their own that the page asks
 from .core import VERSION, app, body, cfg_get, cfg_set, cfg_update, ensure_schema, fail, logger, ok
 from .ports import choose_port, listen  # noqa: F401 - vacuumadventure.py knows them from here
 from .program import FAMILY, THIS, own_words
@@ -31,7 +31,7 @@ SEAT_SECONDS = 6.0                        # a page that has not said for this lo
 _lock = threading.RLock()
 _seat = {"page": "", "at": 0.0}
 clock = time.monotonic                    # tests put their own clock here
-frame = None                              # the window of the program, if it has one: something with fullscreen() and close(). vacuumadventure.py puts it here
+frame = None                              # the window of the program, if it has one: something with fullscreen() and close(), and with the window itself and its toolkit. vacuumadventure.py puts it here
 over = threading.Event()                  # the player wants to stop, and there is no window that could be closed
 
 
@@ -57,11 +57,14 @@ def page_start():
 
 @app.route("/play/<world>")
 def page_play(world):
+    """The game, or with ``?view=tall`` or ``?view=wide`` another picture of it for a stream: that page plays nothing, so it has no start
+    screen and no rules. ``calm`` tells it that nobody plays along, and that nothing on it has to speak of viewers."""
     if world not in WORLDS:
         return redirect("/")
-    if cfg_get("start").get("world") != world:
+    another = request.args.get("view") in pictures.KINDS
+    if not another and cfg_get("start").get("world") != world:
         cfg_update("start", {"world": world})
-    return i18n.localize_html(render_template(f"overlays/{world}.html", overlay=WORLDS[world], version=VERSION, program=THIS.name, alone=True))
+    return i18n.localize_html(render_template(f"overlays/{world}.html", overlay=WORLDS[world], version=VERSION, program=THIS.name, alone=not another, calm=another))
 
 
 @app.after_request
@@ -191,6 +194,41 @@ def api_visit():
         return _no(404)
     webbrowser.open(address)
     return ok()
+
+
+# ── The other pictures of the game, for a stream (pictures.py) ───────────────
+
+
+class _Windows:
+    """Who opens their windows here. Both games play in the one window of the program, and their pictures share theirs: a streaming program
+    that has found "VacuumAdventure TikTok" keeps it when the player goes over to Station Shine."""
+    PLAYABLE = {key: world["name"] for key, world in WORLDS.items()}
+
+    @staticmethod
+    def shows_windows() -> bool:
+        return frame is not None
+
+    @staticmethod
+    def expect_picture(_game: str, kind: str, size: tuple, whole: bool) -> dict:
+        return picturewindow.announce(frame and frame.toolkit, frame and frame.window, kind, f"{THIS.name} {picturewindow.NAMES[kind]}", cfg_get("picture_places").get(kind), size, whole, lambda place: picture_moved(kind, place))
+
+    @staticmethod
+    def resize_pictures(kind: str, size: tuple, whole: bool) -> None:
+        if frame is not None:
+            picturewindow.change(frame.toolkit, frame.window, kind, size, whole)
+
+
+def picture_moved(kind: str, place: dict) -> None:
+    """Kept at once, so that it comes back there however the program ends."""
+    try:
+        with app.app_context():
+            if min(place["width"], place["height"]) >= 180 and cfg_get("picture_places").get(kind) != place:
+                cfg_update("picture_places", {kind: place})
+    except Exception as error:  # noqa: BLE001 - it is shown, wherever it is
+        logger.warning("Could not keep the place of another picture: %s", error)
+
+
+pictures.windows = _Windows
 
 
 # ── Start ────────────────────────────────────────────────────────────────────

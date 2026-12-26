@@ -1,5 +1,6 @@
 """Several pictures of one 3D game at once: what is kept of the settings, where the windows are, and what the programs that show them are told.
 What the pictures show and how their windows are joined is plain JavaScript: tests/pictures_check.mjs, and with the real page tests/world_check.mjs."""
+import contextlib
 import os
 import re
 import shutil
@@ -265,6 +266,30 @@ def test_the_titles_are_the_same_everywhere():
 
 
 # ── With the real things ─────────────────────────────────────────────────────
+
+
+def test_two_changes_at_the_same_moment_are_both_kept(client, monkeypatch):
+    """A webcam is moved, and at once the picture is switched on: the page does not wait for the first answer."""
+    real, both = pictures.clean, threading.Barrier(2, timeout=1)
+
+    def slowly(kind, data):
+        with contextlib.suppress(threading.BrokenBarrierError):
+            both.wait()                              # as close together as they can be
+        return real(kind, data)
+    monkeypatch.setattr(pictures, "clean", slowly)
+
+    def change(**data):
+        with app.test_client() as own:
+            own.post("/api/play/pictures", json={"kind": "wide", **data})
+    workers = [threading.Thread(target=change, kwargs=data) for data in ({"cam": "right"}, {"on": True})]
+    for worker in workers:
+        worker.start()
+    for worker in workers:
+        worker.join()
+    monkeypatch.undo()
+    now = client.get("/api/play/pictures").get_json()["pictures"]["wide"]
+    client.post("/api/play/pictures", json={"kind": "wide", "cam": "none", "on": False})
+    assert now["cam"] == "right" and now["on"]
 
 
 @pytest.mark.skipif(not shutil.which("node") or not (ROOT / "node_modules" / "three").is_dir(), reason="needs Node and npm install")

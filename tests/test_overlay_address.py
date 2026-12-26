@@ -31,7 +31,7 @@ def test_an_overlay_finds_everything_it_needs():
     for file in [*PAGES, *SCRIPTS]:
         asked |= set(re.findall(r"[\"'`(](/(?:api|static|levels|overlay|user|tts|avatars)/[\w./-]*\w|/i18n\.js|/widget)", file.read_text(encoding="utf-8")))
     # These are POST; what begins with play is for the game's own window, which stays with 127.0.0.1: under the name a game opens no other windows (pictures.py).
-    sent = {"/api/home/config", "/api/mark_played", "/api/play/fullscreen", "/api/play/picture", "/api/play/pictures"}
+    sent = {"/api/mark_played", "/api/play/fullscreen", "/api/play/picture", "/api/play/pictures"}
     assert sent <= asked and len(asked) > 40
     refused = {path for path in asked - sent if path.count("/") > 1 and not let_in(path)}
     assert refused <= {"/static/js", "/static/models", "/static/sounds/play", "/levels/home", "/api/lamp"}, refused      # beginnings of an address
