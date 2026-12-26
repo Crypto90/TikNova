@@ -43,6 +43,8 @@ If you stream, your viewers can play along. It is off until you connect a channe
 | **TikTok LIVE** | Windows, macOS, Linux | Gifts, likes, chat, follows, shares |
 | **Twitch** | everywhere, Android too | Chat, bits, subs, follows, raids, channel points |
 
+**You decide what a gift does.** Four presets set what every effect costs, from “Lots going on” to “Big gifts”, and one press switches between them. Or press an effect and choose its gift by the picture; the presets you make yourself are kept. On Twitch the same goes for the number of bits.
+
 On a computer the game can also show a tall picture for TikTok and a wide one for Twitch, in 16:9 or 21:9, while you play in its own window. The names of your viewers are seen only in the picture for their own platform.
 
 If you want more than the game for your TikTok LIVE, such as overlays, sounds and a chatbot, have a look at [TikNova](https://github.com/Crypto90/TikNova). It is free, and VacuumAdventure is part of it.
@@ -53,7 +55,7 @@ A supermarket, a pirate ship, the moon, a Japanese house, a haunted one: the oth
 
 ## What it does with your data
 
-Your progress stays on your device. The game speaks with other computers only for these things: GitHub, to look for a new version (you can switch that off); gamernova.net, for the list of levels and what you have bought; vacuumadventure.com, for the films of the levels; and TikTok with the signing service EulerStream, or Twitch, once you connect your channel.
+Your progress stays on your device. The game speaks with other computers only for these things: GitHub, to look for a new version (you can switch that off); gamernova.net, for the list of levels and what you have bought; vacuumadventure.com, for the films of the levels; and TikTok with the signing service EulerStream, or Twitch, once you connect your channel. When you choose what gifts do, the game also asks TikTok for its list of gifts and their pictures; that needs no name and no LIVE.
 
 ## Source and licence
 

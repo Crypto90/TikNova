@@ -27,7 +27,7 @@ class Live(Program):
         self.until(lambda: self.process.poll() is not None or self.answers(), 40)
         assert self.process.poll() is None, (folder / "said.txt").read_text(encoding="utf-8")[-3000:]
         self.page = socketio.Client()
-        for name in ("audience_status", "stream_event", "stream_forget"):
+        for name in ("audience_status", "stream_event", "stream_forget", "gift_catalog"):
             self.page.on(name, lambda data, name=name: self.heard.append((name, data)))
         self.page.connect(f"http://127.0.0.1:{self.port}")
 
@@ -140,6 +140,21 @@ def test_a_gift_is_kept_until_the_page_has_it(connected):
     connected.post("here", page="two", known=known + 2)
     connected.post("leave", page="two", known=known + 2)
     assert {"Rose", "Galaxy"} <= {gift["name"] for gift in json.loads(connected.get("/api/gifts"))["gifts"]}, "what has been given can be chosen"
+
+
+def test_tiktoks_list_of_gifts_reaches_the_page(tmp_path):
+    """Without a name and without a LIVE: whoever chooses gifts sees all of them, with the picture and what they cost."""
+    one = Live(tmp_path)
+    try:
+        assert not [name for name, _ in one.heard if name == "gift_catalog"]
+        one.happens("list", [["Rose", 1], *([f"Gift {n}", n + 1] for n in range(400))])
+        time.sleep(0.3)
+        assert one.ask("/api/gifts/refresh", {})[0] == 200
+        assert one.until(lambda: [data for name, data in one.heard if name == "gift_catalog"]), "nobody told the page that the list is there"
+        known = {gift["name"]: gift for gift in json.loads(one.get("/api/gifts"))["gifts"]}
+        assert len(known) == 401 and known["Gift 399"]["coins"] == 400 and known["Rose"]["image_url"] == "https://example.test/Rose.png"
+    finally:
+        one.stop()
 
 
 def test_gifts_for_guests_count_if_the_player_wants_it(connected):

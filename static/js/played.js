@@ -15,7 +15,8 @@
      host.about(deck), host.face(deck)     what the page does not know of a place that is newer than itself; how it looks in a list
      host.asks()                           may the chat be asked where to go next: is there one, and is it not busy with another question
      host.connected()                      is the chat there right now: a vote waits for it
-     host.avatar(username, link), host.gift(name), host.currency(), host.earn(person, coins)
+     host.avatar(username, link), host.currency(), host.earn(person, coins)
+     host.gift(name)                       what is known of a gift: { name: as TikTok writes it now, coins: 0 if nobody knows its price, image_url }, or nothing
      host.alone                            true: the game can be played without viewers. While no chat is there, things happen by themselves now and then
                                            (settings "surprises", "surprise_feast", "surprise_peak" and "surprise_off", a list of what must not come), and cleaning charges the
                                            breath. A round can be started in a size of its own: post("play", { deck, size }). TikNova has none of this
@@ -97,20 +98,29 @@
   };
   const sum = function (list, of) { return list.reduce(function (all, one) { return all + of(one); }, 0); };
   const RENAMED = new Map([["hand hearts", "hand heart"]]);        // as in tiknova/gifts.py: TikTok gives a gift another name now and then, and what a streamer has set with the old one goes on working
-  /** What a gift is compared by: capital letters do not count, and an old name is as good as the new one. */
-  const giftKey = PLAYED.giftKey = function (name) { const known = text(name).trim().toLowerCase(); return RENAMED.get(known) || known; };
+  /** A gift's name as it is kept. TikTok writes a few with two spaces or with one at the end. */
+  const giftName = function (name) { return short(text(name).trim().replace(/\s+/g, " "), 60).trim(); };
+  /** What a gift is compared by: capital letters and spaces too many do not count, and an old name is as good as the new one. */
+  const giftKey = PLAYED.giftKey = function (name) { const known = giftName(name).toLowerCase(); return RENAMED.get(known) || known; };
+
+  /** The settings that say what sets off what, as a game has them at first: a gift for each effect and, for the game on its own, bits on Twitch. */
+  PLAYED.asks = function (what, alone) {
+    const all = {};
+    what.helps.concat(what.troubles).forEach(function (effect) { all["gift_" + effect] = what.gifts[effect]; if (alone) all["bits_" + effect] = what.twitch.bits[effect]; });
+    return Object.assign(all, { others: true, taps: 100 });
+  };
 
   PLAYED.open = function (what, host) {
     const key = what.key, effects = what.helps.concat(what.troubles), decks = host.decks || [], skins = host.skins || [], store = host.store;
     const known = host.known || function () { return decks; }, playable = host.playable || function () { return decks; };
     const about = host.about || function () { return {}; }, face = host.face || function () { return {}; };
-    const defaults = Object.assign({}, SWITCHES, what.peak ? { escalate: true } : {}, { size: "medium", quality: "high", autopilot: false, hud: true, others: true, coins: 50, taps: 100 },
+    const defaults = Object.assign({}, SWITCHES, what.peak ? { escalate: true } : {}, { size: "medium", quality: "high", autopilot: false, hud: true, coins: 50 }, PLAYED.asks(what, host.alone),
       decks.length ? { deck: "tour", vote: true } : {}, skins.length ? { skin: skins[0], paint: "", light: "" } : {},
       host.alone ? { enabled: true, coins: 0, surprises: "seldom", surprise_feast: false, surprise_peak: false, surprise_off: [], surprise_live: false } : {});
-    effects.forEach(function (effect) { defaults["gift_" + effect] = what.gifts[effect]; if (host.alone) defaults["bits_" + effect] = what.twitch.bits[effect]; });
     const joined = function () { return host.joined ? host.joined() : ""; };
     /** The gift that sets this off, as the viewers read it, or nothing. */
     const asked = function (now, effect) { if (joined() !== "twitch") return text(now["gift_" + effect]).trim(); const bits = whole(now["bits_" + effect], 0, 0); return bits ? bits + BITS : ""; };
+    const gifted = function (name) { const one = host.gift(name) || {}; return { name: one.name || giftName(name), coins: one.coins || 0, image: one.image_url || "" }; };
     const seat = { page: "", at: 0 };
     let recent = [], paid = [], kept = null;                      // [when, how many]: the likes of the last minute, the coins of the last minutes; the game itself
     const tapped = new Map();                                     // who has tapped since the window was last told
@@ -236,8 +246,8 @@
     // ── What the window and the settings are told ──
     const legend = function (now) {
       return effects.filter(function (effect) { return asked(now, effect); }).map(function (effect) {
-        const name = asked(now, effect);
-        return { effect: effect, side: what.helps.includes(effect) ? "help" : "trouble", gift: name, image: joined() === "twitch" ? "" : host.gift(name) || "" };
+        const bits = joined() === "twitch", one = bits ? null : gifted(asked(now, effect));      // the name viewers find in TikTok now, also if it was set with the old one
+        return { effect: effect, side: what.helps.includes(effect) ? "help" : "trouble", gift: bits ? asked(now, effect) : one.name, image: bits ? "" : one.image };
       });
     };
     /** The game as its window sees it. The floor itself is only sent to the window that plays. */
@@ -258,7 +268,7 @@
       return told;
     };
     const records = function () { const game = load(); return Object.assign({ records: game.records || {} }, host.alone ? { calm: game.calm || {} } : {}); };
-    const announce = function (event) { host.emit(key + "_updated", Object.assign({ state: state(), event: event }, event === "won" || event === "round" ? records() : {})); };
+    const announce = function (event) { host.emit(key + "_updated", Object.assign({ state: state(), event: event }, event === "won" || event === "round" ? records() : event === "config" ? { config: settings() } : {})); };
     const say = function (effect, data) { host.emit(key + "_event", Object.assign({ id: 0, effect: effect }, data)); };
     /** Pass one effect to the window the game runs in. False if no window has the game open. */
     const send = function (effect, who, count, more) {
@@ -281,9 +291,9 @@
       marks.heat = Math.min(1, marks.heat + Math.min(0.6, Math.max(0.02 * HEAT_LEAST / goal, coins / goal)));      // one gift alone never fills it: it takes at least two
       if (marks.heat >= 1) { send(what.peak, personOf(game, event)); marks.heat = HEAT_AFTER; }
     };
-    /** Thank for a gift that comes while a round is celebrated, and keep it for the next one. */
-    const keep = function (game, event) {
-      const gifts = game.gifts = game.gifts || [], held = { kept_at: host.clock() };
+    /** Thank for a gift that comes while a round is celebrated, and keep it for the next one, with what it does (null: it is worth less than any help). */
+    const keep = function (game, event, effect, times) {
+      const gifts = game.gifts = game.gifts || [], held = { effect: effect, times: times, kept_at: host.clock() };
       ["username", "nickname", "avatar_remote", "avatar_url", "gift", "gift_image", "count", "diamonds_total"].forEach(function (name) { held[name] = event[name] === undefined ? null : event[name]; });
       gifts.push(held);
       if (gifts.length > GIFTS_KEPT) gifts.splice(gifts.reduce(function (least, gift, n) { return gift.diamonds_total < gifts[least].diamonds_total ? n : least; }, 0), 1);
@@ -299,18 +309,28 @@
       game.next_gift = now + GIFT_SECONDS;
       return game.gifts.shift();
     };
+    /** What a gift does that is not in the list: the strongest help whose gift costs no more than this one was worth (the whole combo), as often as
+        its price goes into it. Nothing if it is worth less than every help. A help whose gift nobody knows the price of is passed over. */
+    const byWorth = function (now, coins) {
+      for (const effect of what.helps.slice().reverse()) {
+        const price = joined() === "twitch" ? whole(now["bits_" + effect], 0, 0) : gifted(asked(now, effect)).coins;
+        if (price > 0 && price <= coins) return [effect, Math.min(Math.floor(coins / price), what.most[effect])];
+      }
+      return [null, 0];
+    };
     /** The gift does what the streamer set for it; one that is not in the list helps by what it is worth. */
     const gift = function (event) {
       const now = settings(), game = load();
       if (!yes(now.enabled) || !isOpen()) return;
-      let effect = effects.includes(event.effect) ? event.effect : text(event.gift).trim() && effects.find(function (one) { return giftKey(asked(now, one)) === giftKey(event.gift); }), count = event.count;
-      if (!effect) {
-        if (!yes(now.others)) return;
-        const other = what.others.find(function (one) { return event.diamonds_total >= one[0]; });
-        effect = other ? other[1] : what.other; count = other ? 1 : Math.max(1, event.diamonds_total);
+      let effect, times = event.count;
+      if (event.effect === null || effects.includes(event.effect)) { effect = event.effect; if (event.times !== undefined) times = event.times; }      // a reward on Twitch, or it waited: it does what it did when it was sent, whatever has been set since
+      else {
+        effect = giftKey(event.gift) && effects.find(function (one) { return giftKey(asked(now, one)) === giftKey(event.gift); });
+        if (!effect) { if (!yes(now.others)) return; [effect, times] = byWorth(now, event.diamonds_total); }
       }
-      if (game.phase !== "play") { keep(game, event); return; }
-      send(effect, personOf(game, event), count);
+      if (game.phase !== "play") { keep(game, event, effect, times); return; }
+      if (effect) send(effect, personOf(game, event), times);
+      else send(what.support.follow, personOf(game, event), 1, { support: "gift" });      // worth less than the cheapest help: nobody who pays gets less than somebody who follows
       marks.dirty = true;
       if (what.peak && yes(now.escalate)) warm(game, event);
     };
@@ -632,13 +652,13 @@
       effects.forEach(function (effect) { after[effect] = changed.includes(effect) ? short(text(data["gift_" + effect]).trim(), 60) : text(now["gift_" + effect]).trim(); });
       for (const effect of changed) {
         const twin = after[effect] && effects.find(function (other) { return other !== effect && giftKey(after[other]) === giftKey(after[effect]); });
-        if (twin) return failed(after[effect] + " already does something else in this game: " + what.names[twin] + ". A gift can do one thing.", { effect: effect, twin: twin });
+        if (twin) return failed("A gift can do one thing. " + after[effect] + " already does something else in this game: " + what.names[twin] + ".", { effect: effect, twin: twin });
         changes["gift_" + effect] = after[effect];
       }
       if (host.alone) for (const effect of effects) { bits[effect] = whole(has("bits_" + effect) ? data["bits_" + effect] : now["bits_" + effect], 0, 0, 1000000); if (has("bits_" + effect)) changes["bits_" + effect] = bits[effect]; }
       if (host.alone) for (const effect of effects) {
         const twin = has("bits_" + effect) && bits[effect] && effects.find(function (other) { return other !== effect && bits[other] === bits[effect]; });
-        if (twin) return failed(bits[effect] + BITS + " already does something else in this game: " + what.names[twin] + ". A gift can do one thing.", { effect: effect, twin: twin });
+        if (twin) return failed("A gift can do one thing. " + bits[effect] + BITS + " already does something else in this game: " + what.names[twin] + ".", { effect: effect, twin: twin });
       }
       set(changes); announce("config");
       return done({ state: state(), config: settings() });
@@ -651,8 +671,8 @@
   };
 
   // ── The two games ──
-  // helps and troubles: the effects; gifts: what sets them off at first; most: what one gift sent many times can do at once; others: a gift
-  // that is not in the list helps by what it is worth (from so many coins on), else it is `other`, one for every coin; peak: what happens when gift power is full;
+  // helps and troubles: the effects; gifts: what sets them off at first; most: what one gift sent many times can do at once;
+  // peak: what happens when gift power is full;
   // alone: what happens by itself without viewers: the helps and how often each comes, which of them at most once in a round, the troubles
   // that are gentle, those that stop the player for a moment, and what makes everything dirty again (only if the player wants it);
   // twitch: so many bits set it off at first, and what else happens there (raid, gifted: subs that somebody gives to others)
@@ -663,7 +683,7 @@
         popcorn: "Rain of dirt", spill: "Something tips over", sock: "Caught in the brushes", dark: "Out of sight", pillows: "Things fly about", party: "Everything dirty again" },
       gifts: { helper: "Rose", turbo: "Finger Heart", crew: "Doughnut", bubbles: "Galaxy", popcorn: "TikTok", spill: "Ice Cream Cone", sock: "GG", dark: "Perfume", pillows: "Hand Heart", party: "Lion" },
       most: { helper: 8, turbo: 4, crew: 2, bubbles: 2, popcorn: 5, spill: 4, sock: 2, dark: 2, pillows: 2, party: 1, name: 1, pulse: 1 },
-      others: [[500, "bubbles"], [30, "crew"], [5, "turbo"]], other: "helper", support: { follow: "helper", share: "helper", subscribe: "turbo", tap: "helper" },
+      support: { follow: "helper", share: "helper", subscribe: "turbo", tap: "helper" },
       alone: { helps: [["helper", 4], ["turbo", 3], ["crew", 2], ["bubbles", 1]], once: "bubbles", gentle: ["popcorn", "spill", "pillows"], rough: ["sock", "dark"], feast: ["party"] },
       twitch: { bits: { helper: 10, turbo: 50, crew: 200, bubbles: 500, popcorn: 25, spill: 75, sock: 100, dark: 150, pillows: 250, party: 1000 }, support: { raid: "crew", gifted: "crew" } },
     },
@@ -673,7 +693,7 @@
         dust: "Meteor dust", slime: "Slime blob", jam: "Jammed brushes", blackout: "Power cut", storm: "Dust storm", airlock: "Airlock blast" },
       gifts: { drone: "Rose", turbo: "Finger Heart", crew: "Doughnut", wave: "Galaxy", dust: "TikTok", slime: "Ice Cream Cone", jam: "GG", blackout: "Perfume", storm: "Hand Heart", airlock: "Lion" },
       most: { drone: 10, turbo: 4, crew: 3, wave: 2, dust: 5, slime: 4, jam: 2, blackout: 2, storm: 2, airlock: 1, name: 1, pulse: 1 },
-      others: [[500, "wave"], [30, "crew"], [5, "turbo"]], other: "drone", support: { follow: "drone", share: "drone", subscribe: "turbo", tap: "drone" },
+      support: { follow: "drone", share: "drone", subscribe: "turbo", tap: "drone" },
       alone: { helps: [["drone", 4], ["turbo", 3], ["crew", 2], ["wave", 1]], once: "wave", gentle: ["dust", "slime", "storm"], rough: ["jam", "blackout"], feast: ["airlock"] },
       twitch: { bits: { drone: 10, turbo: 50, crew: 200, wave: 500, dust: 25, slime: 75, jam: 100, blackout: 150, storm: 250, airlock: 1000 }, support: { raid: "crew", gifted: "crew" } },
     },

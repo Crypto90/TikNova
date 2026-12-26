@@ -27,6 +27,8 @@ def main() -> None:
             setattr(stage, what, RuntimeError(more[0]) if what == "error" and more[0] else more[0] or (False if what == "live" else None))
         elif what == "drops":
             stage.drops()
+        elif what == "list":        # TikTok's own list of gifts: name and coins each
+            stage.gifts = {"gifts": [{"name": name, "diamond_count": coins, "image": {"url_list": [f"https://example.test/{name}.png"]}, "id": 1} for name, coins in more[0]]}
         elif what == "chat":
             person, numbers[more[0]] = tt.person(more[0]), numbers.setdefault(more[0], 1000 + len(numbers))
             person.id = numbers[more[0]]

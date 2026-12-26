@@ -12,6 +12,7 @@
      ALONE.left()                    this page has said goodbye: another one is on its way, or the game is over
      ALONE.ask(what, data)           one of the things the program does for the page (tiknova/alone.py)
      ALONE.told                      what the program said when this page got the seat: { window, version, phone: "" on a computer }
+     ALONE.world()                   "home" or "shine"
      ALONE.connected()               is a chat there that plays along (static/js/alone/audience.js knows whose it is)
      ALONE.kept(name), .keep(name, value)   what another part of the page wants to find again (twitch.js)
      ALONE.shop()                    the levels that are sold: which are the player's, what the others cost, what is being downloaded (levels.public
@@ -63,6 +64,7 @@
     Promise.resolve().then(function () { (heard[name] || []).forEach(function (run) { run(said); }); });      // never in the middle of an answer
   };
   ALONE.connected = function () { return ALONE.viewers.there(); };
+  ALONE.world = function () { return world.key; };
 
   // ── The levels that are sold ──
   ALONE.shop = function () { return levels && world.key === "home" ? levels.shop : null; };

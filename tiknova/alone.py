@@ -20,14 +20,14 @@ import webbrowser
 from flask import jsonify, redirect, render_template, request
 
 from . import audience, i18n, levels, levels_info, pads, pictures, picturewindow, updater  # noqa: F401 - pads, i18n, levels, updater and pictures bring addresses of their own that the page asks
-from .core import VERSION, app, as_int, body, cfg_get, cfg_set, cfg_update, ensure_schema, fail, logger, ok
+from .core import VERSION, app, as_int, body, cfg_get, cfg_set, cfg_update, emit, ensure_schema, fail, logger, ok, onlookers
 from .ports import choose_port, listen  # noqa: F401 - vacuumadventure.py knows them from here
 from .program import FAMILY, THIS, own_words
 
 levels.order = levels_info.DECKS
 
 WORLDS = {"home": {"id": "home", "name": "VacuumAdventure", "group": "3D games"}, "shine": {"id": "shine", "name": "Station Shine", "group": "3D games"}}
-KEPT = ("home", "home_game", "shine", "shine_game", "last_look", "twitch")      # what the rules write down (host.store in static/js/played.js), under the names TikNova has for them, and the page's connection to Twitch
+KEPT = ("home", "home_game", "shine", "shine_game", "last_look", "gift_presets", "twitch")      # what the rules write down (host.store in static/js/played.js), under the names TikNova has for them, the player's own presets, and the page's connection to Twitch
 TWITCH = "https://www.twitch.tv/activate?device-code="      # where somebody allows the game to read their Twitch chat
 LONGEST = 2_000_000                       # letters one of them may have: the picture of a dirty floor is the largest part
 SEAT_SECONDS = 6.0                        # a page that has not said for this long that it is there has been closed
@@ -44,6 +44,15 @@ started_at = time.time()
 def init() -> None:
     with app.app_context():
         ensure_schema()
+
+
+def _pass_on(event: str, payload, to: str | None) -> None:
+    """TikTok's gift list was read (gifts.learn). TikNova tells its dashboard alone; here it is the page of the game that waits for it."""
+    if event == "gift_catalog" and to:
+        emit(event, payload)
+
+
+onlookers.append(_pass_on)
 
 
 def _no(status: int):

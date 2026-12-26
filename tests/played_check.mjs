@@ -33,7 +33,7 @@ function replay(name, script) {
     store: { get: (key) => (key in box ? structuredClone(box[key]) : null), set: (key, value) => { box[key] = plain(value); } },
     emit: (event, data) => said.push([event, plain(data)]), decks: script.decks, skins: script.skins,
     known: () => script.known, playable: () => knobs.playable, about: (deck) => script.about[deck] || {}, face: (deck) => ({ picture: "/" + deck + ".webp" }),
-    asks: () => !knobs.polling, connected: () => knobs.connected, avatar: (_name, link) => link || "", gift: (gift) => script.pictures[gift.toLowerCase()] || "", currency: () => script.currency,
+    asks: () => !knobs.polling, connected: () => knobs.connected, avatar: (_name, link) => link || "", gift: (gift) => { const at = PLAYED.giftKey(gift), seen = knobs.gifts[at] || {}, table = script.table[at] || {}; return { name: seen.name || table.name, coins: seen.coins || table.coins, image_url: seen.image_url }; }, currency: () => script.currency,
     earn: (person, coins) => earned.push([person.username, coins, person.nickname, person.avatar]),
   };
   const open = () => PLAYED.open(PLAYED.GAMES[script.game], host);
@@ -57,8 +57,8 @@ for (const [name, script] of Object.entries(told.scripts)) replay(name, script);
 
 // The two games are described in both places
 for (const [key, want] of Object.entries(told.games)) {
-  const have = PLAYED.GAMES[key], other = (coins) => { const found = have.others.find(([from]) => coins >= from); return found ? [found[1], 1] : [have.other, Math.max(1, coins)]; };
-  const names = ["key", "name", "helps", "troubles", "names", "gifts", "most", "support", "peak"], wrong = differs(want.game, Object.fromEntries(names.map((one) => [one, have[one]]))) || want.others.map(([coins, does]) => differs(does, other(coins), coins + " coins")).find(Boolean);
+  const have = PLAYED.GAMES[key];
+  const names = ["key", "name", "helps", "troubles", "names", "gifts", "most", "support", "peak"], wrong = differs(want.game, Object.fromEntries(names.map((one) => [one, have[one]])));
   check(key + ": the same effects, gifts and names on both sides", !wrong, wrong);
 }
 check("both games of the server are here", !differs(Object.keys(told.games).sort(), Object.keys(PLAYED.GAMES).sort()));

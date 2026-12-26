@@ -461,7 +461,7 @@ def pages(game, tmp_path_factory):
 
 
 @needs_node
-@pytest.mark.parametrize("part", ["start", "rounds", "settings", "alone", "shop", "phone", "streams", "updates", "shine", "tiktok", "twitch", "versions"])
+@pytest.mark.parametrize("part", ["start", "rounds", "settings", "alone", "shop", "phone", "streams", "updates", "shine", "tiktok", "twitch", "versions", "presets", "bits"])
 def test_the_menu(pages, part):
     """The start screen, its pages, the pause, the surprises and the winners' card: the real page in Node (tests/menu_check.mjs)."""
     result = subprocess.run(["node", str(ROOT / "tests" / "menu_check.mjs"), str(pages), part], capture_output=True, text=True, encoding="utf-8", timeout=120)

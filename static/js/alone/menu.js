@@ -368,7 +368,7 @@
         } },
     };
     if (ALONE.crowd) Object.assign(PAGES, ALONE.crowd.pages({ body: body, el: el, row: row, flip: flip, few: few, box: box, button: button, wide: wide, leads: leads, update: update, news: news, visit: visit, writes: writes, set: set, rules: rules, effects: effects,
-      turn: function (name, about) { turn(name, about); }, back: function () { back(); }, at: function () { return here() ? here().name : ""; }, state: function () { return state; }, hide: function () { menu.hide(); } }));
+      turn: function (name, about) { turn(name, about); }, back: function () { back(); }, at: function () { return here() ? here().name : ""; }, state: function () { return state; }, hide: function () { menu.hide(); }, again: function (key) { refresh(); lay(key, true); } }));
     /** What each button does, with the names of the controller that is there, or with the keys. */
     function buttons() {
       const by = function (keys, fingers, remote) { return !DEVICE ? keys : DEVICE === "tv" ? remote || "" : fingers || ""; };      // what somebody has in hand who has no controller

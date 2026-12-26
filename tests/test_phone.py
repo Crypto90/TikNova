@@ -31,6 +31,12 @@ ONE, SOME, ALL, MEMBER, OTHER = "ABCD-EFGH-JKLM-NPQR", "3333-4444-5555-6666", "2
 FEW = ("living", "garden", "pirate", "moon", "japan")
 
 
+def test_both_keep_the_same_things():
+    """What the program writes down for the game, the phone writes down too, or a player loses it there."""
+    phone_, program = ((ROOT / file).read_text(encoding="utf-8").split(start, 1)[1] for file, start in (("static/js/alone/phone.js", "const GAME = ["), ("tiknova/alone.py", "\nKEPT = (")))
+    assert phone_[:phone_.index("]")] == program[:program.index(")")] and '"gift_presets"' in program
+
+
 def test_both_check_signatures_the_same_way():
     """The ones of RFC 8032, some of our own, and everything that can be wrong with one."""
     known = [("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60", ""), ("4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb", "72"), ("c5aa8df43f9f837bedb7442f31dcb7b166d38535076f094b85ce3a2e0b4458f7", "af82")]

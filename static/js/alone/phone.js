@@ -24,7 +24,7 @@
   "use strict";
   const INFO = window.PHONE_INFO, START = window.SHELL_START || { kept: {}, packs: {} }, page = document.documentElement, LANGUAGE = window.TN_LANG;
   const carry = window.SHELL_SEND || (window.ANDROID ? function (text) { window.ANDROID.say(text); } : function (text) { window.webkit.messageHandlers.shell.postMessage(text); });
-  const GAME = ["home", "home_game", "shine", "shine_game", "last_look", "twitch"], FEELS = ["off", "soft", "medium", "strong"], LONGEST = 2000000;      // as in tiknova/alone.py and tiknova/pads.py
+  const GAME = ["home", "home_game", "shine", "shine_game", "last_look", "gift_presets", "twitch"], FEELS = ["off", "soft", "medium", "strong"], LONGEST = 2000000;      // as in tiknova/alone.py and tiknova/pads.py
   const parsed = function (text) { try { return JSON.parse(text); } catch (error) { return null; } };
   page.dataset.phone = START.kind || "phone"; page.dataset.system = START.system || "";
 

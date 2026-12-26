@@ -12,13 +12,14 @@ from pathlib import Path
 
 import pytest
 
-from tiknova import arcade, gifts, hosted, home, rounds, shine, standstill
+from tiknova import arcade, gifts, giftsets, hosted, home, rounds, shine, standstill
 from tiknova.core import app, cfg_get, cfg_set
 
 GAMES = {"home": home, "shine": shine}
 DECKS = {"home": home.DECKS[:7], "shine": shine.DECKS}
 CARDS = {"attic": {"card": {"name": "Attic", "round": "Attic {0}"}}}      # a place that is newer than the app: it says itself what it is
-PICTURES = {"rose": "/rose.webp", "lion": "/lion.webp"}
+SEEN = {"rose": {"name": "Rose", "coins": 1, "image_url": "/rose.webp"}, "lion": {"name": "Lion", "coins": 29999, "image_url": "/lion.webp"}, "corgi": {"name": "Corgi", "coins": 299, "image_url": ""}}      # gifts.KNOWN has the others
+CATALOGS = (SEEN, SEEN, {}, {**SEEN, "galaxy": {"name": "Galaxy", "coins": 90, "image_url": "/galaxy.webp"}, "hand heart": {"name": "Hand Heart", "coins": 0, "image_url": "/heart.webp"}}, {"rose": {"name": "Rose!", "coins": 40, "image_url": ""}, "doughnut": {"name": "Donut", "coins": 7, "image_url": ""}})
 PEOPLE = ("mia", "max", "luna", "jonas", "yuki", "123", "7", "constructor", "pete", "sunny", "amira", "ben")      # a name that is a number, and one that every object in JavaScript has
 NUMBERS = ("1", "2", "3", "#2", "3!", " 1 ", "(2)", "\uff13", "3\ufe0f\u20e3", "\u0662", "4", "0", "22", "1 2", "", None, "hello", ":D", "# 1", "\u00b2")
 
@@ -57,7 +58,7 @@ class Recorder:
     def __init__(self, client, monkeypatch, key, seed, saved=None):
         self.key, self.game, self.client, self.fate = key, GAMES[key].game, client, random.Random(seed)
         self.dice, self.now, self.steps, self.said, self.earned, self.writes = Dice(seed), 1_800_000_000.0, [], [], [], 0
-        self.knobs = {"playable": [*DECKS[key], "attic"], "polling": False, "connected": False}
+        self.knobs = {"playable": [*DECKS[key], "attic"], "polling": False, "connected": False, "gifts": SEEN}
         game, store = self.game, hosted.cfg_set
         monkeypatch.setattr(game, "rng", self.dice)
         monkeypatch.setattr(game, "clock", lambda: self.now)
@@ -67,13 +68,13 @@ class Recorder:
         monkeypatch.setattr(game, "about", lambda deck: CARDS.get(deck, {}))
         monkeypatch.setattr(game, "face", lambda deck: {"picture": f"/{deck}.webp"})
         monkeypatch.setattr(hosted.games, "polling", lambda: self.knobs["polling"])
-        monkeypatch.setattr(hosted.gifts, "all_gifts", lambda: [{"name": name.title(), "image_url": url} for name, url in PICTURES.items()])
         monkeypatch.setattr(hosted.economy, "earn", lambda username, amount, _reason, nickname=None, avatar_url=None, **_more: self.earned.append([username, amount, nickname, avatar_url]))
         for module in (hosted, arcade):
             monkeypatch.setattr(module, "emit", self.heard)
         monkeypatch.setattr(hosted, "cfg_set", lambda name, value: (store(name, value), setattr(self, "writes", self.writes + 1))[0])
         with app.app_context():
             game.config()                                  # what an older version stored is taken apart first: that is TikNova's own affair
+            cfg_set("gift_catalog", SEEN)
             if saved:
                 cfg_set(key + "_game", saved)
         game.forget()
@@ -149,7 +150,8 @@ class Recorder:
             {"others": pick((True, False))}, {"others": True}, {"escalate": pick((True, False))}, {"escalate": True}, {"autopilot": pick((True, False)), "hud": pick((1, 0, None))},
             {"taps": pick((0, 7, 30, 100, "50", -4, None, 1e9))}, {"coins": pick((0, 1, 3, 50, 999, "x", 12.9, True))}, {"volume": pick((0, 55, 300, -1, "loud")), "music_volume": pick((0, 100, 33.3))}, {"sound": False, "ambience": pick((True, False))},
             {"skin": pick(("bee", "none", None)), "paint": pick(("#AABBCC", "", "red", 5)), "light": pick(("#00ff7f", "#12", None))},
-            {"gift_" + pick(effects): pick(("Rose", "Lion", " Corgi ", "", None, "rose", "Hand Hearts", "Paper Crane", "x" * 70))}, {"gift_" + effects[0]: "Rose", "gift_" + effects[1]: pick(("ROSE", "Heart Me"))},
+            {"gift_" + pick(effects): pick(("Rose", "Lion", " Corgi ", "", None, "rose", "Hand Hearts", "Paper Crane", "Corgi  ", "Paper  crane", "x" * 70))}, {"gift_" + effects[0]: "Rose", "gift_" + effects[1]: pick(("ROSE", "Heart Me"))},
+            {"gift_" + effect: name for effect, name in zip(effects, giftsets.SETS[pick(tuple(giftsets.SETS))][1])}, {"gift_" + effects[0]: self.steps[-1]["state"]["legend"][-1:][0]["gift"] if self.steps and self.steps[-1]["state"]["legend"] else "", "gift_" + effects[-1]: "Rose"},
             {"enabled": pick((True, True, True, False))}, {"enabled": True, "nonsense": 4}, {}))
 
     def anything(self):
@@ -191,7 +193,12 @@ class Recorder:
         if what == "config":
             return self.step("configure", self.change())
         if what == "knobs":
-            knob = fate.choice(("playable", "polling", "connected", "connected"))
+            knob = fate.choice(("playable", "polling", "connected", "connected", "gifts"))
+            if knob == "gifts":                            # TikTok's list has come, with other prices
+                self.knobs[knob] = fate.choice(CATALOGS)
+                with app.app_context():
+                    cfg_set("gift_catalog", self.knobs[knob])
+                return self.step("tick")
             self.knobs[knob] = fate.choice(([*DECKS[self.key], "attic"], [*DECKS[self.key], "attic"], list(DECKS[self.key][:3]), list(DECKS[self.key][:2]), list(DECKS[self.key][:1]))) if knob == "playable" else fate.random() < (0.3 if knob == "polling" else 0.6)
             standstill.set_live(self.knobs["connected"])
             return self.step("tick")
@@ -204,7 +211,7 @@ class Recorder:
         for step in self.steps:
             step.pop("kept_")
             step["dice"] = many - step["dice"]             # how many are left in the page's hand
-        return {"game": self.key, "decks": self.game.decks, "skins": self.game.skins, "known": self.game.known(), "about": CARDS, "pictures": PICTURES, "currency": "Coins", "kept": self.first, "dice": self.dice.thrown, "steps": self.steps}
+        return {"game": self.key, "decks": self.game.decks, "skins": self.game.skins, "known": self.game.known(), "about": CARDS, "table": gifts._TABLE, "currency": "Coins", "kept": self.first, "dice": self.dice.thrown, "steps": self.steps}
 
 
 def test_the_numbers_in_the_rules_are_the_same():
@@ -226,8 +233,7 @@ def compare(tmp_path, scripts):
         n = hosted.Played._number({"message": text})
         return [text, n if 0 <= n < 3 else -1]
     digits = [chr(code) for code in range(0x110000) if unicodedata.category(chr(code)) == "Nd"]
-    games = {key: {"game": {"key": key, "name": one.game.name, "helps": one.game.helps, "troubles": one.game.troubles, "names": one.game.names, "gifts": one.GIFTS, "most": one.game.most, "support": one.game.support, "peak": one.game.peak},
-                   "others": [[coins, one.game.others(coins)] for coins in (0, 1, 4, 5, 29, 30, 499, 500, 99999)]} for key, one in GAMES.items()}
+    games = {key: {"game": {"key": key, "name": one.game.name, "helps": one.game.helps, "troubles": one.game.troubles, "names": one.game.names, "gifts": one.GIFTS, "most": one.game.most, "support": one.game.support, "peak": one.game.peak}} for key, one in GAMES.items()}
     told = tmp_path / "rounds.json"
     told.write_text(json.dumps({"scripts": scripts, "games": games, "numbers": [number(text) for text in [text for text in NUMBERS if text is not None] + digits + ["#" + sign + "!" for sign in digits]]}), encoding="utf-8")
     done = subprocess.run(["node", str(Path(__file__).with_name("played_check.mjs")), str(told)], capture_output=True, text=True, encoding="utf-8", timeout=300)

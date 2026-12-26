@@ -164,6 +164,8 @@ def test_the_page_of_the_game_offers_what_is_made():
     names = {name if "macOS" not in name else name.replace(".zip", ".dmg") for name in dict(GAME.downloads).values()}
     assert offered == names | {"VacuumAdventure-Windows-Setup.exe", "VacuumAdventure-Android.apk"}
     assert "(first-start.md)" in page and re.findall(r"!\[[^\]]*\]\(([^)]+)\)", page) == ["pictures/garden.jpg", "pictures/living-room.jpg"]
+    shown = re.findall(r'pictures/[\w-]+\.\w+', page)
+    assert len(shown) == 3 and all(3_000 < (ROOT / "desktop" / "repository" / one).stat().st_size < 700_000 for one in shown)
 
 
 def test_the_package_for_android_has_one_name():
