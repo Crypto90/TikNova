@@ -367,6 +367,23 @@ def test_a_viewer_who_was_removed_does_not_come_back_with_the_numbers_from_befor
     assert session.user_diamonds == {"tom": 5}
 
 
+@pytest.mark.parametrize("number, told", [(77, True), (78, False)])
+def test_the_live_page_asks_again_when_the_numbers_from_before_a_restart_are_back(api, sockets, number, told):
+    """An open page fills its list as soon as the app answers, and the likes in it are known only once TikTok is connected."""
+    engine.enter_stream(77)
+    engine.dispatch(engine.make_event("like", "mia", "Mia", count=60))
+    room.save()
+    session.reset()
+    room.load()
+    page = sockets("dashboard")
+    assert api.get("/api/events?live=1")["likes"] == []
+    engine.enter_stream(number)
+    assert ("live_restored" in [name for name, _data in page.events()]) is told
+    assert [(who["username"], who["total"]) for who in api.get("/api/events?live=1")["likes"]] == ([("mia", 60)] if told else [])
+    engine.enter_stream(number)                                                   # a connection that comes back brings nothing new, and whoever reads further up keeps their place
+    assert "live_restored" not in [name for name, _data in page.events()]
+
+
 @pytest.mark.parametrize("which, stands", [("this one", 40), ("an earlier one", 0)])
 def test_a_goal_for_one_stream_comes_back_with_the_numbers_of_that_stream_only(api, client, which, stands):
     goal = api.post("/api/goals", {"name": "Tonight", "goal_type": "custom", "target_value": 100, "each_stream": True})["goal"]

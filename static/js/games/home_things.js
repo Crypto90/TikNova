@@ -9,7 +9,8 @@
    HOME.slats(THREE, wide, high, wood)                       a wall of upright battens
    HOME.shelf(THREE, { cols, rows, cell, deep, wood, random })      an open shelf with books and things
    HOME.art(THREE, kind, wide, high, random)                 a framed picture of ours
-   HOME.cushion, HOME.bucket, HOME.can, HOME.remote, HOME.pot, HOME.pouf      small things */
+   HOME.cushion, HOME.bucket, HOME.can, HOME.remote, HOME.pot, HOME.pouf      small things
+   HOME.capped(THREE, tube, out, only), HOME.plug(THREE, g, sides, at, way, out)      a tube with closed ends, and such an end by itself */
 (function () {
   "use strict";
   const HOME = window.HOME = window.HOME || {}, TAU = Math.PI * 2;
@@ -20,6 +21,20 @@
     at: function (x, z) { return { x: (o.x || 0) + x * cos + z * sin, z: (o.z || 0) - x * sin + z * cos }; },
     box: function (x, z, hx, hz, more) { const p = this.at(x, z); return Object.assign(P3.box(p.x, p.z, hx, hz, turn), more || {}); },
     round: function (x, z, r, more) { return Object.assign(this.at(x, z), { r: r }, more || {}); } }; };
+
+  // ── Ends that are closed: a TubeGeometry and a cylinder without lids are open, and one looks through them ──
+  /** The end of a tube as a shape of its own: the ring of corners at(0) to at(sides) of g, filled to its middle. way: 1 where a TubeGeometry begins and at the top of a cylinder, -1 at the
+      other end; out: how far the middle stands out, in half widths of the ring (0: cut off straight; more: a tip; less: a hollow, as in the mouth of a pipe). */
+  const plug = HOME.plug = function (THREE, g, sides, at, way, out) {
+    const p = g.attributes.position, ring = [], mid = new THREE.Vector3(), to = new THREE.Vector3(), v = new THREE.Vector3(), spots = [], uv = [0.5, 0.5], index = []; let far = 0;
+    for (let i = 0; i <= sides; i++) { ring.push(new THREE.Vector3().fromBufferAttribute(p, at(i))); if (i) { mid.addScaledVector(ring[i], 1 / sides); index.push(way > 0 ? i : i + 1, way > 0 ? i + 1 : i, 0); } uv.push(0.5 + 0.5 * Math.cos(i / sides * TAU), 0.5 + 0.5 * Math.sin(i / sides * TAU)); }
+    ring.forEach(function (q, i) { spots.push(q.x, q.y, q.z); if (i) { to.add(v.subVectors(ring[i - 1], mid).cross(new THREE.Vector3().subVectors(q, mid))); far += q.distanceTo(mid) / sides; } }); mid.addScaledVector(to.normalize(), way * (out || 0) * far); spots.unshift(mid.x, mid.y, mid.z);
+    const end = new THREE.BufferGeometry(); end.setAttribute("position", new THREE.Float32BufferAttribute(spots, 3)); end.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); end.setIndex(index); end.computeVertexNormals(); return end;
+  };
+  /** A TubeGeometry with its ends closed. only: 1 for its beginning, -1 for its end; without it both. */
+  HOME.capped = function (THREE, tube, out, only) {
+    const S = tube.parameters.radialSegments, last = tube.parameters.tubularSegments * (S + 1); return window.P3.geometry.mergeGeometries([tube].concat([1, -1].filter(function (way) { return !only || way === only; }).map(function (way) { return plug(THREE, tube, S, function (i) { return (way > 0 ? 0 : last) + i; }, way, out); })));
+  };
 
   // ── The television ──
   const FILM = [                                                  // what its scenes throw into the room: a colour, how strong, how long they last
@@ -172,7 +187,7 @@
   HOME.can = function (THREE) {                                   // a drink of ours: "NOVA"
     const label = paint(THREE, 512, 256, function (g) { const r = g.createLinearGradient(0, 0, 0, 256); r.addColorStop(0, "#1c2f52"); r.addColorStop(1, "#0c1830"); g.fillStyle = r; g.fillRect(0, 0, 512, 256); g.fillStyle = "#ff7a1f"; g.beginPath(); g.moveTo(0, 190); g.bezierCurveTo(130, 110, 230, 250, 512, 150); g.lineTo(512, 200); g.bezierCurveTo(260, 290, 130, 160, 0, 236); g.fill(); g.fillStyle = "#fff4e4"; g.font = "800 74px system-ui"; g.textAlign = "center"; [128, 384].forEach(function (x) { g.fillText("NOVA", x, 116); }); });
     const group = new THREE.Group(), tin = new THREE.MeshStandardMaterial({ color: 0xd9dce0, roughness: 0.25, metalness: 1 }), r = 0.182, h = 0.64; group.add(new THREE.Mesh(new THREE.CylinderGeometry(r, r, h * 0.80, 36, 1, true), new THREE.MeshPhysicalMaterial({ map: label, roughness: 0.28, metalness: 0.55, clearcoat: 0.6 })));
-    group.add(new THREE.Mesh(new THREE.LatheGeometry([[0.001, h * 0.47], [r * 0.70, h * 0.47], [r * 0.76, h * 0.50], [r * 0.80, h * 0.49], [r, h * 0.40]].map(function (p) { return new THREE.Vector2(p[0], p[1]); }), 36), tin), new THREE.Mesh(new THREE.LatheGeometry([[r, -h * 0.40], [r * 0.78, -h * 0.49], [r * 0.70, -h * 0.49], [r * 0.5, -h * 0.45], [0.001, -h * 0.44]].map(function (p) { return new THREE.Vector2(p[0], p[1]); }), 36), tin)); return all(group);
+    group.add(new THREE.Mesh(new THREE.LatheGeometry([[r, h * 0.40], [r * 0.80, h * 0.49], [r * 0.76, h * 0.50], [r * 0.70, h * 0.47], [0.001, h * 0.47]].map(function (p) { return new THREE.Vector2(p[0], p[1]); }), 36), tin), new THREE.Mesh(new THREE.LatheGeometry([[0.001, -h * 0.44], [r * 0.5, -h * 0.45], [r * 0.70, -h * 0.49], [r * 0.78, -h * 0.49], [r, -h * 0.40]].map(function (p) { return new THREE.Vector2(p[0], p[1]); }), 36), tin)); return all(group);
   };
   HOME.bucket = function (THREE) {                                // popcorn was in it
     const stripes = paint(THREE, 1024, 128, function (g) { g.fillStyle = "#f6efe2"; g.fillRect(0, 0, 1024, 128); g.fillStyle = "#c8372d"; for (let i = 0; i < 12; i++) g.fillRect(i * 1024 / 12, 0, 1024 / 24, 128); }), group = new THREE.Group(), h = 1.35;

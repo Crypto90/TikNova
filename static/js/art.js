@@ -6,6 +6,7 @@
    ART.el("heart", 48)    -> a ready element
    ART.image("heart")     -> an Image for canvas effects (see fx.js)
    ART.medal(1)           -> a numbered medal (1 gold, 2 silver, 3 bronze)
+   ART.badges(m.badges, "left", TN.say) -> the badges TikTok shows before a name
    ART.learn("spring", "<path …/>")   -> a drawing that is not part of the app: a level that is newer than the app brings its own
 
    A drawing that has a front is drawn LOOKING TO THE RIGHT (a car, a whale, a swan). Whatever moves it mirrors it
@@ -349,6 +350,31 @@
         '<text x="32" y="47" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="20" fill="' + ink + '">' + rank + '</text>';
       return markup(inner, size, ' aria-hidden="true" focusable="false"');
     },
+    /** The badges TikTok shows beside a name in its chat (tiknova/badges.py), as markup, drawn with the measures of TikTok's own page: as high as the
+        letters of the name, a sign, a word. `side`: "left" of the name or "right" of it, as TikTok says. `say`: puts a text into the language of the page.
+        A sign that does not load becomes our own drawing. */
+    badges(list, side, say) {
+      return (Array.isArray(list) ? list : []).filter(function (one) { return one && (one.side === "right" ? "right" : "left") === side; }).map(function (one) {
+        const spare = SPARE[one.kind] || "star", solid = /^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/i, safe = function (url) { return /^https:\/\//.test(url || "") ? plain(url) : ""; };
+        const gap = side === "right" ? "margin-inline-start:.29em" : "margin-inline-end:.29em", hint = one.kind === "level" ? say("Gifter level {0}", [one.text]) : one.kind === "subscriber" ? say("Is a Super Fan (subscriber)") : one.kind === "moderator" ? say("Is a moderator") : "";
+        const open = '<span data-badge="' + plain(one.kind) + '"' + (hint ? ' title="' + plain(hint) + '"' : "") + ' style="display:inline-flex;align-items:center;flex:none;box-sizing:border-box;height:1em;line-height:1;vertical-align:-.12em;text-shadow:none;' + gap + ";";
+        if (safe(one.picture)) return open + '"><img src="' + safe(one.picture) + '" alt="" referrerpolicy="no-referrer" data-spare="' + spare + '" style="height:1em;width:auto;max-width:4em"></span>';
+        const word = one.place ? say("No. {0}", [one.place]) : one.text || "";
+        return open + "padding:0 .22em;border-radius:.29em;color:#fff;font-weight:600;background:" + (solid.test(one.color || "") ? one.color : "#3f3f3f99") + '">' +
+          (safe(one.icon) ? '<img src="' + safe(one.icon) + '" alt="" referrerpolicy="no-referrer" data-spare="' + spare + '" style="width:.86em;height:.86em">' : ART.spare(spare)) +
+          (word ? '<bdi data-notranslate style="font-size:.715em;margin:0 .2em;white-space:nowrap">' + plain(word) + "</bdi>" : "") + "</span>";
+      }).join("");
+    },
+    /** Is this kind of badge among them? Then our own sign for the same thing is not needed. */
+    wears(list, kind) { return Array.isArray(list) && list.some(function (one) { return one && one.kind === kind; }); },
+    /** Our own drawing as the sign of a badge. */
+    spare(name) { return '<span aria-hidden="true" style="display:inline-flex;width:.86em;height:.86em">' + markup(A[name] || A.star, "100%", ' focusable="false" style="width:100%;height:100%"') + "</span>"; },
   };
+  const SPARE = { level: "gem", team: "heart2", rank: "crown", moderator: "shield", subscriber: "star" };
+  const plain = function (text) { return String(text === undefined || text === null ? "" : text).replace(/[&<>"']/g, function (sign) { return "&#" + sign.charCodeAt(0) + ";"; }); };
+  document.addEventListener("error", function (event) {
+    const img = event.target, name = img && img.dataset ? img.dataset.spare : "";
+    if (name && img.parentNode) { const own = document.createElement("span"); own.innerHTML = ART.spare(name); own.style.display = "contents"; img.replaceWith(own); }
+  }, true);                                                           // a picture that fails tells only those who listen on the way down to it
   window.ART = ART;
 })();

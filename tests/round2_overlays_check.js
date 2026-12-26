@@ -440,6 +440,24 @@ const CASES = {
     other.run('apply({ items: [{ platform: "website", handle: "example.org" }], seconds: 6 })');
     assert.deepEqual([other.run('document.getElementById("platform").textContent'), other.run('document.getElementById("platform").lang')], ["Web sitesi", ""]);
   },
+  the_badges_of_tiktok_stand_on_their_side_of_the_name() {
+    const badges = [{ kind: "level", side: "left", text: "26", icon: "https://p16.example/a.png", color: "#2A19EEBF" }, { kind: "team", side: "left", text: "<b>Nova</b>", color: "red;top:0" },
+      { kind: "rank", side: "right", text: "No. 2", place: 2, icon: 'javascript:alert(1)' }, { kind: "moderator", side: "right", icon: 'https://x.example/"onerror=' }, null];
+    const page = open("chat", "", {}, { window: { TN_I18N: { "No. {0}": "Nr. {0}" } } });
+    const drawn = function (side) { return page.run("ART.badges(" + JSON.stringify(badges) + ', "' + side + '", TN.say)'); }, left = drawn("left"), right = drawn("right");
+    assert.deepEqual([left.match(/data-badge="(\w+)"/g).join(), right.match(/data-badge="(\w+)"/g).join()], ['data-badge="level",data-badge="team"', 'data-badge="rank",data-badge="moderator"']);
+    assert.ok(left.includes("background:#2A19EEBF") && left.includes('src="https://p16.example/a.png"') && left.includes(">26</bdi>"), left);
+    assert.ok(!left.includes("<b>") && !left.includes("top:0"), "words and colours are never markup");
+    assert.ok(right.includes(">Nr. 2</bdi>") && !right.includes("javascript:") && !right.includes('"onerror'), right);
+    assert.equal(page.run('ART.badges(undefined, "left", TN.say)'), "");
+    // the overlay: TikTok's own sign instead of ours, and none at all when the streamer does not want them
+    const shown = function (query) {
+      const chat = open("chat", query);
+      chat.send("chat_message", { id: 1, username: "mia", nickname: "Mia", message: "hi", roles: { moderator: true }, badges: [{ kind: "moderator", side: "right", icon: "https://x.example/m.png" }] }); chat.pass(50);
+      return chat.run('(function all(node) { return (node.markup || "") + node.childNodes.map(all).join(""); })(document.body)');
+    };
+    assert.ok(shown("").includes('data-badge="moderator"') && !shown("?badges=0").includes("data-badge"));
+  },
   a_giveaway_for_the_fan_club_says_so() {
     const page = open("giveaway");
     assert.equal(page.run('terms({ phase: "open", terms: { who: "fan_club" } })'), "Only members of the Fan Club can enter.");

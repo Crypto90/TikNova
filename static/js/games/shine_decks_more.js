@@ -141,7 +141,7 @@
         [[2.62, 0.62], [5.5, 0.72]].forEach(function (spec, n) {      // igloos, with their doors to the middle
           const spot = beside(spec[0], spec[1] * R, 1.75), group = new THREE.Group(); group.position.set(spot.x, 0, spot.z); group.rotation.y = Math.atan2(-spot.x, -spot.z);
           put(group, new THREE.SphereGeometry(1.65, 36, 18, 0, TAU, 0, Math.PI / 2), snow, 0, 0, 0); [0.42, 0.82, 1.16].forEach(function (high) { put(group, new THREE.TorusGeometry(Math.sqrt(1.65 * 1.65 - high * high) + 0.005, 0.018, 5, 48), look.second, 0, high, 0, false).rotation.x = Math.PI / 2; });
-          put(group, new THREE.CylinderGeometry(0.62, 0.62, 0.9, 28, 1, false, Math.PI / 2, Math.PI), snow, 0, 0, 1.62).rotation.set(-Math.PI / 2, 0, 0); const door = put(group, new THREE.CircleGeometry(0.48, 24, 0, Math.PI), WARM, 0, 0.02, 2.085, false); door.scale.y = 1.05;
+          put(group, new THREE.CylinderGeometry(0.62, 0.62, 0.9, 28, 1, false, -Math.PI / 2, Math.PI), snow, 0, 0, 1.62).rotation.set(-Math.PI / 2, 0, 0); const door = put(group, new THREE.CircleGeometry(0.48, 24, 0, Math.PI), WARM, 0, 0.02, 2.085, false); door.scale.y = 1.05;
           t.still().add(group); firmly(spot.x, spot.z, 1.7); const mouth = [spot.x + Math.sin(group.rotation.y) * 1.62, spot.z + Math.cos(group.rotation.y) * 1.62]; firmly(mouth[0], mouth[1], 0.66); t.corner(mouth[0] * 0.92, mouth[1] * 0.92, 0xffc080);
           if (n) t.helperBot(at(spec[0] + 0.3, spec[1] * R * 0.74).x, at(spec[0] + 0.3, spec[1] * R * 0.74).z, 1, 1, "penguin");
         });
@@ -228,12 +228,12 @@
           const torii = gate(spec[0], spec[1] * R, spec[2], 2.0, 0.3);
           [-1, 1].forEach(function (way) { put(torii, new THREE.CylinderGeometry(0.16, 0.2, 3.5, 20), ACCENT, way * 2.0, 1.75, 0); put(torii, new THREE.CylinderGeometry(0.29, 0.3, 0.4, 20), black, way * 2.0, 0.2, 0); });
           put(torii, block(4.9, 0.24, 0.2, 0.05), ACCENT, 0, 2.75, 0); put(torii, block(0.24, 0.5, 0.16, 0.04), black, 0, 3.12, 0);
-          put(torii, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-2.95, 3.72], [-1.6, 3.5], [0, 3.44], [1.6, 3.5], [2.95, 3.72]].map(function (p) { return new THREE.Vector3(p[0], p[1], 0); })), 30, 0.2, 8), ACCENT, 0, 0, 0).scale.z = 1.1; put(torii, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-3.05, 3.95], [-1.6, 3.71], [0, 3.65], [1.6, 3.71], [3.05, 3.95]].map(function (p) { return new THREE.Vector3(p[0], p[1], 0); })), 30, 0.13, 8), black, 0, 0, 0).scale.z = 2.0;
+          put(torii, t.shut(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-2.95, 3.72], [-1.6, 3.5], [0, 3.44], [1.6, 3.5], [2.95, 3.72]].map(function (p) { return new THREE.Vector3(p[0], p[1], 0); })), 30, 0.2, 8)), ACCENT, 0, 0, 0).scale.z = 1.1; put(torii, t.shut(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-3.05, 3.95], [-1.6, 3.71], [0, 3.65], [1.6, 3.71], [3.05, 3.95]].map(function (p) { return new THREE.Vector3(p[0], p[1], 0); })), 30, 0.13, 8)), black, 0, 0, 0).scale.z = 2.0;
         });
         const crowns = [[2.15, 0.62], [3.42, 0.68], [5.0, 0.36], [6.05, 0.44], [1.62, 0.74]].map(function (spec, n) {      // cherry trees
           const spot = beside(spec[0], spec[1] * R, 0.45), lean = n * 1.9, crown = new THREE.Group();
           put(t.still(), new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 0, 0], [0.16, 0.8, 0.05], [-0.12, 1.6, 0.2], [0.26, 2.5, 0.1], [0.5, 3.1, -0.1]].map(function (p) { return new THREE.Vector3(p[0] * Math.cos(lean) + p[2] * Math.sin(lean), p[1], p[2] * Math.cos(lean) - p[0] * Math.sin(lean)); })), 28, 0.17, 9), wood, spot.x, 0, spot.z);
-          [[0.9, 0.7], [2.9, 0.9], [4.7, 0.6]].forEach(function (way) { put(t.still(), new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, 1.7, 0), new THREE.Vector3(Math.cos(way[0]) * 0.5, 2.3, Math.sin(way[0]) * 0.5), new THREE.Vector3(Math.cos(way[0]) * 1.1, 2.6 + way[1] * 0.3, Math.sin(way[0]) * 1.1)]), 12, 0.07, 7), wood, spot.x, 0, spot.z); });
+          [[0.9, 0.7], [2.9, 0.9], [4.7, 0.6]].forEach(function (way) { put(t.still(), t.shut(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, 1.7, 0), new THREE.Vector3(Math.cos(way[0]) * 0.5, 2.3, Math.sin(way[0]) * 0.5), new THREE.Vector3(Math.cos(way[0]) * 1.1, 2.6 + way[1] * 0.3, Math.sin(way[0]) * 1.1)]), 12, 0.07, 7), -1), wood, spot.x, 0, spot.z); });
           for (let k = 0; k < 13; k++) { const turn = k * 2.4, out = 1.45 * Math.sqrt((k + 0.4) / 13), one = put(crown, new THREE.IcosahedronGeometry(0.62, 2), blossom[k % 3], Math.cos(turn) * out, 3.05 + 0.7 * (1 - out / 1.45) + t.roll() * 0.3, Math.sin(turn) * out); one.scale.set(0.8 + t.roll() * 0.5, 0.6 + t.roll() * 0.3, 0.8 + t.roll() * 0.5); }
           P3.weld(THREE, crown); crown.position.set(spot.x, 0, spot.z); place.add(crown); firmly(spot.x, spot.z, 0.42);
           return crown;
@@ -296,7 +296,7 @@
             put(place, new THREE.RingGeometry(0.07, 0.13, 20), beam.material, spot.x, 0.05, spot.z, false).rotation.x = -Math.PI / 2; put(place, new THREE.SphereGeometry(0.09, 12, 8), glows(tint.getHex(), 1.3), spot.x, 4.46, spot.z, false);
             strings.push({ x: spot.x, z: spot.z, beam: beam, note: n, hot: 0, inside: false });
           }
-          const from = spec[0] - (spec[2] - 1) / 2 * spec[3] - 0.03, along = (spec[2] - 1) * spec[3] + 0.06, rail = put(t.still(), new THREE.TorusGeometry(spec[1] * R, 0.06, 8, 48, along), brass, 0, 4.5, 0, false); rail.rotation.set(Math.PI / 2, 0, from);
+          const from = spec[0] - (spec[2] - 1) / 2 * spec[3] - 0.03, along = (spec[2] - 1) * spec[3] + 0.06, rail = put(t.still(), t.shut(new THREE.TorusGeometry(spec[1] * R, 0.06, 8, 48, along)), brass, 0, 4.5, 0, false); rail.rotation.set(Math.PI / 2, 0, from);
         });
         t.bumpers([[3.3, 0.40], [2.65, 0.62], [4.95, 0.56], [0.62, 0.66], [3.72, 0.66]], function (group, ring, n) {      // drums: bumpers that boom
           put(group, turned([[0, 0.12], [0.5, 0.12], [0.76, 0.34], [0.86, 0.7], [0.86, 0.86], [0, 0.86]], 40), [ACCENT, SECOND][n % 2], 0, 0, 0); put(group, new THREE.CylinderGeometry(0.83, 0.83, 0.03, 40), SHELL, 0, 0.88, 0); put(group, new THREE.TorusGeometry(0.86, 0.05, 10, 48), ring, 0, 0.87, 0, false).rotation.x = Math.PI / 2; for (let k = 0; k < 8; k++) { const spot = at(k / 8 * TAU, 0.87); put(group, new THREE.CylinderGeometry(0.03, 0.03, 0.4, 8), brass, spot.x, 0.66, spot.z); }

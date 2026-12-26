@@ -89,9 +89,10 @@ OVERLAYS = [
             _number("hide_after", "Hide after seconds of silence (0 = never)", 0, 0, 600),
             _check("bot", "Show chatbot answers", True),
             _check("translations", "Show the translation under a message (chat translation under Translator)", False),
+            _check("badges", "Show TikTok's badges beside the name (gifter level, team, top gifters, Super Fan)", True),
             _check("fan_club", "Show the Fan Club level beside the name", False),
         ],
-        "tests": [_sim("Send a message", _CHAT), _sim("A message in Spanish", {"type": "chat", "message": "Hola a todos, saludos desde México"}),
+        "tests": [_sim("Send a message", _CHAT), _sim("A message with badges", {**_CHAT, "level": 26, "team": "Team", "place": 1}), _sim("A message in Spanish", {"type": "chat", "message": "Hola a todos, saludos desde México"}),
                   _post("Clear the overlay", "/api/chat/remove", {"all": True})],
     },
     {

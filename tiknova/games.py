@@ -10,7 +10,7 @@ import random
 import threading
 import time
 
-from . import economy, standstill
+from . import economy, gifts, standstill
 from .core import app, as_int, body, cfg_get, cfg_set, emit, fail, logger, ok
 from .state import avatar_for, session
 
@@ -183,7 +183,7 @@ def battle_action(action: str, data: dict) -> dict:
 
 
 def _need_two_gifts(game: dict) -> None:
-    if game["left_gift"].lower() == game["right_gift"].lower():      # every gift would count for the left team
+    if gifts.key(game["left_gift"]) == gifts.key(game["right_gift"]):      # every gift would count for the left team
         raise ValueError("Each team needs a gift of its own.")
 
 
@@ -191,8 +191,8 @@ def _battle_gift(event: dict) -> None:
     game = _load("battle")
     if not game["running"]:
         return
-    name = event["gift"].lower()
-    side = "left" if name == game["left_gift"].lower() else "right" if name == game["right_gift"].lower() else None
+    name = gifts.key(event["gift"])
+    side = "left" if name == gifts.key(game["left_gift"]) else "right" if name == gifts.key(game["right_gift"]) else None
     if not side:
         return
     game[side] += event["diamonds_total"] if game["count"] == "coins" else event["count"]

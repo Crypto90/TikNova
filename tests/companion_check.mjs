@@ -58,6 +58,8 @@ function server(more = {}) {
       if (method === "POST") say.ignored = (say.ignored || []).filter((one) => one.username !== body.username).concat(body.remove ? [] : [{ username: body.username, nickname: body.nickname }]);
       return { viewers: structuredClone(say.ignored || []) };
     }
+    if (at === "/api/stats/gifts") return structuredClone(say.given || { gifts: 0, coins: 0, viewers: 0, entries: 0, each: [], by_viewer: [], by_gift: [] });
+    if (at === "/api/stats/followers") return { total: 3, viewers: [{ username: "leo", nickname: "Leo", avatar_url: "", created_at: "2026-12-25T20:00:00Z" }, { username: "ida", nickname: "Ida", avatar_url: "", created_at: "2026-12-25T19:00:00Z" }] };
     if (at === "/api/stats/top") { const asked = new URLSearchParams(url.split("?")[1]), top = say.top || {}; return { by: asked.get("by"), known: 0, total: 0, recent: [], ...top, viewers: (top.viewers || []).slice(0, Number(asked.get("limit"))) }; }
     if (at === "/api/music") return { queue: say.songs, playback_state: "playing", settings: { enabled: true, volume: 60, here: true }, where: "songs", stuck: false, left: say.left || 0, spotify: say.spotify, position: { song: 4, position: 10, duration: 100, blocked: false } };
     if (at === "/api/search") return { results: [{ video_id: "dQw4w9WgXcQ", title: "Found", channel: "C", duration: 60, thumbnail_url: "", platform: "youtube", secret: "x" }] };
@@ -427,6 +429,9 @@ await part(async () => {                                    // the bot, and what
   page.news("chat_message", { id: 5, username: "ida", nickname: "Ida", message: "hi", roles: { moderator: false, subscriber: true, fan_level: 0 } });
   page.news("chat_message", { id: 6, username: "mia", nickname: "Mia", message: "hi", roles: { moderator: false, subscriber: false, fan_level: 0 } });
   check("moderators, subscribers and the Fan Club have their signs", signs(rows()[3]) === "Is a moderator,Fan Club level 12" && signs(rows()[4]) === "Is a Super Fan (subscriber)" && signs(rows()[5]) === "", rows().map(signs));
+  const worn = [{ kind: "team", side: "left", text: "Nova" }, { kind: "moderator", side: "right", icon: "https://x.example/m.png" }], kinds = (node) => node.querySelectorAll("[data-badge]").map((one) => one.getAttribute("data-badge")).join();
+  page.news("chat_message", { id: 7, username: "leo", nickname: "Leo", message: "hi", roles: { moderator: true, subscriber: true, fan_level: 12 }, badges: worn });
+  check("what TikTok's own badges say is not said twice", kinds(rows()[6]) === "team,moderator" && signs(rows()[6]) === "Is a Super Fan (subscriber)", [kinds(rows()[6]), signs(rows()[6])]);
   page.said.chat = log(100, 101).concat({ id: 102, username: "leo", nickname: "Leo", message: "back", avatar_url: "" }); page.news("disconnect"); page.news("connect"); await page.settle();
   check("they stay when the messages come from the log, which does not know them", rows().length === 3 && signs(rows()[2]) === "Is a moderator,Fan Club level 12", rows().map(signs));
 });
@@ -469,8 +474,11 @@ await part(async () => {                                    // the wheel, and th
   event("like", { count: 1 }); check("one like", /^Idasent 1 like,/.test(text()), text());
   event("join"); event("like", { count: 1500 }); event("join");
   check("likes of one viewer are one row that counts on, and so are joins", rows().length === 4 && /^Idajoined,Idasent 1,501 likes,/.test(text()), text());
-  await page.pass(61000); event("like", { count: 2 }); check("a while later they are a new row", /^Idasent 2 likes,Idajoined/.test(text()), text());
-  for (let n = 0; n < 60; n++) event("join", { username: "j" + n, nickname: "J" + n });
+  await page.pass(119000); event("like", { count: 1, user_likes_after: 1902 }); check("with all likes of this stream, while the viewer goes on tapping", /^Idajoined,Idasent 1,902 likes so far,/.test(text()), text());
+  await page.pass(121000); event("like", { count: 2 }); check("a while later they are a new row", /^Idasent 2 likes,Idajoined/.test(text()), text());
+  for (let n = 0; n < 60; n++) event("join", { username: "j" + n, nickname: "J" + n }); event("join", { username: "j3", nickname: "J3" });
+  check("whoever joins one after the other is one row, the latest by name", /^J3 and 59 others joined,Idasent 2 likes/.test(text()) && rows().length === 6, text());
+  for (let n = 0; n < 60; n++) event("like", { username: "j" + n, nickname: "J" + n });
   check("they never push out the rest", /A song.*Ten push-ups/.test(text()) && rows().length === 42, rows().length);
   page.said.events.unshift({ id: 10, type: "wheel", username: "ida", nickname: "Ida", avatar_url: "", created_at: "2026-12-25T20:00:01Z", data: { label: "A song" } });
   const noise = text(); page.news("disconnect"); page.news("connect"); await page.settle();
@@ -484,6 +492,44 @@ await part(async () => {                                    // the wheel, and th
   const gift = { gift: "Rose", count: 3, diamonds_total: 3 }, go = hold(page, "/api/events"); page.news("disconnect"); page.news("connect"); await page.settle();
   page.said.events.unshift({ id: 11, type: "gift", username: "ida", nickname: "Ida", avatar_url: "", created_at: "2026-12-25T20:05:00Z", data: { gift: "Rose", repeat_count: 3, diamonds: 1 } }); event("gift", gift); event("share"); await go();
   check("what happens while the log is asked for is there once", text() === "Idashared the stream,Idasent 3× Rose,Idasent 3 likes,Idawheel landed on A song,TikNovawheel landed on Ten push-ups" && page.errors.length === 0, [text(), page.errors]);
+});
+
+await part(async () => {                                    // the lists behind the numbers
+  const mia = { username: "mia", nickname: "Mia", avatar_url: "" }, rose = (n) => ({ gift: "Rose", image_url: "", count: n }), at = "2026-12-25T20:00:00Z";
+  const given = { gifts: 53, coins: 1052, viewers: 2, entries: 51, by_gift: [{ ...rose(52), coins: 52, from: { ...mia, count: 52 } }],
+    each: [{ ...mia, ...rose(1), coins: 1000, counted: false, created_at: at, to_guest: { nickname: "Tom" } }].concat(Array.from({ length: 50 }, () => ({ ...mia, ...rose(2), coins: 2, counted: true, created_at: at, to_guest: null }))),
+    by_viewer: [{ ...mia, count: 53, coins: 1052, gifts: Array.from({ length: 8 }, (_none, n) => rose(n + 1)) }] };
+  const page = await start({ given }), box = page.$("#sheet-body"), rows = () => box.querySelectorAll(".act").map((node) => node.textContent), asked = () => page.calls.filter((call) => call.url === "/api/stats/gifts").length;
+  const tiles = page.all(".area-live .tile.opens"); check("two numbers can be pressed", tiles.map((node) => node.tagName).join() === "BUTTON,BUTTON" && /New followers/.test(tiles[0].textContent) && /Gifts/.test(tiles[1].textContent), tiles.length);
+  tiles[1].click(); await page.settle();
+  check("behind the gifts stands every one of them", page.$("#sheet-title").textContent === "Gifts of this stream" && /53 gifts · 1,052 coins · from 2 viewers/.test(box.textContent) && rows().length === 40 && /^MMiasent Rose to Tom.*not counted/.test(rows()[0]) && /^MMia2× Rose/.test(rows()[1]), rows().slice(0, 2));
+  await page.press("sheet", "Load more"); check("all of them with a touch", rows().length === 51, rows().length);
+  await page.press("sheet", "By viewer"); check("by viewer, with what they gave", rows().length === 1 && /^MMia123456\+2/.test(rows()[0]), rows());
+  await page.press("sheet", "By gift"); check("and by gift, with who gave most of it", /^52× RoseMost of them from Mia52$/.test(rows()[0]), rows());
+  const before = asked(); for (let n = 0; n < 9; n++) page.news("live_event", { type: "gift", ...mia, gift: "Rose", count: 1 }); page.said.given.gifts = 62; await page.pass(6000);
+  check("an open list goes on with the stream, and asks once for many gifts", asked() === before + 1 && /62 gifts/.test(box.textContent), [asked() - before, box.textContent.slice(0, 60)]);
+  box.scrollTop = 200; page.news("live_event", { type: "gift", ...mia, gift: "Rose", count: 1 }); await page.pass(12000); check("nothing moves while somebody reads further down", asked() === before + 1, asked() - before);
+  box.scrollTop = 0; await page.pass(6000); check("back at the top it goes on", asked() === before + 2, asked() - before);
+  page.said.given.gifts = 0; page.news("stats", { gifts: 0 }); await page.pass(6000); check("and starts from zero with the counters", asked() === before + 3, asked() - before);
+  await page.press("sheet", "Close"); page.news("live_event", { type: "gift", ...mia, gift: "Rose", count: 1 }); await page.pass(12000); check("a closed one asks no more", asked() === before + 3, asked() - before);
+  tiles[0].click(); await page.settle(); check("behind the followers stands who they are", rows().length === 2 && /^LLeo@leo/.test(rows()[0]) && /The latest 2 of 3 are listed/.test(box.textContent) && page.errors.length === 0, [rows(), page.errors]);
+  page.said.given = null; tiles[1].click(); await page.settle(); check("and a stream without gifts says so", /No gifts yet/.test(box.textContent) && rows().length === 0, box.textContent);
+  await page.press("sheet", "Close"); page.said.refuse["/api/stats/gifts"] = "Too fast."; tiles[1].click(); await page.settle(); check("a list that does not come says why", /Too fast\./.test(box.textContent), box.textContent);
+  delete page.said.refuse["/api/stats/gifts"]; await page.pass(6000); check("and comes a little later", /No gifts yet/.test(box.textContent), box.textContent);
+});
+await part(async () => {                                    // rows that count on, for a whole evening
+  const page = await start({}, { store: { tiknova_companion: '{"tab":"activity","also":["like","join"]}' } }), rows = () => page.all(".act"), text = (node) => node.querySelector(".words").textContent.replace(/\d\d:\d\d [AP]M/, "");
+  const event = (type, who, more) => page.news("live_event", { type, username: who, nickname: who, created_at: "2026-12-25T20:00:00Z", ...more }), count = (what) => rows().filter((node) => node.classList.contains(what)).length;
+  for (let n = 0; n < 6; n++) { event("join", "a" + n); await page.pass(30000); }
+  check("joins stay one row while nothing comes above it", count("join") === 1 && /^a5 and 5 others joined/.test(text(rows()[0])), rows().map(text));
+  event("gift", "mia", { gift: "Rose", count: 1, diamonds_total: 1 }); event("join", "b1");
+  check("under other things, and after a minute, they begin a new row on top", count("join") === 2 && /^b1joined/.test(text(rows()[0])), rows().map(text));
+  for (let n = 0; n < 13; n++) { await page.pass(30000); event("join", "c" + n); }
+  check("and after five minutes in any case", count("join") === 3, rows().map(text));
+  for (let n = 0; n < 90; n++) { event("like", "t" + n, { user_likes_after: 5 }); event("join", "d" + n); }
+  check("however many tap, the row that counts on stays", count("join") >= 1 && rows().some((node) => /^d89 and/.test(text(node))) && count("like") + count("join") === 40, [count("like"), count("join")]);
+  event("like", "t89", { user_likes_after: 6 }); await page.press("activity", "Join"); event("like", "t89", { user_likes_after: 7 });
+  check("one kind switched off, the other counts on", count("join") === 0 && rows().filter((node) => /^t89/.test(text(node))).length === 1 && /^t89sent 7 likes so far/.test(text(rows().find((node) => /^t89/.test(text(node))))) && page.errors.length === 0, page.errors);
 });
 
 // ── Music ────────────────────────────────────────────────────────────────────

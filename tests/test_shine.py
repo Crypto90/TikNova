@@ -449,6 +449,10 @@ def test_the_chat_votes_for_the_next_place(api, game, sockets, monkeypatch):
     ticks(game, 1)
     assert not [e for e in effects(page) if e["effect"] == "vote"]         # told once
     assert [choice["votes"] for choice in state(api)["vote"]] == [0, 0, 7]
+    assert [[face["username"] for face in choice["faces"]] for choice in state(api)["vote"]] == [[], [], ["tom", "lia", "ben", "mia", "jonas"]]      # the last five, the newest first
+    api.post("/api/ignored", {"username": "TOM", "nickname": "Tom"})       # the streamer ignores somebody: their picture and their vote go at once
+    ticks(game, 1)
+    assert effects(page)[-1]["votes"] == [0, 0, 6] and [face["username"] for face in state(api)["vote"][2]["faces"]] == ["lia", "ben", "mia", "jonas", "luna"]
     after = api.post("/api/shine/begin", {"page": "one"})["state"]
     assert (after["deck"], after["voted"], after["vote"]) == (places[2], True, [])
     assert api.post("/api/shine/seat", {"page": "one"})["state"]["deck"] == places[2]      # the window is loaded again at once: it stays the place the chat wanted

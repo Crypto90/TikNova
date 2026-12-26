@@ -4,18 +4,24 @@
    helps and which makes trouble, the best helpers, a prompt for when the streamer has to hammer a key, and the
    card of a round that is won. A game fills in its words, draws into #field (or behind everything, in the
    backdrop block) and calls legend(…) and best(…) when the server says how it stands. What lies over everything,
-   such as a loading screen, goes into the cover block. #}
+   such as a loading screen, goes into the cover block.
+   A tall picture is seen on phones, inside TikTok. TikTok fills the whole screen with it, so the taller a phone is, the more of both sides is cut off
+   (an iPhone 17 Pro Max shows 82 of 100 parts of the width, the longest phones 76; 14 parts, 151 dots, on each side leave a little air beside that, and are more than the 150 of the strictest templates for TikTok), TikTok's own head lies over the top and the chat over the lowest third. Whatever has to be read
+   keeps away from there: --left and --right from the sides, --over from the head and --under from the chat (inside the stage), --head and --floor the same in the window; --stage is how high the stage is. The numbers are those of PICTURES.SAFE (static/js/pictures.js). #}
 {% block game_style %}
-#top { position: absolute; left: 1.25rem; right: 1.25rem; top: 1.1rem; display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
+html { --left: 1.25rem; --right: 1.25rem; --over: 0rem; --under: 0rem; --head: 0rem; --floor: 0rem; --stage: 100vh; }
+@media (orientation: portrait) { html { --left: 14vw; --right: 14vw; --over: 12.5vh; --under: 30vh; --head: 12.5vh; --floor: 30vh; } }
+#top { position: absolute; left: var(--left); right: var(--right); top: calc(var(--over) + 1.1rem); display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
 #title { font-size: .86rem; font-weight: 900; letter-spacing: .18em; text-transform: uppercase; text-shadow: 0 .1rem .5rem rgba(0, 0, 0, .6); }
-#switches { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
+#switches { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; opacity: 0; pointer-events: none; transition: opacity .3s; }      /* the viewers need not see them: they come when the streamer moves the mouse */
+#stage.hands #switches { opacity: 1; pointer-events: auto; }
 #auto, #music { display: inline-block; margin: 0; border: 0; background: none; font-family: inherit; line-height: 1.5; padding: .16rem .65rem; border-radius: 2rem; font-size: .56rem; font-weight: 800; color: #94a3c4; box-shadow: inset 0 0 0 1px #343a80; white-space: nowrap; }
 #stage.tuned #music { color: #e5ecff; } #music[hidden] { display: none; }
 #stage.auto #auto { color: #052e16; background: #4ade80; box-shadow: 0 0 .9rem rgba(74, 222, 128, .55); }
 #chip { padding: .22rem .8rem; border-radius: 2rem; font-size: .68rem; font-weight: 800; background: rgba(9, 11, 38, .82); box-shadow: inset 0 0 0 1px rgba(90, 162, 255, .7); white-space: nowrap; }
 .panel { border-radius: .9rem; background: rgba(9, 11, 38, .9); box-shadow: inset 0 0 0 1px #343a80; }
 .caps { font-size: .52rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #a5a8d8; white-space: nowrap; }
-#hud { position: absolute; left: 1.25rem; right: 1.25rem; top: 3.2rem; padding: .65rem .9rem .7rem; }
+#hud { padding: .65rem .9rem .7rem; }
 #count { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; }
 #count-number { display: block; font-size: 2.5rem; font-weight: 900; line-height: 1; color: #fde68a; text-shadow: 0 0 1rem rgba(251, 191, 36, .45); }
 #times { display: grid; grid-template-columns: auto auto; column-gap: .6rem; row-gap: .1rem; align-items: baseline; justify-items: end; }
@@ -30,33 +36,54 @@
 #stage.wild #heat-fill { background: linear-gradient(90deg, #ff4fc8, #fff); } #stage.wild #hud { box-shadow: inset 0 0 0 1px #ff4fc8, 0 0 1.4rem rgba(255, 79, 200, .45); }
 #meter-key { padding: .12rem .55rem; border-radius: .4rem; font-size: .56rem; font-weight: 900; color: #050917; background: #e5ecff; opacity: .25; white-space: nowrap; }
 #stage.charged #meter-key { opacity: 1; animation: glow .7s ease-in-out infinite; } #stage.charged #meter-fill { background: linear-gradient(90deg, #a5f3fc, #fff); }
-#field { position: absolute; left: .6rem; right: .6rem; top: 12.1rem; bottom: 11.2rem; touch-action: none; }
+#field { position: absolute; left: var(--left); right: var(--right); top: calc(var(--over) + 14.3rem); bottom: 9rem; touch-action: none; }
 #prompt { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); display: none; padding: .55rem 1.1rem .6rem; border-radius: .9rem; text-align: center; background: rgba(8, 47, 73, .92); box-shadow: inset 0 0 0 1px #7dd3fc, 0 0 1.4rem rgba(125, 211, 252, .45); pointer-events: none; }
 #stage.stuck #prompt { display: block; }
 #prompt b { display: block; font-size: .95rem; font-weight: 900; color: #e0f2fe; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; } #prompt span { display: block; margin-top: .15rem; font-size: .62rem; font-weight: 700; color: #bae6fd; white-space: nowrap; }
 #prompt-bar { height: .4rem; margin-top: .4rem; border-radius: .3rem; background: #0c4a6e; overflow: hidden; } #prompt-fill { display: block; height: 100%; width: 100%; background: #e0f2fe; transition: width .12s; }
-#legend { position: absolute; left: 1.25rem; right: 1.25rem; bottom: 3.3rem; height: 7.4rem; display: grid; grid-template-columns: 1fr 1fr; column-gap: .9rem; padding: .55rem .85rem; overflow: hidden; }
-#legend h4 { font-size: .56rem; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; } #help h4 { color: #fde68a; } #trouble h4 { color: #fda4af; }
+#legend { display: grid; overflow: hidden; }
+#legend h4 { font-size: .56rem; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; } #help h4 { color: #86efac; } #trouble h4 { color: #fca5a5; }
 #legend ul { list-style: none; margin-top: .22rem; display: grid; gap: .1rem; }
-#legend li { display: flex; align-items: center; gap: .35rem; font-size: .6rem; line-height: 1.05rem; white-space: nowrap; overflow: hidden; }
-#legend li .tn-art, #legend li .tn-art svg, #legend li img { width: 1rem; height: 1rem; flex: none; } #legend li img { object-fit: contain; }
+#legend li { display: flex; align-items: center; gap: .35rem; font-size: .6rem; line-height: 1.75; white-space: nowrap; overflow: hidden; }
+#legend li .tn-art, #legend li .tn-art svg, #legend li img { width: 1.667em; height: 1.667em; flex: none; } #legend li img { object-fit: contain; }
 #legend li b { font-weight: 800; color: #fff; } #legend li i { font-style: normal; color: #a5a8d8; overflow: hidden; text-overflow: ellipsis; }
-#best { display: none; } #side { display: contents; }
+#best { display: none; }
+/* Tall: under the panel above, one row that shows one gift that helps and one that makes trouble, and after a moment the next ones. A list of all of them would lie under the chat. */
+@media (orientation: portrait) {
+  #switches { position: absolute; left: 0; top: -5.4rem; margin: 0; flex-wrap: nowrap; }      /* over the title, where TikTok's own head lies */
+  #side { position: absolute; left: var(--left); right: var(--right); top: calc(var(--over) + 3.2rem); display: flex; flex-direction: column; gap: .4rem; pointer-events: none; }      /* it lies over the game, which is steered with the mouse */
+  #side > #legend { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .4rem; background: none; box-shadow: none; border-radius: 0; }
+  #legend > div { position: relative; height: 3.05rem; border-radius: .7rem; overflow: hidden; background: var(--panel, rgba(9, 11, 38, .8)); box-shadow: inset 0 0 0 1px var(--edge, #343a80); }
+  #legend > div::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: .24rem; background: #4ade80; } #legend > #trouble::before { background: #f87171; }
+  #legend h4 { position: absolute; left: 2.82rem; top: .3rem; font-size: .48rem; line-height: 1.2; }      /* over the name of the gift: beside it a long name would run into it */
+  #legend ul { margin: 0; display: block; }
+  #legend li { position: absolute; inset: .52rem .4rem 0 .6rem; display: grid; grid-template: "art gift name" 1.2rem "art does does" 1rem / auto auto minmax(0, 1fr); align-content: center; align-items: center; gap: 0; line-height: 1.3; opacity: 0; transition: opacity .45s; }
+  #legend li.now { opacity: 1; }
+  #legend li .tn-art, #legend li .tn-art svg { width: 1.8rem; height: 1.8rem; } #legend li .tn-art { grid-area: art; margin: -.52rem .42rem 0 0; } #legend li img { grid-area: gift; width: 1.15rem; height: 1.15rem; margin-right: .3rem; }
+  #legend li b { grid-area: name; font-size: .8rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; } #legend li i { grid-area: does; font-size: .66rem; } #legend #help li i { color: #86efac; } #legend #trouble li i { color: #fca5a5; }
+  #prompt { top: 0; width: max-content; max-width: calc(100% - var(--left) - var(--right)); } #prompt b, #prompt span { white-space: normal; }
+  #card { width: min(27rem, 100vw - var(--left) - var(--right)); margin: auto; } #veil { padding: calc(var(--over) + 1rem) 0 var(--under); }
+  #line { left: var(--left); right: var(--right); }
+  #tn-thanks { bottom: calc(var(--floor) + .8rem); padding: 0 var(--right) 0 var(--left); }
+  #stage.over ~ #tn-thanks { top: calc(var(--head) + .8rem); bottom: auto; }      /* what is won has been read by then; the places to vote for and the clock stay free */
+}
 #best h4 { font-size: .56rem; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; color: #a5a8d8; }
 #best ol { list-style: none; margin-top: .35rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .3rem; } #best li { display: flex; align-items: center; gap: .45rem; font-size: .68rem; font-weight: 800; }
 #best li .who { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } #best li .did { color: #fde68a; } #best .none { font-size: .62rem; color: #a5a8d8; }
-#line { top: 10.6rem; }
+#line { top: calc(var(--over) + 13.8rem); }
 #card .sub + ol { margin-top: .9rem; }
 #won-worst { margin-top: .2rem; font-size: .72rem; color: #fda4af; min-height: 1rem; }
 @media (orientation: landscape) {
   #top { left: 2rem; right: auto; width: 22.5rem; top: 1.6rem; } #title { font-size: 1.3rem; } #chip { font-size: 1rem; padding: .3rem 1rem; }
   /* The panels on the left stand under each other, however high each one is: a longer word or one more row moves the next panel down, never under it. */
   #side { display: flex; flex-direction: column; align-items: flex-start; gap: .75rem; position: absolute; left: 2rem; top: 4.8rem; width: 22.5rem; }
-  #hud { zoom: 1.5; position: static; width: 15rem; }
+  /* Widths in em: the window of a Mac enlarges letters with zoom, but no length in rem. */
+  #hud { zoom: 1.5; position: static; width: 15em; }
   #count { display: block; } #times { margin-top: .45rem; grid-template-columns: 1fr auto; } #times span { justify-self: start; }
+  #switches { position: absolute; left: calc(100% + .5em); top: 0; margin: 0; flex-direction: column; align-items: flex-start; }      /* beside the panel: they take no room in it while they are not there */
   #meter, #tap, #heat { flex-wrap: wrap; row-gap: .3rem; } #meter-word, #tap-word, #heat-word { width: 100%; overflow: hidden; text-overflow: ellipsis; }
-  #best { display: block; zoom: 1.5; position: static; width: 15rem; padding: .6rem .85rem .7rem; }
-  #legend { zoom: 1.5; left: auto; right: 1.333rem; width: 15rem; top: 1.067rem; bottom: auto; height: auto; grid-template-columns: 1fr; row-gap: .6rem; padding: .7rem .85rem; }
+  #best { display: block; zoom: 1.5; position: static; width: 15em; padding: .6em .85em .7em; }
+  #legend { zoom: 1.5; position: absolute; left: auto; right: 1.333em; width: 15em; top: 1.067em; bottom: auto; height: auto; grid-template-columns: 1fr; row-gap: .6em; padding: .7em .85em; }
   #field { left: 25.6rem; right: 25.6rem; top: 1.6rem; bottom: 4.2rem; }
   #line { top: 2.6rem; left: 27rem; right: 27rem; font-size: 1.25rem; }
   #prompt { zoom: 1.4; }
@@ -101,12 +128,22 @@ $("trouble-word").textContent = say("Trouble");
 $("best-word").textContent = say("Best helpers");
 /** What the streamer has to press: the key, or what is printed on the button of their controller where a game takes one (_world.html). */
 let printed = function (_button, key) { return key; };
+let resting = 0;
+/** The streamer has a hand on the mouse, or a finger on the window: for a moment the buttons are there. The game on the stream does not show them. */
+function hands() { stage.classList.add("hands"); clearTimeout(resting); resting = setTimeout(function () { stage.classList.remove("hands"); }, 2600); }
+["pointermove", "pointerdown"].forEach(function (what) { window.addEventListener(what, function (event) { if (what === "pointerdown" || event.movementX || event.movementY) hands(); }); });
 /** Auto mode: the streamer drives, or lets the game drive while their hands are off the keys. Q switches it; the server keeps it. */
 function auto(on) {
   stage.classList.toggle("auto", !!on);
   $("auto").textContent = on ? say("Auto mode on · {0}", [printed("north", "Q")]) : say("{0}: auto mode", [printed("north", "Q")]);      // the key is a value, so no language can change it
 }
 /** Which gift does what: the rows the server sends, with the game's own name and drawing for every effect (effects[key] = [name, drawing, …]). */
+let gift = 0;                                                    // which of them a tall picture shows now
+function gifts() { ["help", "trouble"].forEach(function (side) { const rows = $(side + "-list").children; for (let n = 0; n < rows.length; n++) rows[n].classList.toggle("now", n === gift % rows.length); }); }
+setInterval(function () { gift += 1; gifts(); }, 4000);
+/** In a tall picture the list of gifts stands under the panel above, in a wide one on the right. */
+function settle() { if (wide()) $("line").before($("legend")); else $("side").appendChild($("legend")); }
+settle(); window.addEventListener("resize", settle);
 function legend(rows, effects) {
   const drawn = JSON.stringify([rows, rows.map(function (row) { return effects[row.effect][0]; })]);
   if ($("legend").dataset.drawn === drawn) return;
@@ -120,6 +157,7 @@ function legend(rows, effects) {
       return item;
     }));
   });
+  gifts();
 }
 /** The viewers who helped most, with the number the server keeps for them under `what`. */
 function best(list, what) {

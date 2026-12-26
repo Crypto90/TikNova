@@ -102,6 +102,7 @@
               if (!level) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const h = n * far + p.getY(i) + far / 2, a_ = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + 0.05 * Math.sin(a_ * 7 + h) + Math.exp(-h / (thick * 1.1)) * (0.35 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(a_ * 5 + 1.3), 2)); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } g.computeVertexNormals(); }
             }
             g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, b.clone().sub(a).normalize())); g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); wood.push(g.toNonIndexed());
+            if (n === steps - 1) wood.push(HOME.plug(THREE, g, g.parameters.radialSegments, function (i) { return i; }, 1, 0.5).toNonIndexed());      // where it ends it is closed: seen from above it would be a pipe
           }
           const end = points[steps], went = end.clone().sub(points[steps - 1]).normalize();
           if (level >= 1) { tips.push(end); tips.push(points[steps - 1].clone().lerp(end, 0.4)); }

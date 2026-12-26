@@ -26,7 +26,7 @@ TROUBLE = ("popcorn", "spill", "sock", "dark", "pillows", "party")
 NAMES = {"helper": "Helper robot", "turbo": "Turbo suction", "crew": "Robot team", "bubbles": "Bubble wave",
          "popcorn": "Rain of dirt", "spill": "Something tips over", "sock": "Caught in the brushes", "dark": "Out of sight", "pillows": "Things fly about", "party": "Everything dirty again"}      # in every place it is something else: see HERE in templates/overlays/home.html
 GIFTS = {"helper": "Rose", "turbo": "Finger Heart", "crew": "Doughnut", "bubbles": "Galaxy",
-         "popcorn": "TikTok", "spill": "Ice Cream Cone", "sock": "GG", "dark": "Perfume", "pillows": "Hand Hearts", "party": "Lion"}
+         "popcorn": "TikTok", "spill": "Ice Cream Cone", "sock": "GG", "dark": "Perfume", "pillows": "Hand Heart", "party": "Lion"}
 MOST = {"helper": 8, "turbo": 4, "crew": 2, "bubbles": 2, "popcorn": 5, "spill": 4, "sock": 2, "dark": 2, "pillows": 2, "party": 1,
         "name": 1, "pulse": 1}                      # what one gift sent many times can do at once
 

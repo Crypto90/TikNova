@@ -12,7 +12,7 @@ import pytest
 
 pytest.importorskip("TikTokLive")
 
-from fake_tiktok import FakeTikTok, badge, chat, control, follow, gift, join, like, person, share, until, viewers  # noqa: E402
+from fake_tiktok import FakeTikTok, badge, chat, control, drawn, follow, gift, join, like, person, share, until, viewers  # noqa: E402
 from TikTokLiveProto.v3.webcast.model.data import UserIdentity  # noqa: E402
 
 from tiknova import engine, gifts, goals, integrations, paths, room, state, tiktok  # noqa: E402
@@ -340,6 +340,36 @@ def test_moderators_super_fans_and_the_fan_club_are_known_by_what_tiktok_sends(s
     assert heard(stage, join(person("e", badges=[badge("FANS", "12"), badge("USER_GRADE", "30")])), "join") == {**nobody, "fan_level": 12}
     assert heard(stage, chat(person("f", fan_level=7), "hi", UserIdentity(is_follower_of_anchor=True)), "chat") == {**nobody, "follower": True, "fan_level": 7}
     assert heard(stage, follow(person("g")), "follow") == {**nobody, "follower": True}                    # that is what a follow makes of a viewer
+
+
+def test_the_badges_beside_a_name_are_those_of_tiktoks_chat(stage, client):
+    """Read in a real LIVE: level and team stand before the name, the place among the gifters and the moderator's sign behind it."""
+    go_live(stage)
+    cdn = "https://p16-webcast.tiktokcdn.com/webcast-va/"
+    names = {member.name.replace("BADGE_SCENE_TYPE_", ""): member.name for member in type(badge("ADMIN").scene_type)}
+    right = next(member.name for member in type(drawn("ADMIN").position) if member.name.endswith("RIGHT"))
+    worn = [badge(names["RANK_LIST"]), drawn(names["USER_GRADE"], words="26", sign=cdn + "grade.png", color="#BF2A19EE"), drawn(names["FANS"], words="Meli", sign=cdn + "fans.png", color="#80FF5E3A"),
+            drawn(names["RANK_LIST"], right, pattern="No. 2", sign=cdn + "gifter.png", color="#66FE2C55"), drawn(names["ADMIN"], right, pattern="Moderator", sign=cdn + "mod.png", color="#803F3F3F", style=12),
+            drawn(names["USER_GRADE"], words="26", sign=cdn + "grade.png", color="#BF2A19EE"), drawn(names["ACTIVITY"], words="x", sign='http://evil.example/"onerror=', color="red;top:0")]
+    stage.says(chat(person("mia", badges=worn), "hi"))
+    assert until(lambda: client.get("/api/chat").get_json()["messages"])
+    assert client.get("/api/chat").get_json()["messages"][0]["badges"] == [
+        {"kind": "level", "side": "left", "text": "26", "icon": cdn + "grade.png", "color": "#2A19EEBF"},
+        {"kind": "team", "side": "left", "text": "Meli", "icon": cdn + "fans.png", "color": "#FF5E3A80"},
+        {"kind": "rank", "side": "right", "text": "No. 2", "icon": cdn + "gifter.png", "color": "#FE2C5566", "place": 2},
+        {"kind": "moderator", "side": "right", "icon": cdn + "mod.png", "color": "#3F3F3F80"},      # the chat shows its sign without the word
+        {"kind": "other", "side": "left", "text": "x"}]
+
+
+def test_a_damaged_row_never_takes_the_whole_chat_with_it(client):
+    deep = "[" * 100_000
+    odd = [deep, "[" * 980 + "]" * 980, '[{"kind":"rank","place":1e999}]', "[NaN]", '[{"kind":{"toString":1},"text":[1]}]', "5", "{}", "null", '[null, "x", {"kind":"level","text":"9","more":1}]']
+    with app.app_context():
+        db.session.add_all(ChatMessage(username=f"v{number}", nickname="V", message="hi", badges=text) for number, text in enumerate(odd))
+        db.session.commit()
+    answer = client.get("/api/chat")
+    assert answer.status_code == 200 and "Infinity" not in answer.get_data(as_text=True) and "NaN" not in answer.get_data(as_text=True)
+    assert [row["badges"] for row in reversed(answer.get_json()["messages"])] == [[], [], [{"kind": "rank"}], [], [{}], [], [], [], [{"kind": "level", "text": "9"}]]
 
 
 def test_the_badge_of_the_fan_club_alone_makes_a_member(stage):

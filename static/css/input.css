@@ -168,6 +168,48 @@ body { background-color: #0d142b; color: white; }
 .tn-nav-btn.active { box-shadow: inset 0 0 22px rgba(47, 132, 255, .18), 0 0 0 1px rgba(47, 132, 255, .1); }
 .tn-nav-btn i { transition: transform .15s; }
 .tn-nav-btn:hover i { transform: scale(1.15); }
+
+/* ── The menu ─────────────────────────────────────────────────────────────
+   From 768 px on it is the sidebar, which folds to a rail of icons (.tn-rail). In a narrower window it waits beside the page and
+   slides over it when the button in the bar at the top is pressed (static/js/dashboard/menu.js). */
+.tn-menu-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 2.5rem; height: 2.5rem; border-radius: .5rem; font-size: 1.125rem; color: #c3cfe8; transition: color .15s, background-color .15s; }
+.tn-menu-btn:hover, #menu-fold:hover { color: #fff; background: #18213f; }
+.tn-menu-btn:focus-visible, #menu-fold:focus-visible, #menu .tn-nav-btn:focus-visible { outline: 2px solid #5aa2ff; outline-offset: -2px; }
+#menu-mark { position: absolute; top: .3rem; right: .25rem; width: .625rem; height: .625rem; border-radius: 50%; background: #2f84ff; box-shadow: 0 0 0 2px #050917; }
+#menu-fold { position: absolute; top: .625rem; right: .5rem; display: inline-flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; border-radius: .5rem; font-size: .75rem; color: #94a3c4; transition: color .15s, background-color .15s; }
+.tn-menu-head { position: relative; padding: 1rem 1.25rem; }
+.tn-menu-name { min-width: 0; }
+#menu .tn-nav-btn { position: relative; white-space: normal; }      /* a name too long for one line takes two */
+/* The dot is always there. Its text goes to a second line, which nobody sees, when it does not fit beside it: whole or not at all. */
+#topbar-status { flex: 1 1 0; min-width: .625rem; height: 1.25rem; line-height: 1.25rem; display: flex; flex-wrap: wrap; justify-content: flex-end; column-gap: .5rem; overflow: hidden; }
+#topbar-dot { margin: .3125rem 0; } #topbar-text { white-space: nowrap; }
+@media not all and (min-width: 768px) {
+  #menu { position: fixed; top: 0; bottom: 0; left: 0; z-index: 30; width: min(300px, 85vw); visibility: hidden; transform: translateX(-100%); }
+  #menu.open { visibility: visible; transform: none; box-shadow: 0 0 50px rgba(0, 0, 0, .7); }
+  #menu.slides { transition: transform .2s ease, visibility 0s .2s; } #menu.slides.open { transition: transform .2s ease; }
+  #menu nav { overscroll-behavior: contain; }
+  .tn-menu-head { min-height: 52px; padding: 0 .75rem 0 .5rem; }      /* as high as the bar: the x lies where the menu button was */
+  #menu-shade { position: fixed; inset: 0; z-index: 30; background: rgba(5, 9, 23, .7); opacity: 0; visibility: hidden; }
+  #menu-shade.open { opacity: 1; visibility: visible; }
+  #menu-shade.slides { transition: opacity .2s, visibility 0s .2s; } #menu-shade.slides.open { transition: opacity .2s; }
+  #menu-fold { display: none; }
+}
+@media (min-width: 768px) {
+  #menu { width: 15rem; }
+  #menu-shade, #menu-close { display: none; }
+  .tn-rail #menu { width: 4rem; }
+  .tn-rail .tn-menu-head { flex-direction: column; gap: .5rem; padding: .75rem .5rem .5rem; }
+  .tn-rail .tn-menu-name, .tn-rail #tiktok-error { display: none; }
+  .tn-rail #menu-fold { position: static; }
+  .tn-rail #menu nav { overflow-y: scroll; padding: .5rem 2px .75rem .5rem; }      /* with the 6 px of the scrollbar the icons stand in the middle */
+  .tn-rail #menu .tn-nav-btn { justify-content: center; padding-left: 0; padding-right: 0; }
+  .tn-rail #menu .tn-nav-group { height: 1px; margin: .5rem .625rem; padding: 0; overflow: hidden; background: #2a3658; color: transparent; } .tn-rail #menu .tn-nav-group:first-child { display: none; }
+  .tn-rail #menu .tn-nav-word, .tn-rail #tiktok-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+  .tn-rail #update-pill { position: relative; justify-content: center; margin: .5rem .5rem 0; padding: .625rem 0; }
+  .tn-rail .tn-menu-foot { padding: .75rem .5rem; } .tn-rail .tn-menu-foot a { position: relative; padding: .625rem 0; }
+  .tn-rail #menu-status { position: relative; justify-content: center; height: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) { #menu.slides, #menu.slides.open, #menu-shade.slides, #menu-shade.slides.open, #menu .tn-nav-btn i { transition: none; } }
 .tn-title i { filter: drop-shadow(0 0 12px currentColor); }
 .tn-info { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 10px 28px rgba(0, 0, 0, .22); }
 #confirm-modal, #prompt-modal { z-index: 45; }      /* a question about an open dialog lies on top of it */
@@ -199,8 +241,46 @@ button.lv-stat:hover { border-color: rgba(90, 162, 255, .5); }
 .lv-main { display: grid; gap: .75rem; grid-template-columns: minmax(0, 1fr); }
 .lv-list { display: flex; flex-direction: column; min-height: 0; height: 420px; padding: .625rem .75rem !important; }
 .lv-list .tn-btn-sm { padding: .25rem .625rem; }
-#live-feed > div, #live-chat > div { padding-top: .25rem; padding-bottom: .25rem; }
-#live-chat .tn-icon-btn { width: 1.75rem; height: 1.625rem; }
+#live-feed > div, #live-kind > div, #live-chat > div, #live-found > div { padding-top: .25rem; padding-bottom: .25rem; }
+#live-chat .tn-icon-btn, #live-found .tn-icon-btn { width: 1.75rem; height: 1.625rem; }
+#live-feed.no-likes > [data-type="like"], #live-feed.no-joins > [data-type="join"] { display: none; }
+/* A gift must not get lost among the rest. */
+.lv-given { background: rgba(251, 191, 36, .11); } .lv-given:hover { background: rgba(251, 191, 36, .19); }
+.lv-coins { display: inline-flex; align-items: center; gap: .3rem; flex-shrink: 0; margin-left: auto; font-size: 12px; font-weight: 700; color: #fcd34d; font-variant-numeric: tabular-nums; } .lv-coins + .lv-at { margin-left: 0; }
+#live-feed [data-gift-picture], #live-kind [data-gift-picture] { margin: 0 -5px; }      /* as wide as the signs in the other rows */
+/* How many likes there are must be readable in any width and language: in a narrow list "300 likes" stands at the end instead of the sentence. */
+[data-type="like"] [data-line] { display: flex; gap: .3em; }
+[data-type="like"] [data-line] b { flex: 0 4 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; } [data-type="like"] [data-does] { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.lv-total { display: none; flex-shrink: 0; margin-left: auto; font-size: 12px; font-weight: 700; color: #fda4af; font-variant-numeric: tabular-nums; }
+@container (max-width: 340px) { .lv-total { display: inline; } .lv-total + .lv-at { margin-left: 0; } [data-type="like"] [data-does] { display: none; } }
+/* So must who gave what: in a narrow list a gift has a line for each of the two, and "sent" goes. In the narrowest the viewer's picture goes, too. */
+@container (max-width: 340px) {
+  .lv-given { gap: .5rem; } .lv-given .lv-verb { display: none; }
+  .lv-given [data-line] { display: flex; flex-direction: column; line-height: 1.1rem; } .lv-given [data-line] > * { overflow: hidden; text-overflow: ellipsis; }
+}
+@container (max-width: 270px) { .lv-given { gap: .4rem; } .lv-given > [data-gift-picture] + *, .lv-given > .fa-gift + * { display: none; } }
+/* What the Activity list shows: pictures only, and words as soon as the card has room for them (fitFilter in live.js measures it). */
+.lv-list:has(.lv-filter) { container-type: inline-size; }
+.lv-filter { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .375rem; margin-bottom: .5rem; }
+.lv-kinds, .lv-noise { display: flex; gap: 2px; padding: 2px; border-radius: .5rem; background: #070c1c; }
+.lv-noise { gap: .25rem; padding: 0; background: none; }
+.lv-filter button { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .375rem; min-width: 2.125rem; height: 1.75rem; padding: 0 .5rem; border-radius: .375rem; font-size: 12px; font-weight: 700; color: #94a3c4; white-space: nowrap; transition: background-color .15s, color .15s; }
+.lv-filter button:hover { color: #fff; background: rgba(255, 255, 255, .07); }
+.lv-kinds button.active { color: #fff; background: rgba(47, 132, 255, .28); box-shadow: inset 0 0 0 1px rgba(90, 162, 255, .5); }
+.lv-noise button[aria-pressed="true"] { color: #e7edf9; box-shadow: inset 0 0 0 1px #43517a; }
+.lv-noise button[aria-pressed="false"] { box-shadow: inset 0 0 0 1px #2a3658; } .lv-noise button[aria-pressed="false"] i { color: #66769c; }
+.lv-noise button[aria-pressed="false"] i::after { content: ""; position: absolute; left: .4rem; top: 50%; width: 1.3rem; height: 2px; border-radius: 2px; background: #94a3c4; transform: rotate(-45deg); }      /* struck out: not shown */
+.lv-filter span { display: none; }
+@container (max-width: 270px) { .lv-filter { gap: .25rem; } .lv-filter button { min-width: 1.55rem; padding: 0 .25rem; } .lv-noise { gap: 2px; } }
+@container (min-width: 400px) { .lv-kinds .active span { display: inline; } }
+.lv-filter[data-words="all"] span, .lv-filter[data-words="kinds"] .lv-kinds span { display: inline; }
+.lv-table th, .lv-table td { padding: .5rem .75rem; } .lv-table [data-who] { max-width: 160px; }
+.lv-price { display: none; }
+@media not all and (min-width: 768px) {      /* so that the last column is in view, too */
+  .tn-table.lv-table th, .tn-table.lv-table td { padding: .5rem .25rem; } .lv-table th { font-size: 10px; letter-spacing: 0; } .lv-table [data-who] { max-width: clamp(76px, 38vw - 106px, 160px); }
+  [data-gifts="each"] div:has(> [data-who]) > :first-child, [data-gifts="by_gift"] div:has(> [data-who]) > :first-child { display: none; }
+  [data-gifts="by_gift"] th:nth-child(2), [data-gifts="by_gift"] td:nth-child(2) { display: none; } .lv-price { display: block; }      /* what one costs stands under its name instead */
+}
 .lv-list [data-answer-bar] { margin-top: .5rem; padding-top: .5rem; }
 @media (min-width: 768px) {
   /* A little less air around it than on the other pages. In a very low window the page scrolls instead of squeezing the lists. */
@@ -208,6 +288,18 @@ button.lv-stat:hover { border-color: rgba(90, 162, 255, .5); }
   .lv-main { flex: 1 0 510px; height: 0; min-height: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows: minmax(0, 1fr) auto; }
   .lv-list { height: auto; }
 }
+@media not all and (min-width: 768px) {      /* a small window beside the game, as wide as the bar at the top is there: one line for the buttons, one for the numbers, and the rest is for the lists */
+  #section-live .tn-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }      /* the bar at the top says it already */
+  #section-live .tn-head { gap: .5rem; margin-bottom: .5rem; padding-bottom: .5rem; }
+  #section-live .tn-head > :last-child { flex: 1; gap: .375rem; } #live-state { margin-right: auto; }
+  #section-live .tn-head .tn-btn-sm { padding-left: .625rem; padding-right: .625rem; }
+  .lv-word { display: none; }
+  .lv-stats { display: flex; margin-bottom: .5rem; padding-bottom: .25rem; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #2a3658 transparent; }
+  .lv-stat { flex: 1 0 auto; width: auto; min-width: 5.5rem; max-width: 10rem; }
+  .lv-list { height: max(20rem, 58vh); }
+}
+
+@media (min-width: 768px) and (max-width: 899px) { .lv-word { display: none; } }      /* the menu stands beside the page: again there is no room for the words */
 
 /* ── The music panel ── */
 .mu { position: relative; display: grid; gap: .75rem; padding: .875rem; align-items: center; grid-template-columns: minmax(0, 1fr); }
@@ -269,7 +361,7 @@ button.lv-stat:hover { border-color: rgba(90, 162, 255, .5); }
   .lv-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .lv-main .mu { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.2fr); row-gap: .375rem; }
   .lv-main .mu-search { grid-column: 2 / -1; }
-  #live-feed > div > span:last-child { display: none; }      /* the time: what happened matters more */
+  .lv-at { display: none; }      /* the time: what happened matters more */
 }
 @media (min-width: 1440px) {
   .lv-main { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) 350px; grid-template-rows: minmax(0, 1fr); }
@@ -282,7 +374,7 @@ button.lv-stat:hover { border-color: rgba(90, 162, 255, .5); }
 }
 @media (min-width: 1440px) and (max-width: 1699px) {
   .lv-main { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) 320px; }
-  #live-feed > div > span:last-child { display: none; }
+  .lv-at { display: none; }
 }
 .lv-main.no-music .mu { display: none; }
 @media (min-width: 1440px) { .lv-main.no-music { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); } }

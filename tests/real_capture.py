@@ -195,9 +195,23 @@ def end(process: subprocess.Popen) -> None:
     until(lambda: not running(PROGRAM), 10, "the program of the game goes on without TikNova")
 
 
+def gone_within(game: int, seconds: float) -> bool:
+    try:
+        return until(lambda: not user32.IsWindow(game), seconds, "it is still there")
+    except AssertionError:
+        return False
+
+
 def close(game: int, wait: bool = True) -> None:
-    user32.PostMessageW(game, 0x0112, 0xF060, 0)   # WM_SYSCOMMAND, SC_CLOSE: the cross
-    until(lambda: not user32.IsWindow(game), 10, "the game did not close")
+    # In the first moments of a game Windows itself now and then swallows a press on the cross: it never reaches the window, which goes on as if
+    # nothing had been pressed (measured on 26 Dec 2026: about one closing in ten, a few milliseconds after the game was there). Somebody at the
+    # computer presses again, and so does this. A game that hangs, or does not want to close, is found all the same.
+    for press in range(3):
+        user32.PostMessageW(game, 0x0112, 0xF060, 0)   # WM_SYSCOMMAND, SC_CLOSE: the cross
+        if gone_within(game, 3 if press < 2 else 10):
+            break
+        print("a press on the cross was lost" if press < 2 else "three presses on the cross did nothing")
+    assert not user32.IsWindow(game), "the game did not close"
     if wait:
         until(lambda: not running(PROGRAM), 10, "the program of the game did not end")
         time.sleep(1)

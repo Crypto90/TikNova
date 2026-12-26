@@ -208,7 +208,7 @@ def test_the_longest_absent_device_makes_room_and_who_never_comes_is_forgotten(a
 # Everything a device may ask for, spelled out a second time on purpose: whoever opens a new way has to write it here as well.
 READS = {"/api/status", "/api/timer", "/api/goals", "/api/chat", "/api/events", "/api/music", "/api/actions", "/api/giveaway", "/api/games", "/api/arcade", "/api/play",
          "/api/shine", "/api/home", "/api/shine/places", "/api/home/places", "/api/translate/config", "/api/translate/language", "/api/tts/config", "/api/tts/voices", "/api/worldclock",
-         "/api/i18n", "/api/spotify/cover", "/i18n.js", "/api/stats/top", "/api/ignored", "/api/history", "/api/spotify/browse", "/api/wheel"}
+         "/api/i18n", "/api/spotify/cover", "/i18n.js", "/api/stats/top", "/api/stats/gifts", "/api/stats/followers", "/api/ignored", "/api/history", "/api/spotify/browse", "/api/wheel"}
 FILE_READS = {"/avatars/<path:filename>", "/levels/home/<level>/picture"}
 CHANGES = {"/api/tiktok/connect", "/api/timer/start", "/api/timer/pause", "/api/timer/reset", "/api/timer/add", "/api/chat/remove", "/api/ignored", "/api/translate/reply", "/api/translate/config", "/api/translate/voice", "/api/translate",
            "/api/tts/message", "/api/tts/speak", "/api/tts/config", "/api/worldclock/place", "/api/worldclock/config",
@@ -430,6 +430,13 @@ def test_what_the_newer_buttons_need(api, door):
     best = phone.get("/api/stats/top?by=coins&limit=5").json()
     assert best["viewers"][0]["username"] == "mia" and best["viewers"][0]["coins"] == 3 and set(best["viewers"][0]) <= set(companion.VIEWER)
     assert phone.get("/api/stats/top?by=here").json()["known"] == 1
+    api.sim(type="gift", username="mia", gift="Galaxy", diamonds=1000)
+    api.sim(type="follow", username="leo")
+    given = phone.get("/api/stats/gifts").json()
+    assert (given["gifts"], given["entries"], given["viewers"]) == (4, 2, 1) and given["by_viewer"][0]["gifts"][0]["gift"] == "Galaxy" and given["by_gift"][0]["from"]["username"] == "mia"
+    assert set(given["each"][0]) == {"username", "nickname", "avatar_url", "gift", "image_url", "count", "coins", "counted", "created_at", "to_guest"} and "price" not in given["by_gift"][0]
+    followed = phone.get("/api/stats/followers").json()
+    assert followed["total"] == 1 and set(followed["viewers"][0]) == {"username", "nickname", "avatar_url", "created_at"}
     assert phone.post("/api/ignored", username="leo", nickname="Leo").json()["viewers"] == [{"username": "leo", "nickname": "Leo"}] == phone.get("/api/ignored").json()["viewers"]
     assert phone.post("/api/ignored", username="leo", remove=True).json()["viewers"] == []
     goal = api.post("/api/goals", name="Likes", target_value=50)["goal"]["id"]
@@ -745,6 +752,8 @@ def test_everything_that_costs_something_has_a_pace():
         assert companion.way_of("POST", path).pace, path
     for path in ("/api/chat", "/api/history", "/api/stats/top", "/api/worldclock"):      # these look through everything that was ever written
         assert companion.way_of("GET", path).pace is companion.LOOKS, path
+    for path in ("/api/stats/gifts", "/api/stats/followers"):      # and these through every gift of the stream
+        assert companion.way_of("GET", path).pace is companion.LISTS, path
 
 
 def test_questions_have_an_end_too(api, door, monkeypatch):

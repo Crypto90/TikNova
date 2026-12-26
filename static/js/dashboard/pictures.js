@@ -6,7 +6,7 @@
   const { $, $$, api, post } = TN;
   const boxOf = function (kind) { return $('[data-picture="' + kind + '"]'); }, drawings = {};
   const held = function () { return PICTURES.KINDS.some(function (kind) { return drawings[kind].held(); }); };
-  let sets = null;
+  let sets = null, asked = 0; const busy = function () { return asked || held(); };      // the webcam is being moved, or what was changed is still on its way. What the server says meanwhile is older than what one sees
 
   function draw(kind) {
     const box = boxOf(kind), level = $$("#section-worlds [data-now-picture], #section-worlds .tn-level-picture").find(function (one) { return one.style.backgroundImage; });
@@ -15,7 +15,7 @@
   function paint() {
     PICTURES.KINDS.forEach(function (kind) { const box = boxOf(kind); TN.form.fill(box, sets[kind]); $("[data-picture-more]", box).classList.toggle("opacity-50", !sets[kind].on); draw(kind); });
   }
-  const store = async function (kind, changes) { const told = await post("/api/play/pictures", Object.assign({ kind: kind }, changes)); if (!held()) { sets = told.pictures; paint(); } };
+  const store = async function (kind, changes) { let told = null; asked += 1; try { told = await post("/api/play/pictures", Object.assign({ kind: kind }, changes)); } finally { asked -= 1; } if (!busy()) { sets = told.pictures; paint(); } };
   function touch(kind) {
     const box = boxOf(kind), cam = $("[data-cam]", box);
     drawings[kind] = PICTURES.Drawing(kind, { sheet: $("[data-sheet]", box), scene: $("[data-scene]", box), panels: $$("[data-panel]", box), cam: cam, corner: $("[data-corner]", box) }, {
@@ -29,7 +29,7 @@
   TN.pictures = {
     async show() {
       const told = await api("/api/play/pictures");
-      if (!sets) { PICTURES.KINDS.forEach(touch); TN.socket.on("play_pictures", function (next) { if (held()) return; sets = next.pictures; paint(); }); }      // also when a window is closed by hand: then it is switched off
+      if (!sets) { PICTURES.KINDS.forEach(touch); TN.socket.on("play_pictures", function (next) { if (busy()) return; sets = next.pictures; paint(); }); }      // also when a window is closed by hand: then it is switched off
       sets = told.pictures; $$("[data-own-window]").forEach(function (node) { node.classList.toggle("hidden", !told.app); }); $("#pictures-browser").classList.toggle("hidden", told.app); paint();
     },
     draw() { if (sets) PICTURES.KINDS.forEach(draw); },

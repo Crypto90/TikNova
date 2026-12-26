@@ -16,7 +16,7 @@ import uuid
 import requests
 from flask import request, send_from_directory
 
-from . import economy, i18n, moderation, paths
+from . import economy, emojis, i18n, moderation, paths
 from .core import ChatMessage, app, as_int, body, cfg_get, cfg_set, cfg_update, db, emit, emit_audio, fail, logger, notify, ok, seldom
 from .state import session
 from .state import run_async
@@ -240,7 +240,7 @@ def _edge_synthesize(text: str, voice: str, rate: int = 0, pitch: int = 0) -> by
 
 
 def clean_text(text: str) -> str:
-    text = _URL.sub("", text or "")
+    text = emojis.said_once(_URL.sub("", text or ""))
     text = re.sub(r"(.)\1{5,}", r"\1\1\1", text)  # "loooooool" stays short
     return re.sub(r"\s+", " ", text).strip()[:MAX_CHARS]
 

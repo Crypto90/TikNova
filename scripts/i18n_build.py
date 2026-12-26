@@ -50,7 +50,7 @@ BRAND = {"TikNova", "TikTok", "OBS", "Discord", "Minecraft", "Streamer.bot", "Yo
 KEEP = {"Twitch", "TikTok LIVE Studio", "Telegram", "Instagram", "Facebook", "Snapchat", "Kick", "Microsoft", "Likeathon", "Cyberpunk", "Synthwave", "Anime", "Neon",
         "Chatbot", "Hotkeys", "Overlays", "Overlay", "Likes", "Live", "Chat", "Stream", "Token", "Server", "Port", "Timer", "Banner", "Text-to-Speech",
         "Rose", "Lion", "Corgi", "Galaxy", "Whale", "Rocket", "Dragon", "Crown", "Swan", "Doughnut", "Perfume", "Confetti", "Money Gun", "Sports Car",
-        "Heart Me", "Finger Heart", "Hand Hearts", "Ice Cream Cone", "Paper Crane", "Train", "TikTok Universe", "Bling", "Escape", "Enter", "Space", "WhatsApp", "X",
+        "Heart Me", "Finger Heart", "Hand Heart", "Hand Hearts", "Ice Cream Cone", "Paper Crane", "Train", "TikTok Universe", "Bling", "Escape", "Enter", "Space", "WhatsApp", "X",
         "ABCD-EFGH-JKLM-NPQR", "ABCD-2345",       # what a code looks like
         "Subathon", "Gift Battle", "Coin Match", "Stream Buddies", "Webhook", "Segoe UI", "Showcase", "Points Drop",
         "Arcade", "Titan Raid", "Star Clash", "Comet Run", "Treasure Grid", "Skyline", "Brain Sprint", "Nova Quiz", "Best Guess", "Vault", "Chat versus you", "Last Island", "Nebula Drift", "Gate Guard", "Star Drop", "Moon Pond", "Lamplighter", "Station Shine", "VacuumAdventure", "ControlTogether", "CryptoPad",  # the games and the sister apps keep their names in every language
@@ -349,7 +349,7 @@ def said_by_server(source: str) -> list[str]:
 
 def scripts() -> list[str]:
     """The files whose scripts put words on the screen: the dashboard's tabs, the docks for OBS, the Companion and the overlays."""
-    return (sorted(glob.glob(os.path.join(ROOT, "static", "js", "dashboard", "*.js"))) + [os.path.join(ROOT, "static", "js", "worldclock.js"), os.path.join(ROOT, "templates", "dock.html")]
+    return (sorted(glob.glob(os.path.join(ROOT, "static", "js", "dashboard", "*.js"))) + [os.path.join(ROOT, "static", "js", "worldclock.js"), os.path.join(ROOT, "static", "js", "art.js"), os.path.join(ROOT, "templates", "dock.html")]
             + sorted(glob.glob(os.path.join(ROOT, "static", "js", "companion", "*.js")))
             + sorted(glob.glob(os.path.join(ROOT, "templates", "overlays", "*.html"))) + [os.path.join(ROOT, "templates", "widget.html")])
 
@@ -362,7 +362,7 @@ def collect() -> list[str]:
         if os.path.basename(path) == "widget.html":
             found += re.findall(r'TN_I18N \|\| \{\}\)\["([^"]+)"\]', source)      # the song player has no overlay.js
             continue
-        if os.path.basename(os.path.dirname(path)) in ("overlays", "companion"):      # they say everything through say(…); the rest of it is drawing
+        if os.path.basename(os.path.dirname(path)) in ("overlays", "companion") or path.endswith("art.js"):      # they say everything through say(…); the rest of it is drawing
             found += from_calls(source)
         else:
             found += from_templates(source) + from_strings(source) + from_glued(source) + from_calls(source)

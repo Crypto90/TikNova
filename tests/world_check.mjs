@@ -77,6 +77,11 @@ function celebrate(left, held = false, from = STATES.won) {
   check("the podium is built once, and not again with every piece of news", row && it.page.$("#podium").children[0] === row);
   it.event({ effect: "vote", votes: [0, 2, 1] });
   check("votes are counted on the card", it.page.window.document.querySelectorAll(".choice u").map((node) => node.textContent).join() === "0,2,1");
+  const those = (n) => it.page.window.document.querySelectorAll(".choice .voters")[n], faces = (n) => those(n).children.map((node) => node.dataset.who || node.textContent).join(), them = (...names) => names.map((name) => ({ username: name, nickname: name, avatar_url: "" }));
+  it.event({ effect: "vote", votes: [0, 2, 1], faces: [[], them("tom", "mia"), them("zoe")] }); check("whoever voted is seen beside their place, the last one first", [0, 1, 2].map(faces).join("|") === "|tom,mia|zoe", [0, 1, 2].map(faces));
+  const mia = those(1).children[1]; it.event({ effect: "vote", votes: [0, 1204, 0], faces: [[], them("eva", "tom", "mia", "ben", "lea"), []] });
+  check("with very many the newest ones are, and how many more there are: the row never grows", faces(1).startsWith("eva,tom,mia,ben,+1") && those(1).children.length === 5 && faces(2) === "", faces(1)); check("and who was there stays there", those(1).children[2] === mia);
+  it.event({ effect: "vote", votes: [0, 2, 1] });
   await it.pass(24);
   check("then the next place is built and announced as the chat's choice", it.page.window.BUILT.length === 2 && !it.away() && [...it.lines].some((said) => said.startsWith("The chat has chosen")), [it.page.window.BUILT, [...it.lines], it.page.errors]);
 }
@@ -139,6 +144,19 @@ function celebrate(left, held = false, from = STATES.won) {
   it.event({ effect: "drone", who: { username: "mia", nickname: "Mia" }, times: 1 });
   await it.pass(20);
   check("a gift for the new round happens in the new round", JSON.stringify(it.page.window.HAPPENED) === JSON.stringify([[last, "drone"]]) && !it.away(), [last, it.page.window.HAPPENED, it.page.window.BUILT, it.page.errors]);
+}
+
+{ // a tall window: the gifts stand under the panel above, one that helps and one that makes trouble at a time, and the next ones follow
+  const it = celebrate(0, false, { ...STATES.next }), $ = it.page.$, own = it.page.window; await it.pass(8);
+  const now = () => ["help", "trouble"].map((side) => $("#" + side + "-list").children.filter((row) => row.classList.contains("now"))), names = () => now().map((rows) => rows.map((row) => row.textContent).join()).join("|");
+  check("in a wide window the gifts are a list of their own on the right", $("#legend").parentNode.id !== "side" && $("#map").parentNode.id === "field", [$("#legend").parentNode.id, $("#map").parentNode.id]);
+  own.innerWidth = 540; own.innerHeight = 960; own.dispatchEvent(new own.Event("resize"));
+  check("in a tall one they follow the panel above, and the map follows them: nothing is under the chat", $("#side").children.map((node) => node.id).filter((id) => ["hud", "legend", "map"].includes(id)).join() === "hud,legend,map", $("#side").children.map((node) => node.id));
+  const first = names(); check("one of each kind is shown", now().every((rows) => rows.length === 1), first);
+  await it.pass(4.5); check("and after a moment the next ones", now().every((rows) => rows.length === 1) && names() !== first, names());
+  check("the buttons for auto mode and music are not in the picture", !$("#stage").classList.contains("hands"));
+  const move = new own.Event("pointermove"); move.movementX = 5; own.dispatchEvent(move); check("they come when the streamer moves the mouse", $("#stage").classList.contains("hands"));
+  await it.pass(4); check("and go again", !$("#stage").classList.contains("hands"));
 }
 
 // ── The list of levels in the game's window ──

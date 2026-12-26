@@ -38,7 +38,7 @@ EFFECTS = HELP + TROUBLE
 NAMES = {"spark": "Spark", "boost": "Bright lantern", "shower": "Meteor shower", "supernova": "Supernova",
          "cloud": "Dark cloud", "frost": "Frost", "hole": "Black hole", "eclipse": "Eclipse", "newmoon": "New moon"}
 GIFTS = {"spark": "Rose", "boost": "Finger Heart", "shower": "Doughnut", "supernova": "Galaxy",
-         "cloud": "TikTok", "frost": "Ice Cream Cone", "hole": "Perfume", "eclipse": "Hand Hearts", "newmoon": "Lion"}
+         "cloud": "TikTok", "frost": "Ice Cream Cone", "hole": "Perfume", "eclipse": "Hand Heart", "newmoon": "Lion"}
 MOST = {"spark": 10, "boost": 4, "shower": 3, "supernova": 2, "cloud": 5, "frost": 2, "hole": 3, "eclipse": 2, "newmoon": 1}     # what one gift sent many times can do at once
 SKIES = {"small": (48, 42), "medium": (72, 63), "large": (96, 84)}        # columns and rows of stars: nearly square, so the sky fills a portrait scene (the page turns it on its side) and a landscape one
 

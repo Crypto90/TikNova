@@ -29,6 +29,8 @@
   const HEART = { x0: -260, x1: 260, y0: -430, y1: 130 };          // where the robot is and what lies right before it, counted from the middle of the picture in dots of the stream: no webcam covers that
   const clamp = function (value, least, most) { return Math.max(least, Math.min(most, value)); };
   PICTURES.KINDS = KINDS; PICTURES.FULL = FULL;
+  /** What a phone does not show of a tall picture, in parts of it: so much of either side, TikTok's head and its chat (the same numbers stand in _play.html). */
+  PICTURES.SAFE = { side: 0.14, over: 0.125, under: 0.3 };
   const view = new URLSearchParams(window.location ? window.location.search : "").get("view");
   PICTURES.view = KINDS.includes(view) ? view : "";
 
@@ -120,11 +122,11 @@
   const Sheet = function (doc, before) {
     const box = doc.createElement("div"), had = new Map(); box.id = "names"; box.style.cssText = "position:absolute;inset:0;overflow:hidden;pointer-events:none;isolation:isolate"; if (doc.body.names) doc.body.names.remove(); doc.body.names = box; before.after(box);      // those from before the page of the game was loaded anew are still there, and nobody else takes them away. Isolated: the nearer name lies over the farther one, but none of them over a panel
     return { box: box, away: function () { box.remove(); had.clear(); },
-      draw: function (names, cut, width, height) {
-        const now = new Set(), k = width / (cut.x1 - cut.x0);
+      draw: function (names, cut, width, height, tall) {      // tall: this is the picture for phones, also where a webcam leaves the game a part that is wider than high
+        const now = new Set(), k = width / (cut.x1 - cut.x0), side = tall ? width * PICTURES.SAFE.side : 0;      // up to 12 of 100 parts of a tall picture are cut off on the longest phones, and a little air
         names.forEach(function (one) {
           const wide = one.wide * k, high = one.high * k; let x = (one.x - cut.x0) * k, y = (cut.y1 - one.y) * k; if (x < 0 || x > width || y < -high || y > height + high) return;      // who is not in this picture has no name in it
-          x = wide < width ? clamp(x, wide / 2, width - wide / 2) : width / 2; y = high < height ? clamp(y, high / 2, height - high / 2) : height / 2;      // and a name is never cut off at the edge
+          x = wide < width - 2 * side ? clamp(x, side + wide / 2, width - side - wide / 2) : width / 2; y = high < height ? clamp(y, high / 2, height - high / 2) : height / 2;      // and a name is never cut off at the edge
           let it = had.get(one.sprite); const from = one.sprite.userData.canvas, map = one.sprite.material.map;
           if (!it) { const node = doc.createElement("canvas"); node.width = from.width; node.height = from.height; node.style.cssText = "position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform"; box.appendChild(node); it = { node: node, version: -1 }; had.set(one.sprite, it); }
           if (it.version !== map.version) { it.version = map.version; const g = it.node.getContext("2d"); g.clearRect(0, 0, from.width, from.height); g.drawImage(from, 0, 0); }      // the profile picture has come
@@ -140,7 +142,8 @@
     window.P3.names.all.forEach(function (sprite) {
       let one = sprite; while (one && one !== kit.scene) { if (!one.visible) return; one = one.parent; } if (!one) return;
       at.setFromMatrixPosition(sprite.matrixWorld).applyMatrix4(camera.matrixWorldInverse); size.setFromMatrixScale(sprite.matrixWorld); const far = -at.z; if (far < 0.4) return;
-      list.push({ sprite: sprite, x: at.x / far * near, y: at.y / far * near, wide: size.x / far * near, high: size.y / far * near, far: far, solid: sprite.material.opacity });
+      const wide = size.x / far * near, high = size.y / far * near, less = window.P3.names.least(sprite, wide, high);
+      list.push({ sprite: sprite, x: at.x / far * near, y: at.y / far * near, wide: wide * less, high: high * less, far: far, solid: sprite.material.opacity });
     });
     return list;
   };
@@ -202,10 +205,10 @@
   const drawn = function () {                                      // after every picture of the game
     if (!views.size) return; frames += 1;
     const names = PICTURES.names(kit), half = [(kit.tall ? 960 : 540) * kit.camera.aspect, kit.tall ? 960 : 540];
-    if (sheet) sheet.draw(names, { x0: -half[0], x1: half[0], y0: -half[1], y1: half[1] }, window.innerWidth, window.innerHeight);
+    if (sheet) sheet.draw(names, { x0: -half[0], x1: half[0], y0: -half[1], y1: half[1] }, window.innerWidth, window.innerHeight, window.innerHeight > window.innerWidth);
     each(function (one, kind) {
       if (one.win.closed || !one.plan) return; const cut = shown(one, kind); copy(one, cut);
-      if (one.set.shows === "all") one.sheet.draw(names, cut, one.plan.world[2] * one.win.innerWidth, one.plan.world[3] * one.win.innerHeight); else one.sheet.draw([], cut, 1, 1);
+      if (one.set.shows === "all") one.sheet.draw(names, cut, one.plan.world[2] * one.win.innerWidth, one.plan.world[3] * one.win.innerHeight, kind === "tall"); else one.sheet.draw([], cut, 1, 1);
       if (frames % 12 === 0 && given.map && one.set.shows !== "none") one.show.map(given.map);
     });
     follow();

@@ -6,11 +6,11 @@ import itertools
 import json
 import threading
 import time
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 from flask import request
 
-from . import actions, arcade, chatbot, clash, comet, drift, economy, eventfeed, games, gifts, giveaway, goals, guard, guess, home, island, lamp, logbook, moderation, pond, quiz, room, shine, skyline, songs, sprint, standstill, stardrop, streams, timer, titan, translate, treasure, tts, vault, versus, worldclock
+from . import actions, arcade, badges, chatbot, clash, comet, drift, economy, emojis, eventfeed, games, gifts, giveaway, goals, guard, guess, home, island, lamp, logbook, misc, moderation, pond, quiz, room, shine, skyline, songs, sprint, standstill, stardrop, streams, timer, titan, translate, treasure, tts, vault, versus, worldclock
 from .core import ChatMessage, LiveEvent, Viewer, app, as_int, body, cfg_get, cfg_update, db, emit, fail, iso, logger, now, ok
 from .state import AVATAR_KEEP, TOP_KINDS, avatar_for, lastx_all, lastx_save, lastx_set, run_async, session, tidy_avatars
 
@@ -63,9 +63,12 @@ def enter_stream(number) -> bool:
     is in it for the first time, so whether it is news to anybody."""
     with _lock, app.app_context():
         streams.entered()
+        waited = room.waits()
         other, first = room.enter(number)
         if other:
             goals.new_stream()
+        elif waited:
+            emit("live_restored", {}, to="dashboard")      # the likes in the Activity list come from these numbers, and a page that was filled before has none
         emit("stats", session.snapshot())
         emit("gift_stats", session.gift_stats())
         economy.mark_board_dirty()
@@ -131,10 +134,11 @@ def _handle(event: dict) -> None:
     aside = kind == "gift" and bool(event.get("to_guest")) and not cfg_get("tiktok", {"guest_gifts": True})["guest_gifts"]      # a gift for a guest, if those are not to count
 
     if kind == "chat":
-        message = (event.get("message") or "").strip()[:500]
+        message = emojis.shown(event.get("message")).strip()[:500]
         event["message"] = message
         is_command = message.startswith("!")
-        row = ChatMessage(username=username, nickname=nickname, message=message, is_command=is_command)      # the picture is in Viewer
+        event["badges"] = event.get("badges") or []
+        row = ChatMessage(username=username, nickname=nickname, message=message, is_command=is_command, badges=badges.kept(event["badges"]))      # the picture is in Viewer
         db.session.add(row)
         viewer = economy.viewer(username, nickname, event["avatar_remote"])
         viewer.total_messages = (viewer.total_messages or 0) + 1
@@ -161,7 +165,7 @@ def _handle(event: dict) -> None:
     elif aside:
         count, diamonds = max(1, as_int(event.get("count"), 1)), max(0, as_int(event.get("diamonds"), 0))
         event.update(count=count, diamonds=diamonds, diamonds_total=count * diamonds, gift=str(event.get("gift") or "Gift")[:60])
-        _store(event, {"gift": event["gift"], "diamonds": diamonds, "repeat_count": count, "gift_image": event.get("gift_image") or "", "to_guest": event["to_guest"]})
+        _store(event, {"gift": event["gift"], "diamonds": diamonds, "repeat_count": count, "gift_image": event.get("gift_image") or "", "to_guest": event["to_guest"], "aside": True})
         db.session.commit()                         # shown in the list, and that is all
         gifts.remember(event["gift"], event.get("gift_image") or "", diamonds)
 
@@ -194,7 +198,7 @@ def _handle(event: dict) -> None:
                            "avatar_url": event["avatar_url"]})
 
     elif kind == "follow" and not event.get("simulated") and username in session.follows:
-        _store(event)                               # the button was pressed again: shown, and rules run with their pause per viewer, but no new follower
+        _store(event, {"again": True})              # the button was pressed again: shown, and rules run with their pause per viewer, but no new follower
         db.session.commit()
 
     elif kind in ("follow", "share", "subscribe"):
@@ -222,8 +226,7 @@ def _handle(event: dict) -> None:
     elif kind == "like":
         count = max(1, as_int(event.get("count"), 1))
         with session.lock:
-            before = session.user_likes.get(username, 0)
-            session.user_likes[username] = before + count
+            before = session.note_likes(username, count)
             economy.unsaved_likes[username] = economy.unsaved_likes.get(username, 0) + count
         event.update(count=count, user_likes_before=before, user_likes_after=before + count)
         grown, earlier = session.add_likes(count, as_int(event.get("total"), 0, 0), made_up=bool(event.get("simulated")))
@@ -354,6 +357,94 @@ def api_stats_top():
     return ok(by=kind, viewers=session.ranking(kind, as_int(request.args.get("limit"), 20, 1, 100)))
 
 
+def _data(row) -> dict:
+    """What was stored with an event."""
+    try:
+        data = json.loads(row.data_json) if row.data_json else {}
+    except ValueError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _known(usernames) -> tuple[dict[str, str], dict[str, str]]:
+    """The names and the picture links of these viewers: as this stream knows them, else as they were stored."""
+    wanted, names, pictures = sorted({username for username in usernames if username}), {}, {}
+    for start in range(0, len(wanted), 400):
+        for viewer in db.session.query(Viewer.username, Viewer.nickname, Viewer.avatar_url).filter(Viewer.username.in_(wanted[start:start + 400])):
+            names[viewer.username], pictures[viewer.username] = viewer.nickname, viewer.avatar_url
+    names.update({username: profile["nickname"] for username, profile in list(session.profiles.items()) if profile.get("nickname")})
+    return names, pictures
+
+
+def _of_this_stream(kind: str):
+    """The stored events of one kind since the counters of this stream began, the newest first. Looks back only as far as it has to."""
+    began = datetime.fromtimestamp(session.started_at, timezone.utc).replace(tzinfo=None)
+    latest = LiveEvent.query.filter(LiveEvent.event_type == kind).order_by(LiveEvent.id.desc())
+    before = latest.filter(LiveEvent.created_at < began).with_entities(LiveEvent.id).limit(1).scalar() or 0
+    return latest.filter(LiveEvent.id > before)
+
+
+LISTED = 300                    # rows a list of the Live page gets at most; the sums count everything
+
+
+@app.route("/api/stats/gifts")
+def api_stats_gifts():
+    """The gifts of this stream for the Live page: one by one, by viewer and by gift. A gift for a guest that did not count is listed and
+    marked, and stays out of everything else."""
+    rows = [(row.username or "", _data(row), row.created_at) for row in _of_this_stream("gift").with_entities(LiveEvent.username, LiveEvent.data_json, LiveEvent.created_at)]
+    names, pictures = _known(username for username, _gift, _at in rows)
+    people = {}
+
+    def person(username: str) -> dict:
+        if username not in people:
+            people[username] = {"username": username, "nickname": names.get(username) or username, "avatar_url": avatar_for(username, pictures.get(username))}
+        return people[username]
+
+    each, viewers, kinds = [], {}, {}
+    for username, gift, at in rows:                  # the newest first, so a gift gets the latest picture TikTok named for it
+        name, price, count, image = str(gift.get("gift") or "Gift"), as_int(gift.get("diamonds"), 0, 0), as_int(gift.get("repeat_count"), 1, 1), gift.get("gift_image") or ""
+        if len(each) < LISTED:
+            each.append({**person(username), "gift": name, "image_url": image, "count": count, "coins": price * count, "to_guest": gift.get("to_guest"),
+                         "counted": not gift.get("aside"), "created_at": iso(at)})
+        if gift.get("aside"):
+            continue
+        kind = kinds.setdefault((name, price), {"gift": name, "price": price, "image_url": "", "count": 0, "coins": 0, "from": {}})
+        viewer = viewers.setdefault(username, {"count": 0, "coins": 0, "gifts": {}})
+        for entry in (kind, viewer):
+            entry["count"] += count
+            entry["coins"] += price * count
+        kind["image_url"] = kind["image_url"] or image
+        kind["from"][username] = kind["from"].get(username, 0) + count
+        viewer["gifts"][(name, price)] = viewer["gifts"].get((name, price), 0) + count
+
+    def best(entries):
+        return sorted(entries, key=lambda entry: (entry["coins"], entry["count"]), reverse=True)[:LISTED]
+    by_gift = []
+    for kind in best(kinds.values()):
+        most = max(kind["from"], key=kind["from"].get)
+        by_gift.append({**kind, "from": {**person(most), "count": kind["from"][most]}})
+    by_viewer = []
+    for viewer in best([{"username": username, **entry} for username, entry in viewers.items()]):
+        given = sorted(viewer["gifts"].items(), key=lambda item: (item[0][1] * item[1], item[1]), reverse=True)
+        by_viewer.append({**person(viewer["username"]), "count": viewer["count"], "coins": viewer["coins"],
+                          "gifts": [{"gift": name, "image_url": kinds[(name, price)]["image_url"], "count": count} for (name, price), count in given]})
+    return ok(gifts=sum(kind["count"] for kind in kinds.values()), coins=sum(kind["coins"] for kind in kinds.values()), viewers=len(viewers), entries=len(rows), kinds=len(kinds),
+              each=each, by_viewer=by_viewer, by_gift=by_gift)
+
+
+@app.route("/api/stats/followers")
+def api_stats_followers():
+    """Who followed in this stream, the newest first and everybody once: whoever presses the button again is no new follower."""
+    followed = {}
+    for row in _of_this_stream("follow"):
+        if not _data(row).get("again"):
+            followed[row.username or ""] = row       # going back in time, so the first time stays
+    rows = sorted(followed.values(), key=lambda row: row.id, reverse=True)[:LISTED]
+    names, pictures = _known(row.username for row in rows)
+    return ok(total=len(followed), viewers=[{"username": row.username, "nickname": names.get(row.username) or row.username,
+                                             "avatar_url": avatar_for(row.username, pictures.get(row.username)), "created_at": iso(row.created_at)} for row in rows])
+
+
 @app.route("/api/stats/reset", methods=["POST"])
 def api_stats_reset():
     room.let_go()
@@ -369,25 +460,25 @@ def api_lastx():
     return ok(lastx=lastx_all())
 
 
+TAPPERS = 40                    # as many likes and joins stand in the Activity list at most (live.js)
+
+
 @app.route("/api/events")
 def api_events():
     limit = as_int(request.args.get("limit"), 50, 1, 200)
-    query = LiveEvent.query
+    query, more = LiveEvent.query, {}
     if request.args.get("live"):                    # the Live page, which starts empty after "Clear"
-        query = query.filter(LiveEvent.id > (cfg_get("live_view").get("activity") or 0))
+        view = misc.live_view()
+        query = query.filter(LiveEvent.id > (view["activity"] or 0))
+        more = {"likes": session.tappers(TAPPERS, view["activity_at"]), "view": {name: view[name] for name in ("likes", "joins")}}      # likes are not stored one by one
+    if kind := request.args.get("type"):
+        if kind not in _STORED:
+            return fail("Unknown event type.")
+        query = query.filter(LiveEvent.event_type == kind)
     rows = query.order_by(LiveEvent.id.desc()).limit(limit).all()
-    known = db.session.query(Viewer.username, Viewer.nickname, Viewer.avatar_url).filter(Viewer.username.in_({row.username for row in rows if row.username})).all()
-    names, pictures = {row.username: row.nickname for row in known}, {row.username: row.avatar_url for row in known}
-    names.update({username: profile["nickname"] for username, profile in list(session.profiles.items()) if profile.get("nickname")})
-    result = []
-    for row in rows:
-        try:
-            data = json.loads(row.data_json) if row.data_json else {}
-        except ValueError:
-            data = {}
-        result.append({"id": row.id, "type": row.event_type, "username": row.username, "nickname": names.get(row.username) or row.username,
-                       "avatar_url": avatar_for(row.username, pictures.get(row.username) or row.avatar_url), "data": data, "created_at": iso(row.created_at)})
-    return ok(events=result)
+    names, pictures = _known(row.username for row in rows)
+    return ok(events=[{"id": row.id, "type": row.event_type, "username": row.username, "nickname": names.get(row.username) or row.username,
+                       "avatar_url": avatar_for(row.username, pictures.get(row.username) or row.avatar_url), "data": _data(row), "created_at": iso(row.created_at)} for row in rows], **more)
 
 
 @app.route("/api/events/clear", methods=["POST"])
@@ -418,6 +509,7 @@ def api_simulate():
     extra = {}
     if kind == "chat":
         extra["message"] = str(data.get("message") or "Hello from the simulator!")
+        extra["badges"] = badges.made_up(data.get("level"), data.get("place"), str(data.get("team") or ""), bool(data.get("super_fan")))
     elif kind == "gift":
         extra.update(gift=str(data.get("gift") or "Rose"), diamonds=as_int(data.get("diamonds"), 1, 0),
                      count=as_int(data.get("count"), 1, 1, 100000), gift_image=str(data.get("gift_image") or ""))
