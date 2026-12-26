@@ -3,6 +3,8 @@
     <button type="button" class="wc-strip" id="live-clocks" data-action="clock.open" title="World Clock" aria-label="World Clock"></button>
     <div class="flex flex-wrap items-center gap-2">
         <span id="live-state" class="tn-badge"></span>
+        <button type="button" class="tn-btn-ghost tn-btn-sm" id="pv-show" data-action="preview.show" aria-pressed="false" title="Show or hide the preview" aria-label="Preview"><i class="fa-solid fa-eye-slash text-gray-400"></i> <span class="lv-word">Preview</span></button>
+        <button type="button" class="tn-btn-primary tn-btn-sm hidden" id="pv-to" data-action="preview.to"><i class="fa-solid fa-window-restore"></i> <span class="lv-word"></span> <kbd class="tn-key" data-notranslate>F9</kbd></button>
         <button type="button" class="tn-btn-ghost tn-btn-sm" id="live-test" data-action="live.test" aria-expanded="false" aria-controls="live-test-panel" title="Test events" aria-label="Test events"><i class="fa-solid fa-flask text-cyan-400"></i> <span class="lv-word">Test events</span></button>
         <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="live.resetStats" title="Set this stream's counters back to zero" aria-label="Reset counters"><i class="fa-solid fa-rotate-left"></i> <span class="lv-word">Reset counters</span></button>
         <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="streams.open" title="When you were live, what came of it, and who gave the most" aria-label="Past streams"><i class="fa-solid fa-calendar-days text-brand-300"></i> <span class="lv-word">Past streams</span></button>
@@ -73,7 +75,37 @@
 </div>
 
 <div class="lv-main">
-    <div class="tn-card !p-4 lv-list">
+    {# The preview (static/js/dashboard/preview.js). The first card is always the one: tall, or wide; the second is there only for both at once. #}
+    <div class="tn-card pv hidden" id="pv-main">
+        <div class="flex items-center justify-between gap-2 mb-2">
+            <h4 class="tn-card-title mb-0"><i class="fa-solid fa-mobile-screen-button text-cyan-300"></i> Preview</h4>
+            <div class="flex">
+                <button type="button" class="tn-icon-btn hidden" id="pv-out" data-action="preview.out" title="Show it in a window of its own" aria-label="Show it in a window of its own"><i class="fa-solid fa-up-right-from-square"></i></button>
+                <button type="button" class="tn-icon-btn" data-action="preview.show" title="Hide the preview" aria-label="Hide the preview"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+        </div>
+        <div class="pv-bar">
+            <div class="lv-kinds" id="pv-source" role="group" aria-label="What the preview shows">
+                <button type="button" data-action="preview.source" data-source="viewers" aria-pressed="false">Viewers</button>
+                <button type="button" class="hidden" data-action="preview.source" data-source="studio" aria-pressed="false" data-notranslate>LIVE Studio</button>
+                <button type="button" class="hidden" data-action="preview.source" data-source="obs" aria-pressed="false" data-notranslate>OBS</button>
+            </div>
+            <div class="lv-kinds" id="pv-form" role="group" aria-label="Format">
+                {% for form, label, icon in [("tall", "Tall", "fa-mobile-screen-button"), ("wide", "Wide", "fa-display"), ("both", "Both", "fa-table-columns")] %}
+                <button type="button" data-action="preview.form" data-form="{{ form }}" aria-pressed="false" title="{{ label }}" aria-label="{{ label }}"><i class="fa-solid {{ icon }}"></i></button>{% endfor %}
+            </div>
+        </div>
+        <div class="pv-stage"><div class="pv-pic"></div></div>
+        <div class="pv-foot"></div>
+        <div class="pv-more"></div>
+    </div>
+    <div class="tn-card pv hidden" id="pv-wide">
+        <h4 class="tn-card-title !mb-2"><i class="fa-solid fa-display text-cyan-300"></i> Preview wide</h4>
+        <div class="pv-stage"><div class="pv-pic"></div></div>
+        <div class="pv-foot"></div>
+        <div class="pv-more"></div>
+    </div>
+    <div class="tn-card !p-4 lv-list lv-act">
         <div class="flex items-center justify-between gap-2 mb-2">
             <h4 class="tn-card-title mb-0"><i class="fa-solid fa-bolt text-yellow-400"></i> Activity</h4>
             <button type="button" class="tn-btn-ghost tn-btn-sm" data-action="live.clear" data-what="activity" title="Empty this list. Counters, goals and coins stay as they are."><i class="fa-solid fa-eraser"></i> Clear</button>
@@ -95,7 +127,7 @@
         <p class="tn-hint hidden" id="live-kind-empty">Nothing of this kind yet.</p>
         <div id="live-kind" class="flex-1 min-h-0 overflow-y-auto tn-scroll space-y-1 pr-1 hidden"></div>
     </div>
-    <div class="tn-card !p-4 lv-list">
+    <div class="tn-card !p-4 lv-list lv-chat">
         <div class="flex items-center justify-between gap-2 mb-2">
             <h4 class="tn-card-title mb-0"><i class="fa-solid fa-comments text-pink-300"></i> Chat</h4>
             <div class="flex gap-1.5">

@@ -474,7 +474,30 @@ def test_every_game_has_a_program_a_kind_of_window_and_a_title_of_its_own():
     assert "kind.Name = Game.Program;" in source and "CreateWindowExW(0, Game.Program, Game.Name," in source
     command = build.command("csc.exe", "VacuumAdventure", "Game.cs", "out")
     assert command[-1].endswith("GameWindow.cs") and "/out:" + os.path.join("out", "VacuumAdventure.exe") in command and any(part.endswith("VacuumAdventure.ico") for part in command)
-    assert all(os.path.isfile(part.split(":", 1)[1]) for name in play.PLAYABLE.values() for part in build.command("csc.exe", name, "Game.cs", "out") if part.startswith("/win32icon:"))
+    assert all(os.path.isfile(part.split(":", 1)[1]) for name in build.ALL for part in build.command("csc.exe", name, "Game.cs", "out") if part.startswith("/win32icon:"))
+
+
+def test_the_preview_is_a_program_of_its_own_too():
+    """A stream capture must take it neither for a game nor for the dashboard, and it has the sign of TikNova."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import build_game_windows as build
+
+    from tiknova import previewwindow
+    assert [*build.ALL] == [*play.PLAYABLE.values(), "TikNova Preview"] and gamewindow.program(previewwindow.NAME) == "TikNovaPreview"
+    command = build.command("csc.exe", previewwindow.NAME, "Game.cs", "out")
+    assert command[-1].endswith("PreviewWindow.cs") and "/out:" + os.path.join("out", "TikNovaPreview.exe") in command and any(part.endswith("icon.ico") and "static" in part for part in command)
+    assert 'Name = "TikNova Preview"' in build.names(previewwindow.NAME)
+    source = read("windows", "PreviewWindow.cs")
+    assert "kind.Name = Game.Program;" in source and "CreateWindowExW(more, Game.Program, Game.Name," in source
+
+
+def test_the_window_of_the_app_knows_that_it_is_one(toolkit):
+    """Only there the dashboard shows what a browser cannot; and the preview goes with the window."""
+    from tiknova import preview
+    for given, opened in (("http://127.0.0.1:5000", "http://127.0.0.1:5000/?app=1"), ("http://127.0.0.1:5000/", "http://127.0.0.1:5000/?app=1"), ("http://127.0.0.1:5000/overlay/chat", "http://127.0.0.1:5000/overlay/chat")):
+        fake = toolkit()
+        assert launcher._open_window(given, launcher._NoSplash()) and fake.closed[0].url == opened
+    assert preview._now.closing
 
 
 def test_the_window_and_tiknova_speak_the_same_words():
@@ -946,7 +969,7 @@ def test_all_three_ways_to_build_pack_the_same_things():
         assert all(option in way for way in ways), option
     assert all("fetch_sdl.py" in way for way in ways) and "/libs/" in read(".gitignore")
     assert all("build_game_windows.py" in way and '--add-data "libs/games;libs/games"' in way for way in ways[1:])      # Windows only
-    assert ways[2].index("python scripts/build_game_windows.py") < ways[2].index("python tests/real_capture.py") < ways[2].index("python -m PyInstaller")
+    assert ways[2].index("python scripts/build_game_windows.py") < ways[2].index("python tests/real_capture.py") < ways[2].index("python tests/real_preview.py") < ways[2].index("python -m PyInstaller")
 
 
 @posix

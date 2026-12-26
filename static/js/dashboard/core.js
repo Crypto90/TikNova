@@ -609,7 +609,7 @@ const TN = (function () {
   function loadAgain() {
     if (leaving) return;
     leaving = true;
-    if (window.location.hash) window.history.replaceState(null, "", window.location.pathname);      // the tab is remembered; the one in the address is where the page was opened
+    if (window.location.hash) window.history.replaceState(null, "", window.location.pathname + window.location.search);      // the tab is remembered; the one in the address is where the page was opened. "?app=1" stays: preview.js knows by it that this is the app's window
     window.location.reload();
   }
   function catchUp() {

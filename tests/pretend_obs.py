@@ -2,16 +2,23 @@
 
 Two scenes, and a camera that is only in the one that is not live. ``groups`` names the groups of a scene, whose sources are in
 ``items`` like those of a scene; ``pages`` are the browser sources and their addresses. ``habit`` is how it sends what it says.
+
+It also gives pictures of its scenes and sources (tests/test_preview.py). ``size`` is how big its own picture is, ``canvases`` its further ones as
+{number: (name, size, scenes)}, None for an OBS that does not know such a thing yet; ``skipped`` and ``drawn`` are its counters. A picture takes
+``slow`` seconds. Everything asked for is in ``wishes``.
 """
+import base64
 import json
 import socket
 import threading
+import time
 
 from wsproto import ConnectionType, WSConnection
 from wsproto.events import AcceptConnection, CloseConnection, Ping, Request, TextMessage
 
 from tiknova.obs_socket import answer_to
 
+MAIN_CANVAS = "6c69626f-6273-4c00-9d88-c5136d61696e"
 SALT, CHALLENGE = "lM1GncleQOaCu9lT1yeUZhFYnqhsLLP1G5lAGo3ixaI=", "+IxH4CnCiqpX1rM9scsNynZzbOe4KhDeYcTNS3PDaeY="
 
 
@@ -19,6 +26,7 @@ class PretendObs:
     def __init__(self):
         self.program, self.items, self.calls = "Gameplay", {("Just Chatting", "Camera"): [7, False]}, []
         self.groups, self.pages = {}, {}
+        self.scenes, self.size, self.canvases, self.skipped, self.drawn, self.slow, self.starting, self.wishes = ["Just Chatting", "Gameplay"], (1920, 1080), None, 0, 0, 0, False, []
         self.password, self.habit, self.visits, self.asked, self._open = "", "plain", 0, [], []
         self._door = socket.create_server(("127.0.0.1", 0))
         self.port = self._door.getsockname()[1]
@@ -105,12 +113,36 @@ class PretendObs:
     def _answer(self, asked):
         kind, wish = asked["requestType"], asked.get("requestData") or {}
         self.asked.append(kind)
-        found, scenes = {}, ["Just Chatting", "Gameplay"]
+        self.wishes.append((kind, wish))
+        found, scenes = {}, self.scenes
         item = next((item for item in self.items.values() if item[0] == wish.get("sceneItemId")), None)
         missing = {"result": False, "code": 600, "comment": "No source was found by that name."}
         status = {"result": True, "code": 100}
         if kind == "GetVersion":
             found = {"obsVersion": "30.2.0", "obsWebSocketVersion": "5.5.2", "rpcVersion": 1}
+        elif self.starting:
+            status = {"result": False, "code": 207, "comment": "OBS is not ready to perform the request."}
+        elif kind == "GetVideoSettings":
+            found = {"baseWidth": self.size[0], "baseHeight": self.size[1], "outputWidth": 1280, "outputHeight": 720, "fpsNumerator": 60, "fpsDenominator": 1}
+        elif kind == "GetStats":
+            self.drawn += 100
+            found = {"renderSkippedFrames": self.skipped, "renderTotalFrames": self.drawn, "outputSkippedFrames": 0, "outputTotalFrames": self.drawn}
+        elif kind == "GetCurrentProgramScene":
+            found = {"currentProgramSceneName": self.program, "sceneName": self.program}
+        elif kind == "GetCanvasList" and self.canvases is not None:
+            found = {"canvases": [{"canvasName": "Main", "canvasUuid": MAIN_CANVAS, "canvasFlags": {"MAIN": True}, "canvasVideoSettings": {"baseWidth": self.size[0], "baseHeight": self.size[1]}}]
+                     + [{"canvasName": name, "canvasUuid": uuid, "canvasFlags": {"MAIN": False}, "canvasVideoSettings": {"baseWidth": size[0], "baseHeight": size[1]}} for uuid, (name, size, _scenes) in self.canvases.items()]}
+        elif kind == "GetSceneList" and wish.get("canvasUuid"):
+            found = {"scenes": [{"sceneIndex": n, "sceneName": name} for n, name in enumerate(self.canvases[wish["canvasUuid"]][2])]}
+        elif kind in ("GetSourceScreenshot", "OpenSourceProjector"):
+            there = self.canvases[wish["canvasUuid"]][2] if wish.get("canvasUuid") else (*scenes, "Mic", "Camera")
+            if wish.get("sourceName") not in there:
+                status = missing
+            elif kind == "GetSourceScreenshot":
+                time.sleep(self.slow)
+                found = {"imageData": "data:image/jpg;base64," + base64.b64encode(b"\xff\xd8 " + wish["sourceName"].encode()).decode()}
+        elif kind == "OpenVideoMixProjector":
+            pass
         elif kind == "GetSceneList":
             found = {"currentProgramSceneName": self.program, "scenes": [{"sceneIndex": n, "sceneName": name} for n, name in enumerate(scenes)]}
         elif kind == "GetInputList":

@@ -86,7 +86,9 @@ class Element extends Node {
   closest(selector) { for (let node = this; node && node.nodeType === 1; node = node.parentNode) if (node.matches(selector)) return node; return null; }
   querySelectorAll(selector) { const found = []; const walk = (node) => node.nodes.forEach((child) => { if (child.nodeType === 1) { if (child.matches(selector)) found.push(child); walk(child); } }); walk(this); return found; }
   querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
-  getClientRects() { return this.isConnected && !this.closest(".hidden") ? [{}] : []; } getBoundingClientRect() { return { x: 0, y: 0, width: 0, height: 0 }; }
+  getClientRects() { return this.isConnected && !this.closest(".hidden") ? [{}] : []; } getBoundingClientRect() { const [left, top, width, height] = this.box || [0, 0, 0, 0]; return { x: left, y: top, left, top, width, height, right: left + width, bottom: top + height }; }      // where it lies: a check says so
+  get offsetHeight() { return this.high ?? (this.box ? this.box[3] : 0); } set offsetHeight(value) { this.high = value; }
+  get offsetTop() { return this.above ?? (this.box ? this.box[1] : 0); } set offsetTop(value) { this.above = value; }
   scrollIntoView() { this.page.shown.push(this); }
   focus(how) {
     if (this.disabled || !this.getClientRects().length || !this.matches("a[href], button, input:not([type=hidden]), select, textarea, [tabindex]")) return;
@@ -151,9 +153,11 @@ function parse(page, html) {
 
 /** The answer of a server that broke down: a page of text instead of JSON. */
 export const BROKEN = Symbol("broken");
+/** The answer of a server that sends a picture, with what stands in the head of the answer. */
+export class Picture { constructor(headers = {}) { this.headers = { "Content-Type": "image/jpeg", ...headers }; } }
 /** The page with its scripts (files, or code as { code }). `answer(url, body, method)` plays the server: it returns what the server says, a promise of it, or throws when the app is gone. */
 export function open(html, scripts, answer, more = {}) {
-  const page = { shown: [], calls: [], reloads: 0, errors: [], watchers: [], time: 0, timers: [], store: new Map(Object.entries(more.store || {})), socket: { on: {}, connected: false } };
+  const page = { shown: [], calls: [], reloads: 0, errors: [], watchers: [], time: 0, timers: [], address: "", urls: new Set(), store: new Map(Object.entries(more.store || {})), socket: { on: {}, connected: false } };
   page.changed = (record) => page.watchers.forEach((watcher) => {
     const { target, options } = watcher;
     if (!options[record.type] || !(target === record.target || (options.subtree && target.contains(record.target))) || (record.attributeName && options.attributeFilter && !options.attributeFilter.includes(record.attributeName))) return;
@@ -165,18 +169,22 @@ export function open(html, scripts, answer, more = {}) {
   document.nodes = parse(page, html);
   document.nodes.forEach((node) => { node.parentNode = document; });
   document.documentElement = document.querySelector("html"); document.body = document.activeElement = document.querySelector("body");
-  document.createElement = (tag) => new Element(page, tag); document.createTextNode = (text) => new Text(page, text); document.getElementById = (id) => document.querySelector("#" + id); document.hidden = false;
+  document.createElement = (tag) => new Element(page, tag); document.createTextNode = (text) => new Text(page, text); document.getElementById = (id) => document.querySelector("#" + id); document.hidden = false; document.elementFromPoint = (x, y) => page.at ? page.at(x, y) : null;      // a check says what lies on top
   document.createTreeWalker = (root) => { const all = []; const walk = (node) => node.nodes.forEach((child) => { if (child.nodeType === 3) all.push(child); walk(child); }); walk(root); let at = -1; return { nextNode() { this.currentNode = all[++at]; return Boolean(this.currentNode); } }; };
   page.broad = more.broad ?? true; page.media = []; page.sized = [];      // is the window as wide as a (min-width: …) asks for? resize() below changes it
   const media = (query) => { const list = new Node(page); Object.defineProperty(list, "matches", { get: () => query.includes("min-width") && page.broad }); page.media.push(list); return list; };
   const later = (run, ms, every) => { const timer = { run, at: page.time + (ms || 0), every: every ? Math.max(1, ms) : 0 }; page.timers.push(timer); return timer; }, stop = (timer) => { page.timers = page.timers.filter((other) => other !== timer); };
+  let links = 0;
+  class Links extends URL { static createObjectURL() { const link = "blob:" + ++links; page.urls.add(link); return link; } static revokeObjectURL(link) { page.urls.delete(link); } }      // page.urls: the pictures nobody has given back yet
   const socket = { get connected() { return page.socket.connected; }, on: (name, run) => { (page.socket.on[name] ||= []).push(run); }, emit() {} };
-  const window = Object.assign(new Node(page), { document, location: { hash: more.hash || "", pathname: "/", origin: "http://127.0.0.1", reload() { page.reloads++; } }, history: { replaceState() { window.location.hash = ""; } },
+  const window = Object.assign(new Node(page), { document, location: { hash: more.hash || "", search: more.search || "", pathname: "/", origin: "http://127.0.0.1", reload() { page.reloads++; } }, history: { replaceState(_state, _title, address) { page.address = address; window.location.hash = ""; } },
+    innerWidth: 1600, innerHeight: 900, devicePixelRatio: 1,
     localStorage: { getItem: (key) => page.store.get(key) ?? null, setItem: (key, value) => page.store.set(key, String(value)) }, navigator: {}, console: { ...console, error: (...what) => page.errors.push(what.map(String).join(" ")) },
-    setTimeout: (run, ms) => later(run, ms), setInterval: (run, ms) => later(run, ms, true), clearTimeout: stop, clearInterval: stop, URLSearchParams, URL, performance: { now: () => page.time }, queueMicrotask, NodeFilter: { SHOW_TEXT: 4 }, getComputedStyle: () => ({ display: "block", getPropertyValue: () => "" }), FormData: class {}, Blob, Event, CustomEvent, matchMedia: media,
+    setTimeout: (run, ms) => later(run, ms), setInterval: (run, ms) => later(run, ms, true), clearTimeout: stop, clearInterval: stop, URLSearchParams, URL: Links, performance: { now: () => page.time }, queueMicrotask, NodeFilter: { SHOW_TEXT: 4 }, getComputedStyle: () => ({ display: "block", getPropertyValue: () => "" }), FormData: class {}, Blob, Event, CustomEvent, matchMedia: media,
     MutationObserver: class { constructor(run) { this.run = run; } observe(target, options) { page.watchers.push({ target, options, run: this.run, waiting: [] }); } }, ResizeObserver: class { constructor(run) { page.sized.push(run); } observe() {} disconnect() {} }, IntersectionObserver: class { observe() {} disconnect() {} },
     io: () => socket, ART: { letter: (name) => [...String(name || "?")][0].toUpperCase(), svg: () => "<svg></svg>", el: () => new Element(page, "span"), badges: drawings.badges, wears: drawings.wears }, TN_LANG: more.language || "en", TN_I18N: more.words || {}, Audio: class { addEventListener() {} play() { return Promise.resolve(); } pause() {} },
-    fetch: async (url, init = {}) => { const body = typeof init.body === "string" ? JSON.parse(init.body) : undefined; page.calls.push({ url, method: init.method || "GET", body }); const data = await answer(url, body, init.method || "GET"); return { ok: data !== BROKEN, json: async () => { if (data === BROKEN) throw new SyntaxError("no JSON"); return { success: true, ...data }; } }; } });
+    fetch: async (url, init = {}) => { const body = typeof init.body === "string" ? JSON.parse(init.body) : undefined; page.calls.push({ url, method: init.method || "GET", body }); const data = await answer(url, body, init.method || "GET"); if (data instanceof Picture) return { ok: true, headers: { get: (name) => data.headers[name] ?? null }, blob: async () => data };
+      return { ok: data !== BROKEN, headers: { get: () => null }, json: async () => { if (data === BROKEN) throw new SyntaxError("no JSON"); return { success: true, ...data }; } }; } });
   window.window = window;
   document.parentNode = null;
   vm.createContext(window);

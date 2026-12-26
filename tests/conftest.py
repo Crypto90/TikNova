@@ -12,7 +12,7 @@ os.environ["TIKNOVA_DATA_DIR"] = _DATA
 os.environ["TIKNOVA_LANGUAGE"] = "en"          # the tests read the app in English, whatever language this computer speaks
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from tiknova import actions, chatbot, clash, comet, companion, drift, economy, games, gifts, giveaway, guard, guess, home, island, lamp, matches, moderation, music, pads, paths, pond, quiz, room, server, shine, skyline, spelling, spotify, sprint, stardrop, tiktok, titan, translate, treasure, tts, updater, vault, versus  # noqa: E402
+from tiknova import actions, chatbot, clash, comet, companion, drift, economy, games, gifts, giveaway, guard, guess, home, island, lamp, matches, moderation, music, pads, paths, pond, preview, quiz, room, server, shine, skyline, spelling, spotify, sprint, stardrop, tiktok, titan, translate, treasure, tts, updater, vault, versus  # noqa: E402
 from tiknova import goals, state, streams, worldclock  # noqa: E402
 from tiknova.core import app, db, reset_config_cache, socketio  # noqa: E402
 from tiknova.state import session  # noqa: E402
@@ -70,6 +70,7 @@ def clean(monkeypatch):
     home.game.forget()
     pads.forget()
     companion.forget()
+    preview.forget()
     updater._state.clear(); updater._state.update(updater._FRESH)
     translate._cache.clear(); translate._languages.clear(); translate._stamps.clear(); translate._pause.update(until=0.0, failures=0)
     while not translate._pending.empty():
@@ -94,6 +95,7 @@ def clean(monkeypatch):
     yield
     pads.stop()
     companion.forget()
+    preview.forget()
     tiktok.disconnect()
     while not tiktok._events.empty():
         tiktok._events.get_nowait(); tiktok._events.task_done()

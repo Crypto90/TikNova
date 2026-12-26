@@ -290,8 +290,8 @@ button.lv-stat:hover { border-color: rgba(90, 162, 255, .5); }
 .lv-filter { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .375rem; margin-bottom: .5rem; }
 .lv-kinds, .lv-noise { display: flex; gap: 2px; padding: 2px; border-radius: .5rem; background: #070c1c; }
 .lv-noise { gap: .25rem; padding: 0; background: none; }
-.lv-filter button { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .375rem; min-width: 2.125rem; height: 1.75rem; padding: 0 .5rem; border-radius: .375rem; font-size: 12px; font-weight: 700; color: #94a3c4; white-space: nowrap; transition: background-color .15s, color .15s; }
-.lv-filter button:hover { color: #fff; background: rgba(255, 255, 255, .07); }
+.lv-filter button, .pv-bar button { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .375rem; min-width: 2.125rem; height: 1.75rem; padding: 0 .5rem; border-radius: .375rem; font-size: 12px; font-weight: 700; color: #94a3c4; white-space: nowrap; transition: background-color .15s, color .15s; }
+.lv-filter button:hover, .pv-bar button:hover { color: #fff; background: rgba(255, 255, 255, .07); }
 .lv-kinds button.active { color: #fff; background: rgba(47, 132, 255, .28); box-shadow: inset 0 0 0 1px rgba(90, 162, 255, .5); }
 .lv-noise button[aria-pressed="true"] { color: #e7edf9; box-shadow: inset 0 0 0 1px #43517a; }
 .lv-noise button[aria-pressed="false"] { box-shadow: inset 0 0 0 1px #2a3658; } .lv-noise button[aria-pressed="false"] i { color: #66769c; }
@@ -405,6 +405,69 @@ button.lv-stat:hover { border-color: rgba(90, 162, 255, .5); }
 }
 .lv-main.no-music .mu { display: none; }
 @media (min-width: 1440px) { .lv-main.no-music { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); } }
+
+/* ── The preview on the Live page ─────────────────────────────────────────
+   A dark place with the picture in it. TikTok's page and LIVE Studio are drawn by a window of ours that lies exactly over .pv-pic
+   (preview.js says where it is), the pictures of OBS are a part of the page. While the card is closed nothing here has any effect. */
+.tn-key { padding: 0 .35rem; border-radius: .3rem; border: 1px solid rgba(255, 255, 255, .35); font: inherit; font-size: 10.5px; line-height: 1rem; } .tn-key.hidden { display: none; }
+.pv { min-width: 0; min-height: 0; padding: .625rem .75rem !important; container-type: inline-size; } .pv:not(.hidden) { display: flex; flex-direction: column; }
+.pv-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .375rem; margin-bottom: .5rem; }
+.pv-bar button { min-width: 1.9rem; } .pv-bar button.hidden { display: none; } .pv-bar button:disabled { opacity: .35; cursor: not-allowed; background: none; color: #94a3c4; }
+@container (max-width: 310px) { .pv-bar button { padding: 0 .4rem; } }
+@container (max-width: 270px) { .pv-bar { gap: .25rem; } .pv-bar button { min-width: 1.45rem; padding: 0 .25rem; font-size: 11px; } }
+@container (max-width: 340px) { .pv-bar:has([data-source="studio"]:not(.hidden) + :not(.hidden)) button { min-width: 1.45rem; padding: 0 .3rem; font-size: 11px; } }      /* LIVE Studio and OBS at once */
+@container (max-width: 230px) { .see > .lv-act .lv-at { display: none; } .see > .lv-act .tn-btn-sm { gap: 0; font-size: 0; } .see > .lv-act .tn-btn-sm i { font-size: 13px; } }      /* beside the picture the names need the room more */
+@container (max-width: 430px) { .see > .lv-act .lv-total { display: inline; } .see > .lv-act .lv-total + .lv-at { margin-left: 0; } .see > .lv-act [data-type="like"] [data-does] { display: none; } }      /* the short form of the likes comes earlier: in many languages the sentence is longer than in English */
+.pv-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.pv-pic { position: relative; display: grid; place-items: center; overflow: hidden; border-radius: .625rem; background: #050917; box-shadow: 0 0 0 1px #2a3658; }
+.pv-stage:has(> .tall) { container-type: size; } .pv-pic.tall { height: min(100cqh, 100cqw * 16 / 9, 100vh - 6rem); aspect-ratio: 9 / 16; }      /* always 9 to 16, whichever side of the place is the short one: no black beside the picture */
+.pv-pic.wide { width: min(100%, calc(var(--low, 999px) * 16 / 9)); aspect-ratio: 16 / 9; }
+.pv-pic.says { width: 100%; place-items: start center; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #2a3658 transparent; } .pv-pic.tall.says { height: 100%; max-height: calc(100vh - 6rem); aspect-ratio: auto; } .pv-pic.wide.says { aspect-ratio: auto; min-height: 9rem; }      /* words need the whole width, and the height they need */
+.pv-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.pv-sign { font-size: 1.5rem; color: #2a3658; }
+.pv-says { display: grid; justify-items: center; gap: .625rem; padding: 1rem .75rem; font-size: .875rem; line-height: 1.25rem; color: #94a3c4; text-align: center; min-width: 0; max-width: min(100%, 24rem); margin: auto 0; overflow-wrap: anywhere; } .pv-says .tn-btn-sm { max-width: 100%; white-space: normal; } .pv-says > i { font-size: 1.25rem; color: #66769c; }
+.pv-says b { color: #e7edf9; } .pv-says ol { display: grid; gap: .5rem; padding-left: 1.25rem; list-style: decimal; text-align: left; } .pv-says li::marker { font-weight: 700; color: #5aa2ff; }
+.pv-scenes { width: 100%; min-width: 0; padding: .375rem .5rem; font-size: .8rem; }
+.pv-foot { display: flex; align-items: center; gap: .4rem; margin-top: .5rem; font-size: 12px; line-height: 1rem; font-weight: 600; color: #94a3c4; } .pv-foot span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }      /* one line, whatever it says: preview.js, footOf */
+.pv-foot::before { content: ""; flex-shrink: 0; width: 7px; height: 7px; border-radius: 50%; background: #66769c; } .pv-foot[data-dot="on"]::before { background: #34d399; } .pv-foot[data-dot="doubt"]::before { background: #fbbf24; }
+.pv-more { display: grid; justify-items: start; gap: .25rem; margin-top: .375rem; font-size: 12px; line-height: 1rem; color: #94a3c4; } .pv-more:empty { display: none; } .pv-ask { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; }
+.pv-link { font-weight: 700; color: #7db6ff; text-align: left; } .pv-link:hover { color: #fff; } .pv-foot .pv-link { flex-shrink: 0; margin: -.25rem 0; padding: .25rem; color: #94a3c4; } .pv-foot .pv-help { color: #7db6ff; } .pv-foot .pv-link:hover, .pv-link[aria-expanded="true"] { color: #fff; }
+#section-live .tn-head.tight .tn-btn-ghost .lv-word { display: none; }      /* preview.js: the words of all buttons need a second line; the signs have a title */
+@media not all and (min-width: 768px) { #pv-main:has(.pv-pic.tall) { height: max(70vh, min(100vh + 2rem, 30rem)); } .pv-pic.wide { width: min(100%, (100vh - 6rem) * 16 / 9); } }
+@media (min-width: 768px) {
+  .see > #pv-main { grid-area: tall; } .see[data-form="wide"] > #pv-main, .see > #pv-wide { grid-area: wide; }
+  .see > .lv-act { grid-area: act; } .see > .lv-chat { grid-area: chat; } .see > .mu { grid-area: mu; }
+}
+@media (min-width: 768px) and (max-width: 999px) {      /* two columns: there is no room for everything at once, so the page is a little higher than the window and scrolls, as it does here without the card */
+  .lv-main.see[data-form="tall"] { grid-template-columns: 226px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1.25fr) auto; grid-template-areas: "tall act" "tall chat" "mu mu"; }
+  .lv-main.see[data-form="wide"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "wide chat" "act chat" "mu mu"; }
+  .lv-main.see[data-form="both"] { grid-template-columns: 226px minmax(0, .12fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr) auto; grid-template-areas: "tall wide wide" "act act chat" "mu mu mu"; }
+  #section-live .lv-main.see { flex-basis: 640px; } #section-live .lv-main.see[data-form="both"] { flex-basis: 820px; }
+}
+@media (min-width: 1000px) and (max-width: 1439px) {
+  .lv-main.see[data-form="tall"] { grid-template-columns: var(--tall, 254px) minmax(0, 1fr) minmax(0, 1.4fr); grid-template-areas: "tall act chat" "mu mu mu"; }
+  .lv-main.see[data-form="wide"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "wide chat" "act chat" "mu mu"; }
+  .lv-main.see.low[data-form="wide"] { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.2fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "wide act chat" "mu mu mu"; }      /* too low for a picture with a list below it */
+  .lv-main.see[data-form="both"] { grid-template-columns: var(--tall, 226px) minmax(0, 1fr) minmax(0, 1.2fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "tall wide chat" "tall act chat" "mu mu mu"; }
+}
+@media (min-width: 1000px) and (max-width: 1179px) { #section-live #live-match:not(.hidden) ~ .lv-main.see[data-form="both"] { flex-basis: 560px; } }      /* or no line of the Activity list would be left */
+@media (min-width: 1180px) and (max-width: 1439px) { .lv-main.see.flat[data-form="both"] { grid-template-columns: 254px minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1.25fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "tall wide act chat" "mu mu mu mu"; } }
+@media (min-width: 1440px) {
+  .lv-main.see { --mu: 270px; } .lv-main.see:not([data-form="tall"]) { --mu: 290px; }
+  .lv-main.see[data-form="tall"] { grid-template-columns: var(--tall, 326px) minmax(0, 1fr) minmax(0, 1.62fr) var(--mu); grid-template-areas: "tall act chat mu"; }
+  .lv-main.see[data-form="wide"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--mu); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "wide chat mu" "act chat mu"; }
+  .lv-main.see.low[data-form="wide"] { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.2fr) var(--mu); grid-template-rows: minmax(0, 1fr); grid-template-areas: "wide act chat mu"; }
+  .lv-main.see[data-form="both"] { grid-template-columns: var(--tall, 326px) minmax(0, 1fr) minmax(0, 1.2fr) var(--mu); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "tall wide chat mu" "tall act chat mu"; }
+  .lv-main.see.no-music[data-form="tall"] { grid-template-columns: var(--tall, 326px) minmax(0, 1fr) minmax(0, 1.62fr); grid-template-areas: "tall act chat"; }
+  .lv-main.see.no-music[data-form="wide"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "wide chat" "act chat"; }
+  .lv-main.see.low.no-music[data-form="wide"] { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.2fr); grid-template-areas: "wide act chat"; }
+  .lv-main.see.no-music[data-form="both"] { grid-template-columns: var(--tall, 326px) minmax(0, 1fr) minmax(0, 1.2fr); grid-template-areas: "tall wide chat" "tall act chat"; }
+}
+@media (min-width: 1440px) and (max-width: 1599px) {
+  .lv-main.see[data-form] { --mu: 250px; }
+  .lv-main.see[data-form="tall"]:not(.no-music) { grid-template-columns: min(var(--tall, 290px), 290px) minmax(0, 1fr) minmax(0, 1.4fr) var(--mu); }
+  .lv-main.see[data-form="both"]:not(.no-music) { grid-template-columns: min(var(--tall, 270px), 270px) minmax(0, 1fr) minmax(0, 1.2fr) var(--mu); }
+}
 @media (prefers-reduced-motion: reduce) { .mk-bar i, .mu-btn, .lv-stat, .lv-fold > i, .mu-range::-webkit-slider-thumb { transition: none; } }
 
 /* ── The World Clock ──────────────────────────────────────────────────────

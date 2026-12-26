@@ -13,6 +13,7 @@ import threading
 import time
 import traceback
 import webbrowser
+from urllib.parse import urlsplit
 
 WINDOW_TITLE = "TikNova"
 
@@ -203,7 +204,7 @@ def _open_window(url: str, splash) -> bool:
         import webview
     except Exception:  # noqa: BLE001 - pywebview missing or no GUI backend
         return False
-    from tiknova import i18n, paths, play, server
+    from tiknova import i18n, paths, play, preview, server
 
     with app.app_context():
         settings = get_settings()
@@ -216,7 +217,8 @@ def _open_window(url: str, splash) -> bool:
     shown = threading.Event()
     try:
         webview.settings["ALLOW_DOWNLOADS"] = True  # for "Save setup to a file"
-        window = webview.create_window(WINDOW_TITLE, url, width=width, height=height, x=x, y=y, min_size=(480, 360), text_select=True)
+        page = url if urlsplit(url).path.strip("/") else url.rstrip("/") + "/?app=1"      # so the dashboard knows that it is this window and not a browser (tiknova/preview.py)
+        window = webview.create_window(WINDOW_TITLE, page, width=width, height=height, x=x, y=y, min_size=(480, 360), text_select=True)
     except Exception as error:  # noqa: BLE001
         logger.warning("No window can be opened here: %s", error)
         return False
@@ -264,6 +266,7 @@ def _open_window(url: str, splash) -> bool:
         logger.error("The window keeps its own words: %s", error)
 
     def on_closed():                                # a game in a window of its own would keep the app running, without a dashboard to stop it from
+        preview.close()
         play.close_all()
         for other in list(webview.windows):
             other.destroy()
@@ -346,10 +349,10 @@ def _self_test(report: str) -> int:
     def games():
         import subprocess
 
-        from tiknova import gamewindow, play
-        for name in play.PLAYABLE.values() if sys.platform == "win32" else ():
+        from tiknova import gamewindow, play, previewwindow
+        for name in (*play.PLAYABLE.values(), previewwindow.NAME) if sys.platform == "win32" else ():
             program = gamewindow.installed(name)
-            # Without an address it says that it failed. That it can say so is what counts: the browser engine may be missing here.
+            # Without an address, or a window it belongs to, it says that it failed. That it can say so is what counts: the browser engine may be missing here.
             said = program and subprocess.run([program], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60).stdout
             if not said or not said.startswith("failed "):
                 raise RuntimeError(name, program, said)
