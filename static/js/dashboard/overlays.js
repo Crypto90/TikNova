@@ -159,6 +159,18 @@
     $$("#overlays-groups button").forEach(function (button) { const on = button.dataset.only === only; button.classList.toggle("active", on); button.setAttribute("aria-pressed", String(on)); });
   }
   TN.on("overlays.search", search);
+  /** From another tab straight to the card of one overlay. */
+  TN.on("overlays.open", function (button) { wanted = button.dataset.id; TN.show("overlays"); });
+  let wanted = "";
+  function jump() {
+    const cardNode = wanted && $('#overlay-gallery [data-overlay="' + wanted + '"]');
+    wanted = "";
+    if (!cardNode) return;
+    only = "";
+    $("#overlays-search").value = "";
+    search();
+    cardNode.scrollIntoView({ block: "start" });
+  }
   TN.on("overlays.group", function (button) { only = button.dataset.only; search(); });
   let gallery = null, seen = false;                             // the cards; the first visit of the tab has to wait for them
   TN.tab("overlays", {
@@ -190,7 +202,7 @@
       }, { root: $("#main-content"), rootMargin: "200px" });
       $$("[data-overlay]").forEach(function (cardNode) { observer.observe(cardNode); });
       paintLive((await api("/api/status", { quiet: true })).clients || {});
-      await Promise.all([loadExtras(), paintRules(), lookUp(api("/api/overlays/links"))]);
+      await Promise.all([loadExtras().finally(jump), paintRules(), lookUp(api("/api/overlays/links"))]);
     },
     hide() {
       if (observer) observer.disconnect();

@@ -32,6 +32,9 @@ DEFAULTS = {
     "log_spotify": True,   # songs the streamer plays in Spotify are listed in the history as well
     "show_spotify": True,  # and the player in OBS shows their titles
     "answer": True,        # the chatbot tells a viewer why a request was refused
+    "answer_added": False, # and that one is in the queue
+    "look_next": "",       # the look of the overlay "Next Songs"; empty: the same as the player's
+    "look_answers": "",    # and of "Song Request Answers"
     "speech_words": True,  # the word list of text-to-speech counts for titles too
     "blocked_words": [],   # more words that keep a song out
     "blocked_viewers": [], # usernames in small letters
@@ -47,6 +50,7 @@ _META = re.compile(r'<meta\s+(?:property|name)="(?:og|music):(title|description|
 
 
 _answered: dict[str, float] = {}
+_confirmed: dict[str, float] = {}      # the same for requests that were taken
 
 
 def config() -> dict:
@@ -197,8 +201,10 @@ def to_front(song: Song) -> None:
 
 
 def broadcast() -> None:
+    from . import songboard                             # it imports this module
     state = PlaybackState.query.first()
     emit("queue_update", {"queue": queue(), "playback_state": state.state if state else "playing"})
+    songboard.look()
 
 
 def current_title() -> str:
@@ -283,25 +289,62 @@ def leave(usernames) -> None:
         broadcast()
 
 
-def tell(requester: str, message: str) -> None:
-    """The chatbot answers the viewer, if it is allowed to speak at all. Whoever keeps trying is not answered every time."""
-    from . import chatbot                               # it imports this module
+def in_turn(answered: dict[str, float], requester: str) -> bool:
+    """Whether this viewer is answered now. Whoever keeps trying is not answered every time, and neither is everybody in a crowd."""
     at = time.monotonic()
-    if not config()["answer"] or not chatbot.heard() or at - _answered.get(requester, -ANSWER_PAUSE) < ANSWER_PAUSE or sum(at - last < 10 for last in _answered.values()) >= ANSWERS:
+    if at - answered.get(requester, -ANSWER_PAUSE) < ANSWER_PAUSE or sum(at - last < 10 for last in answered.values()) >= ANSWERS:
+        return False
+    if len(answered) > 500:
+        answered.clear()
+    answered[requester] = at
+    return True
+
+
+def tell(requester: str, message: str, added: bool = False) -> None:
+    """The chatbot answers the viewer, if it is allowed to speak at all."""
+    from . import chatbot                               # it imports this module
+    if config()["answer_added" if added else "answer"] and chatbot.heard() and in_turn(_confirmed if added else _answered, requester):
+        chatbot.say(f"@{requester}: {message}", config()["command"].lstrip("!"))
+
+
+def tell_no(requester: str, message: str, entry: dict | None = None) -> None:
+    """A viewer does not get a song: the chatbot says why, and so does the overlay with the answers to requests. Nothing is said to
+    somebody who is ignored by now, or whose chat line was taken off while the song was looked up."""
+    from . import songboard                             # it imports this module
+    if moderation.gone(moderation.asked_about()) or moderation.is_ignored(requester):
         return
-    if len(_answered) > 500:
-        _answered.clear()
-    _answered[requester] = at
-    chatbot.say(f"@{requester}: {message}", config()["command"].lstrip("!"))
-
-
-def _refuse(requester: str, message: str) -> None:
-    emit("song_request_result", {"success": False, "message": message, "requester": requester}, to="dashboard")
     tell(requester, message)
+    songboard.refused(requester, message, entry)
 
 
-def _request_job(text: str, requester: str, paid: int = 0) -> None:
-    success, message = False, ""
+def _refuse(requester: str, message: str, entry: dict | None = None) -> None:
+    emit("song_request_result", {"success": False, "message": message, "requester": requester}, to="dashboard")
+    tell_no(requester, message, entry)
+
+
+def _tell_yes(requester: str, entry: dict) -> None:
+    """A viewer's song is in the queue: the same two say so, and where it stands."""
+    from . import music, songboard                      # they import this module
+    if moderation.gone(moderation.asked_about()):
+        return
+    with lock:
+        song = Song.query.filter_by(video_id=entry["video_id"], is_played=False).first()
+        if song is None:                                # it has gone again at this very moment
+            return
+        place = songboard.place_of(song)
+        wait = music.seconds_until(song) if place else None
+    songboard.accepted(song, place, wait)
+    tell(requester, i18n.said("“{title}” is playing now.", title=song.title) if not place else i18n.said("“{title}” is up next.", title=song.title) if place == 1
+         else i18n.said("“{title}” is in the queue, place {place}.", title=song.title, place=place), added=True)
+
+
+def _request_job(text: str, requester: str, paid: int = 0, asked: dict | None = None) -> None:
+    with moderation.about(asked or {"username": requester}):      # what is answered goes with the chat line that asked
+        _request(text, requester, paid)
+
+
+def _request(text: str, requester: str, paid: int) -> None:
+    success, message, wanted = False, "", None
     try:
         results = [entry for entry in find(text) if entry]
         wanted = next((entry for entry in results if not entry.get("live")), None) or (results[0] if results else None)
@@ -313,9 +356,10 @@ def _request_job(text: str, requester: str, paid: int = 0) -> None:
             db.session.commit()
     if not success:
         if message:
-            _refuse(requester, message)
+            _refuse(requester, message, wanted)
         return
     emit("song_request_result", {"success": True, "message": message, "requester": requester}, to="dashboard")
+    _tell_yes(requester, wanted)
     logger.info("Song request by %s: %s", requester, message)
 
 
@@ -325,9 +369,9 @@ def _ask(text: str, requester: str, roles: dict) -> None:
     if requester.lower() in settings["blocked_viewers"]:
         return
     if not _may_request(settings["who"], roles, as_int(settings["fan_level"], 1, 1)):
-        tell(requester, {"followers": i18n.said("Only followers can request songs."), "subscribers": i18n.said("Only subscribers can request songs."),
-                         "fan_club": i18n.said("Only members of the Fan Club can request songs.")}      # the streamer set it so and need not hear of every try
-             .get(settings["who"]) or i18n.said("Only moderators can request songs."))
+        tell_no(requester, {"followers": i18n.said("Only followers can request songs."), "subscribers": i18n.said("Only subscribers can request songs."),
+                            "fan_club": i18n.said("Only members of the Fan Club can request songs.")}      # the streamer set it so and need not hear of every try
+                .get(settings["who"]) or i18n.said("Only moderators can request songs."))
         return
     full = _no_room(requester)                          # so nobody can keep the computer busy with songs that are refused anyway
     if full:
@@ -338,7 +382,7 @@ def _ask(text: str, requester: str, roles: dict) -> None:
         _refuse(requester, i18n.said("A song request costs {cost} {currency}.", cost=cost, currency=economy.config_dict()["currency_name"]))
         return
     db.session.commit()
-    run_async(_request_job, text, requester, cost)
+    run_async(_request_job, text, requester, cost, moderation.asked_about())
 
 
 def _may_request(who: str, roles: dict, fan_level: int = 1) -> bool:
@@ -381,7 +425,8 @@ def handle_chat(event: dict) -> bool:
         return False
     text = message[len(command):].strip()
     if text:
-        _ask(text, username, roles)
+        with moderation.about({**event, "username": username}):
+            _ask(text, username, roles)
     return True
 
 
@@ -419,9 +464,12 @@ def api_songs_config():
             changes["fan_level"] = as_int(data["fan_level"], 1, 1, 1000)
         if "volume" in data:
             changes["volume"] = as_int(data["volume"], 100, 0, 100)
-        for key in ("here", "hold_spotify", "wait_spotify", "in_spotify", "log_spotify", "show_spotify", "panel", "answer", "speech_words"):
+        for key in ("here", "hold_spotify", "wait_spotify", "in_spotify", "log_spotify", "show_spotify", "panel", "answer", "answer_added", "speech_words"):
             if key in data:
                 changes[key] = bool(data[key])
+        for key in ("look_next", "look_answers"):
+            if key in data:
+                changes[key] = str(data[key] or "")[:50]
         for key in ("blocked_words", "blocked_viewers"):
             if key in data:
                 lines = [line.strip()[:60] for line in re.split(r"[,\n]", data[key] if isinstance(data[key], str) else "\n".join(map(str, data[key] or [])))]

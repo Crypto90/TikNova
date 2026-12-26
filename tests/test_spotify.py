@@ -931,6 +931,37 @@ def test_every_change_of_songs_is_shown_whoever_makes_it(api, beside, titles):
     assert titles(75) == [("two", "vtwo")] and titles(60) == [THREE]   # one request after the other, and then the streamer's music again
 
 
+def test_the_list_for_viewers_follows_spotify_too(api, beside, titles, sockets):
+    """The overlay "Next Songs" (tiknova/songboard.py): what is really heard, and the requests that are still to come."""
+    page = sockets("songreply")
+    own = beside.start(wait=True, position=150)
+
+    def seen():
+        here = api.get("/api/songs/board")["board"]
+        return here["now"] and (here["now"]["title"], here["now"]["requester"] or here["now"]["artist"]), [song["title"] for song in here["next"]], here["waiting"]
+    titles(3)
+    assert seen() == (ONE, [], 0)
+    beside.ask("one")
+    beside.ask("two")
+    first, second = [data for name, data in page.events() if name == "song_reply"]
+    assert seen() == (ONE, ["one", "two"], 2)                          # they wait for the end of what plays in Spotify
+    assert (first["place"], second["place"]) == (1, 2) and 40 <= first["wait"] <= 50 and second["wait"] == first["wait"] + 60      # a request here is a minute long
+    for _ in range(60):
+        if seen()[0] != ONE:
+            break
+        beside.go(1)
+    beside.go(3)
+    assert seen() == (("one", "vone"), ["two"], 1)
+    own.act("play", None)                                              # the streamer starts their own music over it: the request is paused, and comes first again
+    titles(6)
+    assert seen() in ((ONE, ["one", "two"], 2), (TWO, ["one", "two"], 2))
+    api.post("/api/songs/config", {"show_spotify": False})             # songs of the streamer are not to be seen on the stream: what remains is the request, which is paused
+    assert seen() == (("one", "vone"), ["two"], 1) and api.get("/api/songs/board")["board"]["now"]["paused"]
+    api.post("/api/music/play")
+    titles(6)
+    assert seen() == (("one", "vone"), ["two"], 1)
+
+
 def test_songs_that_are_skipped_at_once_do_not_flicker(beside, titles):
     own = beside.start(wait=False)
     titles(3)

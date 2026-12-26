@@ -62,7 +62,7 @@ def test_nothing_else_answers_under_the_name():
         "/overlay/<overlay_id>", "/overlay/goals/<int:goal_id>", "/widget", "/static/<path:filename>", "/i18n.js", "/user/sounds/<path:filename>", "/user/media/<path:filename>",
         "/tts/<path:filename>", "/avatars/<path:filename>", "/levels/home/<level>/scripts", "/levels/home/<level>/picture", "/levels/home/<level>/<path:name>",
         "/api/games/<game>", "/api/game/current", "/api/gifts", "/api/giveaway", "/api/giveaway/pool", "/api/goals", "/api/i18n", "/api/interactions", "/api/lastx", "/api/leaderboard",
-        "/api/overlays/coinjar", "/api/spotify/cover", "/api/stats", "/api/timer", "/api/wheel", "/api/widget_sync", "/api/widgets/socials",
+        "/api/overlays/coinjar", "/api/songs/board", "/api/spotify/cover", "/api/stats", "/api/timer", "/api/wheel", "/api/widget_sync", "/api/widgets/socials",
         "/api/home/places", "/api/shine/places"}
     assert sends == {"/api/home/config", "/api/shine/config", "/api/lamp/config", "/api/mark_played"}
     for game in ("home", "shine", "lamp"):                                    # the buttons of the dashboard, and settings no page shows

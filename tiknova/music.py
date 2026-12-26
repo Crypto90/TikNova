@@ -14,7 +14,7 @@ import time
 from flask import request
 
 from . import i18n, songs, spotify
-from .core import VERSION, PlaybackState, Song, app, as_int, body, db, emit, fail, logger, notify, ok, page_here
+from .core import VERSION, PlaybackState, Song, app, as_int, body, db, emit, fail, get_settings, logger, notify, ok, page_here
 from .core import now as utc
 
 SILENT_AFTER = 8       # seconds without a word from the player in OBS: it is closed
@@ -204,7 +204,8 @@ def _drop(song: Song, reason: str = "") -> None:
     _now.update(_FRESH)
     songs.broadcast()
     if requester and requester != songs._host_name():
-        songs.tell(requester, (reason or i18n.said("Your song cannot be played here.")) + (" " + i18n.said("Your coins are back.") if paid else ""))
+        songs.tell_no(requester, (reason or i18n.said("Your song cannot be played here.")) + (" " + i18n.said("Your coins are back.") if paid else ""),
+                      {"title": song.title, "channel": song.channel, "thumbnail_url": song.thumbnail_url})
 
 
 def could_not_play(song: Song) -> None:
@@ -251,27 +252,59 @@ def _own_song() -> dict | None:
     return state
 
 
+def cover_of(song: Song) -> str:
+    return song.thumbnail_url or ("/static/icon-96.png" if song.platform == "spotify" else songs._thumb(song.video_id))
+
+
+def heard(song: Song | None) -> tuple[str, bool, dict] | None:
+    """What sounds at this moment: a key that no other song has, whether it is the streamer's own in Spotify, and what viewers read
+    of it. ``song`` is the request whose turn it is. None: nothing is heard."""
+    unheard = song is not None and song.platform != "spotify" and not where()      # it waits for a player that reaches YouTube
+    own = _own_song() if song is None or paused() or unheard else None
+    if own is not None:
+        return "own " + spotify.mark(own), True, {"title": own["title"], "requester": "", "artist": own["artist"], "thumbnail_url": own["cover"] or "/static/icon-96.png"}
+    if song is None or unheard:
+        return None
+    return (f"request {song.id} {song.created_at}", False,      # a number alone is given again after the charts were reset
+            {"title": song.title, "requester": song.requester, "artist": song.channel or "", "thumbnail_url": cover_of(song)})
+
+
 def _on_air(song: Song | None) -> dict | None:
     """The title for the player in OBS: the request that plays, or else what the streamer plays in Spotify. ``id`` is another one at
     every change, whoever or whatever made it, and the page shows a title when it sees a new one."""
-    stopped = paused()
-    unheard = song is not None and song.platform != "spotify" and not where()      # it waits for a player that reaches YouTube
-    own = _own_song() if song is None or stopped or unheard else None
-    if own is not None and spotify.settling():
-        return None                                    # a moment later it is clear what plays
-    if own is not None:
-        key, shown = "own " + spotify.mark(own), {"title": own["title"], "requester": "", "artist": own["artist"], "thumbnail_url": own["cover"] or "/static/icon-96.png"}
-    elif song is not None and (song.platform == "spotify" or where()):
-        cover = song.thumbnail_url or ("/static/icon-96.png" if song.platform == "spotify" else songs._thumb(song.video_id))
-        key = f"request {song.id} {song.created_at}"      # a number alone is given again after the charts were reset
-        if stopped and key != _air["key"]:
-            return None                                # it waits, and nobody hears it: Spotify is only silent for a moment
-        shown = {"title": song.title, "requester": song.requester, "artist": song.channel or "", "thumbnail_url": cover}
-    else:
+    found = heard(song)
+    if found is None:
         return None
+    key, own, shown = found
+    if spotify.settling() if own else paused() and key != _air["key"]:
+        return None                                    # a moment later it is clear what plays; or it waits, and nobody hears it: Spotify is only silent for a moment
     if key != _air["key"]:
         _air.update(key=key, id=_air["id"] + 1)
-    return {"id": _air["id"], "own": own is not None, **shown}
+    return {"id": _air["id"], "own": own, **shown}
+
+
+def seconds_until(song: Song) -> int | None:
+    """How long it takes until this waiting song begins, or None when nobody can say: something is paused, a length is not known,
+    or a song before it cannot be played right now."""
+    queue = Song.query.filter_by(is_played=False, is_playing=False).order_by(songs.ORDER).all()
+    if song not in queue:
+        return None
+    before, first = queue[:queue.index(song)], queue[0]
+    if paused() or any(_unasked(one) or not (spotify.ready() if one.platform == "spotify" else where()) for one in [*before, song]) or not all(one.duration for one in before):
+        return None
+    left, current = 0.0, playing()
+    if current is not None:
+        known = _now["song"] == current.id and _now["duration"]
+        length, at = (_now["duration"], _now["position"] + clock() - _now["at"]) if known else (current.duration, _seconds_since(current))
+        if not length or (current.platform != "spotify" and not where()) or (known and _now["blocked"]):
+            return None
+        left = max(0.0, length - at)
+    elif _own_song_first(first):
+        state = spotify.snapshot()
+        if not state["duration"]:
+            return None
+        left = max(0.0, state["duration"] - state["position"])
+    return int(left + sum(one.duration for one in before))
 
 
 @app.route("/api/widget_sync")
@@ -280,6 +313,7 @@ def api_widget_sync():
     now = clock()
     settings = songs.config()
     here = request.args.get("here") == "1"
+    look = get_settings().theme or "modern"
 
     def title(song: Song | None) -> dict | None:
         """For pages that people see. One from before version 2.3.6 brings up the title of a song that it plays itself."""
@@ -295,7 +329,7 @@ def api_widget_sync():
             if request.args["waiting"] != "yet" and (not here or settings["here"]):
                 _stuck[str(request.args.get("page") or "obs")[:40]] = now
                 _tell_stuck(now)
-            return ok(version=VERSION, language=i18n.audience(), playback_state="paused" if paused() else "playing", show=title(playing()))
+            return ok(version=VERSION, language=i18n.audience(), look=look, playback_state="paused" if paused() else "playing", show=title(playing()))
         if request.args.get("bye"):                    # the dashboard is closed or loaded again: the next page need not wait for it
             name = str(request.args.get("page") or "")[:40]
             if name in _pages and _pages[name]["here"]:      # a player in OBS says goodbye at every change of scene; its pause is short
@@ -307,7 +341,7 @@ def api_widget_sync():
         else:
             seated = _sit_down(str(request.args.get("page") or "obs")[:40], here, now)
             mine = seated or not here                # every player in OBS shows and plays the song, so there can be one in each scene
-        answer = {"version": VERSION, "language": i18n.audience(), "command": "stop", "playback_state": "paused" if paused() else "playing", "volume": settings["volume"], "seek": dict(_seek)}
+        answer = {"version": VERSION, "language": i18n.audience(), "look": look, "command": "stop", "playback_state": "paused" if paused() else "playing", "volume": settings["volume"], "seek": dict(_seek)}
         if not mine:
             return ok(**answer)
         song = playing()
@@ -559,11 +593,13 @@ def tick(now: float | None = None) -> float:
 
 
 def _loop() -> None:
+    from . import songboard                             # it imports this module
     while True:
         wait = 1.0
         try:
             with app.app_context():
                 wait = tick()
+                songboard.look()                       # the list of the next songs on the stream follows Spotify, the settings and the players as well
         except Exception:  # noqa: BLE001
             logger.exception("The music watcher failed")
             wait = 3.0

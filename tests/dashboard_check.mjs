@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { BROKEN, open } from "./mini_dom.mjs";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url))), HTML = fs.readFileSync(process.argv[2], "utf8");
-const SCRIPTS = [...HTML.matchAll(/<script src="\/(static\/js\/(?:speaker|worldclock|pictures|dashboard\/[\w-]+)\.js)">/g)].map((match) => path.join(ROOT, match[1]));
+const SCRIPTS = [...HTML.matchAll(/<script src="\/(static\/js\/(?:speaker|worldclock|pictures|songlooks|dashboard\/[\w-]+)\.js)">/g)].map((match) => path.join(ROOT, match[1]));
 const VERSION = HTML.match(/data-version="([^"]+)"/)[1];
 let failed = 0;
 const check = (what, fine, more) => { if (!fine) failed++; console.log((fine ? "ok   " : "FAIL ") + what + (fine || more === undefined ? "" : "  " + JSON.stringify(more))); };
@@ -35,7 +35,7 @@ function server(more) {
     if (at === "/api/music") return { ...say.music, queue: say.queue, playback_state: "playing" };
     if (at === "/api/spotify/browse") return { queue: say.up || [] };
     if (at === "/api/queue") return { queue: say.queue, playback_state: "playing" };
-    if (at === "/api/songs/config") return { config: { enabled: true, here: false, command: "!sr", max_duration: 600 } };
+    if (at === "/api/songs/config") return { config: { enabled: true, here: false, command: "!sr", max_duration: 600, blocked_words: [], blocked_viewers: [], blocked_songs: [], answer: true, answer_added: false, look_next: "", look_answers: "gold", ...body } };
     if (at === "/api/translate/config") return { languages: [{ code: "en", name: "English" }, { code: "es", name: "Spanish" }], config: { my_language: "en", my_language_name: "English", autocorrect: false, reply_speak: true, voices: {} } };
     if (at === "/api/translate/reply") { if (say.reply) return say.reply; return { reply: { translated: "Hola", corrected: "", note: "" } }; }
     if (at === "/api/update") return { update: { available: false, current: VERSION, notes: "" } };
@@ -47,6 +47,7 @@ function server(more) {
     if (at === "/api/overlays/links") { if (method === "POST") say.studio = body.studio; return { studio: Boolean(say.studio), ready: true }; }
     if (at === "/api/play/pictures") { if (method === "POST") Object.assign(say.pictures[body.kind], body, { kind: undefined }); return { app: true, pictures: structuredClone(say.pictures) }; }
     if (at === "/api/worldclock") return { config: { places: [], on_live: true }, hours: [], languages: [], most: 12 };
+    if (at === "/api/overlays" && say.overlays) return { overlays: say.overlays };
     if (at === "/api/giveaway") return { config: { rule_id: 1 }, state: { phase: "idle", winners: [], refused: {}, count: 0, left: 0 } };
     return { presets: say.presets, entrants: [], history: [], sounds: [], files: [], voices: [], scenes: [], sources: [], profiles: [], overlays: [], games: {}, users: [], log: [] };
   };
@@ -543,6 +544,49 @@ await part(async () => {
   const wide = box("wide"), sheet = wide.querySelector("[data-sheet]"); await change("wide", "shape", "21:9"); check("the drawing takes the shape that was chosen", told().at(-1).shape === "21:9" && sheet.style.aspectRatio === "1920 / 810" && at(wide.querySelector("[data-scene]"))[3] === 100, sheet.style.aspectRatio);
   await change("wide", "shape", "bars"); check("with black bars the game lies between them", sheet.style.aspectRatio === "1920 / 1080" && at(wide.querySelector("[data-scene]"))[1] === 12.5 && at(wide.querySelector("[data-scene]"))[3] === 75, at(wide.querySelector("[data-scene]")));
   await change("wide", "shape", "16:9"); await change("wide", "cam", "right"); await change("wide", "cam", "free"); check("where I put it: it begins where it stood", Math.abs(told().at(-1).at[0] - 0.7) < 0.001 && Math.abs(told().at(-1).at[3] - 0.3) < 0.001, told().at(-1)); check("nothing broke", page.errors.every((error) => error.includes("PAD is not defined")), page.errors);      // the controller card next to it is not part of this check
+});
+
+// ── Song requests: what the viewers see of them ──────────────────────────────
+await part(async () => {
+  const overlay = (id, name, height, chosen) => ({ id, name, group: "Essentials", description: "About " + name, path: "/overlay/" + id, width: 500, height, options: [{ key: "rows", label: "Rows", type: "number", default: 5, min: 1, max: 10 }], tests: [], chosen });
+  const page = await start({ overlays: [overlay("chat", "Chat", 700, {}), overlay("nextsongs", "Next Songs", 560, { rows: 3 }), overlay("songreply", "Song Request Answers", 220, {})] }), told = () => page.posts("/api/songs/config").map((call) => call.body), box = (id) => page.$('[data-songs-overlay="' + id + '"]');
+  await page.tab("songs");
+  const list = box("nextsongs"), link = list.querySelector("input"), frame = list.querySelector("iframe");
+  check("the card names the overlay, its size and its link with the options that were chosen", list.querySelector("[data-name]").textContent === "Next Songs" && list.querySelector("[data-size]").textContent === "500 × 560" && link.value.endsWith("/overlay/nextsongs?rows=3"), link.value);
+  check("and shows it as it will look", frame.src.includes("/overlay/nextsongs?") && frame.src.includes("preview=1") && frame.src.includes("rows=3") && box("songreply").querySelector("iframe").src.includes("/overlay/songreply?preview=1"), frame.src);
+  const added = page.$('#songs-answers [name="answer_added"]'), refused = page.$('#songs-answers [name="answer"]');
+  check("the chatbot explains a refusal, and confirms nothing unless it is told to", refused.checked && !added.checked);
+  added.checked = true; added.dispatchEvent(new page.window.Event("change")); await page.settle();
+  check("the switch is saved, and nothing else with it", told().length === 1 && JSON.stringify(told()[0]) === JSON.stringify({ answer_added: true, answer: true }), told());
+  page.news("music_settings", { enabled: true, here: false, command: "!sr", blocked_words: [], blocked_viewers: [], blocked_songs: [], answer: false, answer_added: true }); await page.settle();
+  check("a change in another window is seen here", !refused.checked && added.checked);
+  let ended = 0; frame.removeAttribute = () => { ended++; }; await page.tab("live"); check("the preview ends with the tab", ended === 1);
+  await page.tab("overlays"); page.$("#overlays-search").value = "something else"; await page.tab("songs");
+  let seen = null; const card = () => page.$('#overlay-gallery [data-overlay="songreply"]'); card().scrollIntoView = () => { seen = card().dataset.overlay; };
+  page.mouse(box("songreply").querySelector('[data-action="overlays.open"]')); await page.settle();
+  check("the button leads to the options of this overlay, whatever was searched for before", page.shows("section-overlays") && seen === "songreply" && page.$("#overlays-search").value === "" && !card().classList.contains("hidden"), seen);
+});
+
+// ── Song requests: the choice of designs ─────────────────────────────────────
+await part(async () => {
+  const overlays = ["nextsongs", "songreply"].map((id) => ({ id, name: id, group: "Essentials", description: "", path: "/overlay/" + id, width: 500, height: 260, options: [], tests: [], chosen: {} }));
+  const page = await start({ overlays }), { $ } = page, tiles = () => page.document.querySelectorAll("#songs-looks [data-look]"), tile = (look) => $('#songs-looks [data-look="' + look + '"]'), root = (look) => tile(look).querySelector("[data-stage]").shadowRoot;
+  const loaded = () => tiles().forEach((one) => root(one.dataset.look).firstElementChild.dispatchEvent(new page.window.Event("load"))), said = (look) => root(look).querySelector(".words").textContent, names = page.window.SONGLOOK.names;
+  await page.tab("songs"); loaded();
+  check("every design can be chosen, in the order of the script, and the simple cards after them", names.length >= 15 && tiles().slice(0, names.length).every((one, at) => one.dataset.look === names[at]) && tiles().length >= names.length + 15, tiles().map((one) => one.dataset.look));
+  check("each is drawn as the card it is on the stream", names.every((look) => root(look).querySelector(".songcard.now .title") && root(look).lastElementChild.classList.contains("theme-" + look)) && root("gold").querySelector(".songbox .title").textContent === "Midnight Drive" && said("vinyl") === "Now playingMidnight DriveRequested by @luna", said("vinyl"));
+  check("the simple cards lie open while one of them is worn", tile("modern").getAttribute("aria-pressed") === "true" && tile("modern").classList.contains("active") && $("#songs-simple").open === true);
+  const press = async (kind) => { page.mouse($('[data-action="songs.state"][data-kind="' + kind + '"]')); await page.settle(); };
+  await press("yes"); check("an accepted request can be looked at in every design", tiles().every((one) => said(one.dataset.look).startsWith("Place 3 in the queue")) && names.every((look) => root(look).querySelector(".songcard.yes")), said("comic"));
+  await press("no"); check("and a refused one", tiles().every((one) => said(one.dataset.look).includes("@luna: That song is already in the queue.")) && root("led").querySelector(".songcard.no"), said("led"));
+  page.mouse(tile("jukebox")); await page.settle();
+  check("a click takes the design, for the player and the previews at once", page.posts("/api/settings").map((call) => JSON.stringify(call.body)).join() === '{"theme":"jukebox"}' && tile("jukebox").getAttribute("aria-pressed") === "true" && tile("modern").getAttribute("aria-pressed") === "false" && $("#songs-preview").src.includes("theme=jukebox"), page.posts("/api/settings"));
+  const next = $("#songs-look_next"), answers = $("#songs-look_answers");
+  check("each of the two overlays may look different", next.value === "" && answers.value === "gold", [next.value, answers.value]);
+  next.value = "planet"; next.dispatchEvent(new page.window.Event("change")); await page.settle();
+  check("and only that is saved", JSON.stringify(page.posts("/api/songs/config").map((call) => call.body)) === '[{"look_next":"planet"}]', page.posts("/api/songs/config"));
+  page.mouse($('[data-action="songs.looks"]')); check("the player's card leads there", page.shown.at(-1) === $("#songs-looks"));
+  check("nothing broke", !page.errors.length, page.errors);
 });
 
 console.log(failed ? failed + " failed" : "all fine");
