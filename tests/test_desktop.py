@@ -79,12 +79,15 @@ def test_only_the_libraries_of_qt_that_are_needed_are_packed(tmp_path, monkeypat
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / name).write_bytes(b"\x7fELF")
     (tmp_path / "static.txt").write_text("words")
-    asks["xcb.so"] += ["libwayland-client.so.0", "libpulse.so.0"]
-    assert build_desktop.from_the_system(tmp_path) == ["libwayland-client.so.0"], "a system without sound can do without the other one"
+    asks["xcb.so"] += ["libwayland-client.so.0", "libpulse.so.0", "libstdc++.so.6"]
+    (tmp_path / "libstdc++.so.6").write_bytes(b"\x7fELF")
+    asks["libstdc++.so.6"] = ["libc.so.6"]
     for name in ("libCore.so", "libMovies.so"):
         (tmp_path / name).symlink_to(qt / "lib" / name)
     build_desktop.slim(tmp_path)
     assert {path.name for path in (qt / "lib").iterdir()} == {"libWidgets.so", "libCore.so", "libXcb.so"} and not (qt / "qml").exists()
+    assert not (tmp_path / "libstdc++.so.6").exists(), "with the one of the build the driver of a newer Linux cannot be loaded"
+    assert build_desktop.from_the_system(tmp_path) == ["libstdc++.so.6", "libwayland-client.so.0"], "a system without sound can do without the third one"
     assert (tmp_path / "libCore.so").exists() and not (tmp_path / "libMovies.so").is_symlink() and (tmp_path / "static.txt").exists()
 
 

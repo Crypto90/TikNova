@@ -140,3 +140,10 @@ jobs:
           VERSION=$(rpm -qp --qf '%{VERSION}' packages/VacuumAdventure-Linux.rpm)
           xvfb-run -a python3 rehearsal/scripts/rehearse_update.py --program vacuumadventure --version "$VERSION" --archive packages/VacuumAdventure-Linux.rpm --from rehearsal/dist/vacuumadventure/older/VacuumAdventure-Linux.rpm
           xvfb-run -a vacuumadventure --check-window
+      - name: The two that are not installed open their window as well
+        run: |
+          mkdir unpacked
+          tar xzf packages/VacuumAdventure-Linux.tar.gz -C unpacked
+          xvfb-run -a unpacked/VacuumAdventure/VacuumAdventure --check-window
+          chmod +x packages/VacuumAdventure-Linux.AppImage
+          xvfb-run -a packages/VacuumAdventure-Linux.AppImage --appimage-extract-and-run --check-window

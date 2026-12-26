@@ -51,7 +51,10 @@ OLDEST_GLIBC = (2, 35)                                  # Ubuntu 22.04, Debian 1
 # is in (an .rpm asks for the library itself). The packages ask for those of them that this build really uses: from_the_system().
 SYSTEM = {"libGL.so.1": "libgl1", "libEGL.so.1": "libegl1", "libGLX.so.0": "libglx0", "libOpenGL.so.0": "libopengl0", "libGLESv2.so.2": "libgles2", "libGLdispatch.so.0": "libglvnd0", "libdrm.so.2": "libdrm2",
           "libxcb.so.1": "libxcb1", "libxcb-dri2.so.0": "libxcb-dri2-0", "libxcb-dri3.so.0": "libxcb-dri3-0", "libwayland-client.so.0": "libwayland-client0", "libwayland-cursor.so.0": "libwayland-cursor0",
-          "libwayland-egl.so.1": "libwayland-egl1", "libwayland-server.so.0": "libwayland-server0"}
+          "libwayland-egl.so.1": "libwayland-egl1", "libwayland-server.so.0": "libwayland-server0", "libstdc++.so.6": "libstdc++6", "libgcc_s.so.1": "libgcc-s1"}
+# PyInstaller packs these two, and then the driver of a newer Linux gets the older ones of the build and cannot be loaded: "Could not initialize GLX",
+# no window (tried on a Fedora 43, 26 Dec 2026). Whoever has the C library of OLDEST_GLIBC has them as new as the build.
+DRIVERS_NEED = ("libstdc++.so.6", "libgcc_s.so.1")
 ABOUT = "A little robot vacuum cleans whole worlds, a calm 3D game for one player"
 SITE = "https://vacuumadventure.com"
 # The program at the beginning of an AppImage, which opens the rest of the file (https://github.com/AppImage/type2-runtime, MIT; it holds musl, libfuse, squashfuse and zstd).
@@ -207,6 +210,8 @@ def slim(internal: Path) -> None:
     every library of Qt that nothing asks for any more. --check-window and scripts/rehearse_update.py show whether the window still opens."""
     qt, before = internal / "PySide6" / "Qt", _weight(internal)
     shutil.rmtree(qt / "qml", ignore_errors=True)
+    for path in [path for path in internal.rglob("*.so*") if path.name in DRIVERS_NEED]:
+        path.unlink()
     libraries = {path.name: path for path in (qt / "lib").iterdir()}
     todo, needed = [path for path in internal.rglob("*") if path.parent != qt / "lib" and _is_program(path)], set()
     while todo:
