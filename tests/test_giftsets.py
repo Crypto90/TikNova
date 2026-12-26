@@ -21,8 +21,8 @@ def ask(script, *given):
     if not shutil.which("node"):
         pytest.skip("needs Node")
     names = "".join(f"const {name} = {json.dumps(value)};" for name, value in zip("ABC", given))
-    done = subprocess.run(["node", "-e", f"global.window = global; require(process.argv[1]); const G = window.GIFT_SETS; {names} console.log(JSON.stringify({script}));", str(ROOT / "static/js/gift_sets.js")],
-                          capture_output=True, encoding="utf-8", timeout=30, check=False)
+    page = f"global.window = global; require(process.argv[2]); const G = window.GIFT_SETS; {names} console.log(JSON.stringify({script}));"
+    done = subprocess.run(["node", "-", str(ROOT / "static/js/gift_sets.js")], input=page, capture_output=True, encoding="utf-8", timeout=30, check=False)      # as input: Linux and Windows take no command as long as that
     assert done.returncode == 0, done.stderr
     return json.loads(done.stdout)
 
