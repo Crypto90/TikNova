@@ -778,9 +778,9 @@ def _expected(said) -> bool:
 class _Whole:
     """The line of a live connection as simple_websocket gets it: what is sent goes out as a whole, one thing after the other.
 
-    A line with a time limit sends what fits and says how much that was, and simple_websocket does not listen to that: a phone that read
-    slowly got the beginning of a long message and then the next one. Several threads send, and what one of them answers to a ping must
-    not land in the middle of a message either. What has not arrived after SILENT_SECONDS is given up, and the line with it: whatever
+    A line with a time limit sends what fits and says how much that was, and simple_websocket did not listen to that before 1.2: a phone
+    that read slowly got the beginning of a long message and then the next one. Several threads send, and what one of them answers to a
+    ping must not land in the middle of a message either. What has not arrived after SILENT_SECONDS is given up, and the line with it: whatever
     came after half a message, nobody could read it."""
 
     def __init__(self, line: socket.socket):
@@ -799,6 +799,9 @@ class _Whole:
         finally:
             self.turn.release()
         return len(data)
+
+    def sendall(self, data: bytes) -> None:              # simple_websocket sends with this one since 1.2, and with the other one before
+        self.send(data)
 
     def close(self) -> None:
         _end(self.line)
