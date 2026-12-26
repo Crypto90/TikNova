@@ -1405,7 +1405,7 @@
       return room;
     };
     const room = yield* build();
-    let shut = false; const close = [], air = {
+    let shut = false; const close = [], air = { top: o.y[1],
       still: function (x, y, z) {                                 // between the middles of eight cells; outside of the grid it counts as at its edge, less how far outside
         let u = (x - x0) / S, v = (y - y0) / S, w = (z - z0) / S, out = 0; if (u < 0) { out -= u; u = 0; } else if (u > nx - 1.001) { out += u - nx + 1.001; u = nx - 1.001; } if (w < 0) { out -= w; w = 0; } else if (w > nz - 1.001) { out += w - nz + 1.001; w = nz - 1.001; } if (v < 0) { out -= v; v = 0; } else if (v > ny - 1.001) v = ny - 1.001;
         const i = Math.floor(u), j = Math.floor(v), k = Math.floor(w), a = u - i, b = v - j, d = w - k, c = k * slab + i * row + j, near_ = (room[c] * (1 - b) + room[c + 1] * b) * (1 - a) + (room[c + row] * (1 - b) + room[c + row + 1] * b) * a, far_ = (room[c + slab] * (1 - b) + room[c + slab + 1] * b) * (1 - a) + (room[c + slab + row] * (1 - b) + room[c + slab + row + 1] * b) * a;
@@ -1464,8 +1464,8 @@
   P3.Guard = function (THREE, camera, air) {
     const HARD = 0.31, SOFT = 0.5, BODY = 1.25, TURN = 1.1, FAST = 6.5, c = [0, 0, 0], off = [0, 0, 0], lag = [0, 0, 0], pace = [0, 0, 0], g = [0, 0, 0], p = [0, 0, 0], to = [0, 0, 0], was = [0, 0, 0], hub_ = [0, 0, 0], seen = [0, 0, 0], spare = [0, 0, 0], goal = [0, 0, 0], before = [0, 0, 0], still = [0, 0, 0];
     const see = new THREE.Vector3(), from_ = new THREE.Vector3(), turn = { by: 0, pace: 0 }, tip = { by: 0, pace: 0 };
-    let there = false, trail = [], route = null, lost = 0, pull = 0, stuck = 0, wait = 0, astray = 0, held_ = 0, buried = 0, good = 0, saved = false, aside = null, rise_ = null, down_ = 0, facing = null, wide = 0;
-    const near = function (x, y, z) { return Math.hypot(x - hub_[0], y - hub_[1] + 0.4, z - hub_[2]) - BODY; };      // how far it is from what drives there
+    let there = false, trail = [], route = null, lost = 0, pull = 0, stuck = 0, wait = 0, astray = 0, held_ = 0, buried = 0, good = 0, saved = false, aside = null, rise_ = null, down_ = 0, facing = null, wide = 0, thick = BODY;
+    const near = function (x, y, z) { return Math.hypot(x - hub_[0], y - hub_[1] + 0.4, z - hub_[2]) - thick; };      // how far it is from what drives there
     /** How much room there is for it: what it follows counts like a wall. */
     const room = function (x, y, z) { return Math.min(air.at(x, y, z), Math.max(0, near(x, y, z) + HARD)); };
     /** Where it leads away from what is near, into g; → how sure that is (0 to 1). */
@@ -1483,8 +1483,8 @@
       }
     };
     const sees = function (x, y, z) { return air.reach(hub_[0], hub_[1], hub_[2], x, y, z, 0.2) === 1; };
-    /** The spot seen from what it follows in a direction (turned from the wished one, and how steeply up), as far as it is open there, into goal; → how far that is. dt: it is there already, and comes nearer or goes further softly. */
-    const spot = function (one, w, dt) { const a = Math.atan2(w.x - hub_[0], w.z - hub_[2]) + one.turn, up = Math.sin(one.up), flat = Math.cos(one.up), x = Math.sin(a) * flat, z = Math.cos(a) * flat, far = air.reach(hub_[0], hub_[1], hub_[2], hub_[0] + x * one.far, hub_[1] + up * one.far, hub_[2] + z * one.far, 0.42) * one.far; if (dt) P3.settle(one, "now", far, 2.4, dt); else { one.now = far; one.now_ = 0; } goal[0] = hub_[0] + x * one.now; goal[1] = hub_[1] + up * one.now; goal[2] = hub_[2] + z * one.now; return far; };
+    /** The spot seen from what it follows in a direction (turned from the wished one, and how steeply up), as far as it is open there, into goal; → how far that is. dt: it is there already: it comes nearer or goes further softly, and goes round no faster than a hand turns the view (the wished place may lie right above). */
+    const spot = function (one, w, dt) { const wx = w.x - hub_[0], wz = w.z - hub_[2], way = Math.atan2(wx, wz), most = 2.5 * dt * Math.min(1, Math.hypot(wx, wz)); if (dt) one.way += Math.max(-most, Math.min(most, Math.atan2(Math.sin(way - one.way), Math.cos(way - one.way)))); else one.way = way; const a = one.way + one.turn, up = Math.sin(one.up), flat = Math.cos(one.up), x = Math.sin(a) * flat, z = Math.cos(a) * flat, far = air.reach(hub_[0], hub_[1], hub_[2], hub_[0] + x * one.far, hub_[1] + up * one.far, hub_[2] + z * one.far, 0.42) * one.far; if (dt) P3.settle(one, "now", far, 2.4, dt); else { one.now = far; one.now_ = 0; } goal[0] = hub_[0] + x * one.now; goal[1] = hub_[1] + up * one.now; goal[2] = hub_[2] + z * one.now; return far; };
     /** Another place than the wished one, from where one sees what it follows; as near to the wished one, and to where the camera is, as there is one. → { turn, up, far } or null */
     const other = function (w, now) {
       const long = Math.hypot(w.x - hub_[0], w.y - hub_[1], w.z - hub_[2]), up = Math.asin(Math.max(-1, Math.min(1, (w.y - hub_[1]) / Math.max(long, 1e-6)))), far = Math.max(2.6, Math.min(6, long)); let best = null, least = 9;
@@ -1534,7 +1534,8 @@
           }
         }
         for (let k = 0; k < 3; k++) { const now = c[k] - goal[k]; if (!hop && Math.abs(now - lag[k]) > 1e-6 && Math.abs(c[k] - to[k]) > 1e-4) pace[k] = Math.max(-FAST, Math.min(FAST, (now - lag[k]) / dt)); before[k] = goal[k]; off[k] = c[k] - (k ? k > 1 ? w.z : w.y : w.x); was[k] = hub_[k]; }
-        const free = room(c[0], c[1], c[2]), slow = Math.hypot(c[0] - still[0], c[1] - still[1], c[2] - still[2]) < 0.2 * dt; still[0] = c[0]; still[1] = c[1]; still[2] = c[2]; wide = free; buried = free < 0.05 || free < HARD - 0.03 && slow && Math.hypot(off[0], off[1], off[2]) > 1.5 ? buried + dt : 0; if (buried > (free < 0.05 ? 0.25 : 0.4) && !alone) { buried = 0; there = false; }      // something large that moves has come over it and stays, or it is wedged in: the next picture is a new one
+        const free = room(c[0], c[1], c[2]), slow = Math.hypot(c[0] - still[0], c[1] - still[1], c[2] - still[2]) < 0.2 * dt; still[0] = c[0]; still[1] = c[1]; still[2] = c[2]; wide = free; buried = free < 0.05 || free < HARD - 0.03 && slow && Math.hypot(off[0], off[1], off[2]) > 1.5 ? buried + dt : 0; if (buried > (free < 0.05 ? 0.25 : 0.8) && !alone) { buried = 0; there = false; }      // something large that moves has come over it and stays, or it is wedged in: the next picture is a new one
+        const by_ = near(c[0], c[1], c[2]); if (by_ < 0.05 && slow && Math.hypot(off[0], off[1], off[2]) > 0.8) thick = Math.max(0.75, thick - dt * 1.5); else if (by_ > 0.1) thick = Math.min(BODY, thick + dt * 0.5);      // caught between a wall and what it follows: it may slip past that more closely
         // Held aside it looks at what it follows as well as it can. It does not turn or tip faster than TURN for that, or than the hand turns the view, or a little faster as what it follows is about to leave the picture; and right above it the picture does not spin round.
         const held = Math.hypot(c[0] - from_.x, c[1] - from_.y, c[2] - from_.z); w.copy(from_); camera.getWorldDirection(see); const down = Math.asin(Math.max(-1, Math.min(1, see.y))); if (hop || alone) turn.by = turn.pace = tip.by = tip.pace = 0; else if (leap) tip.by += down_ - down; down_ = down; if (alone || held < 1e-4 && Math.abs(turn.by) + Math.abs(tip.by) < 1e-4) { if (alone) w.set(c[0], c[1], c[2]); facing = null; return; }
         const dist = Math.hypot(w.x - hub[0], w.y - hub[1], w.z - hub[2]), long = Math.max(2, dist), k = Math.min(1, held / Math.max(0.6, Math.min(2, dist * 0.35))) * aim; see.set(1, 0, 0).applyQuaternion(camera.quaternion); const way = Math.atan2(see.z, -see.x); camera.getWorldDirection(see); const hand = facing === null ? 0 : Math.min(4, Math.abs(Math.atan2(Math.sin(way - facing), Math.cos(way - facing))) / Math.max(dt, 0.004)); facing = way;
