@@ -646,7 +646,7 @@ def test_the_trial_loads_everything_the_app_loads_only_when_it_is_needed():
                 names = [alias.name for alias in node.names] if isinstance(node, ast.Import) else [node.module] if isinstance(node, ast.ImportFrom) and not node.level else []
                 for name in {name.split(".")[0] for name in names} - set(sys.stdlib_module_names) - {"tiknova"}:
                     at_once.add(name) if function is tree else later.setdefault(name, path.name)
-    trial = read("app.py").split("def _self_test(")[1].split("\ndef ")[0]
+    trial = "".join(read("app.py").split(f"def {part}(")[1].split("\ndef ")[0] for part in ("_self_test", "_shown_parts"))
     assert {"TikTokLive", "yt_dlp", "winrt"} <= set(later)
     missing = {name: where for name, where in later.items() if name not in at_once and not re.search(rf'(?:import |")(?:{name})\b', trial.replace("tiktok._build_client", "import TikTokLive, import httpx"))}
     assert not missing, f"_self_test in app.py does not load these: {missing}"

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=VacuumAdventure
+Comment=A little robot vacuum cleans whole worlds
+Comment[de]=Ein kleiner Saugroboter reinigt ganze Welten
+Exec=vacuumadventure
+Icon=vacuumadventure
+Terminal=false
+Categories=Game;ArcadeGame;
+Keywords=robot;vacuum;cleaning;controller;
+StartupWMClass=VacuumAdventure

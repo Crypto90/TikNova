@@ -313,12 +313,7 @@ def _self_test(report: str) -> int:
     """Whether this copy can run on this computer: everything is loaded and one page is made, with an empty data folder that is
     thrown away. No window, no port, no question whether another copy runs. The updater asks a new version this before it takes
     the place of the old one, and the release build asks every download. Writes one line per part into the file ``report``."""
-    import importlib.util
-    import shutil
-    import tempfile
-    folder = tempfile.mkdtemp(prefix="tiknova-self-test-")
-    os.environ["TIKNOVA_DATA_DIR"] = folder
-    lines, failed = [], False
+    import importlib
 
     def start():
         from tiknova import server
@@ -343,6 +338,25 @@ def _self_test(report: str) -> int:
         elif sys.platform != "darwin":              # macOS brings what it takes
             import jeepney  # noqa: F401
 
+    def dictation():
+        import numpy  # noqa: F401 - the helper process of the microphone buttons needs both
+        import pywhispercpp.model  # noqa: F401
+
+    def games():
+        from tiknova import play
+        return play.PLAYABLE.values()
+
+    return _trial(report, [("server", True, start), ("TikTok", True, tiktok), ("songs", True, lambda: importlib.import_module("yt_dlp")),
+                           ("speech", True, lambda: importlib.import_module("edge_tts")), ("OBS", True, lambda: importlib.import_module("wsproto")), *_shown_parts(games),
+                           ("keys", False, lambda: importlib.import_module("pynput.keyboard")), ("Spotify", False, spotify), ("dictation", False, dictation),
+                           ("programs", False, lambda: importlib.import_module("psutil")), ("pictures", False, lambda: importlib.import_module("PIL.Image"))])
+
+
+def _shown_parts(names) -> list:
+    """The parts of a trial that both programs have: what shows the game, and what is held in the hand. The app works without them: it uses
+    the browser, and has no controllers. ``names`` gives the games that have a window program of their own on Windows (tiknova/gamewindow.py)."""
+    import importlib.util
+
     def window():
         importlib.import_module({"win32": "webview.platforms.winforms", "darwin": "webview.platforms.cocoa"}.get(sys.platform, "webview"))
         from tiknova import window as desktop
@@ -353,8 +367,8 @@ def _self_test(report: str) -> int:
     def games():
         import subprocess
 
-        from tiknova import gamewindow, play
-        for name in play.PLAYABLE.values() if sys.platform == "win32" else ():
+        from tiknova import gamewindow
+        for name in names() if sys.platform == "win32" else ():
             program = gamewindow.installed(name)
             # Without an address it says that it failed. That it can say so is what counts: the browser engine may be missing here.
             said = program and subprocess.run([program], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60).stdout
@@ -376,15 +390,16 @@ def _self_test(report: str) -> int:
         from tiknova import gamepad
         gamepad.Sdl().quit()
 
-    def dictation():
-        import numpy  # noqa: F401 - the helper process of the microphone buttons needs both
-        import pywhispercpp.model  # noqa: F401
+    return [("window", False, window), ("games", False, games), ("other pictures of a game", False, views), ("controllers", False, controllers)]
 
-    parts = [("server", True, start), ("TikTok", True, tiktok), ("songs", True, lambda: importlib.import_module("yt_dlp")),
-             ("speech", True, lambda: importlib.import_module("edge_tts")), ("OBS", True, lambda: importlib.import_module("wsproto")),
-             ("window", False, window), ("games", False, games), ("other pictures of a game", False, views),      # the app works without these: it uses the browser, has no hotkeys ...
-             ("keys", False, lambda: importlib.import_module("pynput.keyboard")), ("Spotify", False, spotify),
-             ("controllers", False, controllers), ("dictation", False, dictation), ("programs", False, lambda: importlib.import_module("psutil")), ("pictures", False, lambda: importlib.import_module("PIL.Image"))]
+
+def _trial(report: str, parts: list) -> int:
+    """Try out these parts, each (name, whether the program cannot run without it, what loads it)."""
+    import shutil
+    import tempfile
+    folder = tempfile.mkdtemp(prefix=f"{program.THIS.files}-self-test-")
+    os.environ[program.THIS.folder_variable] = folder
+    lines, failed = [], False
     for name, needed, test in parts:
         try:
             test()

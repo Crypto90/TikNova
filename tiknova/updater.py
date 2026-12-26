@@ -15,6 +15,11 @@ How an update is installed (packaged app only):
 
 Nothing here runs with more rights than the app already has. If the app's
 folder cannot be written, the dashboard offers the download page instead.
+
+VacuumAdventure as a game of its own updates itself with the same code. program.py says where its releases are and which file is for
+which computer; ``host`` is what the updater has to ask of the program. On Linux it comes in more kinds of packages: an AppImage is one
+file and is replaced like the program on Windows. What was installed as .deb or .rpm belongs to the system, so there the new package is
+handed to the package manager, and the system asks for the password (``_hand_over``).
 """
 import hashlib
 import os
@@ -33,22 +38,27 @@ import requests
 
 from . import paths
 from .core import VERSION, app, body, cfg_get, cfg_set, cfg_update, emit, fail, logger, notify, ok
-from .install import PROGRAM, take_along
+from .install import PROGRAM, package, say_version, take_along
+from .program import THIS
 from .signature import is_signed, statement
 
-REPO = "Crypto90/TikNova"
+REPO = THIS.repository
 FEED = f"https://api.github.com/repos/{REPO}/releases/latest"
 RELEASES_PAGE = f"https://github.com/{REPO}/releases"
 DOWNLOAD_PREFIX = f"https://github.com/{REPO}/releases/download/"
-ASSET_NAMES = {"win32": "TikNova-Windows.zip", "darwin": "TikNova-macOS.zip", "darwin-intel": "TikNova-macOS-Intel.zip",
-               "linux": "TikNova-Linux.tar.gz"}
+OTHER_FEED = THIS.files.upper() + "_UPDATE_FEED"      # an environment variable, see _feed_url
+ASSET_NAMES = dict(THIS.downloads)
 PUBLIC_KEY = ""                  # the owner's key (scripts/sign_release.py). Once it is here, only signed updates are installed: docs/signing.md
 CHECK_EVERY = 6 * 3600           # seconds between automatic checks
 MAX_BYTES = 800 * 1024 * 1024    # no download for this app is anywhere near this size
 DEFAULTS = {"auto_check": True}
 AFTER_UPDATE_FLAG = "--after-update"
-FIRST_START = "## Starting TikNova for the first time"      # from here on the page of a release speaks to new users (docs/first-start.md)
+FIRST_START = f"## Starting {THIS.name} for the first time"      # from here on the page of a release speaks to new users (docs/first-start.md, desktop/first-start.md)
 TRY_OUT_SECONDS = 240            # a slow computer whose virus scanner reads every file of the new version first
+SYSTEM_SECONDS = 900             # a password has to be typed, and another program may be installing something right now
+SYSTEM = {"deb": (("apt-get", "install", "-y"), ("dpkg", "-i")),       # who installs a package there; the first one that this computer has
+          "rpm": (("dnf", "install", "-y"), ("zypper", "--non-interactive", "install", "--allow-unsigned-rpm"), ("rpm", "-U"))}
+SYSTEM_NONE, SYSTEM_DENIED, SYSTEM_FAILED = "system:none", "system:denied", "system:failed"      # only the game of its own comes as such a package, so its page has the sentences for these (static/js/alone/updates.js)
 
 _lock = threading.RLock()
 _FRESH = {"checked_at": 0.0, "latest": "", "notes": "", "page": RELEASES_PAGE, "available": False, "download": None,
@@ -60,23 +70,52 @@ class UpdateError(RuntimeError):
     """Something the streamer can be told in plain words."""
 
 
+class _TikNova:
+    """What the updater asks of the program it belongs to."""
+
+    @staticmethod
+    def announce(version: str) -> None:
+        notify(f"TikNova {version} is available. Open Settings to update.", "info")
+
+    @staticmethod
+    def save() -> None:
+        """Before the new copy reads the database."""
+        from . import server                       # late: server.py loads this module
+        server.save_everything()
+
+    @staticmethod
+    def leave() -> None:
+        """The new copy waits for this one to end."""
+        from . import pads, play, server, state, tiktok
+        tiktok.shut_down()             # the new copy goes on with this stream
+        play.remember_all()
+        state.finish()
+        server.save_everything()       # once more: the stream went on while the new copy was put in place, and that one waits for this one to end
+        pads.stop()                    # its process uses the files of this copy
+        os._exit(0)
+
+
+host = _TikNova                                    # the game of its own puts something else here (alone.py)
+
+
 def _platform() -> str:
-    """Which download belongs to this computer. A Mac with an Intel processor has its own."""
+    """Which download belongs to this computer. A Mac with an Intel processor has its own, and so has each kind of package on Linux."""
     if sys.platform == "win32":
         return "win32"
     if sys.platform == "darwin":
         return "darwin-intel" if platform.machine().lower() in ("x86_64", "amd64", "i386") else "darwin"
-    return "linux"
+    kind = package(os.path.realpath(sys.executable))
+    return "linux-" + kind if "linux-" + kind in ASSET_NAMES else "linux"
 
 
 def _feed_url() -> str:
     """The release to compare with. ``TIKNOVA_UPDATE_FEED`` points the updater at
-    another address; the release build uses it to rehearse an update."""
-    return os.environ.get("TIKNOVA_UPDATE_FEED") or FEED
+    another address; the release build uses it to rehearse an update. The game has a variable of its own."""
+    return os.environ.get(OTHER_FEED) or FEED
 
 
 def _allowed_download(url: str) -> bool:
-    override = os.environ.get("TIKNOVA_UPDATE_FEED")
+    override = os.environ.get(OTHER_FEED)
     if override:
         feed, target = urlsplit(override), urlsplit(url)
         return (feed.scheme, feed.netloc) == (target.scheme, target.netloc)
@@ -101,8 +140,8 @@ def is_newer(candidate: str, current: str = VERSION) -> bool:
 # ── Where the app is installed ───────────────────────────────────────────────
 
 def install_target() -> dict:
-    """What an update replaces: ``kind`` is "file" (the Windows program), "folder"
-    (the macOS app or the Linux folder) or None, with the ``reason`` why not."""
+    """What an update replaces: ``kind`` is "file" (the Windows program, an AppImage), "folder"
+    (the macOS app or the Linux folder), "system" (a package that the system has installed) or None, with the ``reason`` why not."""
     if not paths.IS_FROZEN:
         return {"kind": None, "path": "", "reason": "You are running TikNova from its source code. Update it with git pull."}
     program = os.path.realpath(sys.executable)
@@ -113,11 +152,14 @@ def install_target() -> dict:
         if marker not in program:
             return {"kind": None, "path": "", "reason": "This copy of TikNova is not an app bundle, so it cannot replace itself."}
         target = {"kind": "folder", "path": program[: program.index(marker) + 4], "reason": ""}
-        if "/AppTranslocation/" in program:
+        if "/AppTranslocation/" in program or program.startswith("/Volumes/") and not os.access(os.path.dirname(target["path"]), os.W_OK):      # the second one: started from the disk image it came in
             target["reason"] = ("macOS is running TikNova from a protected temporary place. Move TikNova into your Applications "
                                 "folder, start it from there and update again.")
     else:
-        target = {"kind": "folder", "path": os.path.dirname(program), "reason": ""}
+        kind = _platform().partition("-")[2]
+        if kind in SYSTEM:
+            return {"kind": "system", "path": os.path.dirname(program), "reason": "" if _system_command(kind, "") else SYSTEM_NONE}
+        target = {"kind": "file", "path": os.path.realpath(os.environ["APPIMAGE"]), "reason": ""} if kind else {"kind": "folder", "path": os.path.dirname(program), "reason": ""}
     parent = os.path.dirname(target["path"])
     if not target["reason"] and not os.access(parent, os.W_OK):
         target["reason"] = f"TikNova may not write to the folder it is installed in ({parent})."
@@ -133,7 +175,7 @@ def public() -> dict:
             "current": VERSION, "latest": _state["latest"], "available": _state["available"], "notes": _state["notes"],
             "page": _state["page"], "checked_at": _state["checked_at"], "error": _state["error"],
             "has_download": bool(_state["download"]), "can_install": bool(target["kind"]) and not target["reason"],
-            "reason": target["reason"], "stage": _state["stage"], "percent": _state["percent"],
+            "reason": target["reason"], "system": target["kind"] == "system", "stage": _state["stage"], "percent": _state["percent"],
             "auto_check": bool(cfg_get("updates", DEFAULTS)["auto_check"]), "last_update": cfg_get("last_update") or None,
         }
 
@@ -156,7 +198,7 @@ def check(force: bool = False) -> dict:
             return public()
     found = {"latest": "", "notes": "", "page": RELEASES_PAGE, "available": False, "download": None, "error": ""}
     try:
-        response = requests.get(_feed_url(), headers={"Accept": "application/vnd.github+json", "User-Agent": f"TikNova/{VERSION}"}, timeout=10)
+        response = requests.get(_feed_url(), headers={"Accept": "application/vnd.github+json", "User-Agent": f"{THIS.name}/{VERSION}"}, timeout=10)
         if response.status_code != 404:            # 404: no release has been published yet
             response.raise_for_status()
             release = response.json()
@@ -185,8 +227,8 @@ def check(force: bool = False) -> dict:
         if announce:
             _state["announced"] = found["latest"]
     if announce:
-        logger.info("TikNova %s is available (this is %s)", found["latest"], VERSION)
-        notify(f"TikNova {found['latest']} is available. Open Settings to update.", "info")
+        logger.info("%s %s is available (this is %s)", THIS.name, found["latest"], VERSION)
+        host.announce(found["latest"])
     emit("update_status", public())
     return public()
 
@@ -205,7 +247,7 @@ def _download(download: dict) -> str:
     target = os.path.join(_updates_dir(), download["name"])
     part = target + ".part"
     try:
-        with requests.get(download["url"], stream=True, timeout=(10, 60), headers={"User-Agent": f"TikNova/{VERSION}"}) as response:
+        with requests.get(download["url"], stream=True, timeout=(10, 60), headers={"User-Agent": f"{THIS.name}/{VERSION}"}) as response:
             response.raise_for_status()
             total = int(response.headers.get("Content-Length") or download.get("size") or 0)
             if total > MAX_BYTES:
@@ -231,12 +273,12 @@ def _download(download: dict) -> str:
 
 def _check_signature(download: dict, checksum: str) -> None:
     """The checksum lies next to the download, so whoever can change one can change both. A signature needs the owner's key."""
-    if not PUBLIC_KEY or os.environ.get("TIKNOVA_UPDATE_FEED"):      # the release build rehearses an update before anything is signed
+    if not PUBLIC_KEY or os.environ.get(OTHER_FEED):      # the release build rehearses an update before anything is signed
         return
     signature = b""
     if download.get("signature_url") and _allowed_download(download["signature_url"]):
         try:
-            response = requests.get(download["signature_url"], timeout=15, headers={"User-Agent": f"TikNova/{VERSION}"})
+            response = requests.get(download["signature_url"], timeout=15, headers={"User-Agent": f"{THIS.name}/{VERSION}"})
             response.raise_for_status()
             signature = bytes.fromhex(response.text.strip()[:200])
         except requests.RequestException as error:
@@ -250,7 +292,7 @@ def _check_signature(download: dict, checksum: str) -> None:
 def _expected_checksum(download: dict) -> str:
     if download.get("sha256_url") and _allowed_download(download["sha256_url"]):
         try:
-            response = requests.get(download["sha256_url"], timeout=15, headers={"User-Agent": f"TikNova/{VERSION}"})
+            response = requests.get(download["sha256_url"], timeout=15, headers={"User-Agent": f"{THIS.name}/{VERSION}"})
             response.raise_for_status()
             match = re.search(r"\b[0-9a-fA-F]{64}\b", response.text[:2000])
             if match:
@@ -292,10 +334,15 @@ def _unpack(archive: str, target: dict) -> str:
     if os.path.isdir(stage):
         shutil.rmtree(stage)                       # left over from an update that did not finish
     os.makedirs(stage)
+    if archive.endswith(".AppImage"):              # Linux: the download is the program
+        new = os.path.join(stage, os.path.basename(target["path"]))
+        shutil.copyfile(archive, new)
+        os.chmod(new, 0o755)
+        return new
     if target["kind"] == "file":                   # Windows: the archive holds the one program file
         wanted = os.path.basename(target["path"]).lower()
         with zipfile.ZipFile(archive) as bundle:
-            member = next((n for n in bundle.namelist() if n.replace("\\", "/").split("/")[-1].lower() in (wanted, "tiknova.exe")), None)
+            member = next((n for n in bundle.namelist() if n.replace("\\", "/").split("/")[-1].lower() in (wanted, f"{THIS.windows or THIS.name}.exe".lower())), None)
             if not member:
                 raise UpdateError("The update archive does not contain the program.")
             new = os.path.join(stage, os.path.basename(target["path"]))
@@ -328,7 +375,7 @@ def _unpack(archive: str, target: dict) -> str:
 
 def _clean_environment() -> dict:
     """The environment for a second copy of the app: it must unpack itself and not reuse the files of this one."""
-    environment = {k: v for k, v in os.environ.items() if not k.startswith("_PYI_") and k != "_MEIPASS2"}
+    environment = {k: v for k, v in os.environ.items() if not k.startswith("_PYI_") and k not in ("_MEIPASS2", "APPDIR", "APPIMAGE", "ARGV0", "OWD")}      # the last four: what an AppImage says about itself
     environment["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
     return environment
 
@@ -342,14 +389,14 @@ def _program_in(kind: str, copy: str) -> str:
     return os.path.join(copy, paths.APP_NAME)
 
 
-def _try_out(target: dict, new: str) -> None:
-    """Start the unpacked copy once with ``--self-test``. A version that cannot run here must not replace one that can."""
+def _runs(program: str) -> bool:
+    """Start the unpacked copy once with ``--self-test``."""
     report = os.path.join(_updates_dir(), "self-test.txt")
     if os.path.exists(report):
         os.unlink(report)
     quiet = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "close_fds": True}
     try:
-        code = subprocess.run([_program_in(target["kind"], new), "--self-test", report], env=_clean_environment(), timeout=TRY_OUT_SECONDS, check=False, **quiet).returncode
+        code = subprocess.run([program, "--self-test", report], env=_clean_environment(), timeout=TRY_OUT_SECONDS, check=False, **quiet).returncode
     except (OSError, subprocess.SubprocessError) as error:
         code = repr(error)
     said = ""
@@ -358,8 +405,15 @@ def _try_out(target: dict, new: str) -> None:
             said = handle.read().strip()
         os.unlink(report)
     if code == 0 and said:
-        return
+        return True
     logger.error("The new version does not run on this computer (%s):\n%s", code, said or "it said nothing")
+    return False
+
+
+def _try_out(target: dict, new: str) -> None:
+    """A version that cannot run here must not replace one that can."""
+    if _runs(_program_in(target["kind"], new)):
+        return
     shutil.rmtree(os.path.dirname(new), ignore_errors=True)
     raise UpdateError("The new version does not run on this computer, so nothing was changed and your version keeps running. Details are in the app log.")
 
@@ -456,8 +510,8 @@ def _relaunch(target: dict) -> None:
     if any(a.split("=")[0] == "--data-dir" for a in arguments) and paths.DATA_DIR not in arguments:
         arguments += ["--data-dir", paths.DATA_DIR]    # the last one counts: a name like "data" means another folder where the new copy starts
     environment = _clean_environment()
-    if environment.get("TIKNOVA_DATA_DIR"):
-        environment["TIKNOVA_DATA_DIR"] = paths.DATA_DIR
+    if environment.get(THIS.folder_variable):
+        environment[THIS.folder_variable] = paths.DATA_DIR
     quiet = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "close_fds": True}
     if sys.platform == "darwin":
         subprocess.Popen(["/usr/bin/open", "-n", target["path"], "--args", *arguments], env=environment, **quiet)
@@ -465,18 +519,50 @@ def _relaunch(target: dict) -> None:
         detached = 0x00000008 | 0x00000200             # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
         subprocess.Popen([target["path"], *arguments], env=environment, cwd=os.path.dirname(target["path"]), creationflags=detached, **quiet)
     else:
-        subprocess.Popen([_program_in("folder", target["path"]), *arguments], env=environment, cwd=target["path"],
-                         start_new_session=True, **quiet)
+        program = _program_in(target["kind"], target["path"])
+        subprocess.Popen([program, *arguments], env=environment, cwd=os.path.dirname(program), start_new_session=True, **quiet)
 
 
 def _quit() -> None:
-    from . import pads, play, server, state, tiktok
-    tiktok.shut_down()             # the new copy goes on with this stream
-    play.remember_all()
-    state.finish()
-    server.save_everything()       # once more: the stream went on while the new copy was put in place, and that one waits for this one to end
-    pads.stop()                    # its process uses the files of this copy
-    os._exit(0)
+    host.leave()
+
+
+# ── A package that the system has installed (.deb, .rpm) ─────────────────────
+
+def _system_command(kind: str, archive: str) -> list[str]:
+    """What installs this package with the rights of the system. [] if this computer has nothing for it."""
+    ask = [] if os.geteuid() == 0 else [shutil.which("pkexec")]            # it shows the window of the system that asks for the password
+    tool = next(([shutil.which(name), *options] for name, *options in SYSTEM[kind] if shutil.which(name)), None)
+    return [*ask, *tool, archive] if tool and all(ask) else []
+
+
+def _look_inside(kind: str, archive: str) -> None:
+    """Try the new version out of its package, before the system is asked to put it in the place of this one."""
+    folder, unpack = os.path.join(_updates_dir(), "trial"), shutil.which({"deb": "dpkg-deb", "rpm": "rpm2cpio"}[kind])
+    shutil.rmtree(folder, ignore_errors=True)
+    if not unpack or kind == "rpm" and not shutil.which("cpio"):
+        return                                         # then the package manager alone decides whether it fits
+    os.makedirs(folder)
+    try:
+        if kind == "deb":
+            subprocess.run([unpack, "-x", archive, folder], check=True, timeout=600, capture_output=True)
+        else:
+            with subprocess.Popen([unpack, archive], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as opened:
+                subprocess.run([shutil.which("cpio"), "-idm", "--quiet"], stdin=opened.stdout, cwd=folder, check=True, timeout=600, capture_output=True)
+        program = os.path.join(folder, os.path.dirname(os.path.realpath(sys.executable)).lstrip("/"), paths.APP_NAME)
+        if not os.path.isfile(program):
+            raise UpdateError("The update archive does not contain the program.")
+        if not _runs(program):
+            raise UpdateError("The new version does not run on this computer, so nothing was changed and your version keeps running. Details are in the app log.")
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+
+
+def _hand_over(kind: str, archive: str) -> None:
+    done = subprocess.run(_system_command(kind, archive), stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace", env=_clean_environment(), timeout=SYSTEM_SECONDS, check=False)
+    if done.returncode:
+        logger.error("The package manager did not install the update (%s):\n%s%s", done.returncode, done.stdout[-3000:], done.stderr[-3000:])
+        raise UpdateError(SYSTEM_DENIED if done.returncode in (126, 127) else SYSTEM_FAILED)      # 126 and 127: pkexec says that nobody typed the password
 
 
 def _install_job(download: dict, target: dict, version: str) -> None:
@@ -485,17 +571,23 @@ def _install_job(download: dict, target: dict, version: str) -> None:
         archive = _download(download)
         _stage("checking", 100)
         _verify(archive, download)
-        _stage("installing", 100)
-        new = _unpack(archive, target)
-        _stage("testing", 100)
-        _try_out(target, new)
+        system = target["kind"] == "system"
+        if system:
+            _stage("testing", 100)
+            _look_inside(_platform().partition("-")[2], archive)
+            _stage("installing", 100)
+            _hand_over(_platform().partition("-")[2], archive)
+        else:
+            _stage("installing", 100)
+            new = _unpack(archive, target)
+            _stage("testing", 100)
+            _try_out(target, new)
         with app.app_context():
-            cfg_set("last_update", {"from": VERSION, "to": version, "at": time.time(), "previous": previous_path(target["path"]), "seen": False})
+            cfg_set("last_update", {"from": VERSION, "to": version, "at": time.time(), "previous": "" if system else previous_path(target["path"]), "seen": False})
         _stage("restarting", 100)
         time.sleep(1.2)                                # time for the dashboard to show the message
-        from . import server                           # late: server.py loads this module
-        server.save_everything()                       # before the new copy reads the database
-        previous = _swap(target, new)
+        host.save()
+        previous = "" if system else _swap(target, new)
         _relaunch(target)
     except UpdateError as error:
         _stage("failed", 0, str(error))
@@ -564,6 +656,7 @@ def _clean_up_previous() -> None:
 
 
 def _watch() -> None:
+    say_version(VERSION)
     _clean_up_previous()
     time.sleep(20)                                     # let the app settle before going online
     while True:

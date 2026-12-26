@@ -7,6 +7,7 @@ what they have in common on the way to a window is in app.py.
 import argparse
 import logging
 import os
+import re
 import sys
 import threading
 import time
@@ -193,6 +194,28 @@ def _open_window(url: str) -> bool:
     return True
 
 
+def _self_test(report: str) -> int:
+    """Whether this copy can run on this computer, as in app.py: the updater asks a new version, and the build asks every package."""
+    def start():
+        from tiknova import alone, pictures
+        from tiknova.core import app
+        alone.init()
+        with app.test_client() as page:
+            asked = {"/alone-words.js"}
+            for path in [f"/play/{world}{view}" for world in alone.WORLDS for view in ("", *("?view=" + kind for kind in pictures.KINDS))]:
+                shown = page.get(path)
+                if shown.status_code != 200:
+                    raise RuntimeError(f"{path} cannot be shown ({shown.status_code})")
+                asked |= {found.split("?")[0] for found in re.findall(r'(?:src|href)="(/[^"]+)"', shown.get_data(as_text=True))}
+            if len(asked) < 20:
+                raise RuntimeError(f"a page is missing, only {sorted(asked)} is asked for")
+            for path in sorted(asked):
+                if page.get(path).status_code != 200:
+                    raise RuntimeError(f"{path} is missing")
+
+    return launcher._trial(report, [("server", True, start), *launcher._shown_parts(lambda: [program.THIS.name])])
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="VacuumAdventure")
     parser.add_argument("--no-window", action="store_true", help="run the server only and play in the browser")
@@ -200,48 +223,66 @@ def main() -> None:
     parser.add_argument("--data-dir", default=None, help="folder for the player's progress (default: the user's app data folder)")
     parser.add_argument("--window-probe", action="store_true", help=argparse.SUPPRESS)  # tiknova/window.py tries out whether a window can be opened
     parser.add_argument("--gamepad", action="store_true", help=argparse.SUPPRESS)  # tiknova/pads.py: the part that speaks with controllers, in a process of its own
+    parser.add_argument("--after-update", action="store_true", help=argparse.SUPPRESS)  # set by the updater when it restarts the game
+    parser.add_argument("--check-window", action="store_true", help="only find out whether the game can open its own window here")
+    parser.add_argument("--self-test", nargs="?", const="", default=None, metavar="FILE", help="only check whether the game can run on this computer")
     args, _unknown = parser.parse_known_args()
     launcher._usable_output()
     if args.gamepad:
         from tiknova import gamepad
         sys.exit(gamepad.main())
     launcher._give_libraries_back()
+    if args.self_test is not None:
+        code = _self_test(args.self_test)
+        sys.stdout.flush()
+        os._exit(code)                              # whatever a library left running
     if args.data_dir:
         os.environ[program.THIS.folder_variable] = args.data_dir
-    if args.window_probe:
+    if args.window_probe or args.check_window:
         from tiknova import window
-        window.probe()
+        if args.window_probe:
+            window.probe()
+        good = window.ready("")
+        print("VacuumAdventure can open its own window here." if good else "VacuumAdventure cannot open its own window here.")
+        sys.exit(0 if good else 1)
+    if args.after_update:
+        launcher._bring_belongings_along()
     try:
-        _run(args, launcher._single_instance(show=not args.no_window))
+        _run(args, launcher._single_instance(wait_seconds=40 if args.after_update else 0, show=not args.no_window))
     except Exception as error:  # noqa: BLE001
         launcher._start_failed(error, show=not args.no_window)
         sys.exit(1)
 
 
 def _run(args, lock) -> None:
-    from tiknova import alone, levels, pads, window
+    from tiknova import alone, levels, pads, updater, window
     from tiknova.core import VERSION, logger
     logger.info("%s %s, Python %s", program.THIS.name, VERSION, sys.version.split()[0])
     threading.excepthook = lambda failure: logger.error("A background task stopped: %s", failure.exc_value, exc_info=(failure.exc_type, failure.exc_value, failure.exc_traceback))
     window.use_system_browser()
     alone.init()
     port = alone.choose_port(args.port)
-    listener = alone.listen(port, wait_seconds=3)
+    listener = alone.listen(port, wait_seconds=40 if args.after_update else 3)      # after an update the previous copy may still be letting go of the port
     launcher._remember_port(lock, port)
     threading.Thread(target=launcher._serve, args=(alone, listener, logger), name="vacuumadventure-server", daemon=True).start()
     levels.start_background()                       # once a day, and only for somebody who has bought something: newer versions of the levels, a membership's next key
+    updater.start_background()                      # removes the copy that the last update moved aside, and looks for a newer version
     url = f"http://127.0.0.1:{port}/"
     if args.no_window or not _open_window(url):
         print(f"VacuumAdventure is running: {url}  (press Ctrl+C to stop)", flush=True)
-        if not args.no_window and not window.show_in_browser_window(url, 1280, 720):
-            webbrowser.open(url)
-            args.no_window = True
+        if not args.no_window:
+            again = args.after_update and alone.somebody_plays(12)      # the page of the version before is open still, and has loaded itself again
+            if again or not window.show_in_browser_window(url, 1280, 720):
+                if not again:
+                    webbrowser.open(url)
+                args.no_window = True
         try:
             while args.no_window and not alone.over.wait(3600):
                 pass
         except KeyboardInterrupt:
             pass
     pads.stop()
+    updater.let_it_finish()
     logger.info("%s shut down.", program.THIS.name)
     logging.shutdown()
     if window.IS_LINUX:

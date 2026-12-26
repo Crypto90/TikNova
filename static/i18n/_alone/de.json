@@ -137,5 +137,11 @@
  "Webcam smaller": "Webcam kleiner",
  "Webcam larger": "Webcam größer",
  "Your viewers only watch here for now. In TikNova they play along, with chat, likes and gifts.": "Ihre Zuschauer sehen hier vorerst nur zu. In TikNova spielen sie mit, durch Chat, Likes und Geschenke.",
- "Play": "Spielen"
+ "Play": "Spielen",
+ "Your system installed this game as a package, and nothing here can ask for your password. Get the new package from the download page and open it like the first one.": "Ihr System hat dieses Spiel als Paket installiert, und hier gibt es kein Programm, das nach Ihrem Passwort fragen kann. Laden Sie das neue Paket von der Download-Seite, und öffnen Sie es wie das erste.",
+ "Your system did not get your password, so nothing was changed. Try again and enter it when a window asks for it.": "Ihr System hat Ihr Passwort nicht bekommen, deshalb wurde nichts geändert. Versuchen Sie es noch einmal, und geben Sie es ein, wenn ein Fenster danach fragt.",
+ "The package manager of your system did not install the update. Details are in the app log.": "Die Paketverwaltung Ihres Systems hat das Update nicht installiert. Näheres steht im App-Protokoll.",
+ "The game closes for a moment and opens again by itself. Your round is kept.": "Das Spiel schließt sich kurz und öffnet sich von selbst wieder. Ihre Runde bleibt erhalten.",
+ "Your system will ask for your password.": "Ihr System fragt Sie nach Ihrem Passwort.",
+ "Living room, garden and Station Shine come with the game. Levels you bought are kept up to date by themselves.": "Wohnzimmer, Garten und Station Shine kommen mit dem Spiel. Gekaufte Level werden von selbst aktuell gehalten."
 }

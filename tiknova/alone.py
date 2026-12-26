@@ -5,18 +5,20 @@ The game needs no TikNova. Its rules run in its page (static/js/played.js), and 
 it that only one window plays, speak with controllers (``pads``), open the levels that were bought (``levels``) and move the window.
 Station Shine comes along as a second game.
 
-Nothing in here reaches for the internet but ``levels``, and that only for the levels that are sold: when the player looks at them or
-redeems a code, and once a day when something was bought. A code, a membership and the packs are the same as in TikNova; this program
+Two things in here reach for the internet. ``levels`` does so only for the levels that are sold: when the player looks at them or redeems
+a code, and once a day when something was bought. ``updater`` asks every six hours whether there is a newer version, unless the player has
+switched that off. A code, a membership and the packs are the same as in TikNova; this program
 takes a place of its own on a code, and keeps what it was given in its own folder.
 """
 import json
+import os
 import threading
 import time
 import webbrowser
 
 from flask import jsonify, redirect, render_template, request
 
-from . import i18n, levels, levels_info, pads, pictures, picturewindow  # noqa: F401 - pads, i18n, levels and pictures bring addresses of their own that the page asks
+from . import i18n, levels, levels_info, pads, pictures, picturewindow, updater  # noqa: F401 - pads, i18n, levels, updater and pictures bring addresses of their own that the page asks
 from .core import VERSION, app, body, cfg_get, cfg_set, cfg_update, ensure_schema, fail, logger, ok
 from .ports import choose_port, listen  # noqa: F401 - vacuumadventure.py knows them from here
 from .program import FAMILY, THIS, own_words
@@ -33,6 +35,8 @@ _seat = {"page": "", "at": 0.0}
 clock = time.monotonic                    # tests put their own clock here
 frame = None                              # the window of the program, if it has one: something with fullscreen() and close(), and with the window itself and its toolkit. vacuumadventure.py puts it here
 over = threading.Event()                  # the player wants to stop, and there is no window that could be closed
+LEAVE_SECONDS = 10.0                      # after this long the program ends even if a window does not close
+started_at = time.time()
 
 
 def init() -> None:
@@ -158,6 +162,16 @@ def _keep(kept) -> bool:
     return True
 
 
+def somebody_plays(seconds: float) -> bool:
+    """Wait for a page to take the seat. After an update the page in the browser is still there and loads itself again."""
+    until = clock() + seconds
+    while clock() < until:
+        if _seat["page"]:
+            return True
+        time.sleep(0.25)
+    return False
+
+
 # ── The window ───────────────────────────────────────────────────────────────
 
 
@@ -174,22 +188,27 @@ def api_fullscreen():
     return ok()
 
 
+def leave() -> None:
+    """End the game as if the player had closed its window: vacuumadventure.py goes on from there."""
+    if frame is not None:
+        frame.close()
+    over.set()
+
+
 @app.route("/api/alone/quit", methods=["POST"])
 def api_quit():
     def close():
         time.sleep(0.4)                   # the page has said goodbye, and this answer has gone out
-        if frame is not None:
-            frame.close()
-        over.set()
+        leave()
     threading.Thread(target=close, name="vacuumadventure-quit", daemon=True).start()
     return ok()
 
 
 @app.route("/api/alone/visit", methods=["POST"])
 def api_visit():
-    """Show something in the player's browser: a sister app, or what is sold on Ko-fi. Only these: a page cannot ask for any address it likes."""
+    """Show something in the player's browser: a sister app, what is sold on Ko-fi, or a newer version. Only these: a page cannot ask for any address it likes."""
     sold = levels.public()
-    address = {"member": sold["membership"], **{offer["id"]: offer["url"] for offer in sold["offers"]}, **FAMILY}.get(str(body().get("what") or ""))
+    address = {"member": sold["membership"], "update": updater.public()["page"], **{offer["id"]: offer["url"] for offer in sold["offers"]}, **FAMILY}.get(str(body().get("what") or ""))
     if not address:
         return _no(404)
     webbrowser.open(address)
@@ -229,6 +248,37 @@ def picture_moved(kind: str, place: dict) -> None:
 
 
 pictures.windows = _Windows
+
+
+# ── A newer version (updater.py) ─────────────────────────────────────────────
+
+
+class _Update:
+    """What the updater asks of this program."""
+
+    @staticmethod
+    def announce(_version: str) -> None:
+        """The start screen shows it by itself ("update_status")."""
+
+    @staticmethod
+    def save() -> None:
+        """What the player has done is written down as it happens, and the last word of the page comes when its window closes."""
+
+    @staticmethod
+    def leave() -> None:
+        leave()
+        time.sleep(LEAVE_SECONDS)         # by now the program has ended by itself, and this thread with it
+        pads.stop()                       # its process uses the files of this copy
+        os._exit(0)
+
+
+updater.host = _Update
+
+
+@app.route("/api/app")
+def api_app():
+    """The same address as in TikNova. The rehearsal of an update (scripts/rehearse_update.py) sees by it that another copy answers now."""
+    return ok(version=VERSION, started_at=started_at)
 
 
 # ── Start ────────────────────────────────────────────────────────────────────

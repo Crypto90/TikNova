@@ -40,6 +40,8 @@ TikNova is built on the work of others. Each component stays under its own licen
 | NumPy | BSD-3-Clause |
 | Socket.IO client, Matter.js, three.js, cannon-es | MIT |
 | [SDL](https://libsdl.org) 3 (speaks with game controllers) | zlib |
+| [AppImage runtime](https://github.com/AppImage/type2-runtime) (only at the beginning of `VacuumAdventure-Linux.AppImage`, which it opens) | MIT; it contains libfuse (LGPL-2.1), squashfuse (BSD-2-Clause), zstd (BSD-3-Clause), zlib and musl |
+| [Inno Setup](https://jrsoftware.org/isinfo.php) (only in `VacuumAdventure-Windows-Setup.exe` and what removes the game again) | [Inno Setup License](https://jrsoftware.org/files/is/license.txt) |
 | wavesurfer.js | BSD-3-Clause |
 | Font Awesome Free | Icons CC BY 4.0, fonts SIL OFL 1.1, code MIT |
 | Montserrat, cut down to the letters of the name VacuumAdventure (`static/fonts/`) | SIL OFL 1.1 |

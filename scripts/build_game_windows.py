@@ -3,6 +3,7 @@ folder libs/games, from where the build takes them along. tiknova/gamewindow.py 
 to have them when TikNova runs from its source; it does nothing on other systems:
 
     python scripts/build_game_windows.py
+    python scripts/build_game_windows.py vacuumadventure      only what VacuumAdventure as a game of its own needs
 
 Nothing has to be installed for it: the compiler belongs to Windows, and the part of the browser engine comes with pywebview.
 """
@@ -16,7 +17,11 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from tiknova import gamewindow, play  # noqa: E402
+from tiknova import program  # noqa: E402
+
+program.choose(sys.argv[1] if len(sys.argv) > 1 and __name__ == "__main__" else "tiknova")
+
+from tiknova import gamewindow  # noqa: E402
 from tiknova.core import VERSION  # noqa: E402
 
 SOURCE = os.path.join(ROOT, "windows")
@@ -36,6 +41,13 @@ def names(name: str) -> str:
     return f'static class Game {{ public const string Name = "{name}", Program = "{gamewindow.program(name)}", Version = "{VERSION}.0"; }}\n'
 
 
+def games() -> list[str]:
+    if program.THIS is program.VACUUMADVENTURE:
+        return [program.THIS.name]                      # both of its games play in one window
+    from tiknova import play
+    return list(play.PLAYABLE.values())
+
+
 def main() -> None:
     if sys.platform != "win32":
         print("Only on Windows a game has a program of its own.")
@@ -46,7 +58,7 @@ def main() -> None:
     shutil.copyfile(os.path.join(engine, gamewindow.BROWSER[0]), os.path.join(TARGET, gamewindow.BROWSER[0]))
     shutil.copyfile(os.path.join(engine, "runtimes", "win-x64", "native", gamewindow.BROWSER[1]), os.path.join(TARGET, gamewindow.BROWSER[1]))
     with tempfile.TemporaryDirectory() as folder:
-        for name in play.PLAYABLE.values():
+        for name in games():
             names_file = os.path.join(folder, "Game.cs")
             with open(names_file, "w", encoding="utf-8") as handle:
                 handle.write(names(name))

@@ -23,6 +23,7 @@ import time
 import webbrowser
 
 from . import paths
+from .program import THIS
 
 IS_LINUX = sys.platform.startswith("linux")
 ENGINE = "PySide6"
@@ -173,7 +174,7 @@ def worked(version: str) -> None:
 
 def start_options() -> dict:
     """What webview.start() is told: on Linux Qt before GTK, and the icon, which the other systems take from the program."""
-    return {"gui": "qt", "icon": paths.resource("static", "icon.png")} if IS_LINUX else {}
+    return {"gui": "qt", "icon": paths.resource(*THIS.icon)} if IS_LINUX else {}
 
 
 # ── Where a window was ───────────────────────────────────────────────────────

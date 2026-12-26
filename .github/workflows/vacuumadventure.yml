@@ -1,0 +1,140 @@
+# VacuumAdventure as a game of its own, for Windows, macOS and Linux: built, packed in every way it is offered, and each package installed,
+# started and made to update itself once (scripts/build_desktop.py, scripts/rehearse_update.py).
+#
+# This publishes nothing. "Run workflow" and a push to the branch the game is made on are trials; their packages lie at the run for some
+# days. The game is published in its own repository, Crypto90/VacuumAdventure, whose workflow calls this one (desktop/release.yml) and says
+# which state of this repository it wants.
+#
+# As in build.yml, everything that runs here is named exactly.
+name: VacuumAdventure
+
+on:
+  push:
+    branches: [standalone-app]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      source:
+        description: The commit of Crypto90/TikNova to build
+        type: string
+        required: true
+      version:
+        description: The version it has to be, as the tag says it
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: Windows
+          - os: macos-15
+            name: macOS
+          - os: macos-15-intel
+            name: macOS-Intel
+          - os: ubuntu-22.04            # an old one on purpose: a build does not run on a Linux that is older than the one it was made on
+            name: Linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.source && 'Crypto90/TikNova' || github.repository }}
+          ref: ${{ inputs.source || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Linux packages for the window, the controllers and the packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake libudev-dev python3-tk xvfb libegl1 libgl1 libopengl0 libnss3 libasound2 libxkbcommon-x11-0 libxkbfile1 libxcomposite1 libxdamage1 libxrandr2 libxtst6 \
+            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 squashfs-tools rpm fuse3
+      - name: Install
+        env:                                    # for Intel Macs, see build.yml
+          GGML_NATIVE: "OFF"
+          BUILD_SHARED_LIBS: "OFF"
+          GGML_METAL: "OFF"
+          MACOSX_DEPLOYMENT_TARGET: "11.0"
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python scripts/fetch_sdl.py
+      - name: The window of the game
+        if: runner.os == 'Windows'
+        run: python scripts/build_game_windows.py vacuumadventure
+      - name: Tests of the game
+        shell: bash
+        run: |
+          TESTS="tests/test_alone.py tests/test_desktop.py tests/test_updater.py tests/test_phone.py tests/test_pads.py"
+          if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a python -m pytest $TESTS -q; else python -m pytest $TESTS -q; fi
+      - name: Build it and make its packages
+        run: python scripts/build_desktop.py
+      - name: The Linux build opens a window of its own
+        if: runner.os == 'Linux'
+        run: xvfb-run -a dist/vacuumadventure/VacuumAdventure/VacuumAdventure --check-window
+      - name: Install every package and rehearse an update
+        shell: bash
+        env:
+          WANTED: ${{ inputs.version }}
+        run: |
+          HERE=$(python -c "import sys; sys.path.insert(0, '.'); from tiknova.program import VACUUMADVENTURE; print(VACUUMADVENTURE.version)")
+          if [ -n "$WANTED" ] && [ "${WANTED#v}" != "$HERE" ]; then echo "This source is version $HERE, not $WANTED."; exit 1; fi
+          cd dist/vacuumadventure/packages
+          rehearse() { python ../../../scripts/rehearse_update.py --program vacuumadventure --version "$HERE" "$@"; }
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            rehearse --archive VacuumAdventure-Windows.zip
+            rehearse --archive VacuumAdventure-Windows.zip --from "$(cygpath -wa VacuumAdventure-Windows-Setup.exe)"
+          elif [ "$RUNNER_OS" = "macOS" ]; then
+            ZIP=$(ls ./*.zip)
+            rehearse --archive "$ZIP"
+            rehearse --archive "$ZIP" --from "${ZIP%.zip}.dmg"
+          else
+            rehearse --archive VacuumAdventure-Linux.tar.gz
+            rehearse --archive VacuumAdventure-Linux.AppImage
+            (cd ../../.. && python scripts/build_desktop.py --older)
+            sudo env "PATH=$PATH" python ../../../scripts/rehearse_update.py --program vacuumadventure --version "$HERE" --archive VacuumAdventure-Linux.deb --from ../older/VacuumAdventure-Linux.deb
+            xvfb-run -a vacuumadventure --check-window
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: VacuumAdventure-${{ matrix.name }}
+          path: dist/vacuumadventure/packages/*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: runner.os == 'Linux'
+        with:
+          name: rehearsal-rpm
+          path: |
+            dist/vacuumadventure/older/VacuumAdventure-Linux.rpm
+            scripts/rehearse_update.py
+          retention-days: 1
+          if-no-files-found: error
+
+  # The package for Fedora and openSUSE on a Fedora: whether it names everything it needs shows only where nothing else was installed.
+  fedora:
+    needs: build
+    runs-on: ubuntu-latest
+    container: fedora:43
+    steps:
+      - name: What the rehearsal needs
+        run: dnf install -y python3 procps-ng iproute xorg-x11-server-Xvfb
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: VacuumAdventure-Linux
+          path: packages
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: rehearsal-rpm
+          path: rehearsal
+      - name: Install the package and rehearse an update
+        run: |
+          VERSION=$(rpm -qp --qf '%{VERSION}' packages/VacuumAdventure-Linux.rpm)
+          python3 rehearsal/scripts/rehearse_update.py --program vacuumadventure --version "$VERSION" --archive packages/VacuumAdventure-Linux.rpm --from rehearsal/dist/vacuumadventure/older/VacuumAdventure-Linux.rpm
+          xvfb-run -a vacuumadventure --check-window

@@ -21,10 +21,18 @@ class Program(NamedTuple):
     lock: str                   # the name Windows knows a running copy by
     before: str = ""            # an older name of its folder, whose data it takes along
     version: str = ""           # empty: the one in core.py, which is TikNova's
+    windows: str = ""           # what the program is called on Windows, without .exe; empty: like its name
+    repository: str = ""        # its releases on GitHub are its updates (updater.py)
+    downloads: tuple = ()       # which of their files is for which computer: (what updater.py calls it, the name of the file)
+    icon: tuple = ("static", "icon.png")
 
 
-TIKNOVA = Program("tiknova", "TikNova", "tiknova", "TIKNOVA_DATA_DIR", 5000, "TikNova_SingleInstance_Mutex_v5", before="LiveNova")
-VACUUMADVENTURE = Program("vacuumadventure", "VacuumAdventure", "vacuumadventure", "VACUUMADVENTURE_DATA_DIR", 5300, "VacuumAdventure_SingleInstance_Mutex", version="0.1.0")
+TIKNOVA = Program("tiknova", "TikNova", "tiknova", "TIKNOVA_DATA_DIR", 5000, "TikNova_SingleInstance_Mutex_v5", before="LiveNova", repository="Crypto90/TikNova", downloads=(
+    ("win32", "TikNova-Windows.zip"), ("darwin", "TikNova-macOS.zip"), ("darwin-intel", "TikNova-macOS-Intel.zip"), ("linux", "TikNova-Linux.tar.gz")))
+# On Windows VacuumAdventure.exe is the program the window of the game belongs to, here as in TikNova (gamewindow.py). So the one that starts it has another name.
+VACUUMADVENTURE = Program("vacuumadventure", "VacuumAdventure", "vacuumadventure", "VACUUMADVENTURE_DATA_DIR", 5300, "VacuumAdventure_SingleInstance_Mutex", version="0.1.0", windows="VacuumAdventureApp", repository="Crypto90/VacuumAdventure", downloads=(
+    ("win32", "VacuumAdventure-Windows.zip"), ("darwin", "VacuumAdventure-macOS.zip"), ("darwin-intel", "VacuumAdventure-macOS-Intel.zip"), ("linux", "VacuumAdventure-Linux.tar.gz"),
+    ("linux-appimage", "VacuumAdventure-Linux.AppImage"), ("linux-deb", "VacuumAdventure-Linux.deb"), ("linux-rpm", "VacuumAdventure-Linux.rpm")), icon=("static", "img", "apps", "vacuumadventure.png"))
 PORTS = 40
 FAMILY = {"tiknova": "https://github.com/Crypto90/TikNova", "controltogether": "https://controltogether.com", "cryptopad": "https://github.com/Crypto90/CryptoPad"}      # what the game points to: the sister apps
 

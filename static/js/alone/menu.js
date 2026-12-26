@@ -242,7 +242,7 @@
           if (!isOpen(deck)) {
             if (!its) return;                                      // the shop has it no longer
             const busy = loading(told);
-            if (its.waits) { side.appendChild(el("p", "remark", say("This level needs a newer version of this app. Update it first."))); return; }
+            if (its.waits) { side.appendChild(el("p", "remark", say("This level needs a newer version of this app. Update it first."))); if (ALONE.updates) side.appendChild(wide("updates", say("Updates"), ALONE.updates.said(), null, "", function () { turn("updates"); })); return; }
             if (its.state !== "locked") { side.appendChild(el("p", "remark", told.busy.level === deck ? say("Downloading…") : busy || say("This level is yours, but its files are not on this device yet.") + (told.busy.error ? " " + sorry(told.busy.error) : ""))); if (!busy) big("load", say("Download it now"), "", null, "", function () { deal("refresh", {}); }).classList.add("first"); }
             if (chooses(its)) choosing().classList.toggle("first", its.state === "locked"); else if (its.state === "locked") side.append(offers(), wide("code", say("I have a code"), say("It is in the e-mail from Ko-fi."), null, "", function () { turn("code"); }));
             return;
@@ -264,6 +264,7 @@
           two.append(box(say("Your code"), [
             how ? el("p", "remark how", how) : null,
             wide("code", say("Enter a code"), say("It is in the e-mail from Ko-fi."), null, "", function () { turn("code"); }),
+            told.late && ALONE.updates ? leads("updates", say("Updates"), function () { return ALONE.updates.said(); }) : null,
             leads("lost", say("Code lost?"), function () { return ""; }),
             told.redeemed ? act("refresh", say("Look for my levels again"), function () { deal("refresh", {}, function () { return say("That is up to date now."); }); }) : null,
             told.redeemed ? act("release", say("Remove this device"), function () { sure({ title: say("Remove this device?"), word: say("Remove"), run: function () { return deal("release", {}, function () { back(); return ""; }); },
@@ -293,6 +294,7 @@
               flip({ key: "autopilot", word: say("Auto mode"), note: say("The robot cleans by itself, and you watch"), under: true, on: function () { return state.autopilot; }, set: function (on) { set({ autopilot: on }); } }),
               flip({ key: "hud", word: say("Show time and progress"), note: say("Off: only the place and your robot"), under: true, on: function () { return state.hud; }, set: function (on) { set({ hud: on }); } }),
               leads("language", say("Language"), function () { return tongue; }),
+              ALONE.updates ? leads("updates", say("Updates"), function () { return ALONE.updates.said(); }) : null,
             ]),
             box(say("Sound and picture"), [
               much({ key: "volume", word: say("Sound effects"), now: function () { return sound().on ? sound().volume : 0; }, set: function (n) { set(n ? { sound: true, volume: n } : { sound: false }); } }),
@@ -305,6 +307,8 @@
         } },
       streams: { title: function () { return say("One game, two streams"); }, note: function () { return say("Stream tall to TikTok and wide to Twitch at the same time, while you play in the window of the game, in fullscreen too. Each picture is a window of its own with a layout of its own. The game runs only once and is heard only once, so the second picture costs little."); },
         make: function () { ALONE.streams.make({ body: body, el: el, flip: flip, box: box, button: button, update: update, picture: function () { return pictured(state.deck); } }); }, first: function () { return "tall-on"; } },
+      updates: { title: function () { return say("Updates"); }, note: function () { return ALONE.updates.note(); },
+        make: function () { ALONE.updates.make({ body: body, el: el, flip: flip, box: box, wide: wide, update: update, news: news, visit: visit }); }, sells: function () { return ALONE.updates.looks(); }, first: function () { return ALONE.updates.first(); } },
       surprises: { title: function () { return say("Surprises"); }, note: function () { return say("When you play on your own, something happens by itself now and then. You decide how often."); },
         make: function () {
           const four = el("div", "four", ""), what = effects(), alone = rules.alone, two = el("div", "two", ""), rare = alone.once, all = function () { return state.surprises === "sometimes" || state.surprises === "often"; }, none = function () { return state.surprises === "off"; };
@@ -413,6 +417,7 @@
       refresh(); if (!menu.open || sells() === seenAs) return;
       const now = document.activeElement; lay(now && now.dataset.key, true);
     };
+    if (ALONE.updates) ALONE.updates.changed = function () { corner(); ALONE.changed(); };
     /** The controller goes through what is seen now, and begins where the focus is. */
     function steer() { const pad = page.pad(); if (!pad || !menu.open || gone) return; if (held && document.activeElement && document.activeElement.id === "menu-write") focus(""); pad.menu(root, { back: back }); }
     function refresh() {
@@ -540,6 +545,10 @@
       $("menu-keys").replaceChildren(key(by("south", tv ? "OK" : say("Enter")), say("Choose")), key(by("east", tv ? say("Back") : "Esc"), tv && !used ? "" : say("Back")));
       hints(); lines_(); redraw(); steer();
     };
+    if (ALONE.updates) $("menu-more").appendChild(button("fresh", "newer", function () { turn("updates"); }));
+    /** A newer version is shown where it is seen without looking for it, and is in nobody's way there. */
+    function corner() { const one = $("menu-more").querySelector(".fresh"); if (one) { one.textContent = ALONE.updates.corner(); one.hidden = !one.textContent; } }
+    corner();
     [["apps", say("More apps from us"), function () { turn("apps"); }], ["quit", say("Quit"), function () { ALONE.quit().then(function () { page.rests(true); gone = true; document.body.appendChild(el("p", "goodbye", say("The game has ended. You can close this window."))); }); }]].forEach(function (one) { const b = button("", one[0], one[2]); b.textContent = one[1]; $("menu-more").appendChild(b); });
     $("menu-back").innerHTML = ARROW; $("menu-back").setAttribute("aria-label", say("Back")); $("menu-back").dataset.key = "back"; $("menu-back").addEventListener("click", back);
 

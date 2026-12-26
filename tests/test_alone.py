@@ -36,7 +36,7 @@ class Program:
 
     def __init__(self, folder: Path, *more: str, shop: str = ""):
         self.folder, self.port = folder, free_port()
-        environment = {**os.environ, "TIKNOVA_LANGUAGE": "en", "HOME": str(folder / "home"), "TIKNOVA_DATA_DIR": str(folder / "tiknova")}
+        environment = {**os.environ, "TIKNOVA_LANGUAGE": "en", "HOME": str(folder / "home"), "TIKNOVA_DATA_DIR": str(folder / "tiknova"), "VACUUMADVENTURE_UPDATE_FEED": "http://127.0.0.1:9/nothing"}      # no test asks GitHub
         self.process = subprocess.Popen([sys.executable, *([str(ROOT / "tests" / "made_up_shop.py"), shop] if shop else [str(ROOT / "vacuumadventure.py")]), "--no-window", "--port", str(self.port), "--data-dir", str(folder / "game"), *more],
                                         env=environment, cwd=folder, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8")
         deadline = time.time() + 40
@@ -115,7 +115,7 @@ def test_it_opens_the_game_that_was_played_last(game):
 
 def test_nothing_of_tiknova_is_in_it(game):
     """No dashboard, no chat, no settings of a stream: an address of TikNova that is not the game's does not exist here."""
-    for address in ("/overlay/home", "/api/status", "/api/settings", "/api/home/state", "/api/shine/state", "/widget", "/api/companion", "/api/update"):
+    for address in ("/overlay/home", "/api/status", "/api/settings", "/api/home/state", "/api/shine/state", "/widget", "/api/companion", "/api/open_url"):
         assert game.ask(address)[0] == 404, address
     assert "TikNova" not in game.get("/play/home").split("<body", 1)[0]
 
@@ -129,6 +129,21 @@ def test_every_address_its_page_asks_is_there(game):
     for page in ("home", "shine"):
         for address in set(re.findall(r'(?:src|href)="(/[^"{?]+)', game.get("/play/" + page))):
             assert game.ask(address)[0] == 200, address
+
+
+def test_a_copy_that_lacks_something_says_so(tmp_path):
+    """--self-test: the updater asks the new version with it. A page that cannot be shown has to be noticed, and so has a file that a page asks for."""
+    code = ("import sys, os; sys.argv = ['x']; import vacuumadventure as game, jinja2\nfrom tiknova import alone\n"
+            "lost = sys.stdin.read()\n"
+            "from flask import templating\nfind = templating.DispatchingJinjaLoader.get_source\n"
+            "def get_source(self, environment, name):\n    if name == lost: raise jinja2.TemplateNotFound(name)\n    return find(self, environment, name)\n"
+            "templating.DispatchingJinjaLoader.get_source = get_source\nsys.exit(game._self_test(os.environ['REPORT']))")
+    for lost, good in (("", True), ("dashboard/_sound.html", False), ("alone/soon.html", False)):
+        folder, report = tmp_path / (lost.replace("/", "_") or "all"), tmp_path / "report.txt"
+        done = subprocess.run([sys.executable, "-c", code], cwd=ROOT, input=lost, env={**os.environ, "REPORT": str(report), "VACUUMADVENTURE_DATA_DIR": str(folder), "TIKNOVA_DATA_DIR": str(folder)}, capture_output=True, text=True, timeout=90)
+        said = report.read_text(encoding="utf-8")
+        assert ("ok server" in said) is good and (done.returncode == 0 or not good), said + done.stderr[-1500:]
+        assert good or "cannot be shown (500)" in said and done.returncode != 0, said
 
 
 def test_its_folder_is_its_own(game):
@@ -442,7 +457,7 @@ def pages(game, tmp_path_factory):
 
 
 @needs_node
-@pytest.mark.parametrize("part", ["start", "rounds", "settings", "alone", "shop", "phone", "streams", "shine"])
+@pytest.mark.parametrize("part", ["start", "rounds", "settings", "alone", "shop", "phone", "streams", "updates", "shine"])
 def test_the_menu(pages, part):
     """The start screen, its pages, the pause, the surprises and the winners' card: the real page in Node (tests/menu_check.mjs)."""
     result = subprocess.run(["node", str(ROOT / "tests" / "menu_check.mjs"), str(pages), part], capture_output=True, text=True, encoding="utf-8", timeout=120)

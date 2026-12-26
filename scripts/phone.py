@@ -82,12 +82,23 @@ def only_tiknova(taken: list[str], pages: list[str]) -> set[str]:
     return {text for text in texts if text not in here and (text in there or text in plain)}
 
 
-def pages() -> dict[str, str]:
-    """Both games, in English."""
+def pages(**how) -> dict[str, str]:
+    """Both games, in English. ``how`` says otherwise than for a phone what the templates are told."""
     from flask import render_template
     from tiknova import alone, core, program
     with core.app.test_request_context("/"):
-        return {world: render_template(f"overlays/{world}.html", overlay=alone.WORLDS[world], version=program.VACUUMADVENTURE.version, program=program.VACUUMADVENTURE.name, alone=True, phone=True) for world in WORLDS}
+        return {world: render_template(f"overlays/{world}.html", overlay=alone.WORLDS[world], version=program.VACUUMADVENTURE.version, program=program.VACUUMADVENTURE.name, **(how or {"alone": True, "phone": True})) for world in WORLDS}
+
+
+def files(pages: list[str], also: tuple = ()) -> list[str]:
+    """What these pages are made of and what the game loads while it runs. Only what belongs to the project, and nothing that is lacking."""
+    here = tracked()
+    asked = {address.lstrip("/") for page in pages for address in re.findall(r'(?:src|href)="(/static/[^"]+)"', page)}
+    taken = sorted({name for name in here if name.startswith(tuple(part + "/" for part in FOLDERS)) or name in FILES} | asked | set(also))
+    lacking = [name for name in taken if name not in here or not (ROOT / name).is_file()]
+    if lacking:
+        raise SystemExit("this is not part of the project: " + ", ".join(lacking))
+    return taken
 
 
 def info_js(info: dict) -> str:
@@ -99,14 +110,10 @@ def info_js(info: dict) -> str:
 
 def write(folder: Path) -> None:
     from tiknova import i18n
-    here, info, both = tracked(), constants(), pages()
+    info, both = constants(), pages()
     if folder.exists():
         shutil.rmtree(folder)
-    asked = {address.lstrip("/") for page in both.values() for address in re.findall(r'(?:src|href)="(/static/[^"]+)"', page)} | {"static/js/alone/first.js"}
-    taken = sorted({name for name in here if name.startswith(tuple(part + "/" for part in FOLDERS)) or name in FILES} | asked)
-    lacking = [name for name in taken if name not in here or not (ROOT / name).is_file()]
-    if lacking:
-        raise SystemExit("this is not part of the project: " + ", ".join(lacking))
+    taken = files(list(both.values()), ("static/js/alone/first.js",))
     for name in taken:
         (folder / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / name, folder / name)
