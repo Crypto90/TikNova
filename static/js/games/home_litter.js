@@ -266,6 +266,7 @@
           }
           one.ride = 0;
           if (!falls && one.y < under + ROOF && one.kind !== "hair" && (far < R + 0.03 || pull > 0.3 && dx * sin + dz * cos > 0 && far < near(one, k) || pull > 0.3 && spin && one.y < under + 0.3 && bristles(dx, dz))) touch(one, dx, dz, far, (dx * sin + dz * cos) / (far || 1), pull);
+          if (one.sucked) { n++; continue; }                      // caught just now: from here on it is drawn in, not flown one more step past the mouth
           one.vy -= HEAVY * dt; if (one.vy < -SINK) one.vy = -SINK; if (k.falls && one.vy < -k.falls) { one.vy = -k.falls; const s_ = one.y * 2.1 + one.b; one.vx += Math.cos(s_) * 3 * dt; one.vz += Math.sin(s_) * 3 * dt; } const bottom = lies(one);      // what is light sways down
           if (!falls) {
             if (!one.thrown || one.vy <= 0) { const force = draws(k, far, (dx * sin + dz * cos) / (far || 1), pull, more); if (force > 0.02 && one.y < under + ROOF) { const mx = rider.x + sin * MOUTH - one.x, mz = rider.z + cos * MOUTH - one.z, way = Math.hypot(mx, mz) || 1; drawn = force; one.vx += mx / way * force * 80 * dt; one.vz += mz / way * force * 80 * dt; if (one.y < under + 0.3) one.vy += force * k.light * 11 * dt; } }

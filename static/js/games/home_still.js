@@ -36,7 +36,7 @@
       t.matrixWorldAutoUpdate = t.target.matrixWorldAutoUpdate = false; return t;
     };
     const eye = new THREE.PerspectiveCamera(), dot = new THREE.WebGLRenderTarget(4, 4), stage = new THREE.Scene(), own = lights.map(function (light) {
-      light.shadow.autoUpdate = false; if (!light.shadow.map) light.shadow.map = sheet(light.shadow.mapSize); const near = new THREE.Frustum(), asked = light.shadow.getFrustum;
+      light.shadow.autoUpdate = false; const near = new THREE.Frustum(), asked = light.shadow.getFrustum;
       const o = { light: light, twin: twin(light), next: null, stale: true, job: null, pace: 0, age: 0, part: null, near: near, at: new THREE.Vector3(1e9, 0, 0), to: new THREE.Vector3(), want: light.position.clone(), aim: light.target.position.clone(), asked: asked };
       if (asked) light.shadow.getFrustum = function () { return o.part ? near : asked.apply(light.shadow, arguments); }; return o;      // round the robot only what stands there has to be drawn
     });
@@ -94,11 +94,12 @@
           else if (sees !== k.seen) { k.seen = sees; changed = true; }
         }
         // One lamp more has its turn in this picture: the one that has waited longest
-        let turn = null; own.forEach(function (o) { o.age += 1; if (o.light.shadow.needsUpdate) o.age = 0; else if (o.light.intensity > 0.001 && o.age >= LATE && (!turn || o.age > turn.age)) turn = o; }); if (turn && who) { turn.light.shadow.needsUpdate = true; turn.age = 0; }
+        let turn = null; own.forEach(function (o) { o.age += 1; if (o.light.shadow.needsUpdate) o.age = 0; else if (o.light.shadow.map && o.light.intensity > 0.001 && o.age >= LATE && (!turn || o.age > turn.age)) turn = o; }); if (turn && who) { turn.light.shadow.needsUpdate = true; turn.age = 0; }
         own.forEach(function (o) {
-          const l = o.light, whole = l.shadow.needsUpdate;
+          const l = o.light, whole = l.shadow.needsUpdate; if (!l.shadow.map) { if (!whole) return; l.shadow.map = sheet(l.shadow.mapSize); l.shadow.camera.updateProjectionMatrix(); }      // only a light that is asked for its shadows gets a picture for them: an empty one is refused by the graphics card, none at all means light everywhere
           if (!l.position.equals(o.at)) o.want.copy(l.position); if (!l.target.position.equals(o.to)) o.aim.copy(l.target.position);      // whoever moves the light sets where it is to be: here it goes there in steps
           if (changed) { o.stale = true; o.job = null; }
+          if (!o.stale && !frame(o.twin.shadow.map)) { o.stale = true; o.job = null; }      // the graphics card has forgotten everything (its driver was started again)
           if (o.stale) { if (whole) { pose(o, o.twin); draw(o.twin, all(), true); o.stale = false; o.at.copy(o.want); o.to.copy(o.aim); o.job = null; o.pace = 0; } }
           else {
             const job = o.job; if (job && job.left.length === 0 && whole) { const t = o.twin; o.twin = o.next; o.next = t; o.at.copy(job.at); o.to.copy(job.to); o.job = null; }
@@ -111,7 +112,7 @@
         });
       },
       /** The place is left. */
-      end: function () { renderer.clear = clear; stage.children.length = 0; own.forEach(function (o) { [o.twin, o.next].forEach(function (t) { if (t) { t.shadow.map.dispose(); t.dispose(); } }); if (o.asked) o.light.shadow.getFrustum = o.asked; o.part = null; o.light.shadow.map.scissorTest = false; }); dot.dispose(); } };
+      end: function () { renderer.clear = clear; stage.children.length = 0; own.forEach(function (o) { [o.twin, o.next].forEach(function (t) { if (t) { t.shadow.map.dispose(); t.dispose(); } }); if (o.asked) o.light.shadow.getFrustum = o.asked; o.part = null; if (o.light.shadow.map) o.light.shadow.map.scissorTest = false; }); dot.dispose(); } };
     return still;
   };
 })();
