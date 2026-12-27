@@ -38,7 +38,8 @@ async function start(now = {}, { tab = "live", preview = {}, status = "connected
     if (at === "/api/translate/config") return { languages: ["en", "de", "es"], config: { my_language: "en", voices: {} } };
     if (at === "/api/music") return { where: "", left: 0, settings: { here: false }, spotify: { running: false, can: [] }, position: {}, queue: [], playback_state: "paused" };
     if (at === "/api/update") return { update: { available: false, current: "1", notes: "" } };
-    if (at === "/api/dictation") return { dictation: { able: false } };
+    if (at === "/api/dictation") return { dictation: options.model ? { able: true, ready: true, loaded: true, percent: 0, error: "", size: "1.6 GB" } : { able: false } };
+    if (at === "/api/settings") return { tiktok_username: "me" };
     if (at === "/api/sounds") return { sounds: said.sounds };
     if (at === "/api/timer" || at === "/api/timer/add") return { timer: { remaining: 60, running: true, added: said.full ? 0 : 300, on_end_rule: 0, gifts: {} } };
     return { presets: [], rules: [], goals: [], events: [], likes: [], view: {}, messages: [], queue: [], entrants: [], history: [], sounds: [], files: [], voices: [], scenes: [], sources: [], profiles: [], overlays: [], games: {}, users: [], log: [], config: {}, gifts: [] };
@@ -92,8 +93,21 @@ await part(async () => {
   await page.tell({ panel: "" });
   check("closed again: the tab from before, and everything where it was", !page.panel() && page.tab() === "goals" && alike(order(), was) && !page.shows("#ck-head") && !page.shows("#ck-game"), [page.tab(), order()]);
   check("every title is back that was there before", titles.every(([node, words]) => !node.isConnected || node.title === words) && page.document.querySelectorAll("[data-title]").length === 0, titles.filter(([node, words]) => node.isConnected && node.title !== words).map(([node, words]) => [node.tagName, node.id, words, node.title]));
-  const places = page.said.places.length; await page.pass(9000); check("and nothing more is said", page.said.places.length === places);
+  const places = page.said.places.length; await page.pass(50); check("drawn without the panel: that is said, and only then Windows shows this window to others again", page.said.places.length === places + 1 && page.said.places.at(-1) === null, page.said.places.slice(-2));
+  await page.pass(9000); check("and nothing more", page.said.places.length === places + 1, page.said.places.length - places);
   check("nothing went wrong in the scripts", page.errors.length === 0, page.errors);
+});
+
+// ── What she had not saved yet ──
+await part(async () => {
+  const page = await start({}, { tab: "settings" }), { $ } = page, field = $("#settings-username"), main = $("#main-content");
+  check("(the field is filled by the server)", field.value === "me", field.value); field.focus(); field.value = ""; page.type("mel"); main.scrollTop = 480;
+  await page.slide(); check("the panel opens over a field that is half typed", page.panel() && page.tab() === "live"); await page.tell({ panel: "" }); await page.pass(50);
+  check("closed: what was typed still stands there, as far down as before", page.tab() === "settings" && field.value === "mel" && main.scrollTop === 480, [field.value, main.scrollTop]);
+  await page.slide(); await page.tell({ panel: "" }); await page.pass(50); check("and once more after the next time", field.value === "mel" && main.scrollTop === 480, [field.value, main.scrollTop]);
+  page.window.TN.show("goals"); await page.settle(); page.window.TN.show("settings"); await page.settle(); check("who leaves the tab herself finds what is saved, as ever", field.value === "me" && main.scrollTop === 0, [field.value, main.scrollTop]);
+  const here = await start(), { $: $$ } = here; $$("#main-content").scrollTop = 220; await here.slide(); check("the panel begins at the top", $$("#main-content").scrollTop === 0); await here.tell({ panel: "" }); check("on the Live page she is back where she was, too", $$("#main-content").scrollTop === 220);
+  check("nothing went wrong in the scripts", page.errors.length === 0 && here.errors.length === 0, page.errors);
 });
 
 // ── F8 ──
@@ -152,6 +166,30 @@ await part(async () => {
   check("nothing went wrong in the scripts", page.errors.length === 0, page.errors);
 });
 
+// ── What was typed before, what is dragged, and what stands in a title ──
+await part(async () => {
+  const page = await start(), { $ } = page, plain = page.document.createElement("input"), named = page.document.createElement("input"), send = (node, what) => { const event = new page.window.Event(what, {}); node.dispatchEvent(event); return event; };
+  named.setAttribute("autocomplete", "nickname"); $("#section-live .lv-chat").append(plain, named); const offers = () => page.document.querySelectorAll("input, textarea").filter((node) => node.getAttribute("autocomplete") !== "off");
+  check("without the panel a field offers what was typed before, and a picture can be dragged", offers().length > 2 && !send(plain, "dragstart").defaultPrevented);
+  await page.slide(); check("in the panel no field offers anything", offers().length === 0, offers().map((node) => node.id)); check("and nothing can be dragged", send(plain, "dragstart").defaultPrevented);
+  const late = page.document.createElement("div"); late.innerHTML = "<input>"; $("#section-live .lv-chat").append(late); await page.settle(); check("not even one that is drawn later", offers().length === 0);
+  const sign = page.document.createElement("button"), tips = () => page.document.querySelectorAll(".ck-tip"); sign.title = "What <b>it</b> does"; sign.box = [900, 300, 40, 36]; $("#section-live .lv-chat").append(sign); await page.settle();
+  send(sign, "mouseover"); await page.pass(300); check("the mouse on a sign: nothing for a moment", tips().length === 0); await page.pass(300); check("then the page draws what it means, as text", tips().length === 1 && tips()[0].textContent === "What <b>it</b> does" && !tips()[0].querySelector("b"), tips().map((node) => node.textContent));
+  send(sign, "mouseover"); await page.pass(600); check("it stays while the mouse is there", tips().length === 1); send(plain, "mouseover"); check("and goes with it", tips().length === 0); await page.pass(600); check("a field without such a text has none", tips().length === 0);
+  send(sign, "mouseover"); await page.pass(600); page.mouse($("#main-content")); check("a press takes it away", tips().length === 0); send(plain, "mouseover"); send(sign, "mouseover"); await page.pass(600); sign.remove(); late.append(page.document.createElement("i")); await page.settle(); check("the list is painted anew without that button: its text goes, too", tips().length === 0);
+  $("#section-live .lv-chat").append(sign); send(plain, "mouseover"); send(sign, "mouseover"); await page.pass(600); await page.tell({ panel: "" }); check("closed: none is left", tips().length === 0); send(plain, "mouseover"); send(sign, "mouseover"); await page.pass(900); check("and without the panel the engine shows it itself", tips().length === 0 && sign.getAttribute("title") === "What <b>it</b> does");
+  check("the fields offer again what they offered", !plain.hasAttribute("autocomplete") && named.getAttribute("autocomplete") === "nickname" && !late.firstElementChild.hasAttribute("autocomplete") && page.document.querySelectorAll("[data-offers]").length === 0); check("and dragging works again", !send(plain, "dragstart").defaultPrevented && page.errors.length === 0, page.errors);
+});
+
+// ── The microphone: the first time the engine asks in a window of its own, and that one is on stream ──
+await part(async () => {
+  const page = await start({}, { model: true }), { $, window } = page, button = $("#section-live [data-mic]"), press = async () => { for (const what of ["pointerdown", "pointerup"]) { button.dispatchEvent(new window.Event(what, { button: 0, pointerId: 1 })); await page.pass(900); } };
+  let asked = 0; window.MediaRecorder = class {}; window.navigator.mediaDevices = { getUserMedia: async () => { asked++; throw Object.assign(new Error("no"), { name: "NotAllowedError" }); } }; let state = "prompt"; window.navigator.permissions = { query: async ({ name }) => ({ state: name === "microphone" ? state : "granted" }) };
+  const words = () => $("#toasts").textContent, quiet = () => $("#toasts").querySelectorAll(".tn-toast").forEach((node) => node.remove());
+  await page.slide(); await press(); check("in the panel it is not asked for: she is told where to do it", asked === 0 && words().includes("Go back to the game, open TikNova as usual and press this button there once."), [asked, words()]); quiet();
+  state = "granted"; await press(); check("once she has allowed it, it is used here as well", asked === 1, asked); quiet(); state = "prompt"; await page.tell({ panel: "" }); await press(); check("and outside of the panel the engine asks, as ever", asked === 2 && !words().includes("Go back to the game"), [asked, words()]);
+});
+
 // ── The place of the game when there is no picture ──
 await part(async () => {
   const page = await start(), { $ } = page, says = () => $("#ck-game").textContent.replace(/\s+/g, " ").trim();
@@ -179,6 +217,10 @@ await part(async () => {
   await page.press("#ck-sound"); const files = () => $("#ck-sounds").querySelectorAll("button"); check("the sounds are a list in the page", page.shows("#ck-sounds") && $("#ck-sound").getAttribute("aria-expanded") === "true" && alike(files().map((node) => node.textContent), ["Drum roll", "<b>x</b>"]), $("#ck-sounds").textContent);
   await page.press(files()[0]); await page.press(files()[1]); check("one press plays one, and the list stays", alike(page.posts("/api/sounds/play"), [{ filename: "Drum roll.mp3" }, { filename: "<b>x</b>.wav" }]) && page.shows("#ck-sounds"));
   files()[0].focus(); page.key("Escape"); check("Escape closes it", !page.shows("#ck-sounds") && page.document.activeElement === $("#ck-sound")); page.said.sounds = []; await page.press("#ck-sound"); check("no sounds: said so", $("#ck-sounds").textContent.trim() === "No sounds yet"); await page.press("#ck-sound"); check("the button closes it, too", !page.shows("#ck-sounds"));
+  $("#ck-quick").box = [1314, 60, 270, 145]; $("#music").box = [616, 774, 968, 110]; await page.press("#ck-sound"); check("the list ends above the player, however long it is", $("#ck-sounds").style["--room"] === "555px", $("#ck-sounds").style["--room"]);
+  await page.press($("#live-chat")); check("a press beside it closes it", !page.shows("#ck-sounds") && $("#ck-sound").getAttribute("aria-expanded") === "false"); await page.press("#ck-sound"); const field = $("#section-live [data-bar='text']"); field.focus(); page.key("Escape"); check("Escape does it from wherever the keyboard is, which stays there", !page.shows("#ck-sounds") && page.document.activeElement === field);
+  await page.press("#ck-sound"); page.window.TN.modal.open("welcome-modal"); await page.settle(); page.key("Escape"); await page.settle(); check("over a dialog Escape belongs to the dialog", $("#welcome-modal").classList.contains("hidden")); page.window.TN.modal.close("welcome-modal"); page.key("Escape"); await page.settle();
+  check("the keyboard comes to these buttons where the eye does: after the preview and before the lists", page.document.querySelectorAll("#pv-main,#ck-quick,.lv-act,.lv-chat,#music").map((node) => node.id || (node.classList.contains("lv-act") ? "activity" : "chat")).join() === "pv-main,ck-quick,activity,chat,music");
   await page.press("#ck-levels"); check("another level: back in the game, with its list open", alike(page.said.closed, ["levels"]) && !page.panel());
   await page.tell({ game: "lamp", name: "Lamplighter" }); await page.slide(); check("Lamplighter has no levels", !page.shows("#ck-levels") && $("#ck-game").textContent.trim() === "Lamplighter");
   for (const [state, words] of [["paused", "Paused"], ["disconnected", "Not live"]]) { page.said.status = state; page.news("tiktok_status"); await page.pass(1200); check(`the head says: ${words}`, $("#ck-live").textContent === words, $("#ck-live").textContent); }

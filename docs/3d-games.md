@@ -53,6 +53,8 @@ For streamers who play in full screen and still want to see who writes. Both are
 - **Nothing else moves.** The window of the game stays where it is and as big as it is, also in full screen, and so do your captures of it. TikNova's window goes back to its old place. TikNova never minimises LIVE Studio and presses nothing in it.
 - **To LIVE Studio or OBS.** Once TikNova has seen one of them running on your computer, F9 takes you from the game to that program, and F9 again back to the game. The automatic mode does not drive then; if you want it to, press F8 first.
 - **F8 is taken?** If one of your own hotkeys is F8, it stays yours. The panel then opens with the round button.
+- **Speaking instead of typing.** Before the microphone button works for the first time, Windows asks whether TikNova may use the microphone, in a window your viewers could see. So the panel does not ask: open TikNova as usual once, press the button there and allow it.
+- **The game ends while the panel is open.** TikNova stays in front, and it stays out of every recording until you go to another window. So nothing of it is suddenly on stream.
 
 **Why your viewers do not see it.** Windows can leave a window out of every recording of the screen, and TikNova asks for that before it shows either of the two. If Windows does not confirm it, TikNova takes them away again and says so in the card. So they are not in your own screenshots either. Three things remain:
 

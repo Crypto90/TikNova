@@ -797,8 +797,8 @@ static class GameWindow
             return there;
         }
 
-        /// The engine is told whether its window can be seen, and so it draws the page anew each time it is shown. Else a page that stands still would
-        /// stay empty: it was drawn once, while its window was still hidden, and nobody saw that.
+        /// The engine is told whether its window can be seen. Made in a hidden window it draws nothing, and it goes on like that when the window is
+        /// shown, whatever moves in the page: tried on a real Windows (tests/real_cockpit.py, the ways "untold").
         void Seen(IntPtr mine)
         {
 #if TRIAL

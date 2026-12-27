@@ -245,6 +245,9 @@ function celebrate(left, held = false, from = STATES.won, own = false, [html, sc
   await it.pass(8); check("and opens with the place", !$("#choice").hidden && own.ON.at(-1) === false, own.ON);
   own.TELL("with 1 1 1 1"); check("the panel opens: the list closes, and the game goes on by itself", $("#choice").hidden && own.ON.at(-1) !== false && own.WHEEL.at(-1) === "told drives, lent", [own.ON, own.WHEEL]);
   own.TELL("with 1 1 0 1"); own.TELL("levels"); check("“Change level” in the panel: closed, and the list is open", !$("#choice").hidden && own.WHEEL.at(-1) === "told waits" && !it.away(), it.page.errors);
+  const key = () => own.dispatchEvent(new own.Event("keydown", { code: "KeyL", key: "l" })); own.TELL("with 1 1 1 1"); key(); await it.pass(0.25); const byKey = $("#choice").hidden; own.PAD.one.pressed.start(); await it.pass(0.25);
+  check("L or Start get to the game while the panel is open: no list, and the automatic mode drives on", byKey && $("#choice").hidden && own.ON.at(-1) !== false && own.WHEEL.at(-1) === "told drives, lent", [byKey, $("#choice").hidden, own.ON.at(-1)]);
+  own.TELL("with 1 1 0 1"); key(); await it.pass(0.25); check("and with the wheel L opens it again", !$("#choice").hidden && !it.away(), it.page.errors);
 }
 { // another window: a browser, OBS, or the window of an older version
   const it = celebrate(0, false, { ...STATES.next }); await it.pass(8);
@@ -266,6 +269,8 @@ if (process.argv[4]) { // the workshop of VacuumAdventure, which opens by itself
   const it = celebrate(0, false, from, true, home); await it.pass(8);
   check("the workshop opens before the first start", shown(it) && it.page.errors.length === 0, it.page.errors);
   it.page.window.TELL("with 1 1 1 1"); check("the panel opens: it closes, and the robot drives by itself", !shown(it) && it.page.window.WHEEL.at(-1) === "told drives, lent", it.page.window.WHEEL);
+  const key = () => it.page.window.dispatchEvent(new it.page.window.Event("keydown", { code: "KeyG", key: "g" })); key(); const byKey = !shown(it); it.page.window.PAD.one.pressed.start(); check("neither G nor Start opens it while the panel is open", byKey && !shown(it) && it.page.window.WHEEL.at(-1) === "told drives, lent", [byKey, shown(it)]);
+  it.page.window.TELL("with 1 1 0 1"); key(); check("afterwards G does, as ever", shown(it) && it.page.errors.length === 0, it.page.errors);
   const other = celebrate(0, false, from, true, home); await other.pass(1); other.page.window.TELL("with 1 1 1 1"); await other.pass(8);
   check("opened while the place is built, the workshop does not come between", !shown(other) && other.page.window.WHEEL.at(-1) === "told drives, lent" && other.page.errors.length === 0, [other.page.window.WHEEL, other.page.errors]);
 }

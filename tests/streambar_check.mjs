@@ -102,6 +102,7 @@ await part(async () => {
   page.news("live_event", gift("Ben", 999)); page.news("live_event", { type: "like", count: 5000, nickname: "Lea", username: "lea" }); await page.settle(); check("a small gift is none for the plate, and a like is no gift", shown() === "");
   page.news("live_event", gift("Mia", 30000, { to_guest: "tina" })); await page.settle(); check("neither is one for a guest", shown() === "");
   page.news("live_event", gift("Tom", 1000)); await page.settle(); check("one of a thousand coins is", shown() === "Tom" && words() === "Galaxy · 1,000 coins" && $("#gift img").src === "/user/gifts/galaxy.png", [shown(), $("#gift").textContent]);
+  check("its name is a piece of its own, which gets shorter alone: what it is worth is never cut off, and an Arabic name turns nothing round", $("#gift small").children.map((node) => node.tagName + ":" + node.textContent).join("|") === "BDI:Galaxy|SPAN: · |SPAN:1,000|SPAN: coins", $("#gift small").children.map((node) => node.tagName + ":" + node.textContent));
   page.news("live_event", gift("Kai", 6000, { count: 6 })); await page.pass(3000); check("the next one waits", shown() === "Tom");
   await page.pass(3500); check("and comes after six seconds, with its number", shown() === "Kai" && words() === "6× Galaxy · 6,000 coins", $("#gift").textContent);
   await page.pass(6500); check("then the plate goes", shown() === "");

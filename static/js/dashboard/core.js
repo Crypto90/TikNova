@@ -495,7 +495,7 @@ const TN = (function () {
   // ── Tabs ────────────────────────────────────────────────────────────────
   function tab(id, definition) { tabs[id] = definition || {}; }
   /** What is lost when another tab is shown: how far this one was scrolled, and what is typed into it and not saved. For show(id, note). */
-  function note() { return { id: current, at: $("#main-content").scrollTop, typed: Array.from(unsaved).map(function (field) { return { field: field, is: holds(field) }; }) }; }
+  function asItStands() { return { id: current, at: $("#main-content").scrollTop, typed: Array.from(unsaved).map(function (field) { return { field: field, is: holds(field) }; }) }; }
   /** `back`: a note. She did not leave that tab herself (cockpit.js), so it stands there as she had it. */
   function show(id, back) {
     if (!tabs[id] || !$("#section-" + id)) id = "live";
@@ -516,7 +516,7 @@ const TN = (function () {
     guard(filled);
     page.scrollTop = back ? back.at : 0;
     if (!back) return;
-    const asItWas = function () {
+    const backAgain = function () {
       if (current !== id) return;
       back.typed.forEach(function (one) {          // the server's answer has just been written over it
         if (!one.field.isConnected || one.field.type === "file" || holds(one.field) === one.is) return;
@@ -525,7 +525,7 @@ const TN = (function () {
       });
       page.scrollTop = back.at;
     };
-    filled.then(asItWas, asItWas);
+    filled.then(backAgain, backAgain);
   }
   /** Fill a tab from the server. Its init runs once, before the first show, and again if the app was away the first time. */
   async function fillTab(id) {
@@ -751,7 +751,7 @@ const TN = (function () {
   return {
     $: $, $$: $$, esc: esc, html: html, raw: raw, gameName: gameName, setHTML: setHTML, api: api, post: post, put: put, del: del,
     toast: toast, confirm: confirm, prompt: prompt, copy: copy, modal: modal, form: form, levels: levels, fmt: fmt, overlayUrl: overlayUrl, linkUrl: linkUrl, linksFor: linksFor, idle: idle,
-    debounce: debounce, avatar: avatar, tab: tab, show: show, note: note, on: on, start: start, socket: socket, play: play,
+    debounce: debounce, avatar: avatar, tab: tab, show: show, note: asItStands, on: on, start: start, socket: socket, play: play,
     mark: mark, refuse: refuse, fillRules: fillRules, fanField: fanField, showList: showList, gather: gather, flushRows: flushRows, t: t, count: count, lang: LANG,
     sendOnce: sendOnce, sending: sending, status: status, loadStatus: loadStatus, renew: renew, typing: typing, handlers: handlers, tabs: tabs,
   };
