@@ -892,7 +892,7 @@ def run_panel() -> None:
 
 if __name__ == "__main__":
     if "--duplicate" in sys.argv:
-        print(json.dumps(duplicate(json.loads(sys.argv[-1]))))
+        print(json.dumps(duplicate(json.loads(sys.argv[-1]))), flush=True)        # the end below is so sudden that nothing else would be written
         os._exit(0)                                                             # nothing is given back by hand
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     user32.SetProcessDPIAware()
