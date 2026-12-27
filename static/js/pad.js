@@ -15,7 +15,8 @@
    pad.pressed.start = …                 one button on its own
    pad.looks(function (x, y, near, dt))  the camera: the right stick, and the buttons on the shoulders (near: 1 closer, -1 further away)
    pad.menu(element, { back, moved })    a dialog is open: stick and cross go through its buttons, the lower button chooses, the right one
-                                         closes it. pad.menu(null): it is closed
+                                         closes it. pad.menu(null): it is closed. beside: a way of its own from one button to the next, instead
+                                         of PAD.beside
    pad.name("south")                     what is printed on that button of this controller: A, B, ×
    pad.used · pad.changed(run)           was the controller the last thing touched, rather than keys or mouse; called when that changes,
                                          or when another controller comes: then the page names other buttons
@@ -299,7 +300,7 @@
     };
 
     function go(x, y) {
-      const best = PAD.beside(dialog.element, document.activeElement, x, y);
+      const best = (dialog.beside || PAD.beside)(dialog.element, document.activeElement, x, y);
       if (!best) return;
       if (at) at.classList.remove("pad-at");
       if (best !== at && (x || y)) pad.feel.hit("menu");

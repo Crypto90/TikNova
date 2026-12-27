@@ -20,10 +20,11 @@
   "use strict";
   const say = TN.say, el = TN.el, $ = function (id) { return document.getElementById(id); }, TAU = Math.PI * 2;
   const SIZES = ["small", "medium", "large"], GAME = { home: "/play/home", shine: "/play/shine" }, REMEMBER = "alone_menu";
-  const SOON = 3, STAYS_MS = { help: 3200, trouble: 1600 }, HINTS_MS = 11000, CARD_MS = 2100;      // CARD_MS: the winners' card is there, and nobody who still hammers a button chooses something on it by accident
+  const SOON = 3, STAYS_MS = { help: 3200, trouble: 1600 }, HINTS_MS = 11000, RESTS_MS = { mouse: 160, focus: 400 }, CARD_MS = 2100;      // RESTS_MS: so long somebody stays on a tile before its film is fetched, longer with a controller, which goes past many of them; CARD_MS: the winners' card is there, and nobody who still hammers a button chooses something on it by accident
   const STAR = '<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
   const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const LOCK = '<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.6" fill="currentColor"/></svg>';
+  const FILM = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="rgba(23, 14, 13, .72)"/><path d="M9.6 7.4l7 4.6-7 4.6z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>';
   const RUBOUT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h10.5A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5H9l-6-7zM12 9.4l5.2 5.2M17.2 9.4L12 14.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const CODE = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ", MAIL = "1234567890qwertyuiopasdfghjklzxcvbnm@._-+", LETTERS = 16, KEY = "psrpt-", SHOTS = 6;      // the letters a code can have (tiknova/levels.py), and those of an e-mail address; a supporter key begins with KEY
   /** A code as it stands in the e-mail, while it is being written: four letters, a dash. A supporter key stays as it is. */
@@ -188,15 +189,60 @@
           : buy(offer.id, offer.levels === 5 ? say("Five levels") : say("{0} levels", [offer.levels]), say("You choose them one by one, whenever you like."), offer.price);
       }).concat(buy("member", say("Membership"), say("All levels while it runs, and everything that is sold in ControlTogether and CryptoPad."), say("{0} a month", [told.price]))), "offers");
     };
-    /** What a level looks like. One that is not open here can be looked at more closely: its film and its large pictures come from the game's website (levels_info.MEDIA). */
+    // ── The film of a level, from the game's website (levels_info.MEDIA) ──
+    const unmoving = function () { return matchMedia("(prefers-reduced-motion: reduce)").matches; };      // somebody who wants nothing to move sees the pictures
+    /** It lies over the picture, below whatever else stands there, and shows once it plays. Without a connection, or in a window that cannot play it, the picture stays. */
+    const filmed = function (deck, frame) {
+      const film = document.createElement("video"); film.muted = film.loop = film.playsInline = true; film.setAttribute("aria-hidden", "true");
+      film.addEventListener("playing", function () { film.classList.add("on"); }, { once: true }); film.addEventListener("error", function () { film.remove(); });
+      if (!gone && !unmoving()) { film.src = shop().media + "clips/" + deck + ".mp4"; frame.prepend(film); film.play().catch(function () { /* the picture stays */ }); }
+      return film;
+    };
+    const ends = function (film) { film.pause(); film.removeAttribute("src"); film.load(); film.remove(); };      // otherwise it goes on loading, and playing where nobody sees it
+    // On the shelf one tile at a time plays its film: the one under the mouse, or the one the focus is on. What the player used last decides which. (Asking the
+    // browser with :focus-visible does not do: it goes by the last key or click it has seen, and knows nothing of a controller.)
+    let moving = null, waits = 0, focused = false, mouse = "";      // focused: that was the keys or the controller, not the mouse or a finger; mouse: where that one is
+    const move = function (tile) {
+      if (moving === tile) return;
+      clearTimeout(waits); if (moving) moving.querySelectorAll("video").forEach(function (film) { if (!film.classList.contains("on")) { ends(film); return; } film.classList.remove("on"); setTimeout(function () { ends(film); }, 320); });      // what has not been seen yet has nothing to fade: it would only begin where nobody is any more
+      moving = tile; const deck = tile && tile.dataset.key.replace("level:", ""); if (!tile || !home || !sold(deck) || unmoving()) return;
+      waits = setTimeout(function () { filmed(deck, tile.firstChild); }, focused ? RESTS_MS.focus : RESTS_MS.mouse);
+    };
+    /** The keys or the controller have come to a button. */
+    const comes = function () { focused = true; move(document.activeElement.closest(".tile")); };
+    /** The mouse goes on from here, or a finger, under which no film plays. */
+    const points = function (event) { focused = false; move(event.pointerType === "touch" ? null : event.target.closest(".tile")); };
+    /** No film is left: another page comes, or the game goes on. */
+    const still = function () { move(null); body.querySelectorAll("video").forEach(ends); };
+    // While somebody goes through the shelf with a controller it moves under a mouse that lies still. That is not the mouse coming to a tile.
+    root.addEventListener("pointermove", function (event) {
+      const at = event.clientX + ":" + event.clientY, before = mouse; if (event.pointerType === "touch" || at === before) return;
+      mouse = at; if (focused && before) points(event);
+    });
+    root.addEventListener("pointerdown", function (event) { if (focused) points(event); });
+    root.addEventListener("wheel", function () { focused = false; }, { passive: true });
+    body.addEventListener("pointerover", function (event) { if (event.pointerType !== "touch" && !focused) move(event.target.closest(".tile")); });
+    body.addEventListener("pointerleave", function () { if (!focused) move(null); });
+    body.addEventListener("focusin", function () { if (focused) comes(); });      // not when the page itself puts the focus somewhere while the mouse is in use, or when the window comes to the front again
+    body.addEventListener("focusout", function () { if (focused) move(null); });
+
+    /** What a level looks like: its film and its large pictures, as far as the shop has it. */
     const seen = function (deck, one) {
       const side = el("div", "seen", ""), frame = picture(pictured(deck)), words = likened(deck); side.appendChild(frame);
       if (one) {
-        const media = shop().media, film = document.createElement("video"), strip = el("div", "shots", "");
-        film.muted = film.loop = film.playsInline = true; film.setAttribute("aria-hidden", "true"); film.addEventListener("playing", function () { film.classList.add("on"); }); film.addEventListener("error", function () { film.remove(); });
-        if (!matchMedia("(prefers-reduced-motion: reduce)").matches) { film.src = media + "clips/" + deck + ".mp4"; frame.appendChild(film); film.play().catch(function () { /* the picture stays */ }); }
-        const shows = function (key, link, word, run) { const b = button("", key, run), img = document.createElement("img"); img.alt = ""; img.addEventListener("error", function () { b.remove(); }); img.src = link; b.setAttribute("aria-label", word); b.addEventListener("focus", run); b.appendChild(img); strip.appendChild(b); };
+        const media = shop().media, film = filmed(deck, frame), strip = el("div", "shots", "");
+        const shows = function (key, link, word, run) {
+          const show = function () { strip.querySelectorAll("button").forEach(function (other) { other.setAttribute("aria-pressed", String(other === b)); }); run(); }, b = button("", key, show), img = document.createElement("img");
+          img.alt = "";
+          img.addEventListener("error", function () {              // no connection: what cannot be seen cannot be chosen, and the film alone is no choice either
+            const had = strip.contains(document.activeElement); if (b.getAttribute("aria-pressed") === "true" && b !== strip.firstChild) strip.firstChild.click();
+            b.remove(); if (strip.children.length < 2) strip.remove();
+            if (had && !body.contains(document.activeElement)) { focus("", begins()); steer(); }
+          });
+          img.src = link; b.setAttribute("aria-label", word); b.setAttribute("aria-pressed", String(!strip.firstChild)); b.addEventListener("focus", show); b.appendChild(img); strip.appendChild(b); return b;
+        };
         if (one.shots) shows("shot:0", pictured(deck), say("Film"), function () { film.hidden = false; frame.style.backgroundImage = 'url("' + pictured(deck) + '")'; });
+        if (one.shots && !unmoving()) { const sign = drawing(FILM); strip.firstChild.appendChild(sign); film.addEventListener("error", function () { sign.remove(); }); }      // no film, no sign
         for (let n = 1; n <= Math.min(SHOTS, one.shots); n++) { const link = media + "shots/" + deck + "-" + n + ".webp"; shows("shot:" + n, link, say("Picture {0}", [n]), function () { film.hidden = true; frame.style.backgroundImage = 'url("' + link + '")'; }); }
         if (one.shots) side.appendChild(strip);
       }
@@ -245,7 +291,7 @@
           const big = function () { const one = wide.apply(null, arguments); side.appendChild(one); return one; };
           const choosing = function () { return big("take", say("Choose this one"), leftToChoose(told.credits), null, "", function () { sure({ title: say("Choose {0}?", [titled(deck)]), word: say("Choose this one"), run: function () { return deal("choose", { level: deck }, function () { back(); return say("{0} is yours now.", [titled(deck)]); }); },
             text: its.state === "member" ? say("It is open as long as your membership runs. Once chosen, it stays yours after that too. It cannot be exchanged for another one.") : say("This level is yours for good then. It cannot be exchanged for another one.") }); }); };
-          frame.append(seen(deck, isOpen(deck) ? null : its), side); body.appendChild(frame);
+          frame.append(seen(deck, its), side); body.appendChild(frame);
           if (!isOpen(deck)) {
             if (!its) return;                                      // the shop has it no longer
             const busy = loading(told);
@@ -393,9 +439,13 @@
     const redraw = function () { drawn.forEach(function (run) { run(); }); };
     if (ALONE.streams) ALONE.streams.changed = redraw;             // also when one of the windows is closed by hand
     menu.refused = function (why) { if (menu.open && here() && here().name === "streams") news(why, true); };
+    /** The button a page begins with. */
+    const begins = function () { const at = here(), what = at && PAGES[at.name]; return what && what.first ? what.first(at.about) : ""; };
+    let astray = "";                                              // the button the focus has fallen to because the one the page begins with is not there yet: a level is still on its way
     const focus = function (key, first) {                        // first: where the page begins, if there is no such button any more
       const line = here() && body.querySelector("input"); if (line && !key) { if (!spells()) { line.focus(); return; } key = body.querySelector(".letters button").dataset.key; }      // a page to write on
-      const all = Array.from((here() ? $("menu-page") : lines).querySelectorAll("button")), named = function (key) { return all.find(function (b) { return b.dataset.key === key; }); }, one = key && named(key) || first && named(first) || (here() ? body.querySelector("button") || $("menu-back") : LINES[chosen].button); one.focus();
+      const all = Array.from((here() ? $("menu-page") : lines).querySelectorAll("button")), named = function (key) { return all.find(function (b) { return b.dataset.key === key; }); }, one = key && named(key) || first && named(first), other = one || (here() ? body.querySelector("button") || $("menu-back") : LINES[chosen].button);
+      astray = !one && body.contains(other) ? other.dataset.key : ""; other.focus();
     };
     function turn(name, about) { if (state && places) { news(""); if (home && (name === "levels" || name === "shop")) ALONE.trade("look"); way.push({ name: name, about: about, from: document.activeElement && document.activeElement.dataset.key }); lay(); } }
     function back() {
@@ -405,8 +455,8 @@
     }
     /** Draw what is to be seen now: the start screen, or the page the player has come to. */
     function lay(key, again) {                                   // again: it is seen already, and only something in it is different now
-      const at = here(), what = at && PAGES[at.name], top = body.scrollTop; drawn = [];
-      body.querySelectorAll("video").forEach(function (film) { film.pause(); film.removeAttribute("src"); film.load(); });      // it would go on loading behind the next page
+      const at = here(), what = at && PAGES[at.name], top = body.scrollTop, under = moving && moving.dataset.key; drawn = [];
+      still();
       root.classList.toggle("page", !!at); $("menu-main").hidden = !!at; $("menu-page").hidden = !at; body.replaceChildren();
       if (at) {
         const sheet = $("menu-page"); if (!again) { sheet.style.animation = "none"; void sheet.offsetWidth; sheet.style.animation = ""; }
@@ -416,8 +466,9 @@
       }
       seenAs = sells();
       refresh();
-      focus(key, what && what.first ? what.first(at.about) : "");
-      steer();
+      focus(again && key === astray ? "" : key, begins());      // whoever has gone on from there stays where they are
+      steer(!again);
+      if (again && !focused) { body.scrollTop = top; move(Array.from(body.querySelectorAll(".tile")).find(function (tile) { return tile.dataset.key === under; }) || null); }      // the mouse still lies there: the shelf does not run away under it to where the focus is
     }
     /** What the page that is seen shows of the levels that are sold, to tell whether it has to be drawn anew. */
     function sells() { const at = here(), what = at && PAGES[at.name]; return what && what.sells ? JSON.stringify(what.sells(at.about)) : ""; }
@@ -428,8 +479,22 @@
     };
     if (ALONE.viewers) ALONE.viewers.changed = function () { ALONE.changed(); };
     if (ALONE.updates) ALONE.updates.changed = function () { corner(); ALONE.changed(); };
-    /** The controller goes through what is seen now, and begins where the focus is. */
-    function steer() { const pad = page.pad(); if (!pad || !menu.open || gone) return; if (held && document.activeElement && document.activeElement.id === "menu-write") focus(""); pad.menu(root, { back: back }); }
+    /** From a button to the next one that way, for the keys and the controller. The page of a level has two columns, and their buttons do not stand in the same rows: the pictures
+        lie lower than the sizes. So at the end of a row it goes on to the other column, and from the button above the page down to where the page begins, not to the pictures.
+        In a tall window one column stands below the other: down from the pictures come the sizes, though the foot of the page may lie nearer to the first of them. */
+    const beside = function (among, now, x, y) {
+      const next = PAD.beside(among, now, x, y), level = body.querySelector(".level"), one = level && level.firstChild, two = level && level.lastChild;
+      if (!level) return next;
+      if (one.getBoundingClientRect().left === two.getBoundingClientRect().left) return y > 0 && one.contains(now) && !one.contains(next) && two.querySelector("button") || next;
+      const first = two.querySelector('[data-key="' + begins() + '"]');
+      if (y > 0 && now === $("menu-back")) return first || next;
+      return next || (x < 0 && two.contains(now) ? Array.from(one.querySelectorAll("button")).pop() : x > 0 && one.contains(now) ? first : null);
+    };
+    /** The controller goes through what is seen now, and begins where the focus is. came: that is where the player has come to with it, and not only something there that is different now. */
+    function steer(came) {
+      const pad = page.pad(); if (!pad || !menu.open || gone) return; if (held && document.activeElement && document.activeElement.id === "menu-write") focus("");
+      let quiet = !came && !focused; pad.menu(root, { back: back, beside: beside, moved: function () { if (!quiet) comes(); } }); quiet = false;      // every step it takes from here on counts
+    }
     function refresh() {
       const now = ALONE.now(); if (!now) return;
       state = now.state; places = ALONE.places(); lines_(); redraw();
@@ -461,7 +526,7 @@
     };
     menu.hide = function () {
       if (!menu.open) return;
-      menu.open = false; root.classList.add("leaving"); flown = setTimeout(function () { root.hidden = true; }, 300); stage.classList.remove("menu"); look(null);
+      still(); menu.open = false; root.classList.add("leaving"); flown = setTimeout(function () { root.hidden = true; }, 300); stage.classList.remove("menu"); look(null);
       page.rests(false);
       if (!page.ready()) return;                                  // the loading screen is there now
       if (page.state().phase === "won") card(); else welcome();
@@ -479,7 +544,7 @@
       built = true; root.classList.add("built"); refresh();
       if (menu.open) { page.rests(true); steer(); aim(); } else if (page.state().phase === "won") card(); else welcome();
     };
-    menu.away = function (on) { if (gone === on) return; gone = on; if (on) { root.hidden = true; stage.classList.remove("menu"); } else if (menu.open) { root.hidden = false; stage.classList.add("menu"); } };
+    menu.away = function (on) { if (gone === on) return; gone = on; if (on) { still(); root.hidden = true; stage.classList.remove("menu"); } else if (menu.open) { root.hidden = false; stage.classList.add("menu"); } };
     menu.paint = function () { refresh(); };
     const full = function () { window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyF", key: "f", bubbles: true })); };      // static/js/play.js knows how, in a window and in a browser
 
@@ -546,20 +611,20 @@
     menu.guide = function (used) {                                // called again whenever the player takes something else in the hand
       const pad = page.pad(), it = pad && pad.pad, by = function (b, k) { return used ? pad.name(b) : k; };
       if (had && !it && !menu.open && held) menu.show("");       // the controller they play with has gone: nothing happens to the robot until they are back
-      held = !!used; had = had || !!it;
+      const taken = !!used && !held; held = !!used; had = had || !!it;
       const tv = DEVICE === "tv", breath = $("meter-word").textContent;
       if (menu.touch) { menu.touch.join(); menu.touch.guide(); }
       stage.classList.toggle("fingers", !!menu.touch && menu.touch.on);      // nothing is said about keys then: what they press is there to be seen
       $("howto").replaceChildren.apply($("howto"), tv && !used ? [key(say("Arrows"), say("drive")), key("OK", breath), key(say("Back"), say("pause"))]
         : [key(used ? say("Left stick") : "W A S D", say("drive")), key(by("south", say("Space")), breath), key(by("north", "Q"), say("auto mode")), key(by("east", "H"), say("hide everything")), key(by("start", "Esc"), say("pause"))]);
       $("menu-keys").replaceChildren(key(by("south", tv ? "OK" : say("Enter")), say("Choose")), key(by("east", tv ? say("Back") : "Esc"), tv && !used ? "" : say("Back")));
-      hints(); lines_(); redraw(); steer();
+      hints(); lines_(); redraw(); steer(taken);
     };
     if (ALONE.updates) $("menu-more").appendChild(button("fresh", "newer", function () { turn("updates"); }));
     /** A newer version is shown where it is seen without looking for it, and is in nobody's way there. */
     function corner() { const one = $("menu-more").querySelector(".fresh"); if (one) { one.textContent = ALONE.updates.corner(); one.hidden = !one.textContent; } }
     corner();
-    [["apps", say("More apps from us"), function () { turn("apps"); }], ["quit", say("Quit"), function () { ALONE.quit().then(function () { page.rests(true); gone = true; document.body.appendChild(el("p", "goodbye", say("The game has ended. You can close this window."))); }); }]].forEach(function (one) { const b = button("", one[0], one[2]); b.textContent = one[1]; $("menu-more").appendChild(b); });
+    [["apps", say("More apps from us"), function () { turn("apps"); }], ["quit", say("Quit"), function () { ALONE.quit().then(function () { still(); page.rests(true); gone = true; document.body.appendChild(el("p", "goodbye", say("The game has ended. You can close this window."))); }); }]].forEach(function (one) { const b = button("", one[0], one[2]); b.textContent = one[1]; $("menu-more").appendChild(b); });
     $("menu-back").innerHTML = ARROW; $("menu-back").setAttribute("aria-label", say("Back")); $("menu-back").dataset.key = "back"; $("menu-back").addEventListener("click", back);
 
     // While the menu is open its keys are its own, and so are those of the winners' card. F still fills the screen.
@@ -570,6 +635,7 @@
         if (event.code !== "Escape" || event.ctrlKey || event.metaKey || event.altKey) { event.stopImmediatePropagation(); return; }
       }
       if (event.ctrlKey || event.metaKey || event.altKey || gone) return;
+      focused = true;                                             // also Tab, with which the browser itself goes on, and L, which leads from the round to the shelf
       if (!menu.open && event.code === "Escape" && !stage.classList.contains("garage")) { event.preventDefault(); event.stopImmediatePropagation(); if (!event.repeat) menu.show(""); return; }
       if (!menu.open && !winners || event.code === "KeyF" || event.code === "Tab" || event.key === "Shift") return;
       const step = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] }[event.code], pad = page.pad();
@@ -579,9 +645,9 @@
       if (lost && !here() && LINES[chosen].button !== document.activeElement) LINES[chosen].button.focus({ preventScroll: true });      // somebody has clicked beside it, or another window was in front: it goes on from the line that shines
       if (!step) { if (event.repeat) event.preventDefault(); return; }      // Enter and Space press the button the focus is on, as everywhere; held down they press only once
       event.preventDefault();
-      if (lost && here()) { focus(""); return; }
+      if (lost && here()) { focus("", begins()); return; }
       const at = document.activeElement;
-      const next = PAD.beside(among, at, step[0], step[1]); if (next) next.focus();
+      const next = beside(among, at, step[0], step[1]); if (next) next.focus();
     }, true);
 
     // ── On a phone, a tablet or a TV ──

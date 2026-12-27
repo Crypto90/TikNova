@@ -31,13 +31,13 @@ class Node {
   before(...nodes) { nodes.forEach((node) => node.remove && node.remove()); this.parentNode.put(nodes, this.parentNode.nodes.indexOf(this)); }
   insertBefore(node, before) { if (before) before.before(node); else this.append(node); return node; }
   replaceWith(...nodes) { const home = this.parentNode, at = home.nodes.indexOf(this); this.remove(); home.put(nodes, at); }
-  addEventListener(type, run, capture) { (this.listeners ||= []).push({ type, run, capture: Boolean(capture && (capture === true || capture.capture)) }); }
+  addEventListener(type, run, capture) { (this.listeners ||= []).push({ type, run, capture: Boolean(capture && (capture === true || capture.capture)), once: Boolean(capture && capture.once) }); }
   removeEventListener(type, run) { this.listeners = (this.listeners || []).filter((entry) => entry.type !== type || entry.run !== run); }
   dispatchEvent(event) {
     const path = [];
     for (let node = this; node; node = node.parentNode) path.push(node);
     event.target = this;
-    const call = (node, capture) => (node.listeners || []).filter((entry) => entry.type === event.type && entry.capture === capture).forEach((entry) => entry.run.call(node, event));
+    const call = (node, capture) => (node.listeners || []).filter((entry) => entry.type === event.type && entry.capture === capture).forEach((entry) => { if (entry.once) node.listeners = node.listeners.filter((other) => other !== entry); entry.run.call(node, event); });
     [...path].reverse().forEach((node) => { if (!event.stopped) call(node, true); });
     (event.bubbles ? path : [this]).forEach((node) => { if (!event.stopped) call(node, false); });
     return !event.defaultPrevented;
@@ -60,6 +60,7 @@ class Element extends Node {
   get id() { return this.attributes.id || ""; } set id(value) { this.attributes.id = value; }
   get className() { return this.attributes.class || ""; } set className(value) { this.setAttribute("class", value); }
   get type() { return this.attributes.type || (this.tagName === "INPUT" ? "text" : this.tagName === "BUTTON" ? "submit" : ""); } set type(value) { this.attributes.type = value; }
+  get src() { return this.attributes.src || ""; } set src(value) { this.setAttribute("src", value); }
   get name() { return this.attributes.name || ""; } get title() { return this.attributes.title || ""; } set title(value) { this.setAttribute("title", value); }
   get disabled() { return "disabled" in this.attributes; } set disabled(on) { if (on) this.attributes.disabled = ""; else delete this.attributes.disabled; }
   get hidden() { return "hidden" in this.attributes; } set hidden(on) { if (on) this.attributes.hidden = ""; else delete this.attributes.hidden; }
@@ -90,7 +91,7 @@ class Element extends Node {
   closest(selector) { for (let node = this; node && node.nodeType === 1; node = node.parentNode) if (node.matches(selector)) return node; return null; }
   querySelectorAll(selector) { const found = []; const walk = (node) => node.nodes.forEach((child) => { if (child.nodeType === 1) { if (child.matches(selector)) found.push(child); walk(child); } }); walk(this); return found; }
   querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
-  getClientRects() { return this.isConnected && !this.closest(".hidden") ? [{}] : []; } getBoundingClientRect() { const [left, top, width, height] = this.box || [0, 0, 0, 0]; return { x: left, y: top, left, top, width, height, right: left + width, bottom: top + height }; }      // where it lies: a check says so
+  getClientRects() { return this.isConnected && !this.closest(".hidden, [hidden]") ? [{}] : []; } getBoundingClientRect() { const [left, top, width, height] = this.box || [0, 0, 0, 0]; return { x: left, y: top, left, top, width, height, right: left + width, bottom: top + height }; }      // where it lies: a check says so
   get offsetHeight() { return this.high ?? (this.box ? this.box[3] : 0); } set offsetHeight(value) { this.high = value; }
   get offsetTop() { return this.above ?? (this.box ? this.box[1] : 0); } set offsetTop(value) { this.above = value; }
   scrollIntoView() { this.page.shown.push(this); }
@@ -98,6 +99,7 @@ class Element extends Node {
   focus(how) {
     if (this.disabled || !this.getClientRects().length || !this.matches("a[href], button, input:not([type=hidden]), select, textarea, [tabindex]")) return;
     if (!how || !how.preventScroll) this.page.shown.push(this);
+    if (this.page.document.activeElement === this) return;      // it has the focus already: no browser says so a second time
     this.page.document.activeElement = this;
     this.dispatchEvent(new Event("focus", { bubbles: false })); this.dispatchEvent(new Event("focusin"));
   }
