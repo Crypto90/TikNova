@@ -78,6 +78,7 @@ _game: dict | None = None
 _sky = bytearray()                  # one byte for every star: 1 = lit
 _blocks: list[int] = []             # dark stars in every block
 _ship: dict = {}
+_lent = False                       # the control panel is open: the ship finds the dark by itself, whatever is switched on (lend)
 _sparks: list[dict] = []
 _clouds: list[dict] = []
 _out = {"lit": [], "dark": []}      # stars that changed since the pages were told
@@ -162,9 +163,9 @@ def _save() -> None:
 
 def forget() -> None:
     """Drop everything kept in memory (tests)."""
-    global _game
+    global _game, _lent
     with _lock:
-        _game = None
+        _game, _lent = None, False
         _sky[:] = b""
         _blocks.clear()
         _ship.clear()
@@ -598,14 +599,14 @@ def _move_ship(settings: dict, game: dict, now: float, dt: float) -> None:
         ship.update(vx=0.0, vy=0.0, mode="frozen")
         if now >= ship["thaw_at"] - 0.01:                 # left alone, the ship works itself free, slowly
             _crack(game, now)
-    elif ship["steer"] != (0.0, 0.0) and now - ship["steer_at"] <= STEER_SECONDS:
+    elif not _lent and ship["steer"] != (0.0, 0.0) and now - ship["steer_at"] <= STEER_SECONDS:
         sx, sy = ship["steer"]
         ship.update(x=ship["x"] + sx * speed * dt, y=ship["y"] + sy * speed * dt, vx=sx * speed, vy=sy * speed, mode="hand", manual_until=now + IDLE_SECONDS, goto=None, target=None)
-    elif ship["goto"]:
+    elif not _lent and ship["goto"]:
         ship["mode"] = "hand"
         if _fly(ship, ship["goto"][0], ship["goto"][1], speed, dt):
             ship.update(goto=None, manual_until=now + IDLE_SECONDS)
-    elif now < ship["manual_until"] or not settings["autopilot"]:
+    elif not _lent and (now < ship["manual_until"] or not settings["autopilot"]):
         ship.update(vx=0.0, vy=0.0, mode="hand")
     else:
         ship["mode"] = "auto"
@@ -620,7 +621,7 @@ def _crack(game: dict, now: float) -> None:
     _ship["frozen"] = max(0, _ship["frozen"] - 1)
     _ship["thaw_at"] = now + THAW_SECONDS
     if not _ship["frozen"]:
-        _ship.update(manual_until=0.0, mode="auto" if config()["autopilot"] else "hand")
+        _ship.update(manual_until=0.0, mode="auto" if _lent or config()["autopilot"] else "hand")
         _announce("free")
 
 
@@ -720,6 +721,16 @@ def _playing() -> str | None:
     if not config()["enabled"]:
         return "The game is switched off."
     return None if _load()["phase"] == "play" else "The sky is lit. The next night starts in a moment."
+
+
+def lend(on: bool) -> None:
+    """The automatic mode has the wheel for as long as the control panel is open (cockpit.py). The switch of the streamer stays as it is, and nothing
+    of this is stored. A key that was still held or a place that was clicked before does not count any more, neither now nor afterwards."""
+    global _lent
+    with _lock:
+        _lent = bool(on)
+        if _ship:
+            _ship.update(goto=None, steer=(0.0, 0.0), manual_until=0.0)
 
 
 def steer(data: dict) -> str | None:

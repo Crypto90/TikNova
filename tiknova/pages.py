@@ -711,6 +711,14 @@ def page_dock(dock_id):
     return i18n.localize_html(render_template("dock.html", dock=dock, version=VERSION))
 
 
+@app.route("/streambar/<part>")
+def page_streambar(part):
+    """What lies over a game for the streamer alone (cockpit.py): the strip with the match and the gifts, and the chat. Only the windows of the game's own program show it."""
+    if part not in ("top", "chat"):
+        abort(404)
+    return i18n.localize_html(render_template("streambar.html", version=VERSION))
+
+
 @app.route("/widget")
 def page_widget():
     theme = request.args.get("theme") or get_settings().theme or "modern"

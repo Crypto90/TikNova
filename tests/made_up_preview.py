@@ -2,7 +2,8 @@
 
     made_up_preview.py <how> <file it writes down what it hears> <number of TikNova's window> <folder of the browser> <where it may go>
 
-``how`` is "good", "failed" (says why and ends), "silent" (never ready), "gone" (ends at once) or "deaf" (ready, and then it hangs).
+``how`` is "good", "failed" (says why and ends), "silent" (never ready), "gone" (ends at once), "deaf" (ready, and then it hangs) or
+"slow" (never says that its windows are out of recordings).
 What the real one finds out by itself, a test says for it: "tell <line>" makes it say that line, "answer <word>" what becomes of the next switch."""
 import sys
 
@@ -31,7 +32,7 @@ if how != "silent":
 for line in sys.stdin:
     word, _, rest = line.strip().partition(" ")
     if word == "ping":
-        if how == "good":
+        if how in ("good", "slow"):
             say("pong " + rest)
         continue
     if word == "tell":
@@ -41,7 +42,11 @@ for line in sys.stdin:
         answer = rest
         continue
     note(line.strip())
-    if word == "show" and rest.startswith("page "):
+    if word == "veil" and how != "slow":
+        say("veiled " + rest)
+    elif word == "game" and rest != "none":
+        say("game on")
+    elif word == "show" and rest.startswith("page "):
         say("page loading")
     elif word == "show" and rest == "studio":
         say("source missing 0")

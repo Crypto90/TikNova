@@ -189,7 +189,7 @@ def _stream_would_notice() -> bool:
     """Whether TikNova ending now would take something off a stream: TikTok is connected, or an overlay or a dock is open."""
     from tiknova import tiktok
     from tiknova.core import role_counts
-    return tiktok.status()["state"] in ("connected", "paused") or any(role not in ("dashboard", "preview") for role in role_counts())
+    return tiktok.status()["state"] in ("connected", "paused") or any(role not in ("dashboard", "preview", "bar") for role in role_counts())      # the bar over a game is seen by nobody but the streamer
 
 
 def _open_window(url: str, splash) -> bool:
@@ -204,7 +204,7 @@ def _open_window(url: str, splash) -> bool:
         import webview
     except Exception:  # noqa: BLE001 - pywebview missing or no GUI backend
         return False
-    from tiknova import i18n, paths, play, preview, server
+    from tiknova import cockpit, i18n, panelwindow, paths, play, preview, server
 
     with app.app_context():
         settings = get_settings()
@@ -242,6 +242,9 @@ def _open_window(url: str, splash) -> bool:
                                         i18n.t("Quit TikNova?") + "\n\n" + i18n.t("Alerts, overlays and everything else stop until you start TikNova again.")})
 
     def on_closing():
+        if cockpit.leave():                         # it is the control panel beside a game just now: only that closes. A question here would stand on the stream
+            window.confirm_close = False
+            return False
         try:                                        # the window asks by itself after this, on every system, if it is told to
             window.confirm_close = _stream_would_notice()
             words()                                 # the language may have been changed since
@@ -252,13 +255,16 @@ def _open_window(url: str, splash) -> bool:
         try:
             with app.app_context():
                 width, height, x, y = window.width, window.height, window.x, window.y
+                if (own := panelwindow.before()) is not None:      # never the size it has beside a game
+                    width, height, x, y = (own.get(name, 0) for name in ("width", "height", "x", "y"))
                 if width < 400 or height < 300 or x <= -10000:      # minimised: Windows then says -32000 and 160 by 28
-                    return
+                    return None
                 settings = get_settings()
                 settings.window_width, settings.window_height, settings.window_x, settings.window_y = width, height, x, y
                 db.session.commit()
         except Exception as error:  # noqa: BLE001
             logger.error("Could not save the window position: %s", error)
+        return None
 
     try:
         words()                                     # on a Mac the window reads them before it calls on_closing
@@ -266,6 +272,7 @@ def _open_window(url: str, splash) -> bool:
         logger.error("The window keeps its own words: %s", error)
 
     def on_closed():                                # a game in a window of its own would keep the app running, without a dashboard to stop it from
+        cockpit.close()
         preview.close()
         play.close_all()
         for other in list(webview.windows):
@@ -349,7 +356,9 @@ def _self_test(report: str) -> int:
     def games():
         import subprocess
 
-        from tiknova import gamewindow, play, previewwindow
+        from tiknova import gamewindow, panelwindow, play, previewwindow
+        if sys.platform == "win32":
+            panelwindow.front()                     # every function of Windows it needs is there
         for name in (*play.PLAYABLE.values(), previewwindow.NAME) if sys.platform == "win32" else ():
             program = gamewindow.installed(name)
             # Without an address, or a window it belongs to, it says that it failed. That it can say so is what counts: the browser engine may be missing here.

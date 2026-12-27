@@ -227,7 +227,7 @@ CHANGES = {"/api/tiktok/connect", "/api/timer/start", "/api/timer/pause", "/api/
            "/api/vault/extra", "/api/vault/new", "/api/vault/show", "/api/versus/new", "/api/island/start", "/api/island/rescue", "/api/island/stop", "/api/drift/asteroids", "/api/drift/new",
            "/api/stardrop/shuffle", "/api/lamp/night", *(f"/api/{game}/{what}" for game in ("sprint", "quiz", "guess") for what in ("skip", "drop", "stop")), "/api/quiz/ask", "/api/guess/ask", "/api/guess/solve", "/api/gifts/choose"}
 FILL = {"level": "living", "action": "nonsense", "game": "battle", "what": "clear", "rule_id": "7", "goal_id": "7", "number": "7", "command_id": "7", "given": "key", "username": "mia",
-        "filename": "x.txt", "overlay_id": "alerts", "dock_id": "chat", "name": "x"}
+        "filename": "x.txt", "overlay_id": "alerts", "dock_id": "chat", "name": "x", "part": "top"}
 
 
 def _addresses_of_the_app():

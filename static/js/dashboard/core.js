@@ -505,7 +505,7 @@ const TN = (function () {
     });
     current = id;
     document.dispatchEvent(new CustomEvent("tn:tab", { detail: { id: id } }));
-    try { localStorage.setItem("tiknova_tab", id); } catch (error) { /* private mode */ }
+    if (!document.body.classList.contains("cockpit")) try { localStorage.setItem("tiknova_tab", id); } catch (error) { /* private mode */ }      // the control panel beside a game shows the Live tab only for as long as it is open
     unsaved.clear();
     if (outdated) { loadAgain(); return; }
     behind = !socket.connected;                    // opened while the app is away: it is filled when the app is back

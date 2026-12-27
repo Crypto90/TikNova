@@ -1,6 +1,7 @@
 // The window of a 3D game while a won round is celebrated and the next place is built: the real page (templates/overlays/_world.html)
 // with a made-up server, a made-up game and a clock that only moves when a check says so. Run by tests/test_shine.py, or by hand:
 // node tests/world_check.mjs <Station Shine's page as a file> <{ "won": the state of a won round with a vote, "next": the round after it }>
+// With the page of VacuumAdventure and the state of its game as two more files (tests/test_cockpit_page.py), its workshop is looked at, too.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,30 +26,35 @@ const AROUND = `
 /** A game that takes three seconds to build a place, notes in which round something happened, and says every two seconds that it is here. */
 const GAME = `
   P3.load = P3.extras = P3.physics = P3.shapes = function () { return Promise.resolve({}); };
-  HAPPENED = []; BUILT = []; ON = [];
-  SHINE = { FEEL: {}, start: function* (_three, given) {
+  HAPPENED = []; BUILT = []; ON = []; WHEEL = [];      // WHEEL: whether the automatic mode drives, as every state says it that the game is told, and whether it is only lent
+  const wheel = function (how, next) { WHEEL.push(how + (next.autopilot ? " drives" : " waits") + (next.lent ? ", lent" : "")); };
+  const look = { classic: { paint: "#fff", light: "#0ff" } }, make = document.createElement;
+  document.createElement = function (tag) { const node = make.call(document, tag); if (tag === "canvas") node.getContext = function () { return any(); }; return node; };
+  HOME = SHINE = { FEEL: {}, SKINS: new Proxy(look, { get: function (all) { return all.classic; } }), PAINTS: ["#111"], LIGHTS: ["#222"], start: function* (_three, given) {
     let state;
-    const place = function* (next) { yield [0.5, "dust"]; yield new Promise(function (done) { setTimeout(done, 3000); }); state = next; BUILT.push(next.round); };
+    const place = function* (next) { yield [0.5, "dust"]; yield new Promise(function (done) { setTimeout(done, 3000); }); state = next; BUILT.push(next.round); wheel("built", next); };
     yield* place(given.state);
     setInterval(function () { given.session.post("report", {}); }, 2000);
     CLEAN = function () { given.session.post("won", { seconds: 5 }).then(function (answer) { if (!answer.success) setTimeout(CLEAN, 2500); }); };      // the last dirt is gone: said again until the server has heard it
-    return { round: place, open: function () {}, won: function () {}, state: function (next) { state = next; ON.push(next.enabled); return false; }, event: function (data) { HAPPENED.push([state.round, data.effect]); } };
+    return { garage: function () {}, wear: function () {}, round: place, open: function () {}, won: function () {}, state: function (next) { state = next; ON.push(next.enabled); wheel("told", next); return false; }, event: function (data) { HAPPENED.push([state.round, data.effect]); } };
   } };`;
 
+/** The window of the game itself on Windows, which has words of its own for its page (static/js/drive.js, windows/GameWindow.cs). */
+const WINDOW = "SAID = []; PLAY = null; chrome = { webview: { addEventListener: function (_what, run) { TELL = function (words) { run({ data: words }); }; }, postMessage: function (word) { SAID.push(word); } } };";
 /** The window, opened while `left` seconds of the celebration remain. The server knows one seat, and forgets it when it is started again. */
-function celebrate(left, held = false, from = STATES.won) {
+function celebrate(left, held = false, from = STATES.won, own = false, [html, script, key] = [HTML, OWN, "shine"]) {
   const it = { seat: "", round: structuredClone(from), said: [], ends: left * 1000, held, asked: [], lines: new Set() };
   it.state = () => ({ ...structuredClone(it.round), held: it.held, left: it.round.phase === "won" ? Math.max(0, it.ends - it.page.time) / 1000 : 0 });
   it.begin = () => { it.round = { ...structuredClone(STATES.next), round: it.round.round + 1, seed: it.round.seed + 1 }; };
-  it.page = open(HTML, [{ code: BROWSER }, JS + "overlay.js", { code: AROUND }, JS + "play3d.js", JS + "pictures.js", { code: GAME }, { code: OWN }], (url, body) => {
+  it.page = open(html, [{ code: BROWSER }, JS + "overlay.js", { code: AROUND }, ...(own ? [{ code: WINDOW }, JS + "play.js"] : []), JS + "play3d.js", JS + "pictures.js", JS + "drive.js", { code: GAME }, { code: script }], (url, body) => {
     const what = url.split("/").pop();
     if (url === "/api/play/pictures") return { pictures: structuredClone(PICTURES_SET) };
-    if (!url.startsWith("/api/shine/")) return {};
+    if (!url.startsWith("/api/" + key + "/")) return {};
     it.asked.push([what, it.page.time]); it.said.push([what, body]);
     if (what === "places") return { places: PLACES.map((deck) => ({ deck, picture: "/static/img/decks/" + deck + ".webp" })), records: {} };
     if (what === "seat") { it.seat = body.page; return { granted: true, state: it.state() }; }
     if (it.seat !== body.page) return { success: false, error: "This window does not play the game." };
-    if (what === "won") { it.round = { ...structuredClone(STATES.won), round: it.round.round, seed: it.round.seed }; it.ends = it.page.time + 30000; setTimeout(() => it.page.news("shine_updated", { event: "won", state: it.state() })); return {}; }
+    if (what === "won") { it.round = { ...structuredClone(STATES.won), round: it.round.round, seed: it.round.seed }; it.ends = it.page.time + 30000; setTimeout(() => it.page.news(key + "_updated", { event: "won", state: it.state() })); return {}; }
     if (what === "then") { it.round.next = body.deck === "tour" ? "" : body.deck; if (body.deck === "tour") it.round.after = "vote"; return { state: it.state() }; }
     if (what === "play") { it.begin(); Object.assign(it.round, { deck: body.deck, next: "", voted: false }); return { state: it.state() }; }
     if (what !== "begin") return {};
@@ -58,8 +64,8 @@ function celebrate(left, held = false, from = STATES.won) {
   });
   it.text = (id) => it.page.$("#" + id).textContent;
   it.pass = async (seconds) => { for (let i = 0; i < seconds * 4; i++) { await it.page.pass(250); if (it.text("line")) it.lines.add(it.text("line")); } };
-  it.news = async (event) => { it.page.news("shine_updated", { event, state: it.state() }); await it.pass(0.5); };
-  it.event = (data) => it.page.news("shine_event", { id: 1, ...data });
+  it.news = async (event) => { it.page.news(key + "_updated", { event, state: it.state() }); await it.pass(0.5); };
+  it.event = (data) => it.page.news(key + "_event", { id: 1, ...data });
   it.restart = () => { it.seat = ""; };
   it.since = (what, from) => it.asked.filter(([name, at]) => name === what && at >= from).map(([, at]) => (at - from) / 1000);
   it.away = () => it.page.$("#stage").classList.contains("away") || it.page.errors.length > 0;
@@ -201,15 +207,79 @@ function celebrate(left, held = false, from = STATES.won) {
   check("and it does as soon as the list is closed", it.since("begin", 0).length === 1 && own.BUILT.length === 2 && !it.away(), [own.BUILT, it.page.errors]);
 }
 
+// ── The control panel is open beside the game: the automatic mode has the wheel until it closes (tiknova/cockpit.py) ──
+{
+  const it = celebrate(0, false, { ...STATES.next, autopilot: false }, true), own = it.page.window, $ = it.page.$, body = own.document.body, last = () => own.WHEEL.at(-1);
+  check("the page says that it can listen, and nothing changes before the window answers", own.SAID.join() === "here" && $("#play-panel") === null && !body.classList.contains("sb-low"), own.SAID);
+  own.TELL("with 1 1 0 1"); await it.pass(8);
+  check("the bar lies over the picture: the line of the game goes down, and there is a button for the panel", body.classList.contains("sb-low") && !$("#play-panel").hidden && $("#play-panel").title === "Control panel (F8)" && $("#play-panel").getAttribute("aria-label") === "Control panel (F8)");
+  check("the streamer drives herself", own.WHEEL.join() === "built waits", own.WHEEL);
+  $("#play-panel").click(); check("the button says so to the window, which does the rest", own.SAID.join() === "here,panel", own.SAID);
+  own.TELL("with 1 1 1 1"); check("the panel opens: the automatic mode drives at once", last() === "told drives, lent", own.WHEEL);
+  const told = own.WHEEL.length; own.TELL("with 1 1 1 1"); check("said twice it is told once", own.WHEEL.length === told);
+  await it.news("config"); check("news of the server does not take the wheel away again", last() === "told drives, lent", own.WHEEL);
+  check("what viewers may see says nothing of it: the switch in the game stands as it is stored", $("#auto").getAttribute("aria-pressed") !== "true" && !/lent/i.test($("#stage").textContent), $("#auto").textContent);
+  it.begin(); it.round.autopilot = false; await it.news("round"); await it.pass(8);
+  check("the next level is built, and still it is lent", own.BUILT.length === 2 && own.WHEEL.filter((one) => one.startsWith("built")).at(-1) === "built drives, lent" && last().endsWith("lent"), own.WHEEL);
+  own.TELL("with 1 1 0 1"); check("the panel closes: the streamer has the wheel, exactly as before", last() === "told waits", own.WHEEL);
+  check("nothing of it was ever stored", !it.said.some(([what]) => what === "config"), it.said.map(([what]) => what));
+  own.TELL("with 1 0 0 0"); check("F8 is one of her own keys: the button does not promise it, and without a bar the line goes back up", $("#play-panel").title === "Control panel" && !body.classList.contains("sb-low"));
+  own.TELL("with 0 0 0 0"); check("switched off: no button", $("#play-panel").hidden && !it.away(), it.page.errors);
+}
+{ // the own switch of the streamer
+  const it = celebrate(0, false, { ...STATES.next, autopilot: true }, true), own = it.page.window; await it.pass(8);
+  own.TELL("with 1 1 1 1"); own.TELL("with 1 1 0 1"); check("whoever drives with the automatic mode anyway has it afterwards, too", own.WHEEL.join() === "built drives,told drives, lent,told drives", own.WHEEL);
+  own.TELL("with 1 1 1 1"); it.round.autopilot = false; await it.news("config"); own.TELL("with 1 1 0 1"); check("switched off meanwhile it is off when the wheel comes back", own.WHEEL.at(-1) === "told waits", own.WHEEL);
+}
+{ // the key is pressed while a place is being built
+  const it = celebrate(0, false, { ...STATES.next, autopilot: false }, true), own = it.page.window; await it.pass(1);
+  own.TELL("with 1 1 1 1"); check("the game is not there yet, so nobody tells it anything", own.WHEEL.length === 0 && it.page.errors.length === 0, [own.WHEEL, it.page.errors]);
+  await it.pass(8); check("but it knows when the place opens", own.WHEEL.join() === "built waits,told drives, lent" || own.WHEEL.join() === "built drives, lent,told drives, lent", own.WHEEL);
+  it.begin(); it.round.autopilot = false; await it.news("round"); await it.pass(1.5);
+  const told = own.WHEEL.length; own.TELL("with 1 1 0 1"); check("given back while the next one is being built: not told before it is there", own.WHEEL.length === told && it.page.errors.length === 0);
+  await it.pass(8); check("and then the streamer drives", own.BUILT.length === 2 && own.WHEEL.at(-1) === "told waits", own.WHEEL);
+}
+{ // the list of levels
+  const it = celebrate(0, false, { ...STATES.next, autopilot: false }, true), own = it.page.window, $ = it.page.$; await it.pass(1);
+  own.TELL("levels"); check("the list is asked for while a place is being built: it waits", $("#choice").hidden);
+  await it.pass(8); check("and opens with the place", !$("#choice").hidden && own.ON.at(-1) === false, own.ON);
+  own.TELL("with 1 1 1 1"); check("the panel opens: the list closes, and the game goes on by itself", $("#choice").hidden && own.ON.at(-1) !== false && own.WHEEL.at(-1) === "told drives, lent", [own.ON, own.WHEEL]);
+  own.TELL("with 1 1 0 1"); own.TELL("levels"); check("“Change level” in the panel: closed, and the list is open", !$("#choice").hidden && own.WHEEL.at(-1) === "told waits" && !it.away(), it.page.errors);
+}
+{ // another window: a browser, OBS, or the window of an older version
+  const it = celebrate(0, false, { ...STATES.next }); await it.pass(8);
+  check("nobody answers in any other window: no button, no room for a bar, and the state goes to the game as it came", it.page.$("#play-panel") === null && !it.page.window.document.body.classList.contains("sb-low") && !it.page.window.WHEEL.join().includes("lent"));
+}
+{ // the pictures for TikTok and Twitch: whatever they are told of the game, once without all of this and once with the bar, the panel and a lent wheel
+  const told = [];
+  for (const own of [false, true]) {
+    const it = celebrate(6, false, STATES.won, own), pictures = it.page.window.PICTURES, tell = pictures.tell, all = [];
+    pictures.tell = function (...what) { all.push(JSON.stringify(what)); return tell.apply(this, what); }; await it.pass(4);
+    if (own) it.page.window.TELL("with 1 1 1 1");
+    await it.pass(12); it.event({ effect: "drone", who: { username: "mia", nickname: "Mia" }, times: 1, gift: "Rose" }); await it.news("config"); if (own) it.page.window.TELL("with 1 1 0 1"); await it.pass(4); told.push(all);
+  }
+  check("the other pictures are told exactly the same with the bar and the panel as without", told[0].length > 5 && told[0].join() === told[1].join() && !told[1].join().includes("lent"), told.map((all) => all.length));
+}
+if (process.argv[4]) { // the workshop of VacuumAdventure, which opens by itself at the very start
+  const html = fs.readFileSync(process.argv[4], "utf8"), state = JSON.parse(fs.readFileSync(process.argv[5], "utf8")), from = { ...state, enabled: true, phase: "play", elapsed: 0, autopilot: false, held: false };
+  const home = [html, [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]).filter((code) => /WORLD/.test(code)).join("\n"), "home"], shown = (it) => !it.page.$("#garage").hidden;
+  const it = celebrate(0, false, from, true, home); await it.pass(8);
+  check("the workshop opens before the first start", shown(it) && it.page.errors.length === 0, it.page.errors);
+  it.page.window.TELL("with 1 1 1 1"); check("the panel opens: it closes, and the robot drives by itself", !shown(it) && it.page.window.WHEEL.at(-1) === "told drives, lent", it.page.window.WHEEL);
+  const other = celebrate(0, false, from, true, home); await other.pass(1); other.page.window.TELL("with 1 1 1 1"); await other.pass(8);
+  check("opened while the place is built, the workshop does not come between", !shown(other) && other.page.window.WHEEL.at(-1) === "told drives, lent" && other.page.errors.length === 0, [other.page.window.WHEEL, other.page.errors]);
+}
+
 // ── Another picture of the same game (static/js/pictures.js): the same page, opened by the window that plays ──
 {
-  const it = celebrate(20), main = it.page.window; await it.pass(4);
+  const it = celebrate(20, false, STATES.won, true), main = it.page.window; await it.pass(4); main.TELL("with 1 1 1 1");      // with the bar over it and the panel beside it
   const asked = [];
   const second = open(HTML, [{ code: BROWSER + 'location.search = "?view=tall"; innerWidth = 540; innerHeight = 960; devicePixelRatio = 1;' }, JS + "overlay.js", { code: AROUND + "\nHEARD = []; SFX = { hear: function (_sound, audible) { HEARD.push(audible); } }; CHEERS = 0; FX = { cannons: function () { CHEERS += 1; } };" },
-    JS + "play3d.js", JS + "pictures.js", { code: "opener = null; const go = PICTURES.join; PICTURES.join = function (show, gone) { JOIN = function (main) { window.opener = main; go(show, gone); }; };" }, { code: GAME }, { code: OWN }], (url) => { asked.push(url); return {}; }, {}), page = second.window, s = second.$, on = async (seconds) => { for (let i = 0; i < seconds * 4; i++) { await it.pass(0.25); await second.pass(250); } };
+    JS + "play3d.js", JS + "pictures.js", JS + "drive.js", { code: "opener = null; const go = PICTURES.join; PICTURES.join = function (show, gone) { JOIN = function (main) { window.opener = main; go(show, gone); }; };" }, { code: GAME }, { code: OWN }], (url) => { asked.push(url); return {}; }, {}), page = second.window, s = second.$, on = async (seconds) => { for (let i = 0; i < seconds * 4; i++) { await it.pass(0.25); await second.pass(250); } };
   page.JOIN(main); await on(4);
   check("it takes no seat, asks the server for nothing the game asks for, and makes no sound", !asked.some((url) => /seat|report|begin|leave|won/.test(url)) && page.HEARD.every((audible) => !audible) && page.BUILT.length === 0, [asked, page.HEARD]);
   check("it shows what the game shows: the round, the card with the winners and the vote", s("#podium").children.length === it.page.$("#podium").children.length && s("#podium").children.length > 0 && !s("#ballot").hidden && second.document.querySelectorAll(".choice").length === STATES.won.vote.length && s("#chip").textContent === it.page.$("#chip").textContent, second.errors);
+  check("nothing of the bar and the panel is in it: no button, and its line stays where it is", s("#play-panel") === null && !second.document.body.classList.contains("sb-low") && s("#auto").textContent === it.page.$("#auto").textContent);
   it.event({ effect: "vote", votes: [3, 0, 1] }); await on(0.5); check("votes are counted in it, too", second.document.querySelectorAll(".choice u").map((node) => node.textContent).join() === "3,0,1");
   check("the game has what the webcam at the top leaves of its window", s("#stage").style.top === (540 * 9 / 16) + "px" && s("#stage").style.height === (960 - 540 * 9 / 16) + "px", s("#stage").style.top);
   main.PICTURES.tell("hud", { share: 0.25, elapsed: 61, jam: 0 }); await on(0.25); check("the bar and the time go along", s("#bar-fill").style.width === "25.0%" && s("#time").textContent === "1:01", [s("#bar-fill").style.width, s("#time").textContent]);

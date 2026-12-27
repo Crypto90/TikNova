@@ -247,7 +247,8 @@ class Eye:
     takes for one, and it looks less often as soon as OBS leaves out pictures of the stream."""
 
     IDLE = 10.0                                      # seconds after the last question until the connection is closed
-    SCENE, CANVAS, STATS = 1.0, 10.0, 5.0            # how long the answer to a question is good for
+    SCENE, CANVAS, STATS, SOUND = 1.0, 10.0, 5.0, 2.0      # how long the answer to a question is good for
+    MICROPHONE = "wasapi_input_capture"              # what OBS on Windows calls an input of sound (win-wasapi.cpp). The sound of a capture card, of the computer or of a game has other names
     LEAST, MOST, SLOWEST = 0.1, 1.0, 4.0             # seconds between two pictures, and how much longer it may get for an OBS that has no time
     WIDTHS = (160, 960)
 
@@ -424,6 +425,23 @@ class Eye:
                 return found + [{"id": "source:" + name, "name": name, "group": "sources", "canvas": ""} for name in sorted(str(one["inputName"]) for one in inputs)]
             except ObsRefused as error:
                 raise ObsError(str(error)) from error
+
+    def microphones(self) -> str:
+        """"on" if a microphone in OBS is open, "off" if there are some and all of them are muted, "" if there is none or OBS does not say. Needs an app context."""
+        def ask():
+            muted = []
+            for one in self._ask("GetInputList", {"inputKind": self.MICROPHONE}).get("inputs") or []:
+                try:
+                    muted.append(self._ask("GetInputMute", {"inputName": one["inputName"]}).get("inputMuted"))
+                except ObsRefused:                   # it has just been taken out of OBS
+                    pass
+            return "on" if False in muted else "off" if True in muted else ""
+        self._asked = time.monotonic()
+        with self._lock:
+            try:
+                return self._fresh("microphones", self.SOUND, ask)
+            except (ObsError, ObsRefused):
+                return ""
 
     def project(self, kind: str, chosen: str) -> None:
         """Let OBS open a window of its own with this picture. Needs an app context."""

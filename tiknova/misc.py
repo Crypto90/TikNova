@@ -53,6 +53,17 @@ def pictures_of(usernames) -> dict[str, str]:
     return dict(db.session.query(Viewer.username, Viewer.avatar_url).filter(Viewer.username.in_(names), Viewer.avatar_url.isnot(None)).all())
 
 
+def told(rows) -> list[dict]:
+    """Chat messages as the pages get them."""
+    pictures = pictures_of(row.username for row in rows)
+    return [{
+        "id": m.id, "username": m.username, "nickname": m.nickname or m.username,
+        "avatar_url": avatar_for(m.username, pictures.get(m.username) or m.avatar_url), "message": emojis.shown(m.message),      # those of an older version were kept as TikTok sent them
+        "translated": emojis.shown(m.translated), "language": m.language or "", "language_name": translate.name_of(m.language) if m.language else "",
+        "is_command": bool(m.is_command), "badges": badges.again(m.badges), "created_at": iso(m.created_at),
+    } for m in rows]
+
+
 @app.route("/api/chat")
 def api_chat():
     page = as_int(request.args.get("page"), 1, 1, 10_000_000)
@@ -72,14 +83,8 @@ def api_chat():
     if before:                                       # the ones before a message that is on the page: new chat meanwhile moves nothing
         query, page = query.filter(ChatMessage.id < before), 1
     rows = query.order_by(ChatMessage.id.desc()).offset((page - 1) * limit).limit(limit).all()
-    pictures = pictures_of(row.username for row in rows)
     more = bool(rows) and query.filter(ChatMessage.id < rows[-1].id).first() is not None
-    return ok(total=total, page=page, limit=limit, more=more, messages=[{
-        "id": m.id, "username": m.username, "nickname": m.nickname or m.username,
-        "avatar_url": avatar_for(m.username, pictures.get(m.username) or m.avatar_url), "message": emojis.shown(m.message),      # those of an older version were kept as TikTok sent them
-        "translated": emojis.shown(m.translated), "language": m.language or "", "language_name": translate.name_of(m.language) if m.language else "",
-        "is_command": bool(m.is_command), "badges": badges.again(m.badges), "created_at": iso(m.created_at),
-    } for m in rows])
+    return ok(total=total, page=page, limit=limit, more=more, messages=told(rows))
 
 
 @app.route("/api/chat/clear", methods=["POST"])

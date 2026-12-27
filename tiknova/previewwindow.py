@@ -163,6 +163,14 @@ class Helper:
             except OSError:                          # it has just ended
                 pass
 
+    def gone(self, seconds: float) -> bool:
+        """After ``kill``: whether it has really ended. Its windows go with it."""
+        try:
+            self._process.wait(seconds)
+        except subprocess.TimeoutExpired:
+            return False
+        return True
+
     def close(self, seconds: float = 2) -> None:
         """End it in order, and see to it that it is gone."""
         self._why = self._why or "TikNova has ended it"

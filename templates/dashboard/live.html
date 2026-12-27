@@ -79,7 +79,7 @@
     <div class="tn-card pv hidden" id="pv-main">
         <div class="flex items-center justify-between gap-2 mb-2">
             <h4 class="tn-card-title mb-0"><i class="fa-solid fa-mobile-screen-button text-cyan-300"></i> Preview</h4>
-            <div class="flex">
+            <div class="flex pv-tools">
                 <button type="button" class="tn-icon-btn hidden" id="pv-out" data-action="preview.out" title="Show it in a window of its own" aria-label="Show it in a window of its own"><i class="fa-solid fa-up-right-from-square"></i></button>
                 <button type="button" class="tn-icon-btn" data-action="preview.show" title="Hide the preview" aria-label="Hide the preview"><i class="fa-solid fa-xmark"></i></button>
             </div>
@@ -147,6 +147,17 @@
         <div id="live-chat" class="flex-1 min-h-0 overflow-y-auto tn-scroll space-y-1 pr-1"></div>
         <div id="live-found" class="flex-1 min-h-0 overflow-y-auto tn-scroll space-y-1 pr-1 hidden"></div>
         {% include "dashboard/_answer_bar.html" %}
+    </div>
+    {# What the streamer needs of the game while the control panel is open beside it (static/js/dashboard/cockpit.js). Elsewhere it is not there. #}
+    <div class="tn-card ck-quick" id="ck-quick">
+        <h4 class="tn-card-title mb-0"><i class="fa-solid fa-gamepad text-rose-400"></i> Game and stream</h4>
+        <div class="ck-tiles">
+            <button type="button" class="tn-btn-ghost" id="ck-levels" data-action="cockpit.levels"><i class="fa-solid fa-cube text-cyan-300"></i> <span>Change level</span></button>
+            <button type="button" class="tn-btn-ghost" data-action="cockpit.spin"><i class="fa-solid fa-dharmachakra text-teal-400"></i> <span>Spin the wheel</span></button>
+            <button type="button" class="tn-btn-ghost" data-action="cockpit.longer"><i class="fa-solid fa-hourglass-half text-orange-400"></i> <span id="ck-longer"></span></button>
+            <button type="button" class="tn-btn-ghost" id="ck-sound" data-action="cockpit.sounds" aria-expanded="false" aria-controls="ck-sounds"><i class="fa-solid fa-volume-high text-pink-400"></i> <span>Sounds</span></button>
+        </div>
+        <div class="ck-sounds tn-scroll hidden" id="ck-sounds"></div>
     </div>
     {% include "dashboard/_music.html" %}
 </div>

@@ -781,8 +781,12 @@ def test_the_program_and_tiknova_speak_the_same_words(api, windows, live, monkey
     windows.begin()
     api.post("/api/preview", {"open": True, "source": "studio"})
     api.post("/api/preview/window", {"right": True}), api.post("/api/preview/window", {"right": False})
-    api.post("/api/preview/switch", {"to": "program"}), api.post("/api/preview/switch", {"to": "tiknova"})
+    with app.app_context():
+        preview.switch("program", home=815)                                    # F9 in a game (cockpit.py)
+    api.post("/api/preview/switch", {"to": "tiknova"})
     windows.place(PLACE), windows.place(None)
+    assert preview.veil(True)                                                    # and the control panel beside that game
+    preview.beside(815, PLACE, "Automatic mode is driving", "Continue playing", "F8"), preview.beside(), preview.veil(False)
     for out in (True, False):
         api.post("/api/preview/out", {"out": out})
     with app.app_context():
@@ -798,7 +802,7 @@ def test_the_program_and_tiknova_speak_the_same_words(api, windows, live, monkey
     preview.close()
     said += windows.heard()[-1:]
     assert {line.split()[0] for line in said} == set(re.findall(r'words\[0\] == "(\w+)"', SOURCE))
-    assert {tuple(line.split()[:2]) for line in said if line.split()[0] in ("word", "show", "go")} == {("word", "back"), ("word", "note"), ("show", "none"), ("show", "studio"), ("show", "page"), ("go", "studio")}
+    assert {tuple(line.split()[:2]) for line in said if line.split()[0] in ("word", "show", "go")} == {("word", "back"), ("word", "note"), ("word", "drives"), ("word", "play"), ("word", "panel"), ("show", "none"), ("show", "studio"), ("show", "page"), ("go", "studio")}
     assert all(f'"{word}"' in SOURCE for word in ("back", "note", "none", "studio", "page", "obs"))
 
 
@@ -808,13 +812,13 @@ def test_tiknova_understands_everything_the_program_says(windows, caplog):
     assert told == set(re.findall(r'word == "(\w+)"', ours)) | {"log"}
     windows.begin()
     caplog.clear()
-    states = {word: set(re.findall(rf'"{word} ([a-z]+)', SOURCE)) for word in ("source", "page", "went")}
-    assert states == {"source": {"missing", "minimized", "on", "failed"}, "page": {"loading", "on", "failed"}, "went": {"front", "behind", "refused", "gone", "minimized", "back", "stayed"}}
+    states = {word: set(re.findall(rf'"{word} ([a-z]+)', SOURCE)) for word in ("source", "page", "went", "game")}
+    assert states == {"source": {"missing", "minimized", "on", "failed"}, "page": {"loading", "on", "failed"}, "went": {"front", "behind", "refused", "gone", "minimized", "back", "stayed"}, "game": {"on", "missing", "failed"}}
     assert set(re.findall(r'Said = "(\w+)"', SOURCE)) == {"moving", "still", "black"} and 'Say("seen " + state)' in SOURCE and 'Say("seen anew")' in SOURCE
     for word, ends in states.items():
         for end in ends:
             preview._now.helper.say(f"tell {word} {end}" + {("source", "on"): " 2 1", ("source", "missing"): " 1"}.get((word, end), ""))
-    for line in ("seen moving", "seen still", "seen black", "seen anew", "key 1", "key 0 1409", "box 1 2 3 4", "closed", "zoomed 0.5", "pressed", "program obs 2", "program studio 1"):
+    for line in ("seen moving", "seen still", "seen black", "seen anew", "key 1", "key 0 1409", "box 1 2 3 4", "closed", "zoomed 0.5", "pressed", "pressed F8", "veiled 1", "veiled 0", "program obs 2", "program studio 1"):
         preview._now.helper.say("tell " + line)
     until(lambda: preview._now.programs == {"studio": 1, "obs": 2})
     assert not [line for line in caplog.messages if "makes no sense" in line]
@@ -861,7 +865,7 @@ def test_what_the_program_decides_by_numbers_alone():
 def test_the_program_asks_the_judge_and_nobody_else():
     """What is tried there must be what is used: every place that looks at a window for being seen, and the picture for moving."""
     code = SOURCE[:SOURCE.index("static class Judge")] + SOURCE[SOURCE.index("static class Eyes"):]
-    assert {name: len(re.findall(rf"Judge\.{name}\(", code)) for name in ("Visible", "Points", "MainOf")} == {"Visible": 1, "Points": 1, "MainOf": 1}
+    assert {name: len(re.findall(rf"Judge\.{name}\(", code)) for name in ("Visible", "Points", "MainOf", "Cut")} == {"Visible": 1, "Points": 1, "MainOf": 1, "Cut": 1}
     assert len(re.findall(r"new Judge\.Verdict\(\)", code)) == 1 and "verdict.Look(" in code and "choice.Take(" in code
     assert [area for area in re.findall(r"Seen\(\w+, (\w+), 5\)", code)] == ["area", "area"] and len(re.findall(r"area = (?:Eyes\.)?AreaOf\(", code)) == 2
     back = code[code.index("public static void Back()"):]

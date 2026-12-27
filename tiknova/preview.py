@@ -9,6 +9,9 @@ The first two and the switch need the app window on Windows and the program of p
 there. This module knows the settings, keeps what that program says, and turns both into one state for the page ("preview"). The page says
 where the picture belongs and when nothing may lie over it; this module sees to it that nothing stays there when the page falls silent.
 
+While the control panel lies beside a game (cockpit.py), the same program shows the picture of that game in it, and every window of it is left
+out of recordings of the screen: that is said first of all to a program that has just started.
+
 Nothing of this is reachable from the phone (companion.py knows none of these addresses and not the event) or from the address of the overlays.
 """
 import queue
@@ -28,6 +31,9 @@ SILENT_PAGE = 8                                      # seconds without a word fr
 LET_GO = 120                                         # seconds hidden, and TikTok's page is closed: it costs the line of somebody who streams
 STARTS, STARTS_WITHIN = 3, 600                       # how often the program is started again, and in how many seconds
 SWITCH_SECONDS = 5                                   # it looks for half a second itself, and opening a minimised window takes a moment
+VEIL_SECONDS = 0.5                                   # so long the panel waits until the windows of the program are out of every recording
+GONE_SECONDS = 1                                     # and so long until one that does not answer has ended
+STARTS_AS = {"veil": "veil 0", "game": "game none", "home": "home 0"}      # how a program is that has just started: that need not be said
 CLOCK_SET_BACK = 10_000                              # an answer of the page that is so many milliseconds older than the last is no late one
 WENT = {"program": ("front", "behind", "refused", "gone", "minimized"), "tiknova": ("back", "stayed")}
 NOTES = {                                            # what is written into the window of its own while it has no picture
@@ -53,12 +59,14 @@ class _Now:
         self.pictures = {kind: ["starting", 0] for kind in KINDS}      # OBS: the state and how many a second
         self.form_may_turn, self.waiting, self.keep, self.told, self.refreshed = False, None, {}, None, 0.0
         self.live_of = ""                            # whose LIVE it is, as far as TikNova knows
+        self.veiled, self.beside = False, None       # the control panel is open; the game whose picture stands in it: its window, the place in the page, and the words on it
         self.new_helper()
 
     def new_helper(self) -> None:
         """What only the program knows. It says all of it again when it starts."""
         self.programs, self.key, self.away, self.sent = {"studio": 0, "obs": 0}, True, False, {}
         self.found, self.others, self.refused, self.sure, self.page, self.seen = "", 0, 0, False, "", ""
+        self.covered, self.game = False, ""          # whether its windows are out of every recording, and what became of the picture of the game
 
 
 _now = _Now()
@@ -66,6 +74,11 @@ _lock = threading.RLock()                            # holds _now together; nobo
 _telling = threading.Lock()                          # one state after the other, so an old one never arrives last. Taken before _lock, never after it
 _switching = threading.Lock()
 _wake = threading.Event()                            # something may have changed: the thread below looks at once
+_covered = threading.Event()                         # the program has answered that its windows are out of every recording
+
+
+def panel_heard(_what: str) -> None:
+    """cockpit.py puts its own here. "pressed": F8 or a click on the picture of the game; "picture": there is news of that picture. Called under _lock, so it must not wait."""
 
 
 # ── What the page is told ────────────────────────────────────────────────────
@@ -180,7 +193,11 @@ def refresh() -> dict:
 
 def _say(topic: str, line: str) -> bool:
     """Tell it something, unless that is what it was told last. A new program is told everything."""
-    if _now.helper is None or not _now.helper.ready or _now.sent.get(topic) == line:
+    if _now.helper is None or not _now.helper.ready:
+        return False
+    if topic != "veil":                              # before anything else, or a window could lie over the game that the stream sees
+        _say("veil", "veil 1" if _now.veiled else "veil 0")
+    if _now.sent.get(topic, STARTS_AS.get(topic)) == line:
         return False
     _now.sent[topic] = line
     _now.helper.say(line)
@@ -188,8 +205,22 @@ def _say(topic: str, line: str) -> bool:
 
 
 def _say_place() -> None:
-    place = None if _now.out else _now.place
+    place = None if _now.out or not _in_order() else _now.place
     _say("place", "place " + " ".join(f"{share:.6f}" for share in place) if place else "hide")      # what the program has said of the picture still stands
+
+
+def _in_order() -> bool:
+    """Whether its windows may lie over the page: while the control panel is open only once they are out of every recording."""
+    return _now.covered or not _now.veiled
+
+
+def _say_beside() -> None:
+    window, place, drives, play, key = _now.beside or (0, None, "", "", "")
+    if window:                                       # said without a place as well: the key counts from the start
+        _say("drives", "word drives " + drives)
+        _say("play", "word play " + play)
+        _say("panel", "word panel " + key)
+    _say("game", f"game {window} " + " ".join(f"{share:.6f}" for share in place) if place and _in_order() else "game none")
 
 
 def _lead(facts: dict) -> None:
@@ -219,6 +250,7 @@ def _lead(facts: dict) -> None:
         _now.sent["window"] = "in"
         _now.helper.say("in")
     _say_place()
+    _say_beside()
 
 
 # ── The program: starting it, hearing it, and what happens when it is gone ───
@@ -306,8 +338,18 @@ def _take_in(word: str, parts: list[str]) -> None:
         _now.away = {"front": True, "behind": True, "back": False, "stayed": _now.away, "refused": _now.away, "gone": _now.away, "minimized": _now.away}[parts[0]]      # stayed: TikNova did not come to the front, so F9 and the sign still lead back
         if _now.waiting and parts[0] in _now.waiting[0]:
             _now.waiting[1].put(parts[0])
-    elif word == "pressed":                          # F9, while the mouse was last in the picture
+    elif word == "pressed" and parts == ["F8"]:      # that key, while the mouse was last in one of its windows, or a click on the picture of the game
+        panel_heard("pressed")
+    elif word == "pressed" and not parts:            # F9, while the mouse was last in the picture
         threading.Thread(target=_pressed, name="tiknova-preview-key", daemon=True).start()
+    elif word == "veiled":                           # veiled 1 | veiled 0: all its windows are out of every recording, or none is any more
+        _now.covered = parts[0] == "1"
+        _covered.set()
+        _say_place()
+        _say_beside()
+    elif word == "game":                             # game on | missing | failed: the picture of the game in the control panel
+        _now.game = {"on": "on", "missing": "missing", "failed": "failed"}[parts[0]]
+        panel_heard("picture")
     elif word == "box":                              # box <x> <y> <width> <height>: where the window of its own is, in dots of the screen
         _now.keep["box"] = [int(parts[number]) for number in range(4)]
     elif word == "zoomed":
@@ -324,8 +366,9 @@ def _pressed() -> None:
         switch("")
 
 
-def switch(to: str) -> tuple[str, dict]:
-    """Bring LIVE Studio or OBS to the front ("program"), or TikNova ("tiknova"), or whichever is not there ("").
+def switch(to: str, home: int = 0) -> tuple[str, dict]:
+    """Bring LIVE Studio or OBS to the front ("program"), or TikNova ("tiknova"), or whichever is not there (""). ``home``: the window
+    the way back leads to instead of TikNova, for a game that F9 was pressed in.
     Returns what became of it and the state; "" where it cannot be done at all. Needs an app context."""
     with _switching:
         state, answers = refresh(), queue.SimpleQueue()
@@ -334,6 +377,8 @@ def switch(to: str) -> tuple[str, dict]:
                 return "", state
             to = to or ("tiknova" if _now.away else "program")
             _now.waiting = (WENT[to], answers)
+            if to == "program":
+                _say("home", f"home {home}")
             _now.helper.let_through()
             _now.helper.say("back" if to == "tiknova" else "go " + state["program"])
         try:
@@ -345,6 +390,51 @@ def switch(to: str) -> tuple[str, dict]:
             with _lock:
                 _now.waiting = None
         return went, refresh()
+
+
+# ── The control panel beside a game (cockpit.py) ─────────────────────────────
+
+def told() -> dict:
+    """The state as the page was told it last, empty before that."""
+    return _now.told or {}
+
+
+def veil(on: bool) -> bool:
+    """The control panel is about to open, or has closed. Returns whether no window of the program can be in a recording now. Where no program runs there
+    is nothing to hide, and one that starts later is told first of all. One that does not answer is ended before the panel opens: a window of it may lie over
+    TikNova's, would come to the front with it, and whoever hangs does not hear that it should go. A new one takes its place."""
+    with _lock:
+        _now.veiled = on
+        if on and previewwindow.possible() == "":
+            _begin()
+        helper = _now.helper
+        if helper is None or not helper.ready or _now.covered == on:
+            return True
+        _covered.clear()
+        _say("veil", "veil 1" if on else "veil 0")
+    if _covered.wait(VEIL_SECONDS):
+        return True
+    logger.warning("Preview: its program did not say in time whether its windows are out of recordings")
+    if not on:
+        return False
+    helper.kill("it did not take its windows out of recordings")
+    return helper.gone(GONE_SECONDS)
+
+
+def beside(window: int = 0, place: list | None = None, drives: str = "", play: str = "", key: str = "") -> None:
+    """Show the picture of a game's window at this place of the page, with these words on it and the key that leads back to the game, "" for none.
+    Without a place it hides, and without a window it is over."""
+    with _lock:
+        _now.beside = (window, place, drives, play, key) if window else None
+        if not window:
+            _now.game = ""
+        _say_beside()
+
+
+def beside_state() -> str:
+    """What became of it: "on", "missing" (there is no program to show it, or no such window), "failed", or "" as long as nobody knows."""
+    with _lock:
+        return "missing" if _native() in ("system", "missing", "stopped") else _now.game
 
 
 # ── Once a second ────────────────────────────────────────────────────────────

@@ -8,7 +8,7 @@ import sys
 import threading
 import time
 
-from . import (actions, arcade, backup, chatbot, clash, comet, companion, dictation, drift, economy, engine, eventfeed, gamedetect, games, gifts, giftsets, giveaway, goals, hotkeys, i18n,  # noqa: F401
+from . import (actions, arcade, backup, chatbot, clash, cockpit, comet, companion, dictation, drift, economy, engine, eventfeed, gamedetect, games, gifts, giftsets, giveaway, goals, hotkeys, i18n,  # noqa: F401
                guard, guess, home, hosted, integrations, island, lamp, levels, logbook, matches, media, misc, moderation, music, obs, pads, pages, pictures, play, pond, preview, quiz, remote, room, rounds, shine, skyline, songboard, songs, spotify, sprint, standstill, stardrop, stream, streams, tiktok, timer, titan, translate, treasure, tts, updater, vault, versus, wheel, widgets, worldclock)
 from .core import app, cfg_get, cfg_update, ensure_schema, logger
 from .state import lastx_save
@@ -66,6 +66,7 @@ def start_background() -> None:
     logbook.start_background()
     companion.start_background()
     preview.start_background()
+    cockpit.start_background()
 
 
 def save_everything(seconds: float = 3.0) -> None:

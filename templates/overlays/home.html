@@ -207,7 +207,7 @@ function workshop(on) {
   if (!on) { bare(state.hud === false, true); $("scene3d").focus(); SFX.sample("home-bell", { gain: 0.3 }); }
 }
 WORLD.steered = function (pad) { pad.pressed.start = function () { workshop(!garage.open); }; };
-WORLD.opened_ = function (next) { if (!garage.seen && !next.autopilot && next.elapsed < 1) workshop(true); garage.seen = true; };
+WORLD.opened_ = function (next) { if (!garage.seen && !next.autopilot && !DRIVE.lent && next.elapsed < 1) workshop(true); garage.seen = true; };
 $("garage-title").textContent = say("Your robot"); $("garage-paint-word").textContent = say("Colour"); $("garage-light-word").textContent = say("Ring of light"); $("garage-go").textContent = say("Start cleaning");
 $("garage-go").addEventListener("click", function () { workshop(false); });
 $("garage-levels").textContent = say("Another level"); $("garage-levels").addEventListener("click", function () { choosing(true); });

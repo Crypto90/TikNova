@@ -5,7 +5,7 @@ Two scenes, and a camera that is only in the one that is not live. ``groups`` na
 
 It also gives pictures of its scenes and sources (tests/test_preview.py). ``size`` is how big its own picture is, ``canvases`` its further ones as
 {number: (name, size, scenes)}, None for an OBS that does not know such a thing yet; ``skipped`` and ``drawn`` are its counters. A picture takes
-``slow`` seconds. Everything asked for is in ``wishes``.
+``slow`` seconds. Everything asked for is in ``wishes``. ``muted`` are its microphones as {name: whether it is muted}, None for one that has just been taken out.
 """
 import base64
 import json
@@ -25,7 +25,7 @@ SALT, CHALLENGE = "lM1GncleQOaCu9lT1yeUZhFYnqhsLLP1G5lAGo3ixaI=", "+IxH4CnCiqpX1
 class PretendObs:
     def __init__(self):
         self.program, self.items, self.calls = "Gameplay", {("Just Chatting", "Camera"): [7, False]}, []
-        self.groups, self.pages = {}, {}
+        self.groups, self.pages, self.muted = {}, {}, {}
         self.scenes, self.size, self.canvases, self.skipped, self.drawn, self.slow, self.starting, self.wishes = ["Just Chatting", "Gameplay"], (1920, 1080), None, 0, 0, 0, False, []
         self.password, self.habit, self.visits, self.asked, self._open = "", "plain", 0, [], []
         self._door = socket.create_server(("127.0.0.1", 0))
@@ -146,7 +146,12 @@ class PretendObs:
         elif kind == "GetSceneList":
             found = {"currentProgramSceneName": self.program, "scenes": [{"sceneIndex": n, "sceneName": name} for n, name in enumerate(scenes)]}
         elif kind == "GetInputList":
-            found = {"inputs": [{"inputName": name} for name in (self.pages if wish.get("inputKind") == "browser_source" else ("Mic", "Camera"))]}
+            found = {"inputs": [{"inputName": name} for name in ({"browser_source": self.pages, "wasapi_input_capture": self.muted}.get(wish.get("inputKind"), ("Mic", "Camera")))]}
+        elif kind == "GetInputMute":
+            if self.muted.get(wish.get("inputName")) is None:
+                status = missing
+            else:
+                found = {"inputMuted": self.muted[wish["inputName"]]}
         elif kind == "GetInputSettings":
             found = {"inputSettings": {"url": self.pages[wish["inputName"]]} if self.pages[wish["inputName"]] else {}}
         elif kind == "PressInputPropertiesButton":

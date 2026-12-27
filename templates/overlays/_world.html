@@ -50,7 +50,7 @@
   #map { position: absolute; left: 2rem; bottom: 4rem; width: 13rem; height: 13rem; }
   #top { width: max-content; min-width: 22.5rem; } #title { white-space: nowrap; }
   #badge { left: calc(100% + .8rem); top: 50%; transform: translateY(-50%); font-size: 1rem; }      /* behind the round, however long the name of the game is */
-  #line { top: 4.4rem; }
+  #line { top: 4.4rem; } body.sb-low #line { top: max(10.7rem, 120px); }      /* under the stream bar, which lies over the middle of the upper edge (drive.js) */
 }
 /* On the winners' card: a star for every size this place has been cleaned in, and the places the chat can choose from. */
 #stars { display: flex; justify-content: center; gap: 1rem; font-size: .7rem; font-weight: 800; color: #94a3c4; } #stars span { display: flex; align-items: center; gap: .3rem; } #stars .got { color: #fde68a; }
@@ -89,7 +89,7 @@
 </div>
 {% endblock %}
 {% block card %}<div id="stars"></div><div id="ballot" hidden><h4 id="ballot-word"></h4><div id="ballot-list"></div></div>{% endblock %}
-{% block play_libs %}<script src="/static/js/play3d.js"></script><script src="/static/js/pictures.js"></script><script src="/static/js/pad.js"></script>{% block world_libs %}{% endblock %}{% endblock %}
+{% block play_libs %}<script src="/static/js/play3d.js"></script><script src="/static/js/pictures.js"></script><script src="/static/js/pad.js"></script><script src="/static/js/drive.js"></script>{% block world_libs %}{% endblock %}{% endblock %}
 {% block backdrop %}<script type="importmap">{ "imports": { "three": "/static/vendor/three/three.module.js" } }</script><canvas id="scene3d" tabindex="0"></canvas>{% endblock %}
 {% block field %}<canvas id="map" width="560" height="560"></canvas><div id="badge"></div><div id="bare-note"></div><div id="notice"><b id="notice-word"></b><span id="notice-note"></span></div>{% endblock %}
 {% block play_script %}
@@ -115,6 +115,7 @@ function tapping(next) {                                       // what tapping a
   gifts();
 }
 let pad = null, state = null, game = null, session = null, ends = 0, shift = "", starting = false;
+let owed = false, wished = false;                                // while a place is being built: whether the game has yet to hear who drives now, and whether the list of levels was asked for
 let late = null;                                                 // while a place is being built: what the server says meanwhile, so that no gift is lost
 
 /** The keys, or the buttons of the controller: whichever the streamer touched last. */
@@ -156,13 +157,17 @@ function away(title, note) {                                     // this page do
 // ── The levels, chosen in the game's own window ──
 const choice = { open: false, asked: "", places: [], waiting: [] };
 const titled = function (deck) { const one = choice.places.find(function (place) { return place.deck === deck; }); return (one && one.name) || WORLD.places[deck]; };
-/** What the game is told: as long as the list is open it stands still, as if it was switched off. */
-const seen = function (next) { return choice.open ? Object.assign({}, next, { enabled: false }) : next; };
+/** What the game is told: as long as the list is open it stands still, as if it was switched off, and as long as the control panel is open the automatic mode has the wheel. */
+const seen = function (next) {
+  const told = choice.open ? Object.assign({}, next, { enabled: false }) : next;
+  return DRIVE.lent ? Object.assign({}, told, { autopilot: true, lent: true }) : told;
+};
+const retell = function () { if (game && !late) game.state(seen(Object.assign({}, state))); else owed = true; };
 function choosing(on) {
   if (VIEW || choice.open === on || (on && (!game || late || stage.classList.contains("away")))) return;
   if (on && WORLD.aside) WORLD.aside();
   choice.open = on; choice.asked = ""; $("choice").hidden = !on; $("choice-ask").hidden = true;
-  if (game && !late) game.state(seen(Object.assign({}, state)));
+  if (game && !late) retell();
   if (!on) {
     if (pad) pad.menu(null);
     choice.waiting.splice(0).forEach(function (data) { if (late) late.push(function () { game.event(data); }); else game.event(data); });      // what the stream has done meanwhile happens now
@@ -202,6 +207,9 @@ function asked() {                                               // back to the 
   const from = Array.from($("choice-list").children).find(function (one) { return one.dataset.deck === deck; }); if (from) from.focus();
   into($("choice"), function () { choosing(false); });
 }
+if (!VIEW) DRIVE.setup({ label: say("Control panel (F8)"), plain: say("Control panel"),
+  lent: function (on) { if (on) { wished = false; choosing(false); if (WORLD.aside) WORLD.aside(); } retell(); },      // who drives now: at once, or when the place that is being built opens
+  levels: function () { if (game && !late) choosing(true); else wished = true; } });
 $("choice-title").textContent = say("Levels");
 $("choice-close").addEventListener("click", function () { choosing(false); });
 $("choice-back").addEventListener("click", asked);
@@ -364,17 +372,19 @@ function opened() {                                              // the place is
   const waited = late || [];
   late = null;
   game.open();
+  if (owed) { owed = false; retell(); }
   if (WORLD.bell) SFX.sample(WORLD.bell, { gain: 0.6 });
   if (state.phase === "play") aloud(state.voted ? say("The chat has chosen: {0}", [WORLD.places[state.deck]]) : WORLD.opened(WORLD.places[state.deck]), "#c7d2fe");      // not in the celebration: this place is done, and the chat votes for the next one
   waited.forEach(function (said) { said(); });
   if (WORLD.opened_) WORLD.opened_(state);
+  if (wished) { wished = false; choosing(true); }
 }
 function anew(next) {                                            // a new round: the loading screen closes, the next place is built behind it, and it opens again
   if (shift === next.round + ":" + next.seed) return;
   late = late || [];
   choosing(false);
   where(next);
-  loading.close().then(function () { paint(next); return P3.build(game.round(next), loading.to); }).then(function () { return loading.open(); }).then(opened).catch(broken);
+  loading.close().then(function () { paint(next); return P3.build(game.round(seen(next)), loading.to); }).then(function () { return loading.open(); }).then(opened).catch(broken);
 }
 /** What the game says about itself many times a second. */
 function display(now) {
@@ -397,7 +407,7 @@ function begin(THREE, answer, extras, cannon) {
   paint(answer.state);
   pad.changed(guide);
   return P3.build(WORLD.start(THREE, {
-    canvas: $("scene3d"), map: $("map"), state: answer.state, session: session, T: WORDS_OF, line: aloud, extras: extras, cannon: cannon, pad: pad,
+    canvas: $("scene3d"), map: $("map"), state: seen(answer.state), session: session, T: WORDS_OF, line: aloud, extras: extras, cannon: cannon, pad: pad,
     auto: function (on) { choose({ autopilot: on }); }, music: tuneIn, bare: function () { choose({ hud: state.hud === false }); },
     count: function (number) { $("count-number").textContent = number; PICTURES.tell("count", number); },
     hud: function (now) { display(now); PICTURES.tell("hud", now); },

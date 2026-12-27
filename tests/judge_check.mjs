@@ -1,6 +1,8 @@
-// What the Windows program of the preview decides by numbers alone: which window is the phone preview, where a window can be seen, and whether a
-// picture moves. It takes the class Judge out of windows/PreviewWindow.cs, turns exactly those lines into JavaScript and tries them. So a fault in
-// them shows on every computer, although only Windows can run the program.
+// What the programs for Windows decide by numbers alone. The preview: which window is the phone preview, where a window can be seen, whether a picture
+// moves, which part of a game is shown beside the control panel, and whether a window is out of the recordings. The windows of the games: where the
+// stream bar lies. It takes the class Judge and one method of Veil out of windows/PreviewWindow.cs and two methods of the class Bar out of
+// windows/GameWindow.cs, turns exactly those lines into JavaScript and tries them.
+// So a fault in them shows on every computer, although only Windows can run the programs.
 //
 //   node tests/judge_check.mjs
 import fs from "node:fs";
@@ -26,8 +28,9 @@ const KIND = "(?:Window|int|long|double|bool|string)(?:\\[\\])?";
 
 function body(code) {                                                           // the inside of a method
   return code
+    .replace(/\(int\)\(/g, "Math.trunc(")                                       // before the others go: this one cuts off what is behind the point
     .replace(/new int\[\] \{([^}]*)\}/g, "[$1]").replace(/new int\[([^\]]*)\]/g, "new Array($1).fill(0)")
-    .replace(/\((?:double|long|int)\)/g, "").replace(/Math\.(Max|Min|Abs)/g, (_, name) => "Math." + name.toLowerCase()).replace(/\.Length\b/g, ".length")
+    .replace(/\((?:double|long|int)\)/g, "").replace(/Math\.(Max|Min|Abs|Floor)/g, (_, name) => "Math." + name.toLowerCase()).replace(/\.Length\b/g, ".length")
     .replace(new RegExp(`(^|[(;{}\\s])${KIND} (?=\\w+ = )`, "gm"), "$1let ");
 }
 
@@ -57,7 +60,16 @@ for (const name of ["Window", "Choice", "Verdict"]) {
   judge = judge.slice(0, one.head) + judge.slice(one.to + 1);
 }
 code += body(judge).replace(/public const let /g, "const ").replace(new RegExp(`(?:public )?static ${KIND} (\\w+)\\(([^)]*)\\)`, "g"), (_, name, given) => `function ${name}(${names(given)})`);
-const Judge = new Function(`"use strict";\n${code}\nreturn { Window, Choice, Verdict, Visible, Points, MainOf };`)();
+const Judge = new Function(`"use strict";\n${code}\nreturn { Window, Choice, Verdict, Visible, Points, MainOf, Cut };`)();
+
+const game = fs.readFileSync(path.join(ROOT, "windows", "GameWindow.cs"), "utf8").split("\n").map((line) => line.replace(/\s*\/\/.*$/, "")).join("\n");
+const lies = block(game, "sealed class Bar"), inBar = game.slice(lies.from, lies.to);
+const method = (head, name, given) => { const one = block(inBar, head); return `function ${name}(${given}) {${body(inBar.slice(one.from, one.to))}}\n`; };
+const Bar = new Function(`"use strict";\n${method("public static double Size(int wide, int high)", "Size", "wide, high")}${method("public static int[] Where(int wide, int high, bool chatting)", "Where", "wide, high, chatting")}return { Size, Where };`)();
+
+const veil = block(plain, "static class Veil"), inVeil = plain.slice(veil.from, veil.to), hides = block(inVeil, "public static bool Hide(IntPtr window)");
+const Hide = new Function("Native", "Computer", "Marshal", "Fault", `"use strict"; const ${inVeil.match(/const uint ([^;]+);/)[1]}; return function (window) {${body(inVeil.slice(hides.from, hides.to).replace(/#if TRIAL[^#]*#endif/, ""))
+  .replace(/\buint (\w+);/g, "let $1;").replace(/Native\.GetWindowDisplayAffinity\(window, out (\w+)\)/g, "(($1 = Native.mark), true)")}};`);
 
 // ── Trying it ──────────────────────────────────────────────────────────────────
 
@@ -157,6 +169,45 @@ film(other, 0, "mm" + "s".repeat(12));
 other.Forget(100);
 check("another picture: nothing is said yet", other.Said, "");
 check("and it moves", film(other, 100, "mm"), ["moving"]);
+
+// Which part of a game is shown beside the control panel: as high as the place, and of a wide game its middle.
+check("a wide game in the tall place: its middle", Judge.Cut(1920, 1080, 720, 1080), [600, 1320, 0, 720]);
+check("in a smaller place the same part of it", Judge.Cut(1920, 1080, 480, 720), [600, 1320, 0, 480]);
+check("a very wide game", Judge.Cut(3440, 1440, 720, 1080), [1240, 2200, 0, 720]);
+check("a tall game: all of it, in the middle", Judge.Cut(607, 1080, 720, 1080), [0, 607, 56, 663]);
+check("exactly the shape of the place", Judge.Cut(1440, 2160, 720, 1080), [0, 1440, 0, 720]);
+check("a very small one", Judge.Cut(1, 1, 720, 40), [0, 1, 340, 380]);
+check("the part that is shown is never stretched, whatever the shapes", [[1280, 720], [607, 1080], [2560, 1440], [3440, 1440], [3840, 2160], [500, 501]].every(([wide, high]) => [[720, 1080], [400, 900], [1000, 200], [333, 777]].every(([across, down]) => {
+  const [from, to, left, right] = Judge.Cut(wide, high, across, down);
+  return from >= 0 && to <= wide && left >= 0 && right <= across && Math.abs((right - left) / (to - from) - down / high) < .02 && (left === 0 && right === across || from === 0 && to === wide);
+})));
+
+// Where the bar lies: the strip at the top in the middle, 600 by 220 at a size of 1, and the chat at the lower right, 336 by 200.
+const inside = ([left, top, wide, high], [width, height]) => left >= 0 && top >= 0 && left + wide <= width && top + high <= height;
+const SIZES = [[1920, 1080], [1280, 720], [2560, 1440], [3440, 1440], [3840, 2160], [607, 1080], [1280, 960], [1920, 1200], [2160, 1440]];
+const near = (is, wanted) => is.length === wanted.length && is.every((one, at) => Math.abs(one - wanted[at]) <= 2);
+check("a game of 1600 x 900: the pages have their own size, as in the pictures the owner has approved", [Bar.Size(1600, 900), near(Bar.Where(1600, 900, false), [500, 0, 600, 220]), near(Bar.Where(1600, 900, true), [1233, 642, 336, 200])], [1, true, true]);
+check("a game of 1920 x 1080: a fifth larger, and the chat is as wide as the list of the gifts above it", [Math.abs(Bar.Size(1920, 1080) - 1.2) < 1e-9, near(Bar.Where(1920, 1080, true), [1480, 770, 403, 240])], [true, true]);
+check("the strip is in the middle and inside, at every size and scaling", SIZES.every(([wide, high]) => [1, 1.25, 1.5, 1.75, 2].every((scale) => {
+  const size = [Math.round(wide * scale), Math.round(high * scale)], strip = Bar.Where(...size, false);
+  return inside(strip, size) && Math.abs(2 * strip[0] + strip[2] - size[0]) <= 2;
+})));
+check("so is the chat, and it never lies over the strip", SIZES.every(([wide, high]) => [1, 1.25, 1.5, 1.75, 2].every((scale) => {
+  const size = [Math.round(wide * scale), Math.round(high * scale)], strip = Bar.Where(...size, false), chat = Bar.Where(...size, true);
+  return !chat.length || inside(chat, size) && chat[1] >= strip[1] + strip[3];
+})));
+check("the chat has no room in a tall or a small game", [Bar.Where(607, 1080, true), Bar.Where(960, 400, true), Bar.Where(1280, 720, true).length], [[], [], 4]);
+check("the bar grows with the game, and is never wider than it", [Bar.Size(3840, 2160) / Bar.Size(1920, 1080), Bar.Where(500, 900, false)[2] <= 500, Bar.Size(960, 540)], [2, true, .75]);
+check("the match does not lie over the panel of the game at the left, which ends at 24.6 of its letters", SIZES.filter(([wide, high]) => wide > high).every(([wide, high]) => (wide - 560 * Bar.Size(wide, high)) / 2 > 24.6 * Math.min(high * .01667, wide * .02963)));
+
+// Whether a window is out of the recordings. A Windows older than the mark takes it for another one, and the window would be a black box in the stream.
+const hidden = function (build, holds) {
+  const windows = { mark: 0, SetWindowDisplayAffinity(_window, mark) { this.mark = mark && holds !== undefined ? holds : mark; return true; } };
+  return [Hide(windows, { Edition: () => ({ Build: build }) }, { GetLastWin32Error: () => 0 }, () => {})(815), windows.mark];
+};
+check("a window is taken out of the recordings, and it is known", hidden(22631), [true, 0x11]);
+check("an older Windows would paint it black, so it has no mark there, whatever Windows says of it", [hidden(18363), hidden(18363, 1), hidden(0)], [[false, 0], [false, 0], [false, 0]]);
+check("a mark that did not hold is taken off", hidden(22631, 1), [false, 0]);
 
 console.log(failed ? `${failed} failed` : "all right");
 process.exit(failed ? 1 : 0);

@@ -9,7 +9,11 @@
 //                zoom <factor>                                       how large TikTok's page is drawn
 //                word back <text> | word note <text>                 the button on the sign; what stands in the window of its own without a picture
 //                key 0 | key 1                                       whether F9 may be used
+//                home <window>                                       where the way back leads: a game, or 0 for TikNova
 //                go studio | go obs | back                           the switch
+//                veil 1 | veil 0                                     the control panel lies beside a game: no window of this program may be in a recording
+//                game <window> <x> <y> <width> <height> | game none  the picture of that game in the control panel, and where it belongs
+//                word drives <text> | word play <text> | word panel <key>      what stands on it, and the key that leads back to the game
 //                ping <number> | close                               (the end of the input means that TikNova has ended)
 //   it says:     ready | failed <why> | pong <number> | log <text> | fault <text>
 //                program <studio or obs> <0 gone, 1 there, 2 minimised>
@@ -19,6 +23,7 @@
 //                seen moving | seen still | seen black | seen anew      (anew: another picture, what was said of the last one is over)
 //                went front | went behind | went refused | went gone | went minimized | went back | went stayed
 //                key 1 | key 0 <code> | pressed | box <x> <y> <width> <height> | closed | zoomed <factor>
+//                veiled 1 | veiled 0 | pressed F8 | game on | game missing | game failed <why>
 //
 // Who does what: the first thread owns every window, the browser, the picture and F9, and does nothing that waits. "Watch" looks once a second
 // which programs run and whether the picture moves. "Listen" reads the lines and hands them to the first thread. Every switch has a thread of its
@@ -186,7 +191,11 @@ static class PreviewWindow
     static void Followed(IntPtr which, uint what, IntPtr window, int part, int child, uint thread, uint time)
     {
         if (window != TikNova || part != 0 || Gone) return;
-        try { Surface.Settle(); }
+        try
+        {
+            Surface.Settle();
+            Beside.Settle();
+        }
         catch (Exception error) { Fault("follow", InOneLine(error)); }    // must not reach Windows
     }
 
@@ -201,6 +210,7 @@ static class PreviewWindow
                     return IntPtr.Zero;
                 case Native.Clock:
                     Surface.Settle();
+                    Beside.Settle();
                     Away.Look();
                     return IntPtr.Zero;
                 case Native.Screens:                                      // another screen, or another size: for the log
@@ -210,17 +220,25 @@ static class PreviewWindow
                     Away.Back();
                     return IntPtr.Zero;
                 case Native.Pressed:                                      // a key in the window of its own: the keyboard is there and not in the page
-                    if (first.ToInt64() == 0x78 && (second.ToInt64() & 0x40000000) == 0) Away.InOurs();
+                    if ((second.ToInt64() & 0x40000000) != 0) break;      // it is only still held
+                    if (first.ToInt64() == 0x78) Away.InOurs();
+                    else if (first.ToInt64() == 0x77 && Beside.Hears) Beside.Press();
                     break;
                 case Native.Clicked:                                      // WM_MOUSEACTIVATE: a click on a picture of another program leaves the keyboard where it is
-                    if (window == Surface.Card && Surface.Content != "page") return new IntPtr(3);
+                    if (window == Surface.Card && (Veil.On || Surface.Content != "page") || Beside.Is(window)) return new IntPtr(3);
                     break;
+                case Native.Pointer:
+                    if (!Beside.Is(window)) break;
+                    Native.SetCursor(Native.LoadCursorW(IntPtr.Zero, new IntPtr(32649)));      // the hand: a click leads back to the game
+                    return new IntPtr(1);
                 case Native.LeftUp:
-                    if (window == Pill.Window) Away.Back();
+                    if (Way.Is(window)) Away.Back();
+                    else if (Beside.Is(window)) Beside.Press();
                     break;
                 case Native.Paint:
-                    if (window != Surface.Own) break;
-                    Surface.Write();
+                    if (Beside.Is(window)) Beside.Write(window);
+                    else if (window == Surface.Own) Surface.Write();
+                    else break;
                     return IntPtr.Zero;
                 case Native.Focus:
                     if (window == Surface.Now) Page.TakeKeys();
@@ -318,9 +336,15 @@ static class PreviewWindow
             else if (words[0] == "next") Programs.Next();
             else if (words[0] == "keep") Programs.Keep();
             else if (words[0] == "zoom") Page.Zoom = Numbers(words)[0];
-            else if (words[0] == "word" && words[1] == "back") Pill.Word = line.Substring(10);
+            else if (words[0] == "word" && words[1] == "back") Way.Word = line.Substring(10);
             else if (words[0] == "word" && words[1] == "note") Surface.Note = line.Length > 10 ? line.Substring(10) : "";
+            else if (words[0] == "word" && words[1] == "drives") Beside.Drives = line.Substring(12);
+            else if (words[0] == "word" && words[1] == "play") Beside.Play = line.Substring(10);
+            else if (words[0] == "word" && words[1] == "panel") Beside.Key = line.Length > 11 ? line.Substring(11) : "";
             else if (words[0] == "key") Away.KeyAllowed = words[1] == "1";
+            else if (words[0] == "veil") Veil.Set(words[1] == "1");
+            else if (words[0] == "game") Beside.Show(words);
+            else if (words[0] == "home") Away.Home = new IntPtr(long.Parse(words[1], CultureInfo.InvariantCulture));
             else if (words[0] == "go") Away.Go(words[1]);
             else if (words[0] == "back") Away.Back();
             else Fault("line", "TikNova said something unknown: " + words[0]);
@@ -432,20 +456,14 @@ static class PreviewWindow
         {
             if (Gone || Card == IntPtr.Zero) return;
             bool there = Content == "studio" ? Picture.There : Content == "page" && Page.Painted;
-            Native.Box inside;
-            if (Outside || place == null || !there || Native.IsIconic(TikNova) || !Native.IsWindowVisible(TikNova) || !Native.GetClientRect(TikNova, out inside))
+            Rectangle belongs = Rectangle.Empty;
+            if (Outside || !there || Veil.Refused(Card) || !Spot(place, out belongs))
             {
                 if (Native.IsWindowVisible(Card)) Native.ShowWindow(Card, 0);      // what Eyes has found out stands meanwhile: a dialog changes nothing about the picture
                 if (!Outside) Shown = false;
             }
             else
             {
-                Point corner = new Point(0, 0);
-                Native.ClientToScreen(TikNova, ref corner);
-                double wide = inside.Right, high = inside.Bottom;         // rounded inwards: rather a dot of the page than one of the picture beside its place
-                int left = (int)Math.Ceiling(place[0] * wide - .01), top = (int)Math.Ceiling(place[1] * high - .01);
-                Rectangle belongs = Rectangle.FromLTRB(left, top, Math.Max(left + 1, (int)Math.Floor((place[0] + place[2]) * wide + .01)), Math.Max(top + 1, (int)Math.Floor((place[1] + place[3]) * high + .01)));
-                belongs.Offset(corner);
                 bool seen = Native.IsWindowVisible(Card);
                 if (belongs != lies || !seen)
                 {
@@ -456,6 +474,30 @@ static class PreviewWindow
                 Shown = true;
             }
             Picture.Fit();
+        }
+
+        /// Where a part of the inside of TikNova's window is on the screen, given in shares of it. False while there is nothing to lie over.
+        public static bool Spot(double[] shares, out Rectangle belongs)
+        {
+            Native.Box inside;
+            belongs = Rectangle.Empty;
+            if (shares == null || Native.IsIconic(TikNova) || !Native.IsWindowVisible(TikNova) || !Native.GetClientRect(TikNova, out inside)) return false;
+            Point corner = new Point(0, 0);
+            Native.ClientToScreen(TikNova, ref corner);
+            double wide = inside.Right, high = inside.Bottom;             // rounded inwards: rather a dot of the page than one of the picture beside its place
+            int left = (int)Math.Ceiling(shares[0] * wide - .01), top = (int)Math.Ceiling(shares[1] * high - .01);
+            belongs = Rectangle.FromLTRB(left, top, Math.Max(left + 1, (int)Math.Floor((shares[0] + shares[2]) * wide + .01)), Math.Max(top + 1, (int)Math.Floor((shares[1] + shares[3]) * high + .01)));
+            belongs.Offset(corner);
+            return true;
+        }
+
+        /// The control panel has opened or closed. Where Windows does not hide the window of its own from recordings, it is away for as long.
+        public static void Veiled()
+        {
+            Veil.Over(Card);
+            Veil.Over(Own);
+            if (Outside && Native.IsWindowVisible(Own) == Veil.Refused(Own)) Native.ShowWindow(Own, Veil.Refused(Own) ? 0 : 8);
+            Settle();
         }
 
         /// The size has changed, or the place: the picture and the page follow.
@@ -476,6 +518,7 @@ static class PreviewWindow
                 Own = Make(0, Overlapped | ClipChildren, IntPtr.Zero);
                 int dark = 1;
                 Native.DwmSetWindowAttribute(Own, 20, ref dark, 4);       // a dark title bar; an older Windows does not know it
+                Veil.Over(Own);
             }
             Native.Box free = Native.ScreenOf(Native.MonitorFromWindow(TikNova, 2)).Free;
             int high = (free.Bottom - free.Top) * 7 / 10, wide = high * 9 / 16 + 16;
@@ -494,8 +537,11 @@ static class PreviewWindow
             Outside = Shown = true;
             Settle();
             Move();
-            Native.ShowWindow(Own, 1);
-            Native.SetForegroundWindow(Own);
+            if (!Veil.Refused(Own))
+            {
+                Native.ShowWindow(Own, 1);
+                Native.SetForegroundWindow(Own);
+            }
             Moving = false;
             Tell();
         }
@@ -826,9 +872,12 @@ static class PreviewWindow
                     key.Handled = true;
                     Native.PostMessageW(Surface.Now, Native.Closing, IntPtr.Zero, IntPtr.Zero);
                 }
-                if (key.KeyEventKind != CoreWebView2KeyEventKind.KeyDown || key.VirtualKey != 0x78 || Native.GetKeyState(0x10) < 0 || Native.GetKeyState(0x11) < 0) return;      // F9 without Shift or Ctrl
+                bool there = key.VirtualKey == 0x78, panel = key.VirtualKey == 0x77 && Beside.Hears;
+                if (key.KeyEventKind != CoreWebView2KeyEventKind.KeyDown || !there && !panel || Native.GetKeyState(0x10) < 0 || Native.GetKeyState(0x11) < 0) return;      // F9 or F8 without Shift or Ctrl
                 key.Handled = true;
-                if ((key.KeyEventLParam & 0x40000000) == 0) Away.InOurs();      // else it is only still held
+                if ((key.KeyEventLParam & 0x40000000) != 0) return;       // it is only still held
+                if (there) Away.InOurs();
+                else Beside.Press();
             };
             browser.ZoomFactorChanged += delegate
             {
@@ -839,6 +888,15 @@ static class PreviewWindow
                 Fit();                                                    // set by hand it counts for one page only, set by us for all
             };
             Fit();
+            Still();
+        }
+
+        /// The engine opens small windows of its own for the hints of a page, and those are in every recording. So while the control panel is open the
+        /// mouse does not reach TikTok's page.
+        public static void Still()
+        {
+            if (browser == null) return;
+            for (IntPtr inside = Native.GetWindow(Surface.Now, 5); inside != IntPtr.Zero; inside = Native.GetWindow(inside, 2)) Native.EnableWindow(inside, !Veil.On);
         }
 
         static void Navigate()
@@ -963,7 +1021,7 @@ static class PreviewWindow
 
         public static void TakeKeys()
         {
-            if (browser != null && Surface.Content == "page") browser.MoveFocus(CoreWebView2MoveFocusReason.Programmatic);
+            if (browser != null && Surface.Content == "page" && !Veil.On) browser.MoveFocus(CoreWebView2MoveFocusReason.Programmatic);
         }
     }
 
@@ -1360,6 +1418,16 @@ static class PreviewWindow
             return !all[best].Cloaked && all[best].Wide >= all[best].High && Area(all[best]) >= 2 * Area(all[kept]) ? best : kept;
         }
 
+        /// What is seen of a picture in its place. It is as high as the place; if it is then wider, its middle is shown, else all of it, in the middle.
+        /// Returns the left and the right side of the part that is shown, and the left and the right side it has in the place.
+        public static int[] Cut(int wide, int high, int across, int down)
+        {
+            int seen = Math.Max(1, Math.Min(wide, (int)Math.Floor((double)across * high / down + .5)));
+            int shown = seen < wide ? across : Math.Max(1, Math.Min(across, (int)Math.Floor((double)wide * down / high + .5)));
+            int from = (int)Math.Floor((wide - seen) / 2.0), left = (int)Math.Floor((across - shown) / 2.0);
+            return new int[] { from, from + seen, left, left + shown };
+        }
+
         static string WhyNot(Window one)
         {
             if (one.Through) return "only lies over others";
@@ -1501,6 +1569,11 @@ static class PreviewWindow
             string content = Surface.Content;
             if (now - looked < 1.8) return;
             looked = now;
+            if (Veil.On)                                                  // what no recording shows cannot be taken from the screen either. What was said last still stands
+            {
+                verdict.Rest(now);
+                return;
+            }
             Rectangle area;
             if (!Surface.Shown || content == "none" || !Native.IsWindowVisible(window) || content == "studio" && !Picture.There || !OnTop(window, content, out area))
             {
@@ -1630,7 +1703,7 @@ static class PreviewWindow
     {
         const long Popup = 0x80000000L;
         static readonly object changing = new object();
-        static bool marked;
+        static bool marked, owed;
         static double due;
         static int step;
 
@@ -1648,7 +1721,7 @@ static class PreviewWindow
                 Log("covered", "the window it comes from is not covered, or only in part");
                 return;
             }
-            bool ours = over == TikNova || over == Surface.Card || over == Surface.Own;
+            bool ours = over == TikNova || over == Surface.Card || over == Surface.Own || Beside.Is(over);
             Log("covered", "the window it comes from is covered by " + (ours ? "TikNova" : Programs.NameOf(over)));
             if (!ours || state != "still") return;
             lock (changing)
@@ -1700,9 +1773,17 @@ static class PreviewWindow
             {
                 step = 0;
                 if (!marked) return;
+                owed = Veil.On && !Gone;                                  // the control panel needs the same mark. TikNova gives back only what it has set itself, so this waits
+                if (owed) return;
                 Mark(false);
                 marked = false;
             }
+        }
+
+        /// The control panel has closed.
+        public static void Go()
+        {
+            if (owed) TakeBackSoon();
         }
 
         /// Not in the thread of the windows: it waits for TikNova's.
@@ -1720,7 +1801,7 @@ static class PreviewWindow
         const int F9 = 0x78;
         static readonly object switching = new object();
         public static volatile string Program = "";                       // where the streamer is: "" with TikNova
-        static volatile IntPtr target;
+        static volatile IntPtr target, home;                              // home: a game in which F9 was pressed. Then the way back leads there
         static volatile uint process;
         static volatile bool behind;                                      // Windows did not let it to the front, so TikNova stepped behind it
         static volatile bool allowed = true;
@@ -1736,6 +1817,25 @@ static class PreviewWindow
                 allowed = value;
                 if (!value) Key(false);
             }
+        }
+
+        public static IntPtr Home
+        {
+            set { home = value; }
+        }
+
+        /// The window the way back leads to. A game that has been closed meanwhile is none any more.
+        static IntPtr From()
+        {
+            IntPtr game = home;
+            return game != IntPtr.Zero && Native.IsWindow(game) ? game : TikNova;
+        }
+
+        static uint ProcessOf(IntPtr window)
+        {
+            uint found;
+            Native.GetWindowThreadProcessId(window, out found);
+            return found;
         }
 
         /// F9 while the keyboard is in one of our own windows.
@@ -1784,9 +1884,7 @@ static class PreviewWindow
 
         static uint InFront()
         {
-            uint found;
-            Native.GetWindowThreadProcessId(Native.GetForegroundWindow(), out found);
-            return found;
+            return ProcessOf(Native.GetForegroundWindow());
         }
 
         static bool CanBeSeen(IntPtr window)
@@ -1831,12 +1929,13 @@ static class PreviewWindow
             string went = "front";
             if (!front)
             {
-                bool stepped = Native.SetWindowPos(TikNova, window, 0, 0, 0, 0, Native.Asleep | Native.SamePlace | Native.SameSize | Native.Unasked);
+                IntPtr from = From();
+                bool stepped = Native.SetWindowPos(from, window, 0, 0, 0, 0, Native.Asleep | Native.SamePlace | Native.SameSize | Native.Unasked);
                 int why = stepped ? 0 : Marshal.GetLastWin32Error();
                 bool visible = Until(delegate { return CanBeSeen(window); }, 500);
-                steps += ", TikNova behind it: " + (stepped ? "asked" : "refused (" + why + ")") + (visible ? ", so it can be seen" : ", still not to be seen");
+                steps += (from == TikNova ? ", TikNova" : ", the game") + " behind it: " + (stepped ? "asked" : "refused (" + why + ")") + (visible ? ", so it can be seen" : ", still not to be seen");
                 went = visible ? "behind" : "refused";
-                if (!visible) Native.SetWindowPos(TikNova, IntPtr.Zero, 0, 0, 0, 0, Native.Asleep | Native.SamePlace | Native.SameSize | Native.Unasked);
+                if (!visible) Native.SetWindowPos(from, IntPtr.Zero, 0, 0, 0, 0, Native.Asleep | Native.SamePlace | Native.SameSize | Native.Unasked);
             }
             Say("log to " + called + ": " + steps + ", " + time.ElapsedMilliseconds + " ms");
             if (went == "refused") return went;
@@ -1859,23 +1958,25 @@ static class PreviewWindow
                 return;
             }
             uint front = InFront();
-            if ((front == Process || front == own) && (!behind || Above(TikNova, target)))
+            IntPtr from = From();
+            bool ours = front == Process || front == own || front == ProcessOf(from);
+            if (ours && (!behind || Above(from, target)))
             {
                 Return();
                 return;
             }
-            bool there = front == process || behind && (front == Process || front == own);
+            bool there = front == process || behind && ours;
             if (front == process) behind = false;
             elsewhere = there ? 0 : elsewhere + 1;
             if (there)
             {
                 Key(allowed);
-                Pill.Show(target, registered);
+                Way.Show(target, registered);
             }
             else if (elsewhere > 1)                                       // a game, say: F9 is its own again. Not at once, because between two windows there is a moment without any
             {
                 Key(false);
-                Pill.Hide();
+                Way.Hide();
             }
         }
 
@@ -1889,7 +1990,7 @@ static class PreviewWindow
             return false;
         }
 
-        /// He is with TikNova again.
+        /// He is with TikNova again, or in his game.
         static void Return()
         {
             End();
@@ -1902,7 +2003,7 @@ static class PreviewWindow
             behind = false;
             elsewhere = 0;
             Key(false);
-            Pill.Hide();
+            Way.Hide();
         }
 
         static void Key(bool on)
@@ -1928,7 +2029,8 @@ static class PreviewWindow
             {
                 lock (switching)
                 {
-                    IntPtr window = TikNova;
+                    IntPtr window = From();
+                    uint there = ProcessOf(window);
                     if (Native.IsIconic(window))
                     {
                         Native.ShowWindowAsync(window, 9);
@@ -1936,8 +2038,8 @@ static class PreviewWindow
                     }
                     Native.SetWindowPos(window, IntPtr.Zero, 0, 0, 0, 0, Native.Asleep | Native.SamePlace | Native.SameSize | Native.Unasked);
                     bool let = Native.SetForegroundWindow(window);
-                    bool front = Until(delegate { return InFront() == Process; }, 500);
-                    Say("log back to TikNova: SetForegroundWindow: " + (let ? "done" : "refused") + (front ? ", in front" : ", not in front, but " + Programs.NameOf(Native.GetForegroundWindow())));
+                    bool front = Until(delegate { return InFront() == there; }, 500);
+                    Say("log back to " + (window == TikNova ? "TikNova" : "the game") + ": SetForegroundWindow: " + (let ? "done" : "refused") + (front ? ", in front" : ", not in front, but " + Programs.NameOf(Native.GetForegroundWindow())));
                     if (front) Later(delegate { Return(); }, null);
                     else Say("went stayed");                              // the sign and F9 are the only ways back, so they stay
                 }
@@ -1945,43 +2047,45 @@ static class PreviewWindow
         }
     }
 
-    // ── The sign with the way back ──────────────────────────────────────────
+    // ── The signs ───────────────────────────────────────────────────────────
 
-    /// A small sign at the top of the screen with LIVE Studio or OBS. It never takes the keyboard.
-    static class Pill
+    /// A small sign of this program over something else. It never takes the keyboard, and no recording shows it, if Windows can do that with a window
+    /// that is drawn like this.
+    sealed class Pill
     {
-        const int High = 50;
-        public static IntPtr Window;
-        static string word = "Back", painted = "";
-        static Size size;
+        public IntPtr Window;
+        public bool Hidden;                                               // from recordings
+        string painted = "";
 
-        public static string Word
+        /// more: how the window is beyond that, owner: the one it stays above.
+        public void Open(int more, IntPtr owner)
         {
-            set { if (value.Trim() != "") word = value.Trim(); }
+            if (Window != IntPtr.Zero) return;
+            Window = Make(0x00080000 | 0x80 | 0x08000000 | more, unchecked((int)0x80000000), owner);      // layered, tool, never active
+            Hidden = Veil.Hide(Window);
         }
 
-        public static void Hide()
+        public void Hide()
         {
             if (Window != IntPtr.Zero && Native.IsWindowVisible(Window)) Native.ShowWindow(Window, 0);
         }
 
-        public static void Show(IntPtr over, bool withKey)
+        /// Whether something else stands on it than what was painted last.
+        public bool IsNew(string wanted)
         {
-            if (Window == IntPtr.Zero) Window = Make(0x00080000 | 0x8 | 0x80 | 0x08000000, unchecked((int)0x80000000), IntPtr.Zero);      // layered, topmost, tool, never active
-            string wanted = word + "|" + withKey;
-            if (wanted != painted)
-            {
-                Draw(withKey);
-                painted = wanted;
-            }
-            Native.Box free = Native.ScreenOf(Native.MonitorFromWindow(over, 2)).Free;
-            int left = free.Left + (free.Right - free.Left - size.Width) / 2, top = free.Top + (int)(8 * Computer.Scale);
-            Native.Box now;
-            if (Native.IsWindowVisible(Window) && Native.GetWindowRect(Window, out now) && now.Left == left && now.Top == top) return;
-            Native.SetWindowPos(Window, new IntPtr(-1), left, top, 0, 0, Native.SameSize | Native.Asleep | Native.Shown);
+            if (wanted == painted) return false;
+            painted = wanted;
+            return true;
         }
 
-        static GraphicsPath Round(RectangleF box, float corner)
+        public void Lay(int left, int top, IntPtr behind, uint how)
+        {
+            Native.Box now;
+            if (Native.IsWindowVisible(Window) && Native.GetWindowRect(Window, out now) && now.Left == left && now.Top == top) return;
+            Native.SetWindowPos(Window, behind, left, top, 0, 0, Native.SameSize | Native.Asleep | Native.Shown | how);
+        }
+
+        public static GraphicsPath Round(RectangleF box, float corner)
         {
             GraphicsPath path = new GraphicsPath();
             float twice = corner * 2;
@@ -1993,80 +2097,7 @@ static class PreviewWindow
             return path;
         }
 
-        static void Draw(bool withKey)
-        {
-            float scale = Computer.Scale;
-            using (Font bold = new Font("Segoe UI", 15 * scale, FontStyle.Bold, GraphicsUnit.Pixel))
-            using (Font plain = new Font("Segoe UI", 14 * scale, FontStyle.Bold, GraphicsUnit.Pixel))
-            using (Font small = new Font("Segoe UI", 11 * scale, FontStyle.Bold, GraphicsUnit.Pixel))
-            using (StringFormat middle = new StringFormat(StringFormat.GenericTypographic))
-            {
-                middle.Alignment = middle.LineAlignment = StringAlignment.Center;
-                middle.FormatFlags |= StringFormatFlags.NoWrap;
-                float name, text, key;
-                using (Bitmap nothing = new Bitmap(1, 1))
-                using (Graphics measure = Graphics.FromImage(nothing))
-                {
-                    name = measure.MeasureString("TikNova", bold, 1000, middle).Width + 4 * scale;
-                    text = measure.MeasureString(word, plain, 1000, middle).Width + 4 * scale;
-                    key = withKey ? measure.MeasureString("F9", small, 1000, middle).Width + 12 * scale : 0;
-                }
-                float high = High * scale, sign = 26 * scale, button = 12 * scale + 16 * scale + text + (withKey ? key + 8 * scale : 0) + 12 * scale;
-                size = new Size((int)Math.Ceiling(12 * scale + sign + 9 * scale + name + 14 * scale + button + 9 * scale), (int)Math.Ceiling(high));
-                using (Bitmap picture = new Bitmap(size.Width, size.Height, PixelFormat.Format32bppPArgb))
-                {
-                    using (Graphics graphics = Graphics.FromImage(picture))
-                    {
-                        graphics.SmoothingMode = SmoothingMode.AntiAlias;
-                        graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                        graphics.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;      // the finer kind needs a ground that is not see-through
-                        using (GraphicsPath shape = Round(new RectangleF(1, 1, size.Width - 3, size.Height - 3), 14 * scale))
-                        using (Brush ground = new SolidBrush(Color.FromArgb(246, 9, 16, 38)))
-                        using (Pen edge = new Pen(Color.FromArgb(255, 47, 99, 190), Math.Max(1, scale)))
-                        {
-                            graphics.FillPath(ground, shape);
-                            graphics.DrawPath(edge, shape);
-                        }
-                        float left = 12 * scale;
-                        IntPtr own = Native.LoadImageW(Native.GetModuleHandleW(null), new IntPtr(32512), 1, (int)(32 * scale), (int)(32 * scale), 0);
-                        if (own != IntPtr.Zero)
-                        {
-                            using (Icon icon = Icon.FromHandle(own))
-                            using (Bitmap mark = icon.ToBitmap()) graphics.DrawImage(mark, left, (high - sign) / 2, sign, sign);
-                            Native.DestroyIcon(own);
-                        }
-                        left += sign + 9 * scale;
-                        graphics.DrawString("TikNova", bold, Brushes.White, new RectangleF(left, 0, name, high), middle);
-                        left += name + 14 * scale;
-                        RectangleF place = new RectangleF(left, 9 * scale, button, high - 19 * scale);
-                        using (GraphicsPath shape = Round(place, 9 * scale))
-                        using (Brush blue = new LinearGradientBrush(place, Color.FromArgb(255, 37, 99, 235), Color.FromArgb(255, 14, 165, 233), 0f)) graphics.FillPath(blue, shape);
-                        float line = place.Top + place.Height / 2;
-                        left += 12 * scale;
-                        using (Pen arrow = new Pen(Color.White, 2 * scale))
-                        {
-                            arrow.StartCap = arrow.EndCap = LineCap.Round;
-                            arrow.LineJoin = LineJoin.Round;
-                            graphics.DrawLine(arrow, left, line, left + 10 * scale, line);
-                            graphics.DrawLines(arrow, new[] { new PointF(left + 4 * scale, line - 4 * scale), new PointF(left, line), new PointF(left + 4 * scale, line + 4 * scale) });
-                        }
-                        left += 16 * scale;
-                        graphics.DrawString(word, plain, Brushes.White, new RectangleF(left, place.Top, text, place.Height), middle);
-                        if (withKey)
-                        {
-                            left += text + 8 * scale;
-                            RectangleF around = new RectangleF(left, line - 9 * scale, key, 18 * scale);
-                            using (GraphicsPath shape = Round(around, 4 * scale))
-                            using (Pen edge = new Pen(Color.FromArgb(170, 255, 255, 255), Math.Max(1, scale))) graphics.DrawPath(edge, shape);
-                            graphics.DrawString("F9", small, Brushes.White, around, middle);
-                        }
-                    }
-                    Put(picture);
-                }
-            }
-        }
-
-        static void Put(Bitmap picture)
+        public void Put(Bitmap picture)
         {
             IntPtr screen = Native.GetDC(IntPtr.Zero), paper = Native.CreateCompatibleDC(screen), sheet = picture.GetHbitmap(Color.FromArgb(0)), old = Native.SelectObject(paper, sheet);
             try
@@ -2090,6 +2121,439 @@ static class PreviewWindow
         }
     }
 
+    /// The way back, at the top of the screen with LIVE Studio or OBS. It is shown even where Windows does not hide it from recordings: without it
+    /// nobody would find back.
+    static class Way
+    {
+        const int High = 50;
+        static readonly Pill sign = new Pill();
+        static string word = "Back";
+        static int wide;
+
+        public static string Word
+        {
+            set { if (value.Trim() != "") word = value.Trim(); }
+        }
+
+        public static bool Is(IntPtr window)
+        {
+            return window != IntPtr.Zero && window == sign.Window;
+        }
+
+        public static void Hide()
+        {
+            sign.Hide();
+        }
+
+        public static void Show(IntPtr over, bool withKey)
+        {
+            sign.Open(0x8, IntPtr.Zero);                                  // above everything
+            if (sign.IsNew(word + "|" + withKey))
+                using (Bitmap picture = Draw(withKey))
+                {
+                    wide = picture.Width;
+                    sign.Put(picture);
+                }
+            Native.Box free = Native.ScreenOf(Native.MonitorFromWindow(over, 2)).Free;
+            sign.Lay(free.Left + (free.Right - free.Left - wide) / 2, free.Top + (int)(8 * Computer.Scale), new IntPtr(-1), 0);
+        }
+
+        static Bitmap Draw(bool withKey)
+        {
+            float scale = Computer.Scale;
+            using (Font bold = new Font("Segoe UI", 15 * scale, FontStyle.Bold, GraphicsUnit.Pixel))
+            using (Font plain = new Font("Segoe UI", 14 * scale, FontStyle.Bold, GraphicsUnit.Pixel))
+            using (Font small = new Font("Segoe UI", 11 * scale, FontStyle.Bold, GraphicsUnit.Pixel))
+            using (StringFormat middle = new StringFormat(StringFormat.GenericTypographic))
+            {
+                middle.Alignment = middle.LineAlignment = StringAlignment.Center;
+                middle.FormatFlags |= StringFormatFlags.NoWrap;
+                float name, text, key;
+                using (Bitmap nothing = new Bitmap(1, 1))
+                using (Graphics measure = Graphics.FromImage(nothing))
+                {
+                    name = measure.MeasureString("TikNova", bold, 1000, middle).Width + 4 * scale;
+                    text = measure.MeasureString(word, plain, 1000, middle).Width + 4 * scale;
+                    key = withKey ? measure.MeasureString("F9", small, 1000, middle).Width + 12 * scale : 0;
+                }
+                float high = High * scale, sign = 26 * scale, button = 12 * scale + 16 * scale + text + (withKey ? key + 8 * scale : 0) + 12 * scale;
+                Size size = new Size((int)Math.Ceiling(12 * scale + sign + 9 * scale + name + 14 * scale + button + 9 * scale), (int)Math.Ceiling(high));
+                Bitmap picture = new Bitmap(size.Width, size.Height, PixelFormat.Format32bppPArgb);
+                using (Graphics graphics = Graphics.FromImage(picture))
+                {
+                    graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                    graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                    graphics.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;      // the finer kind needs a ground that is not see-through
+                    using (GraphicsPath shape = Pill.Round(new RectangleF(1, 1, size.Width - 3, size.Height - 3), 14 * scale))
+                    using (Brush ground = new SolidBrush(Color.FromArgb(246, 9, 16, 38)))
+                    using (Pen edge = new Pen(Color.FromArgb(255, 47, 99, 190), Math.Max(1, scale)))
+                    {
+                        graphics.FillPath(ground, shape);
+                        graphics.DrawPath(edge, shape);
+                    }
+                    float left = 12 * scale;
+                    IntPtr own = Native.LoadImageW(Native.GetModuleHandleW(null), new IntPtr(32512), 1, (int)(32 * scale), (int)(32 * scale), 0);
+                    if (own != IntPtr.Zero)
+                    {
+                        using (Icon icon = Icon.FromHandle(own))
+                        using (Bitmap mark = icon.ToBitmap()) graphics.DrawImage(mark, left, (high - sign) / 2, sign, sign);
+                        Native.DestroyIcon(own);
+                    }
+                    left += sign + 9 * scale;
+                    graphics.DrawString("TikNova", bold, Brushes.White, new RectangleF(left, 0, name, high), middle);
+                    left += name + 14 * scale;
+                    RectangleF place = new RectangleF(left, 9 * scale, button, high - 19 * scale);
+                    using (GraphicsPath shape = Pill.Round(place, 9 * scale))
+                    using (Brush blue = new LinearGradientBrush(place, Color.FromArgb(255, 37, 99, 235), Color.FromArgb(255, 14, 165, 233), 0f)) graphics.FillPath(blue, shape);
+                    float line = place.Top + place.Height / 2;
+                    left += 12 * scale;
+                    using (Pen arrow = new Pen(Color.White, 2 * scale))
+                    {
+                        arrow.StartCap = arrow.EndCap = LineCap.Round;
+                        arrow.LineJoin = LineJoin.Round;
+                        graphics.DrawLine(arrow, left, line, left + 10 * scale, line);
+                        graphics.DrawLines(arrow, new[] { new PointF(left + 4 * scale, line - 4 * scale), new PointF(left, line), new PointF(left + 4 * scale, line + 4 * scale) });
+                    }
+                    left += 16 * scale;
+                    graphics.DrawString(word, plain, Brushes.White, new RectangleF(left, place.Top, text, place.Height), middle);
+                    if (withKey)
+                    {
+                        left += text + 8 * scale;
+                        RectangleF around = new RectangleF(left, line - 9 * scale, key, 18 * scale);
+                        using (GraphicsPath shape = Pill.Round(around, 4 * scale))
+                        using (Pen edge = new Pen(Color.FromArgb(170, 255, 255, 255), Math.Max(1, scale))) graphics.DrawPath(edge, shape);
+                        graphics.DrawString("F9", small, Brushes.White, around, middle);
+                    }
+                }
+                return picture;
+            }
+        }
+    }
+
+    // ── The control panel beside a game ─────────────────────────────────────
+
+    /// While TikNova's window is the control panel (tiknova/cockpit.py), it lies over a game that is streamed, and so do the windows of this program.
+    /// Windows leaves them out of every recording then. One that it does not leave out is not shown.
+    static class Veil
+    {
+        const uint Unseen = 0x11, LeastBuild = 19041;                     // WDA_EXCLUDEFROMCAPTURE, and the first Windows that knows it (Windows 10, version 2004)
+        public static volatile bool On;
+        static readonly List<IntPtr> refused = new List<IntPtr>();
+#if TRIAL
+        /// tests/real_cockpit.py builds this program once more for itself and takes the mark off: only then can it see what is shown, and only then is
+        /// it proven that a copy of the screen would have it. The program people get has none of this.
+        static readonly bool bare = Environment.GetEnvironmentVariable("TIKNOVA_TRIAL") == "bare";
+#endif
+
+        public static void Set(bool on)
+        {
+            On = on;
+            if (on) Native.DisableProcessWindowsGhosting();               // should this program hang, Windows would lay a copy of its windows over them, and a copy has no mark
+            refused.Clear();
+            Surface.Veiled();
+            Page.Still();
+            Say(on ? "veiled 1" : "veiled 0");
+            if (!on) Cover.Go();
+        }
+
+        /// A window that is there without the panel as well: hidden from recordings for as long as it is open.
+        public static void Over(IntPtr window)
+        {
+            if (window == IntPtr.Zero) return;
+            if (!On) Native.SetWindowDisplayAffinity(window, 0);
+            else if (!Hide(window)) refused.Add(window);
+        }
+
+        public static bool Refused(IntPtr window)
+        {
+            return refused.Contains(window);
+        }
+
+        /// Hide a window from recordings for good. Only what Windows says of it afterwards counts. A Windows older than this mark takes it for another
+        /// one, which paints the window as a black box into every recording. So there it is not even tried, and a mark that did not hold is taken off.
+        public static bool Hide(IntPtr window)
+        {
+#if TRIAL
+            if (bare) return true;
+#endif
+            if (Computer.Edition().Build < LeastBuild) return false;
+            uint mark;
+            bool set = Native.SetWindowDisplayAffinity(window, Unseen);
+            int why = set ? 0 : Marshal.GetLastWin32Error();
+            bool hidden = Native.GetWindowDisplayAffinity(window, out mark) && mark == Unseen;
+            if (hidden) return true;
+            Native.SetWindowDisplayAffinity(window, 0);
+            Fault("mark " + window, "Windows does not hide a window of the preview from recordings: SetWindowDisplayAffinity " + (set ? "done" : "refused (" + why + ")") + ", it says " + mark);
+            return false;
+        }
+    }
+
+    /// The picture of the game in the control panel, shown by Windows itself like the phone preview of LIVE Studio, and the sign on it that says who is
+    /// driving. A click on it leads back to the game.
+    static class Beside
+    {
+        const int High = 52, Strip = 72;                                  // the sign, and the room below the picture where it cannot lie on it
+        static readonly Pill sign = new Pill();
+        static IntPtr window, source, number;                             // number: of the thumbnail
+        static bool refused;
+        static double[] place;
+        static Rectangle lies;
+        static Size room, shape, size;                                    // of the place, of the game, of the sign
+        static Bitmap below;                                              // the sign, where Windows would not hide it: then it stands in the window of the picture
+        static string drives = "", play = "", key = "", said = "";
+
+        public static string Drives { set { drives = value; } }
+        public static string Play { set { play = value; } }
+        public static string Key { set { key = value.Trim(); } }
+
+        /// Whether F8 in one of our windows means the control panel.
+        public static bool Hears { get { return Veil.On && key != ""; } }
+
+        public static bool Is(IntPtr one)
+        {
+            return one != IntPtr.Zero && (one == window || one == sign.Window);
+        }
+
+        /// TikNova brings the game to the front, and Windows lets it: the last click or key was here.
+        public static void Press()
+        {
+            Native.AllowSetForegroundWindow(0xFFFFFFFF);                  // ASFW_ANY
+            Say("pressed F8");
+        }
+
+        public static void Show(string[] words)
+        {
+            IntPtr wanted = IntPtr.Zero;
+            place = null;
+            if (words.Length > 5)
+            {
+                wanted = new IntPtr(long.Parse(words[1], CultureInfo.InvariantCulture));
+                place = new double[4];
+                for (int at = 0; at < 4; at++) place[at] = double.Parse(words[at + 2], CultureInfo.InvariantCulture);
+            }
+            if (wanted != source)
+            {
+                Free();
+                source = wanted;
+                said = "";
+            }
+            Settle();
+        }
+
+        static void State(string line)
+        {
+            if (line != said) Say(said = line);
+        }
+
+        /// Put it where it belongs. Four times a second, and at every step of TikNova's window.
+        public static void Settle()
+        {
+            Rectangle belongs = Rectangle.Empty;
+            if (Gone || source == IntPtr.Zero || !Surface.Spot(place, out belongs))
+            {
+                Hide();
+                return;
+            }
+            if (!Native.IsWindow(source))
+            {
+                Hide();
+                Free();
+                State("game missing");
+                return;
+            }
+            if (window == IntPtr.Zero)
+            {
+                window = Make(0x80 | 0x08000000, unchecked((int)0x80000000), TikNova);      // tool, never active
+                int square = 1, none = unchecked((int)0xFFFFFFFE);        // DWMWCP_DONOTROUND, DWMWA_COLOR_NONE; Windows 10 knows neither, which is no fault
+                Native.DwmSetWindowAttribute(window, 33, ref square, 4);
+                Native.DwmSetWindowAttribute(window, 34, ref none, 4);
+                refused = !Veil.Hide(window);
+                sign.Open(0, window);
+            }
+            if (refused)
+            {
+                State("game failed not hidden from recordings");
+                return;
+            }
+            bool moved = belongs != lies;
+            lies = belongs;
+            if (sign.IsNew(drives + "|" + play + "|" + key + "|" + lies.Width)) Paint();
+            if (!Fit())
+            {
+                Hide();                                                   // the page says why there is no picture
+                return;
+            }
+            if (moved || !Native.IsWindowVisible(window)) Native.SetWindowPos(window, IntPtr.Zero, lies.X, lies.Y, lies.Width, lies.Height, Native.SameOrder | Native.Asleep | Native.Shown);
+            if (sign.Hidden) sign.Lay(lies.Left + (lies.Width - size.Width) / 2, lies.Bottom - size.Height - (int)(14 * Computer.Scale), IntPtr.Zero, Native.SameOrder);
+            State("game on");
+        }
+
+        static void Hide()
+        {
+            sign.Hide();
+            if (window != IntPtr.Zero && Native.IsWindowVisible(window)) Native.ShowWindow(window, 0);
+        }
+
+        static void Free()
+        {
+            room = shape = Size.Empty;
+            if (number == IntPtr.Zero) return;
+            Native.DwmUnregisterThumbnail(number);                        // fails when the game is gone already, which is no fault
+            number = IntPtr.Zero;
+        }
+
+        /// As high as the place, with the middle of a wide game: so one sees who drives, and not the display in the corners. False if there is no picture.
+        static bool Fit()
+        {
+            if (number == IntPtr.Zero)
+            {
+                IntPtr made;
+                int registered = Native.DwmRegisterThumbnail(window, source, out made);
+                Log("game", "the picture of the game, DwmRegisterThumbnail: " + Code(registered));
+                if (registered != 0)
+                {
+                    State("game failed " + Code(registered));
+                    return false;
+                }
+                number = made;
+            }
+            Size have = new Size(lies.Width, lies.Height - (below == null ? 0 : (int)(Strip * Computer.Scale))), wanted = Computer.Inside(source);
+            if (wanted.Width < 1 || wanted.Height < 1) wanted = shape;    // minimised it has no inside: as it was
+            if (wanted.IsEmpty || have.Width < 1 || have.Height < 1) return false;
+            if (have == room && wanted == shape) return true;
+            int[] cut = Judge.Cut(wanted.Width, wanted.Height, have.Width, have.Height);
+            Native.Look look = new Native.Look();
+            look.Which = 1 | 2 | 4 | 8 | 16;                              // where, which part, how strong, whether it is seen, only the inside without the title bar of Windows
+            look.From.Left = cut[0];
+            look.From.Top = 0;
+            look.From.Right = cut[1];
+            look.From.Bottom = wanted.Height;
+            look.Into.Left = cut[2];
+            look.Into.Top = 0;
+            look.Into.Right = cut[3];
+            look.Into.Bottom = have.Height;
+            look.Strength = 255;
+            look.Visible = 1;
+            look.OnlyInside = 1;
+            int result = Native.DwmUpdateThumbnailProperties(number, ref look);
+            Log("part", "the picture of the game, DwmUpdateThumbnailProperties: " + Code(result) + ", of " + wanted.Width + " x " + wanted.Height + " the part from " + cut[0] + " to " + cut[1] + " in a place of " + have.Width + " x " + have.Height);
+            if (result != 0)
+            {
+                Free();
+                State("game failed " + Code(result));
+                return false;
+            }
+            room = have;
+            shape = wanted;
+            return true;
+        }
+
+        // The sign
+
+        static void Paint()
+        {
+            Bitmap picture = Draw();
+            size = picture.Size;
+            if (sign.Hidden)
+            {
+                using (picture) sign.Put(picture);
+                return;
+            }
+            if (below != null) below.Dispose();
+            below = picture;
+            Native.InvalidateRect(window, IntPtr.Zero, true);
+        }
+
+        public static void Write(IntPtr which)
+        {
+            Native.Painting painting;
+            IntPtr paper = Native.BeginPaint(which, out painting);
+            try
+            {
+                if (which != window || below == null) return;
+                using (Graphics graphics = Graphics.FromHdc(paper))
+                    graphics.DrawImage(below, (lies.Width - below.Width) / 2, lies.Height - ((int)(Strip * Computer.Scale) + below.Height) / 2, below.Width, below.Height);
+            }
+            finally { Native.EndPaint(which, ref painting); }
+        }
+
+        /// Smaller where the place is narrow or the language long.
+        static Bitmap Draw()
+        {
+            float scale = Computer.Scale, most = lies.Width - 24 * scale;
+            Bitmap picture = Draw(scale);
+            if (picture.Width <= most) return picture;
+            float smaller = Math.Max(scale * .6f, scale * most / picture.Width);
+            picture.Dispose();
+            return Draw(smaller);
+        }
+
+        static Bitmap Draw(float scale)
+        {
+            using (Font bold = new Font("Segoe UI", 16 * scale, FontStyle.Bold, GraphicsUnit.Pixel))
+            using (Font plain = new Font("Segoe UI", 15 * scale, FontStyle.Bold, GraphicsUnit.Pixel))
+            using (Font small = new Font("Segoe UI", 12 * scale, FontStyle.Bold, GraphicsUnit.Pixel))
+            using (StringFormat middle = new StringFormat(StringFormat.GenericTypographic))
+            {
+                middle.Alignment = middle.LineAlignment = StringAlignment.Center;
+                middle.FormatFlags |= StringFormatFlags.NoWrap;
+                float text, back, sign;
+                using (Bitmap nothing = new Bitmap(1, 1))
+                using (Graphics measure = Graphics.FromImage(nothing))
+                {
+                    text = measure.MeasureString(drives, bold, 2000, middle).Width + 4 * scale;
+                    back = measure.MeasureString(play, plain, 2000, middle).Width + 4 * scale;
+                    sign = key == "" ? 0 : measure.MeasureString(key, small, 1000, middle).Width + 14 * scale;
+                }
+                float high = High * scale, robot = 24 * scale, line = (high - 1) / 2, left = 20 * scale;
+                Bitmap picture = new Bitmap((int)Math.Ceiling(left + robot + 10 * scale + text + 18 * scale + (sign > 0 ? sign + 8 * scale : 0) + back + 20 * scale), (int)Math.Ceiling(high), PixelFormat.Format32bppPArgb);
+                using (Graphics graphics = Graphics.FromImage(picture))
+                {
+                    graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                    graphics.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;      // the finer kind needs a ground that is not see-through
+                    using (GraphicsPath shape = Pill.Round(new RectangleF(1, 1, picture.Width - 3, picture.Height - 3), (picture.Height - 3) / 2f))
+                    using (Brush ground = new SolidBrush(Color.FromArgb(222, 30, 23, 27)))
+                    using (Pen edge = new Pen(Color.FromArgb(70, 255, 222, 184), Math.Max(1, scale)))
+                    {
+                        graphics.FillPath(ground, shape);
+                        graphics.DrawPath(edge, shape);
+                    }
+                    Robot(graphics, left, line - robot / 2, robot / 24);
+                    left += robot + 10 * scale;
+                    graphics.DrawString(drives, bold, Brushes.White, new RectangleF(left, 0, text, high), middle);
+                    left += text + 18 * scale;
+                    if (sign > 0)
+                    {
+                        RectangleF around = new RectangleF(left, line - 11 * scale, sign, 22 * scale);
+                        using (GraphicsPath shape = Pill.Round(around, 5 * scale))
+                        using (Pen edge = new Pen(Color.FromArgb(150, 255, 255, 255), Math.Max(1, scale))) graphics.DrawPath(edge, shape);
+                        graphics.DrawString(key, small, Brushes.White, around, middle);
+                        left += sign + 8 * scale;
+                    }
+                    using (Brush ink = new SolidBrush(Color.FromArgb(255, 236, 226, 220))) graphics.DrawString(play, plain, ink, new RectangleF(left, 0, back, high), middle);
+                }
+                return picture;
+            }
+        }
+
+        /// A small head of a robot, 24 by 24 at a scale of 1.
+        static void Robot(Graphics graphics, float left, float top, float scale)
+        {
+            using (Brush green = new SolidBrush(Color.FromArgb(255, 110, 231, 183)))
+            using (Brush dark = new SolidBrush(Color.FromArgb(255, 30, 23, 27)))
+            {
+                using (GraphicsPath head = Pill.Round(new RectangleF(left + 4 * scale, top + 7 * scale, 16 * scale, 13 * scale), 3.5f * scale)) graphics.FillPath(green, head);
+                graphics.FillRectangle(green, left + 11 * scale, top + 3 * scale, 2 * scale, 4 * scale);
+                graphics.FillEllipse(green, left + 10 * scale, top + 1.5f * scale, 4 * scale, 4 * scale);
+                graphics.FillRectangle(green, left + 1 * scale, top + 11 * scale, 2 * scale, 6 * scale);
+                graphics.FillRectangle(green, left + 21 * scale, top + 11 * scale, 2 * scale, 6 * scale);
+                graphics.FillEllipse(dark, left + 7.5f * scale, top + 10.5f * scale, 3.4f * scale, 3.4f * scale);
+                graphics.FillEllipse(dark, left + 13.1f * scale, top + 10.5f * scale, 3.4f * scale, 3.4f * scale);
+                graphics.FillRectangle(dark, left + 9 * scale, top + 16 * scale, 6 * scale, 1.6f * scale);
+            }
+        }
+    }
+
     // ── The computer ────────────────────────────────────────────────────────
 
     static class Computer
@@ -2107,11 +2571,29 @@ static class PreviewWindow
             }
         }
 
-        public static void Tell()
+        /// The inside of a window of another program in the dots it really has, also on a screen that is enlarged differently.
+        public static Size Inside(IntPtr window)
+        {
+            Native.Box box;
+            IntPtr before = IntPtr.Zero;
+            try { before = Native.SetThreadDpiAwarenessContext(new IntPtr(-4)); }
+            catch (EntryPointNotFoundException) { }                       // before Windows 10 1607
+            try { return Native.GetClientRect(window, out box) ? new Size(box.Right, box.Bottom) : Size.Empty; }
+            finally { if (before != IntPtr.Zero) Native.SetThreadDpiAwarenessContext(before); }
+        }
+
+        /// Which Windows this is. Nothing but zeros where it does not say.
+        public static Native.Edition Edition()
         {
             Native.Edition edition = new Native.Edition();
             edition.Size = (uint)Marshal.SizeOf(typeof(Native.Edition));
             Native.RtlGetVersion(ref edition);
+            return edition;
+        }
+
+        public static void Tell()
+        {
+            Native.Edition edition = Edition();
             Dictionary<IntPtr, string> screens = Screens();
             Log("computer", "Windows " + edition.Major + "." + edition.Minor + "." + edition.Build + ", screens: " + string.Join("; ", screens.Values) + ", this program counts with " + Math.Round(Scale * 100) + " %, TikNova's window: " + Describe(TikNova));
         }
@@ -2198,7 +2680,7 @@ static class PreviewWindow
 /// What is needed of Windows. Not called Windows: a part of .NET is, and the compiler takes offence.
 static class Native
 {
-    public const uint Destroyed = 0x0002, Focus = 0x0007, Paint = 0x000F, Closing = 0x0010, Clicked = 0x0021, Limits = 0x0024, Changed = 0x0047, Screens = 0x007E, Pressed = 0x0100, Clock = 0x0113, LeftUp = 0x0202, MoveBegins = 0x0231, MoveEnds = 0x0232, Hotkey = 0x0312, Turn = 0x8000;
+    public const uint Destroyed = 0x0002, Focus = 0x0007, Paint = 0x000F, Closing = 0x0010, Pointer = 0x0020, Clicked = 0x0021, Limits = 0x0024, Changed = 0x0047, Screens = 0x007E, Pressed = 0x0100, Clock = 0x0113, LeftUp = 0x0202, MoveBegins = 0x0231, MoveEnds = 0x0232, Hotkey = 0x0312, Turn = 0x8000;
     public const uint SameSize = 0x0001, SamePlace = 0x0002, SameOrder = 0x0004, Asleep = 0x0010, NewFrame = 0x0020, Shown = 0x0040, Unasked = 0x4000;      // Unasked: SWP_ASYNCWINDOWPOS, nobody waits for the other program
 
     public delegate IntPtr Procedure(IntPtr window, uint message, IntPtr first, IntPtr second);
@@ -2325,13 +2807,16 @@ static class Native
     [DllImport("kernel32.dll", SetLastError = true)] public static extern IntPtr OpenProcess(uint rights, bool inherit, uint process);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern bool QueryFullProcessImageNameW(IntPtr process, uint how, StringBuilder path, ref uint size);
     [DllImport("ntdll.dll")] public static extern int RtlGetVersion(ref Edition edition);
+    [DllImport("user32.dll")] public static extern bool AllowSetForegroundWindow(uint process);
     [DllImport("user32.dll")] public static extern IntPtr BeginPaint(IntPtr window, out Painting painting);
     [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr window, ref Point place);
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern IntPtr CreateWindowExW(int more, string kind, string title, int style, int x, int y, int width, int height, IntPtr parent, IntPtr menu, IntPtr program, IntPtr with);
     [DllImport("user32.dll")] public static extern IntPtr DefWindowProcW(IntPtr window, uint message, IntPtr first, IntPtr second);
     [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr icon);
     [DllImport("user32.dll")] public static extern bool DestroyWindow(IntPtr window);
+    [DllImport("user32.dll")] public static extern void DisableProcessWindowsGhosting();
     [DllImport("user32.dll")] public static extern IntPtr DispatchMessageW(ref Message message);
+    [DllImport("user32.dll")] public static extern bool EnableWindow(IntPtr window, bool on);
     [DllImport("user32.dll")] public static extern bool EndPaint(IntPtr window, ref Painting painting);
     [DllImport("user32.dll")] public static extern bool EnumDisplayMonitors(IntPtr paper, IntPtr box, EachScreen each, IntPtr with);
     [DllImport("user32.dll", SetLastError = true)] public static extern bool EnumWindows(Each each, IntPtr with);
@@ -2366,10 +2851,12 @@ static class Native
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern ushort RegisterClassExW(ref Kind kind);
     [DllImport("user32.dll", SetLastError = true)] public static extern bool RegisterHotKey(IntPtr window, int number, uint with, uint key);
     [DllImport("user32.dll")] public static extern int ReleaseDC(IntPtr window, IntPtr paper);
+    [DllImport("user32.dll")] public static extern IntPtr SetCursor(IntPtr cursor);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
     [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
     [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
     [DllImport("user32.dll", SetLastError = true)] public static extern IntPtr SetTimer(IntPtr window, IntPtr number, uint milliseconds, IntPtr procedure);
+    [DllImport("user32.dll", SetLastError = true)] public static extern bool SetWindowDisplayAffinity(IntPtr window, uint affinity);
     [DllImport("user32.dll")] public static extern IntPtr SetWindowLongPtrW(IntPtr window, int what, IntPtr value);
     [DllImport("user32.dll", SetLastError = true)] public static extern bool SetWindowPos(IntPtr window, IntPtr behind, int x, int y, int width, int height, uint how);
     [DllImport("user32.dll")] public static extern IntPtr SetWinEventHook(uint from, uint to, IntPtr module, Happened happened, uint process, uint thread, uint how);

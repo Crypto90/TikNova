@@ -26,10 +26,10 @@ def test_every_event_a_page_listens_for_is_sent_by_the_server():
     sent = set(re.findall(r'emit(?:_audio)?\(\s*"([a-z_]+)"', backend)) | set(re.findall(r'socketio\.emit\(\s*"([a-z_]+)"', backend))
     for game in re.findall(r'hosted\.Played\(\s*"([a-z]+)"', backend):          # a 3D game sends its two events under its own name (tiknova/hosted.py)
         sent |= {game + "_event", game + "_updated"}
-    pages = all_text("templates/overlays/*.html") + all_text("static/js/dashboard/*.js")
+    pages = all_text("templates/overlays/*.html") + all_text("templates/streambar.html") + all_text("static/js/dashboard/*.js")
     heard = set(re.findall(r'TN\.on\("([a-z_]+)"', pages)) | set(re.findall(r'socket\.on\("([a-z_]+)"', pages))
     heard -= {"connect", "disconnect"}
-    assert heard, "no listeners found, the pattern is broken"
+    assert {"bar", "cockpit", "stats"} <= heard, "listeners were not found, the pattern is broken"
     assert heard <= sent, f"pages listen for events the server never sends: {sorted(heard - sent)}"
 
 
@@ -94,7 +94,7 @@ def test_every_drawing_an_overlay_asks_for_exists():
     art = read("static", "js", "art.js")
     drawings = set(re.findall(r"A\.([a-z0-9_]+) = ", art))
     assert len(drawings) > 80
-    pages = all_text("templates/overlays/*.html") + all_text("static/js/dashboard/*.js")
+    pages = all_text("templates/overlays/*.html") + all_text("templates/streambar.html") + all_text("static/js/dashboard/*.js")
     asked = set(re.findall(r'(?:TN\.art|ART\.svg|ART\.image|ART\.el)\("([a-z0-9_]+)"', pages))
     assert asked, "no drawing names found, the pattern is broken"
     assert asked <= drawings, f"drawings that do not exist: {sorted(asked - drawings)}"

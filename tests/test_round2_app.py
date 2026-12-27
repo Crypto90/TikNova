@@ -502,8 +502,8 @@ def test_the_window_of_the_app_knows_that_it_is_one(toolkit):
 
 def test_the_window_and_tiknova_speak_the_same_words():
     source, other = read("windows", "GameWindow.cs"), read("tiknova", "gamewindow.py")
-    assert {"front", "size", "fill", "picture", "close"} == set(re.findall(r'words\[0\] == "(\w+)"', source)) == set(re.findall(r'_say\("(\w+)"', other))
-    assert {"place", "ready", "failed", "picture", "closed"} == set(re.findall(r'word == "(\w+)"', other)) == set(re.findall(r'(?:Say\(|Join\(" ", )"(\w+)', source))
+    assert {"front", "size", "fill", "picture", "close", "bar", "keys", "drive", "give", "levels"} == set(re.findall(r'words\[0\] == "(\w+)"', source)) == set(re.findall(r'_say\("(\w+)"', other))
+    assert {"place", "ready", "failed", "picture", "closed", "window", "key", "active", "bar"} == set(re.findall(r'word == "(\w+)"', other)) == set(re.findall(r'(?:Say\(|Join\(" ", )"(\w+)', source))
 
 
 def test_a_capture_finds_the_game_again():
@@ -969,7 +969,7 @@ def test_all_three_ways_to_build_pack_the_same_things():
         assert all(option in way for way in ways), option
     assert all("fetch_sdl.py" in way for way in ways) and "/libs/" in read(".gitignore")
     assert all("build_game_windows.py" in way and '--add-data "libs/games;libs/games"' in way for way in ways[1:])      # Windows only
-    assert ways[2].index("python scripts/build_game_windows.py") < ways[2].index("python tests/real_capture.py") < ways[2].index("python tests/real_preview.py") < ways[2].index("python -m PyInstaller")
+    assert ways[2].index("python scripts/build_game_windows.py") < ways[2].index("python tests/real_capture.py") < ways[2].index("python tests/real_preview.py") < ways[2].index("python tests/real_cockpit.py") < ways[2].index("python -m PyInstaller")
 
 
 @posix

@@ -406,6 +406,67 @@ button.lv-stat:hover { border-color: rgba(90, 162, 255, .5); }
 .lv-main.no-music .mu { display: none; }
 @media (min-width: 1440px) { .lv-main.no-music { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); } }
 
+/* ── The control panel beside a game ──────────────────────────────────────
+   The same page in another shape, as long as it lies over a game that goes on by itself (static/js/dashboard/cockpit.js sets the class): on the left
+   the place for the picture of the game, beside it a head of its own and the Live page. It is always about two thirds as wide as the window, so what
+   goes by the width of the window elsewhere is said again here. */
+.ck-quick { display: none; }
+body.cockpit { display: grid; grid-template: "game head" auto "game page" minmax(0, 1fr) / 37.5% minmax(0, 1fr); background: radial-gradient(900px 520px at 40% 108%, rgba(99, 102, 241, .12), transparent 60%), linear-gradient(180deg, #0b1120, #080c1a); }
+body.cockpit > :is(#menu, #topbar, #menu-shade) { display: none; }
+#ck-game:not(.hidden) { grid-area: game; display: grid; place-items: center; min-width: 0; min-height: 0; overflow: hidden; background: #050917; }
+.ck-quiet { display: grid; justify-items: center; gap: .625rem; color: #66769c; font-size: .95rem; } .ck-quiet i { font-size: 1.75rem; color: #2a3658; }
+.ck-says { display: grid; justify-items: center; gap: 1rem; max-width: 22rem; padding: 1.25rem; text-align: center; font-size: .9rem; line-height: 1.4; color: #c3cfe8; }
+#ck-head:not(.hidden) { grid-area: head; display: flex; align-items: center; gap: .75rem; min-width: 0; padding: 14px 16px .75rem; }
+#ck-head img { width: 34px; height: 34px; border-radius: 10px; } #ck-head h2 { font-size: 1.25rem; line-height: 1.5rem; font-weight: 800; color: #fff; white-space: nowrap; } #ck-head .tn-badge { white-space: nowrap; font-variant-numeric: tabular-nums; }
+#ck-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin-left: auto; } #ck-tools .lv-word { display: inline; } #ck-tools #pv-show[aria-pressed="true"] { display: none; }      /* the preview is closed in its own card everywhere else; here its cross is not there, so it is only opened */
+body.cockpit #main-content { grid-area: page; padding: 0 16px 16px; background: none; }
+body.cockpit #section-live > :is(.tn-head, .lv-stats, #live-test-panel, #live-setup), body.cockpit :is(.pv-tools, .mk-helpers, .lv-at) { display: none; }
+body.cockpit #section-live:not(.hidden) { display: flex; flex-direction: column; margin: 0; min-height: 100%; }
+body.cockpit #section-live .lv-main { flex: 1 0 430px; height: 0; min-height: 0; } body.cockpit #section-live #live-match:not(.hidden) ~ .lv-main { flex-basis: 400px; }
+body.cockpit .lv-main > .ck-quick { display: block; position: relative; grid-area: quick; min-width: 0; padding: .875rem; } body.cockpit .lv-main > .lv-act { grid-area: act; } body.cockpit .lv-main > .lv-chat { grid-area: chat; }
+body.cockpit .lv-main > #pv-main { grid-area: tall; height: auto; } body.cockpit .lv-main > #pv-wide, body.cockpit .lv-main.see[data-form="wide"] > #pv-main { grid-area: wide; } body.cockpit #pv-main .pv-stage { align-items: flex-start; }
+body.cockpit .lv-main .lv-list { height: auto; } body.cockpit .lv-main .ck-quick, body.cockpit .lv-main .mu { align-self: start; }
+.ck-tiles { display: grid; grid-template-columns: auto auto; gap: .5rem; margin-top: .625rem; } .ck-tiles .tn-btn-ghost { padding: .625rem .375rem; gap: .4rem; font-size: 12px; line-height: 1.2; white-space: normal; text-align: left; } .ck-tiles span { min-width: 0; overflow-wrap: anywhere; } .ck-tiles .hidden { display: none; }
+.ck-sounds { position: absolute; left: 0; right: 0; top: calc(100% + .375rem); z-index: 20; display: grid; gap: 2px; max-height: 45vh; padding: .5rem; overflow-y: auto; border-radius: .75rem; background: #0d142b; border: 1px solid #2a3658; box-shadow: 0 18px 44px rgba(0, 0, 0, .55); } .ck-sounds.hidden { display: none; }
+.ck-sounds button { padding: .5rem .625rem; border-radius: .5rem; text-align: left; font-size: .8rem; font-weight: 700; color: #e7edf9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ck-sounds button:hover { background: rgba(255, 255, 255, .07); } .ck-sounds button:active { background: rgba(47, 132, 255, .28); }
+.ck-sounds p { padding: .5rem .625rem; font-size: .8rem; color: #94a3c4; }
+@media (min-width: 560px) {
+  body.cockpit .lv-main { --a: 252px; --c: 270px; grid-template-columns: minmax(0, 1fr) var(--c); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "chat quick" "chat act" "mu mu"; }
+  body.cockpit .lv-main.see[data-form][data-form] { grid-template-columns: var(--a) minmax(0, 1fr) var(--c); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "tall chat quick" "tall chat act" "mu mu mu"; }
+  body.cockpit .lv-main.see[data-form="wide"][data-form] { grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "wide wide quick" "wide wide act" "chat chat act" "mu mu mu"; }
+  body.cockpit .lv-main.see[data-form="both"][data-form] { grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "tall wide quick" "tall wide act" "tall chat act" "mu mu mu"; }
+  body.cockpit .lv-main:not(.no-music) > .mu { grid-area: mu; display: grid; align-items: center; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.2fr); gap: .375rem .75rem; padding: .5rem .75rem; }
+  body.cockpit .mu-search { grid-column: 2 / -1; } body.cockpit .mu-note { grid-column: 1 / -1; order: -1; } body.cockpit .mu-note:not(.hidden) { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; } body.cockpit .mu-note .tn-btn-sm { margin-top: 0; }
+  body.cockpit .mu-tab { padding: 0 .6rem; } body.cockpit .mu-tab span { display: none; } body.cockpit .mu-heard { position: absolute; top: 5px; right: 5px; } body.cockpit .mu-cover { width: 44px; height: 44px; }
+  body.cockpit .mu-now .mu-title { display: block; white-space: nowrap; } body.cockpit .mu-btn { width: 2rem; height: 2rem; } body.cockpit .mu-time { margin-top: -.25rem; } body.cockpit .mu-open { display: inline-flex; }
+  body.cockpit .mu-browse { display: none; position: absolute; right: 0; bottom: calc(100% + .5rem); width: min(420px, 100%); min-height: 150px; max-height: min(440px, 55vh); padding: .875rem; border: 1px solid #2a3658; border-radius: .75rem; background: #0d142b; box-shadow: 0 -12px 40px rgba(0, 0, 0, .5); z-index: 20; } body.cockpit .mu.open .mu-browse { display: flex; flex-direction: column; }
+}
+@media (min-width: 1700px) { body.cockpit .lv-main { --a: min(var(--tall), 326px); } }
+@media (max-width: 1439px) { body.cockpit .lv-main { --a: 188px; --c: 226px; } body.cockpit .lv-main > .ck-quick { padding: .75rem; } .ck-tiles .tn-btn-ghost { padding: .5rem .25rem; gap: .3rem; font-size: 11px; } }
+@media (max-width: 1099px) { body.cockpit { grid-template-columns: 30% minmax(0, 1fr); } body.cockpit .lv-main { --a: 166px; --c: 214px; } body.cockpit #pv-source button { padding: 0 .3rem; font-size: 10px; } #ck-head img { display: none; } #ck-head h2 { font-size: 1.05rem; } }      /* a small screen: chat and buttons need the room more */
+@media (min-width: 560px) and (max-width: 899px) {      /* no room for three columns: two, and the page may scroll a little. So it is beside a tall game, too */
+  body.cockpit .lv-main { --a: 188px; } body.cockpit .lv-main:not(.see) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1.4fr) minmax(0, 1fr) auto; grid-template-areas: "quick" "chat" "act" "mu"; }
+  body.cockpit .lv-main.see[data-form][data-form] { grid-template-columns: var(--a) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1.4fr) minmax(0, 1fr) auto; grid-template-areas: "quick quick" "tall chat" "tall act" "mu mu"; }
+  body.cockpit .lv-main.see[data-form="wide"][data-form] { grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "quick quick" "wide wide" "chat act" "mu mu"; }
+  body.cockpit .lv-main.see[data-form="both"][data-form] { grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "quick quick" "tall wide" "chat act" "mu mu"; }
+  body.cockpit #section-live .lv-main { flex-basis: 680px; } .ck-tiles { grid-template-columns: repeat(4, auto); } #ck-head h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-width: 767px) {      /* the panel fills everything, and the game is a strip above it */
+  body.cockpit { grid-template: "game" 24vh "head" auto "page" minmax(0, 1fr) / minmax(0, 1fr); } #ck-head:not(.hidden) { gap: .5rem; padding: .625rem .75rem; } body.cockpit #main-content { padding: 0 .75rem .75rem; }
+}
+@media (max-width: 559px) {      /* one column */
+  body.cockpit .lv-main > :is(.ck-quick, .lv-act, .lv-chat, #pv-main, #pv-wide) { grid-area: auto; } body.cockpit .lv-main > .ck-quick { order: -2; } body.cockpit .lv-main > .lv-chat { order: -1; } body.cockpit .lv-main .lv-list { height: max(20rem, 52vh); }
+  body.cockpit #section-live .lv-main { flex: none; height: auto; grid-template: none / minmax(0, 1fr); } body.cockpit .lv-main > #pv-main:has(.pv-pic.tall) { height: max(70vh, min(100vh + 2rem, 30rem)); }
+}
+/* It comes in from the right when the window is there. Until then nothing of it is seen, for a moment at most. */
+body.cockpit:not(.shown) :is(#ck-head, #main-content) { animation: ck-wait .6s step-end backwards; } body.cockpit.shown :is(#ck-head, #main-content) { animation: ck-in .15s ease backwards; } body.cockpit [data-section]:not(.hidden) { animation: none; }
+@keyframes ck-wait { from { opacity: 0; } } @keyframes ck-in { from { opacity: 0; transform: translateX(24px); } }
+@media (prefers-reduced-motion: reduce) { body.cockpit.shown :is(#ck-head, #main-content) { animation: none; } }
+/* The list of a <select>, drawn in the page. */
+.ck-list { position: fixed; z-index: 70; padding: .375rem; overflow-y: auto; border-radius: .625rem; background: #0d142b; border: 1px solid #2a3658; box-shadow: 0 18px 44px rgba(0, 0, 0, .6); font-size: .875rem; line-height: 1.25rem; color: #e7edf9; cursor: default; user-select: none; }
+.ck-option { padding: .4rem .625rem; border-radius: .375rem; overflow-wrap: anywhere; min-height: 2rem; } .ck-option.at { background: rgba(47, 132, 255, .32); } .ck-option[aria-selected="true"] { font-weight: 700; color: #7db6ff; } .ck-option.at[aria-selected="true"] { color: #fff; } .ck-option.off { color: #66769c; }
+.ck-group { padding: .5rem .625rem .25rem; font-size: 11px; font-weight: 700; color: #94a3c4; }
+
 /* ── The preview on the Live page ─────────────────────────────────────────
    A dark place with the picture in it. TikTok's page and LIVE Studio are drawn by a window of ours that lies exactly over .pv-pic
    (preview.js says where it is), the pictures of OBS are a part of the page. While the card is closed nothing here has any effect. */
