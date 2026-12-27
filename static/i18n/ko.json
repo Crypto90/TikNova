@@ -4144,6 +4144,7 @@
 "Windows does not show this window here. Details are in the app log.": "Windows가 이 창을 여기에 표시하지 않습니다. 자세한 내용은 앱 로그에서 확인하세요.",
 "Windows leaves both out of every recording of your screen, so they are not in screenshots either. Only a capture card or a second computer that films your screen sees them: leave it off there. If you stream your whole screen, your viewers still see the mouse.": "Windows는 모든 화면 녹화에서 둘 다 제외하므로 스크린샷에도 나오지 않습니다. 캡처 카드나 화면을 녹화하는 두 번째 컴퓨터에만 보이니, 그런 경우에는 꺼 두세요. 화면 전체를 방송하면 마우스는 시청자에게 계속 보입니다.",
 "Windows may ask now whether TikNova may be reached in your network. Tick private networks and choose Allow, otherwise no device gets through.": "Windows는 이제 귀하의 네트워크에서 TikNova에 접근할 수 있는지 물어볼 수 있습니다. 개인 네트워크를 선택하고 허용을 선택하십시오. 그렇지 않으면 장치가 통과하지 못합니다.",
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "지금 누르면 TikNova가 마이크를 사용해도 되는지 Windows가 묻고, 시청자에게 그 창이 보일 수 있습니다. 게임으로 돌아가 평소처럼 TikNova를 열고 거기서 이 버튼을 한 번 눌러 주세요.",
 "Winner": "승자",
 "Winners": "당첨자",
 "Winter": "겨울",

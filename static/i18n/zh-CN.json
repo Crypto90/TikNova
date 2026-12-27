@@ -4144,6 +4144,7 @@
 "Windows does not show this window here. Details are in the app log.": "Windows 无法在这里显示此窗口。详细信息请查看应用日志。",
 "Windows leaves both out of every recording of your screen, so they are not in screenshots either. Only a capture card or a second computer that films your screen sees them: leave it off there. If you stream your whole screen, your viewers still see the mouse.": "Windows 会在所有屏幕录制中略去这两者，因此截图里也没有它们。只有采集卡或录制您屏幕的第二台电脑能看到它们：这种情况请保持关闭。如果您直播整个屏幕，观众仍会看到鼠标。",
 "Windows may ask now whether TikNova may be reached in your network. Tick private networks and choose Allow, otherwise no device gets through.": "Windows 现在可能会询问您的网络是否可以访问 TikNova。勾选专用网络并选择允许，否则没有设备通过。",
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows 现在会询问是否允许 TikNova 使用麦克风，您的观众可能会看到。请返回游戏，像平时一样打开 TikNova，然后在那里按一次此按钮。",
 "Winner": "获胜者",
 "Winners": "中奖人数",
 "Winter": "冬季",

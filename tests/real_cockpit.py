@@ -57,10 +57,13 @@ for library, name, answer, *takes in ((user32, "GetWindowLongPtrW", ctypes.c_ssi
     function.restype, function.argtypes = answer, takes
 
 GAME, BAR = (0, 192, 64), (208, 0, 208)
+HALF = tuple((one + 255) // 2 for one in GAME)          # white that lets half of the game through
 UNSEEN = 0x11
 NAME = "Made Up Game"                                  # the program of the trial: no window of anybody else is called that
-# How the windows of the bar are made (windows/GameWindow.cs, class Bar): the way people get, and the others only to be measured. One of them may take its place in a later version.
-WAYS = {"as it is built": "", "clicks go through only after it was made": "later", "switched off for clicks": "still", "cut to its plates, full colour": "plates", "cut to its plates and switched off": "plates still"}
+# How the windows of the bar are made (windows/GameWindow.cs, class Bar): the way people get, and the others in the order in which they would take
+# its place. The last two show why the engine is told when its window can be seen: "moves" is a page in which something changes all the time.
+WAYS = {"as it is built": "", "shown before there is a page in it": "first", "clicks go through only after it was made": "later", "cut to its plates, full colour": "plates",
+        "the engine is not told that it can be seen": "untold", "the same, and the page moves": "untold moves"}
 heard, clicks, sizes = [], [], {}
 
 
@@ -72,14 +75,15 @@ addEventListener("mousedown", function (event) { tell("/click", [event.screenX, 
 let step = 0; setInterval(function () { step += 1; document.getElementById("moves").style.background = step %% 2 ? "#ffffff" : "#000000"; }, 100);
 setInterval(function () { tell("/size", ["game", innerWidth, innerHeight, devicePixelRatio]); }, 300);
 </script>""" % (GAME,)
-BAR_PAGE = """<!DOCTYPE html><title>made-up bar</title><body style="margin:0"><div style="position:fixed;left:30%%;right:30%%;top:30%%;bottom:30%%;background:rgb%s"></div><script>
+BAR_PAGE = """<!DOCTYPE html><title>made-up bar</title><body style="margin:0"><div style="position:fixed;left:30%%;right:30%%;top:30%%;bottom:30%%;background:rgb%s"></div><div style="position:fixed;left:8%%;width:16%%;top:30%%;bottom:30%%;background:rgba(255,255,255,.5)"></div><script>
+if (location.search === "?moves") { const dot = document.createElement("i"); dot.style.cssText = "position:fixed;left:0;top:45%%;width:4px;height:4px"; document.body.append(dot); let step = 0; setInterval(function () { step += 1; dot.style.background = step %% 2 ? "#fff" : "#000"; }, 100); }
 setInterval(function () { fetch("/size", { method: "POST", body: JSON.stringify([location.pathname, innerWidth, innerHeight, devicePixelRatio]) }); }, 300);
 </script>""" % (BAR,)
 
 
 class Pages(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
-        data = {"/game": GAME_PAGE, "/bar/top": BAR_PAGE, "/bar/chat": BAR_PAGE}.get(self.path, "").encode()
+        data = {"/game": GAME_PAGE, "/bar/top": BAR_PAGE, "/bar/chat": BAR_PAGE}.get(self.path.partition("?")[0], "").encode()
         self.send_response(200 if data else 404)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
@@ -127,6 +131,12 @@ def inside_of(window: int) -> tuple:
 def middle(window: int) -> tuple:
     left, top, right, bottom = box_of(window)
     return (left + right) // 2, (top + bottom) // 2
+
+
+def half(window: int) -> tuple:
+    """A place of the made-up bar that lets half of the game through."""
+    left, top, right, bottom = box_of(window)
+    return left + (right - left) * 16 // 100, (top + bottom) // 2
 
 
 def corners(window: int) -> list[tuple]:
@@ -339,7 +349,8 @@ def look(program: str, port: int, way: str, bare: bool) -> dict:
         assert game.handle, "it did not say which window is its own"
         front(game.handle)
         until(lambda: "game" in sizes, "the page of the game does not load", 40)
-        game.bar(here + "/bar/top", here + "/bar/chat")
+        more = "?moves" if "moves" in way else ""
+        game.bar(here + "/bar/top" + more, here + "/bar/chat" + more)
         said = until(lambda: next((line for line in heard if line.startswith("bar ")), ""), "nobody says what became of the bar", 40)
         if said != "bar on":
             return {"said": said}
@@ -347,7 +358,7 @@ def look(program: str, port: int, way: str, bare: bool) -> dict:
         until(lambda: "/bar/top" in sizes and "/bar/chat" in sizes, "the pages of the bar do not load")
         time.sleep(1)                                                           # until everything is drawn
         inside, places = inside_of(game.handle), [middle(one) for one in both]
-        around = [place for one in both for place in corners(one)]
+        around = [half(one) for one in both] + [place for one in both for place in corners(one)]
         facts = {"said": said, "marked": all(mark_of(one) == UNSEEN for one in both), "owned": all(user32.GetWindow(one, 4) == game.handle for one in both),
                  "offered": any(one in offered() for one in both), "found": game.handle in offered(), "front": user32.GetForegroundWindow() == game.handle,
                  "within": all(inside[0] <= box_of(one)[0] and inside[1] <= box_of(one)[1] and box_of(one)[2] <= inside[2] and box_of(one)[3] <= inside[3] for one in both),
@@ -362,6 +373,13 @@ def look(program: str, port: int, way: str, bare: bool) -> dict:
             time.sleep(.4)
         facts["clicks"] = [any(abs(x - place[0]) <= 3 and abs(y - place[1]) <= 3 for x, y in clicks) for place in places]
         facts["still in front"] = user32.GetForegroundWindow() == game.handle
+        user32.ShowWindow(game.handle, 6)                                       # and once more after the game was away: Windows shows the bar again by itself
+        until(lambda: not bars(), "the game is minimised, and the bar stays")
+        user32.ShowWindow(game.handle, 9)
+        front(game.handle)
+        until(lambda: len(bars()) == 2, "the game is back, and the bar is not")
+        time.sleep(1)
+        facts["after the game was minimised"], facts["marked again"] = copied(places), all(mark_of(one) == UNSEEN for one in bars())
         game.bar("", "")
         until(lambda: not bars(), "the bar does not go away")
         return facts
@@ -377,9 +395,11 @@ def judge(marked: dict, bare: dict) -> dict:
     screens = [one for one in marked["copies"] if one != "the window of the game"]
     seen = [one for one in bare["copies"] if one != "the window of the game" and all(like(colour, BAR) for colour in bare["copies"][one][:2])]
     return {
-        "accepted by Windows": marked["marked"],
+        "accepted by Windows": marked["marked"] and marked["marked again"],
         "in the copy without the mark": bool(seen),                             # the counter-check: these copies do show such windows
-        "see-through": all(like(colour, GAME) for one in seen for colour in bare["copies"][one][2:]) and bool(seen),
+        "there again after the game was minimised": all(like(colour, BAR) for colour in bare["after the game was minimised"]) and all(like(colour, GAME) for colour in marked["after the game was minimised"]),
+        "see-through": all(like(colour, GAME) for one in seen for colour in bare["copies"][one][4:]) and bool(seen),
+        "half see-through": all(like(colour, HALF) for one in seen for colour in bare["copies"][one][2:4]) and bool(seen),
         "in no copy with the mark": all(like(colour, GAME) for one in screens for colour in marked["copies"][one]),
         "not in the game's window": all(like(colour, GAME) for each in (marked, bare) for colour in each["copies"]["the window of the game"]),
         "in no list, the game is": marked["owned"] and not marked["offered"] and marked["found"],

@@ -5,16 +5,18 @@
    is made twice: it is the same page, and it goes back to what it was. The page only says where that place is, and that somebody wants to go on playing.
 
    What lies over a game must never be on stream. Windows hides this window from every recording, but not the small windows the browser engine opens by
-   itself: the list of a <select> and the text of a title. As long as the panel is open there are none of them. The lists are drawn in the page, and what
-   stands in a title waits in data-title. */
+   itself: the list of a <select>, the text of a title, what was typed into a field before, whatever is dragged with the mouse, and its question whether
+   the microphone may be used. As long as the panel is open there are none of them. The lists and the texts are drawn in the page, what stands in a title
+   waits in data-title, and dictation.js does not ask. */
 "use strict";
 (function () {
   const { $, $$, html, setHTML, api, post } = TN;
   const SHELL = new URLSearchParams(window.location.search).get("app") === "1";      // only TikNova's own window can be the panel, never a browser tab
   const LOOK = 150, AGAIN = 3000, INSET = 6;       // milliseconds between two looks at the place, and until it is said again (the sign of life); how far from the edge of the place is looked
+  const HINT = 500;                                // and until the text of a title is drawn
   const page = $("#main-content"), game = $("#ck-game");
   let state = null, news = 0, open = false;        // what the server said last, how often it told of something, and whether this page is the panel now
-  let tab = "live", before = "live";               // the tab that is open, and the one from before the panel
+  let tab = "live", before = null;                 // the tab that is open, and a note of the one from before the panel (TN.note)
 
   function take(told, since) { if (told && since === news) { state = told; paint(); } }      // unless it told of something newer meanwhile
   async function ask(address, data, options) {
@@ -56,12 +58,13 @@
   let stats = {}, second = null;
   function enter() {
     open = true;
-    before = tab;
+    if (document.activeElement) document.activeElement.blur();      // a field that is stored when she leaves it is stored now
+    before = TN.note();
     document.body.classList.add("cockpit");
     if (tab !== "live") TN.show("live");
     [game, $("#ck-head")].forEach(function (node) { node.classList.remove("hidden"); });
     tools.prepend(...own);
-    hideTitles(document.body);
+    hideAll(document.body);
     watcher.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["title"] });
     page.focus({ preventScroll: true });           // the keys she was steering with a moment ago must not write into a field or press a button
     page.scrollTop = 0;
@@ -77,12 +80,16 @@
     clearInterval(second);
     rollUp();
     sounds(false);
+    hint(null);
     watcher.disconnect();
-    showTitles();
+    showAll();
     after.before(...own);
     [game, $("#ck-head")].forEach(function (node) { node.classList.add("hidden"); });
     document.body.classList.remove("cockpit", "shown");
-    if (tab !== before) TN.show(before);
+    if (tab !== before.id) TN.show(before.id, before); else page.scrollTop = before.at;
+    requestAnimationFrame(function () { requestAnimationFrame(function () {      // drawn: only now Windows may show this window to others again
+      if (!open) api("/api/cockpit/place", { method: "POST", body: { at: Date.now(), place: null }, quiet: true }).catch(function () { /* then it is not waited for */ });
+    }); });
   }
   let closing = false;
   async function close(then) {
@@ -152,8 +159,9 @@
   // ── Nothing the browser engine opens a window for ────────────────────────
   const watcher = new MutationObserver(function (changes) {      // what is drawn or named while the panel is open
     if (!open) return;
-    changes.forEach(function (change) { if (change.type === "childList") change.addedNodes.forEach(hideTitles); else hideTitle(change.target); });
+    changes.forEach(function (change) { if (change.type === "childList") change.addedNodes.forEach(hideAll); else hideTitle(change.target); });
     if (list && !list.select.isConnected) rollUp();
+    if (over && !over.isConnected) hint(null);
   });
   function hideTitle(node) {
     const words = node.getAttribute("title");
@@ -166,14 +174,57 @@
     node.setAttribute("aria-label", words);        // a sign without words had its name from there
     node.setAttribute("data-named", "");
   }
-  function hideTitles(node) { if (node.nodeType !== 1) return; hideTitle(node); $$("[title]", node).forEach(hideTitle); }
-  function showTitles() {
+  function hideOffers(node) {
+    if (node.getAttribute("autocomplete") === "off") return;
+    node.setAttribute("data-offers", node.getAttribute("autocomplete") || "");
+    node.setAttribute("autocomplete", "off");
+  }
+  function hideAll(node) {
+    if (node.nodeType !== 1) return;
+    hideTitle(node);
+    $$("[title]", node).forEach(hideTitle);
+    if (node.matches("input,textarea")) hideOffers(node);
+    $$("input,textarea", node).forEach(hideOffers);
+  }
+  function showAll() {
+    $$("[data-offers]").forEach(function (node) {
+      if (node.dataset.offers) node.setAttribute("autocomplete", node.dataset.offers); else node.removeAttribute("autocomplete");
+      node.removeAttribute("data-offers");
+    });
     $$("[data-title]").forEach(function (node) {
       node.setAttribute("title", node.getAttribute("data-title"));
       node.removeAttribute("data-title");
       if (node.hasAttribute("data-named")) { node.removeAttribute("data-named"); node.removeAttribute("aria-label"); }
     });
   }
+
+  let tip = null, waiting = null, over = null;     // the text that is drawn, the moment before it is, and what the mouse is on
+  /** What stands in a title, beside its button after a moment, as the engine does it. The mouse goes through it, and so does the look at the place of the game. */
+  function hint(node) {
+    clearTimeout(waiting);
+    if (tip) tip.remove();
+    tip = null; over = node;
+    if (!node) return;
+    waiting = setTimeout(function () {
+      const words = node.getAttribute("data-title"), at = node.getBoundingClientRect();
+      if (!open || !words || !at.width) return;
+      tip = document.createElement("div");
+      tip.className = "ck-tip"; tip.textContent = words;
+      tip.setAttribute("aria-hidden", "true"); tip.setAttribute("data-notranslate", "");      // the button has the name itself, and it is translated already
+      document.body.append(tip);
+      const own = tip.getBoundingClientRect(), left = page.getBoundingClientRect().left + 8, above = at.top - own.height - 6;      // above it, because below the buttons of the preview its picture would cover it
+      tip.style.left = Math.max(left, Math.min(at.left + (at.width - own.width) / 2, window.innerWidth - own.width - 8)) + "px";
+      tip.style.top = (above >= Math.max(4, $("#ck-head").getBoundingClientRect().top) ? above : at.bottom + 6) + "px";
+    }, HINT);
+  }
+  document.addEventListener("mouseover", function (event) {
+    if (!open) return;
+    const node = event.target.closest ? event.target.closest("[data-title]") : null;
+    if (node !== over) hint(node);
+  });
+  document.documentElement.addEventListener("mouseleave", function () { hint(null); });
+  ["mousedown", "keydown", "wheel"].forEach(function (what) { document.addEventListener(what, function () { if (tip || waiting) hint(null); }, { capture: true, passive: true }); });
+  document.addEventListener("dragstart", function (event) { if (open) event.preventDefault(); }, true);      // a picture or marked words: Windows draws them beside the mouse
 
   let list = null;                                 // the open list: { select, box, rows: [{ option, node }], at }
   /** The list of a <select>, drawn in the page. The keyboard stays where it is, so a dialog keeps it, and nothing is chosen before Enter or a click. */
@@ -259,15 +310,27 @@
     }
   }, true);
   window.addEventListener("scroll", function (event) { if (list && !list.box.contains(event.target)) rollUp(); }, true);
-  window.addEventListener("resize", function () { rollUp(); look(); });
+  window.addEventListener("resize", function () { rollUp(); hint(null); sounds(false); look(); });
 
   // ── The card "Game and stream" ───────────────────────────────────────────
   const MINUTES = 5;
   $("#ck-longer").textContent = TN.t("Timer +{0} min", [MINUTES]);
+  const noises = $("#ck-sounds");
+  /** The list lies over the Activity list, and ends above the player: that one stays in reach. */
   function sounds(on) {
-    $("#ck-sounds").classList.toggle("hidden", !on);
+    noises.classList.toggle("hidden", !on);
     $("#ck-sound").setAttribute("aria-expanded", String(on));
+    if (!on) return;
+    const player = $("#music").getBoundingClientRect(), end = player.height ? player.top : page.getBoundingClientRect().bottom;
+    noises.style.setProperty("--room", Math.max(120, Math.round(end - $("#ck-quick").getBoundingClientRect().bottom - 14)) + "px");
   }
+  document.addEventListener("mousedown", function (event) { if (open && !event.target.closest("#ck-sounds, #ck-sound")) sounds(false); });
+  document.addEventListener("keydown", function (event) {      // from wherever the keyboard is by now; a dialog and an open list have their own Escape
+    if (!open || event.key !== "Escape" || noises.classList.contains("hidden") || $(".tn-modal:not(.hidden)")) return;
+    event.stopPropagation();
+    if (noises.contains(document.activeElement)) $("#ck-sound").focus({ preventScroll: true });
+    sounds(false);
+  }, true);
   TN.on("cockpit.levels", function () { return close("levels"); });
   TN.on("cockpit.spin", function () { return post("/api/wheel/spin"); });
   TN.on("cockpit.longer", async function () { if (!(await post("/api/timer/add", { seconds: MINUTES * 60 })).timer.added) TN.toast("The timer is at its limit, so nothing was added.", "info"); });
@@ -278,7 +341,6 @@
     sounds(true);
   });
   TN.on("cockpit.sound", function (button) { return post("/api/sounds/play", { filename: button.dataset.file }); });
-  $("#ck-quick").addEventListener("keydown", function (event) { if (event.key === "Escape" && !$("#ck-sounds").classList.contains("hidden")) { event.stopPropagation(); sounds(false); $("#ck-sound").focus({ preventScroll: true }); } });
 
   // ── When to look ─────────────────────────────────────────────────────────
   const load = function () { ask("", null, { quiet: true }).catch(function () { /* an app that is only starting says so itself */ }); };

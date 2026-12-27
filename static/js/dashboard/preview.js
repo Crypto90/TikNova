@@ -214,16 +214,17 @@
   /** The tall picture is as wide as the height of the page allows, and the wide one as high as it can be with some lines of the list below it.
       Where that would leave it tiny, it stands beside the list ("low", and "flat" for both pictures). On a large screen the tall one takes half of
       the room that is left over once the lists have what they have beside a picture of 326 dots; the wide one beside it needs more of it.
-      In the control panel beside a game (cockpit.js) the page is only a part of the window: the player is always below, and input.css gives the columns. */
+      In the control panel beside a game (cockpit.js) the page is only a part of the window: the player is always below, and input.css gives the columns.
+      There the tall picture takes the height that is free, up to a third of the panel, as long as the chat keeps the room for its answer bar in one line. */
   function size() {
     const panel = document.body.classList.contains("cockpit"), music = $("#music"), bar = window.innerWidth >= 1440 && !panel || main.classList.contains("no-music") ? 0 : music.offsetHeight + 12, height = main.clientHeight - bar;
     if (!(height > 0)) return;                     // another tab is open
     const low = !panel && height < 560 && window.innerWidth >= 1000, flat = !panel && height < 430 && window.innerWidth >= 1180 && window.innerWidth < 1440, form = state ? formOf() : "tall", beside = low && form === "wide" || flat && form === "both";
-    const left = main.clientWidth - (bar || main.classList.contains("no-music") ? 0 : music.offsetWidth + 12) - 24 - 696, most = 326 + Math.max(0, left - 326) * (form === "both" ? .25 : .5);
+    const wide = main.clientWidth, left = wide - (bar || main.classList.contains("no-music") ? 0 : music.offsetWidth + 12) - 24 - 696, most = panel ? Math.min(wide / 3, wide - 270 - 24 - 424) : 326 + Math.max(0, left - 326) * (form === "both" ? .25 : .5);
     main.classList.toggle("low", low);
     main.classList.toggle("flat", flat);
     main.style.setProperty("--tall", Math.round(Math.min(most, Math.max(window.innerWidth >= 1180 ? 254 : 226, (height - 122) * 9 / 16 + 26))) + "px");
-    main.style.setProperty("--low", Math.round(Math.max(120, panel ? (height - 122) / 2 : height - (beside ? 122 : 384))) + "px");
+    main.style.setProperty("--low", Math.round(Math.max(120, panel ? (height - 122) * .42 : height - (beside ? 122 : 384))) + "px");
   }
   /** The head stays one line: where the words of all buttons do not fit beside ours, the smaller ones show only their signs. */
   const head = $("#section-live .tn-head"), tools = head.lastElementChild;

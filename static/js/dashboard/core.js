@@ -494,7 +494,10 @@ const TN = (function () {
 
   // ── Tabs ────────────────────────────────────────────────────────────────
   function tab(id, definition) { tabs[id] = definition || {}; }
-  function show(id) {
+  /** What is lost when another tab is shown: how far this one was scrolled, and what is typed into it and not saved. For show(id, note). */
+  function note() { return { id: current, at: $("#main-content").scrollTop, typed: Array.from(unsaved).map(function (field) { return { field: field, is: holds(field) }; }) }; }
+  /** `back`: a note. She did not leave that tab herself (cockpit.js), so it stands there as she had it. */
+  function show(id, back) {
     if (!tabs[id] || !$("#section-" + id)) id = "live";
     if (current && current !== id && tabs[current].hide) tabs[current].hide();
     $$("[data-section]").forEach(function (section) { section.classList.toggle("hidden", section.dataset.section !== id); });
@@ -507,10 +510,22 @@ const TN = (function () {
     document.dispatchEvent(new CustomEvent("tn:tab", { detail: { id: id } }));
     if (!document.body.classList.contains("cockpit")) try { localStorage.setItem("tiknova_tab", id); } catch (error) { /* private mode */ }      // the control panel beside a game shows the Live tab only for as long as it is open
     unsaved.clear();
-    if (outdated) { loadAgain(); return; }
+    if (outdated && !(back && back.typed.length)) { loadAgain(); return; }
     behind = !socket.connected;                    // opened while the app is away: it is filled when the app is back
-    guard(fillTab(id));
-    $("#main-content").scrollTop = 0;
+    const filled = fillTab(id), page = $("#main-content");
+    guard(filled);
+    page.scrollTop = back ? back.at : 0;
+    if (!back) return;
+    const asItWas = function () {
+      if (current !== id) return;
+      back.typed.forEach(function (one) {          // the server's answer has just been written over it
+        if (!one.field.isConnected || one.field.type === "file" || holds(one.field) === one.is) return;
+        if (one.field.type === "checkbox") one.field.checked = one.is; else one.field.value = one.is;
+        one.field.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      page.scrollTop = back.at;
+    };
+    filled.then(asItWas, asItWas);
   }
   /** Fill a tab from the server. Its init runs once, before the first show, and again if the app was away the first time. */
   async function fillTab(id) {
@@ -736,7 +751,7 @@ const TN = (function () {
   return {
     $: $, $$: $$, esc: esc, html: html, raw: raw, gameName: gameName, setHTML: setHTML, api: api, post: post, put: put, del: del,
     toast: toast, confirm: confirm, prompt: prompt, copy: copy, modal: modal, form: form, levels: levels, fmt: fmt, overlayUrl: overlayUrl, linkUrl: linkUrl, linksFor: linksFor, idle: idle,
-    debounce: debounce, avatar: avatar, tab: tab, show: show, on: on, start: start, socket: socket, play: play,
+    debounce: debounce, avatar: avatar, tab: tab, show: show, note: note, on: on, start: start, socket: socket, play: play,
     mark: mark, refuse: refuse, fillRules: fillRules, fanField: fanField, showList: showList, gather: gather, flushRows: flushRows, t: t, count: count, lang: LANG,
     sendOnce: sendOnce, sending: sending, status: status, loadStatus: loadStatus, renew: renew, typing: typing, handlers: handlers, tabs: tabs,
   };

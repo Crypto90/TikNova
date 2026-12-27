@@ -43,6 +43,7 @@
   #stage.over #top, #stage.over #side { opacity: 0; transition-delay: 1.6s; }      /* the card needs their place: under it lies the chat */
   #auto, #music { background: var(--panel, rgba(9, 11, 38, .74)); }      /* they stand on the picture here, and a sky can be as light as they are */
   #prompt { top: calc(var(--over) + 13.8rem); } #stage.stuck #map, #stage.stuck #badge { visibility: hidden; }      /* it takes their row for as long as it is there */
+  body.sb-low #switches { top: calc(100% - 4.4rem); flex-direction: column; align-items: flex-start; } body.sb-low #stage.stuck #switches { visibility: hidden; }      /* over the title lie the plates of the stream bar (drive.js): below the badge, beside the map */
 }
 #legend { height: auto; }                                         /* as high as its rows: what tapping and giving do is in it as well */
 @media (orientation: landscape) {
@@ -164,7 +165,7 @@ const seen = function (next) {
 };
 const retell = function () { if (game && !late) game.state(seen(Object.assign({}, state))); else owed = true; };
 function choosing(on) {
-  if (VIEW || choice.open === on || (on && (!game || late || stage.classList.contains("away")))) return;
+  if (VIEW || choice.open === on || (on && (!game || late || DRIVE.lent || stage.classList.contains("away")))) return;      // while the panel is open the game drives on, whatever is pressed in it: there "Change level" opens this list
   if (on && WORLD.aside) WORLD.aside();
   choice.open = on; choice.asked = ""; $("choice").hidden = !on; $("choice-ask").hidden = true;
   if (game && !late) retell();

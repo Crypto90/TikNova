@@ -31,8 +31,8 @@
     #match-bar { display: flex; gap: 2px; height: 8px; margin-top: 7px; border-radius: 99px; overflow: hidden; } #match-bar i { flex: 1 1 0; min-width: 6px; background: #94a3b8; transition: flex-grow .25s; }
     #match-bar i:first-child { background: linear-gradient(90deg, #2f84ff, #38bdf8); } #match-bar i:nth-child(2) { background: linear-gradient(90deg, #f472b6, #db2777); }
     #gift { align-items: center; gap: 14px; max-width: 560px; padding: 8px 22px 8px 10px; font-size: 20px; font-weight: 800; box-shadow: inset 0 0 0 2px rgba(252, 211, 77, .8), 0 0 34px rgba(251, 191, 36, .35); } #gift.on, #gift.gone { display: flex; }
-    #gift img { width: 64px; height: 64px; object-fit: contain; flex: none; } #gift div { min-width: 0; } #gift bdi, #gift small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.25; } #gift small { font-size: 14px; font-weight: 700; color: #fcd34d; }
-    #match.on ~ #gift { gap: 10px; padding: 5px 18px 5px 8px; font-size: 18px; } #match.on ~ #gift img { width: 46px; height: 46px; }      /* both have to fit into the window */
+    #gift img { width: 64px; height: 64px; object-fit: contain; flex: none; } #gift div { min-width: 0; line-height: 1.25; } #gift bdi { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #gift small { display: flex; white-space: pre; font-size: 14px; font-weight: 700; color: #fcd34d; } #gift small > * { flex: none; } #gift small bdi { flex: 0 1 auto; min-width: 0; }      /* a long name gets shorter, what it is worth never does */
+    #match.on ~ #gift { background: rgb(38, 30, 31); gap: 10px; padding: 5px 18px 5px 8px; font-size: 18px; } #match.on ~ #gift img { width: 46px; height: 46px; }      /* both have to fit into the window; and a tall game has its own words right under it, which are not to be read through it */
     #note { max-width: 576px; padding: 10px 18px; font-size: 15px; font-weight: 700; line-height: 1.35; text-align: center; text-wrap: balance; } #note.on, #note.gone { display: block; }
     #chat { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 14px 12px; gap: 5px; font-size: 14.5px; line-height: 1.4; } #chat.on, #chat.gone { display: grid; }
     #chat p { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; color: #ece3da; overflow-wrap: anywhere; animation: line .2s ease both; } @keyframes line { from { opacity: 0; } }
@@ -161,7 +161,9 @@ function next() {
   if (gift || bar.note || !gifts.length) return;
   gift = gifts.shift();
   const words = TN.el("div");
-  words.append(TN.el("bdi", "", nameOf(gift)), TN.el("small", "", say("{0} · {1} coins", [given(gift), TN.format(gift.diamonds_total)])));
+  const worth = TN.el("small");
+  worth.append.apply(worth, TN.sayWith("{0} · {1} coins", [TN.el("bdi", "", given(gift)), TN.format(gift.diamonds_total)]).map(function (part) { return typeof part === "string" ? TN.el("span", "", part) : part; }));
+  words.append(TN.el("bdi", "", nameOf(gift)), worth);
   $("gift").replaceChildren(TN.picture(gift.gift_image || ART.image("giftbox").src), words);
   show($("gift"), true);
   giftGoes = setTimeout(function () { gift = null; show($("gift"), false); setTimeout(next, 250); }, SHOWN);

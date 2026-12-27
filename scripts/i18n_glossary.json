@@ -2822,7 +2822,8 @@
 "off": "aus",
 "on": "an",
 "{0} sent {1}": "{0} hat {1} geschickt",
-"{0} · {1} coins": "{0} · {1} Münzen"
+"{0} · {1} coins": "{0} · {1} Münzen",
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows würde jetzt fragen, ob TikNova das Mikrofon verwenden darf, und Ihre Zuschauer könnten das sehen. Gehen Sie zurück ins Spiel, öffnen Sie TikNova wie gewohnt und drücken Sie diesen Knopf dort einmal."
 },
 "tl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Idagdag ang mga overlay sa streaming program mo.</1> Sa OBS: Sources → + → Browser, tapos i-paste ang link ng overlay. Sa TikTok LIVE Studio: Add Source → Link. Nasa tab na Overlays ang lahat ng link.",
@@ -3843,7 +3844,7 @@
 "F8 belongs to one of your own hotkeys. The control panel opens with the button at the right edge of the game.": "Ginagamit ang F8 ng isa sa sarili mong mga hotkey. Nagbubukas ang control panel gamit ang button sa kanang gilid ng laro.",
 "Game and stream": "Laro at stream",
 "LIVE {0}": "LIVE {0}",
-"Only you see it. A thin bar over the game shows your live time, viewers, coins, the match and the chat. F8 slides TikNova in beside the game while the automatic mode drives on, and F8 again gives the wheel back to you. The live time counts from the moment TikNova has connected to your LIVE.": "Ikaw lang ang nakakakita nito. Isang manipis na bar sa ibabaw ng laro ang nagpapakita ng oras mo sa live, mga viewer, mga coin, ang match at ang chat. Dinadala ng F8 ang TikNova sa tabi ng laro habang patuloy na nagmamaneho ang auto mode, at ibinabalik sa iyo ng isa pang F8 ang manibela. Binibilang ang oras sa live mula nang kumonekta ang TikNova sa LIVE mo.",
+"Only you see it. A thin bar over the game shows your live time, viewers, coins, the match and the chat. F8 slides TikNova in beside the game while the automatic mode drives on, and F8 again gives the wheel back to you. The live time counts from the moment TikNova has connected to your LIVE.": "Ikaw lang ang nakakakita nito. Isang manipis na bar sa ibabaw ng laro ang nagpapakita ng oras mo sa live, mga viewer, mga coin, ang laban at ang chat. Dinadala ng F8 ang TikNova sa tabi ng laro habang patuloy na nagmamaneho ang auto mode, at ibinabalik sa iyo ng isa pang F8 ang manibela. Binibilang ang oras sa live mula nang kumonekta ang TikNova sa LIVE mo.",
 "Panel": "Panel",
 "Show both while I play": "Ipakita ang dalawa habang naglalaro ako",
 "Since TikNova has been connected to your LIVE": "Mula nang kumonekta ang TikNova sa LIVE mo",
@@ -3864,7 +3865,8 @@
 "off": "naka-off",
 "on": "naka-on",
 "{0} sent {1}": "Nagpadala si {0} ng {1}",
-"{0} · {1} coins": "{0} · {1} coin"
+"{0} · {1} coins": "{0} · {1} coin",
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Itatanong ngayon ng Windows kung puwedeng gamitin ng TikNova ang mic, at baka makita iyon ng mga viewer mo. Bumalik sa laro, buksan ang TikNova gaya ng dati at pindutin doon ang button na ito nang isang beses."
 },
 "zh-TW": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不用開播也能試用。</1>每個疊加層都有「測試」按鈕，「Live」分頁的「測試事件」可以送出虛構的禮物、追蹤和留言。",
@@ -4923,7 +4925,8 @@
 "off": "關",
 "on": "開",
 "{0} sent {1}": "{0} 送出了 {1}",
-"{0} · {1} coins": "{0} · {1} 金幣"
+"{0} · {1} coins": "{0} · {1} 金幣",
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows 現在會詢問是否允許 TikNova 使用麥克風，你的觀眾可能會看到。請返回遊戲，像平常一樣開啟 TikNova，然後在那裡按一次這個按鈕。"
 },
 "ja": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>配信しなくても試せます。</1>どのオーバーレイにもテストボタンがあり、「Live」タブの「テストイベント」ではダミーのギフト、フォロー、コメントを送信できます。",
@@ -6062,7 +6065,7 @@
 "Show both while I play": "プレイ中に両方を表示する",
 "Since TikNova has been connected to your LIVE": "TikNovaがLIVEに接続してから",
 "The bar over the game": "ゲームの上のバー",
-"The control panel cannot be hidden from your stream on this computer, so it stays closed.": "このパソコンではコントロールパネルを配信から隠せないため、閉じたままにします。",
+"The control panel cannot be hidden from your stream on this computer, so it stays closed.": "このコンピューターではコントロールパネルを配信から隠せないため、閉じたままにします。",
 "The picture of the game cannot be shown here. The game goes on, and the automatic mode is driving.": "ゲームの映像はここに表示できません。ゲームは続いていて、自動モードが走行中です。",
 "The programs for the windows of the games are missing. Install TikNova again.": "ゲームのウィンドウ用のプログラムがありません。TikNovaをもう一度インストールしてください。",
 "This works only in TikNova's own window. Here TikNova runs in a browser.": "これはTikNova専用ウィンドウでのみ使えます。ここではTikNovaがブラウザで動いています。",
@@ -6071,14 +6074,15 @@
 "While you play: stream bar and control panel": "プレイ中：配信バーとコントロールパネル",
 "Windows did not hide the bar from your stream, so TikNova took it away again. Start TikNova again to try once more.": "Windowsがバーを配信から隠さなかったため、TikNovaがバーを消しました。もう一度試すには、TikNovaを起動し直してください。",
 "Windows did not let the control panel come to the front. Try it once more.": "Windowsがコントロールパネルを手前に表示させませんでした。もう一度お試しください。",
-"Windows leaves both out of every recording of your screen, so they are not in screenshots either. Only a capture card or a second computer that films your screen sees them: leave it off there. If you stream your whole screen, your viewers still see the mouse.": "Windowsはどちらも画面の録画から除外するので、スクリーンショットにも写りません。写るのは、キャプチャーボードや、画面を取り込む2台目のパソコンだけです。その場合はオフのままにしてください。画面全体を配信している場合、マウスは視聴者に見えます。",
+"Windows leaves both out of every recording of your screen, so they are not in screenshots either. Only a capture card or a second computer that films your screen sees them: leave it off there. If you stream your whole screen, your viewers still see the mouse.": "Windowsはどちらも画面の録画から除外するので、スクリーンショットにも写りません。写るのは、キャプチャーボードや、画面を取り込む2台目のコンピューターだけです。その場合はオフのままにしてください。画面全体を配信している場合、マウスは視聴者に見えます。",
 "With the chat at the bottom right": "右下にチャットを表示",
 "Your Windows cannot hide a window from your stream yet. Windows 10 can do it from version 2004 on.": "お使いのWindowsは、まだウィンドウを配信から隠せません。Windows 10ではバージョン2004から可能です。",
 "Your microphone in OBS": "OBSのマイク",
 "off": "オフ",
 "on": "オン",
 "{0} sent {1}": "{0}さんが{1}を贈りました",
-"{0} · {1} coins": "{0} · {1}コイン"
+"{0} · {1} coins": "{0} · {1}コイン",
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "このままだと、TikNovaにマイクの使用を許可するかをWindowsが確認する画面が出て、視聴者に見えるおそれがあります。ゲームに戻り、いつもどおりTikNovaを開いて、そこでこのボタンを一度押してください。"
 },
 "es": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Pruébalo sin transmitir en vivo.</1> Todos los overlays tienen botones de prueba, y “Eventos de prueba” en la pestaña Live envía regalos, seguidores y mensajes de chat ficticios.",
@@ -7186,30 +7190,31 @@
 "Control panel": "Panel de control",
 "Control panel (F8)": "Panel de control (F8)",
 "F8 belongs to one of your own hotkeys. The control panel opens with the button at the right edge of the game.": "F8 pertenece a una de tus propias hotkeys. El panel de control se abre con el botón del borde derecho del juego.",
-"Game and stream": "Juego y stream",
+"Game and stream": "Juego y transmisión",
 "LIVE {0}": "LIVE {0}",
-"Only you see it. A thin bar over the game shows your live time, viewers, coins, the match and the chat. F8 slides TikNova in beside the game while the automatic mode drives on, and F8 again gives the wheel back to you. The live time counts from the moment TikNova has connected to your LIVE.": "Solo lo ves tú. Una barra fina sobre el juego muestra tu tiempo en directo, los espectadores, las monedas, el match y el chat. F8 trae TikNova junto al juego mientras el modo automático sigue conduciendo, y otra vez F8 te devuelve el volante. El tiempo en directo cuenta desde el momento en que TikNova se conectó a tu LIVE.",
+"Only you see it. A thin bar over the game shows your live time, viewers, coins, the match and the chat. F8 slides TikNova in beside the game while the automatic mode drives on, and F8 again gives the wheel back to you. The live time counts from the moment TikNova has connected to your LIVE.": "Solo lo ves tú. Una barra fina sobre el juego muestra tu tiempo en vivo, los espectadores, las monedas, la batalla y el chat. F8 trae TikNova junto al juego mientras el modo automático sigue conduciendo, y otra vez F8 te devuelve el volante. El tiempo en vivo cuenta desde el momento en que TikNova se conectó a tu LIVE.",
 "Panel": "Panel",
 "Show both while I play": "Mostrar ambos mientras juego",
 "Since TikNova has been connected to your LIVE": "Desde que TikNova está conectado a tu LIVE",
 "The bar over the game": "La barra sobre el juego",
-"The control panel cannot be hidden from your stream on this computer, so it stays closed.": "En este ordenador el panel de control no se puede ocultar de tu stream, así que se queda cerrado.",
+"The control panel cannot be hidden from your stream on this computer, so it stays closed.": "En esta computadora el panel de control no se puede ocultar de tu transmisión, así que se queda cerrado.",
 "The picture of the game cannot be shown here. The game goes on, and the automatic mode is driving.": "La imagen del juego no se puede mostrar aquí. El juego sigue y conduce el modo automático.",
 "The programs for the windows of the games are missing. Install TikNova again.": "Faltan los programas para las ventanas de los juegos. Instala TikNova de nuevo.",
 "This works only in TikNova's own window. Here TikNova runs in a browser.": "Esto solo funciona en la ventana propia de TikNova. Aquí TikNova se ejecuta en un navegador.",
 "This works only on Windows. Here nothing can lie over the game without your viewers seeing it too.": "Esto solo funciona en Windows. Aquí nada puede estar sobre el juego sin que tus espectadores también lo vean.",
 "Timer +{0} min": "Temporizador +{0} min",
-"While you play: stream bar and control panel": "Mientras juegas: barra de stream y panel de control",
-"Windows did not hide the bar from your stream, so TikNova took it away again. Start TikNova again to try once more.": "Windows no ocultó la barra de tu stream, así que TikNova la quitó de nuevo. Vuelve a iniciar TikNova para intentarlo otra vez.",
+"While you play: stream bar and control panel": "Mientras juegas: barra de transmisión y panel de control",
+"Windows did not hide the bar from your stream, so TikNova took it away again. Start TikNova again to try once more.": "Windows no ocultó la barra de tu transmisión, así que TikNova la quitó de nuevo. Vuelve a iniciar TikNova para intentarlo otra vez.",
 "Windows did not let the control panel come to the front. Try it once more.": "Windows no dejó que el panel de control pasara al frente. Inténtalo otra vez.",
-"Windows leaves both out of every recording of your screen, so they are not in screenshots either. Only a capture card or a second computer that films your screen sees them: leave it off there. If you stream your whole screen, your viewers still see the mouse.": "Windows deja ambos fuera de cualquier grabación de tu pantalla, así que tampoco salen en las capturas. Solo los ve una capturadora o un segundo ordenador que grabe tu pantalla: ahí déjalo desactivado. Si emites toda la pantalla, tus espectadores siguen viendo el ratón.",
+"Windows leaves both out of every recording of your screen, so they are not in screenshots either. Only a capture card or a second computer that films your screen sees them: leave it off there. If you stream your whole screen, your viewers still see the mouse.": "Windows deja ambos fuera de cualquier grabación de tu pantalla, así que tampoco salen en las capturas. Solo los ve una capturadora o una segunda computadora que grabe tu pantalla: ahí déjalo desactivado. Si emites toda la pantalla, tus espectadores siguen viendo el ratón.",
 "With the chat at the bottom right": "Con el chat abajo a la derecha",
-"Your Windows cannot hide a window from your stream yet. Windows 10 can do it from version 2004 on.": "Tu Windows todavía no puede ocultar una ventana de tu stream. Windows 10 puede hacerlo a partir de la versión 2004.",
+"Your Windows cannot hide a window from your stream yet. Windows 10 can do it from version 2004 on.": "Tu Windows todavía no puede ocultar una ventana de tu transmisión. Windows 10 puede hacerlo a partir de la versión 2004.",
 "Your microphone in OBS": "Tu micrófono en OBS",
 "off": "apagado",
 "on": "activo",
 "{0} sent {1}": "{0} envió {1}",
-"{0} · {1} coins": "{0} · {1} monedas"
+"{0} · {1} coins": "{0} · {1} monedas",
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows preguntaría ahora si TikNova puede usar el micrófono, y tus espectadores podrían verlo. Vuelve al juego, abre TikNova como siempre y pulsa allí este botón una vez."
 },
 "fr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Essayez sans passer en direct.</1> Chaque overlay a ses boutons de test, et « Événements de test » dans l'onglet Live envoie de faux cadeaux, follows et messages.",
@@ -8271,7 +8276,8 @@
 "off": "coupé",
 "on": "activé",
 "{0} sent {1}": "{0} a envoyé {1}",
-"{0} · {1} coins": "{0} · {1} pièces"
+"{0} · {1} coins": "{0} · {1} pièces",
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows demanderait maintenant si TikNova peut utiliser le micro, et vos spectateurs pourraient le voir. Retournez au jeu, ouvrez TikNova comme d'habitude et appuyez là-bas une fois sur ce bouton."
 },
 "pt": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Experimente sem entrar ao vivo.</1> Todos os overlays têm botões de teste, e “Eventos de teste” na aba Live envia presentes, seguidores e mensagens de chat fictícios.",
@@ -9253,30 +9259,31 @@
 "Control panel": "Painel de controle",
 "Control panel (F8)": "Painel de controle (F8)",
 "F8 belongs to one of your own hotkeys. The control panel opens with the button at the right edge of the game.": "F8 pertence a um dos seus próprios atalhos. O painel de controle abre com o botão na borda direita do jogo.",
-"Game and stream": "Jogo e stream",
+"Game and stream": "Jogo e live",
 "LIVE {0}": "LIVE {0}",
-"Only you see it. A thin bar over the game shows your live time, viewers, coins, the match and the chat. F8 slides TikNova in beside the game while the automatic mode drives on, and F8 again gives the wheel back to you. The live time counts from the moment TikNova has connected to your LIVE.": "Só você vê. Uma barra fina sobre o jogo mostra seu tempo ao vivo, os espectadores, as moedas, o match e o chat. F8 traz o TikNova para o lado do jogo enquanto o modo automático continua dirigindo, e F8 de novo devolve o volante a você. O tempo ao vivo conta a partir do momento em que o TikNova se conectou à sua LIVE.",
+"Only you see it. A thin bar over the game shows your live time, viewers, coins, the match and the chat. F8 slides TikNova in beside the game while the automatic mode drives on, and F8 again gives the wheel back to you. The live time counts from the moment TikNova has connected to your LIVE.": "Só você vê. Uma barra fina sobre o jogo mostra seu tempo ao vivo, os espectadores, as moedas, a batalha e o chat. F8 traz o TikNova para o lado do jogo enquanto o modo automático continua dirigindo, e F8 de novo devolve o volante a você. O tempo ao vivo conta a partir do momento em que o TikNova se conectou à sua LIVE.",
 "Panel": "Painel",
 "Show both while I play": "Mostrar os dois enquanto eu jogo",
 "Since TikNova has been connected to your LIVE": "Desde que o TikNova se conectou à sua LIVE",
 "The bar over the game": "A barra sobre o jogo",
-"The control panel cannot be hidden from your stream on this computer, so it stays closed.": "Neste computador o painel de controle não pode ser escondido da sua stream, por isso ele continua fechado.",
+"The control panel cannot be hidden from your stream on this computer, so it stays closed.": "Neste computador o painel de controle não pode ser escondido da sua live, por isso ele continua fechado.",
 "The picture of the game cannot be shown here. The game goes on, and the automatic mode is driving.": "A imagem do jogo não pode ser mostrada aqui. O jogo continua, e o modo automático está dirigindo.",
 "The programs for the windows of the games are missing. Install TikNova again.": "Faltam os programas das janelas dos jogos. Instale o TikNova de novo.",
 "This works only in TikNova's own window. Here TikNova runs in a browser.": "Isso só funciona na janela própria do TikNova. Aqui o TikNova está aberto em um navegador.",
 "This works only on Windows. Here nothing can lie over the game without your viewers seeing it too.": "Isso só funciona no Windows. Aqui nada pode ficar sobre o jogo sem que seus espectadores também vejam.",
 "Timer +{0} min": "Cronômetro +{0} min",
-"While you play: stream bar and control panel": "Enquanto você joga: barra da stream e painel de controle",
-"Windows did not hide the bar from your stream, so TikNova took it away again. Start TikNova again to try once more.": "O Windows não escondeu a barra da sua stream, então o TikNova a retirou de novo. Inicie o TikNova outra vez para tentar mais uma vez.",
+"While you play: stream bar and control panel": "Enquanto você joga: barra da live e painel de controle",
+"Windows did not hide the bar from your stream, so TikNova took it away again. Start TikNova again to try once more.": "O Windows não escondeu a barra da sua live, então o TikNova a retirou de novo. Inicie o TikNova outra vez para tentar mais uma vez.",
 "Windows did not let the control panel come to the front. Try it once more.": "O Windows não deixou o painel de controle vir para a frente. Tente mais uma vez.",
 "Windows leaves both out of every recording of your screen, so they are not in screenshots either. Only a capture card or a second computer that films your screen sees them: leave it off there. If you stream your whole screen, your viewers still see the mouse.": "O Windows deixa os dois fora de qualquer gravação da sua tela, por isso eles também não aparecem em capturas de tela. Só uma placa de captura ou um segundo computador que grava a sua tela os vê: nesse caso, deixe desligado. Se você transmite a tela inteira, seus espectadores ainda veem o mouse.",
 "With the chat at the bottom right": "Com o chat embaixo à direita",
-"Your Windows cannot hide a window from your stream yet. Windows 10 can do it from version 2004 on.": "O seu Windows ainda não consegue esconder uma janela da sua stream. O Windows 10 consegue a partir da versão 2004.",
+"Your Windows cannot hide a window from your stream yet. Windows 10 can do it from version 2004 on.": "O seu Windows ainda não consegue esconder uma janela da sua live. O Windows 10 consegue a partir da versão 2004.",
 "Your microphone in OBS": "Seu microfone no OBS",
 "off": "desligado",
 "on": "ligado",
 "{0} sent {1}": "{0} enviou {1}",
-"{0} · {1} coins": "{0} · {1} moedas"
+"{0} · {1} coins": "{0} · {1} moedas",
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "O Windows perguntaria agora se o TikNova pode usar o microfone, e seus espectadores poderiam ver isso. Volte ao jogo, abra o TikNova como de costume e aperte este botão lá uma vez."
 },
 "it": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Aggiungi gli overlay al tuo programma di streaming.</1> In OBS: Sorgenti → + → Browser, poi incolla il link dell'overlay. In TikTok LIVE Studio: Aggiungi sorgente → Link. Trovi tutti i link nella scheda Overlays.",
@@ -10284,30 +10291,31 @@
 "Control panel": "Pannello di controllo",
 "Control panel (F8)": "Pannello di controllo (F8)",
 "F8 belongs to one of your own hotkeys. The control panel opens with the button at the right edge of the game.": "F8 appartiene a una delle tue hotkey. Il pannello di controllo si apre con il pulsante sul bordo destro del gioco.",
-"Game and stream": "Gioco e stream",
+"Game and stream": "Gioco e live",
 "LIVE {0}": "LIVE {0}",
-"Only you see it. A thin bar over the game shows your live time, viewers, coins, the match and the chat. F8 slides TikNova in beside the game while the automatic mode drives on, and F8 again gives the wheel back to you. The live time counts from the moment TikNova has connected to your LIVE.": "Lo vedi solo tu. Una barra sottile sopra il gioco mostra il tempo in diretta, gli spettatori, le monete, il match e la chat. F8 porta TikNova accanto al gioco mentre la modalità automatica continua a guidare, e di nuovo F8 ti restituisce il volante. Il tempo in diretta conta dal momento in cui TikNova si è collegato al tuo LIVE.",
+"Only you see it. A thin bar over the game shows your live time, viewers, coins, the match and the chat. F8 slides TikNova in beside the game while the automatic mode drives on, and F8 again gives the wheel back to you. The live time counts from the moment TikNova has connected to your LIVE.": "Lo vedi solo tu. Una barra sottile sopra il gioco mostra il tempo in diretta, gli spettatori, le monete, la sfida e la chat. F8 porta TikNova accanto al gioco mentre la modalità automatica continua a guidare, e di nuovo F8 ti restituisce il volante. Il tempo in diretta conta dal momento in cui TikNova si è collegato alla tua LIVE.",
 "Panel": "Pannello",
 "Show both while I play": "Mostra entrambi mentre gioco",
-"Since TikNova has been connected to your LIVE": "Da quando TikNova è collegato al tuo LIVE",
+"Since TikNova has been connected to your LIVE": "Da quando TikNova è collegato alla tua LIVE",
 "The bar over the game": "La barra sopra il gioco",
-"The control panel cannot be hidden from your stream on this computer, so it stays closed.": "Su questo computer il pannello di controllo non si può nascondere dal tuo stream, quindi resta chiuso.",
+"The control panel cannot be hidden from your stream on this computer, so it stays closed.": "Su questo computer il pannello di controllo non si può nascondere dalla tua live, quindi resta chiuso.",
 "The picture of the game cannot be shown here. The game goes on, and the automatic mode is driving.": "L'immagine del gioco non si può mostrare qui. Il gioco va avanti e guida la modalità automatica.",
 "The programs for the windows of the games are missing. Install TikNova again.": "Mancano i programmi per le finestre dei giochi. Installa di nuovo TikNova.",
 "This works only in TikNova's own window. Here TikNova runs in a browser.": "Funziona solo nella finestra di TikNova. Qui TikNova è aperto in un browser.",
 "This works only on Windows. Here nothing can lie over the game without your viewers seeing it too.": "Funziona solo su Windows. Qui niente può stare sopra il gioco senza che lo vedano anche i tuoi spettatori.",
 "Timer +{0} min": "Timer +{0} min",
-"While you play: stream bar and control panel": "Mentre giochi: barra dello stream e pannello di controllo",
-"Windows did not hide the bar from your stream, so TikNova took it away again. Start TikNova again to try once more.": "Windows non ha nascosto la barra dal tuo stream, quindi TikNova l'ha tolta di nuovo. Riavvia TikNova per provare ancora una volta.",
+"While you play: stream bar and control panel": "Mentre giochi: barra della live e pannello di controllo",
+"Windows did not hide the bar from your stream, so TikNova took it away again. Start TikNova again to try once more.": "Windows non ha nascosto la barra dalla tua live, quindi TikNova l'ha tolta di nuovo. Riavvia TikNova per provare ancora una volta.",
 "Windows did not let the control panel come to the front. Try it once more.": "Windows non ha lasciato passare il pannello di controllo in primo piano. Riprova.",
 "Windows leaves both out of every recording of your screen, so they are not in screenshots either. Only a capture card or a second computer that films your screen sees them: leave it off there. If you stream your whole screen, your viewers still see the mouse.": "Windows lascia entrambi fuori da ogni registrazione del tuo schermo, quindi non compaiono nemmeno negli screenshot. Li vede solo una scheda di acquisizione o un secondo computer che riprende il tuo schermo: lì lasciali disattivati. Se trasmetti tutto lo schermo, i tuoi spettatori vedono comunque il mouse.",
 "With the chat at the bottom right": "Con la chat in basso a destra",
-"Your Windows cannot hide a window from your stream yet. Windows 10 can do it from version 2004 on.": "Il tuo Windows non può ancora nascondere una finestra dal tuo stream. Windows 10 può farlo dalla versione 2004 in poi.",
+"Your Windows cannot hide a window from your stream yet. Windows 10 can do it from version 2004 on.": "Il tuo Windows non può ancora nascondere una finestra dalla tua live. Windows 10 può farlo dalla versione 2004 in poi.",
 "Your microphone in OBS": "Il tuo microfono in OBS",
 "off": "spento",
 "on": "acceso",
 "{0} sent {1}": "{0} ha inviato {1}",
-"{0} · {1} coins": "{0} · {1} monete"
+"{0} · {1} coins": "{0} · {1} monete",
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows ora chiederebbe se TikNova può usare il microfono, e i tuoi spettatori potrebbero vederlo. Torna al gioco, apri TikNova come al solito e premi lì questo pulsante una volta."
 },
 "pl": {
 "+{0} light-years #few": "+{0} lata świetlne",
@@ -11426,37 +11434,38 @@
 "You are not live right now. What your viewers see appears here as soon as TikNova is connected to your LIVE.": "Nie nadajesz teraz na żywo. To, co widzą twoi widzowie, pojawi się tutaj, gdy tylko TikNova połączy się z twoim LIVE.",
 "Your LIVE opens in the browser instead. Switch its sound off there, or your stream hears itself.": "Zamiast tego twoje LIVE otworzy się w przeglądarce. Wyłącz tam dźwięk, bo inaczej twój stream usłyszy sam siebie.",
 "Automatic mode is driving": "Prowadzi tryb automatyczny",
-"Back to the game. The automatic mode gives the wheel back to you.": "Powrót do gry. Tryb automatyczny oddaje ci stery.",
+"Back to the game. The automatic mode gives the wheel back to you.": "Powrót do gry. Tryb automatyczny oddaje Ci stery.",
 "Change level": "Zmień poziom",
 "Coins from which a gift is shown large": "Od ilu monet prezent jest pokazywany w dużym rozmiarze",
 "Continue playing": "Graj dalej",
 "Control panel": "Panel sterowania",
 "Control panel (F8)": "Panel sterowania (F8)",
-"F8 belongs to one of your own hotkeys. The control panel opens with the button at the right edge of the game.": "F8 należy do jednego z twoich własnych skrótów klawiszowych. Panel sterowania otwiera się przyciskiem przy prawej krawędzi gry.",
+"F8 belongs to one of your own hotkeys. The control panel opens with the button at the right edge of the game.": "F8 należy do jednego z Twoich własnych skrótów klawiszowych. Panel sterowania otwiera się przyciskiem przy prawej krawędzi gry.",
 "Game and stream": "Gra i stream",
 "LIVE {0}": "LIVE {0}",
-"Only you see it. A thin bar over the game shows your live time, viewers, coins, the match and the chat. F8 slides TikNova in beside the game while the automatic mode drives on, and F8 again gives the wheel back to you. The live time counts from the moment TikNova has connected to your LIVE.": "Widzisz to tylko ty. Wąski pasek nad grą pokazuje czas na żywo, widzów, monety, mecz i czat. F8 wsuwa TikNova obok gry, a tryb automatyczny jedzie dalej, i ponownie F8 oddaje ci stery. Czas na żywo liczy się od chwili, gdy TikNova połączyła się z twoim LIVE.",
+"Only you see it. A thin bar over the game shows your live time, viewers, coins, the match and the chat. F8 slides TikNova in beside the game while the automatic mode drives on, and F8 again gives the wheel back to you. The live time counts from the moment TikNova has connected to your LIVE.": "Widzisz to tylko Ty. Wąski pasek nad grą pokazuje czas na żywo, widzów, monety, mecz i czat. F8 wsuwa TikNova obok gry, a tryb automatyczny jedzie dalej, i ponownie F8 oddaje Ci stery. Czas na żywo liczy się od chwili, gdy TikNova połączyła się z Twoim LIVE.",
 "Panel": "Panel",
 "Show both while I play": "Pokazuj oba, gdy gram",
-"Since TikNova has been connected to your LIVE": "Odkąd TikNova jest połączona z twoim LIVE",
+"Since TikNova has been connected to your LIVE": "Odkąd TikNova jest połączona z Twoim LIVE",
 "The bar over the game": "Pasek nad grą",
-"The control panel cannot be hidden from your stream on this computer, so it stays closed.": "Na tym komputerze panelu sterowania nie da się ukryć przed twoim streamem, więc pozostaje zamknięty.",
+"The control panel cannot be hidden from your stream on this computer, so it stays closed.": "Na tym komputerze panelu sterowania nie da się ukryć przed Twoim streamem, więc pozostaje zamknięty.",
 "The picture of the game cannot be shown here. The game goes on, and the automatic mode is driving.": "Obrazu gry nie można tu pokazać. Gra toczy się dalej, a prowadzi tryb automatyczny.",
 "The programs for the windows of the games are missing. Install TikNova again.": "Brakuje programów do okien gier. Zainstaluj TikNova ponownie.",
 "This works only in TikNova's own window. Here TikNova runs in a browser.": "To działa tylko we własnym oknie TikNova. Tutaj TikNova działa w przeglądarce.",
-"This works only on Windows. Here nothing can lie over the game without your viewers seeing it too.": "To działa tylko w systemie Windows. Tutaj nic nie może leżeć nad grą tak, żeby nie widzieli tego też twoi widzowie.",
+"This works only on Windows. Here nothing can lie over the game without your viewers seeing it too.": "To działa tylko w systemie Windows. Tutaj nic nie może leżeć nad grą tak, żeby nie widzieli tego też Twoi widzowie.",
 "Timer +{0} min": "Timer +{0} min",
 "While you play: stream bar and control panel": "Gdy grasz: pasek streamu i panel sterowania",
-"Windows did not hide the bar from your stream, so TikNova took it away again. Start TikNova again to try once more.": "Windows nie ukrył paska przed twoim streamem, więc TikNova znów go zabrała. Uruchom TikNova ponownie, aby spróbować jeszcze raz.",
+"Windows did not hide the bar from your stream, so TikNova took it away again. Start TikNova again to try once more.": "Windows nie ukrył paska przed Twoim streamem, więc TikNova znów go zabrała. Uruchom TikNova ponownie, aby spróbować jeszcze raz.",
 "Windows did not let the control panel come to the front. Try it once more.": "Windows nie pozwolił wysunąć panelu sterowania na pierwszy plan. Spróbuj jeszcze raz.",
-"Windows leaves both out of every recording of your screen, so they are not in screenshots either. Only a capture card or a second computer that films your screen sees them: leave it off there. If you stream your whole screen, your viewers still see the mouse.": "Windows pomija oba przy każdym nagrywaniu ekranu, więc nie ma ich też na zrzutach ekranu. Widzi je tylko karta przechwytująca albo drugi komputer, który nagrywa twój ekran: tam zostaw je wyłączone. Jeśli streamujesz cały ekran, widzowie nadal widzą mysz.",
+"Windows leaves both out of every recording of your screen, so they are not in screenshots either. Only a capture card or a second computer that films your screen sees them: leave it off there. If you stream your whole screen, your viewers still see the mouse.": "Windows pomija oba przy każdym nagrywaniu ekranu, więc nie ma ich też na zrzutach ekranu. Widzi je tylko karta przechwytująca albo drugi komputer, który nagrywa Twój ekran: tam zostaw je wyłączone. Jeśli streamujesz cały ekran, widzowie nadal widzą mysz.",
 "With the chat at the bottom right": "Z czatem w prawym dolnym rogu",
 "Your Windows cannot hide a window from your stream yet. Windows 10 can do it from version 2004 on.": "Twój Windows nie potrafi jeszcze ukryć okna przed streamem. Windows 10 potrafi to od wersji 2004.",
 "Your microphone in OBS": "Twój mikrofon w OBS",
 "off": "wył.",
 "on": "wł.",
 "{0} sent {1}": "{0} wysyła {1}",
-"{0} · {1} coins": "{0} · {1} monet"
+"{0} · {1} coins": "{0} · {1} monet",
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows zapytałby teraz, czy TikNova może używać mikrofonu, a Twoi widzowie mogliby to zobaczyć. Wróć do gry, otwórz TikNova jak zwykle i naciśnij tam ten przycisk jeden raz."
 },
 "tr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Canlı yayına geçmeden deneyin.</1> Her overlayin Test düğmeleri var; Live sekmesindeki “Test olayları” ise deneme amaçlı hediye, takip ve sohbet mesajı gönderir.",
@@ -12508,7 +12517,8 @@
 "off": "kapalı",
 "on": "açık",
 "{0} sent {1}": "{0}, {1} gönderdi",
-"{0} · {1} coins": "{0} · {1} jeton"
+"{0} · {1} coins": "{0} · {1} jeton",
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows şimdi TikNova'nın mikrofonu kullanıp kullanamayacağını sorar ve izleyicileriniz bunu görebilir. Oyuna dönün, TikNova'yı her zamanki gibi açın ve bu düğmeye orada bir kez basın."
 },
 "ru": {
 "+{0} light-years #few": "+{0} световых года",
@@ -13640,7 +13650,7 @@
 "F8 belongs to one of your own hotkeys. The control panel opens with the button at the right edge of the game.": "F8 занята одной из ваших горячих клавиш. Панель управления открывается кнопкой у правого края игры.",
 "Game and stream": "Игра и стрим",
 "LIVE {0}": "LIVE {0}",
-"Only you see it. A thin bar over the game shows your live time, viewers, coins, the match and the chat. F8 slides TikNova in beside the game while the automatic mode drives on, and F8 again gives the wheel back to you. The live time counts from the moment TikNova has connected to your LIVE.": "Это видите только вы. Узкая полоска над игрой показывает время эфира, зрителей, монеты, матч и чат. F8 выводит TikNova рядом с игрой, пока автопилот едет дальше, а повторное нажатие F8 возвращает вам руль. Время эфира считается с момента, когда TikNova подключился к вашему LIVE.",
+"Only you see it. A thin bar over the game shows your live time, viewers, coins, the match and the chat. F8 slides TikNova in beside the game while the automatic mode drives on, and F8 again gives the wheel back to you. The live time counts from the moment TikNova has connected to your LIVE.": "Это видите только вы. Узкая полоска над игрой показывает время эфира, зрителей, монеты, матч и чат. F8 выводит TikNova рядом с игрой, пока автопилот едет дальше, а повторное нажатие F8 возвращает вам руль. Время эфира считается с момента, когда TikNova подключилась к вашему LIVE.",
 "Panel": "Панель",
 "Show both while I play": "Показывать и то и другое, пока я играю",
 "Since TikNova has been connected to your LIVE": "С момента подключения TikNova к вашему LIVE",
@@ -13648,11 +13658,11 @@
 "The control panel cannot be hidden from your stream on this computer, so it stays closed.": "На этом компьютере панель управления нельзя скрыть от вашего стрима, поэтому она остаётся закрытой.",
 "The picture of the game cannot be shown here. The game goes on, and the automatic mode is driving.": "Картинку игры здесь показать нельзя. Игра продолжается, едет автопилот.",
 "The programs for the windows of the games are missing. Install TikNova again.": "Не хватает программ для окон игр. Установите TikNova заново.",
-"This works only in TikNova's own window. Here TikNova runs in a browser.": "Это работает только в собственном окне TikNova. Здесь TikNova открыт в браузере.",
+"This works only in TikNova's own window. Here TikNova runs in a browser.": "Это работает только в собственном окне TikNova. Здесь TikNova открыта в браузере.",
 "This works only on Windows. Here nothing can lie over the game without your viewers seeing it too.": "Это работает только в Windows. Здесь ничего нельзя вывести поверх игры так, чтобы этого не увидели и зрители.",
 "Timer +{0} min": "Таймер +{0} мин",
 "While you play: stream bar and control panel": "Пока вы играете: полоска стрима и панель управления",
-"Windows did not hide the bar from your stream, so TikNova took it away again. Start TikNova again to try once more.": "Windows не скрыл полоску от вашего стрима, поэтому TikNova снова её убрал. Чтобы попробовать ещё раз, перезапустите TikNova.",
+"Windows did not hide the bar from your stream, so TikNova took it away again. Start TikNova again to try once more.": "Windows не скрыл полоску от вашего стрима, поэтому TikNova снова её убрала. Чтобы попробовать ещё раз, перезапустите TikNova.",
 "Windows did not let the control panel come to the front. Try it once more.": "Windows не вывел панель управления на передний план. Попробуйте ещё раз.",
 "Windows leaves both out of every recording of your screen, so they are not in screenshots either. Only a capture card or a second computer that films your screen sees them: leave it off there. If you stream your whole screen, your viewers still see the mouse.": "Windows не включает их ни в одну запись экрана, поэтому их нет и на скриншотах. Их видит только карта захвата или второй компьютер, который снимает ваш экран: в этом случае оставьте их выключенными. Если вы транслируете весь экран, зрители по-прежнему видят мышь.",
 "With the chat at the bottom right": "С чатом справа внизу",
@@ -13661,7 +13671,8 @@
 "off": "выкл.",
 "on": "вкл.",
 "{0} sent {1}": "{0} отправляет {1}",
-"{0} · {1} coins": "{0} · монет: {1}"
+"{0} · {1} coins": "{0} · монет: {1}",
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Сейчас Windows спросит, можно ли TikNova использовать микрофон, и зрители могут это увидеть. Вернитесь в игру, откройте TikNova как обычно и нажмите эту кнопку там один раз."
 },
 "id": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Coba dulu tanpa live.</1> Setiap overlay punya tombol Tes, dan “Event tes” di tab Live mengirim gift, follow, dan pesan chat bohongan.",
@@ -14739,7 +14750,7 @@
 "F8 belongs to one of your own hotkeys. The control panel opens with the button at the right edge of the game.": "F8 dipakai oleh salah satu hotkey Anda sendiri. Panel kontrol dibuka dengan tombol di tepi kanan game.",
 "Game and stream": "Game dan stream",
 "LIVE {0}": "LIVE {0}",
-"Only you see it. A thin bar over the game shows your live time, viewers, coins, the match and the chat. F8 slides TikNova in beside the game while the automatic mode drives on, and F8 again gives the wheel back to you. The live time counts from the moment TikNova has connected to your LIVE.": "Hanya Anda yang melihatnya. Bilah tipis di atas game menampilkan waktu live, penonton, koin, match, dan chat. F8 membawa TikNova ke samping game sementara mode otomatis terus mengemudi, dan F8 sekali lagi mengembalikan kemudi kepada Anda. Waktu live dihitung sejak TikNova terhubung ke LIVE Anda.",
+"Only you see it. A thin bar over the game shows your live time, viewers, coins, the match and the chat. F8 slides TikNova in beside the game while the automatic mode drives on, and F8 again gives the wheel back to you. The live time counts from the moment TikNova has connected to your LIVE.": "Hanya Anda yang melihatnya. Bilah tipis di atas game menampilkan waktu live, penonton, koin, pertandingan, dan chat. F8 membawa TikNova ke samping game sementara mode otomatis terus mengemudi, dan F8 sekali lagi mengembalikan kemudi kepada Anda. Waktu live dihitung sejak TikNova terhubung ke LIVE Anda.",
 "Panel": "Panel",
 "Show both while I play": "Tampilkan keduanya saat saya bermain",
 "Since TikNova has been connected to your LIVE": "Sejak TikNova terhubung ke LIVE Anda",
@@ -14760,7 +14771,8 @@
 "off": "mati",
 "on": "aktif",
 "{0} sent {1}": "{0} mengirim {1}",
-"{0} · {1} coins": "{0} · {1} koin"
+"{0} · {1} coins": "{0} · {1} koin",
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows sekarang akan bertanya apakah TikNova boleh memakai mikrofon, dan penonton Anda bisa melihatnya. Kembalilah ke game, buka TikNova seperti biasa, lalu tekan tombol ini sekali di sana."
 },
 "nl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Voeg overlays toe aan je streamprogramma.</1> In OBS: Bronnen → + → Browser, en plak daar de link van de overlay. In TikTok LIVE Studio: Bron toevoegen → Link. Alle links staan op het tabblad Overlays.",
@@ -15730,7 +15742,8 @@
 "off": "uit",
 "on": "aan",
 "{0} sent {1}": "{0} stuurde {1}",
-"{0} · {1} coins": "{0} · {1} munten"
+"{0} · {1} coins": "{0} · {1} munten",
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows zou nu vragen of TikNova de microfoon mag gebruiken, en je kijkers zouden dat kunnen zien. Ga terug naar het spel, open TikNova zoals altijd en druk daar één keer op deze knop."
 },
 "uk": {
 "+{0} light-years #few": "+{0} світлові роки",
@@ -16784,7 +16797,7 @@
 "F8 belongs to one of your own hotkeys. The control panel opens with the button at the right edge of the game.": "F8 зайнята однією з ваших гарячих клавіш. Панель керування відкривається кнопкою біля правого краю гри.",
 "Game and stream": "Гра і стрім",
 "LIVE {0}": "LIVE {0}",
-"Only you see it. A thin bar over the game shows your live time, viewers, coins, the match and the chat. F8 slides TikNova in beside the game while the automatic mode drives on, and F8 again gives the wheel back to you. The live time counts from the moment TikNova has connected to your LIVE.": "Це бачите лише ви. Вузька смужка над грою показує час ефіру, глядачів, монети, матч і чат. F8 виводить TikNova поруч із грою, поки авторежим їде далі, а повторне натискання F8 повертає вам кермо. Час ефіру рахується з моменту, коли TikNova підключився до вашого LIVE.",
+"Only you see it. A thin bar over the game shows your live time, viewers, coins, the match and the chat. F8 slides TikNova in beside the game while the automatic mode drives on, and F8 again gives the wheel back to you. The live time counts from the moment TikNova has connected to your LIVE.": "Це бачите лише ви. Вузька смужка над грою показує час ефіру, глядачів, монети, матч і чат. F8 виводить TikNova поруч із грою, поки авторежим їде далі, а повторне натискання F8 повертає вам кермо. Час ефіру рахується з моменту, коли TikNova підключилася до вашого LIVE.",
 "Panel": "Панель",
 "Show both while I play": "Показувати обидва, поки я граю",
 "Since TikNova has been connected to your LIVE": "Відколи TikNova підключено до вашого LIVE",
@@ -16796,7 +16809,7 @@
 "This works only on Windows. Here nothing can lie over the game without your viewers seeing it too.": "Це працює лише у Windows. Тут ніщо не може бути поверх гри так, щоб цього не бачили й ваші глядачі.",
 "Timer +{0} min": "Таймер +{0} хв",
 "While you play: stream bar and control panel": "Поки ви граєте: смужка стріму і панель керування",
-"Windows did not hide the bar from your stream, so TikNova took it away again. Start TikNova again to try once more.": "Windows не приховав смужку від вашого стріму, тому TikNova знову її прибрав. Щоб спробувати ще раз, перезапустіть TikNova.",
+"Windows did not hide the bar from your stream, so TikNova took it away again. Start TikNova again to try once more.": "Windows не приховав смужку від вашого стріму, тому TikNova знову її прибрала. Щоб спробувати ще раз, перезапустіть TikNova.",
 "Windows did not let the control panel come to the front. Try it once more.": "Windows не вивів панель керування на передній план. Спробуйте ще раз.",
 "Windows leaves both out of every recording of your screen, so they are not in screenshots either. Only a capture card or a second computer that films your screen sees them: leave it off there. If you stream your whole screen, your viewers still see the mouse.": "Windows не додає їх до жодного запису екрана, тому їх немає й на знімках екрана. Їх бачить лише карта захоплення або другий комп'ютер, який знімає ваш екран: у такому разі залиште їх вимкненими. Якщо ви транслюєте весь екран, глядачі й далі бачать мишу.",
 "With the chat at the bottom right": "З чатом праворуч унизу",
@@ -16805,7 +16818,8 @@
 "off": "вимк.",
 "on": "увімк.",
 "{0} sent {1}": "{0} надсилає {1}",
-"{0} · {1} coins": "{0} · монет: {1}"
+"{0} · {1} coins": "{0} · монет: {1}",
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Зараз Windows запитає, чи можна TikNova використовувати мікрофон, і глядачі можуть це побачити. Поверніться до гри, відкрийте TikNova як зазвичай і натисніть цю кнопку там один раз."
 },
 "ms": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Tambah overlay pada program penstriman anda.</1> Dalam OBS: Sumber → + → Pelayar (Browser), kemudian tampal pautan overlay. Dalam TikTok LIVE Studio: Add Source → Link. Semua pautan ada dalam tab Overlays.",
@@ -17781,7 +17795,7 @@
 "F8 belongs to one of your own hotkeys. The control panel opens with the button at the right edge of the game.": "F8 digunakan oleh salah satu kekunci pintas anda sendiri. Panel kawalan dibuka dengan butang di tepi kanan permainan.",
 "Game and stream": "Permainan dan strim",
 "LIVE {0}": "LIVE {0}",
-"Only you see it. A thin bar over the game shows your live time, viewers, coins, the match and the chat. F8 slides TikNova in beside the game while the automatic mode drives on, and F8 again gives the wheel back to you. The live time counts from the moment TikNova has connected to your LIVE.": "Hanya anda yang nampak. Bar nipis di atas permainan menunjukkan masa live, penonton, syiling, match dan chat. F8 membawa TikNova ke sebelah permainan sementara mod auto terus memandu, dan F8 sekali lagi memulangkan stereng kepada anda. Masa live dikira dari saat TikNova bersambung ke LIVE anda.",
+"Only you see it. A thin bar over the game shows your live time, viewers, coins, the match and the chat. F8 slides TikNova in beside the game while the automatic mode drives on, and F8 again gives the wheel back to you. The live time counts from the moment TikNova has connected to your LIVE.": "Hanya anda yang nampak. Bar nipis di atas permainan menunjukkan masa live, penonton, syiling, perlawanan dan chat. F8 membawa TikNova ke sebelah permainan sementara mod auto terus memandu, dan F8 sekali lagi memulangkan stereng kepada anda. Masa live dikira dari saat TikNova bersambung ke LIVE anda.",
 "Panel": "Panel",
 "Show both while I play": "Tunjukkan kedua-duanya semasa saya bermain",
 "Since TikNova has been connected to your LIVE": "Sejak TikNova bersambung ke LIVE anda",
@@ -17802,7 +17816,8 @@
 "off": "mati",
 "on": "hidup",
 "{0} sent {1}": "{0} menghantar {1}",
-"{0} · {1} coins": "{0} · {1} syiling"
+"{0} · {1} coins": "{0} · {1} syiling",
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows akan bertanya sekarang sama ada TikNova boleh menggunakan mikrofon, dan penonton anda mungkin melihatnya. Kembali ke permainan, buka TikNova seperti biasa dan tekan butang ini sekali di sana."
 },
 "vi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Dùng thử mà không cần phát trực tiếp.</1> Lớp phủ nào cũng có nút thử, còn “Sự kiện thử nghiệm” trong tab Live sẽ gửi quà, lượt theo dõi và tin nhắn giả lập.",
@@ -18871,7 +18886,8 @@
 "off": "tắt",
 "on": "bật",
 "{0} sent {1}": "{0} đã gửi {1}",
-"{0} · {1} coins": "{0} · {1} xu"
+"{0} · {1} coins": "{0} · {1} xu",
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows sẽ hỏi ngay bây giờ liệu TikNova có được dùng micro không, và người xem của bạn có thể nhìn thấy. Hãy quay lại trò chơi, mở TikNova như bình thường rồi bấm nút này một lần ở đó."
 },
 "th": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>เพิ่มโอเวอร์เลย์ลงในโปรแกรมสตรีมของคุณ</1> ใน OBS: Sources (แหล่งที่มา) → + → Browser (เบราว์เซอร์) แล้ววางลิงก์ของโอเวอร์เลย์ ใน TikTok LIVE Studio: Add Source → Link ลิงก์ทั้งหมดอยู่ในแท็บ Overlays",
@@ -19915,7 +19931,7 @@
 "F8 belongs to one of your own hotkeys. The control panel opens with the button at the right edge of the game.": "F8 เป็นปุ่มลัดของคุณเองอยู่แล้ว แผงควบคุมเปิดได้ด้วยปุ่มที่ขอบขวาของเกม",
 "Game and stream": "เกมและสตรีม",
 "LIVE {0}": "LIVE {0}",
-"Only you see it. A thin bar over the game shows your live time, viewers, coins, the match and the chat. F8 slides TikNova in beside the game while the automatic mode drives on, and F8 again gives the wheel back to you. The live time counts from the moment TikNova has connected to your LIVE.": "มีแต่คุณที่เห็น แถบบาง ๆ เหนือเกมแสดงเวลาไลฟ์ ผู้ชม เหรียญ แมตช์ และแชต กด F8 เพื่อเปิด TikNova ข้างเกมขณะที่โหมดอัตโนมัติขับต่อ และกด F8 อีกครั้งเพื่อรับพวงมาลัยคืน เวลาไลฟ์นับจากตอนที่ TikNova เชื่อมต่อกับ LIVE ของคุณ",
+"Only you see it. A thin bar over the game shows your live time, viewers, coins, the match and the chat. F8 slides TikNova in beside the game while the automatic mode drives on, and F8 again gives the wheel back to you. The live time counts from the moment TikNova has connected to your LIVE.": "มีแต่คุณที่เห็น แถบบาง ๆ เหนือเกมแสดงเวลาไลฟ์ ผู้ชม เหรียญ แมตช์ และแชท กด F8 เพื่อเปิด TikNova ข้างเกมขณะที่โหมดอัตโนมัติขับต่อ และกด F8 อีกครั้งเพื่อรับพวงมาลัยคืน เวลาไลฟ์นับจากตอนที่ TikNova เชื่อมต่อกับ LIVE ของคุณ",
 "Panel": "แผง",
 "Show both while I play": "แสดงทั้งสองอย่างขณะที่ฉันเล่น",
 "Since TikNova has been connected to your LIVE": "ตั้งแต่ TikNova เชื่อมต่อกับ LIVE ของคุณ",
@@ -19930,13 +19946,14 @@
 "Windows did not hide the bar from your stream, so TikNova took it away again. Start TikNova again to try once more.": "Windows ไม่ได้ซ่อนแถบจากสตรีมของคุณ TikNova จึงเอาออก เริ่ม TikNova ใหม่เพื่อลองอีกครั้ง",
 "Windows did not let the control panel come to the front. Try it once more.": "Windows ไม่ยอมให้แผงควบคุมขึ้นมาด้านหน้า ลองอีกครั้ง",
 "Windows leaves both out of every recording of your screen, so they are not in screenshots either. Only a capture card or a second computer that films your screen sees them: leave it off there. If you stream your whole screen, your viewers still see the mouse.": "Windows ตัดทั้งสองอย่างออกจากการบันทึกหน้าจอทุกแบบ จึงไม่มีในภาพหน้าจอด้วย มีแต่การ์ดแคปเจอร์หรือคอมพิวเตอร์เครื่องที่สองที่บันทึกหน้าจอของคุณเท่านั้นที่เห็น กรณีนั้นให้ปิดไว้ ถ้าคุณสตรีมทั้งหน้าจอ ผู้ชมจะยังเห็นเมาส์",
-"With the chat at the bottom right": "พร้อมแชตที่มุมขวาล่าง",
+"With the chat at the bottom right": "พร้อมแชทที่มุมขวาล่าง",
 "Your Windows cannot hide a window from your stream yet. Windows 10 can do it from version 2004 on.": "Windows ของคุณยังซ่อนหน้าต่างจากสตรีมไม่ได้ Windows 10 ทำได้ตั้งแต่เวอร์ชัน 2004",
 "Your microphone in OBS": "ไมโครโฟนของคุณใน OBS",
 "off": "ปิด",
 "on": "เปิด",
 "{0} sent {1}": "{0} ส่ง {1}",
-"{0} · {1} coins": "{0} · {1} เหรียญ"
+"{0} · {1} coins": "{0} · {1} เหรียญ",
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "ตอนนี้ Windows จะถามว่าให้ TikNova ใช้ไมค์ได้หรือไม่ และผู้ชมของคุณอาจเห็นได้ กลับไปที่เกม เปิด TikNova ตามปกติ แล้วกดปุ่มนี้ที่นั่นหนึ่งครั้ง"
 },
 "ko": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>라이브를 시작하지 않고도 사용해 볼 수 있습니다.</1> 모든 오버레이에 테스트 버튼이 있으며, Live 탭의 \"테스트 이벤트\"로 가상의 선물, 팔로우, 채팅 메시지를 보낼 수 있습니다.",
@@ -21044,7 +21061,8 @@
 "off": "꺼짐",
 "on": "켜짐",
 "{0} sent {1}": "{0}님이 {1} 보냄",
-"{0} · {1} coins": "{0} · {1}코인"
+"{0} · {1} coins": "{0} · {1}코인",
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "지금 누르면 TikNova가 마이크를 사용해도 되는지 Windows가 묻고, 시청자에게 그 창이 보일 수 있습니다. 게임으로 돌아가 평소처럼 TikNova를 열고 거기서 이 버튼을 한 번 눌러 주세요."
 },
 "ro": {
 "+{0} light-years #few": "+{0} ani-lumină",
@@ -22134,7 +22152,8 @@
 "off": "oprit",
 "on": "pornit",
 "{0} sent {1}": "{0} a trimis {1}",
-"{0} · {1} coins": "{0} · {1} monede"
+"{0} · {1} coins": "{0} · {1} monede",
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows ar întreba acum dacă TikNova poate folosi microfonul, iar spectatorii tăi ar putea vedea asta. Întoarce-te la joc, deschide TikNova ca de obicei și apasă acolo o dată pe acest buton."
 },
 "cs": {
 "+{0} light-years #few": "+{0} světelné roky",
@@ -23126,9 +23145,9 @@
 "Windows does not show this window here. Details are in the app log.": "Windows tu toto okno nezobrazuje. Podrobnosti najdete v protokolu aplikace.",
 "You are not live right now. What your viewers see appears here as soon as TikNova is connected to your LIVE.": "Právě nejste živě. Co vidí vaši diváci, se tu objeví, jakmile se TikNova připojí k vašemu LIVE.",
 "Your LIVE opens in the browser instead. Switch its sound off there, or your stream hears itself.": "Vaše LIVE se místo toho otevře v prohlížeči. Vypněte tam zvuk, jinak se váš stream uslyší sám.",
-"Automatic mode is driving": "Řídí automatika",
+"Automatic mode is driving": "Řídí automatický režim",
 "Back to the game. The automatic mode gives the wheel back to you.": "Zpět do hry. Automatický režim vám vrátí řízení.",
-"Change level": "Změnit level",
+"Change level": "Změnit úroveň",
 "Coins from which a gift is shown large": "Od kolika mincí se dárek ukáže velký",
 "Continue playing": "Hrát dál",
 "Control panel": "Ovládání",
@@ -23157,7 +23176,8 @@
 "off": "vypnutý",
 "on": "zapnutý",
 "{0} sent {1}": "{0} posílá {1}",
-"{0} · {1} coins": "{0} · {1} mincí"
+"{0} · {1} coins": "{0} · {1} mincí",
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows by se teď zeptal, zda TikNova smí používat mikrofon, a vaši diváci by to mohli vidět. Vraťte se do hry, otevřete TikNova jako obvykle a stiskněte tam toto tlačítko jednou."
 },
 "sv": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Testa utan att gå live.</1> Varje overlay har testknappar, och ”Testhändelser” på fliken Live skickar påhittade gåvor, följare och chattmeddelanden.",
@@ -24149,7 +24169,8 @@
 "off": "av",
 "on": "på",
 "{0} sent {1}": "{0} skickade {1}",
-"{0} · {1} coins": "{0} · {1} mynt"
+"{0} · {1} coins": "{0} · {1} mynt",
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows skulle nu fråga om TikNova får använda mikrofonen, och dina tittare skulle kunna se det. Gå tillbaka till spelet, öppna TikNova som vanligt och tryck på den här knappen där en gång."
 },
 "el": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Προσθέστε overlays στο πρόγραμμα του stream σας.</1> Στο OBS: Πηγές → + → Browser και επικολλήστε τον σύνδεσμο του overlay. Στο TikTok LIVE Studio: Add Source → Link. Όλοι οι σύνδεσμοι βρίσκονται στην καρτέλα «Overlays».",
@@ -25126,25 +25147,25 @@
 "Change level": "Αλλαγή επιπέδου",
 "Coins from which a gift is shown large": "Νομίσματα από τα οποία ένα δώρο εμφανίζεται μεγάλο",
 "Continue playing": "Συνέχεια παιχνιδιού",
-"Control panel": "Χειριστήριο",
-"Control panel (F8)": "Χειριστήριο (F8)",
-"F8 belongs to one of your own hotkeys. The control panel opens with the button at the right edge of the game.": "Το F8 ανήκει σε ένα από τα δικά σας hotkeys. Το χειριστήριο ανοίγει με το κουμπί στη δεξιά άκρη του παιχνιδιού.",
+"Control panel": "Πίνακας ελέγχου",
+"Control panel (F8)": "Πίνακας ελέγχου (F8)",
+"F8 belongs to one of your own hotkeys. The control panel opens with the button at the right edge of the game.": "Το F8 ανήκει σε ένα από τα δικά σας hotkeys. Ο πίνακας ελέγχου ανοίγει με το κουμπί στη δεξιά άκρη του παιχνιδιού.",
 "Game and stream": "Παιχνίδι και stream",
 "LIVE {0}": "LIVE {0}",
-"Only you see it. A thin bar over the game shows your live time, viewers, coins, the match and the chat. F8 slides TikNova in beside the game while the automatic mode drives on, and F8 again gives the wheel back to you. The live time counts from the moment TikNova has connected to your LIVE.": "Το βλέπετε μόνο εσείς. Μια λεπτή μπάρα πάνω από το παιχνίδι δείχνει τον χρόνο live, τους θεατές, τα νομίσματα, το match και το chat. Το F8 φέρνει το TikNova δίπλα στο παιχνίδι ενώ η αυτόματη λειτουργία συνεχίζει να οδηγεί, και ξανά F8 σας επιστρέφει το τιμόνι. Ο χρόνος live μετρά από τη στιγμή που το TikNova συνδέθηκε στο LIVE σας.",
+"Only you see it. A thin bar over the game shows your live time, viewers, coins, the match and the chat. F8 slides TikNova in beside the game while the automatic mode drives on, and F8 again gives the wheel back to you. The live time counts from the moment TikNova has connected to your LIVE.": "Το βλέπετε μόνο εσείς. Μια λεπτή μπάρα πάνω από το παιχνίδι δείχνει τον χρόνο live, τους θεατές, τα νομίσματα, τον αγώνα και το chat. Το F8 φέρνει το TikNova δίπλα στο παιχνίδι ενώ η αυτόματη λειτουργία συνεχίζει να οδηγεί, και ξανά F8 σας επιστρέφει το τιμόνι. Ο χρόνος live μετρά από τη στιγμή που το TikNova συνδέθηκε στο LIVE σας.",
 "Panel": "Πάνελ",
 "Show both while I play": "Εμφάνιση και των δύο όσο παίζω",
 "Since TikNova has been connected to your LIVE": "Από τότε που το TikNova συνδέθηκε στο LIVE σας",
 "The bar over the game": "Η μπάρα πάνω από το παιχνίδι",
-"The control panel cannot be hidden from your stream on this computer, so it stays closed.": "Το χειριστήριο δεν μπορεί να κρυφτεί από το stream σας σε αυτόν τον υπολογιστή, γι' αυτό μένει κλειστό.",
+"The control panel cannot be hidden from your stream on this computer, so it stays closed.": "Ο πίνακας ελέγχου δεν μπορεί να κρυφτεί από το stream σας σε αυτόν τον υπολογιστή, γι' αυτό μένει κλειστός.",
 "The picture of the game cannot be shown here. The game goes on, and the automatic mode is driving.": "Η εικόνα του παιχνιδιού δεν μπορεί να εμφανιστεί εδώ. Το παιχνίδι συνεχίζεται και οδηγεί η αυτόματη λειτουργία.",
 "The programs for the windows of the games are missing. Install TikNova again.": "Λείπουν τα προγράμματα για τα παράθυρα των παιχνιδιών. Εγκαταστήστε ξανά το TikNova.",
 "This works only in TikNova's own window. Here TikNova runs in a browser.": "Αυτό λειτουργεί μόνο στο παράθυρο του ίδιου του TikNova. Εδώ το TikNova τρέχει σε πρόγραμμα περιήγησης.",
 "This works only on Windows. Here nothing can lie over the game without your viewers seeing it too.": "Αυτό λειτουργεί μόνο στα Windows. Εδώ τίποτα δεν μπορεί να βρίσκεται πάνω από το παιχνίδι χωρίς να το βλέπουν και οι θεατές σας.",
 "Timer +{0} min": "Χρονόμετρο +{0} λ.",
-"While you play: stream bar and control panel": "Ενώ παίζετε: μπάρα stream και χειριστήριο",
+"While you play: stream bar and control panel": "Ενώ παίζετε: μπάρα stream και πίνακας ελέγχου",
 "Windows did not hide the bar from your stream, so TikNova took it away again. Start TikNova again to try once more.": "Τα Windows δεν έκρυψαν την μπάρα από το stream σας, γι' αυτό το TikNova την αφαίρεσε ξανά. Ξεκινήστε πάλι το TikNova για να δοκιμάσετε άλλη μία φορά.",
-"Windows did not let the control panel come to the front. Try it once more.": "Τα Windows δεν άφησαν το χειριστήριο να έρθει μπροστά. Δοκιμάστε άλλη μία φορά.",
+"Windows did not let the control panel come to the front. Try it once more.": "Τα Windows δεν άφησαν τον πίνακα ελέγχου να έρθει μπροστά. Δοκιμάστε άλλη μία φορά.",
 "Windows leaves both out of every recording of your screen, so they are not in screenshots either. Only a capture card or a second computer that films your screen sees them: leave it off there. If you stream your whole screen, your viewers still see the mouse.": "Τα Windows αφήνουν και τα δύο έξω από κάθε εγγραφή της οθόνης σας, άρα δεν υπάρχουν ούτε στα στιγμιότυπα οθόνης. Τα βλέπει μόνο μια κάρτα καταγραφής ή ένας δεύτερος υπολογιστής που καταγράφει την οθόνη σας: εκεί αφήστε τα κλειστά. Αν μεταδίδετε ολόκληρη την οθόνη, οι θεατές σας βλέπουν και πάλι το ποντίκι.",
 "With the chat at the bottom right": "Με το chat κάτω δεξιά",
 "Your Windows cannot hide a window from your stream yet. Windows 10 can do it from version 2004 on.": "Τα Windows σας δεν μπορούν ακόμη να κρύψουν ένα παράθυρο από το stream. Τα Windows 10 μπορούν από την έκδοση 2004 και μετά.",
@@ -25152,7 +25173,8 @@
 "off": "κλειστό",
 "on": "ανοιχτό",
 "{0} sent {1}": "Ο χρήστης {0} έστειλε {1}",
-"{0} · {1} coins": "{0} · {1} νομίσματα"
+"{0} · {1} coins": "{0} · {1} νομίσματα",
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Τα Windows θα ρωτούσαν τώρα αν το TikNova επιτρέπεται να χρησιμοποιεί το μικρόφωνο, και οι θεατές σας θα μπορούσαν να το δουν. Επιστρέψτε στο παιχνίδι, ανοίξτε το TikNova όπως συνήθως και πατήστε εκεί αυτό το κουμπί μία φορά."
 },
 "hu": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Próbáld ki élő adás nélkül.</1> Minden overlayhez vannak tesztgombok, a Live lapon pedig a „Tesztesemények” kitalált ajándékokat, követéseket és chatüzeneteket küld.",
@@ -26144,7 +26166,7 @@
 "Your LIVE opens in the browser instead. Switch its sound off there, or your stream hears itself.": "A LIVE-od ehelyett a böngészőben nyílik meg. Ott kapcsold ki a hangját, különben a streamed saját magát hallja.",
 "Automatic mode is driving": "Az automata mód vezet",
 "Back to the game. The automatic mode gives the wheel back to you.": "Vissza a játékhoz. Az automata mód visszaadja neked az irányítást.",
-"Change level": "Pályaváltás",
+"Change level": "Szint váltása",
 "Coins from which a gift is shown large": "Ennyi érmétől jelenik meg nagyban egy ajándék",
 "Continue playing": "Játék folytatása",
 "Control panel": "Vezérlőpult",
@@ -26173,7 +26195,8 @@
 "off": "ki",
 "on": "be",
 "{0} sent {1}": "{0} küldött: {1}",
-"{0} · {1} coins": "{0} · {1} érme"
+"{0} · {1} coins": "{0} · {1} érme",
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "A Windows most megkérdezné, hogy a TikNova használhatja-e a mikrofont, és ezt a nézőid is láthatnák. Menj vissza a játékhoz, nyisd meg a TikNovát a szokásos módon, és nyomd meg ott egyszer ezt a gombot."
 },
 "hi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>बिना लाइव हुए इसे आज़माएँ।</1> हर ओवरले में टेस्ट बटन हैं, और Live टैब का “टेस्ट इवेंट” बटन नकली गिफ़्ट, फ़ॉलो और चैट संदेश भेजता है।",
@@ -27302,7 +27325,8 @@
 "off": "बंद",
 "on": "चालू",
 "{0} sent {1}": "{0} ने {1} भेजा",
-"{0} · {1} coins": "{0} · {1} कॉइन"
+"{0} · {1} coins": "{0} · {1} कॉइन",
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows अभी पूछेगा कि क्या TikNova माइक इस्तेमाल कर सकता है, और आपके दर्शक यह देख सकते हैं। गेम पर वापस जाएँ, TikNova को हमेशा की तरह खोलें और वहाँ यह बटन एक बार दबाएँ।"
 },
 "zh-CN": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不开播也能试用。</1>每个叠加层都有测试按钮，“Live”页面的“测试事件”可以发送虚拟的礼物、关注和聊天消息。",
@@ -28356,7 +28380,8 @@
 "off": "关",
 "on": "开",
 "{0} sent {1}": "{0} 送出了 {1}",
-"{0} · {1} coins": "{0} · {1} 金币"
+"{0} · {1} coins": "{0} · {1} 金币",
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows 现在会询问是否允许 TikNova 使用麦克风，您的观众可能会看到。请返回游戏，像平时一样打开 TikNova，然后在那里按一次此按钮。"
 },
 "terms": {
 "de": {

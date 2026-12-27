@@ -624,7 +624,7 @@ static class GameWindow
         /// tests/real_cockpit.py builds this program once more for itself, to try the other ways of making such a window, and to take the mark
         /// off: only then is it proven that a copy of the screen would show the bar without it. The programs people get have none of this.
         static readonly string trial = " " + Environment.GetEnvironmentVariable("TIKNOVA_TRIAL") + " ";
-        static readonly bool bare = trial.Contains(" bare "), plates = trial.Contains(" plates "), later = trial.Contains(" later "), still = trial.Contains(" still ");
+        static readonly bool bare = trial.Contains(" bare "), plates = trial.Contains(" plates "), later = trial.Contains(" later "), first = trial.Contains(" first "), untold = trial.Contains(" untold ");
 #endif
         string wanted = "", address = "";
         IntPtr window;
@@ -726,6 +726,14 @@ static class GameWindow
                     return;
                 }
                 Native.SetLayeredWindowAttributes(mine, 0, 255, 2);       // such a window stays invisible until this has been said once
+#if TRIAL
+                if (first)                                                // shown while there is nothing in it
+                {
+                    ready = true;
+                    Place();
+                    ready = false;
+                }
+#endif
                 CoreWebView2Controller made = await engine.CreateCoreWebView2ControllerAsync(mine);
                 if (window != mine)                                       // closed again meanwhile
                 {
@@ -771,8 +779,7 @@ static class GameWindow
             }
             int more = Tool | NeverActive | Through | Layered, style = Popup | ClipChildren;
 #if TRIAL
-            if (later || still) more = Tool | NeverActive;
-            if (still) style |= 0x08000000;                               // WS_DISABLED
+            if (later) more = Tool | NeverActive;
 #endif
             IntPtr there = Native.CreateWindowExW(more, name, Game.Name + " Bar", style, 0, 0, 1, 1, handle, IntPtr.Zero, program, IntPtr.Zero);
             if (there == IntPtr.Zero) throw new System.ComponentModel.Win32Exception();
@@ -790,6 +797,17 @@ static class GameWindow
             return there;
         }
 
+        /// The engine is told whether its window can be seen, and so it draws the page anew each time it is shown. Else a page that stands still would
+        /// stay empty: it was drawn once, while its window was still hidden, and nobody saw that.
+        void Seen(IntPtr mine)
+        {
+#if TRIAL
+            if (untold) return;
+#endif
+            bool now = Native.IsWindowVisible(mine);
+            if (browser.IsVisible != now) browser.IsVisible = now;
+        }
+
         /// It shows this one page and does nothing else, and its engine opens no window of its own: that one would have no mark.
         void Furnish(IntPtr mine)
         {
@@ -797,6 +815,8 @@ static class GameWindow
 #if TRIAL
             if (plates) browser.DefaultBackgroundColor = Color.FromArgb(255, 30, 23, 27);
 #endif
+            Fit(mine, browser);
+            Seen(mine);
             browser.ShouldDetectMonitorScaleChanges = false;              // enlarged by Place alone
             CoreWebView2 page = browser.CoreWebView2;
             CoreWebView2Settings settings = page.Settings;
@@ -836,7 +856,7 @@ static class GameWindow
 
         void Place()
         {
-            if (window == IntPtr.Zero || browser == null) return;
+            if (window == IntPtr.Zero) return;
             Native.Box inside;
             Point corner = new Point(0, 0);
             int[] where = new int[0];
@@ -844,7 +864,7 @@ static class GameWindow
             {
                 where = Where(inside.Right, inside.Bottom, this == chat);
                 double size = Size(inside.Right, inside.Bottom);
-                if (Math.Abs(browser.RasterizationScale - size) > .001) browser.RasterizationScale = size;      // not ZoomFactor: the engine keeps one for each site, and the game is on the same
+                if (browser != null && Math.Abs(browser.RasterizationScale - size) > .001) browser.RasterizationScale = size;      // not ZoomFactor: the engine keeps one for each site, and the game is on the same
             }
             bool there = Native.IsWindowVisible(window);
             if (where.Length == 0)
@@ -899,6 +919,7 @@ static class GameWindow
                     if (bar.browser != null)
                     {
                         Fit(window, bar.browser);
+                        bar.Seen(window);
                         bar.browser.NotifyParentWindowPositionChanged();
                     }
                     return done;

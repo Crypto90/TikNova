@@ -200,14 +200,14 @@ function dressing() {
 }
 function dress(change) { Object.assign(garage.chosen, change); garage.left = 60; dressing(); if (state && game) { Object.assign(state, change); game.wear(garage.chosen); } fetch("/api/home/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(change) }); }
 function workshop(on) {
-  if (VIEW || !game || garage.open === on || on && choice.open) return;      // the workshop is for the hands of the streamer: not in another picture of the game
+  if (VIEW || !game || garage.open === on || on && (choice.open || DRIVE.lent)) return;      // the workshop is for the hands of the streamer: not in another picture of the game, and not while the panel is open beside it
   garage.open = on; garage.left = 60; $("garage").hidden = !on; stage.classList.toggle("garage", on); game.garage(on);
   if (on) $("garage-go").focus({ preventScroll: true });
   if (pad) pad.menu(on ? $("garage") : null, { back: function () { workshop(false); }, moved: function () { garage.left = 60; } });
   if (!on) { bare(state.hud === false, true); $("scene3d").focus(); SFX.sample("home-bell", { gain: 0.3 }); }
 }
 WORLD.steered = function (pad) { pad.pressed.start = function () { workshop(!garage.open); }; };
-WORLD.opened_ = function (next) { if (!garage.seen && !next.autopilot && !DRIVE.lent && next.elapsed < 1) workshop(true); garage.seen = true; };
+WORLD.opened_ = function (next) { if (!garage.seen && !next.autopilot && next.elapsed < 1) workshop(true); garage.seen = true; };
 $("garage-title").textContent = say("Your robot"); $("garage-paint-word").textContent = say("Colour"); $("garage-light-word").textContent = say("Ring of light"); $("garage-go").textContent = say("Start cleaning");
 $("garage-go").addEventListener("click", function () { workshop(false); });
 $("garage-levels").textContent = say("Another level"); $("garage-levels").addEventListener("click", function () { choosing(true); });

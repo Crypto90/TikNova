@@ -426,29 +426,39 @@ body.cockpit #section-live .lv-main { flex: 1 0 430px; height: 0; min-height: 0;
 body.cockpit .lv-main > .ck-quick { display: block; position: relative; grid-area: quick; min-width: 0; padding: .875rem; } body.cockpit .lv-main > .lv-act { grid-area: act; } body.cockpit .lv-main > .lv-chat { grid-area: chat; }
 body.cockpit .lv-main > #pv-main { grid-area: tall; height: auto; } body.cockpit .lv-main > #pv-wide, body.cockpit .lv-main.see[data-form="wide"] > #pv-main { grid-area: wide; } body.cockpit #pv-main .pv-stage { align-items: flex-start; }
 body.cockpit .lv-main .lv-list { height: auto; } body.cockpit .lv-main .ck-quick, body.cockpit .lv-main .mu { align-self: start; }
-.ck-tiles { display: grid; grid-template-columns: auto auto; gap: .5rem; margin-top: .625rem; } .ck-tiles .tn-btn-ghost { padding: .625rem .375rem; gap: .4rem; font-size: 12px; line-height: 1.2; white-space: normal; text-align: left; } .ck-tiles span { min-width: 0; overflow-wrap: anywhere; } .ck-tiles .hidden { display: none; }
-.ck-sounds { position: absolute; left: 0; right: 0; top: calc(100% + .375rem); z-index: 20; display: grid; gap: 2px; max-height: 45vh; padding: .5rem; overflow-y: auto; border-radius: .75rem; background: #0d142b; border: 1px solid #2a3658; box-shadow: 0 18px 44px rgba(0, 0, 0, .55); } .ck-sounds.hidden { display: none; }
+body.cockpit :is(#live-chat, #live-found) { flex: 1 1 150px; } body.cockpit #live-feed { flex: 1 1 96px; }      /* never less than some lines of the chat: the rows below count with it, the preview gives way first, and then the page scrolls */
+body.cockpit :is(#live-chat, #live-found) > div { max-width: 46rem; }
+body.cockpit .lv-main > #pv-wide, body.cockpit .lv-main.see[data-form="wide"] > #pv-main { min-height: 12.5rem; }
+body.cockpit .pv-stage:has(> .wide:not(.says)) { flex: 1 1 min(100cqw * 9 / 16, var(--low, 999px)); container-type: size; } body.cockpit .pv-pic.wide:not(.says) { width: min(100cqw, 100cqh * 16 / 9); } body.cockpit .pv-pic.wide.says { min-height: 0; max-height: 100%; }
+body.cockpit #live-feed [data-line] { white-space: normal; overflow-wrap: anywhere; } body.cockpit #live-feed > :not(.lv-given, [data-type="like"]) > [data-line], body.cockpit #live-feed > .lv-given [data-line] > b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+body.cockpit #live-feed [data-type="like"] [data-line] { white-space: nowrap; } body.cockpit [data-answer-bar] .flex-wrap { gap: .375rem; }
+.ck-tiles { display: grid; grid-template-columns: auto auto; gap: .5rem; margin-top: .625rem; } .ck-tiles .tn-btn-ghost { padding: .625rem .375rem; gap: .4rem; font-size: 12px; line-height: 1.2; white-space: normal; text-align: left; } .ck-tiles span { min-width: 0; overflow-wrap: anywhere; hyphens: auto; } .ck-tiles .hidden { display: none; }
+.ck-sounds { position: absolute; left: 0; right: 0; top: calc(100% + .375rem); z-index: 20; display: grid; align-content: start; gap: 2px; max-height: var(--room, 45vh); padding: .5rem; overflow-y: auto; border-radius: .75rem; background: #0d142b; border: 1px solid #2a3658; box-shadow: 0 18px 44px rgba(0, 0, 0, .55); } .ck-sounds.hidden { display: none; }
 .ck-sounds button { padding: .5rem .625rem; border-radius: .5rem; text-align: left; font-size: .8rem; font-weight: 700; color: #e7edf9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ck-sounds button:hover { background: rgba(255, 255, 255, .07); } .ck-sounds button:active { background: rgba(47, 132, 255, .28); }
 .ck-sounds p { padding: .5rem .625rem; font-size: .8rem; color: #94a3c4; }
 @media (min-width: 560px) {
-  body.cockpit .lv-main { --a: 252px; --c: 270px; grid-template-columns: minmax(0, 1fr) var(--c); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "chat quick" "chat act" "mu mu"; }
-  body.cockpit .lv-main.see[data-form][data-form] { grid-template-columns: var(--a) minmax(0, 1fr) var(--c); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "tall chat quick" "tall chat act" "mu mu mu"; }
-  body.cockpit .lv-main.see[data-form="wide"][data-form] { grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "wide wide quick" "wide wide act" "chat chat act" "mu mu mu"; }
-  body.cockpit .lv-main.see[data-form="both"][data-form] { grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "tall wide quick" "tall wide act" "tall chat act" "mu mu mu"; }
+  body.cockpit .lv-main { --a: max(252px, var(--tall, 0px)); --c: 270px; grid-template-columns: minmax(0, 1fr) var(--c); grid-template-rows: auto minmax(min-content, 1fr) auto; grid-template-areas: "chat quick" "chat act" "mu mu"; }
+  body.cockpit .lv-main.see[data-form][data-form] { grid-template-columns: var(--a) minmax(0, 1fr) var(--c); grid-template-rows: auto minmax(min-content, 1fr) auto; grid-template-areas: "tall chat quick" "tall chat act" "mu mu mu"; }
+  body.cockpit .lv-main.see[data-form="wide"][data-form] { grid-template-rows: auto auto minmax(min-content, 1fr) auto; grid-template-areas: "wide wide quick" "wide wide act" "chat chat act" "mu mu mu"; }
+  body.cockpit .lv-main.see[data-form="both"][data-form] { grid-template-rows: auto auto minmax(min-content, 1fr) auto; grid-template-areas: "tall wide quick" "tall wide act" "tall chat act" "mu mu mu"; }
   body.cockpit .lv-main:not(.no-music) > .mu { grid-area: mu; display: grid; align-items: center; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.2fr); gap: .375rem .75rem; padding: .5rem .75rem; }
   body.cockpit .mu-search { grid-column: 2 / -1; } body.cockpit .mu-note { grid-column: 1 / -1; order: -1; } body.cockpit .mu-note:not(.hidden) { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; } body.cockpit .mu-note .tn-btn-sm { margin-top: 0; }
   body.cockpit .mu-tab { padding: 0 .6rem; } body.cockpit .mu-tab span { display: none; } body.cockpit .mu-heard { position: absolute; top: 5px; right: 5px; } body.cockpit .mu-cover { width: 44px; height: 44px; }
   body.cockpit .mu-now .mu-title { display: block; white-space: nowrap; } body.cockpit .mu-btn { width: 2rem; height: 2rem; } body.cockpit .mu-time { margin-top: -.25rem; } body.cockpit .mu-open { display: inline-flex; }
   body.cockpit .mu-browse { display: none; position: absolute; right: 0; bottom: calc(100% + .5rem); width: min(420px, 100%); min-height: 150px; max-height: min(440px, 55vh); padding: .875rem; border: 1px solid #2a3658; border-radius: .75rem; background: #0d142b; box-shadow: 0 -12px 40px rgba(0, 0, 0, .5); z-index: 20; } body.cockpit .mu.open .mu-browse { display: flex; flex-direction: column; }
 }
-@media (min-width: 1700px) { body.cockpit .lv-main { --a: min(var(--tall), 326px); } }
-@media (max-width: 1439px) { body.cockpit .lv-main { --a: 188px; --c: 226px; } body.cockpit .lv-main > .ck-quick { padding: .75rem; } .ck-tiles .tn-btn-ghost { padding: .5rem .25rem; gap: .3rem; font-size: 11px; } }
-@media (max-width: 1099px) { body.cockpit { grid-template-columns: 30% minmax(0, 1fr); } body.cockpit .lv-main { --a: 166px; --c: 214px; } body.cockpit #pv-source button { padding: 0 .3rem; font-size: 10px; } #ck-head img { display: none; } #ck-head h2 { font-size: 1.05rem; } }      /* a small screen: chat and buttons need the room more */
+@media (max-width: 1439px) {
+  body.cockpit .lv-main { --a: 188px; --c: 226px; } body.cockpit .lv-main > .ck-quick { padding: .75rem; } .ck-tiles .tn-btn-ghost { padding: .5rem .25rem; gap: .3rem; font-size: 11px; }
+  body.cockpit #live-feed > div { gap: .5rem; } body.cockpit #live-feed > div > :is(i, [data-gift-picture]) + :is(img, .rounded-full) { display: none; }      /* what they did matters more than the picture of the viewer */
+  body.cockpit [data-bar="does"] { display: none; } body.cockpit [data-bar="language"] { padding-left: .5rem; padding-right: .25rem; }
+}
+@media (max-width: 1199px) { body.cockpit #pv-source button { padding: 0 .25rem; font-size: 10px; min-width: 0; } }
+@media (max-width: 1099px) { body.cockpit { grid-template-columns: 30% minmax(0, 1fr); } body.cockpit .lv-main { --a: 166px; --c: 214px; } #ck-head img { display: none; } #ck-head h2 { font-size: 1.05rem; } }      /* a small screen: chat and buttons need the room more */
 @media (min-width: 560px) and (max-width: 899px) {      /* no room for three columns: two, and the page may scroll a little. So it is beside a tall game, too */
-  body.cockpit .lv-main { --a: 188px; } body.cockpit .lv-main:not(.see) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1.4fr) minmax(0, 1fr) auto; grid-template-areas: "quick" "chat" "act" "mu"; }
-  body.cockpit .lv-main.see[data-form][data-form] { grid-template-columns: var(--a) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1.4fr) minmax(0, 1fr) auto; grid-template-areas: "quick quick" "tall chat" "tall act" "mu mu"; }
-  body.cockpit .lv-main.see[data-form="wide"][data-form] { grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "quick quick" "wide wide" "chat act" "mu mu"; }
-  body.cockpit .lv-main.see[data-form="both"][data-form] { grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "quick quick" "tall wide" "chat act" "mu mu"; }
+  body.cockpit .lv-main { --a: 188px; } body.cockpit .lv-main:not(.see) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(min-content, 1.4fr) minmax(min-content, 1fr) auto; grid-template-areas: "quick" "chat" "act" "mu"; }
+  body.cockpit .lv-main.see[data-form][data-form] { grid-template-columns: var(--a) minmax(0, 1fr); grid-template-rows: auto minmax(min-content, 1.4fr) minmax(min-content, 1fr) auto; grid-template-areas: "quick quick" "tall chat" "tall act" "mu mu"; }
+  body.cockpit .lv-main.see[data-form="wide"][data-form] { grid-template-rows: auto auto minmax(min-content, 1fr) auto; grid-template-areas: "quick quick" "wide wide" "chat act" "mu mu"; }
+  body.cockpit .lv-main.see[data-form="both"][data-form] { grid-template-rows: auto auto minmax(min-content, 1fr) auto; grid-template-areas: "quick quick" "tall wide" "chat act" "mu mu"; }
   body.cockpit #section-live .lv-main { flex-basis: 680px; } .ck-tiles { grid-template-columns: repeat(4, auto); } #ck-head h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 @media (max-width: 767px) {      /* the panel fills everything, and the game is a strip above it */
@@ -465,6 +475,7 @@ body.cockpit:not(.shown) :is(#ck-head, #main-content) { animation: ck-wait .6s s
 /* The list of a <select>, drawn in the page. */
 .ck-list { position: fixed; z-index: 70; padding: .375rem; overflow-y: auto; border-radius: .625rem; background: #0d142b; border: 1px solid #2a3658; box-shadow: 0 18px 44px rgba(0, 0, 0, .6); font-size: .875rem; line-height: 1.25rem; color: #e7edf9; cursor: default; user-select: none; }
 .ck-option { padding: .4rem .625rem; border-radius: .375rem; overflow-wrap: anywhere; min-height: 2rem; } .ck-option.at { background: rgba(47, 132, 255, .32); } .ck-option[aria-selected="true"] { font-weight: 700; color: #7db6ff; } .ck-option.at[aria-selected="true"] { color: #fff; } .ck-option.off { color: #66769c; }
+.ck-tip { position: fixed; left: 0; top: 0; z-index: 80; max-width: 18rem; padding: .3rem .55rem; border-radius: .4rem; background: #e7edf9; color: #0d142b; box-shadow: 0 8px 22px rgba(0, 0, 0, .5); font-size: 12px; line-height: 1rem; font-weight: 600; pointer-events: none; overflow-wrap: anywhere; }
 .ck-group { padding: .5rem .625rem .25rem; font-size: 11px; font-weight: 700; color: #94a3c4; }
 
 /* ── The preview on the Live page ─────────────────────────────────────────

@@ -4144,6 +4144,7 @@
 "Windows does not show this window here. Details are in the app log.": "Windows bu pencereyi burada göstermiyor. Ayrıntılar Uygulama Günlükleri sekmesinde.",
 "Windows leaves both out of every recording of your screen, so they are not in screenshots either. Only a capture card or a second computer that films your screen sees them: leave it off there. If you stream your whole screen, your viewers still see the mouse.": "Windows ikisini de ekranınızın hiçbir kaydına almaz, bu yüzden ekran görüntülerinde de yer almazlar. Onları yalnızca bir yakalama kartı ya da ekranınızı kaydeden ikinci bir bilgisayar görür: orada kapalı bırakın. Ekranın tamamını yayınlıyorsanız izleyicileriniz fareyi yine de görür.",
 "Windows may ask now whether TikNova may be reached in your network. Tick private networks and choose Allow, otherwise no device gets through.": "Windows şimdi ağınızda TikNova'ya ulaşılıp ulaşılamayacağını sorabilir. Özel ağları işaretleyin ve İzin Ver'i seçin, aksi takdirde hiçbir cihaz bağlanamaz.",
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows şimdi TikNova'nın mikrofonu kullanıp kullanamayacağını sorar ve izleyicileriniz bunu görebilir. Oyuna dönün, TikNova'yı her zamanki gibi açın ve bu düğmeye orada bir kez basın.",
 "Winner": "Kazanan",
 "Winners": "Kazananlar",
 "Winter": "Kış",
