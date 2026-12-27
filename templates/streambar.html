@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en" data-role="bar" data-version="{{ version|e }}">
+{# The stream bar: what only the streamer sees over a game. windows/GameWindow.cs shows this page in two windows of its own over the
+   window of the game, both hidden from every recording, and the mouse goes through them: /streambar/top (the strip and the plates
+   under it, 600 x 220) and /streambar/chat (336 x 200). The window decides how large they are, the page only ever knows these sizes.
+   What it shows comes from tiknova/cockpit.py ("bar"), the rest it hears like every page of the app. It speaks the streamer's language.
+   It draws only when something changed: every picture of it is one the game's own picture is mixed with. #}
+<head>
+    <meta charset="utf-8">
+    <title data-notranslate>TikNova</title>
+    <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; background: transparent; color: #fff; font-family: Inter, "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, "Noto Color Emoji", sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; cursor: default; user-select: none; }
+    .plate { background: rgba(30, 23, 27, .78); box-shadow: inset 0 0 0 1px rgba(255, 222, 184, .18); border-radius: 14px; }
+    body.top #chat, body.chat #top { display: none; }
+    #top { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 18px; }
+    #strip { display: flex; align-items: center; gap: 18px; width: max-content; height: 40px; padding: 0 8px 0 16px; border-radius: 99px; font-size: 15px; font-weight: 700; white-space: nowrap; }
+    #strip > * { display: inline-flex; align-items: center; } #strip > [hidden] { display: none; } #strip svg { width: 1em; height: 1em; margin-right: 6px; }
+    #strip.open { padding-right: 16px; }
+    #live { color: #86efac; } #live i { width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: #4ade80; } #live-time { margin-left: .3em; } #live-time:empty { display: none; }
+    #live.paused { color: #fcd34d; } #live.paused i { background: #fbbf24; } #live.off { color: #cbd5e1; } #live.off i { background: #94a3b8; }
+    #coins svg { color: #fcd34d; } #mic.off { color: #fca5a5; }
+    #key { gap: 7px; height: 28px; padding: 0 12px; border-radius: 99px; font-size: .867em; background: rgba(255, 222, 184, .16); } #key b { padding: 1px 6px; border-radius: 5px; border: 1px solid rgba(255, 255, 255, .4); font-size: 11px; }
+    #key .less, #strip.brief #key .more, #strip.close #live.on #live-word { display: none; } #strip.brief #key .less { display: inline; } #strip.close #live.on #live-time { margin-left: 0; }
+    .comes { display: none; } .comes.on { animation: in .25s ease both; } .comes.gone { animation: out .25s ease both; }
+    @keyframes in { from { opacity: 0; transform: translateY(-8px); } } @keyframes out { to { opacity: 0; } }
+    #match { width: 560px; padding: 9px 16px 11px; font-weight: 800; } #match.on, #match.gone { display: block; }
+    .versus { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; font-size: 16px; } .versus > div { display: flex; align-items: baseline; gap: 8px; min-width: 0; } .versus > div:last-child { justify-content: flex-end; }
+    .versus bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .versus b { font-size: 22px; line-height: 1.2; flex: none; } .versus em { flex: none; font-style: normal; font-size: 13px; color: #cbd5e1; }
+    #match-clock { display: block; padding: 0 18px; text-align: center; font-size: 18px; line-height: 1.1; white-space: nowrap; } #match-clock small { display: block; font-size: 12px; color: #fcd34d; } #match-clock small:empty { display: none; }
+    #match-bar { display: flex; gap: 2px; height: 8px; margin-top: 7px; border-radius: 99px; overflow: hidden; } #match-bar i { flex: 1 1 0; min-width: 6px; background: #94a3b8; transition: flex-grow .25s; }
+    #match-bar i:first-child { background: linear-gradient(90deg, #2f84ff, #38bdf8); } #match-bar i:nth-child(2) { background: linear-gradient(90deg, #f472b6, #db2777); }
+    #gift { align-items: center; gap: 14px; max-width: 560px; padding: 8px 22px 8px 10px; font-size: 20px; font-weight: 800; box-shadow: inset 0 0 0 2px rgba(252, 211, 77, .8), 0 0 34px rgba(251, 191, 36, .35); } #gift.on, #gift.gone { display: flex; }
+    #gift img { width: 64px; height: 64px; object-fit: contain; flex: none; } #gift div { min-width: 0; line-height: 1.25; } #gift bdi { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #gift small { display: flex; white-space: pre; font-size: 14px; font-weight: 700; color: #fcd34d; } #gift small > * { flex: none; } #gift small bdi { flex: 0 1 auto; min-width: 0; }      /* a long name gets shorter, what it is worth never does */
+    #match.on ~ #gift { background: rgb(38, 30, 31); gap: 10px; padding: 5px 18px 5px 8px; font-size: 18px; } #match.on ~ #gift img { width: 46px; height: 46px; }      /* both have to fit into the window; and a tall game has its own words right under it, which are not to be read through it */
+    #note { max-width: 576px; padding: 10px 18px; font-size: 15px; font-weight: 700; line-height: 1.35; text-align: center; text-wrap: balance; } #note.on, #note.gone { display: block; }
+    #chat { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 14px 12px; gap: 5px; font-size: 14.5px; line-height: 1.4; } #chat.on, #chat.gone { display: grid; }
+    #chat p { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; color: #ece3da; overflow-wrap: anywhere; animation: line .2s ease both; } @keyframes line { from { opacity: 0; } }
+    #chat b { color: #fff; font-weight: 700; } #chat .gold { color: #fcd34d; } #chat .told { color: #bae6fd; }
+    #chat em { display: inline-block; padding: 0 .4em; margin-right: .35em; border-radius: .3em; font-style: normal; font-size: .72em; line-height: 1.5; font-weight: 800; text-transform: uppercase; color: #7dd3fc; background: rgba(56, 189, 248, .2); vertical-align: .08em; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+    </style>
+</head>
+<body>
+<div id="top">
+    <div class="plate" id="strip">
+        <span id="live" role="group"><i></i><span id="live-word"></span><span id="live-time"></span></span>
+        <span id="viewers" role="group" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="6.500" r="5"/><path d="M2.500 22c0-5.200 4-8.500 9.500-8.500s9.500 3.300 9.500 8.500z"/></svg><span></span></span>
+        <span id="coins" role="group"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="14.500" cy="5.500" rx="7.500" ry="3.500"/><path d="M7 8.200c1.300 1.700 4.200 2.500 7.500 2.500S20.700 9.900 22 8.200v2.600c0 1.600-2 2.900-5 3.400-1.200-1.900-4-3.100-7.500-3.300C7.900 10.300 7 9.600 7 8.800z"/><ellipse cx="9" cy="15" rx="7" ry="2.900"/><path d="M2 17.400C3.300 19 6 19.700 9 19.700s5.700-.7 7-2.300v2.200c0 1.900-3.100 3.400-7 3.400s-7-1.500-7-3.400zM18 16.200c1.700-.4 3.100-1 4-1.900v2.300c0 1.300-1.600 2.400-4 3z"/></svg><span></span></span>
+        <span id="mic" role="group" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" aria-hidden="true"><rect x="8" y="2" width="8" height="12.500" rx="4" fill="currentColor" stroke="none"/><path d="M4.500 11.500c0 4.200 3.300 7 7.500 7s7.500-2.800 7.500-7M12 18.500V22M8.500 22h7"/><path id="mic-cross" d="M2.500 2.500l19 19"/></svg><span></span></span>
+        <span id="key" hidden><b data-notranslate>F8</b><span class="more"></span><span class="less"></span></span>
+    </div>
+    <div class="plate comes" id="match">
+        <div class="versus"><div><bdi></bdi><b></b></div><div id="match-clock"><span></span><small></small></div><div><b></b><bdi></bdi><em></em></div></div>
+        <div id="match-bar"></div>
+    </div>
+    <div class="plate comes" id="gift" role="status"></div>
+    <div class="plate comes" id="note" role="status"></div>
+</div>
+<div class="plate comes" id="chat"></div>
+<script src="/static/js/socket.io.min.js"></script>
+<script src="/static/js/overlay.js"></script>
+<script src="/static/js/art.js"></script>
+<script src="/i18n.js"></script>
+<script>
+"use strict";
+const say = TN.say, $ = function (id) { return document.getElementById(id); }, PART = window.location.pathname.split("/").pop() === "chat" ? "chat" : "top";
+let bar = { live: "off", mic: "", key: "", chat: true, gift_from: 1000, match: null, note: "" };
+document.body.className = PART;
+const put = function (node, text) { if (node.textContent !== text) node.textContent = text; };
+/** A plate comes or goes, each for a quarter of a second. */
+function show(plate, on) {
+  if (plate.classList.contains("on") === on) return;
+  clearTimeout(plate.going);
+  plate.classList.toggle("on", on);
+  plate.classList.toggle("gone", !on);
+  if (!on) plate.going = setTimeout(function () { plate.classList.remove("gone"); }, 250);
+}
+const big = function (event) { return event.type === "gift" && !event.to_guest && (event.diamonds_total || 0) >= bar.gift_from; };      // a gift for a guest is none for this streamer
+const given = function (event) { const gift = event.gift || say("a gift"); return event.count > 1 ? say("{0}× {1}", [event.count, gift]) : gift; };
+const nameOf = function (who) { return who.nickname || who.username || ""; };
+
+// ── The strip ───────────────────────────────────────────────────────────────
+let stats = {}, widest = "";
+const time = function (seconds) {
+  const all = Math.max(0, Math.floor(seconds)), two = function (value) { return String(value).padStart(2, "0"); }, hours = Math.floor(all / 3600), minutes = Math.floor(all / 60) % 60;
+  return (hours ? hours + ":" + two(minutes) : minutes) + ":" + two(all % 60);
+};
+const LIVE = { on: say("Live"), paused: say("Paused"), off: say("Not live") };
+$("live").setAttribute("aria-label", say("Since TikNova has been connected to your LIVE"));
+$("viewers").setAttribute("aria-label", say("Viewers"));
+$("coins").setAttribute("aria-label", say("Gift coins"));
+$("mic").setAttribute("aria-label", say("Your microphone in OBS"));
+document.querySelector("#key .more").textContent = say("Control panel");
+document.querySelector("#key .less").textContent = say("Panel");
+function strip() {
+  const coins = stats.diamonds || 0, there = bar.live !== "off";
+  $("live").className = bar.live;
+  put($("live-word"), LIVE[bar.live]);
+  put($("live-time"), there && stats.began ? time(Date.now() / 1000 - stats.began) : "");
+  $("viewers").hidden = !there;
+  put($("viewers").lastElementChild, TN.format(stats.viewers));
+  put($("coins").lastElementChild, coins < 1e6 ? TN.format(coins) : TN.short(coins));
+  $("mic").hidden = !bar.mic;
+  $("mic").className = bar.mic;
+  $("mic-cross").style.display = bar.mic === "off" ? "" : "none";
+  put($("mic").lastElementChild, bar.mic === "on" ? say("on") : bar.mic ? say("off") : "");
+  $("key").hidden = bar.key !== "F8";
+  const width = [bar.live, bar.mic, bar.key, $("strip").textContent].join(" ").replace(/\d/g, "0");      // every digit is as wide as the others: a second later the strip still fits
+  if (width !== widest) { widest = width; fit(); }
+}
+/** One line in every language: first the word "Live" goes, then the name of the panel gets shorter, then the letters get smaller. */
+function fit() {
+  const box = $("strip"), wide = function () { return box.offsetWidth > window.innerWidth; };
+  box.style.fontSize = "";
+  box.className = bar.key === "F8" ? "plate" : "plate open";
+  ["close", "brief"].forEach(function (shorter) { if (wide()) box.classList.add(shorter); });
+  for (let size = 14.75; size >= 12.75 && wide(); size -= 0.25) box.style.fontSize = size + "px";
+}
+
+// ── The match ───────────────────────────────────────────────────────────────
+// The server says how much time is left; in between the page counts, as the Live page does (static/js/dashboard/live.js).
+let matchAt = 0, matchSaid = "";
+const ENDS = { won: say("You won"), lost: say("You lost"), draw: say("A draw") };
+const score = function (side) { return side.points === null ? "–" : TN.format(side.points); };
+const team = function (side) { return side.people.map(function (who) { return who.name || say("Opponent"); }).join(" & "); };
+function match() {
+  const now = bar.match, said = JSON.stringify(now);
+  if (said !== matchSaid) { matchSaid = said; matchAt = performance.now(); }      // the same words again come with other news: the clock runs on
+  show($("match"), Boolean(now));
+  if (!now) return;
+  const sides = document.querySelectorAll(".versus bdi"), points = document.querySelectorAll(".versus b"), others = now.sides.length - 2, line = $("match-bar"), played = now.sides.some(function (side) { return side.points; });
+  [0, 1].forEach(function (side) { put(sides[side], team(now.sides[side])); put(points[side], score(now.sides[side])); });
+  put(document.querySelector(".versus em"), others > 0 ? "+" + others : "");
+  while (line.children.length > now.sides.length) line.lastElementChild.remove();
+  while (line.children.length < now.sides.length) line.appendChild(TN.el("i"));
+  now.sides.forEach(function (side, index) { line.children[index].style.flexGrow = played ? side.points || 0 : 1; });
+  count();
+}
+function count() {
+  const now = bar.match;
+  if (!now) return;
+  const gone = (performance.now() - matchAt) / 1000, bonus = now.bonus, at = function (seconds) { return time(Math.ceil(Math.max(0, seconds - gone))); };
+  put($("match-clock").firstElementChild, now.over ? ENDS[now.result] || say("The match is over") : now.left === null ? say("Match") : at(Math.min(now.left, now.most + gone)));
+  put($("match-clock").lastElementChild, now.over ? (now.result ? say("The match is over") : "") : !bonus ? "" : "in" in bonus ? say("x{0} in {1}", [bonus.times, at(bonus.in)]) : say("x{0} for {1}", [bonus.times, at(bonus.for)]));
+}
+
+// ── A large gift, or something the streamer has to know ─────────────────────
+const SHOWN = 6000, WAIT = 5, gifts = [];      // how long a gift is there, and how many may wait
+let gift = null, giftGoes = 0;
+function thank(event) {
+  if (!big(event)) return;
+  gifts.push(event);
+  if (gifts.length > WAIT) {                     // in a flood the largest stay, and of equal ones those that came first
+    const least = Math.min.apply(null, gifts.map(function (one) { return one.diamonds_total; }));
+    gifts.splice(gifts.map(function (one) { return one.diamonds_total; }).lastIndexOf(least), 1);
+  }
+  next();
+}
+function next() {
+  if (gift || bar.note || !gifts.length) return;
+  gift = gifts.shift();
+  const words = TN.el("div");
+  const worth = TN.el("small");
+  worth.append.apply(worth, TN.sayWith("{0} · {1} coins", [TN.el("bdi", "", given(gift)), TN.format(gift.diamonds_total)]).map(function (part) { return typeof part === "string" ? TN.el("span", "", part) : part; }));
+  words.append(TN.el("bdi", "", nameOf(gift)), worth);
+  $("gift").replaceChildren(TN.picture(gift.gift_image || ART.image("giftbox").src), words);
+  show($("gift"), true);
+  giftGoes = setTimeout(function () { gift = null; show($("gift"), false); setTimeout(next, 250); }, SHOWN);
+}
+function note() {
+  if (bar.note) {
+    put($("note"), bar.note);
+    if (gift) { clearTimeout(giftGoes); gifts.unshift(gift); gift = null; }      // it comes again when this has been read
+    show($("gift"), false);
+  }
+  show($("note"), Boolean(bar.note));
+  if (!bar.note) setTimeout(next, 250);
+}
+
+// ── The chat ────────────────────────────────────────────────────────────────
+const LINES = 5, PAUSE = 500;                    // how many lines there are, and how long new ones wait for each other: a fast chat costs few pictures
+let lines = [], coming = [], brought = -PAUSE, bringing = 0;
+function row(line) {
+  const node = TN.el("p", line.gift ? "gold" : ""), name = TN.el("b");
+  name.appendChild(TN.el("bdi", "", nameOf(line)));
+  if (line.gift) { node.append.apply(node, TN.sayWith("{0} sent {1}", [name, TN.el("bdi", "", given(line))])); return node; }
+  const text = TN.el("span", line.translated ? "told" : "", line.translated || line.message);
+  text.dir = "auto";
+  node.append(TN.badges(line.badges, "left"), name, TN.badges(line.badges, "right"), " ");
+  if (line.translated) node.appendChild(TN.el("em", "", (line.language || "").slice(0, 2)));
+  node.appendChild(text);
+  return node;
+}
+function bring(line) {
+  if (line.id && lines.concat(coming).some(function (other) { return other.id === line.id; })) return;
+  coming.push(line);
+  if (coming.length > LINES) coming.shift();
+  if (!bringing) bringing = setTimeout(arrive, Math.max(0, brought + PAUSE - performance.now()));
+}
+function arrive() {
+  bringing = 0;
+  brought = performance.now();
+  coming.splice(0).forEach(function (line) { line.row = row(line); lines.push(line); $("chat").appendChild(line.row); });
+  drawn();
+}
+function drawn() {
+  show($("chat"), bar.chat && lines.length > 0);
+  while (lines.length > LINES || lines.length > 1 && $("chat").offsetHeight > window.innerHeight) lines.shift().row.remove();      // long lines take the room of two
+}
+function away(gone) {
+  const goes = function (line) { return gone.all || (gone.ids || []).includes(line.id) || (gone.usernames || []).includes(line.username); };
+  coming = coming.filter(function (line) { return !goes(line); });
+  lines = lines.filter(function (line) { if (goes(line)) line.row.remove(); return !goes(line); });
+  drawn();
+}
+function translated(news) {
+  const line = lines.concat(coming).find(function (one) { return one.id === news.id && !one.gift; });
+  if (!line) return;
+  Object.assign(line, { translated: news.translated, language: news.language });
+  if (line.row) { const fresh = row(line); line.row.replaceWith(fresh); line.row = fresh; drawn(); }
+}
+
+// ── What the app says ───────────────────────────────────────────────────────
+function painted(now) {
+  const before = bar.note;
+  bar = now;
+  if (PART === "chat") { drawn(); return; }
+  strip();
+  match();
+  if (bar.note !== before) note();
+}
+TN.sync(async function () {
+  const data = await TN.get("/api/cockpit/bar");
+  stats = data.stats;
+  painted(data.bar);
+  if (PART === "top") return;
+  lines.splice(0).forEach(function (line) { line.row.remove(); });
+  data.chat.slice().sort(function (a, b) { return a.id - b.id; }).forEach(bring);
+});
+TN.on("bar", painted);
+if (PART === "top") {
+  TN.on("stats", function (now) { stats = now; });
+  TN.on("live_event", thank);
+  (function tick() { strip(); setTimeout(tick, 1010 - (Date.now() - (stats.began || 0) * 1000) % 1000); })();      // the numbers change with the clock, once a second, just after it did
+  setInterval(count, 250);
+} else {
+  TN.on("live_event", function (event) { if (big(event)) bring({ gift: event.gift || say("a gift"), count: event.count, username: event.username, nickname: event.nickname }); });
+  TN.on("chat_message", function (message) { bring(Object.assign({}, message)); });
+  TN.on("chatbot_message", function (message) { bring({ id: message.id, username: "TikNova", nickname: "TikNova", message: message.text }); });
+  TN.on("chat_translated", translated);
+  TN.on("chat_removed", away);
+}
+</script>
+</body>
+</html>

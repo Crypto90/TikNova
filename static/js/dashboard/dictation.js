@@ -49,6 +49,10 @@
       TN.toast(TN.t("This window cannot use the microphone. Open {0} in your browser and try it there.", [window.location.origin]), "error", 9000);
       return;
     }
+    if (document.body.classList.contains("cockpit") && navigator.permissions) {      // the question of the browser engine is a window of its own, and Windows shows that one to everybody (cockpit.js)
+      const asks = await navigator.permissions.query({ name: "microphone" }).then(function (known) { return known.state === "prompt"; }, function () { return false; });
+      if (asks) { now = null; TN.toast("Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.", "info", 9000); return; }
+    }
     post("/api/dictation/wake").catch(function () {});                 // the model is loaded while the streamer speaks
     try { mine.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
     catch (error) {

@@ -8,10 +8,14 @@
 #haze { position: absolute; inset: 0; pointer-events: none; opacity: .55; background: radial-gradient(42% 26% at 18% 34%, rgba(99, 102, 241, .2), transparent), radial-gradient(46% 30% at 84% 62%, rgba(236, 72, 153, .14), transparent); }
 #scene { position: absolute; inset: 0; width: 100%; height: 100%; }
 #field { border-radius: 1rem; box-shadow: inset 0 0 0 1px rgba(129, 140, 248, .28), inset 0 0 3rem rgba(49, 46, 129, .35); cursor: crosshair; }
+@media (orientation: landscape) { body.sb-low #line { top: max(10.7rem, 120px); } }      /* under the stream bar, which lies over the middle of the upper edge (drive.js) */
+@media (orientation: portrait) { body.sb-low #switches { top: calc(100% + .4rem); } }      /* in a tall game its plates lie where these are otherwise */
 {% endblock %}
+{% block play_libs %}<script src="/static/js/drive.js"></script>{% endblock %}
 {% block backdrop %}<i id="haze"></i><canvas id="scene"></canvas>{% endblock %}
 {% block play_script %}
 PLAY.setup({ game: "lamp", label: say("Fullscreen (F)") });
+DRIVE.setup({ label: say("Control panel (F8)"), plain: say("Control panel") });      // who steers meanwhile is up to the server, which moves the ship (tiknova/lamp.py)
 $("howto").textContent = say("Arrow keys or a click fly the ship · Space fires the flare · Q switches auto mode");
 $("count-word").textContent = say("stars still dark");
 $("record-word").textContent = say("Fastest night");

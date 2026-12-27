@@ -759,6 +759,7 @@
             </div>
             <p class="tn-hint">A sky of another size starts with the next night. The second helper of a night gets half of the coins, the third a quarter. The game shows on stream what each gift does. A follow or a share sends a short spark, a subscription makes the lantern bright.</p>
 {% elif part == "more" %}
+        {% include "dashboard/_cockpit.html" %}
         {{ gifts.card("lamp", [
             ("spark", "sparkle", "Spark", "Lights stars for 25 seconds", "A light with the sender's name that lights stars for 25 seconds."),
             ("boost", "lantern", "Bright lantern", "Three times as fast for 15 seconds", "Your lantern lights three times as fast for 15 seconds."),

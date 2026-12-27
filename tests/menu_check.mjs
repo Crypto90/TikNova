@@ -90,10 +90,10 @@ const carried = (it, at, text) => {
   else if (said.what === "http" && it.feed && said.url === at.page.window.PHONE_INFO.releases.feed) answer({ status: it.feed.status || 200, type: "application/json", text: JSON.stringify(it.feed) });
   else if (said.what === "update" && it.takes) it.takes = answer; else if (said.id) answer({ error: "no connection" });
 };
-function play(world, it = program(), around = {}) {                // around: the window that opened this one, and what stands in its address
+function play(world, it = program(), around = {}) {                // around: the window that opened this one, what stands in its address, and told: what the window of the game on Windows says to its page
   const own = [...PAGES[world].matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]).find((code) => code.includes("const WORLD"));
   let page = null, more = { ...around.window, ...(around.twitch ? { TWITCH: around.twitch } : {}) };
-  const scripts = [{ code: BROWSER + "location.search = " + JSON.stringify(around.search || "") + ";" }, JS + "overlay.js", { code: AROUND }, JS + "play3d.js", JS + "pictures.js", JS + "played.js", ...(around.search ? [] : [JS + "alone/host.js", JS + "alone/twitch.js", ...(around.twitch ? [{ code: REACHES }] : around.unknown ? [{ code: 'ALONE.twitch.client = "";' }] : []), JS + "alone/audience.js", JS + "gift_sets.js", JS + "alone/presets.js", JS + "alone/crowd.js"]), ...(it.kind || around.search ? [] : [JS + "alone/streams.js"]), ...(around.search ? [] : [JS + "alone/updates.js"]), ...(around.search ? [] : [JS + "alone/menu.js"]), { code: GAME }, { code: own + (around.search ? "" : "\nwindow.MENU = menu;") }];
+  const scripts = [{ code: BROWSER + "location.search = " + JSON.stringify(around.search || "") + ";" }, JS + "overlay.js", { code: AROUND }, ...(around.told ? [{ code: "PLAY = null;" }, JS + "play.js"] : []), JS + "play3d.js", JS + "pictures.js", JS + "drive.js", JS + "played.js", ...(around.search ? [] : [JS + "alone/host.js", JS + "alone/twitch.js", ...(around.twitch ? [{ code: REACHES }] : around.unknown ? [{ code: 'ALONE.twitch.client = "";' }] : []), JS + "alone/audience.js", JS + "gift_sets.js", JS + "alone/presets.js", JS + "alone/crowd.js"]), ...(it.kind || around.search ? [] : [JS + "alone/streams.js"]), ...(around.search ? [] : [JS + "alone/updates.js"]), ...(around.search ? [] : [JS + "alone/menu.js"]), { code: GAME }, { code: own + (around.search ? "" : "\nwindow.MENU = menu;") }];
   if (it.kind) {                                                   // as scripts/phone.py puts it together: the shell first, then what stands there for the program, and the fingers
     scripts.splice(0, 2, { code: BROWSER }, { code: "SHELL_START = " + JSON.stringify(it.start) + ";" }, { code: given("info.js") }, JS + "alone/ed25519.js", JS + "alone/levels.js", JS + "alone/versions.js", JS + "alone/phone.js", JS + "overlay.js");
     scripts.splice(scripts.indexOf(JS + "alone/menu.js"), 0, JS + "alone/touch.js"); more = { ...more, SHELL_SEND: (text) => carried(it, more, text), Response, TextEncoder, TextDecoder, Uint8Array, crypto, atob, btoa };
@@ -130,6 +130,10 @@ function play(world, it = program(), around = {}) {                // around: th
 
 const mode = process.argv[3] || "all", parts = {
   async start() {                                                  // the start screen, the pause, the way through the pages
+    const said = [], told = [], w = play("home", program(), { told, window: { chrome: { webview: { addEventListener: (_what, run) => { told.push((words) => run({ data: words })); }, postMessage: (word) => { said.push(word); } } } } });
+    await w.pass(8); const stood = w.win.ON.length; told[0]("with 0 0 0 0"); await w.pass(1);
+    check("the window on Windows is the one of TikNova's games, but here it has no control panel: one round button, for fullscreen, and the game stands still behind the start screen",
+      said.join() === "here" && w.$("#play-full") && !w.$("#play-panel") && w.menu() && w.win.ON.length === stood && w.win.ON.at(-1) === false && !w.wrong(), [said, w.win.ON, w.page.errors]);
     const a = play("home"); await a.pass(0.2);
     check("the start screen is there before the game is", a.menu() && !a.$("#menu").hidden && a.win.BUILT.length === 0 && a.focus() === "play" && a.line("play") === "Start playingLiving room", [a.focus(), a.line("play")]);
     check("it shows the picture of the place meanwhile", a.$("#menu-still").style.backgroundImage === 'url("/living.webp")' && !a.$("#menu").classList.contains("built"));

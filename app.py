@@ -13,6 +13,7 @@ import threading
 import time
 import traceback
 import webbrowser
+from urllib.parse import urlsplit
 
 from tiknova import program
 
@@ -195,7 +196,7 @@ def _stream_would_notice() -> bool:
     """Whether TikNova ending now would take something off a stream: TikTok is connected, or an overlay or a dock is open."""
     from tiknova import tiktok
     from tiknova.core import role_counts
-    return tiktok.status()["state"] in ("connected", "paused") or any(role not in ("dashboard", "preview") for role in role_counts())
+    return tiktok.status()["state"] in ("connected", "paused") or any(role not in ("dashboard", "preview", "bar") for role in role_counts())      # the bar over a game is seen by nobody but the streamer
 
 
 def _open_window(url: str, splash) -> bool:
@@ -210,7 +211,7 @@ def _open_window(url: str, splash) -> bool:
         import webview
     except Exception:  # noqa: BLE001 - pywebview missing or no GUI backend
         return False
-    from tiknova import i18n, paths, play, server
+    from tiknova import cockpit, i18n, panelwindow, paths, play, preview, server
 
     with app.app_context():
         settings = get_settings()
@@ -223,7 +224,8 @@ def _open_window(url: str, splash) -> bool:
     shown = threading.Event()
     try:
         webview.settings["ALLOW_DOWNLOADS"] = True  # for "Save setup to a file"
-        window = webview.create_window(WINDOW_TITLE, url, width=width, height=height, x=x, y=y, min_size=(480, 360), text_select=True)
+        page = url if urlsplit(url).path.strip("/") else url.rstrip("/") + "/?app=1"      # so the dashboard knows that it is this window and not a browser (tiknova/preview.py)
+        window = webview.create_window(WINDOW_TITLE, page, width=width, height=height, x=x, y=y, min_size=(480, 360), text_select=True)
     except Exception as error:  # noqa: BLE001
         logger.warning("No window can be opened here: %s", error)
         return False
@@ -247,6 +249,9 @@ def _open_window(url: str, splash) -> bool:
                                         i18n.t("Quit TikNova?") + "\n\n" + i18n.t("Alerts, overlays and everything else stop until you start TikNova again.")})
 
     def on_closing():
+        if cockpit.leave():                         # it is the control panel beside a game just now: only that closes. A question here would stand on the stream
+            window.confirm_close = False
+            return False
         try:                                        # the window asks by itself after this, on every system, if it is told to
             window.confirm_close = _stream_would_notice()
             words()                                 # the language may have been changed since
@@ -257,13 +262,16 @@ def _open_window(url: str, splash) -> bool:
         try:
             with app.app_context():
                 width, height, x, y = window.width, window.height, window.x, window.y
+                if (own := panelwindow.before()) is not None:      # never the size it has beside a game
+                    width, height, x, y = (own.get(name, 0) for name in ("width", "height", "x", "y"))
                 if width < 400 or height < 300 or x <= -10000:      # minimised: Windows then says -32000 and 160 by 28
-                    return
+                    return None
                 settings = get_settings()
                 settings.window_width, settings.window_height, settings.window_x, settings.window_y = width, height, x, y
                 db.session.commit()
         except Exception as error:  # noqa: BLE001
             logger.error("Could not save the window position: %s", error)
+        return None
 
     try:
         words()                                     # on a Mac the window reads them before it calls on_closing
@@ -271,6 +279,8 @@ def _open_window(url: str, splash) -> bool:
         logger.error("The window keeps its own words: %s", error)
 
     def on_closed():                                # a game in a window of its own would keep the app running, without a dashboard to stop it from
+        cockpit.close()
+        preview.close()
         play.close_all()
         for other in list(webview.windows):
             other.destroy()
@@ -343,8 +353,9 @@ def _self_test(report: str) -> int:
         import pywhispercpp.model  # noqa: F401
 
     def games():
-        from tiknova import play
-        return play.PLAYABLE.values()
+        from tiknova import panelwindow, play, previewwindow
+        panelwindow.front()                         # every function of Windows it needs is there
+        return (*play.PLAYABLE.values(), previewwindow.NAME)
 
     return _trial(report, [("server", True, start), ("TikTok", True, tiktok), ("songs", True, lambda: importlib.import_module("yt_dlp")),
                            ("speech", True, lambda: importlib.import_module("edge_tts")), ("OBS", True, lambda: importlib.import_module("wsproto")), *_shown_parts(games),
@@ -354,7 +365,7 @@ def _self_test(report: str) -> int:
 
 def _shown_parts(names) -> list:
     """The parts of a trial that both programs have: what shows the game, and what is held in the hand. The app works without them: it uses
-    the browser, and has no controllers. ``names`` gives the games that have a window program of their own on Windows (tiknova/gamewindow.py)."""
+    the browser, and has no controllers. ``names`` gives what has a program of its own on Windows (tiknova/gamewindow.py), and is only asked there."""
     import importlib.util
 
     def window():
@@ -370,7 +381,7 @@ def _shown_parts(names) -> list:
         from tiknova import gamewindow
         for name in names() if sys.platform == "win32" else ():
             program = gamewindow.installed(name)
-            # Without an address it says that it failed. That it can say so is what counts: the browser engine may be missing here.
+            # Without an address, or a window it belongs to, it says that it failed. That it can say so is what counts: the browser engine may be missing here.
             said = program and subprocess.run([program], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60).stdout
             if not said or not said.startswith("failed "):
                 raise RuntimeError(name, program, said)

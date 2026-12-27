@@ -99,6 +99,19 @@
         </div>
     </aside>
 
+    {# The control panel (static/js/dashboard/cockpit.js): the Live page beside a 3D game that goes on by itself. The picture of the game is drawn by a
+       window of ours that lies exactly over #ck-game. Both are there only as long as the panel is open. #}
+    <div id="ck-game" class="hidden"></div>
+    <header id="ck-head" class="hidden">
+        <button type="button" class="tn-icon-btn hidden" id="ck-back" data-action="app.tab" data-goto="live" title="Back" aria-label="Back"><i class="fa-solid fa-arrow-left"></i></button>
+        <img src="/static/icon-96.png" alt=""><h2>Control panel</h2>
+        <span class="tn-badge" id="ck-live"></span>
+        <div id="ck-tools">
+            {# #pv-show and #pv-to of the Live page stand here meanwhile #}
+            <button type="button" class="tn-btn-ghost tn-btn-sm" id="ck-close" data-action="cockpit.close"><i class="fa-solid fa-play text-emerald-400"></i> <span>Continue playing</span> <kbd class="tn-key" data-notranslate>F8</kbd><span class="sr-only">Back to the game. The automatic mode gives the wheel back to you.</span></button>
+        </div>
+    </header>
+
     <main class="flex-1 overflow-y-auto tn-scroll p-4 md:p-8 focus:outline-none" id="main-content" tabindex="-1">
         {% for group, items in nav %}{% for id, label, icon, color in items %}
         <section id="section-{{ id }}" class="tn-page hidden" data-section="{{ id }}">
@@ -148,6 +161,7 @@
     <script src="/static/js/dashboard/music.js"></script>
     <script src="/static/js/dashboard/moderation.js"></script>
     <script src="/static/js/dashboard/streams.js"></script>
+    <script src="/static/js/dashboard/preview.js"></script>
     <script src="/static/js/pad.js"></script>
     <script src="/static/js/games/home_feel.js"></script>
     <script src="/static/js/games/home_touch.js"></script>
@@ -155,6 +169,7 @@
     <script src="/static/js/pictures.js"></script>
     <script src="/static/js/dashboard/pictures.js"></script>
     <script src="/static/js/dashboard/dictation.js"></script>
+    <script src="/static/js/dashboard/cockpit.js"></script>
     <script>TN.start();</script>
 </body>
 </html>

@@ -916,7 +916,7 @@
 
     function drive(now, dt) {
       let steer = input.steer(), throttle = input.throttle();
-      const hands = !state.autopilot || input.idle() < 2, fast = now < turbo, sweep = power * (fast ? 2.2 : 1) * (1 + 0.5 * tapPower) * (1 + 0.5 * wild) / TRACK, ax = Math.sin(rider.heading), az = Math.cos(rider.heading);      // sweep: the speed at which the brushes leave nothing behind
+      const hands = state.lent ? false : !state.autopilot || input.idle() < 2, fast = now < turbo, sweep = power * (fast ? 2.2 : 1) * (1 + 0.5 * tapPower) * (1 + 0.5 * wild) / TRACK, ax = Math.sin(rider.heading), az = Math.cos(rider.heading);      // sweep: the speed at which the brushes leave nothing behind
       if (hands && (state.autopilot || input.busy())) handled = performance.now();
       // Dust is work: the thicker it lies before the brushes, the slower the pod goes, just as slow as they need to take all of it. So one
       // pass leaves the deck clean; over a thin film it is quicker, and on the clean deck it glides at full speed.

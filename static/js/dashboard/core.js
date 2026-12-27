@@ -494,7 +494,18 @@ const TN = (function () {
 
   // ── Tabs ────────────────────────────────────────────────────────────────
   function tab(id, definition) { tabs[id] = definition || {}; }
-  function show(id) {
+  let noted = null;                                // the last note
+  /** What is lost when another tab is shown: how far this one was scrolled, and what is typed into it and not saved. For show(id, note). */
+  function asItStands() { noted = { id: current, at: $("#main-content").scrollTop, typed: Array.from(unsaved).map(function (field) { return { field: field, is: holds(field) }; }) }; return noted; }
+  /** The note of the tab that waits under the control panel beside a game. */
+  const waiting = function () { return document.body.classList.contains("cockpit") ? noted : null; };
+  /** Of these fields nothing has to be kept any more: they are stored, or stand where they stood. A field that is left for the control panel is stored only after the note was written. */
+  function settled(which) {
+    unsaved.forEach(function (field) { if (which(field)) unsaved.delete(field); });
+    if (noted) noted.typed = noted.typed.filter(function (one) { return !which(one.field); });
+  }
+  /** `back`: a note. She did not leave that tab herself (cockpit.js), so she is where she was in it, and what she has typed is there again. */
+  function show(id, back) {
     if (!tabs[id] || !$("#section-" + id)) id = "live";
     if (current && current !== id && tabs[current].hide) tabs[current].hide();
     $$("[data-section]").forEach(function (section) { section.classList.toggle("hidden", section.dataset.section !== id); });
@@ -505,12 +516,25 @@ const TN = (function () {
     });
     current = id;
     document.dispatchEvent(new CustomEvent("tn:tab", { detail: { id: id } }));
-    try { localStorage.setItem("tiknova_tab", id); } catch (error) { /* private mode */ }
+    if (!document.body.classList.contains("cockpit")) try { localStorage.setItem("tiknova_tab", id); } catch (error) { /* private mode */ }      // the control panel beside a game shows the Live tab only for as long as it is open
     unsaved.clear();
-    if (outdated) { loadAgain(); return; }
+    const kept = back || waiting();
+    if (outdated && !(kept && (kept.typed.length || openDialogs().length))) { loadAgain(); return; }
     behind = !socket.connected;                    // opened while the app is away: it is filled when the app is back
-    guard(fillTab(id));
-    $("#main-content").scrollTop = 0;
+    const filled = fillTab(id), page = $("#main-content");
+    guard(filled);
+    page.scrollTop = back ? back.at : 0;
+    if (!back) return;
+    const backAgain = function () {
+      if (current !== id) return;
+      back.typed.forEach(function (one) {          // the server's answer has just been written over it
+        if (!one.field.isConnected || one.field.type === "file" || holds(one.field) === one.is) return;
+        if (one.field.type === "checkbox") one.field.checked = one.is; else one.field.value = one.is;
+        one.field.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      page.scrollTop = back.at;
+    };
+    filled.then(backAgain, backAgain);
   }
   /** Fill a tab from the server. Its init runs once, before the first show, and again if the app was away the first time. */
   async function fillTab(id) {
@@ -563,8 +587,8 @@ const TN = (function () {
     guard(result);
     if (!submit && !change) return;
     if (submit && element.closest(".tn-modal")) saving.add(element);
-    Promise.resolve(result).then(function () { unsaved.forEach(function (field) { if (element.contains(field)) unsaved.delete(field); }); },
-      function () { if (change && !TYPED.includes(event.target.type)) unsaved.delete(event.target); })      // a switch or a list that was refused stands where it stood
+    Promise.resolve(result).then(function () { settled(function (field) { return element.contains(field); }); },
+      function () { if (change && !TYPED.includes(event.target.type)) settled(function (field) { return field === event.target; }); })      // a switch or a list that was refused stands where it stood
       .then(function () { saving.delete(element); if (behind || outdated) catchUp(); });
   }
 
@@ -609,13 +633,13 @@ const TN = (function () {
   function loadAgain() {
     if (leaving) return;
     leaving = true;
-    if (window.location.hash) window.history.replaceState(null, "", window.location.pathname);      // the tab is remembered; the one in the address is where the page was opened
+    if (window.location.hash) window.history.replaceState(null, "", window.location.pathname + window.location.search);      // the tab is remembered; the one in the address is where the page was opened. "?app=1" stays: preview.js knows by it that this is the app's window
     window.location.reload();
   }
   function catchUp() {
     if (!socket.connected || openDialogs().length || Array.from(unsaved).some(function (field) { return usable(field) && field.value !== ""; })) return;
     if (outdated) {
-      const answering = $$('[data-answer-bar] [data-bar="text"]').some(function (field) { return usable(field) && field.value !== ""; });
+      const kept = waiting(), answering = kept && kept.typed.length || $$('[data-answer-bar] [data-bar="text"]').some(function (field) { return usable(field) && field.value !== ""; });
       if (answering) setTimeout(catchUp, 3000); else loadAgain();                     // nobody loses half an answer
       return;
     }
@@ -624,7 +648,7 @@ const TN = (function () {
   /** For fields that are stored by themselves a moment later, or by a button of their own: whether something is typed that is not stored. */
   function typing(field, yes) {
     if (yes) { unsaved.add(field); return; }
-    unsaved.delete(field);
+    settled(function (one) { return one === field; });
     if (behind || outdated) catchUp();
   }
   /** The whole page has to be loaded again, as soon as nothing is lost by it. */
@@ -736,7 +760,7 @@ const TN = (function () {
   return {
     $: $, $$: $$, esc: esc, html: html, raw: raw, gameName: gameName, setHTML: setHTML, api: api, post: post, put: put, del: del,
     toast: toast, confirm: confirm, prompt: prompt, copy: copy, modal: modal, form: form, levels: levels, fmt: fmt, overlayUrl: overlayUrl, linkUrl: linkUrl, linksFor: linksFor, idle: idle,
-    debounce: debounce, avatar: avatar, tab: tab, show: show, on: on, start: start, socket: socket, play: play,
+    debounce: debounce, avatar: avatar, tab: tab, show: show, note: asItStands, on: on, start: start, socket: socket, play: play,
     mark: mark, refuse: refuse, fillRules: fillRules, fanField: fanField, showList: showList, gather: gather, flushRows: flushRows, t: t, count: count, lang: LANG,
     sendOnce: sendOnce, sending: sending, status: status, loadStatus: loadStatus, renew: renew, typing: typing, handlers: handlers, tabs: tabs,
   };

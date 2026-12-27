@@ -28,7 +28,7 @@ from werkzeug.exceptions import HTTPException
 
 from . import paths
 
-VERSION = "2.4.3"
+VERSION = "2.5.0"
 VERSION = paths.THIS.version or VERSION      # the game of its own counts by itself (program.py)
 
 # ── Logging ──────────────────────────────────────────────────────────────────
@@ -200,7 +200,7 @@ def _local_requests_only():
 def _headers(response):
     if request.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
-    if request.path == "/" or request.path.startswith("/dock/"):
+    if request.path == "/" or request.path.startswith(("/dock/", "/streambar/")):
         # No other website may show the pages with the buttons inside its own, where a click meant for something else would press
         # them. Overlays are left out: a streamer may have put one into a page of their own.
         response.headers["Content-Security-Policy"] = "frame-ancestors 'self'"
@@ -287,7 +287,7 @@ _EVERYTHING = "gets everything"       # the room of the pages that have not said
 @socketio.on("connect")
 def _socket_connect():
     host, role = _hostname(request.host), (request.args.get("role") or "overlay")[:32]
-    if host not in _LOCAL_HOSTS and (host != OVERLAY_HOST or role in ("dashboard", "dock")):      # the same rule as for the pages (_local_requests_only)
+    if host not in _LOCAL_HOSTS and (host != OVERLAY_HOST or role in ("dashboard", "dock", "bar")):      # the same rule as for the pages (_local_requests_only)
         return False
     if SECOND_DOOR in request.environ:                  # the Companion hears its own selection, in a namespace of its own
         return False

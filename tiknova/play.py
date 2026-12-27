@@ -26,6 +26,7 @@ _windows: dict = {}                                 # game -> its window in the 
 _closed: dict = {}                                  # game -> when that window was closed
 _opening = threading.Lock()                         # a second click waits until the first one has its window
 JUST_CLOSED = 8.0                                   # a little longer than a game still counts as open after that (hosted.py, SEAT_SECONDS)
+listeners: list = []                                # who is told what happens to the window of a game: function(game, window, what, more). See _heard and cockpit.py
 
 
 def _toolkit():
@@ -84,6 +85,19 @@ def _closing(game: str, window=None) -> None:
         return                                        # it never showed the game, or the next one is there already
     remember(game, window)
     _closed[game] = time.monotonic()
+    _heard(game, window, "closed")
+
+
+def _heard(game: str, window, what: str, more: str = "") -> None:
+    """Something for the stream bar and the control panel: the window is "opened" or "closed", or its program has said something (gamewindow.py)."""
+    if _windows.get(game) is window:
+        for tell in listeners:
+            tell(game, window, what, more)
+
+
+def open_windows() -> dict[str, "gamewindow.GameWindow"]:
+    """The games that are open in a window of a program of their own."""
+    return {game: window for game, window in list(_windows.items()) if isinstance(window, gamewindow.GameWindow) and window.open and not window.error}
 
 
 def _open(toolkit, game: str, url: str, shape: str) -> None:
@@ -98,8 +112,10 @@ def _open(toolkit, game: str, url: str, shape: str) -> None:
     if program := gamewindow.installed(PLAYABLE[game]):
         try:
             before = game in cfg_get(PLACES)
-            _windows[game] = window = gamewindow.GameWindow(program, url, place, lambda moved: _moved(game, moved), lambda closed: _closing(game, closed), lambda kind, there: _picture_moved(game, kind, there))
+            _windows[game] = window = gamewindow.GameWindow(program, url, place, lambda moved: _moved(game, moved), lambda closed: _closing(game, closed), lambda kind, there: _picture_moved(game, kind, there),
+                                                                     lambda heard, what, more="": _heard(game, heard, what, more))
             if window.appeared():
+                _heard(game, window, "opened")
                 if not cfg_get(PROGRAMS).get(game):
                     cfg_update(PROGRAMS, {game: True})
                     if before:                        # played with an older version: what captures the window of TikNova.exe finds only the dashboard now

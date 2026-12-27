@@ -32,7 +32,7 @@ posix = pytest.mark.skipif(sys.platform == "win32", reason="Linux packages, trie
 def test_only_what_the_game_reaches_is_packed(tmp_path):
     needed, needless = build_desktop.modules()
     assert {"alone", "core", "levels", "pads", "gamepad", "gamewindow", "picturewindow", "updater", "install", "signature", "program", "audience", "tiktok", "gifts", "room"} <= needed
-    assert {"server", "account", "engine", "tts", "music", "companion", "keys", "home", "hosted"} <= needless and len(needed) < 30, sorted(needed)
+    assert {"server", "account", "engine", "tts", "music", "companion", "keys", "home", "hosted", "cockpit", "panelwindow", "preview", "previewwindow"} <= needless and len(needed) < 30, sorted(needed)
     assert not {"TikTokLive", "TikTokLiveProto", "pydantic"} & set(build_desktop.UNUSED), "without these nobody on TikTok can play along"
     code = "import sys; sys.path[:0] = ['.', 'scripts']; import build_desktop; print('\\n'.join(build_desktop.files()))"      # in a process of its own, as when it is built: the pages of the two programs are never loaded together
     done = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env={**os.environ, "VACUUMADVENTURE_DATA_DIR": str(tmp_path), "TIKNOVA_DATA_DIR": str(tmp_path)}, capture_output=True, text=True, timeout=60)
@@ -40,7 +40,7 @@ def test_only_what_the_game_reaches_is_packed(tmp_path):
     files = set(done.stdout.splitlines())
     assert {"static/js/alone/menu.js", "static/js/alone/updates.js", "static/i18n/de.json", "static/i18n/_alone/de.json", "templates/overlays/home.html", "templates/overlays/shine.html", "templates/alone/menu.html", "templates/dashboard/worlds.html", "static/icon.png",
             "static/vendor/three/three.module.js", "static/img/apps/vacuumadventure.png", "LICENSE", "NOTICE.md", "licences/SDL3.txt"} <= files
-    assert not [name for name in files if name.startswith(("paid/", "tests/", "templates/dashboard.html", "static/js/dashboard", "static/js/companion", "mobile/", "desktop/"))]
+    assert not [name for name in files if name.startswith(("paid/", "tests/", "templates/dashboard.html", "static/js/dashboard", "static/js/companion", "templates/streambar.html", "mobile/", "desktop/"))]
     asked = {f"templates/{name}" for path in files if path.endswith(".html") for name in re.findall(r"""(?:extends|include|import|from) ["']([\w/]+\.html)["']""", (ROOT / path).read_text(encoding="utf-8"))}
     assert asked <= files, asked - files
     assert not {"static/js/alone/phone.js", "static/js/alone/first.js"} & files, "these are for phones"

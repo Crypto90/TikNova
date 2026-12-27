@@ -1,6 +1,7 @@
 """The Companion (tiknova/companion.py): a phone gets what is named for it, and nothing else. What leaves the computer here is
 the point of most of these tests, so they ask over the real listener wherever that is where a mistake would show."""
 import contextlib
+import errno
 import json
 import logging
 import re
@@ -226,7 +227,7 @@ CHANGES = {"/api/tiktok/connect", "/api/timer/start", "/api/timer/pause", "/api/
            "/api/vault/extra", "/api/vault/new", "/api/vault/show", "/api/versus/new", "/api/island/start", "/api/island/rescue", "/api/island/stop", "/api/drift/asteroids", "/api/drift/new",
            "/api/stardrop/shuffle", "/api/lamp/night", *(f"/api/{game}/{what}" for game in ("sprint", "quiz", "guess") for what in ("skip", "drop", "stop")), "/api/quiz/ask", "/api/guess/ask", "/api/guess/solve", "/api/gifts/choose"}
 FILL = {"level": "living", "action": "nonsense", "game": "battle", "what": "clear", "rule_id": "7", "goal_id": "7", "number": "7", "command_id": "7", "given": "key", "username": "mia",
-        "filename": "x.txt", "overlay_id": "alerts", "dock_id": "chat", "name": "x"}
+        "filename": "x.txt", "overlay_id": "alerts", "dock_id": "chat", "name": "x", "part": "top"}
 
 
 def _addresses_of_the_app():
@@ -1002,10 +1003,12 @@ def test_a_change_carries_nothing_behind_its_address(api, door):
 
 
 def test_messages_of_a_live_connection_have_an_end(api, door):
-    phone = enter(api, door)
-    line = phone.live()
-    line.send("x" * (companion.MESSAGE_MOST + 1))
-    assert heard(line)[-1] == "closed"
+    phone, before = enter(api, door), set(companion._lines)
+    for _ in range(6):                                           # whoever waited for the message is not forgotten there: that depends on who is quicker
+        line = phone.live()
+        line.send("x" * (companion.MESSAGE_MOST + 1))
+        assert heard(line)[-1] == "closed"
+    _until(lambda: set(companion._lines) <= before)
     line = phone.live()
     line.send("40/companion,")
     heard(line)
@@ -1028,11 +1031,257 @@ def test_a_live_connection_takes_only_what_the_page_says(api, door, caplog, monk
         line.send("42/companion," + odd)
     line.send('451-/companion,[["a"],{"_placeholder":true,"num":0}]')
     line.send(b"\x00\x01")
+    for hidden in ("4\uff11/companion,", "\uff141/companion,", '4\uff12/companion,["disconnect"]', "4\u0661/companion,", "bMS9jb21wYW5pb24s"):      # digits of other scripts, which count as numbers in Python
+        line.send(hidden)
     line.send('42/companion,["listen",["match",7,["x"]]]')          # and what the page does say still gets through
     time.sleep(0.5)
     emit("match", {}, to="dashboard")
     assert heard(line, 2) == ['42/companion,["match",{}]']
     assert not fell and not [record for record in caplog.records if record.name == "tiknova"], [fell, caplog.records]
+    assert len(companion._here) == 1
+
+
+class Slow:
+    """A phone in a weak network: it takes in little at a time, and nothing it does not ask for. It reads the frames by itself, so a broken one shows."""
+
+    def __init__(self, door: str, key: str, *events: str):
+        host = door.removeprefix("http://")
+        self.line, self.kept = socket.socket(), b""
+        self.line.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 32 * 1024)      # counts only when it is said before the line begins
+        self.line.settimeout(10)
+        self.line.connect(("127.0.0.1", int(host.rsplit(":", 1)[1])))
+        self.line.sendall("\r\n".join(["GET /socket.io/?EIO=4&transport=websocket HTTP/1.1", f"Host: {host}", f"Origin: {door}", f"Cookie: {companion.COOKIE}={key}",
+                                       "Connection: Upgrade", "Upgrade: websocket", "Sec-WebSocket-Version: 13", "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==", "", ""]).encode())
+        while b"\r\n\r\n" not in self.kept:
+            self.kept += self.line.recv(1)
+        assert self.kept.startswith(b"HTTP/1.1 101"), self.kept
+        self.kept = b""
+        with companion._lock:                                                      # the door's end of this line
+            self.end = next(line for line in companion._lines if line.fileno() > 0 and line.getpeername() == self.line.getsockname())
+        self.end.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 32 * 1024)        # how much a system keeps for whoever does not read differs a lot
+        self.say("40/companion,")
+        while not self.frame()[1].startswith(b"40/companion,"):                    # the answer to it, the last thing said at the beginning
+            pass
+        self.say("42/companion," + json.dumps(["listen", events]))
+        _until(lambda: all(core.socketio.server.manager.rooms.get(companion.SPACE, {}).get(event) for event in events))
+
+    def is_kept(self) -> bool:
+        return self.end in companion._lines
+
+    def _take(self, number: int) -> bytes:
+        while len(self.kept) < number:
+            part = self.line.recv(8192)
+            if not part:
+                raise ConnectionError("the line was cut")
+            self.kept += part
+            time.sleep(0.002)
+        taken, self.kept = self.kept[:number], self.kept[number:]
+        return taken
+
+    def frame(self) -> tuple[int, bytes]:
+        kind, size = self._take(2)
+        if size > 125:
+            size = int.from_bytes(self._take(2 if size == 126 else 8), "big")
+        return kind, self._take(size)
+
+    def say(self, text: str, kind: int = 0x81) -> None:
+        said = text.encode()
+        assert len(said) < 126
+        self.line.sendall(bytes([kind, 0x80 | len(said), 0, 0, 0, 0]) + said)
+
+
+TEXT, PING, PONG = 0x81, 0x89, 0x8A
+LONG = {"queue": [{"id": number, "title": f"Song {number} " + "la " * 80} for number in range(2000)]}      # some 540 KB
+
+
+def test_the_line_knows_what_is_asked_of_it():
+    """simple_websocket sends with one function up to 1.1 and with another one since 1.2. Without the right one no phone gets a live connection at all."""
+    asked = set(re.findall(r"self\.sock\.(\w+)", Path(sys.modules["simple_websocket.ws"].__file__).read_text(encoding="utf-8")))
+    with contextlib.closing(socket.socket()) as line:
+        assert (asked | {"send", "sendall"}) - set(dir(companion._Whole(line))) == set()
+
+
+def test_a_line_the_system_has_given_up_is_asked_once():
+    """Python calls that a TimeoutError as well, and it comes at once and each time."""
+    asked = []
+
+    class Dead(socket.socket):
+        def recv(self, size):
+            asked.append(size)
+            raise OSError(errno.ETIMEDOUT, "the other side does not answer")
+
+        def send(self, data):
+            return self.recv(len(data))
+
+    for ask in ("recv", "send", "sendall"):
+        with contextlib.closing(Dead()) as line, pytest.raises(TimeoutError):
+            getattr(companion._Whole(line), ask)(8 if ask == "recv" else b"some more")
+    assert len(asked) == 3
+
+
+def test_a_long_message_reaches_a_slow_phone_as_a_whole(api, door):
+    slow = Slow(door, enter(api, door).key(), "queue_update", "chat_message")
+    emit("queue_update", LONG)
+    emit("chat_message", {"message": "after it"})
+    time.sleep(0.3)                                              # the line is full by now, with the message under way
+    slow.say("there?", PING)                                     # what is answered in the meantime does not land in the middle of it
+    said = [slow.frame() for _ in range(3)]
+    assert sorted(kind for kind, _ in said) == [TEXT, TEXT, PONG], [(kind, text[:80]) for kind, text in said]
+    assert [json.loads(text.decode().split(",", 1)[1]) for kind, text in said if kind == TEXT] == [["queue_update", LONG], ["chat_message", {"message": "after it"}]]
+    assert (PONG, b"there?") in said
+
+
+def test_a_phone_that_takes_nothing_is_let_go(api, door, monkeypatch):
+    """It goes on asking, so it is not silent. But nothing gets through to it, and whoever waits for that waits for nothing."""
+    monkeypatch.setattr(companion, "SILENT_SECONDS", 1)
+    slow, began = Slow(door, enter(api, door).key(), "queue_update"), time.monotonic()
+    emit("queue_update", LONG)
+    while slow.is_kept() and time.monotonic() - began < 8:
+        with contextlib.suppress(OSError):
+            slow.say("there?", PING)
+        time.sleep(0.1)
+    assert not slow.is_kept() and not companion._here, "its line and its threads are still kept"
+
+
+def test_what_waits_for_a_phone_has_an_end(api, door, monkeypatch):
+    """Everything it does not take in stays in the memory of the app. That ends long before its silence does, and another phone does not notice."""
+    slow, quick = Slow(door, enter(api, door).key(), "queue_update"), enter(api, door).live()
+    quick.send("40/companion,")
+    heard(quick)
+    quick.send('42/companion,["listen",["queue_update"]]')
+    _until(lambda: len(core.socketio.server.manager.rooms[companion.SPACE].get("queue_update", ())) == 2)
+    lines = [core.socketio.server.eio.sockets[line] for _, line in core.socketio.server.manager.get_participants(companion.SPACE, "queue_update")]
+    size, told, ended, end = len(json.dumps(LONG)), 0, [], companion._end
+    monkeypatch.setattr(companion, "_end", lambda line: ended.append(line) or end(line))
+    while not ended and told < 60:                               # how much a system takes in for a phone that does not read differs a lot
+        emit("queue_update", LONG)
+        assert json.loads(quick.receive(timeout=5).split(",", 1)[1]) == ["queue_update", LONG]
+        told += 1
+    assert slow.end in ended, f"{told * size >> 20} MB wait for it"
+    _until(lambda: not slow.is_kept(), 2)
+    assert told * size > companion.WAITING_MOST, "let go too early"
+    _until(lambda: len(companion._here) == 1 and not any(line.queue.qsize() for line in lines))      # and nothing of it is kept
+    monkeypatch.setattr(companion, "WAITING_MOST", 1000)         # one message alone is never too much
+    emit("queue_update", LONG)
+    assert json.loads(quick.receive(timeout=5).split(",", 1)[1]) == ["queue_update", LONG]
+
+
+@pytest.mark.parametrize("last", ["x", "1", "41/companion,"])
+def test_nothing_is_kept_for_a_line_that_is_over(api, door, last):
+    """The first word is no packet, and engine.io falls over it without noticing the end. The others are goodbyes, its own and the one of Socket.IO, after
+    which nothing new is said to the line and nobody would look how much waits."""
+    before = set(threading.enumerate())
+    slow = Slow(door, enter(api, door).key(), "queue_update")
+    reader, = (thread for thread in set(threading.enumerate()) - before if "Base._thread" in thread.name)
+    (_, name), = core.socketio.server.manager.get_participants(companion.SPACE, "queue_update")
+    line = core.socketio.server.eio.sockets[name]
+    for _ in range(40):                                          # the first ones are in the hands of whoever sends, the others wait
+        emit("queue_update", LONG)
+        time.sleep(0.01)
+        if line.queue.qsize() > 3:
+            break
+    assert line.queue.qsize() > 3
+    slow.say(last)
+    _until(lambda: not slow.is_kept() and not reader.is_alive(), 2)
+    for _ in range(3):
+        emit("queue_update", LONG)
+    assert line.queue.qsize() < 2 and not line.queue.size, "it is still told everything"      # the sign that it is over may lie there
+    assert line.closed and not companion._here, "it still counts as here"
+
+
+def _engine_line():
+    """The only live connection as engine.io knows it."""
+    name, = companion._here
+    return core.socketio.server.eio.sockets[core.socketio.server.manager.eio_sid_from_sid(name, companion.SPACE)]
+
+
+def test_a_sleeping_phone_is_not_here_after_the_end(api, door):
+    """It owes an answer to a ping, and engine.io notices only when somebody wants to tell it something: here the goodbye when the Companion is switched off.
+    Then the event that takes it off the list does not come."""
+    slow = Slow(door, enter(api, door).key())
+    line = _engine_line()
+    line.last_ping = time.time() - 1000
+    companion._cut()
+    _until(lambda: not slow.is_kept() and not companion._here, 2)
+
+
+def test_whoever_gives_no_sign_of_life_is_over_for_good(api, door):
+    slow = Slow(door, enter(api, door).key())
+    line = _engine_line()
+    line.last_ping = time.time() - 1000
+    line.check_ping_timeout()                                    # as engine.io does it now and then
+    end = time.monotonic() + 2
+    with contextlib.suppress(OSError):                           # a sign that nobody asked for, and that kept the line
+        while slow.is_kept() and time.monotonic() < end:
+            slow.say("later", PONG)
+            time.sleep(0.05)
+    assert not slow.is_kept()
+    assert not companion._here and not core.socketio.server.manager.rooms.get(companion.SPACE)
+
+
+def test_a_silent_phone_is_let_go(api, door, monkeypatch):
+    monkeypatch.setattr(companion, "SILENT_SECONDS", 1)
+    slow = Slow(door, enter(api, door).key())
+    assert slow.is_kept()
+    _until(lambda: not slow.is_kept() and not companion._here)
+    with pytest.raises(ConnectionError):
+        while True:                                              # what it was told before
+            slow.frame()
+
+
+def _flood(slow: Slow) -> None:
+    with contextlib.suppress(OSError):                           # cut while it still talks
+        for _ in range(companion.MESSAGES * 20):
+            slow.say('42/companion,["listen",[]]')
+
+
+@pytest.mark.parametrize("what", ["is removed", "is removed after closing its half", "closes its half", "says goodbye", "says goodbye and nonsense", "floods the door"])
+def test_nobody_is_kept_in_the_middle_of_a_long_message(api, door, what):
+    """The message would take SILENT_SECONDS to be given up. Whoever is out before that is out at once, and all that waited at the line with them."""
+    before = set(threading.enumerate())
+    slow = Slow(door, enter(api, door).key(), "queue_update")
+    reader, = (thread for thread in set(threading.enumerate()) - before if "Base._thread" in thread.name)
+    emit("queue_update", LONG)
+    time.sleep(0.3)
+    began = time.monotonic()
+    if "half" in what:
+        slow.line.shutdown(socket.SHUT_WR)
+    if "removed" in what:
+        api.post("/api/companion/remove", id=api.get("/api/companion")["devices"][0]["id"])
+    if "goodbye" in what:
+        slow.say("", 0x88)
+    if "nonsense" in what:
+        slow.say("", 0x8F)
+    if "flood" in what:
+        _flood(slow)
+    _until(lambda: not slow.is_kept() and not reader.is_alive())
+    assert time.monotonic() - began < 2
+    with pytest.raises(ConnectionError):
+        while True:                                              # what it was told before
+            slow.frame()
+
+
+def test_a_goodbye_is_answered(api, door, monkeypatch):
+    """The answer comes from another thread than the one that ends the line, and it may have to wait for a message that is just being sent."""
+    begin, send, ends = companion._Whole.__init__, companion._Whole.send, []
+    monkeypatch.setattr(companion._Whole, "__init__", lambda self, line: begin(self, line) or ends.append(self))
+    key = enter(api, door).key()
+    slow = Slow(door, key)
+    with ends[-1].turn:
+        slow.say("", 0x88)
+        time.sleep(0.1)
+    assert slow.frame()[0] == 0x88, "cut, because the line was busy for a moment"
+    slow = Slow(door, key)
+    monkeypatch.setattr(companion._Whole, "send", lambda self, data: time.sleep(0.1) or send(self, data))
+    slow.say("", 0x88)
+    assert slow.frame()[0] == 0x88, "cut, before the answer was sent"
+
+
+def test_words_that_are_no_packet_end_the_line_at_once(api, door, monkeypatch):
+    monkeypatch.setattr(companion, "GOODBYE_SECONDS", 10)        # nobody said goodbye, so nobody waits for that, and nobody goes on reading in the meantime
+    slow = Slow(door, enter(api, door).key())
+    slow.say("x")
+    _until(lambda: not slow.is_kept())
 
 
 def test_nonsense_does_not_fill_the_log(api, door, caplog, monkeypatch):

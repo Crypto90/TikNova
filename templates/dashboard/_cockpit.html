@@ -1,0 +1,16 @@
+{# The stream bar over a game and the control panel beside it (tiknova/cockpit.py): the switches, and what has to be known before they are used.
+   It stands in the tab of every game whose window can have them, so nothing here has an id: static/js/dashboard/cockpit.js fills all of them. #}
+<section class="tn-card space-y-4" data-cockpit>
+    <h4 class="tn-card-title"><i class="fa-solid fa-table-columns text-sky-300"></i> While you play: stream bar and control panel</h4>
+    <p class="tn-hint">Only you see it. A thin bar over the game shows your live time, viewers, coins, the match and the chat. F8 slides TikNova in beside the game while the automatic mode drives on, and F8 again gives the wheel back to you. The live time counts from the moment TikNova has connected to your LIVE.</p>
+    <p class="text-sm text-amber-300 hidden" data-cockpit-why role="status"></p>
+    <div class="space-y-4 hidden" data-cockpit-works>
+        <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <label class="tn-switch"><input type="checkbox" data-set="on" data-change="cockpit.set"><span></span> Show both while I play</label>
+            <label class="tn-switch"><input type="checkbox" data-set="bar" data-change="cockpit.set"><span></span> The bar over the game</label>
+            <label class="tn-switch"><input type="checkbox" data-set="chat" data-change="cockpit.set"><span></span> With the chat at the bottom right</label>
+            <label class="flex items-center gap-2 text-sm text-gray-300">Coins from which a gift is shown large <input class="tn-input !w-28 !py-1.5" type="number" min="1" max="1000000" data-set="gift_from" data-change="cockpit.set"></label>
+        </div>
+        <p class="tn-hint">Windows leaves both out of every recording of your screen, so they are not in screenshots either. Only a capture card or a second computer that films your screen sees them: leave it off there. If you stream your whole screen, your viewers still see the mouse.</p>
+    </div>
+</section>

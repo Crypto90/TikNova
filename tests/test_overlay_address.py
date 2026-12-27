@@ -88,7 +88,7 @@ def test_the_two_names_do_not_reach_each_other(client):
 
 def test_an_overlay_is_connected_and_never_as_the_dashboard(client):
     headers = {"Host": OVERLAY_HOST + ":5000", "Origin": f"http://{OVERLAY_HOST}:5000"}
-    for role, accepted in (("chat", True), ("alerts-2", True), ("home", True), ("dashboard", False), ("dock", False)):
+    for role, accepted in (("chat", True), ("alerts-2", True), ("home", True), ("dashboard", False), ("dock", False), ("bar", False)):
         page = socketio.test_client(app, query_string="role=" + role, headers=headers, flask_test_client=client)
         assert page.is_connected() is accepted, role
         if accepted:

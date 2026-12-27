@@ -98,12 +98,14 @@ jobs:
         run: python -m pip install -r requirements-dev.txt
       - name: SDL, the library for game controllers
         run: python scripts/fetch_sdl.py       # named with version and checksum in the script, like the packages
-      - name: The programs the games open in
+      - name: The programs the games and the preview open in
         if: runner.os == 'Windows'
         run: |
           python scripts/build_game_windows.py
           python tests/real_capture.py          # by itself, so it cannot be left out unseen and what it measured can be read
           python tests/real_pictures.py         # the same for the other pictures of a game
+          python tests/real_preview.py          # and for the preview of the Live page, with a made-up LIVE Studio
+          python tests/real_cockpit.py          # and for what only the streamer may see: the stream bar and the control panel
         shell: bash
       - name: Tests
         shell: bash

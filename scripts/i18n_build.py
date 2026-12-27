@@ -82,6 +82,7 @@ def from_page() -> list[str]:
             found += i18n.collect_html(render_template("dock.html", dock=dock))
         for page in ("companion.html", "companion_door.html"):
             found += i18n.collect_html(render_template(page, version=VERSION, playable=play.PLAYABLE))
+        found += i18n.collect_html(render_template("streambar.html", version=VERSION))
         for overlay in pages.OVERLAYS:
             found += i18n.collect_html(render_template("widget.html", theme="modern", version=VERSION) if overlay.get("path") else render_template(f"overlays/{overlay['id']}.html", overlay=overlay))
     return found
@@ -350,8 +351,8 @@ def said_by_server(source: str) -> list[str]:
 
 
 def scripts() -> list[str]:
-    """The files whose scripts put words on the screen: the dashboard's tabs, the docks for OBS, the Companion and the overlays."""
-    return (sorted(glob.glob(os.path.join(ROOT, "static", "js", "dashboard", "*.js"))) + [os.path.join(ROOT, "static", "js", "worldclock.js"), os.path.join(ROOT, "static", "js", "art.js"), os.path.join(ROOT, "static", "js", "gift_sets.js"), os.path.join(ROOT, "templates", "dock.html")]
+    """The files whose scripts put words on the screen: the dashboard's tabs, the docks for OBS, the stream bar over a game, the Companion and the overlays."""
+    return (sorted(glob.glob(os.path.join(ROOT, "static", "js", "dashboard", "*.js"))) + [os.path.join(ROOT, "static", "js", "worldclock.js"), os.path.join(ROOT, "static", "js", "art.js"), os.path.join(ROOT, "static", "js", "gift_sets.js"), os.path.join(ROOT, "templates", "dock.html"), os.path.join(ROOT, "templates", "streambar.html")]
             + sorted(glob.glob(os.path.join(ROOT, "static", "js", "companion", "*.js")))
             + sorted(glob.glob(os.path.join(ROOT, "templates", "overlays", "*.html"))) + [os.path.join(ROOT, "templates", "widget.html")])
 
@@ -364,7 +365,7 @@ def collect() -> list[str]:
         if os.path.basename(path) == "widget.html":
             found += re.findall(r'TN_I18N \|\| \{\}\)\["([^"]+)"\]', source)      # the song player has no overlay.js
             continue
-        if os.path.basename(os.path.dirname(path)) in ("overlays", "companion") or path.endswith(("art.js", "gift_sets.js")):      # they say everything through say(…); the rest of it is drawing, or the names of gifts
+        if os.path.basename(os.path.dirname(path)) in ("overlays", "companion") or path.endswith(("art.js", "gift_sets.js", "streambar.html")):      # they say everything through say(…); the rest of it is drawing, or the names of gifts
             found += from_calls(source)
         else:
             found += from_templates(source) + from_strings(source) + from_glued(source) + from_calls(source)

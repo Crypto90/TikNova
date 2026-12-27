@@ -289,7 +289,7 @@
 
     const foot = function () { return place.dip && place.dip.on ? place.dip.y : place.layer && place.layer.below ? place.layer.ground(rider.x, rider.z) : undefined; };      // where the robot is not on the ground of the place: in a pocket, below a board
     function drive(now, dt) {
-      const hands = !state.autopilot || input.idle() < 2, fast = now < turbo, sin = Math.sin(rider.heading), cos = Math.cos(rider.heading), whirls = now < twist;
+      const hands = state.lent ? false : !state.autopilot || input.idle() < 2, fast = now < turbo, sin = Math.sin(rider.heading), cos = Math.cos(rider.heading), whirls = now < twist;
       let steer = input.steer(), throttle = input.throttle();
       if (!hands) { if (jam && now >= cranked) crank(); const way = place.layer && place.layer.out && place.layer.out(rider) || lanes.step(now, dt, rider); steer = way.steer; throttle = way.throttle; }
       if (hands && (state.autopilot || input.busy())) handled = now;

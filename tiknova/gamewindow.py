@@ -76,12 +76,13 @@ def _let_through(process: int) -> None:
 class GameWindow:
     """One of these programs while it runs. For play.py it is a window like one of pywebview."""
 
-    def __init__(self, path: str, address: str, place: dict, moved, closed, picture_moved=lambda _kind, _place: None):
+    def __init__(self, path: str, address: str, place: dict, moved, closed, picture_moved=lambda _kind, _place: None, heard=lambda _window, _what, _more="": None):
         """``place`` as create_window() takes it. In a thread of its own ``moved`` is called with this object when the game is shown and
         whenever its window has another place or size, and ``closed`` when it closes; ``picture_moved`` with the kind and the place of
-        another picture of the game (pictures.py), whose window belongs to the same program."""
-        self.open, self.place, self.error = True, None, ""
-        self._moved, self._closed, self._picture_moved, self._answered = moved, closed, picture_moved, threading.Event()
+        another picture of the game (pictures.py), whose window belongs to the same program. ``heard`` with this object and what concerns
+        the stream bar and the control panel (cockpit.py): a key, that the game is in front again, and what became of the bar."""
+        self.address, self.open, self.place, self.error, self.handle = address, True, None, "", 0      # handle: the number Windows gives the window; 0 with a program from before there was a bar
+        self._moved, self._closed, self._picture_moved, self._heard, self._answered, self._line = moved, closed, picture_moved, heard, threading.Event(), threading.Lock()
         at = [place["x"], place["y"]] if place.get("x") is not None and place.get("y") is not None else []
         browser = os.path.join(paths.DATA_DIR, "webview-" + os.path.splitext(os.path.basename(path))[0])      # not shared with the dashboard: so the sound of a game can be captured by itself
         self._process = subprocess.Popen([path, address, browser, *map(_number, (place["width"], place["height"], *at))], cwd=os.path.dirname(path), env=desktop.clean_environment(),
@@ -109,9 +110,17 @@ class GameWindow:
                 elif word == "picture":              # picture <kind> <x> <y> <width> <height>
                     kind, *numbers = rest.split()
                     self._picture_moved(kind, dict(zip(("x", "y", "width", "height"), map(float, numbers))))
+                elif word == "window":
+                    self.handle = int(rest)
                 elif word == "ready":
                     self._answered.set()
                     self._moved(self)
+                elif word == "key":                  # key F8 | key F9
+                    self._heard(self, "key", rest)
+                elif word == "active":
+                    self._heard(self, "active")
+                elif word == "bar":                  # bar on | bar refused <why>
+                    self._heard(self, "bar", rest)
                 elif word == "failed":
                     self.error = rest or "it says no reason"
                 elif word == "closed":               # its program ends a moment later
@@ -131,8 +140,9 @@ class GameWindow:
 
     def _say(self, *words) -> None:
         try:
-            self._process.stdin.write(" ".join(map(str, words)) + "\n")
-            self._process.stdin.flush()
+            with self._line:                         # the page asks, and cockpit.py says something of its own accord
+                self._process.stdin.write(" ".join(map(str, words)) + "\n")
+                self._process.stdin.flush()
         except (OSError, ValueError):                # it has just been closed
             pass
 
@@ -151,6 +161,26 @@ class GameWindow:
         one that is there. ``dots``: exactly so many dots of the screen instead, also over its edge."""
         at = [_number(place["x"]), _number(place["y"])] if place.get("x") is not None and place.get("y") is not None else []
         self._say("picture", kind, "dots" if dots else "inner", *(dots or (_number(place["width"]), _number(place["height"]))), *at)
+
+    def bar(self, above: str, chat: str) -> None:
+        """What lies over the game for the streamer alone: the address of the strip and the one of the chat, "" for none."""
+        self._say("bar", *((above, chat or "-") if above else ("none",)))
+
+    def keys(self, panel: bool, there: bool, button: bool) -> None:
+        """Which keys TikNova wants to hear of while the game has the keyboard, F8 and F9, and whether the page shows its button for the panel."""
+        self._say("keys", int(panel), int(there), int(button))
+
+    def drive(self, lent: bool) -> None:
+        """The automatic mode has the wheel for as long as the control panel is open. What the streamer has switched on stays as it is."""
+        self._say("drive", int(lent))
+
+    def give(self, window: int) -> None:
+        """The program of the game brings that window to the front: it is the one that is there, and Windows lets no other do it."""
+        self._say("give", int(window))
+
+    def levels(self) -> None:
+        """The page opens its list of levels."""
+        self._say("levels")
 
     def destroy(self) -> None:
         """Close it, and see to it that it is gone."""
