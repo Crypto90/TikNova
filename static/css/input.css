@@ -40,6 +40,8 @@
   .tn-hero-name { @apply text-white leading-none; font-family: "VA Mark", Inter, "Segoe UI", system-ui, sans-serif; font-weight: 900; font-size: clamp(1.9rem, 4.4vw, 3.25rem); letter-spacing: -.02em; }
   .tn-hero-slogan { @apply text-lg sm:text-xl font-bold text-white leading-snug pt-1; }
   .tn-hero-line { @apply text-sm text-gray-200; }
+  .tn-hero-pad { @apply inline-flex items-center gap-2 text-left text-sm font-bold text-white pt-1 hover:underline underline-offset-4; }
+  .tn-hero-pad i { @apply text-lg text-brand-300; }
   @media (max-width: 767px) {      /* narrow: the picture on top, the words below it */
     .tn-hero { padding-top: 12rem; }
     .tn-hero-picture { height: 17rem; object-position: 66% 60%; }

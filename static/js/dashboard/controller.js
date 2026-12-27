@@ -19,6 +19,11 @@
       : lost ? TN.t("Only the browser's simple controller support is available here. Press a button on the controller so that the browser finds it.")
       : TN.t("No controller found yet. Plug one in or switch it on; it appears here by itself.");
     $("#controller-pad").textContent = words;
+    // In the banner of every game: what there is to feel, and once a controller is there, which one it is
+    document.querySelectorAll("[data-controller-words]").forEach(function (one) {
+      one.textContent = config.on && it ? it.name + " · " + TN.t("connected") : TN.t("With a controller you feel every floor, best of all with a DualSense");
+      one.toggleAttribute("data-notranslate", !!(config.on && it));
+    });
   }
   /** What a moment of the game feels like, without the game. */
   function play(name) {
@@ -51,6 +56,7 @@
     },
     hide() { open = false; if (pad) { sample += 1; pad.awake(false); } },
   };
+  TN.on("controller.card", function () { $("#controller").scrollIntoView({ behavior: "smooth", block: "start" }); });
   TN.on("controller.config", async function () { await post("/api/controller/config", TN.form.read($("#controller"))); });      // every page hears of it, this one too (pad_state)
   TN.on("controller.sample", function (button) {
     if (!pad.pad) { TN.toast("No controller found yet. Plug one in or switch it on; it appears here by itself.", "info"); return; }

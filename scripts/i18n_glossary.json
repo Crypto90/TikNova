@@ -2823,7 +2823,8 @@
 "on": "an",
 "{0} sent {1}": "{0} hat {1} geschickt",
 "{0} · {1} coins": "{0} · {1} Münzen",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows würde jetzt fragen, ob TikNova das Mikrofon verwenden darf, und Ihre Zuschauer könnten das sehen. Gehen Sie zurück ins Spiel, öffnen Sie TikNova wie gewohnt und drücken Sie diesen Knopf dort einmal."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows würde jetzt fragen, ob TikNova das Mikrofon verwenden darf, und Ihre Zuschauer könnten das sehen. Gehen Sie zurück ins Spiel, öffnen Sie TikNova wie gewohnt und drücken Sie diesen Knopf dort einmal.",
+"With a controller you feel every floor, best of all with a DualSense": "Mit einem Controller spüren Sie jeden Boden, am besten mit einem DualSense"
 },
 "tl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Idagdag ang mga overlay sa streaming program mo.</1> Sa OBS: Sources → + → Browser, tapos i-paste ang link ng overlay. Sa TikTok LIVE Studio: Add Source → Link. Nasa tab na Overlays ang lahat ng link.",
@@ -3866,7 +3867,8 @@
 "on": "naka-on",
 "{0} sent {1}": "Nagpadala si {0} ng {1}",
 "{0} · {1} coins": "{0} · {1} coin",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Itatanong ngayon ng Windows kung puwedeng gamitin ng TikNova ang mic, at baka makita iyon ng mga viewer mo. Bumalik sa laro, buksan ang TikNova gaya ng dati at pindutin doon ang button na ito nang isang beses."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Itatanong ngayon ng Windows kung puwedeng gamitin ng TikNova ang mic, at baka makita iyon ng mga viewer mo. Bumalik sa laro, buksan ang TikNova gaya ng dati at pindutin doon ang button na ito nang isang beses.",
+"With a controller you feel every floor, best of all with a DualSense": "Gamit ang controller, ramdam mo ang bawat sahig, at pinakamaganda ito sa DualSense"
 },
 "zh-TW": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不用開播也能試用。</1>每個疊加層都有「測試」按鈕，「Live」分頁的「測試事件」可以送出虛構的禮物、追蹤和留言。",
@@ -4926,7 +4928,8 @@
 "on": "開",
 "{0} sent {1}": "{0} 送出了 {1}",
 "{0} · {1} coins": "{0} · {1} 金幣",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows 現在會詢問是否允許 TikNova 使用麥克風，你的觀眾可能會看到。請返回遊戲，像平常一樣開啟 TikNova，然後在那裡按一次這個按鈕。"
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows 現在會詢問是否允許 TikNova 使用麥克風，你的觀眾可能會看到。請返回遊戲，像平常一樣開啟 TikNova，然後在那裡按一次這個按鈕。",
+"With a controller you feel every floor, best of all with a DualSense": "用手把能感受到每種地面，DualSense 的體驗最棒"
 },
 "ja": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>配信しなくても試せます。</1>どのオーバーレイにもテストボタンがあり、「Live」タブの「テストイベント」ではダミーのギフト、フォロー、コメントを送信できます。",
@@ -6082,7 +6085,8 @@
 "on": "オン",
 "{0} sent {1}": "{0}さんが{1}を贈りました",
 "{0} · {1} coins": "{0} · {1}コイン",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "このままだと、TikNovaにマイクの使用を許可するかをWindowsが確認する画面が出て、視聴者に見えるおそれがあります。ゲームに戻り、いつもどおりTikNovaを開いて、そこでこのボタンを一度押してください。"
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "このままだと、TikNovaにマイクの使用を許可するかをWindowsが確認する画面が出て、視聴者に見えるおそれがあります。ゲームに戻り、いつもどおりTikNovaを開いて、そこでこのボタンを一度押してください。",
+"With a controller you feel every floor, best of all with a DualSense": "コントローラーならどの床の感触も手に伝わります。いちばんのおすすめは DualSense です"
 },
 "es": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Pruébalo sin transmitir en vivo.</1> Todos los overlays tienen botones de prueba, y “Eventos de prueba” en la pestaña Live envía regalos, seguidores y mensajes de chat ficticios.",
@@ -7214,7 +7218,8 @@
 "on": "activo",
 "{0} sent {1}": "{0} envió {1}",
 "{0} · {1} coins": "{0} · {1} monedas",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows preguntaría ahora si TikNova puede usar el micrófono, y tus espectadores podrían verlo. Vuelve al juego, abre TikNova como siempre y pulsa allí este botón una vez."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows preguntaría ahora si TikNova puede usar el micrófono, y tus espectadores podrían verlo. Vuelve al juego, abre TikNova como siempre y pulsa allí este botón una vez.",
+"With a controller you feel every floor, best of all with a DualSense": "Con un mando sientes cada suelo, y mejor aún con un DualSense"
 },
 "fr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Essayez sans passer en direct.</1> Chaque overlay a ses boutons de test, et « Événements de test » dans l'onglet Live envoie de faux cadeaux, follows et messages.",
@@ -8277,7 +8282,8 @@
 "on": "activé",
 "{0} sent {1}": "{0} a envoyé {1}",
 "{0} · {1} coins": "{0} · {1} pièces",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows demanderait maintenant si TikNova peut utiliser le micro, et vos spectateurs pourraient le voir. Retournez au jeu, ouvrez TikNova comme d'habitude et appuyez là-bas une fois sur ce bouton."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows demanderait maintenant si TikNova peut utiliser le micro, et vos spectateurs pourraient le voir. Retournez au jeu, ouvrez TikNova comme d'habitude et appuyez là-bas une fois sur ce bouton.",
+"With a controller you feel every floor, best of all with a DualSense": "Avec une manette, vous ressentez chaque sol, et encore mieux avec une DualSense"
 },
 "pt": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Experimente sem entrar ao vivo.</1> Todos os overlays têm botões de teste, e “Eventos de teste” na aba Live envia presentes, seguidores e mensagens de chat fictícios.",
@@ -9283,7 +9289,8 @@
 "on": "ligado",
 "{0} sent {1}": "{0} enviou {1}",
 "{0} · {1} coins": "{0} · {1} moedas",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "O Windows perguntaria agora se o TikNova pode usar o microfone, e seus espectadores poderiam ver isso. Volte ao jogo, abra o TikNova como de costume e aperte este botão lá uma vez."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "O Windows perguntaria agora se o TikNova pode usar o microfone, e seus espectadores poderiam ver isso. Volte ao jogo, abra o TikNova como de costume e aperte este botão lá uma vez.",
+"With a controller you feel every floor, best of all with a DualSense": "Com um controle, você sente cada piso, e melhor ainda com um DualSense"
 },
 "it": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Aggiungi gli overlay al tuo programma di streaming.</1> In OBS: Sorgenti → + → Browser, poi incolla il link dell'overlay. In TikTok LIVE Studio: Aggiungi sorgente → Link. Trovi tutti i link nella scheda Overlays.",
@@ -10315,7 +10322,8 @@
 "on": "acceso",
 "{0} sent {1}": "{0} ha inviato {1}",
 "{0} · {1} coins": "{0} · {1} monete",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows ora chiederebbe se TikNova può usare il microfono, e i tuoi spettatori potrebbero vederlo. Torna al gioco, apri TikNova come al solito e premi lì questo pulsante una volta."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows ora chiederebbe se TikNova può usare il microfono, e i tuoi spettatori potrebbero vederlo. Torna al gioco, apri TikNova come al solito e premi lì questo pulsante una volta.",
+"With a controller you feel every floor, best of all with a DualSense": "Con un controller senti ogni pavimento tra le mani, meglio ancora con un DualSense"
 },
 "pl": {
 "+{0} light-years #few": "+{0} lata świetlne",
@@ -11465,7 +11473,8 @@
 "on": "wł.",
 "{0} sent {1}": "{0} wysyła {1}",
 "{0} · {1} coins": "{0} · {1} monet",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows zapytałby teraz, czy TikNova może używać mikrofonu, a Twoi widzowie mogliby to zobaczyć. Wróć do gry, otwórz TikNova jak zwykle i naciśnij tam ten przycisk jeden raz."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows zapytałby teraz, czy TikNova może używać mikrofonu, a Twoi widzowie mogliby to zobaczyć. Wróć do gry, otwórz TikNova jak zwykle i naciśnij tam ten przycisk jeden raz.",
+"With a controller you feel every floor, best of all with a DualSense": "Z kontrolerem czujesz każdą podłogę, a najlepiej z DualSense"
 },
 "tr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Canlı yayına geçmeden deneyin.</1> Her overlayin Test düğmeleri var; Live sekmesindeki “Test olayları” ise deneme amaçlı hediye, takip ve sohbet mesajı gönderir.",
@@ -12518,7 +12527,8 @@
 "on": "açık",
 "{0} sent {1}": "{0}, {1} gönderdi",
 "{0} · {1} coins": "{0} · {1} jeton",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows şimdi TikNova'nın mikrofonu kullanıp kullanamayacağını sorar ve izleyicileriniz bunu görebilir. Oyuna dönün, TikNova'yı her zamanki gibi açın ve bu düğmeye orada bir kez basın."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows şimdi TikNova'nın mikrofonu kullanıp kullanamayacağını sorar ve izleyicileriniz bunu görebilir. Oyuna dönün, TikNova'yı her zamanki gibi açın ve bu düğmeye orada bir kez basın.",
+"With a controller you feel every floor, best of all with a DualSense": "Oyun kumandasıyla her zemini hissedersiniz, en güzeli de DualSense ile"
 },
 "ru": {
 "+{0} light-years #few": "+{0} световых года",
@@ -13672,7 +13682,8 @@
 "on": "вкл.",
 "{0} sent {1}": "{0} отправляет {1}",
 "{0} · {1} coins": "{0} · монет: {1}",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Сейчас Windows спросит, можно ли TikNova использовать микрофон, и зрители могут это увидеть. Вернитесь в игру, откройте TikNova как обычно и нажмите эту кнопку там один раз."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Сейчас Windows спросит, можно ли TikNova использовать микрофон, и зрители могут это увидеть. Вернитесь в игру, откройте TikNova как обычно и нажмите эту кнопку там один раз.",
+"With a controller you feel every floor, best of all with a DualSense": "С геймпадом вы чувствуете каждую поверхность, а лучше всего с DualSense"
 },
 "id": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Coba dulu tanpa live.</1> Setiap overlay punya tombol Tes, dan “Event tes” di tab Live mengirim gift, follow, dan pesan chat bohongan.",
@@ -14772,7 +14783,8 @@
 "on": "aktif",
 "{0} sent {1}": "{0} mengirim {1}",
 "{0} · {1} coins": "{0} · {1} koin",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows sekarang akan bertanya apakah TikNova boleh memakai mikrofon, dan penonton Anda bisa melihatnya. Kembalilah ke game, buka TikNova seperti biasa, lalu tekan tombol ini sekali di sana."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows sekarang akan bertanya apakah TikNova boleh memakai mikrofon, dan penonton Anda bisa melihatnya. Kembalilah ke game, buka TikNova seperti biasa, lalu tekan tombol ini sekali di sana.",
+"With a controller you feel every floor, best of all with a DualSense": "Dengan kontroler, Anda bisa merasakan setiap lantai, paling asyik dengan DualSense"
 },
 "nl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Voeg overlays toe aan je streamprogramma.</1> In OBS: Bronnen → + → Browser, en plak daar de link van de overlay. In TikTok LIVE Studio: Bron toevoegen → Link. Alle links staan op het tabblad Overlays.",
@@ -15743,7 +15755,8 @@
 "on": "aan",
 "{0} sent {1}": "{0} stuurde {1}",
 "{0} · {1} coins": "{0} · {1} munten",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows zou nu vragen of TikNova de microfoon mag gebruiken, en je kijkers zouden dat kunnen zien. Ga terug naar het spel, open TikNova zoals altijd en druk daar één keer op deze knop."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows zou nu vragen of TikNova de microfoon mag gebruiken, en je kijkers zouden dat kunnen zien. Ga terug naar het spel, open TikNova zoals altijd en druk daar één keer op deze knop.",
+"With a controller you feel every floor, best of all with a DualSense": "Met een controller voel je elke vloer, en het fijnst met een DualSense"
 },
 "uk": {
 "+{0} light-years #few": "+{0} світлові роки",
@@ -16819,7 +16832,8 @@
 "on": "увімк.",
 "{0} sent {1}": "{0} надсилає {1}",
 "{0} · {1} coins": "{0} · монет: {1}",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Зараз Windows запитає, чи можна TikNova використовувати мікрофон, і глядачі можуть це побачити. Поверніться до гри, відкрийте TikNova як зазвичай і натисніть цю кнопку там один раз."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Зараз Windows запитає, чи можна TikNova використовувати мікрофон, і глядачі можуть це побачити. Поверніться до гри, відкрийте TikNova як зазвичай і натисніть цю кнопку там один раз.",
+"With a controller you feel every floor, best of all with a DualSense": "З геймпадом ви відчуваєте кожну підлогу, а найкраще з DualSense"
 },
 "ms": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Tambah overlay pada program penstriman anda.</1> Dalam OBS: Sumber → + → Pelayar (Browser), kemudian tampal pautan overlay. Dalam TikTok LIVE Studio: Add Source → Link. Semua pautan ada dalam tab Overlays.",
@@ -17817,7 +17831,8 @@
 "on": "hidup",
 "{0} sent {1}": "{0} menghantar {1}",
 "{0} · {1} coins": "{0} · {1} syiling",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows akan bertanya sekarang sama ada TikNova boleh menggunakan mikrofon, dan penonton anda mungkin melihatnya. Kembali ke permainan, buka TikNova seperti biasa dan tekan butang ini sekali di sana."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows akan bertanya sekarang sama ada TikNova boleh menggunakan mikrofon, dan penonton anda mungkin melihatnya. Kembali ke permainan, buka TikNova seperti biasa dan tekan butang ini sekali di sana.",
+"With a controller you feel every floor, best of all with a DualSense": "Dengan alat kawalan, anda dapat merasai setiap lantai, paling seronok dengan DualSense"
 },
 "vi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Dùng thử mà không cần phát trực tiếp.</1> Lớp phủ nào cũng có nút thử, còn “Sự kiện thử nghiệm” trong tab Live sẽ gửi quà, lượt theo dõi và tin nhắn giả lập.",
@@ -18887,7 +18902,8 @@
 "on": "bật",
 "{0} sent {1}": "{0} đã gửi {1}",
 "{0} · {1} coins": "{0} · {1} xu",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows sẽ hỏi ngay bây giờ liệu TikNova có được dùng micro không, và người xem của bạn có thể nhìn thấy. Hãy quay lại trò chơi, mở TikNova như bình thường rồi bấm nút này một lần ở đó."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows sẽ hỏi ngay bây giờ liệu TikNova có được dùng micro không, và người xem của bạn có thể nhìn thấy. Hãy quay lại trò chơi, mở TikNova như bình thường rồi bấm nút này một lần ở đó.",
+"With a controller you feel every floor, best of all with a DualSense": "Với tay cầm, bạn cảm nhận được từng mặt sàn, thích nhất là với DualSense"
 },
 "th": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>เพิ่มโอเวอร์เลย์ลงในโปรแกรมสตรีมของคุณ</1> ใน OBS: Sources (แหล่งที่มา) → + → Browser (เบราว์เซอร์) แล้ววางลิงก์ของโอเวอร์เลย์ ใน TikTok LIVE Studio: Add Source → Link ลิงก์ทั้งหมดอยู่ในแท็บ Overlays",
@@ -19953,7 +19969,8 @@
 "on": "เปิด",
 "{0} sent {1}": "{0} ส่ง {1}",
 "{0} · {1} coins": "{0} · {1} เหรียญ",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "ตอนนี้ Windows จะถามว่าให้ TikNova ใช้ไมค์ได้หรือไม่ และผู้ชมของคุณอาจเห็นได้ กลับไปที่เกม เปิด TikNova ตามปกติ แล้วกดปุ่มนี้ที่นั่นหนึ่งครั้ง"
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "ตอนนี้ Windows จะถามว่าให้ TikNova ใช้ไมค์ได้หรือไม่ และผู้ชมของคุณอาจเห็นได้ กลับไปที่เกม เปิด TikNova ตามปกติ แล้วกดปุ่มนี้ที่นั่นหนึ่งครั้ง",
+"With a controller you feel every floor, best of all with a DualSense": "เล่นด้วยจอยแล้วรู้สึกได้ถึงพื้นทุกแบบ ดีที่สุดเมื่อใช้ DualSense"
 },
 "ko": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>라이브를 시작하지 않고도 사용해 볼 수 있습니다.</1> 모든 오버레이에 테스트 버튼이 있으며, Live 탭의 \"테스트 이벤트\"로 가상의 선물, 팔로우, 채팅 메시지를 보낼 수 있습니다.",
@@ -21062,7 +21079,8 @@
 "on": "켜짐",
 "{0} sent {1}": "{0}님이 {1} 보냄",
 "{0} · {1} coins": "{0} · {1}코인",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "지금 누르면 TikNova가 마이크를 사용해도 되는지 Windows가 묻고, 시청자에게 그 창이 보일 수 있습니다. 게임으로 돌아가 평소처럼 TikNova를 열고 거기서 이 버튼을 한 번 눌러 주세요."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "지금 누르면 TikNova가 마이크를 사용해도 되는지 Windows가 묻고, 시청자에게 그 창이 보일 수 있습니다. 게임으로 돌아가 평소처럼 TikNova를 열고 거기서 이 버튼을 한 번 눌러 주세요.",
+"With a controller you feel every floor, best of all with a DualSense": "컨트롤러를 쓰면 모든 바닥이 느껴지고, DualSense에서 가장 잘 느껴집니다"
 },
 "ro": {
 "+{0} light-years #few": "+{0} ani-lumină",
@@ -22153,7 +22171,8 @@
 "on": "pornit",
 "{0} sent {1}": "{0} a trimis {1}",
 "{0} · {1} coins": "{0} · {1} monede",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows ar întreba acum dacă TikNova poate folosi microfonul, iar spectatorii tăi ar putea vedea asta. Întoarce-te la joc, deschide TikNova ca de obicei și apasă acolo o dată pe acest buton."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows ar întreba acum dacă TikNova poate folosi microfonul, iar spectatorii tăi ar putea vedea asta. Întoarce-te la joc, deschide TikNova ca de obicei și apasă acolo o dată pe acest buton.",
+"With a controller you feel every floor, best of all with a DualSense": "Cu un controler simți fiecare podea, iar cel mai bine cu un DualSense"
 },
 "cs": {
 "+{0} light-years #few": "+{0} světelné roky",
@@ -22640,7 +22659,7 @@
 "A controller is connected, but this computer does not let TikNova use it. Close other programs that use it, or plug it in again.": "Ovladač je připojený, ale tento počítač nedovolí TikNova ho používat. Zavřete jiné programy, které ho používají, nebo ho znovu připojte.",
 "Camera up and down the other way round": "Obrátit kameru nahoru a dolů",
 "Controller": "Ovladač",
-"Every floor feels different: coins click, snow is soft and heavy, popcorn crackles. On a DualSense the trigger gets heavier as the bin fills and light again when it is pressed out; other controllers show you with their vibration what is under the wheels.": "Každá podlaha je cítit jinak: mince cvakají, sníh je měkký a těžký, popcorn praská. Na DualSense jde spoušť tím ztuha, čím je nádoba plnější, a když se vyprázdní, jde zase lehce; ostatní ovladače vibracemi ukazují, co je pod koly.",
+"Every floor feels different: coins click, snow is soft and heavy, popcorn crackles. On a DualSense the trigger gets heavier as the bin fills and light again when it is pressed out; other controllers show you with their vibration what is under the wheels.": "Každou podlahu cítíte jinak: mince cvakají, sníh je měkký a těžký, popcorn praská. Na DualSense jde spoušť tím ztuha, čím je nádoba plnější, a když se vyprázdní, jde zase lehce; ostatní ovladače vibracemi ukazují, co je pod koly.",
 "Feel it": "Vyzkoušet",
 "Hammer {0} to free them": "Rychle mačkejte {0} a uvolněte je",
 "Hammer {0} to pull it out": "Rychle mačkejte {0} a vytáhněte to",
@@ -23177,7 +23196,8 @@
 "on": "zapnutý",
 "{0} sent {1}": "{0} posílá {1}",
 "{0} · {1} coins": "{0} · {1} mincí",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows by se teď zeptal, zda TikNova smí používat mikrofon, a vaši diváci by to mohli vidět. Vraťte se do hry, otevřete TikNova jako obvykle a stiskněte tam toto tlačítko jednou."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows by se teď zeptal, zda TikNova smí používat mikrofon, a vaši diváci by to mohli vidět. Vraťte se do hry, otevřete TikNova jako obvykle a stiskněte tam toto tlačítko jednou.",
+"With a controller you feel every floor, best of all with a DualSense": "S ovladačem cítíte každou podlahu, nejlépe s DualSense"
 },
 "sv": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Testa utan att gå live.</1> Varje overlay har testknappar, och ”Testhändelser” på fliken Live skickar påhittade gåvor, följare och chattmeddelanden.",
@@ -24170,7 +24190,8 @@
 "on": "på",
 "{0} sent {1}": "{0} skickade {1}",
 "{0} · {1} coins": "{0} · {1} mynt",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows skulle nu fråga om TikNova får använda mikrofonen, och dina tittare skulle kunna se det. Gå tillbaka till spelet, öppna TikNova som vanligt och tryck på den här knappen där en gång."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows skulle nu fråga om TikNova får använda mikrofonen, och dina tittare skulle kunna se det. Gå tillbaka till spelet, öppna TikNova som vanligt och tryck på den här knappen där en gång.",
+"With a controller you feel every floor, best of all with a DualSense": "Med en handkontroll känner du varje golv, allra bäst med en DualSense"
 },
 "el": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Προσθέστε overlays στο πρόγραμμα του stream σας.</1> Στο OBS: Πηγές → + → Browser και επικολλήστε τον σύνδεσμο του overlay. Στο TikTok LIVE Studio: Add Source → Link. Όλοι οι σύνδεσμοι βρίσκονται στην καρτέλα «Overlays».",
@@ -25174,7 +25195,8 @@
 "on": "ανοιχτό",
 "{0} sent {1}": "Ο χρήστης {0} έστειλε {1}",
 "{0} · {1} coins": "{0} · {1} νομίσματα",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Τα Windows θα ρωτούσαν τώρα αν το TikNova επιτρέπεται να χρησιμοποιεί το μικρόφωνο, και οι θεατές σας θα μπορούσαν να το δουν. Επιστρέψτε στο παιχνίδι, ανοίξτε το TikNova όπως συνήθως και πατήστε εκεί αυτό το κουμπί μία φορά."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Τα Windows θα ρωτούσαν τώρα αν το TikNova επιτρέπεται να χρησιμοποιεί το μικρόφωνο, και οι θεατές σας θα μπορούσαν να το δουν. Επιστρέψτε στο παιχνίδι, ανοίξτε το TikNova όπως συνήθως και πατήστε εκεί αυτό το κουμπί μία φορά.",
+"With a controller you feel every floor, best of all with a DualSense": "Με χειριστήριο νιώθετε κάθε πάτωμα, ιδανικά με DualSense"
 },
 "hu": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Próbáld ki élő adás nélkül.</1> Minden overlayhez vannak tesztgombok, a Live lapon pedig a „Tesztesemények” kitalált ajándékokat, követéseket és chatüzeneteket küld.",
@@ -26196,7 +26218,8 @@
 "on": "be",
 "{0} sent {1}": "{0} küldött: {1}",
 "{0} · {1} coins": "{0} · {1} érme",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "A Windows most megkérdezné, hogy a TikNova használhatja-e a mikrofont, és ezt a nézőid is láthatnák. Menj vissza a játékhoz, nyisd meg a TikNovát a szokásos módon, és nyomd meg ott egyszer ezt a gombot."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "A Windows most megkérdezné, hogy a TikNova használhatja-e a mikrofont, és ezt a nézőid is láthatnák. Menj vissza a játékhoz, nyisd meg a TikNovát a szokásos módon, és nyomd meg ott egyszer ezt a gombot.",
+"With a controller you feel every floor, best of all with a DualSense": "Kontrollerrel minden padlót érzel, a legjobban DualSense-szel"
 },
 "hi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>बिना लाइव हुए इसे आज़माएँ।</1> हर ओवरले में टेस्ट बटन हैं, और Live टैब का “टेस्ट इवेंट” बटन नकली गिफ़्ट, फ़ॉलो और चैट संदेश भेजता है।",
@@ -27326,7 +27349,8 @@
 "on": "चालू",
 "{0} sent {1}": "{0} ने {1} भेजा",
 "{0} · {1} coins": "{0} · {1} कॉइन",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows अभी पूछेगा कि क्या TikNova माइक इस्तेमाल कर सकता है, और आपके दर्शक यह देख सकते हैं। गेम पर वापस जाएँ, TikNova को हमेशा की तरह खोलें और वहाँ यह बटन एक बार दबाएँ।"
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows अभी पूछेगा कि क्या TikNova माइक इस्तेमाल कर सकता है, और आपके दर्शक यह देख सकते हैं। गेम पर वापस जाएँ, TikNova को हमेशा की तरह खोलें और वहाँ यह बटन एक बार दबाएँ।",
+"With a controller you feel every floor, best of all with a DualSense": "कंट्रोलर के साथ हर फ़र्श महसूस होता है, सबसे अच्छी तरह DualSense के साथ"
 },
 "zh-CN": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不开播也能试用。</1>每个叠加层都有测试按钮，“Live”页面的“测试事件”可以发送虚拟的礼物、关注和聊天消息。",
@@ -28381,7 +28405,8 @@
 "on": "开",
 "{0} sent {1}": "{0} 送出了 {1}",
 "{0} · {1} coins": "{0} · {1} 金币",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows 现在会询问是否允许 TikNova 使用麦克风，您的观众可能会看到。请返回游戏，像平时一样打开 TikNova，然后在那里按一次此按钮。"
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows 现在会询问是否允许 TikNova 使用麦克风，您的观众可能会看到。请返回游戏，像平时一样打开 TikNova，然后在那里按一次此按钮。",
+"With a controller you feel every floor, best of all with a DualSense": "用手柄能感受到每种地面，DualSense 的体验最棒"
 },
 "terms": {
 "de": {

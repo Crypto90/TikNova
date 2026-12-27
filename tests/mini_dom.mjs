@@ -76,6 +76,7 @@ class Element extends Node {
   get childElementCount() { return this.children.length; } get firstChild() { return this.nodes[0] || null; }
   get scrollHeight() { return Math.max(this.clientHeight, this.children.length * 20); }      // every row is 20 high
   getAttribute(name) { return this.attributes[name] ?? null; } hasAttribute(name) { return name in this.attributes; } removeAttribute(name) { delete this.attributes[name]; }
+  toggleAttribute(name, on = !(name in this.attributes)) { if (on && !(name in this.attributes)) this.setAttribute(name, ""); else if (!on) this.removeAttribute(name); return on; }
   setAttribute(name, value) { this.attributes[name] = String(value); this.page.changed({ type: "attributes", target: this, attributeName: name, addedNodes: [] }); }
   set innerHTML(html) { this.clear(); this.put(parse(this.page, html)); }
   insertAdjacentHTML(where, html) { this.put(parse(this.page, html), where === "afterbegin" ? 0 : undefined); }

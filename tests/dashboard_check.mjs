@@ -469,7 +469,14 @@ await part(async () => {
     return structuredClone(it);
   };
   const text = (what) => box().querySelector(what).textContent, tile = (id) => box().querySelector('[data-place="' + id + '"]'), marks = () => box().querySelectorAll(".tn-level").filter((one) => one.dataset.mark).map((one) => one.dataset.place + ":" + one.dataset.mark).join(" "), shows = (what) => !box().querySelector(what).closest(".hidden"), sent = (end) => posts.filter(([url]) => url.endsWith(end)).map(([, body]) => body);
+  const hand = { config: { on: true, feel: "soft", triggers: true, flip: false }, state: { library: "SDL", refused: false }, pad: null, told: [], changed(run) { this.told.push(run); run(this); }, awake() {} }, tell = () => hand.told.forEach((run) => run(hand));
+  page.window.PAD = { open: () => hand }; page.window.HOME = { FEEL: {}, feel: () => ({ stop() {} }) };
   await page.tab("worlds"); page.mouse(page.$('#worlds-picker [data-game="home"]')); await page.settle();
+  const hints = () => page.document.querySelectorAll("[data-controller-words]").map((one) => one.textContent + (one.hasAttribute("data-notranslate") ? "!" : "")), feelable = "With a controller you feel every floor, best of all with a DualSense";
+  check("the banner of both games says what a controller does", hints().join("|") === [feelable, feelable].join("|"), hints());
+  hand.pad = { name: "DualSense", kind: "ps5", link: "wireless", battery: 80, shakes: true, heavy: true, via: "app" }; tell(); check("and which one is there, a name nobody translates", hints().join("|") === "DualSense · connected!|DualSense · connected!", hints());
+  hand.config = { ...hand.config, on: false }; tell(); check("switched off, it says again what there would be", hints().join("|") === [feelable, feelable].join("|"), hints());
+  let brought = 0; page.$("#controller").scrollIntoView = () => { brought += 1; }; page.mouse(box().querySelector("[data-controller-hint]")); await page.settle(); check("a press on it goes to the card of the controller", brought === 1, brought);
   check("the level that stands ready is named and marked, and the tour comes next", text("[data-now-word]") === "Ready" && text("[data-now-name]") === "Living room" && marks() === "tour:next living:now" && text("[data-next-name]") === "The chat votes", [text("[data-now-word]"), text("[data-now-name]"), marks(), text("[data-next-name]")]);
   check("nothing asks to start over what nobody has begun", !shows("[data-now-again]") && text("[data-now-play]") === "Start playing");
   Object.assign(worlds.home.state, { begun: true, total: 1000, dirt: 910, elapsed: 21 }); page.news("home_updated", { event: "beat", state: structuredClone(worlds.home.state) });
