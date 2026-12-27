@@ -478,7 +478,7 @@ def test_out_of_the_card_and_back(api, windows, live):
     until(lambda: windows.heard()[-2:] == ["out", "hide"])
     windows.place(None)
     windows.tell("box 2000 -40 500 900"), windows.tell("zoomed 0.8")
-    until(lambda: tick() or cfg("preview").get("box") == [2000, -40, 500, 900] and cfg("preview")["zoom"] == .8)
+    until(lambda: tick() or cfg("preview").get("box") == [2000, -40, 500, 900] and cfg("preview").get("zoom") == .8)
     assert windows.heard("zoom") == []                                          # it has said that itself
     windows.tell("closed")
     until(lambda: windows.state()["out"] is False)
