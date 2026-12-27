@@ -42,7 +42,7 @@
       vertexShader: "attribute vec4 at; attribute float own; uniform float time; varying vec3 vN, vV; varying float vOwn, vY; void main() { vec3 p = position; p *= 1.0 + 0.05 * sin(time * 5.0 + own * 9.0 + p.y * 3.0); vec4 m = modelViewMatrix * vec4(at.xyz + p * at.w, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-m.xyz); vOwn = own; vY = position.y; gl_Position = projectionMatrix * m; }",
       fragmentShader: `varying vec3 vN, vV; varying float vOwn, vY; uniform float time;
         void main() {
-          float flat_ = 1.0 - abs(dot(normalize(vN), normalize(vV))), rim = pow(flat_, 2.6), t = flat_ * 2.4 + vY * 0.6 + time * 0.25 + vOwn;
+          float flat_ = 1.0 - abs(dot(normalize(vN), normalize(vV))), rim = pow(max(0.0, flat_), 2.6), t = flat_ * 2.4 + vY * 0.6 + time * 0.25 + vOwn;
           vec3 film = 0.55 + 0.45 * cos(6.283 * (t + vec3(0.0, 0.33, 0.67)));
           float spark = smoothstep(0.93, 0.99, dot(normalize(vN), normalize(vec3(-0.45, 0.65, 0.6)))) + 0.45 * smoothstep(0.96, 0.995, dot(normalize(vN), normalize(vec3(0.5, -0.45, 0.72))));
           gl_FragColor = vec4(mix(film, vec3(1.0), 0.25) * (0.25 + rim * 1.15) + spark * 1.8, clamp(0.05 + rim * 0.75 + spark, 0.0, 1.0));
