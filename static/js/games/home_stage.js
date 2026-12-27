@@ -74,7 +74,12 @@
         return { swept: function (x, z, heading, r, took, who, thrown) { if (took <= 0) return; if (who === s.rider) { due += took * 0.30 * much; return; } const many = Math.min(3, took * 0.05 * much); for (let n = 0; n < many; n++) if (Math.random() < many) plume.one(x + wild(r), heights(x, z) + 0.2, z + wild(r), wild(2), 1.4 + Math.random() * 2, wild(2), 0.10 + Math.random() * 0.16, 0.7); },
           step: function (dt, now) { s.rider = now.rider; const ride = now.ride, from = ride && ride.out && ride.mouth;      // (a mouth without a way out is only an exhaust pipe)
             due = Math.min(due, 26); let many = Math.min(due, 420 * dt + 1); due -= many; if (from) for (; many > 0 && Math.random() < many; many--) { const v = (k.fast || 8) * (0.75 + 0.45 * Math.random()); plume.one(from.x + wild(0.1), from.y + wild(0.1), from.z + wild(0.1), ride.out.x * v + wild(0.9) + now.rider.vx * 0.5, (ride.out.y + (k.up === undefined ? 0.55 : k.up)) * v * 0.8 + wild(0.8), ride.out.z * v + wild(0.9) + now.rider.vz * 0.5, (k.size || 0.13) * (0.7 + Math.random()), 0.9 + Math.random() * 0.5); }
-            else for (; many > 0 && Math.random() < many; many--) { const a = now.rider.heading + (Math.random() < 0.5 ? 1 : -1) * (0.9 + Math.random() * 0.9), d = 0.95; plume.one(now.rider.x + Math.sin(a) * d, (now.up || 0) + 0.12, now.rider.z + Math.cos(a) * d, Math.sin(a) * (1 + Math.random() * 1.6), 0.8 + Math.random() * 1.8, Math.cos(a) * (1 + Math.random() * 1.6), (k.size || 0.13) * (0.6 + Math.random() * 0.8), 0.6 + Math.random() * 0.4); } plume.step(dt); } };
+            else for (many *= Math.min(1, 0.4 + (now.moves || 0)); many > 0 && Math.random() < many; many--) {
+              const r = now.rider, up = now.up || 0, sin = Math.sin(r.heading), cos = Math.cos(r.heading), size = k.size || 0.13;
+              if (Math.random() < 0.12) { plume.one(r.x - sin * 0.92 + wild(0.7), up + 0.10, r.z - cos * 0.92 + wild(0.7), wild(0.3), 0.15, wild(0.3), Math.min(0.16, size * 0.8), 0.45); continue; }      // a breath behind it
+              const a = r.heading + (Math.random() - 0.5) * 1.9, d = 1.30 + 0.55 * Math.random(), life = 0.17 + 0.08 * Math.random(), x = r.x + Math.sin(a) * d, z = r.z + Math.cos(a) * d, y = heights(x, z) + (s.grain ? s.grain.high(x, z) : 0) + 0.04 + 0.12 * Math.random();      // and the rest from before it into the mouth, not out at the sides
+              plume.one(x, y, z, (r.x + sin * 0.62 - x) / life + r.vx, (up + 0.08 - y) / life + (plume.fall || 0) * life * 0.5, (r.z + cos * 0.62 - z) / life + r.vz, Math.min(0.08, size * 0.4), life);
+            } plume.step(dt); } };
       },
       place: function (more) {
         const b = s.base, sun = sky.light;

@@ -35,7 +35,7 @@
     const dressed = function () { robot.wear(state.skin, state.paint, state.light); };
     sun.shadow.autoUpdate = false; robot.group.add(sock.group); scene.add(robot.group); dressed();
     let site = null, thrifty = null, still = null, place = null, rider = null, lanes = null, floor = null, litter = null, nav = null;
-    const sparks = P3.Sparks(THREE, scene, 700), bubbles = HOME.bubbles(THREE, kit.fine ? 420 : 160), whirl = HOME.whirl(THREE), disco = HOME.disco(THREE, 11), murk = HOME.murk(THREE, kit, sky), intake = { x: 0, y: 0.25, z: 0 };
+    const sparks = P3.Sparks(THREE, scene, 700), bubbles = HOME.bubbles(THREE, kit.fine ? 420 : 160), whirl = HOME.whirl(THREE), disco = HOME.disco(THREE, 11), murk = HOME.murk(THREE, kit, sky), intake = { x: 0, y: 0.25, z: 0 }, gorge = { x: 0, y: 0.05, z: 0 };
     const grains = P3.Grains(THREE, scene, 900, function (grain) { if (grain.load) floor.drop(grain.x, grain.z, grain.load, grain.kind, 0.26); }, 0.10);      // drops and specks in the air: what carries something leaves it where it lands
     const signs = new THREE.Group();                              // names in the air: whose helper, whose doing. They do not mirror in the floor, and close to the camera they are smaller
     scene.add(murk.group, bubbles.group, whirl.group, disco.light, disco.light.target, signs);
@@ -301,15 +301,18 @@
       if (!jam && !(place.layer && place.layer.below)) {      // whoever drives under a board does not sweep what lies on it
         const got = clean(bx, bz, rider.heading, r, 15600 * dt * force * Math.max(1, (place.speed || 4.2) / 4.5), null, rider); took = got.dust; drank = got.wet;
         if (took > 0.05) bin(place.colour || DIRT.dust, took / full * (place.lawn ? 20 : 6)); if (drank > 0.02) bin((POUR[place.wet] || POUR.cola).bin, drank * 0.0004);
-        if (!place.lawn && took > 2) for (let n = took > 7 ? 2 : 1; n > 0; n--) { if (Math.random() < 0.3) continue; const a = rider.heading + (Math.random() - 0.5) * 2.4, d = 1.15 + Math.random() * 0.7 * force; grains.one({ x: rider.x + Math.sin(a) * d, y: 0.04, z: rider.z + Math.cos(a) * d, vx: 0, vy: 0.35 + Math.random() * 0.5, vz: 0, colour: gifts.speck || [0.62, 0.57, 0.50, 0.55], life: 0.55, pull: intake }); }      // specks that rise where they lay and stream into the brushes
+        if (!place.lawn && took > 0.8) for (let n = Math.min(4.2, took * 0.7) * Math.min(2, dt * 60), tone = gifts.speck || place.colour || DIRT.dust; n > 0; n--) if (Math.random() < n) {      // the finest of it: from both sides along the brushes to the middle, low over the floor and away under the bumper, in the colour of what lies here
+          const k = Math.random() < 0.5 ? -1 : 1, a = k * Math.pow(Math.random(), 0.8) * 1.25, d = r + 0.02 + Math.random() * 0.22 * Math.cos(a), h = rider.heading + a, in_ = -k * (1.6 + 2.2 * Math.random()), shade = 0.75 + 0.5 * Math.random();
+          grains.one({ x: bx + Math.sin(h) * d, y: up + 0.02, z: bz + Math.cos(h) * d, vx: rider.vx * 0.6 + Math.cos(h) * in_, vy: 0.25 + Math.random() * 0.55, vz: rider.vz * 0.6 - Math.sin(h) * in_, colour: [tone[0] * shade, tone[1] * shade, tone[2] * shade, 0.85], life: 0.22 + Math.random() * 0.22, pull: gorge, near: 0.12, big: 0.34 + 0.55 * Math.pow(Math.random(), 2) });
+        }
       }
       wet += ((drank > 0.02 ? 1 : 0) - wet) * (1 - Math.exp(-dt * 6));
       rider.boost = (jam ? 0.35 : force) * (1 - 0.45 * wet);
       for (let k = 0; k < 2; k++) rider.step(dt / 2, throttle, steer, place.layer ? place.layer.world(rider) : place.world);
-      intake.x = rider.x + sin * 0.6; intake.z = rider.z + cos * 0.6;
+      intake.x = rider.x + sin * 0.6; intake.z = rider.z + cos * 0.6; gorge.x = rider.x + sin * 0.70; gorge.y = up + 0.05; gorge.z = rider.z + cos * 0.70;
       if (rider.blow) { feel.bump(rider.blow, rider.heading); rider.blow = null; }      // the hands feel much lighter ones than one hears
       if (rider.jolt > 0.45 && now - knocked > 450) { knocked = now; sound.hit("bump-1", { gain: 0.4 * rider.jolt, felt: true }); }
-      litter.step(dt, rider, jam || place.layer && place.layer.below ? 0 : 1 + (fast ? 0.7 : 0) + 0.9 * wild + 0.3 * tapPower, foot());
+      litter.spin = robot.sweeps || 0; litter.step(dt, rider, jam || place.layer && place.layer.below ? 0 : 1 + (fast ? 0.7 : 0) + 0.9 * wild + 0.3 * tapPower, foot());
       sound.liquid(dt, { took: drank / 13, speed: rider.speed, x: rider.x, z: rider.z });
       const much = Math.min(1, took / (place.lawn ? 14 : 10) + gulp * 0.5); gulp *= Math.exp(-dt * 5); work += (much - work) * (1 - Math.exp(-dt * 5));
       if (whirls) tornado(now, dt);
@@ -460,7 +463,7 @@
       Object.assign(told, { share: share(), rider: rider, ride: robot.ride, steer: steer, up: up, moves: Math.min(1, Math.hypot(rider.vx, rider.vz) / 4.2), work: work, fast: (now < turbo ? 1 : 0) + 0.6 * wild });
       place.step(dt, seconds, told); disco.step(seconds, gifts.disco === false ? 0 : told.party);
       if (place.probe && kit.fine && Math.abs(hour - probed) > 0.25) { probed = hour; place.probe.take(1, hiddenFromProbe()); }
-      show(now, dt, steer); whirl.group.position.set(rider.x, 0, rider.z); whirl.step(seconds, storm); bubbles.step(dt, seconds); sparks.step(dt); grains.light = 1 - 0.7 * told.cut; grains.step(dt);
+      show(now, dt, steer); whirl.group.position.set(rider.x, 0, rider.z); whirl.step(seconds, storm); bubbles.step(dt, seconds); sparks.step(dt); grains.light = (1 - 0.7 * told.cut) * (0.40 + 0.60 * (1 - Math.max(sky.night || 0, 0.7 * (sky.dusk || 0)))); grains.step(dt);
       const lit_ = robot.light.emissive.getHex(), bright = jam ? 0.55 + 0.45 * Math.sin(now / 120) : 0.8;
       feel.step(now, dt, { playing: playing && state.enabled && !garage, x: rider.x, z: rider.z, heading: rider.heading, up: up, along: rider.along, murk: murk.kind, dark: now < dark, moves: told.moves, throttle: rider.speed, work: work, uneven: uneven, rug: place.rug, wet: wet, held: robot.held, jam: jam > 0, turbo: now < turbo, twist: now < twist, quake: now < quake, veil: veil, gust: gust, party: told.party, wild: wild,
         light: [(lit_ >> 16) / 255 * bright, (lit_ >> 8 & 255) / 255 * bright, (lit_ & 255) / 255 * bright] });      // the lamp of a controller that has one shines like the ring of the robot
