@@ -678,7 +678,13 @@ def try_panel(desk: Desk) -> None:
     until(lambda: box_of(desk.game)[2] >= user32.GetSystemMetrics(0), "the game does not fill the screen")
     full = box_of(desk.game)
     desk.f8("open")
-    assert box_of(desk.main) == full and on_top((full[0] + 9, full[3] - 5)) == desk.main, f"the game fills the screen, and the panel is at {box_of(desk.main)}"
+    assert box_of(desk.main) == full, f"the game fills the screen, and the panel is at {box_of(desk.main)}"
+    corner, begun = (full[0] + 9, full[3] - 5), time.monotonic()                # where the taskbar is: Windows takes it away by itself, a moment after such a window came to the front
+    try:
+        until(lambda: on_top(corner) == desk.main, "", 3)
+    except AssertionError:
+        raise AssertionError(f"the game fills the screen, and over the panel lies {title_and_kind(on_top(corner))}") from None
+    print(f"MEASURED: over a game that fills the screen nothing lay on the panel after {(time.monotonic() - begun) * 1000:.0f} ms")
     desk.f8("")
     until(lambda: box_of(desk.game) == full and user32.GetForegroundWindow() == desk.game and desk.looks()[:5] == before[:5], "after a game that fills the screen something is different")
     desk.window.toggle_fullscreen()
