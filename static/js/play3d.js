@@ -1819,10 +1819,12 @@
       grains.load is what is in the air right now; grains.wind (x, z) blows on every grain; grains.light dims them.
       size: how big one is drawn, in metres (0.17: a grain; much bigger and fainter: a puff of fine dust). */
   P3.Grains = function (THREE, scene, most, landed, size) {
-    const places = new Float32Array(most * 3), colours = new Float32Array(most * 4), live = [], geometry = new THREE.BufferGeometry();
+    const places = new Float32Array(most * 3), colours = new Float32Array(most * 4), sizes = new Float32Array(most).fill(1), live = [], geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.BufferAttribute(places, 3));
-    geometry.setAttribute("color", new THREE.BufferAttribute(colours, 4));
+    geometry.setAttribute("color", new THREE.BufferAttribute(colours, 4)); geometry.setAttribute("big", new THREE.BufferAttribute(sizes, 1));
     const points = new THREE.Points(geometry, new THREE.PointsMaterial({ size: size || 0.17, map: P3.speck(THREE), vertexColors: true, transparent: true, depthWrite: false }));
+    points.material.onBeforeCompile = function (shader) { shader.vertexShader = shader.vertexShader.replace("uniform float size;", "uniform float size; attribute float big;").replace("gl_PointSize = size;", "gl_PointSize = size * big;"); };
+    points.material.customProgramCacheKey = function () { return "grains"; };
     points.frustumCulled = false;
     points.renderOrder = 9;
     if (scene) scene.add(points);
@@ -1831,13 +1833,15 @@
     const grains = { points: points, load: 0, count: 0, wind: { x: 0, z: 0 }, light: 1 };
     const gone = function (i) { live[i] = null; places[i * 3 + 1] = -99; colours[i * 4 + 3] = 0; grains.count -= 1; };
     /** One grain: x, y, z, vx, vy, vz, colour [r, g, b], and what it may have: life (seconds, 4), fall (1 = as a stone falls),
-        drag (how much the air slows it), bounces, load, kind, who, pull. False if there is no room for one more. */
+        drag (how much the air slows it), bounces, load, kind, who, pull, big (1: as large as the others), near (how close to
+        the place that pulls it is gone: with it, it does not fade on the way). False if there is no room for one more. */
     grains.one = function (spec) {
       for (let tries = 0; tries < most; tries++) {
         const i = next;
         next = (next + 1) % most;
         if (live[i]) continue;
         live[i] = Object.assign({ life: 4, fall: 1, drag: 0.6, bounces: 1, load: 0, kind: 0, who: null, pull: null, age: 0 }, spec);
+        if (sizes[i] !== (spec.big || 1)) { sizes[i] = spec.big || 1; geometry.attributes.big.needsUpdate = true; }
         grains.load += live[i].load; grains.count += 1;
         return true;
       }
@@ -1851,12 +1855,12 @@
         let fade = 1;
         if (grain.pull) {                                         // sucked in: faster and faster towards the place that pulls
           const dx = grain.pull.x - grain.x, dy = grain.pull.y - grain.y, dz = grain.pull.z - grain.z, far = Math.hypot(dx, dy, dz);
-          if (far < 0.2 || grain.age > grain.life) { grains.load -= grain.load; gone(i); continue; }
+          if (far < (grain.near || 0.2) || grain.age > grain.life) { grains.load -= grain.load; gone(i); continue; }
           const pace = Math.min(far, (2.5 + grain.age * 26) * dt);
           grain.x += dx / far * pace + grain.vx * dt; grain.y += dy / far * pace + grain.vy * dt; grain.z += dz / far * pace + grain.vz * dt;
           const calm = Math.exp(-dt * 7);
           grain.vx *= calm; grain.vy *= calm; grain.vz *= calm;
-          fade = Math.min(1, far / 0.5);
+          fade = grain.near ? Math.min(1, grain.age / 0.06, (grain.life - grain.age) / 0.12) : Math.min(1, far / 0.5);
         } else {
           const slow = Math.exp(-grain.drag * dt);
           grain.vy = (grain.vy - 9.81 * grain.fall * dt) * slow;

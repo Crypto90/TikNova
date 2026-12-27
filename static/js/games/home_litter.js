@@ -38,6 +38,7 @@
     wrap: { size: 0.17, much: 12, step: 0.10, light: 0.8, drag: 2.6, most: 280, looks: 1, lie: 0.34 }, mallow: { size: 0.15, much: 10, step: 0.12, light: 1.8, drag: 3, most: 420, looks: 1, lie: 0.66 }, ribbon: { size: 0.27, much: 7, step: 0.05, light: 1.9, drag: 4, most: 320, looks: 2, lie: 0.24, falls: 2.0 }, slip: { size: 0.18, much: 8, step: 0.015, light: 1.7, drag: 4.5, most: 320, looks: 1, lie: 0.07, falls: 1.6 },
     flask: { size: 0.36, much: 26, step: 0.20, light: 0.8, drag: 1.6, most: 90, looks: 1, lie: 0.36 }, gem: { size: 0.13, much: 11, step: 0.09, light: 0.6, drag: 4, most: 420, looks: 2, lie: 0.62 }, marble: { size: 0.105, much: 10, step: 0.11, light: 0.6, drag: 0.7, most: 300, looks: 1, lie: 1.0 }, puff: { size: 0.30, much: 12, step: 0.16, light: 2.2, drag: 2, most: 260, looks: 1, lie: 0.55, falls: 1.0 }, flake: { size: 0.115, much: 6, step: 0.03, light: 1.7, drag: 4, most: 700, looks: 1, lie: 0.16, falls: 1.2 },      // lie: how high its middle is over the floor, in its own size
   };
+  const LIMP = { hair: 1.1, ribbon: 0.8, tinsel: 0.8, fluff: 0.5, noodle: 0.5, feather: 0.4, shaving: 0.4, hay: 0.3, straw: 0.2 };
   const MOUTH = 0.55;                                             // so far before its middle the robot takes things in
   /** How strongly the air draws at a piece, 0 to 1 and more: nothing far away and behind, more and more the nearer it comes. Heavy things feel less of it. */
   const draws = function (k, far, ahead, pull, more) { const wide = (k.light > 2 ? 0.95 : 0.60) + more, near = 1 - (far - R) / wide; if (near <= 0 || pull <= 0.3 || !k.light) return 0; const before = Math.min(1, Math.max(0, (ahead - 0.15 + more * 0.5) * 2)); return near * near * before * k.light; };
@@ -164,7 +165,8 @@
     const bed = function (one) { const k = KINDS[one.kind]; return k.bed ? k.bed * one.size / k.size : 0; };
     const thick = function (cx, cz) { const stack = stacks.get(cx * 4096 + cz); return stack ? stack.bed : 0; };
     const bedAt = function (x, z) { if (!beds) return 0; const fx = x / CELL - 0.5, fz = z / CELL - 0.5, i = Math.floor(fx), j = Math.floor(fz), a = fx - i, b = fz - j; return (thick(i, j) * (1 - a) + thick(i + 1, j) * a) * (1 - b) + (thick(i, j + 1) * (1 - a) + thick(i + 1, j + 1) * a) * b; };      // how high the layers lie at a place
-    const draw = function (one) { q.setFromEuler(e.set(one.a, one.b, one.c)); if (one.tx || one.tz || one.flap) { const f = one.flap ? 0.34 * Math.sin(one.flap * 23 + one.b) * Math.min(1, one.flap * 3) : 0; q.premultiply(t_.set((one.tz + f * Math.cos(one.b * 3)) / 2, 0, -(one.tx + f * Math.sin(one.b * 3)) / 2, 1).normalize()); } one.mesh.setMatrixAt(one.index, m.compose(v.set(one.x, one.y, one.z), q, s.setScalar(one.gone ? 0 : one.size * one.shrink))); one.mesh.instanceMatrix.needsUpdate = true; };
+    const squeeze = function (one) { const g = m.elements, wide = 1 / Math.sqrt(one.long); for (let i = 0; i < 9; i += 4) { const x = g[i], z = g[i + 2], w = (one.long - wide) * (x * one.ux + z * one.uz); g[i] = x * wide + w * one.ux; g[i + 1] *= one.flat; g[i + 2] = z * wide + w * one.uz; } };
+    const draw = function (one) { q.setFromEuler(e.set(one.a, one.b, one.c)); if (one.tx || one.tz || one.flap) { const f = one.flap ? 0.34 * Math.sin(one.flap * 23 + one.b) * Math.min(1, one.flap * 3) : 0; q.premultiply(t_.set((one.tz + f * Math.cos(one.b * 3)) / 2, 0, -(one.tx + f * Math.sin(one.b * 3)) / 2, 1).normalize()); } m.compose(v.set(one.x, one.y, one.z), q, s.setScalar(one.gone ? 0 : one.size * one.shrink)); if (one.sucked && one.long) squeeze(one); one.mesh.setMatrixAt(one.index, m); one.mesh.instanceMatrix.needsUpdate = true; };
     const lies = function (one) { let y = ground(one.x, one.z) + (one.kind === "hair" ? 0.02 : one.size * (KINDS[one.kind].lie || LIE[one.kind] || 0.62)); return y + one.level * KINDS[one.kind].step + (beds ? one.cell === null ? bedAt(one.x, one.z) : one.base : 0); };
     const leave = function (one) {                                // it is taken out of its heap: what lay on it falls
       const stack = stacks.get(one.cell); if (!stack) return;
@@ -200,7 +202,7 @@
       found.forEach(each); return found.length;
     };
     let puffs = 0;
-    const litter = { group: group, left: 0, count: 0, much: 0, wind: 0, KINDS: KINDS, moving: moving, high: bedAt,
+    const litter = { group: group, left: 0, count: 0, spin: 0, much: 0, wind: 0, KINDS: KINDS, moving: moving, high: bedAt,
       add: function (kind, x, z, options) {
         if (!sets[kind]) return null;
         const k = KINDS[kind], look = Math.floor(random() * k.looks), mesh = sets[kind][look], w = options || {}, again = mesh.userData.free;
@@ -216,12 +218,13 @@
       },
       heap: function (kind, x, z, count, radius) { for (let n = 0; n < count; n++) { const a = random() * TAU, d = Math.pow(random(), 0.85) * radius, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; if (P3.gap(o.world, px, pz) > 0.12) litter.add(kind, px, pz); } },
       step: function (dt, rider, on, foot) {                      // foot: how high the robot stands, where that is not the ground there: below a board, or in a hole
+        const spin = litter.spin, high = function (one, k) { return 2 * one.size * (k.lie || LIE[one.kind] || 0.62); }, near = function (one, k) { return high(one, k) > 0.13 && !k.bed ? R + 0.05 + 0.5 * one.size : R + 0.05; }, bristles = function (dx, dz) { return Math.hypot(Math.abs(dx * cos - dz * sin) - 0.62, dx * sin + dz * cos - 0.66) < 0.44; };
         const ROOF = 0.74, under = foot === undefined ? ground(rider.x, rider.z) : foot, sin = Math.sin(rider.heading), cos = Math.cos(rider.heading), pull = on === undefined ? 1 : on, more = Math.max(0, pull - 1), out_ = 1.55 + more, c0 = Math.floor((rider.x - 1.9 - more) / CELL), c1 = Math.floor((rider.x + 1.9 + more) / CELL), r0 = Math.floor((rider.z - 1.9 - more) / CELL), r1 = Math.floor((rider.z + 1.9 + more) / CELL);
         for (let cx = c0; cx <= c1; cx++) for (let cz = r0; cz <= r1; cz++) {
           const stack = stacks.get(cx * 4096 + cz); if (!stack || !stack.length) continue;
           for (let n = stack.length - 1; n >= 0; n--) {
             const one = stack[n], dx = one.x - rider.x, dz = one.z - rider.z, far = Math.hypot(dx, dz), ahead = (dx * sin + dz * cos) / (far || 1), k = KINDS[one.kind]; if (foot !== undefined && one.y > under + ROOF + 0.25) continue;      // it lies on the board, the robot is below it
-            if (far < R + 0.05) { if (k.bed && one.y > under + ROOF) { if (!one.awake && far < R - 0.1) wake(one); continue; } wake(one); touch(one, dx, dz, far, ahead, pull); }      // what lies higher than the robot comes down on its lid
+            if (far < near(one, k) && (far < R + 0.05 || ahead > 0 && pull > 0.3 && one.y < under + 0.3) || spin && pull > 0.3 && !k.bed && one.y < under + 0.3 && bristles(dx, dz)) { if (k.bed && one.y > under + ROOF) { if (!one.awake && far < R - 0.1) wake(one); continue; } wake(one); touch(one, dx, dz, far, ahead, pull); }      // what lies higher than the robot comes down on its lid
             else if (draws(k, far, ahead, pull, more) > 0.10 + 0.12 * (one.b % 1)) wake(one);      // the air has got hold of it: from now on it is drawn in, the light things first
             else if (k.bed && far < out_ + 1.1 && ahead > 0.35 && pull > 0.3 && one.flap <= 0 && random() < dt * 6) { wake(one, true); one.flap = 0.3 + random() * 0.4; }      // further off it only trembles
           }
@@ -241,9 +244,14 @@
             draw(one); continue;
           }
           if (one.sucked) {
-            one.sucked += dt; if (!one.to) {                      // under the bumper and in: it does not run along before the robot, it is drawn below it, faster and faster, and stays as large as it is until the hull hides it
+            one.sucked += dt; if (!one.to && one.arc) {      // the side brush has it: round with the bristles, to the middle
+              const lx = one.lx, lz = one.lz, side = lx < 0 ? -1 : 1, bx = lx * side - 0.62, bz = lz - 0.66; one.arc = Math.min(1, one.arc + dt * 20); const a = Math.atan2(bx, bz) - spin * one.arc * dt, r = Math.hypot(bx, bz) + (0.34 - Math.hypot(bx, bz)) * (1 - Math.exp(-dt * 14)), nx = (0.62 + Math.sin(a) * r) * side, nz = 0.66 + Math.cos(a) * r, wx = rider.x + nx * cos + nz * sin, wz = rider.z - nx * sin + nz * cos;
+              if (a < -0.4 || a > 2.9 || one.sucked > 0.45 || P3.gap(o.world, wx, wz) < one.size * 0.5 || o.holds && o.holds(one.x, one.z, wx, wz)) { one.arc = 0; one.sucked = 0.0001; }
+              else { one.lx = nx; one.lz = nz; one.vx = (wx - one.x) / dt; one.vz = (wz - one.z) / dt; one.x = wx; one.z = wz; const y = ground(wx, wz) + one.size * (k.lie || LIE[one.kind] || 0.62); one.y += (y - one.y) * (1 - Math.exp(-dt * 20)); if (!FLAT[one.kind] && one.kind !== "hair") one.b -= side * spin * dt; draw(one); continue; }
+            }
+            if (!one.to) {                      // under the bumper and in: it does not run along before the robot, it is drawn below it, faster and faster, and stays as large as it is until the hull hides it
               const mx = rider.x + sin * MOUTH - one.x, mz = rider.z + cos * MOUTH - one.z, way = Math.hypot(mx, mz) || 1, calm = Math.exp(-dt * 7), deep = R - Math.hypot(one.x - rider.x, one.z - rider.z); one.vx = one.vx * calm + mx / way * 85 * dt; one.vz = one.vz * calm + mz / way * 85 * dt; one.x += one.vx * dt; one.z += one.vz * dt;
-              one.y += (ground(one.x, one.z) + Math.min(0.12, one.size * 0.6) - one.y) * (1 - Math.exp(-dt * 20)); if (one.kind !== "hair") { one.a += one.vz * 4 * dt; one.c -= one.vx * 4 * dt; } one.shrink = Math.max(0.05, Math.min(one.shrink, 1 - (deep - 0.10) * 2.2)); if (way < 0.16 || deep > 0.5 || one.sucked > 0.4) { gone(one, n); continue; } draw(one); continue;
+              one.y += (ground(one.x, one.z) + Math.min(0.12, one.size * 0.6) - one.y) * (1 - Math.exp(-dt * 20)); if (one.kind !== "hair") { one.a += one.vz * 4 * dt; one.c -= one.vx * 4 * dt; } one.shrink = Math.max(0.05, Math.min(one.shrink, 1 - (deep - 0.10) * 2.2)); const t_ = Math.max(0, Math.min(1, (0.14 + 0.6 * one.size + deep) / 0.10)), low = Math.min(1, 0.115 / high(one, k)); one.flat = 1 - t_ * (1 - low); one.long = 1 + (k.limp || LIMP[one.kind] || 0.15) * t_; one.ux = mx / way; one.uz = mz / way; if (t_ > 0) one.y = Math.min(one.y, ground(one.x, one.z) + 0.01 + high(one, k) * 0.5 * one.flat); if (way < 0.16 || deep > 0.5 || one.sucked > 0.4 && deep > 0.1 || one.sucked > 1.2) { gone(one, n); continue; } draw(one); continue;
             }
             const to = one.to, mx = to.x, mz = to.z, t = 1 - Math.exp(-dt * 11);
             one.x += (mx - one.x) * t + (to.vx || 0) * dt * 0.5; one.z += (mz - one.z) * t + (to.vz || 0) * dt * 0.5; one.y += (ground(one.x, one.z) + 0.14 - one.y) * t; one.b += dt * 14; one.shrink = Math.max(0.05, 1 - one.sucked * 3.2);
@@ -257,10 +265,10 @@
             const hold = k.falls && one.ride < 1.6 ? 1 - Math.exp(-dt * 9) : 0, off = k.falls ? one.ride < 1.6 ? 0.15 : 2.6 : 4.5; one.vx += (rider.vx - one.vx) * hold + dx / (far || 1) * off * dt; one.vz += (rider.vz - one.vz) * hold + dz / (far || 1) * off * dt; one.x += one.vx * dt; one.z += one.vz * dt; if (one.vy === 0) { one.sa *= 0.8; one.sc *= 0.8; const lay = 1 - Math.exp(-dt * 12); one.a += (Math.round(one.a / Math.PI) * Math.PI - one.a) * lay; one.c += (Math.round(one.c / Math.PI) * Math.PI - one.c) * lay; } draw(one); continue;
           }
           one.ride = 0;
-          if (!falls && far < R + 0.03 && one.y < under + ROOF && one.kind !== "hair") touch(one, dx, dz, far, (dx * sin + dz * cos) / (far || 1), pull);
+          if (!falls && one.y < under + ROOF && one.kind !== "hair" && (far < R + 0.03 || pull > 0.3 && dx * sin + dz * cos > 0 && far < near(one, k) || pull > 0.3 && spin && one.y < under + 0.3 && bristles(dx, dz))) touch(one, dx, dz, far, (dx * sin + dz * cos) / (far || 1), pull);
           one.vy -= HEAVY * dt; if (one.vy < -SINK) one.vy = -SINK; if (k.falls && one.vy < -k.falls) { one.vy = -k.falls; const s_ = one.y * 2.1 + one.b; one.vx += Math.cos(s_) * 3 * dt; one.vz += Math.sin(s_) * 3 * dt; } const bottom = lies(one);      // what is light sways down
           if (!falls) {
-            if (!one.thrown || one.vy <= 0) { const force = draws(k, far, (dx * sin + dz * cos) / (far || 1), pull, more); if (force > 0.02 && one.y < under + ROOF) { const mx = rider.x + sin * MOUTH - one.x, mz = rider.z + cos * MOUTH - one.z, way = Math.hypot(mx, mz) || 1; drawn = force; one.vx += mx / way * force * 34 * dt; one.vz += mz / way * force * 34 * dt; if (one.y < under + 0.3) one.vy += force * k.light * 11 * dt; } }
+            if (!one.thrown || one.vy <= 0) { const force = draws(k, far, (dx * sin + dz * cos) / (far || 1), pull, more); if (force > 0.02 && one.y < under + ROOF) { const mx = rider.x + sin * MOUTH - one.x, mz = rider.z + cos * MOUTH - one.z, way = Math.hypot(mx, mz) || 1; drawn = force; one.vx += mx / way * force * 80 * dt; one.vz += mz / way * force * 80 * dt; if (one.y < under + 0.3) one.vy += force * k.light * 11 * dt; } }
             const air = Math.exp(-dt * (one.kind === "fluff" || k.falls || o.water ? 3 : 0.5)); one.vx *= air; one.vz *= air; one.x += one.vx * dt; one.z += one.vz * dt; one.a += one.sa * dt; one.c += one.sc * dt;
             const gap = P3.gap(o.world, one.x, one.z); if (gap < one.size * 0.6) { const h = 0.05, gx = P3.gap(o.world, one.x + h, one.z) - gap, gz = P3.gap(o.world, one.x, one.z + h) - gap, long = Math.hypot(gx, gz) || 1, nx = gx / long, nz = gz / long, into = one.vx * nx + one.vz * nz; one.x += nx * (one.size * 0.6 - gap); one.z += nz * (one.size * 0.6 - gap); if (into < 0) { one.vx -= nx * into * 1.4; one.vz -= nz * into * 1.4; } }
             if (o.holds && !one.sucked && o.holds(x0, z0, one.x, one.z)) { one.x = x0; one.z = z0; one.vx *= -0.3; one.vz *= -0.3; }
@@ -284,8 +292,8 @@
         }
         function gone(one, n) { one.gone = true; one.awake = false; litter.left -= 1; litter.much -= KINDS[one.kind].much; draw(one); moving.splice(n, 1); one.mesh.userData.free.push(one.index); if (o.taken) o.taken(one, one.by); }
         function touch(one, dx, dz, far, ahead, strong) {
-          if (one.sucked) return;
-          const flicked = ahead > 0.1 && ahead < 0.8 && random() < 0.04; if (ahead > 0.1 && strong > 0.3 && !flicked || far < 0.7) { one.sucked = 0.0001; one.shrink = 1; return; }      // under the bumper and in
+          if (one.sucked) return; const k = KINDS[one.kind];
+          const flicked = ahead > 0.1 && ahead < 0.8 && KINDS[one.kind].light < 1.2 && random() < 0.02; if (ahead > 0.1 && strong > 0.3 && !flicked || far < 0.7) { one.sucked = 0.0001; one.shrink = 1; const lx = dx * cos - dz * sin, lz = dx * sin + dz * cos; one.lx = lx; one.lz = lz; one.arc = spin && k.light && lz > 0.12 && Math.abs(lx) > 0.30 ? 0.35 : 0; return; }      // under the bumper and in
           const nx = dx / (far || 1), nz = dz / (far || 1), out = R + 0.06; if (o.holds && o.holds(one.x, one.z, rider.x + nx * out, rider.z + nz * out)) { one.vx = one.vz = 0; if (strong > 0.3) one.sucked = 0.0001; return; }      // jammed between the robot and something firm: in with it
           const into = Math.max(0, (rider.vx - one.vx) * nx + (rider.vz - one.vz) * nz); one.x = rider.x + nx * out; one.z = rider.z + nz * out;      // the flank slides past it: it gives way to the side and is hardly taken along
           one.vx = rider.vx * 0.18 + nx * (0.35 + into * 0.9); one.vz = rider.vz * 0.18 + nz * (0.35 + into * 0.9); one.thrown = true;
