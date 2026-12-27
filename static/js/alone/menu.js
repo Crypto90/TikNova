@@ -493,7 +493,7 @@
     /** The controller goes through what is seen now, and begins where the focus is. came: that is where the player has come to with it, and not only something there that is different now. */
     function steer(came) {
       const pad = page.pad(); if (!pad || !menu.open || gone) return; if (held && document.activeElement && document.activeElement.id === "menu-write") focus("");
-      let quiet = !came && !focused; pad.menu(root, { back: back, beside: beside, moved: function () { if (!quiet) comes(); } }); quiet = false;      // every step it takes from here on counts
+      let silent = !came && !focused; pad.menu(root, { back: back, beside: beside, moved: function () { if (!silent) comes(); } }); silent = false;      // every step it takes from here on counts
     }
     function refresh() {
       const now = ALONE.now(); if (!now) return;
