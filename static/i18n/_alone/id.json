@@ -14,7 +14,6 @@
  "Surprises: {0}": "Kejutan: {0}",
  "{0} connected": "{0} terhubung",
  "The connection is lost": "Koneksi terputus",
- "None connected": "Belum ada yang terhubung",
  "Only you and the dirt": "Hanya Anda dan debu",
  "Seldom": "Jarang",
  "Every two to three minutes, mostly a help": "Tiap dua sampai tiga menit, biasanya bantuan",
@@ -221,5 +220,7 @@
  "No gift is known at this price.": "Tidak ada gift yang dikenal dengan harga ini.",
  "Saved as “{0}”. You can give it another name under “Your own presets”.": "Disimpan sebagai “{0}”. Namanya bisa diganti di “Preset Anda sendiri”.",
  "Your own mixture": "Campuran Anda sendiri",
- "Your own presets": "Preset Anda sendiri"
+ "Your own presets": "Preset Anda sendiri",
+ "Every floor feels different, best of all with a DualSense": "Setiap lantai terasa berbeda, paling asyik dengan DualSense",
+ "Every floor feels different": "Setiap lantai terasa berbeda"
 }

@@ -14,7 +14,6 @@
  "Surprises: {0}": "Mga sorpresa: {0}",
  "{0} connected": "Nakakonekta: {0}",
  "The connection is lost": "Nawala ang koneksyon",
- "None connected": "Walang nakakonekta",
  "Only you and the dirt": "Ikaw lang at ang dumi",
  "Seldom": "Bihira",
  "Every two to three minutes, mostly a help": "Tuwing dalawa hanggang tatlong minuto, kadalasan ay tulong",
@@ -221,5 +220,7 @@
  "No gift is known at this price.": "Walang alam na gift sa presyong ito.",
  "Saved as “{0}”. You can give it another name under “Your own presets”.": "Na-save bilang “{0}”. Mapapalitan mo ang pangalan nito sa “Mga sarili mong preset”.",
  "Your own mixture": "Ang sarili mong halo",
- "Your own presets": "Mga sarili mong preset"
+ "Your own presets": "Mga sarili mong preset",
+ "Every floor feels different, best of all with a DualSense": "Iba-iba ang pakiramdam ng bawat sahig, at pinakamaganda ito sa DualSense",
+ "Every floor feels different": "Iba-iba ang pakiramdam ng bawat sahig"
 }

@@ -14,7 +14,6 @@
  "Surprises: {0}": "सरप्राइज़: {0}",
  "{0} connected": "{0} कनेक्टेड",
  "The connection is lost": "कनेक्शन टूट गया",
- "None connected": "कोई कनेक्टेड नहीं",
  "Only you and the dirt": "सिर्फ़ आप और गंदगी",
  "Seldom": "बहुत कम",
  "Every two to three minutes, mostly a help": "हर दो-तीन मिनट में, ज़्यादातर मदद",
@@ -221,5 +220,7 @@
  "No gift is known at this price.": "इस कीमत का कोई गिफ़्ट नहीं पता।",
  "Saved as “{0}”. You can give it another name under “Your own presets”.": "“{0}” नाम से सेव हुआ। इसका नाम “आपके अपने प्रीसेट” में बदल सकते हैं।",
  "Your own mixture": "आपका अपना मिश्रण",
- "Your own presets": "आपके अपने प्रीसेट"
+ "Your own presets": "आपके अपने प्रीसेट",
+ "Every floor feels different, best of all with a DualSense": "हर फ़र्श अलग महसूस होता है, सबसे अच्छी तरह DualSense के साथ",
+ "Every floor feels different": "हर फ़र्श अलग महसूस होता है"
 }

@@ -14,7 +14,6 @@
  "Surprises: {0}": "サプライズ: {0}",
  "{0} connected": "{0} 接続済み",
  "The connection is lost": "接続が切れました",
- "None connected": "未接続",
  "Only you and the dirt": "あなたと汚れだけ",
  "Seldom": "たまに",
  "Every two to three minutes, mostly a help": "2～3分ごと。たいていはお助け",
@@ -221,5 +220,7 @@
  "No gift is known at this price.": "この値段のギフトは見つかっていません。",
  "Saved as “{0}”. You can give it another name under “Your own presets”.": "「{0}」として保存しました。「自分のプリセット一覧」で名前を変えられます。",
  "Your own mixture": "自分だけの組み合わせ",
- "Your own presets": "自分のプリセット一覧"
+ "Your own presets": "自分のプリセット一覧",
+ "Every floor feels different, best of all with a DualSense": "床ごとに手ごたえが違います。いちばんのおすすめはDualSenseです",
+ "Every floor feels different": "床ごとに手ごたえが違います"
 }

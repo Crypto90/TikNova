@@ -88,7 +88,7 @@
       home ? { key: "shop", word: function () { return say("Shop and codes"); }, note: function () { const told = shop(); return told && (loading(told) || told.credits && leftToChoose(told.credits)) || say("More levels, your code, membership"); }, run: function () { turn("shop"); } } : null,
       home ? { key: "workshop", word: function () { return say("Workshop"); }, note: function () { return say("Skin, colour and light of your robot"); }, off: function () { return !page.ready(); }, run: function () { menu.hide(); page.WORLD.workshop(true); } } : null,
       { key: "settings", word: function () { return say("Settings"); }, note: function () { return state ? say("Surprises: {0}", [HOW[state.surprises][0]]) : ""; }, run: function () { turn("settings"); } },
-      { key: "controller", word: function () { return say("Controller"); }, note: function () { const pad = page.pad(), it = pad && pad.pad; return it ? say("{0} connected", [it.name]) : had ? say("The connection is lost") : say("None connected"); }, run: function () { turn("controller"); } },
+      { key: "controller", word: function () { return say("Controller"); }, note: function () { const pad = page.pad(), it = pad && pad.pad; return it ? say("{0} connected", [it.name]) : had ? say("The connection is lost") : DEVICE ? say("Every floor feels different") : say("Every floor feels different, best of all with a DualSense"); }, run: function () { turn("controller"); } },      // without one the line says what there is to feel
     ].filter(Boolean);
     LINES.forEach(function (line, n) {
       line.button = button("line", line.key, function () { if (!line.off || !line.off()) line.run(); }); line.button.append(el("b", "", ""), el("span", "", ""));

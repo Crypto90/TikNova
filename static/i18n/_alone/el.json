@@ -14,7 +14,6 @@
  "Surprises: {0}": "Εκπλήξεις: {0}",
  "{0} connected": "{0}: συνδέθηκε",
  "The connection is lost": "Η σύνδεση χάθηκε",
- "None connected": "Κανένα συνδεδεμένο",
  "Only you and the dirt": "Μόνο εσείς και η βρωμιά",
  "Seldom": "Σπάνια",
  "Every two to three minutes, mostly a help": "Κάθε δύο με τρία λεπτά, συνήθως μια βοήθεια",
@@ -222,5 +221,7 @@
  "No gift is known at this price.": "Δεν υπάρχει γνωστό δώρο σε αυτή την τιμή.",
  "Saved as “{0}”. You can give it another name under “Your own presets”.": "Αποθηκεύτηκε ως «{0}». Μπορείτε να του δώσετε άλλο όνομα στις «Δικές σας προεπιλογές».",
  "Your own mixture": "Ο δικός σας συνδυασμός",
- "Your own presets": "Δικές σας προεπιλογές"
+ "Your own presets": "Δικές σας προεπιλογές",
+ "Every floor feels different, best of all with a DualSense": "Κάθε πάτωμα έχει άλλη αίσθηση, ακόμα καλύτερη με DualSense",
+ "Every floor feels different": "Κάθε πάτωμα έχει άλλη αίσθηση"
 }

@@ -14,7 +14,6 @@
  "Surprises: {0}": "Verrassingen: {0}",
  "{0} connected": "{0} verbonden",
  "The connection is lost": "De verbinding is weg",
- "None connected": "Niet verbonden",
  "Only you and the dirt": "Alleen jij en het vuil",
  "Seldom": "Zelden",
  "Every two to three minutes, mostly a help": "Elke twee tot drie minuten, meestal hulp",
@@ -221,5 +220,7 @@
  "No gift is known at this price.": "Er is geen cadeau met deze prijs bekend.",
  "Saved as “{0}”. You can give it another name under “Your own presets”.": "Opgeslagen als “{0}”. Onder “Eigen presets” kun je een andere naam geven.",
  "Your own mixture": "Je eigen mix",
- "Your own presets": "Eigen presets"
+ "Your own presets": "Eigen presets",
+ "Every floor feels different, best of all with a DualSense": "Elke vloer voelt anders, en het fijnst met een DualSense",
+ "Every floor feels different": "Elke vloer voelt anders"
 }

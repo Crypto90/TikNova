@@ -14,7 +14,6 @@
  "Surprises: {0}": "Сюрпризы: {0}",
  "{0} connected": "{0} подключён",
  "The connection is lost": "Связь потеряна",
- "None connected": "Не подключён",
  "Only you and the dirt": "Только вы и грязь",
  "Seldom": "Редко",
  "Every two to three minutes, mostly a help": "Раз в две-три минуты, чаще всего помощь",
@@ -222,5 +221,7 @@
  "No gift is known at this price.": "Подарков за такую цену не найдено.",
  "Saved as “{0}”. You can give it another name under “Your own presets”.": "Сохранено как «{0}». Название можно изменить в разделе «Свои пресеты».",
  "Your own mixture": "Ваш собственный набор",
- "Your own presets": "Свои пресеты"
+ "Your own presets": "Свои пресеты",
+ "Every floor feels different, best of all with a DualSense": "Каждый пол ощущается по-своему, а лучше всего с DualSense",
+ "Every floor feels different": "Каждый пол ощущается по-своему"
 }

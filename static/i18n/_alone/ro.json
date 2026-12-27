@@ -14,7 +14,6 @@
  "Surprises: {0}": "Surprize: {0}",
  "{0} connected": "{0} conectat",
  "The connection is lost": "Conexiunea s-a pierdut",
- "None connected": "Niciunul conectat",
  "Only you and the dirt": "Doar tu și mizeria",
  "Seldom": "Rar",
  "Every two to three minutes, mostly a help": "La două-trei minute, de obicei un ajutor",
@@ -222,5 +221,7 @@
  "No gift is known at this price.": "Nu se cunoaște niciun cadou la acest preț.",
  "Saved as “{0}”. You can give it another name under “Your own presets”.": "Salvat ca „{0}”. Îi poți da alt nume la „Presetările tale”.",
  "Your own mixture": "Amestecul tău",
- "Your own presets": "Presetările tale"
+ "Your own presets": "Presetările tale",
+ "Every floor feels different, best of all with a DualSense": "Fiecare podea se simte altfel, iar cel mai bine cu un DualSense",
+ "Every floor feels different": "Fiecare podea se simte altfel"
 }

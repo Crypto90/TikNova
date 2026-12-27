@@ -14,7 +14,6 @@
  "Surprises: {0}": "Překvapení: {0}",
  "{0} connected": "Připojeno: {0}",
  "The connection is lost": "Spojení se ztratilo",
- "None connected": "Nepřipojeno",
  "Only you and the dirt": "Jen vy a špína",
  "Seldom": "Zřídka",
  "Every two to three minutes, mostly a help": "Každé dvě až tři minuty, většinou pomoc",
@@ -221,5 +220,7 @@
  "No gift is known at this price.": "Za tuto cenu není znám žádný dárek.",
  "Saved as “{0}”. You can give it another name under “Your own presets”.": "Uloženo jako „{0}“. Přejmenovat ji můžete v části „Vlastní předvolby“.",
  "Your own mixture": "Vaše vlastní kombinace",
- "Your own presets": "Vlastní předvolby"
+ "Your own presets": "Vlastní předvolby",
+ "Every floor feels different, best of all with a DualSense": "Každou podlahu cítíte jinak, nejlépe s DualSense",
+ "Every floor feels different": "Každou podlahu cítíte jinak"
 }

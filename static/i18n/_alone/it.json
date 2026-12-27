@@ -14,7 +14,6 @@
  "Surprises: {0}": "Sorprese: {0}",
  "{0} connected": "{0} connesso",
  "The connection is lost": "Connessione persa",
- "None connected": "Nessuno connesso",
  "Only you and the dirt": "Solo tu e lo sporco",
  "Seldom": "Di rado",
  "Every two to three minutes, mostly a help": "Ogni due o tre minuti, quasi sempre un aiuto",
@@ -222,5 +221,7 @@
  "No gift is known at this price.": "Non si conoscono regali a questo prezzo.",
  "Saved as “{0}”. You can give it another name under “Your own presets”.": "Salvato come “{0}”. Puoi dargli un altro nome in “I tuoi preset”.",
  "Your own mixture": "Una combinazione tua",
- "Your own presets": "I tuoi preset"
+ "Your own presets": "I tuoi preset",
+ "Every floor feels different, best of all with a DualSense": "Ogni pavimento si sente in modo diverso, meglio ancora con un DualSense",
+ "Every floor feels different": "Ogni pavimento si sente in modo diverso"
 }

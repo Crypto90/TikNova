@@ -14,7 +14,6 @@
  "Surprises: {0}": "Meglepetések: {0}",
  "{0} connected": "{0} csatlakoztatva",
  "The connection is lost": "Megszakadt a kapcsolat",
- "None connected": "Nincs csatlakoztatva",
  "Only you and the dirt": "Csak te és a kosz",
  "Seldom": "Ritkán",
  "Every two to three minutes, mostly a help": "Két-három percenként, többnyire segítség",
@@ -221,5 +220,7 @@
  "No gift is known at this price.": "Ezen az áron nem ismert ajándék.",
  "Saved as “{0}”. You can give it another name under “Your own presets”.": "Mentve ezen a néven: „{0}”. A „Saját sablonok” alatt átnevezheted.",
  "Your own mixture": "Saját összeállítás",
- "Your own presets": "Saját sablonok"
+ "Your own presets": "Saját sablonok",
+ "Every floor feels different, best of all with a DualSense": "Minden padló más érzés, a legjobb DualSense-szel",
+ "Every floor feels different": "Minden padló más érzés"
 }

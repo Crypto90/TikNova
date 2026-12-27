@@ -14,7 +14,6 @@
  "Surprises: {0}": "Bất ngờ: {0}",
  "{0} connected": "Đã kết nối {0}",
  "The connection is lost": "Mất kết nối",
- "None connected": "Chưa kết nối",
  "Only you and the dirt": "Chỉ có bạn và bụi bẩn",
  "Seldom": "Hiếm khi",
  "Every two to three minutes, mostly a help": "Hai đến ba phút một lần, thường là trợ giúp",
@@ -221,5 +220,7 @@
  "No gift is known at this price.": "Chưa biết món quà nào ở mức giá này.",
  "Saved as “{0}”. You can give it another name under “Your own presets”.": "Đã lưu thành “{0}”. Bạn có thể đổi tên trong “Các mẫu riêng của bạn”.",
  "Your own mixture": "Cách phối riêng của bạn",
- "Your own presets": "Các mẫu riêng của bạn"
+ "Your own presets": "Các mẫu riêng của bạn",
+ "Every floor feels different, best of all with a DualSense": "Mỗi loại sàn cho một cảm giác khác, thích nhất là với DualSense",
+ "Every floor feels different": "Mỗi loại sàn cho một cảm giác khác"
 }

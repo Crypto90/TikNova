@@ -14,7 +14,6 @@
  "Surprises: {0}": "Överraskningar: {0}",
  "{0} connected": "{0} ansluten",
  "The connection is lost": "Anslutningen är borta",
- "None connected": "Ingen ansluten",
  "Only you and the dirt": "Bara du och smutsen",
  "Seldom": "Sällan",
  "Every two to three minutes, mostly a help": "Varannan till var tredje minut, oftast hjälp",
@@ -221,5 +220,7 @@
  "No gift is known at this price.": "Ingen gåva är känd till det här priset.",
  "Saved as “{0}”. You can give it another name under “Your own presets”.": "Sparad som ”{0}”. Under ”Egna förinställningar” kan du ge den ett annat namn.",
  "Your own mixture": "Din egen blandning",
- "Your own presets": "Egna förinställningar"
+ "Your own presets": "Egna förinställningar",
+ "Every floor feels different, best of all with a DualSense": "Varje golv känns olika, allra bäst med en DualSense",
+ "Every floor feels different": "Varje golv känns olika"
 }

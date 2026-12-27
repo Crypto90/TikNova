@@ -14,7 +14,6 @@
  "Surprises: {0}": "เซอร์ไพรส์: {0}",
  "{0} connected": "เชื่อมต่อ {0} แล้ว",
  "The connection is lost": "การเชื่อมต่อหลุด",
- "None connected": "ยังไม่ได้เชื่อมต่อ",
  "Only you and the dirt": "มีแค่คุณกับฝุ่นผง",
  "Seldom": "นาน ๆ ครั้ง",
  "Every two to three minutes, mostly a help": "ทุกสองถึงสามนาที ส่วนใหญ่เป็นตัวช่วย",
@@ -221,5 +220,7 @@
  "No gift is known at this price.": "ไม่พบของขวัญในราคานี้",
  "Saved as “{0}”. You can give it another name under “Your own presets”.": "บันทึกเป็น “{0}” แล้ว เปลี่ยนชื่อได้ที่ “พรีเซ็ตทั้งหมดของคุณ”",
  "Your own mixture": "ชุดที่คุณจัดเอง",
- "Your own presets": "พรีเซ็ตทั้งหมดของคุณ"
+ "Your own presets": "พรีเซ็ตทั้งหมดของคุณ",
+ "Every floor feels different, best of all with a DualSense": "พื้นแต่ละแบบให้ความรู้สึกต่างกัน ดีที่สุดเมื่อใช้ DualSense",
+ "Every floor feels different": "พื้นแต่ละแบบให้ความรู้สึกต่างกัน"
 }

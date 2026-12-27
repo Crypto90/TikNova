@@ -14,7 +14,6 @@
  "Surprises: {0}": "깜짝 이벤트: {0}",
  "{0} connected": "{0} 연결됨",
  "The connection is lost": "연결이 끊어졌습니다",
- "None connected": "연결된 컨트롤러 없음",
  "Only you and the dirt": "나와 먼지뿐",
  "Seldom": "드물게",
  "Every two to three minutes, mostly a help": "2~3분마다, 대부분 도움이 되는 일",
@@ -221,5 +220,7 @@
  "No gift is known at this price.": "이 가격의 알려진 선물이 없습니다.",
  "Saved as “{0}”. You can give it another name under “Your own presets”.": "\"{0}\"(으)로 저장했습니다. \"내 프리셋 목록\"에서 이름을 바꿀 수 있습니다.",
  "Your own mixture": "직접 만든 조합",
- "Your own presets": "내 프리셋 목록"
+ "Your own presets": "내 프리셋 목록",
+ "Every floor feels different, best of all with a DualSense": "바닥마다 느낌이 다르고, DualSense에서 가장 잘 느껴집니다",
+ "Every floor feels different": "바닥마다 느낌이 다릅니다"
 }

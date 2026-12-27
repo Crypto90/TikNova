@@ -14,7 +14,6 @@
  "Surprises: {0}": "隨機事件：{0}",
  "{0} connected": "{0} 已連線",
  "The connection is lost": "連線中斷了",
- "None connected": "未連線",
  "Only you and the dirt": "只有你和灰塵",
  "Seldom": "偶爾",
  "Every two to three minutes, mostly a help": "每兩三分鐘一次，大多是來幫忙的",
@@ -221,5 +220,7 @@
  "No gift is known at this price.": "目前沒有已知的這個價位的禮物。",
  "Saved as “{0}”. You can give it another name under “Your own presets”.": "已儲存為「{0}」。可以在「我的範本」裡改名。",
  "Your own mixture": "你自己的組合",
- "Your own presets": "我的範本"
+ "Your own presets": "我的範本",
+ "Every floor feels different, best of all with a DualSense": "每種地面的手感都不同，用 DualSense 體驗最棒",
+ "Every floor feels different": "每種地面的手感都不同"
 }

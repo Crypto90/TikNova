@@ -14,7 +14,6 @@
  "Surprises: {0}": "Sürprizler: {0}",
  "{0} connected": "{0} bağlı",
  "The connection is lost": "Bağlantı koptu",
- "None connected": "Bağlı kumanda yok",
  "Only you and the dirt": "Yalnızca siz ve kirler",
  "Seldom": "Nadiren",
  "Every two to three minutes, mostly a help": "İki üç dakikada bir, çoğu zaman yardım",
@@ -221,5 +220,7 @@
  "No gift is known at this price.": "Bu fiyatta bilinen bir hediye yok.",
  "Saved as “{0}”. You can give it another name under “Your own presets”.": "“{0}” adıyla kaydedildi. “Kendi hazır ayarlarınız” altında başka bir ad verebilirsiniz.",
  "Your own mixture": "Kendi karışımınız",
- "Your own presets": "Kendi hazır ayarlarınız"
+ "Your own presets": "Kendi hazır ayarlarınız",
+ "Every floor feels different, best of all with a DualSense": "Her zemin farklı hissettirir, en güzeli de DualSense ile",
+ "Every floor feels different": "Her zemin farklı hissettirir"
 }
