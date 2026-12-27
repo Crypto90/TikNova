@@ -17,7 +17,7 @@
                tune: "4:1 2:1 0:2 | -:4 | …",  the melody, bar by bar: step of the scale (7 is the octave in a scale of seven) : how many beats; "-" is a rest
                pad: ["celli", 0.4, 57],        who holds the chord, how loud, round which note (MIDI)
                pluck: ["guitar", 0.5, 45, ["0.2.3.2.", …]],   who plays it in single notes, how loud, from which note up; a figure a bar, two digits a beat: which note of the chord from below
-               bass: ["bass", 0.5, "r...5..."],              r: the ground note, 5: its fifth, 8: its octave; two signs a beat
+               bass: ["bass", 0.5, "r...5..."],              r: the ground note, 8: its octave, any other sign its fifth; two signs a beat
                lead: ["flute", 0.4, 12], second: ["clarinet", 0.2, 0],      who has the tune, how loud, how many half tones above the key
                beat: [["frame", 0.4, "x...x.x.", 0.3], …] }     a drum, how loud, its figure (two signs a beat: x loud, o soft), from how much power it plays (0: always) */
 (function () {
@@ -33,12 +33,18 @@
   const DRUMS = { frame: [0, 1], shaker: [2, 3], cajon: [4, 5], bongo: [6, 7], block: [8, 9], bells: [10], tambourine: [11], brush: [12, 13], conga: [14, 15], kick: [16], stick: [17], triangle: [18], timpani: [19] };
   const HELD = "celli violins viola choir organ harmonium bowed clarinet flute panflute recorder accordion harmonica erhu bassoon oboe horn trumpet".split(" ");
 
+  /** What the band can play of a theme: a part for an instrument or a drum that was never recorded is left out. One wrong name once silenced a whole place. */
+  const known = function (theme) {
+    const own = Object.assign({}, theme); ["pad", "pluck", "bass", "lead", "second"].forEach(function (part) { if (own[part] && !RECORDED[own[part][0]]) delete own[part]; });
+    if (own.beat) own.beat = own.beat.filter(function (b) { return DRUMS[b[0]]; });
+    return own;
+  };
   /** A theme, read once: its chords, its tune, its scale. */
   function read(theme) {
     const scale = SCALES[theme.scale], many = scale.length, beats = theme.beats || 4;
     const pitch = function (step) { return theme.key + 12 * Math.floor(step / many) + scale[(step % many + many) % many]; };
     const chords = function (text) { return text.trim().split(/[\s|]+/).map(function (word) { const cut = word.split("."), root = Number(cut[0]); return { root: root, steps: (cut[1] || (many === 7 ? "024" : "023")).split("").map(function (d) { return root + Number(d); }) }; }); };
-    const tune = (theme.tune || "").split("|").map(function (bar) { let at = 0; return bar.trim().split(/\s+/).filter(Boolean).map(function (word) { const cut = word.split(":"), one = { step: cut[0] === "-" ? null : Number(cut[0]), at: at, long: Number(cut[1]) }; at += one.long; return one; }); });
+    const tune = (theme.tune || "").split("|").map(function (bar) { let at = 0; return bar.trim().split(/\s+/).filter(Boolean).map(function (word) { const cut = word.split(":"), one = { step: isFinite(cut[0]) ? Number(cut[0]) : null, at: at, long: Number(cut[1]) }; at += one.long; return one; }); });
     return { theme: theme, many: many, beats: beats, pitch: pitch, chords: chords(theme.chords), turn: chords(theme.turn || theme.chords), tune: tune };
   }
   const luck = function (seed) { let n = seed * 2654435761 % 4294967296 | 1; return function () { n = Math.imul(n ^ (n >>> 15), 2246822519); n = Math.imul(n ^ (n >>> 13), 3266489917); n ^= n >>> 16; return (n >>> 0) / 4294967296; }; };
@@ -60,7 +66,7 @@
     if (t.pluck) {
       const figures = t.pluck[3], figure = figures[calm ? 0 : Math.floor(random() * figures.length)], rungs = ladder(t.pluck[2], 9);
       for (let half = 0; half < figure.length && half < beats * 2; half++) {
-        const sign = figure[half]; if (sign === "." || (half && !calm && random() < 0.07)) continue;
+        const sign = figure[half]; if (rungs[sign] === undefined || (half && !calm && random() < 0.07)) continue;
         note(t.pluck[0], rungs[Number(sign)], off(half) + (random() - 0.5) * 0.03, 9, t.pluck[1] * (half % (beats * 2) === 0 ? 1 : 0.68 + random() * 0.24), -0.22 + 0.06 * Number(sign));
         if (power > 0.55 && half % 2 === 1) note(t.pluck[0], rungs[Number(sign)] + 12, off(half) + 0.25, 9, t.pluck[1] * 0.4 * power, 0.25);
       }
@@ -95,6 +101,7 @@
   const within = function (who, note) { const r = RECORDED[who]; while (note > r[0] + r[1] * (r[2] - 1) + 5) note -= 12; while (note < r[0] - 5) note += 12; return note; };
   const speed = function (theme, how) { return theme.pace * (1 + 0.16 * (how.power || 0)); };
   function play(band, one, at, beat, much) {
+    if (!isFinite(one.note)) return;                                // a run that climbs higher than the chord reaches: the sound card would refuse it, and everything after it would be lost
     if (one.who === "drums") { band.play("band-drums", one.note * BEAT + AHEAD, BEAT - 0.06, { at: at, gain: one.gain * much, pan: one.pan, fall: 0.2 }); return; }
     const r = RECORDED[one.who], pitch = within(one.who, one.note), k = Math.max(0, Math.min(r[2] - 1, Math.round((pitch - r[0]) / r[1])));
     band.play("band-" + one.who, k * (r[3] + SLOT) + AHEAD, r[3], { at: at, rate: Math.pow(2, (pitch - r[0] - k * r[1]) / 12), gain: one.gain * much, long: one.long * beat, rise: one.rise, fall: one.fall || 0.25, pan: one.pan, signal: one.signal });
@@ -106,6 +113,7 @@
     badge: [[4], 0, 0.6], found: [[2, 3, 5], 0.12, 0.8], free: [[1, 3], 0.11, 0.7], tornado: [[0, 1, 2, 3, 4, 5, 6, 7, 8], 0.07, 1], open: [[0, 1, 2, 3, 4], 0.13, 0.8] };
 
   const MUSIC = window.MUSIC = function (theme) {
+    theme = known(theme);
     const song = read(theme), band = window.SFX.band(), much = 0.62 * (theme.level || 1), mind = {}, heard = [];
     let bar = 0, next = 0, how = { share: 0, power: 0 }, ready = false, asked = false, seen = performance.now(), done = false, up = null, veil = 0, last = null;
     const tick = function () {
@@ -120,17 +128,17 @@
       const now = band.now();
       if (!next || next < now) next = now + 0.25;
       while (next < now + 1.3) {
-        const beat = 60 / speed(theme, how), notes = compose(song, bar, how, mind);
-        notes.forEach(function (one) { play(band, one, next + one.at * beat, beat, much); });
-        heard.push({ at: next, chord: (Math.floor(bar / Math.max(song.chords.length, song.tune.length)) % 4 === 1 ? song.turn : song.chords)[bar % song.chords.length] }); if (heard.length > 4) heard.shift();
-        next += song.beats * beat; bar += 1;
+        const beat = 60 / speed(theme, how), at = next, n = bar; next += song.beats * beat; bar += 1;           // the clock goes on first: whatever happens in this bar, the next one comes
+        const notes = compose(song, n, how, mind);
+        notes.forEach(function (one) { play(band, one, at + one.at * beat, beat, much); });
+        heard.push({ at: at, chord: (Math.floor(n / Math.max(song.chords.length, song.tune.length)) % 4 === 1 ? song.turn : song.chords)[n % song.chords.length] }); if (heard.length > 4) heard.shift();
       }
     };
     const clock = setInterval(tick, 160);
     const here = function () { const now = band.now(); let chord = song.chords[0]; heard.forEach(function (one) { if (one.at <= now) chord = one.chord; }); return chord; };
     const rungs = function (chord, low) { const classes = chord.steps.map(function (s) { return song.pitch(s) % 12; }), all = []; for (let p = low; all.length < 14 && p < 108; p++) if (classes.indexOf(p % 12) >= 0) all.push(p); return all; };
     const can = function () { return !done && ready && band.on() && band.awake(); };
-    const voice = theme.pluck ? theme.pluck[0] : theme.lead[0];
+    const voice = (theme.pluck || theme.lead || ["harp"])[0];
     return {
       theme: theme,
       step: function (now) { how = { share: now.share, power: Math.max(0, Math.min(1, now.power || 0)), muffled: now.muffled }; seen = performance.now(); },
@@ -167,11 +175,13 @@
     };
   };
   MUSIC.bars = function (theme, count, how) {
+    theme = known(theme);
     const song = read(theme), mind = {}, h = how || { share: 1, power: 0 }, beat = 60 / speed(theme, h), all = [];
     for (let bar = 0; bar < count; bar++) compose(song, bar, h, mind).forEach(function (one) { all.push(Object.assign({}, one, { at: (bar * song.beats + one.at) * beat, long: one.long * beat })); });
     return all;
   };
   MUSIC.render = function (theme, seconds, how) {
+    theme = known(theme);
     const g = window.SFX.studio(seconds), band = window.SFX.band(g), song = read(theme), mind = {}, h = how || { share: 1, power: 0 }, beat = 60 / speed(theme, h);
     return band.load(players(theme)).then(function () {
       band.soft(2900 + 1100 * (h.power || 0), 0.01);
@@ -179,5 +189,5 @@
       return g.ac.startRendering();
     });
   };
-  MUSIC.RECORDED = RECORDED; MUSIC.SCALES = SCALES; MUSIC.players = players;
+  MUSIC.RECORDED = RECORDED; MUSIC.DRUMS = DRUMS; MUSIC.SCALES = SCALES; MUSIC.players = players;
 })();
