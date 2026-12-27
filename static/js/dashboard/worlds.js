@@ -170,15 +170,15 @@
   };
 
   // Like on the website: the tile under the mouse, or the one the keyboard has come to, plays the film of its level. One at a time, and after a moment: a mouse that only passes loads nothing.
-  let moving = null, soon = 0;
+  let moving = null, soon = 0, runs = null;                       // runs: the film of the tile one is on. One that only gets going after its tile was left stays hidden
   const move = function (tile) {
     if (moving === tile) return;
-    clearTimeout(soon);
+    clearTimeout(soon); runs = null;
     $$("#home-gallery video").forEach(function (film) { film.classList.remove("on"); setTimeout(function () { film.removeAttribute("src"); film.load(); film.remove(); }, 320); });
     moving = tile; if (!tile || !have || tile.dataset.place === "tour" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     soon = setTimeout(function () {
       const film = document.createElement("video"); film.className = "tn-level-film"; film.muted = film.loop = film.playsInline = true; film.setAttribute("aria-hidden", "true"); film.src = have.media + "clips/" + tile.dataset.place + ".mp4";
-      film.addEventListener("playing", function () { film.classList.add("on"); }); $(".tn-level-picture", tile).append(film); film.play().catch(function () { /* the picture stays */ });
+      runs = film; film.addEventListener("playing", function () { if (runs === film) film.classList.add("on"); }); $(".tn-level-picture", tile).append(film); film.play().catch(function () { /* the picture stays */ });
     }, 160);
   };
   $("#home-gallery").addEventListener("pointerover", function (event) { if (event.pointerType !== "touch") move(event.target.closest(".tn-level")); });
