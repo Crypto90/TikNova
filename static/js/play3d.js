@@ -100,8 +100,8 @@
     };
     let turns = 0;
     kit.draw = function () {
-      // dull: hardly anything can be seen in the floor right now, so every second picture is enough. beat: a game that counts its pictures has the floor mirror in the even ones and draws its shadows in the odd ones
-      if (kit.mirror && (kit.beat === undefined ? !kit.dull || ++turns % 2 : kit.beat % 2 === 0)) { scene.updateMatrixWorld(); camera.updateMatrixWorld(); if (kit.reflecting) kit.reflecting(true); kit.mirror.render(renderer, scene, camera); if (kit.reflecting) kit.reflecting(false); }
+      // dull: hardly anything can be seen in the floor right now, so every second picture is enough. beat: a game that counts its pictures has the floor mirror in the even ones. The shadows are drawn with the picture itself, never with the mirror, for which the dirt is hidden; only the very first mirror needs them, because there are none yet
+      if (kit.mirror && (kit.beat === undefined ? !kit.dull || ++turns % 2 : kit.beat % 2 === 0)) { scene.updateMatrixWorld(); camera.updateMatrixWorld(); if (kit.reflecting) kit.reflecting(true); const due = renderer.shadowMap.needsUpdate; if (kit.beat) renderer.shadowMap.needsUpdate = false; kit.mirror.render(renderer, scene, camera); renderer.shadowMap.needsUpdate = due; if (kit.reflecting) kit.reflecting(false); }
       if (mask) mask.visible = true;                              // only while the picture itself is drawn: what else looks at the scene (the floor mirror, which sees it the other way round, the light that is caught in a room) sees everything
       if (kit.picture) kit.picture.render(); else renderer.render(scene, camera);
       if (mask) mask.visible = false;

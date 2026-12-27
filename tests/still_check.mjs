@@ -14,10 +14,10 @@ let failed = 0; const check = (what, right, more) => { if (!right) failed += 1; 
 const made = function () {
   const sheets = new Map(), drawn = [], copies = [], gl = { blitFramebuffer: (...a) => copies.push(a), bindFramebuffer() {}, READ_FRAMEBUFFER: 1, DRAW_FRAMEBUFFER: 2, FRAMEBUFFER: 3, DEPTH_BUFFER_BIT: 4, NEAREST: 5 }; let target = null, wiped = 0;
   const of = (t) => { if (!sheets.has(t)) sheets.set(t, { __webglFramebuffer: {} }); return sheets.get(t); };
-  const renderer = { capabilities: { maxTextureSize: 4096 }, properties: { get: of }, getContext: () => gl, shadowMap: { enabled: true, needsUpdate: false }, getRenderTarget: () => target, setRenderTarget: (t) => { target = t; }, clear: () => { wiped += 1; },
+  const renderer = { capabilities: { maxTextureSize: 4096 }, properties: { get: (t) => sheets.get(t) || {} }, getContext: () => gl, shadowMap: { enabled: true, needsUpdate: false }, getRenderTarget: () => target, setRenderTarget: (t) => { target = t; }, clear: () => { wiped += 1; },
     render: (scene) => { const light = scene.children[0], was = target; if (!light.shadow.needsUpdate) return; target = light.shadow.map; of(target); wiped = 0; renderer.clear();
       drawn.push({ map: light.shadow.map, wiped: wiped, where: light.matrixWorld.elements.slice(12, 15), things: scene.children.slice(2).map((m) => { const r = m.geometry.drawRange, all = m.geometry.index.count; return { m: m, cast: m.castShadow, from: r.start, to: Math.min(all, r.start + r.count) }; }) }); light.shadow.needsUpdate = false; target = was; } };
-  return { renderer, drawn, copies, touch: of };
+  return { renderer, drawn, copies, touch: of, forget: () => sheets.clear() };
 };
 const place = function (things, sun, extra) {
   const group = new THREE.Group(); for (let n = 0; n < things; n++) { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1, 1 + n % 4, 1 + n % 7, 1)); m.position.set(n % 9 * 3 - 12, 0.5, Math.floor(n / 9) * 3 - 12); m.castShadow = true; group.add(m); }
@@ -43,9 +43,27 @@ for (const [name, pace, every] of [["a quiet round", 0.012, 2], ["a fast round",
   const clear = card.renderer.clear; still.end(); check(name + ": afterwards the graphics card draws as before", card.renderer.clear !== clear && !sun.shadow.map.scissorTest);
 }
 {
-  const card = made(), sun = new THREE.DirectionalLight(), lamps = [0, 1, 2].map((n) => { const l = new THREE.SpotLight(0xffffff, n === 2 ? 0 : 5, 30, 0.8); l.position.set(n * 8 - 8, 7, 0); l.target.position.set(n * 8 - 8, 0, 0); l.castShadow = true; l.shadow.mapSize.set(1024, 1024); return l; }); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20 }); sunAt(sun, 10);
+  const card = made(), sun = new THREE.DirectionalLight(), lamps = [0, 1, 2].map((n) => { const l = new THREE.SpotLight(0xffffff, n === 2 ? 0 : 5, 30, 0.8); l.position.set(n * 8 - 8, 7, 0); l.target.position.set(n * 8 - 8, 0, 0); l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.needsUpdate = true; return l; }); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20 }); sunAt(sun, 10);
   const { group } = place(20, sun, lamps.flatMap((l) => [l, l.target])), still = window.HOME.still(THREE, { renderer: card.renderer }, group, [sun, ...lamps]), waited = lamps.map(() => 0); let longest = 0, most = 0;
   for (let k = 0; k < 400; k++) { if (k % 9 === 0) sun.shadow.needsUpdate = true; still.step(k * 16.7, { x: -8, z: 0, up: 0 }); [sun, ...lamps].forEach((l) => { card.touch(l.shadow.map); l.shadow.camera.updateMatrixWorld(); }); let whole = 0; lamps.forEach((l, n) => { const all = l.shadow.needsUpdate && !l.shadow.map.scissorTest; waited[n] = all ? 0 : waited[n] + 1; whole += all; if (l.intensity > 0 && k > 20) longest = Math.max(longest, waited[n]); l.shadow.needsUpdate = false; }); if (k > 20) most = Math.max(most, whole); sun.shadow.needsUpdate = false; }
   check("lamps: each has its turn soon, and never more than one in a picture besides what the place asks for", longest <= 5 && most <= 1, { longest, most }); check("lamps: one that is out is not drawn", waited[2] > 390, waited); still.end();
+}
+{
+  // A place that never asks for the shadows of its sun (a cellar, a room at night): the sun has no picture for them, or the graphics card refuses to draw everything that is lit
+  const card = made(), sun = new THREE.DirectionalLight(), own = new THREE.DirectionalLight(), ones = [sun, own]; ones.forEach((l) => { l.castShadow = true; l.shadow.mapSize.set(1024, 1024); }); sunAt(sun, 10); own.position.set(4, 9, 3);
+  Object.assign(own.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 4, far: 220 });      // its lamp has a picture of its own size and nobody has told the camera
+  const { group } = place(20, sun, [own, own.target]), still = window.HOME.still(THREE, { renderer: card.renderer }, group, ones), kept = group.children.filter((c) => c.isMesh).length; own.shadow.needsUpdate = true;
+  for (let k = 0; k < 60; k++) { still.step(k * 16.7, { x: 0, z: 0, up: 0 }); if (own.shadow.map) card.touch(own.shadow.map); own.shadow.needsUpdate = false; }
+  check("a light nobody asks for its shadows gets no picture for them", !sun.shadow.map && !sun.shadow.needsUpdate); check("the camera of a lamp's shadows sees as far as the place says", Math.abs(own.shadow.camera.projectionMatrix.elements[0] - 1 / 24) < 1e-6, own.shadow.camera.projectionMatrix.elements[0]);
+  card.forget(); card.drawn.length = 0; for (let k = 0; k < 6; k++) { still.step(2000 + k * 16.7, { x: 0, z: 0, up: 0 }); card.touch(own.shadow.map); own.shadow.needsUpdate = false; }
+  check("when the graphics card has forgotten everything, all shadows are drawn anew", card.drawn.some((d) => d.wiped && d.things.length === kept), card.drawn.map((d) => d.things.length));
+  sun.shadow.needsUpdate = true; still.step(3000, { x: 0, z: 0, up: 0 }); check("a light that is asked later gets its shadows then", !!sun.shadow.map); still.end();
+}
+{
+  // The floor mirror is drawn before the picture and without the dirt: the shadows wait for the picture itself (static/js/play3d.js, kit.draw)
+  const code = fs.readFileSync(path.join(root, "static/js/play3d.js"), "utf8"), from = code.indexOf("    kit.draw = function () {"), to = code.indexOf("if (kit.after) kit.after();", from), told = [];
+  const renderer = { shadowMap: { needsUpdate: false }, render: () => { told.push("picture " + renderer.shadowMap.needsUpdate); renderer.shadowMap.needsUpdate = false; } }, world = { updateMatrixWorld() {} }, kit = { beat: 0, mirror: { render: () => { told.push("mirror " + renderer.shadowMap.needsUpdate); renderer.shadowMap.needsUpdate = false; } } };
+  new Function("kit", "renderer", "scene", "camera", "mask", "let turns = 0;\n" + code.slice(from, to) + "};")(kit, renderer, world, world, null); for (kit.beat = 0; kit.beat < 4; kit.beat++) { renderer.shadowMap.needsUpdate = true; kit.draw(); }
+  check("the shadows are drawn with the picture and not with the floor mirror, but for the very first one", from > 0 && told.join(", ").endsWith("picture true, mirror false, picture true, picture true") && told[0] === "mirror true", told);
 }
 if (failed) { console.log(failed + " wrong"); process.exit(1); } console.log("all right");

@@ -30,4 +30,15 @@ for (const kind of kinds) {
 }
 worst.sort((a, b) => b[1] + b[2] - a[1] - a[2]); if (process.argv.includes("-v") || process.argv[2]) worst.slice(0, 14).forEach((w) => console.log("     " + w.join("  ")));
 check("nothing runs along before the robot", sums.along < 0.06 * sums.pieces, sums.along + " pictures, " + sums.pieces + " pieces"); check("nothing hops about before it", sums.hop < 0.5 * sums.pieces, sums.hop + " pictures"); check("what lay in its way is gone behind it", sums.left < 0.07 * sums.pieces, sums.left + " of " + sums.pieces);
+
+// A slow computer, twenty pictures a second, and one that stumbles: what has been caught goes in and does not shoot out on the other side
+let out = 0, caught = 0;
+for (const kind of kinds) for (const pace of [() => 1 / 20, () => 1 / 22, (k) => k % 7 === 6 ? 1 / 20 : 1 / 60]) {
+  const random = dice(9); let litter; try { litter = HOME.litter(THREE, { floor: { at: () => 0, add() {} }, world: {}, random, ground: () => 0, kinds: [kind] }); } catch (error) { continue; }
+  const list = []; for (let n = 0; n < 40; n++) { const one = litter.add(kind, (random() - 0.5) * 3.4, 2 + random() * 9); if (one) list.push(one); }
+  const rider = { x: 0, z: -1, heading: 0, vx: 0, vz: 4.2, speed: 4.2 }, far = new Set(), had = new Set(); litter.spin = 9;
+  for (let k = 0, t = 0; t < 4; k++) { const dt = pace(k); t += dt; rider.z += rider.vz * dt; litter.step(dt, rider, 1); list.forEach((one) => { if (one.gone || !one.sucked) return; had.add(one); if (Math.hypot(one.x - rider.x, one.z - rider.z) > 1.4) far.add(one); }); }
+  out += far.size; caught += had.size;
+}
+check("on a slow computer nothing that was caught shoots out again", caught > 500 && out < 0.004 * caught, out + " of " + caught);
 console.log(failed ? failed + " checks failed" : "all checks passed"); process.exit(failed ? 1 : 0);
