@@ -4,8 +4,10 @@
 
 ``how`` is "good", "failed" (says why and ends), "silent" (never ready), "gone" (ends at once), "deaf" (ready, and then it hangs) or
 "slow" (never says that its windows are out of recordings).
-What the real one finds out by itself, a test says for it: "tell <line>" makes it say that line, "answer <word>" what becomes of the next switch."""
+What the real one finds out by itself, a test says for it: "tell <line>" makes it say that line, "answer <word>" what becomes of the next switch,
+and "busy <seconds>" keeps it from hearing anything for so long."""
 import sys
+import time
 
 how, notes, owner, browser, origin = sys.argv[1:]
 answer = "front"
@@ -40,6 +42,9 @@ for line in sys.stdin:
         continue
     if word == "answer":
         answer = rest
+        continue
+    if word == "busy":
+        time.sleep(float(rest))
         continue
     note(line.strip())
     if word == "veil" and how != "slow":

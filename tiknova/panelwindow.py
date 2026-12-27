@@ -23,6 +23,7 @@ SAME_SIZE, SAME_PLACE, SAME_ORDER, ASLEEP, NEW_FRAME = 0x0001, 0x0002, 0x0004, 0
 _lock = threading.RLock()                            # one move after the other. The thread of the window itself must never wait for it: a move waits for that thread
 _was: dict | None = None                             # how the window was before it became the panel
 _kept = 0                                            # TikNova's window, when it is no panel any more and has its mark all the same
+_stuck = False                                       # because Windows did not take it off the last time
 
 
 class Rect(ctypes.Structure):
@@ -214,22 +215,27 @@ def _place(system, mine: int, was: dict, stays: bool) -> None:
         _put(system, mine, behind, _on_a_screen(system, mine, Rect(*was["box"])), order)
 
 
-def _seen(system, window: int) -> None:
-    """Into recordings again, like every window."""
-    if not system.SetWindowDisplayAffinity(window, 0):
-        logger.warning("The mark against recordings stays on TikNova's window: Windows does not take it off")
+def _seen(system, window: int) -> bool:
+    """Into recordings again, like every window. If Windows does not do it, ``settle`` tries it once more."""
+    global _kept, _stuck
+    done, before = bool(system.SetWindowDisplayAffinity(window, 0)), _stuck
+    _stuck = not done
+    if not done:
+        _kept = window
+        if not before:
+            logger.warning("The mark against recordings stays on TikNova's window for now: Windows does not take it off")
+    return done
 
 
 def settle() -> bool:
-    """Take off the mark that ``restore`` has left, once the streamer is somewhere else. True when that has just happened."""
+    """Take off the mark that is left, once the streamer is somewhere else. True when that has just happened."""
     global _kept
     with _lock:
         if not _kept or not front() or in_front():   # between two windows there is a moment without any
             return False
-        window, _kept = _kept, 0
-        if _system().IsWindow(window):
-            _seen(_system(), window)
-        return True
+        if not _system().IsWindow(_kept) or _seen(_system(), _kept):
+            _kept = 0
+        return not _kept
 
 
 def _on_a_screen(system, mine: int, box: Rect) -> tuple[int, int, int, int]:

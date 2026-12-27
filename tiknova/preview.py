@@ -66,7 +66,7 @@ class _Now:
         """What only the program knows. It says all of it again when it starts."""
         self.programs, self.key, self.away, self.sent = {"studio": 0, "obs": 0}, True, False, {}
         self.found, self.others, self.refused, self.sure, self.page, self.seen = "", 0, 0, False, "", ""
-        self.covered, self.game = False, ""          # whether its windows are out of every recording, and what became of the picture of the game
+        self.covered, self.unanswered, self.game = False, 0, ""      # whether its windows are out of every recording, to how many lines about that it has not answered yet, and what became of the picture of the game
 
 
 _now = _Now()
@@ -74,7 +74,7 @@ _lock = threading.RLock()                            # holds _now together; nobo
 _telling = threading.Lock()                          # one state after the other, so an old one never arrives last. Taken before _lock, never after it
 _switching = threading.Lock()
 _wake = threading.Event()                            # something may have changed: the thread below looks at once
-_covered = threading.Event()                         # the program has answered that its windows are out of every recording
+_covered = threading.Event()                         # the program has answered to everything it was told about recordings
 
 
 def panel_heard(_what: str) -> None:
@@ -200,6 +200,9 @@ def _say(topic: str, line: str) -> bool:
     if _now.sent.get(topic, STARTS_AS.get(topic)) == line:
         return False
     _now.sent[topic] = line
+    if topic == "veil":                              # what it said of the last one counts no longer
+        _now.covered, _now.unanswered = False, _now.unanswered + 1
+        _covered.clear()
     _now.helper.say(line)
     return True
 
@@ -343,6 +346,9 @@ def _take_in(word: str, parts: list[str]) -> None:
     elif word == "pressed" and not parts:            # F9, while the mouse was last in the picture
         threading.Thread(target=_pressed, name="tiknova-preview-key", daemon=True).start()
     elif word == "veiled":                           # veiled 1 | veiled 0: all its windows are out of every recording, or none is any more
+        _now.unanswered = max(0, _now.unanswered - 1)
+        if _now.unanswered:                          # this was the answer to an older line, and the next one is on its way
+            return
         _now.covered = parts[0] == "1"
         _covered.set()
         _say_place()
@@ -408,15 +414,19 @@ def veil(on: bool) -> bool:
         if on and previewwindow.possible() == "":
             _begin()
         helper = _now.helper
-        if helper is None or not helper.ready or _now.covered == on:
+        if helper is None or not helper.ready:
             return True
-        _covered.clear()
         _say("veil", "veil 1" if on else "veil 0")
+        if not _now.unanswered:                      # it was so already
+            return True
     if _covered.wait(VEIL_SECONDS):
         return True
     logger.warning("Preview: its program did not say in time whether its windows are out of recordings")
     if not on:
         return False
+    with _lock:
+        if _now.helper is helper and _now.starts:    # ended by TikNova: that is no crash, or the preview would be off after three times (_begin)
+            _now.starts.pop()
     helper.kill("it did not take its windows out of recordings")
     return helper.gone(GONE_SECONDS)
 

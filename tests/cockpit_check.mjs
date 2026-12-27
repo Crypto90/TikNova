@@ -61,6 +61,7 @@ async function start(now = {}, { tab = "live", preview = {}, status = "connected
   page.posts = (url) => page.calls.filter((call) => call.url === url && call.method === "POST").map((call) => call.body);
   page.panel = () => body.classList.contains("cockpit");
   page.tab = () => page.document.querySelectorAll("[data-section]").filter((node) => !node.classList.contains("hidden")).map((node) => node.dataset.section).join();
+  page.titled = (node = page.document) => node.querySelectorAll("[title]").filter((one) => one.title);      // a field has an empty one in the panel
   page.titles = () => page.document.querySelectorAll("[title]").filter((node) => node.title && !node.closest("#live-noise")).map((node) => [node, node.title]);      // those two buttons say what a press does next
   return page;
 }
@@ -110,6 +111,38 @@ await part(async () => {
   check("nothing went wrong in the scripts", page.errors.length === 0 && here.errors.length === 0, page.errors);
 });
 
+// ── What she had typed, and it stores itself when she leaves the field ──
+await part(async () => {
+  const page = await start({}, { tab: "worlds" }), { $ } = page, field = $("#section-worlds [data-set=gift_from]"), leaves = field.blur;
+  field.blur = function () { if (page.document.activeElement === this) this.dispatchEvent(new page.window.Event("change")); leaves.call(this); };      // as a browser does it
+  const typed = async (text) => { field.focus(); field.value = ""; page.type(text); await page.slide(); }, back = async () => { await page.tell({ panel: "" }); await page.pass(50); };
+  check("(the field is filled by the server)", page.tab() === "worlds" && field.value === "1000", [page.tab(), field.value]);
+  await typed("9999999"); check("F8 out of a number that is too large: what may be is stored", page.panel() && page.said.state.gift_from === 1000000, page.said.sent); await back(); check("closed: what is stored stands there, and not what was typed", page.tab() === "worlds" && field.value === "1000000", field.value);
+  await typed("310"); await page.tell({ gift_from: 75 }); await back(); check("changed from elsewhere meanwhile: the old number does not come back", field.value === "75", field.value);
+  page.said.refuse = { success: false, error: "No." }; await typed("4000"); page.said.refuse = null; await back(); check("refused by the server: it stands where it stood", page.said.state.gift_from === 75 && field.value === "75", field.value);
+  page.window.TN.renew(); await page.settle(); check("and nothing of it counts as typed any more", page.reloads === 1, page.reloads);
+});
+
+// ── The page waits to load itself anew: another language, or another version ──
+await part(async () => {
+  const page = await start({}, { tab: "settings" }), { $ } = page, field = $("#settings-username"), TN = page.window.TN; field.focus(); field.value = ""; page.type("mel"); TN.renew(); await page.settle(); check("(it waits for what is half typed)", page.reloads === 0);
+  await page.slide(); check("F8 does not throw it away", page.reloads === 0 && page.panel()); await page.press("[data-action='cockpit.spin']"); TN.renew(); await page.pass(7000); check("nor does anything that is pressed in the panel", page.reloads === 0, page.reloads);
+  await page.tell({ panel: "" }); await page.pass(50); check("closed: it is there", page.reloads === 0 && page.tab() === "settings" && field.value === "mel", [page.reloads, field.value]); TN.show("goals"); await page.settle(); check("and as soon as she leaves it, the page is loaded", page.reloads === 1, page.reloads);
+  const other = await start({}, { tab: "goals" }); other.window.TN.modal.open("welcome-modal"); await other.settle(); other.window.TN.renew(); await other.slide(); check("an open dialog is waited for as well", other.reloads === 0 && !other.$("#welcome-modal").classList.contains("hidden"));
+  other.window.TN.modal.close("welcome-modal"); await other.pass(1500); check("until it is closed", other.reloads === 1, other.reloads); const empty = await start({}, { tab: "goals" }); await empty.slide(); empty.window.TN.renew(); await empty.settle(); check("with nothing typed nobody waits", empty.reloads === 1, empty.reloads);
+});
+
+// ── Keys from the game that are still down, and the menu of a narrow window ──
+await part(async () => {
+  const page = await start({}, { tab: "goals" }), { $, window } = page, press = (more) => { const event = new window.Event("keydown", more); page.document.activeElement.dispatchEvent(event); return event.defaultPrevented; };
+  let answer; window.TN.confirm({ title: "Delete?" }).then((said) => { answer = said; }); await page.settle(); await page.slide(); check("a question is still open: it has the keyboard, as in every dialog", $("#confirm-modal").contains(page.document.activeElement));
+  page.key("Enter", { repeat: true }); page.key(" ", { repeat: true }); await page.settle(); check("a key that is still held answers nothing", answer === undefined && !$("#confirm-modal").classList.contains("hidden"), answer);
+  page.key("Enter"); await page.settle(); check("the first one that is pressed anew counts", answer === false && $("#confirm-modal").classList.contains("hidden"), answer); check("and from then on every key does", !press({ key: "a", repeat: true }));
+  await page.tell({ panel: "" }); check("without the panel no key is kept away", !press({ key: "a", repeat: true }));
+  const small = await start(); small.resize(false); await small.press("#menu-button"); check("(the menu lies over the page, which can do nothing)", small.$("#main-content").inert === true); await small.slide(); check("the panel opens: the menu is closed, and the page can be used", small.$("#main-content").inert === false && small.document.activeElement === small.$("#main-content"), small.document.activeElement.id);
+  check("nothing went wrong in the scripts", page.errors.length === 0 && small.errors.length === 0, [page.errors, small.errors]);
+});
+
 // ── F8 ──
 await part(async () => {
   const page = await start(), { $ } = page;
@@ -147,11 +180,14 @@ await part(async () => {
   let native = true; const pressed = (node) => { const event = new page.window.Event("mousedown", { button: 0 }); node.dispatchEvent(event); native = !event.defaultPrevented; };
   pressed(select); check("without the panel a list opens as it always did", native && !list());
   await page.slide();
-  check("in the open panel nothing has a title", page.document.querySelectorAll("[title]").length === 0, page.document.querySelectorAll("[title]").map((node) => node.id || node.title).slice(0, 5));
+  check("in the open panel nothing has a title", page.titled().length === 0, page.titled().map((node) => node.id || node.title).slice(0, 5));
+  const fields = () => page.document.querySelectorAll("input, select, textarea"), silent = () => fields().filter((node) => node.getAttribute("title") !== ""); check("a field has an empty one: without any the engine would say over it what is wrong with it", fields().length > 100 && silent().length === 0 && select.getAttribute("data-title") === "Which one", silent().map((node) => node.id));
   const nameless = page.document.querySelectorAll("button").filter((node) => node.getClientRects().length && !node.textContent.trim() && !node.getAttribute("aria-label") && !node.getAttribute("aria-labelledby")); check("and still every button that is only a sign has a name", nameless.length === 0, nameless.map((node) => node.id || node.dataset.action));
-  const late = page.document.createElement("button"); late.innerHTML = '<i title="Sign"></i>'; late.setAttribute("title", "Later"); $("#section-live").append(late); await page.settle(); check("neither has what is drawn later", !late.hasAttribute("title") && late.getAttribute("data-title") === "Later" && late.getAttribute("aria-label") === "Later" && $("#section-live [title]") === null);
+  const late = page.document.createElement("button"); late.innerHTML = '<i title="Sign"></i>'; late.setAttribute("title", "Later"); $("#section-live").append(late); await page.settle(); check("neither has what is drawn later", !late.hasAttribute("title") && late.getAttribute("data-title") === "Later" && late.getAttribute("aria-label") === "Later" && page.titled($("#section-live")).length === 0);
+  const number = page.document.createElement("div"); number.innerHTML = '<input type="number" min="1" title="How many">'; $("#section-live").append(number); await page.settle(); check("a field that is drawn later is as quiet", silent().length === 0 && number.firstElementChild.getAttribute("data-title") === "How many");
   late.title = "Another one"; await page.settle(); check("or named anew", !late.hasAttribute("title") && late.getAttribute("data-title") === "Another one");
   pressed(select); check("a press on a list: the page draws it, and Windows opens nothing", !native && list() && alike(rows(), ["Choose…", "Alpha", "Beta <b>", "Closed", "Gamma"]) && list().querySelectorAll("b").length === 0 && list().textContent.includes("Scenes") && page.document.activeElement === select, list() && rows());
+  const scrolls = (selector) => $(selector).dispatchEvent(new page.window.Event("scroll", { bubbles: false })); scrolls("#live-chat"); scrolls("#live-feed"); check("the chat scrolls itself with every message: the list stays", Boolean(list())); if (!list()) pressed(select); scrolls("#ck-list"); check("it can be scrolled itself", Boolean(list())); scrolls("#main-content"); check("the page is scrolled, and the field with it: it goes", !list()); pressed(select);
   check("it begins with what is chosen", $("#ck-list .at").textContent === "Beta <b>" && select.getAttribute("aria-activedescendant") === $("#ck-list .at").id && select.getAttribute("aria-expanded") === "true");
   await page.press(list().querySelectorAll("[role=option]")[3]); check("what cannot be chosen is not chosen", list() && select.value === "b");
   await page.press(list().querySelectorAll("[role=option]")[1]); check("a click chooses, and the page hears it like any other choice", !list() && select.value === "a" && alike(changes, ["a"]) && !select.hasAttribute("aria-expanded"), [select.value, changes]);
@@ -163,6 +199,7 @@ await part(async () => {
   page.window.TN.modal.open("welcome-modal"); const inner = page.document.createElement("select"); inner.innerHTML = "<option>One</option><option>Two</option>"; $("#welcome-modal").append(inner); pressed(inner); check("in a dialog as well", Boolean(list()) && !native); inner.focus(); page.key("Escape"); await page.settle(); check("Escape closes the list and not the dialog under it", !list() && !$("#welcome-modal").classList.contains("hidden")); page.window.TN.modal.close("welcome-modal");
   pressed(inner); $("#section-live .lv-chat").append(select); pressed(select); page.key("F8"); await page.settle(); check("F8 closes the panel with an open list", !page.panel() && !list() && select.value === "g");
   check("every title is back, also the later ones, and no name that was only lent stays", late.getAttribute("title") === "Another one" && !late.hasAttribute("data-title") && !late.hasAttribute("aria-label") && select.getAttribute("title") === "Which one" && page.document.querySelectorAll("[data-title]").length === 0 && page.document.querySelectorAll("[data-named]").length === 0);
+  check("and no empty one is left on a field", number.firstElementChild.getAttribute("title") === "How many" && !fields().some((node) => node.getAttribute("title") === ""));
   check("nothing went wrong in the scripts", page.errors.length === 0, page.errors);
 });
 

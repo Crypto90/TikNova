@@ -1,7 +1,7 @@
 // What the programs for Windows decide by numbers alone. The preview: which window is the phone preview, where a window can be seen, whether a picture
-// moves, which part of a game is shown beside the control panel, and whether a window is out of the recordings. The windows of the games: where the
-// stream bar lies. It takes the class Judge and one method of Veil out of windows/PreviewWindow.cs and two methods of the class Bar out of
-// windows/GameWindow.cs, turns exactly those lines into JavaScript and tries them.
+// moves, which part of a game is shown beside the control panel, whether a window is out of the recordings, and when somebody is back from LIVE Studio.
+// The windows of the games: where the stream bar lies. It takes the class Judge, one method of Veil and one of Away out of windows/PreviewWindow.cs and
+// two methods of the class Bar out of windows/GameWindow.cs, turns exactly those lines into JavaScript and tries them.
 // So a fault in them shows on every computer, although only Windows can run the programs.
 //
 //   node tests/judge_check.mjs
@@ -70,6 +70,11 @@ const Bar = new Function(`"use strict";\n${method("public static double Size(int
 const veil = block(plain, "static class Veil"), inVeil = plain.slice(veil.from, veil.to), hides = block(inVeil, "public static bool Hide(IntPtr window)");
 const Hide = new Function("Native", "Computer", "Marshal", "Fault", `"use strict"; const ${inVeil.match(/const uint ([^;]+);/)[1]}; return function (window) {${body(inVeil.slice(hides.from, hides.to).replace(/#if TRIAL[^#]*#endif/, ""))
   .replace(/\buint (\w+);/g, "let $1;").replace(/Native\.GetWindowDisplayAffinity\(window, out (\w+)\)/g, "(($1 = Native.mark), true)")}};`);
+
+const away = block(plain, "static class Away"), inAway = plain.slice(away.from, away.to), looks = block(inAway, "public static void Look()");
+const Look = new Function("now", `"use strict"; let { Program, behind, target, process, elsewhere, registered, allowed, TikNova, Process, own } = now;
+  const { Native, From, ProcessOf, Above, Way, Key, Return, Say } = now;
+  ${body(inAway.slice(looks.from, looks.to).replace(/\b(?:IntPtr|uint) (?=\w+ = )/g, "let "))}`);
 
 // ── Trying it ──────────────────────────────────────────────────────────────────
 
@@ -208,6 +213,19 @@ const hidden = function (build, holds) {
 check("a window is taken out of the recordings, and it is known", hidden(22631), [true, 0x11]);
 check("an older Windows would paint it black, so it has no mark there, whatever Windows says of it", [hidden(18363), hidden(18363, 1), hidden(0)], [[false, 0], [false, 0], [false, 0]]);
 check("a mark that did not hold is taken off", hidden(22631, 1), [false, 0]);
+
+// Where he is after F9. Windows did not let LIVE Studio to the front, so the window he came from has stepped behind it and still has the keyboard.
+const [TIKNOVA, GAME, LIVE, OWN, FOREIGN] = [1, 2, 3, 4, 5];                     // every window has the number of its program here
+const after = function (order, front, { from = GAME, behind = true } = {}) {     // order: the windows from the front to the back
+  const seen = [], tell = (what) => () => { seen.push(what); };
+  Look({ Program: "studio", behind, target: LIVE, process: LIVE, elsewhere: 0, registered: true, allowed: true, TikNova: TIKNOVA, Process: TIKNOVA, own: OWN, Native: { IsWindow: () => true, GetForegroundWindow: () => front },
+    From: () => from, ProcessOf: (window) => window, Above: (one, other) => order.indexOf(one) < order.indexOf(other), Way: { Show: tell("sign"), Hide: tell("no sign") }, Key: () => {}, Return: tell("back"), Say: () => {} });
+  return seen.join();
+};
+check("the game stepped behind LIVE Studio: the sign is there, although the game has the keyboard", [after([LIVE, GAME, TIKNOVA], GAME), after([LIVE, GAME, TIKNOVA], LIVE)], ["sign", "sign"]);
+check("he clicks the game, or goes to TikNova: he is back, and the sign goes", [after([GAME, LIVE, TIKNOVA], GAME), after([TIKNOVA, LIVE, GAME], TIKNOVA)], ["back", "back"]);
+check("from TikNova it is as it was", [after([LIVE, TIKNOVA], TIKNOVA, { from: TIKNOVA }), after([TIKNOVA, LIVE], TIKNOVA, { from: TIKNOVA }), after([OWN, LIVE, TIKNOVA], OWN, { from: TIKNOVA }), after([TIKNOVA, LIVE], TIKNOVA, { from: TIKNOVA, behind: false })], ["sign", "back", "sign", "back"]);
+check("a moment in another program takes nothing away yet", after([FOREIGN, LIVE, GAME], FOREIGN), "");
 
 console.log(failed ? `${failed} failed` : "all right");
 process.exit(failed ? 1 : 0);

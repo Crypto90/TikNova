@@ -1957,10 +1957,11 @@ static class PreviewWindow
                 Return();
                 return;
             }
-            uint front = InFront();
-            IntPtr from = From();
+            IntPtr window = Native.GetForegroundWindow(), from = From();
+            uint front = ProcessOf(window);
             bool ours = front == Process || front == own || front == ProcessOf(from);
-            if (ours && (!behind || Above(from, target)))
+            IntPtr back = from != TikNova && front == Process ? window : from;      // a game stepped behind it, and he has gone to TikNova himself: the game may stay where it is
+            if (ours && (!behind || Above(back, target)))
             {
                 Return();
                 return;

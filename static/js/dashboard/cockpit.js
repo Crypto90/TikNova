@@ -5,9 +5,9 @@
    is made twice: it is the same page, and it goes back to what it was. The page only says where that place is, and that somebody wants to go on playing.
 
    What lies over a game must never be on stream. Windows hides this window from every recording, but not the small windows the browser engine opens by
-   itself: the list of a <select>, the text of a title, what was typed into a field before, whatever is dragged with the mouse, and its question whether
-   the microphone may be used. As long as the panel is open there are none of them. The lists and the texts are drawn in the page, what stands in a title
-   waits in data-title, and dictation.js does not ask. */
+   itself: the list of a <select>, the text of a title, what it says of a field that is not filled in as it should be, what was typed into a field before,
+   whatever is dragged with the mouse, and its question whether the microphone may be used. As long as the panel is open there are none of them. The lists
+   and the texts are drawn in the page, what stands in a title waits in data-title, and dictation.js does not ask. */
 "use strict";
 (function () {
   const { $, $$, html, setHTML, api, post } = TN;
@@ -55,9 +55,10 @@
 
   // ── The panel ────────────────────────────────────────────────────────────
   const tools = $("#ck-tools"), own = [$("#pv-show"), $("#pv-to")], after = own[1].nextElementSibling;      // two buttons of the Live page, whose head is not there in the panel
-  let stats = {}, second = null;
+  let stats = {}, second = null, held = false;     // held: keys she was steering with may still be down
   function enter() {
-    open = true;
+    open = held = true;
+    TN.handlers["menu.close"]();                   // open over the page of a narrow window it keeps the mouse and the keyboard from everything in it
     if (document.activeElement) document.activeElement.blur();      // a field that is stored when she leaves it is stored now
     before = TN.note();
     document.body.classList.add("cockpit");
@@ -66,7 +67,7 @@
     tools.prepend(...own);
     hideAll(document.body);
     watcher.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["title"] });
-    page.focus({ preventScroll: true });           // the keys she was steering with a moment ago must not write into a field or press a button
+    page.focus({ preventScroll: true });
     page.scrollTop = 0;
     api("/api/stats", { quiet: true }).then(function (answer) { stats = answer.stats || stats; badge(); }).catch(function () {});
     second = setInterval(badge, 1000);
@@ -101,6 +102,12 @@
     } finally { closing = false; }
   }
   TN.on("cockpit.close", function () { return close(""); });
+  document.addEventListener("keydown", function (event) {      // the keys from the game must not write into a field or press a button: a dialog that is still open takes the keyboard to its first one
+    if (!open || !held) return;
+    if (!event.repeat) { held = false; return; }      // the first one that is meant for the panel
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
   document.addEventListener("keydown", function (event) {      // also in a field and over a dialog, which stays open. Held down it does nothing, or the panel would open and close in turns
     if (!open || !state.key || event.key !== state.key || event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return;
     event.preventDefault();
@@ -163,10 +170,11 @@
     if (list && !list.select.isConnected) rollUp();
     if (over && !over.isConnected) hint(null);
   });
+  /** A field keeps an empty title: without any the engine says over it what is wrong with what stands in it. */
   function hideTitle(node) {
-    const words = node.getAttribute("title");
-    if (words === null) return;
-    node.removeAttribute("title");
+    const words = node.getAttribute("title"), field = node.matches("input,select,textarea");
+    if (words === (field ? "" : null)) return;
+    if (field) node.setAttribute("title", ""); else node.removeAttribute("title");
     if (!words) { node.removeAttribute("data-title"); return; }
     node.setAttribute("data-title", words);
     if (node.hasAttribute("aria-label") || !/^(A|BUTTON|INPUT|SELECT|TEXTAREA)$/.test(node.tagName)) return;
@@ -182,7 +190,7 @@
   function hideAll(node) {
     if (node.nodeType !== 1) return;
     hideTitle(node);
-    $$("[title]", node).forEach(hideTitle);
+    $$("[title],input,select,textarea", node).forEach(hideTitle);
     if (node.matches("input,textarea")) hideOffers(node);
     $$("input,textarea", node).forEach(hideOffers);
   }
@@ -196,6 +204,7 @@
       node.removeAttribute("data-title");
       if (node.hasAttribute("data-named")) { node.removeAttribute("data-named"); node.removeAttribute("aria-label"); }
     });
+    $$("input,select,textarea").forEach(function (node) { if (node.getAttribute("title") === "") node.removeAttribute("title"); });
   }
 
   let tip = null, waiting = null, over = null;     // the text that is drawn, the moment before it is, and what the mouse is on
@@ -309,7 +318,7 @@
       for (let more = 1; more <= count; more++) if (list.rows[(list.at + more) % count].option.textContent.trim().toLocaleLowerCase().startsWith(first)) { point((list.at + more) % count); break; }
     }
   }, true);
-  window.addEventListener("scroll", function (event) { if (list && !list.box.contains(event.target)) rollUp(); }, true);
+  document.addEventListener("scroll", function (event) { if (list && event.target.contains(list.select)) rollUp(); }, true);      // only what takes the field along: the chat scrolls itself with every message
   window.addEventListener("resize", function () { rollUp(); hint(null); sounds(false); look(); });
 
   // ── The card "Game and stream" ───────────────────────────────────────────

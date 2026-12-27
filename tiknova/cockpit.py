@@ -11,6 +11,7 @@ minimises LIVE Studio and presses nothing in it, and the window of the game is n
 Everything is in one state, "cockpit", for the dashboard, and in one event, "bar", for the pages over the game. Nothing of this is reachable from
 the phone (companion.py) or under the address of the overlays. Off until the streamer switches it on.
 """
+import contextlib
 import os
 import sys
 import threading
@@ -31,6 +32,7 @@ LAST_LOOK = 0.2                                      # and so long until the pag
 COMES = 0.5                                          # and so long for a window that should come to the front
 SILENT_PAGE = 10                                     # seconds without a word from the page while TikNova is in front: it hangs, and the streamer gets her game back
 NOTE_SECONDS, SOUND_SECONDS = 6, 2
+BAR_AGAIN, BAR_TRIES, BAR_WITHIN = 5, 3, 600         # a bar that has failed is asked for again after so many seconds, and left alone after so many times within so many seconds
 LINES = 5                                            # of the chat, for a page that has just been opened
 CONFIGS = {"lamp": lamp.config, "shine": shine.game.config, "home": home.game.config}
 NOTES = {
@@ -53,9 +55,9 @@ class _Now:
         self.panel, self.game, self.window, self.moving, self.closing = "", "", None, False, False      # panel: "", "opening" or "open". moving: windows are being laid or put back
         self.refused, self.old = "", False           # what Windows did not allow; both hold until TikNova starts again
         self.place, self.at, self.spoken, self.front_since = None, 0.0, 0.0, 0.0
-        self.note, self.noted, self.mic, self.listened = "", 0.0, "", 0.0
-        self.sent, self.shown = {}, set()            # what every program was told last, and which of them show the bar
-        self.told, self.bar, self.refreshed = None, None, 0.0
+        self.note, self.noted, self.mic, self.listened, self.asking = "", 0.0, "", 0.0, False      # asking: OBS has not answered yet
+        self.sent, self.shown = {}, set()            # what every program was told last and when its bar has failed, and which of them show the bar
+        self.told, self.bar, self.refreshed, self.looked = None, None, 0.0, 0.0
 
 
 _now = _Now()
@@ -65,6 +67,17 @@ _moving = threading.Lock()                           # one opening or closing at
 _placed = threading.Event()                          # the page has said where the picture of the game belongs
 _left = threading.Event()                            # and that it is no panel any more
 _wake = threading.Event()                            # something may have changed: the thread below looks at once
+
+
+@contextlib.contextmanager
+def _moves():
+    """Windows are laid or put back. Whatever goes wrong in it, it is over afterwards: else TikNova's window would never close again (``leave``)."""
+    with _moving:
+        try:
+            yield
+        finally:
+            with _lock:
+                _now.moving = False
 
 
 # ── What there is ────────────────────────────────────────────────────────────
@@ -142,12 +155,13 @@ def _settle(facts: dict) -> None:
     for window in facts["windows"].values():
         if not window.handle:                        # a program from before there was a bar; it could not be replaced (gamewindow.installed)
             continue
-        origin, sent = "{0.scheme}://{0.netloc}".format(urlsplit(window.address)), _now.sent.setdefault(window, {"bar": ("", "")})
+        origin, sent = "{0.scheme}://{0.netloc}".format(urlsplit(window.address)), _now.sent.setdefault(window, {"bar": ("", ""), "failed": []})
         wanted = (origin + "/streambar/top", origin + "/streambar/chat" if config["chat"] else "") if (usable or noting) and config["bar"] else ("", "")
-        if sent["bar"] != wanted:
+        if sent["bar"] != wanted and (not wanted[0] or _may_again(sent["failed"])):
             sent["bar"] = wanted
             window.bar(*wanted)
             if not wanted[0]:
+                sent["failed"] = []                  # switched on again she sees at once what becomes of it
                 _now.shown.discard(window)
         keys = (usable and not facts["f8"], usable and bool(switch.get("can")) and switch.get("key") == "F9", usable)
         if sent.get("keys") != keys:
@@ -161,6 +175,12 @@ def _settle(facts: dict) -> None:
             _later(_shut)
         drives, off, play_on = facts["words"]
         preview.beside(_now.window.handle, _now.place, drives if _drives(facts, _now.game) == "yes" else off, play_on, "" if facts["f8"] else "F8")
+
+
+def _may_again(failed: list[float]) -> bool:
+    """Whether a bar may be asked for that has failed at these moments."""
+    moment = time.monotonic()
+    return not failed or moment - failed[-1] >= BAR_AGAIN and len([then for then in failed if moment - then < BAR_WITHIN]) < BAR_TRIES
 
 
 def _lend(game: str, window, on: bool) -> None:
@@ -190,7 +210,7 @@ def _say_note(what) -> None:
 
 def _open(game: str, window) -> None:
     """F8 in the window of a game. Needs an app context."""
-    with _moving:
+    with _moves():
         facts = _facts()
         with _lock:
             if _now.panel or not _usable(facts) or not window.open or not window.handle:
@@ -214,15 +234,14 @@ def _open(game: str, window) -> None:
                 begun, _now.panel = _now.panel, ""
                 if why == "mark":
                     _now.refused = "mark"
+            elsewhere = panelwindow.front() not in (0, window.handle) and not panelwindow.in_front()      # she has gone to LIVE Studio while the panel was still coming: there she stays, and Windows is not to blame
             if begun:                                # else nothing was changed yet
-                _put_back(game, window, not window.open, stayed=True)
-            if why in NOTES:
+                _put_back(game, window, not window.open, stayed=True, elsewhere=elsewhere)
+            if why in NOTES and not (why == "front" and elsewhere):
                 _say_note(why)
         else:
             with _lock:
                 _now.panel, _now.spoken = "open", time.monotonic()
-        with _lock:
-            _now.moving = False
         refresh()
 
 
@@ -244,7 +263,7 @@ def _lay(game: str, window) -> str:
 def _shut(then: str = "", gone: bool = False, only=None, elsewhere: bool = False) -> bool:
     """The panel closes, and she gets her game back. ``gone``: the window of the game is not there any more, ``only``: no other than this game,
     ``elsewhere``: she plays another one by now, and that stays in front. False if none is open. Needs an app context."""
-    with _moving:
+    with _moves():
         with _lock:
             if _now.panel != "open" or only is not None and _now.window is not only:
                 return False
@@ -254,7 +273,7 @@ def _shut(then: str = "", gone: bool = False, only=None, elsewhere: bool = False
         if then == "levels" and window.open:
             window.levels()
         with _lock:
-            _now.moving, _now.window = False, None
+            _now.window = None
         refresh()
         return True
 
@@ -262,7 +281,8 @@ def _shut(then: str = "", gone: bool = False, only=None, elsewhere: bool = False
 def _put_back(game: str, window, gone: bool, stayed: bool = False, elsewhere: bool = False) -> None:
     """In this order: the game comes to the front and covers the panel, she has the wheel, the page has its old shape, and only then TikNova's window is
     put back behind the game. Its mark goes last, and the small windows over it keep theirs until then. ``stayed``: the panel never came, she is still in
-    the game, so the wheel comes first. When the game is gone and she is in the panel, TikNova stays in front, and all the marks stay with it (``tick``)."""
+    the game, so the wheel comes first. ``elsewhere``: she is in another window, which stays in front. When the game is gone and she is in the panel,
+    TikNova stays in front, and all the marks stay with it (``tick``)."""
     def front():
         if not gone and not elsewhere:
             window.show()
@@ -351,6 +371,9 @@ def _bar_says(window, said: str) -> None:
             _now.refused = "mark"
         elif why == "old":
             _now.old = True
+        elif window in _now.sent:                    # its page has ended, say. That happens once, and it is asked for again (_settle)
+            _now.sent[window]["bar"] = None
+            _now.sent[window]["failed"].append(time.monotonic())
     logger.warning("There is no stream bar over the game: %s", {"mark": "Windows does not hide it from recordings", "old": "this Windows cannot hide a window from recordings"}.get(why, why))
 
 
@@ -378,18 +401,21 @@ def tick() -> None:
     """Needs an app context."""
     moment, news = time.monotonic(), _wake.is_set()
     _wake.clear()
-    listen = _now.shown and moment - _now.listened >= SOUND_SECONDS
-    mic = obs.eye.microphones() if listen and cfg_get("obs").get("worked") else ""      # only while a bar is there, and only where OBS has answered before: nothing here is guessed
+    hears = bool(_now.shown) and bool(cfg_get("obs").get("worked"))      # only while a bar is there, and only where OBS has answered before: nothing here is guessed
     silent = False
     with _lock:
-        if listen or not _now.shown:
-            news, _now.mic, _now.listened = news or mic != _now.mic, mic, moment
+        if not hears and _now.mic:
+            _now.mic, news = "", True
+        if hears and not _now.asking and moment - _now.listened >= SOUND_SECONDS:
+            _now.asking, _now.listened = True, moment
+            _later(_hear)
         if _now.note and moment - _now.noted >= NOTE_SECONDS:
             _now.note, news = "", True
         if _now.panel == "open":
-            if not panelwindow.in_front():           # a page behind LIVE Studio may sleep
+            if not panelwindow.in_front() or moment - _now.looked > SILENT_PAGE:      # a page behind LIVE Studio may sleep, and after the whole computer has slept nobody could say anything yet
                 _now.front_since = moment
             silent = moment - max(_now.spoken, _now.front_since) > SILENT_PAGE
+        _now.looked = moment
     if _moving.acquire(blocking=False):              # not while a panel is coming or going
         try:
             if panelwindow.settle():                 # she has left TikNova, which stayed in front when the game went away
@@ -401,6 +427,19 @@ def tick() -> None:
         _shut()
     elif news or moment - _now.refreshed > 10:       # a hotkey of TikNova may have become F8, for example
         refresh()
+
+
+def _hear() -> None:
+    """Ask OBS for the microphone, in a thread of its own: one that is not running takes seconds to say nothing. Needs an app context."""
+    mic = ""
+    try:
+        mic = obs.eye.microphones()
+    finally:
+        with _lock:
+            _now.asking = False
+            if mic != _now.mic and _now.shown:
+                _now.mic = mic
+                _wake.set()
 
 
 def _work() -> None:
@@ -476,9 +515,10 @@ def api_cockpit_place():
     with _lock:
         if not _now.panel and place is None:
             _left.set()
+        _now.spoken = time.monotonic()
         if not _now.panel or at < _now.at and _now.at - at < preview.CLOCK_SET_BACK:      # two answers of the page overtook each other
             return ok()
-        other, _now.at, _now.place, _now.spoken = place != _now.place, at, place, time.monotonic()
+        other, _now.at, _now.place = place != _now.place, at, place
         _placed.set()
     if other:
         refresh()

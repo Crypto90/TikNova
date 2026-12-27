@@ -708,6 +708,7 @@ static class GameWindow
 
         async void Open()
         {
+            IntPtr mine = IntPtr.Zero;
             try
             {
                 address = wanted;
@@ -719,7 +720,7 @@ static class GameWindow
                     return;
                 }
                 Native.DisableProcessWindowsGhosting();                   // should the game hang, Windows would lay a copy of its windows over them, and the copy of the bar has no mark
-                IntPtr mine = window = Make();
+                mine = window = Make();
                 if (!Hide(mine))
                 {
                     turns.Post(Refuse, "mark");
@@ -755,7 +756,7 @@ static class GameWindow
             catch (Exception error)
             {
                 Debug.WriteLine(error);
-                turns.Post(Refuse, Why(error));
+                if (window == mine) turns.Post(Refuse, Why(error));       // else it was closed again meanwhile, and that is what the engine complains about
             }
         }
 

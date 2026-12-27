@@ -52,7 +52,7 @@ class Desk:
         self.boxes = {GAME: (100, 100, 1380, 860), OTHER: (0, 0, 1920, 1040), PANEL: (300, 200, 1500, 900)}
         self.styles, self.marks, self.order, self.owners = {PANEL: FRAMED}, {}, [GAME, OTHER, PANEL], {}
         self.small, self.maximised, self.keyboard, self.marking, self.comes, self.done, self.scale = False, False, GAME, True, True, [], 96
-        self.ghosts, self.page = True, ""
+        self.ghosts, self.page, self.holds = True, "", 0                    # holds: how often a mark is not taken off
 
     def DisableProcessWindowsGhosting(self):
         self.ghosts = False
@@ -80,6 +80,9 @@ class Desk:
 
     def SetWindowDisplayAffinity(self, window, mark):
         self.done.append(f"mark {mark}")
+        if self.holds and not mark:
+            self.holds -= 1
+            return False
         if self.marking or not mark:
             self.marks[window] = mark
         return True
@@ -197,7 +200,7 @@ def desk(monkeypatch, tmp_path, api):
         sends(event, data, to=to)
 
     def preview_told(helper, line):
-        if line.split()[0] not in ("ping", "tell", "answer"):
+        if line.split()[0] not in ("ping", "tell", "answer", "busy"):
             system.done.append("preview: " + line)
         tell(helper, line)
     monkeypatch.setattr(gamewindow.GameWindow, "_say", game_told)
@@ -434,6 +437,34 @@ def test_where_it_cannot_open_she_keeps_her_game(api, desk, log, clock, why):
         assert desk.done[-2:] == ["game: bar none", "game: keys 0 0 0"] or {"game: bar none", "game: keys 0 0 0"} <= set(desk.done)
 
 
+def test_whatever_goes_wrong_tiknova_can_be_closed_afterwards(desk, monkeypatch):
+    """As long as windows are being laid TikNova refuses to close. One fault on the way kept that for ever: neither its cross nor Alt and F4 did anything."""
+    window, desk.comes = desk.begin(), False
+    monkeypatch.setattr(cockpit, "_say_note", lambda _what: 1 / 0)
+    desk.done.clear()
+    window._say("tell", "key F8")
+    until(lambda: "mark 0" in desk.done)
+    until(lambda: not cockpit._moving.locked())
+    assert cockpit.leave() is False and desk.keyboard == GAME
+
+
+def test_whoever_goes_elsewhere_while_the_panel_is_coming_stays_there(desk, monkeypatch):
+    """F8, and F9 or Alt+Tab at once after it: the game must not come back over LIVE Studio, and Windows is not to blame for anything."""
+    window, lay = desk.begin(), panelwindow.lay
+    before, desk.comes = looks(desk), False
+
+    def laid(whole):
+        why, desk.keyboard = lay(whole), OTHER
+        return why
+    monkeypatch.setattr(panelwindow, "lay", laid)
+    desk.done.clear()
+    window._say("tell", "key F8")
+    until(lambda: "mark 0" in desk.done)
+    desk.closed()
+    assert "laid" in desk.done and "game: front" not in desk.done and desk.keyboard == OTHER and "game: drive 0" in desk.done and looks(desk) == before
+    assert desk.bar()["note"] == ""
+
+
 def test_whoever_presses_twice_means_it_once(desk, monkeypatch):
     window = desk.begin()
     monkeypatch.setattr(cockpit, "FIRST_PLACE", .6)
@@ -534,13 +565,46 @@ def test_a_page_that_hangs_gives_the_game_back_but_one_behind_live_studio_may_sl
     assert desk.keyboard == GAME
 
 
+def test_a_computer_that_was_asleep_does_not_look_like_a_page_that_hangs(desk, clock):
+    desk.begin()
+    desk.opened()
+    tick()
+    clock.plus = 3600                                                             # the thread of the bar wakes up before the page has said anything
+    tick()
+    time.sleep(.2)
+    assert desk.state()["panel"] == "open" and desk.keyboard == PANEL
+    for seconds in (5, 11):
+        clock.plus = 3600 + seconds
+        tick()
+    desk.closed()                                                                 # but one that goes on saying nothing does hang
+    assert desk.keyboard == GAME
+
+
+def test_a_mark_that_windows_does_not_take_off_is_tried_again(desk, log):
+    """Else TikNova would be missing in every recording from then on, and nobody would know."""
+    window = desk.begin()
+    before = looks(desk)
+    desk.opened()
+    desk.holds = 3
+    window._say("tell", "key F8")
+    desk.closed()
+    assert desk.marks[PANEL] == 0x11
+    for _ in range(3):
+        tick()
+    assert looks(desk) == before and len([line for line in log if "The mark against recordings stays" in line]) == 1
+    desk.done.clear()
+    tick()
+    assert not desk.done
+
+
 def test_a_dialog_over_the_picture_hides_it_and_an_old_answer_does_not_bring_it_back(api, desk):
     desk.begin()
     desk.opened()
     api.post("/api/cockpit/place", {"at": 1200, "place": None})
     assert desk.done == ["preview: game none"]
+    cockpit._now.spoken = 0
     api.post("/api/cockpit/place", {"at": 1100, "place": PLACE})                # overtaken on the way
-    assert desk.done == ["preview: game none"]
+    assert desk.done == ["preview: game none"] and cockpit._now.spoken          # but it is a sign of life: so it is for some seconds after the clock of the computer was set back
     api.post("/api/cockpit/place", {"at": 1300, "place": PLACE})
     assert desk.done[-1] == "preview: game 815 0.020000 0.100000 0.400000 0.600000"
 
@@ -576,6 +640,29 @@ def test_a_preview_that_does_not_hide_is_ended_before_the_panel_comes(api, desk,
     until(lambda: any(line.startswith("preview: game 815") for line in desk.done_opening + desk.done) or tick())
     lines = [line for line in desk.done_opening + desk.done if line.startswith("preview: ") and not line.startswith("preview: word")]
     assert lines[:2] == ["preview: veil 1", "preview: veil 1"] and preview._now.helper is not old      # the first one never answered, and the second one heard it before anything else
+
+
+def test_an_answer_to_an_older_line_proves_nothing(desk):
+    """F8 twice, while the program is busy: it still has to show its windows and hide them again, and only what it says last counts."""
+    desk.begin()
+    with app.app_context():
+        assert preview.veil(True)
+        preview._now.helper.say("busy .7")
+        assert not preview.veil(False)
+        lines = Path(preview._now.helper._command[0]).with_name("preview.txt")
+        assert preview.veil(True) and [line for line in lines.read_text(encoding="utf-8").splitlines() if line.startswith("veil")] == ["veil 1", "veil 0", "veil 1"]
+    assert preview._now.covered and not preview._now.unanswered
+
+
+def test_a_slow_preview_that_tiknova_ends_is_not_left_alone(desk):
+    """Three crashes in ten minutes and it is not started again. Every F8 with a program that needs too long was counted as one of them."""
+    desk.kind.preview = "slow"
+    desk.begin()
+    for _ in range(preview.STARTS + 1):
+        old = preview._now.helper
+        assert preview.veil(True)
+        until(lambda: preview._now.helper not in (old, None) and preview._now.native == "yes" or tick())      # noqa: B023 - asked at once
+    assert desk.state()["panel"] == "" and preview.beside_state() != "missing"
 
 
 def test_a_preview_that_cannot_be_ended_keeps_the_panel_closed(desk, monkeypatch, log):
@@ -664,7 +751,7 @@ def test_what_became_of_f9_stands_in_the_bar_for_a_moment(desk, clock, sockets, 
     window, page = desk.begin(), sockets("bar")
     preview._now.helper.say("answer " + became)
     window._say("tell", "key F9")
-    until(lambda: desk.bar()["note"] == words)
+    until(lambda: (cockpit._now.bar or {}).get("note") == words)                  # the page has been told, not only that there is something to tell
     clock.plus = 7
     tick()
     assert [data["note"] for name, data in page.events() if name == "bar"][-2:] == [words, ""]
@@ -745,6 +832,37 @@ def test_a_page_of_the_bar_starts_with_what_was_said(api, sockets):
     assert answer["stats"]["messages"] == 7 and set(answer["bar"]) == {"live", "mic", "key", "chat", "gift_from", "program", "match", "note"}
 
 
+def test_a_bar_that_has_failed_comes_back(api, desk, clock):
+    """Its page may end once in a long stream. It is asked for again after a moment, but not for ever."""
+    window = desk.begin()
+    asks = "game: bar http://localhost/streambar/top http://localhost/streambar/chat"
+
+    def fails():
+        until(lambda: window in cockpit._now.shown)
+        desk.done.clear()
+        window._say("tell", "bar refused its page has ended")
+        until(lambda: window not in cockpit._now.shown)
+        tick()
+
+    def later(seconds):
+        clock.plus += seconds
+        tick()
+    for _ in range(2):
+        fails()
+        assert asks not in desk.done                                              # not at once
+        later(11)
+        assert desk.done.count(asks) == 1
+    fails()
+    for _ in range(5):
+        later(60)
+    assert asks not in desk.done                                                  # three times within ten minutes: it does not work here
+    later(600)
+    assert desk.done.count(asks) == 1
+    fails()
+    api.post("/api/cockpit", {"bar": False}), api.post("/api/cockpit", {"bar": True})
+    assert desk.done.count(asks) == 1                                             # whoever switches it on again wants to see it now
+
+
 def test_the_bar_is_told_only_what_is_new(api, desk, sockets):
     page = sockets("bar")
     desk.begin()
@@ -812,11 +930,30 @@ def test_obs_is_only_asked_where_it_has_answered_before(api, desk, monkeypatch, 
         cfg_set("obs", {"worked": True})
     clock.plus = 10
     tick()
-    assert len(asked) == 1 and desk.bar()["mic"] == "off"
+    until(lambda: desk.bar()["mic"] == "off")
+    assert len(asked) == 1
     api.post("/api/cockpit", {"bar": False})
     clock.plus = 15
     tick()
     assert len(asked) == 1 and desk.bar()["mic"] == ""
+
+
+def test_an_obs_that_does_not_answer_holds_nobody_up(desk, monkeypatch, clock):
+    """Where OBS is closed Windows takes seconds to say so. For so long nothing would have reached the bar, not even the points of a match."""
+    asked, over = [], threading.Event()
+    monkeypatch.setattr(obs.eye, "microphones", lambda: asked.append(1) or over.wait(5) and "off")
+    window = desk.begin()
+    with app.app_context():
+        cfg_set("obs", {"worked": True})
+    until(lambda: cockpit._now.shown == {window})
+    for seconds in (5, 10):
+        clock.plus, began = seconds, time.monotonic()
+        tick()
+        assert time.monotonic() - began < 2
+    until(lambda: asked)
+    assert len(asked) == 1 and desk.bar()["mic"] == ""                            # one question at a time
+    over.set()
+    until(lambda: desk.bar()["mic"] == "off")
 
 
 # ── Nobody else reaches it ───────────────────────────────────────────────────
@@ -869,6 +1006,14 @@ def test_clicks_always_go_through_the_bar_to_the_game():
     bar = program("GameWindow.cs")
     assert re.findall(r"int more = [^;]*;", bar) == ["int more = Tool | NeverActive | Through | Layered, style = Popup | ClipChildren;"]
     assert not re.search(r"\bstill\b|SwitchedOff|0x08000000(?!, Through)", bar[bar.index("sealed class Bar"):bar.index("static void Listen()")])
+
+
+def test_a_bar_that_was_switched_off_while_it_was_made_takes_nothing_with_it():
+    """The engine complains that its window is gone. That is no fault of the bar: with the chat switched off just then, the strip went away as well."""
+    bar = program("GameWindow.cs")
+    opens = bar[bar.index("async void Open()"):bar.index("IntPtr Make()", bar.index("async void Open()"))]
+    assert opens.index("IntPtr mine = IntPtr.Zero;") < opens.index("try") < opens.index("mine = window = Make();")
+    assert "if (window == mine) turns.Post(Refuse, Why(error));" in opens[opens.index("catch (Exception error)"):] and opens.count("Refuse, Why(error)") == 1
 
 
 # ── On a real Windows ────────────────────────────────────────────────────────
