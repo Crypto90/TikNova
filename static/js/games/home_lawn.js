@@ -29,7 +29,7 @@
     lay.magFilter = lay.minFilter = THREE.LinearFilter; lay.needsUpdate = true; group.userData.keeps = [lay];
     const sun = o.sun, all = {
       grown: { value: floor.texture }, lay: { value: lay }, unrest: { value: P3.unrest(THREE) }, span: { value: new THREE.Vector2(o.width, o.depth) },
-      robot: { value: new THREE.Vector4(0, 0, 0, 0) }, gust: { value: new THREE.Vector3(0, 0, 0) }, sun: { value: sun }, shine: { value: o.shine || new THREE.Vector3(1, 0.86, 0.66) }, around: { value: o.around || new THREE.Vector3(0.40, 0.46, 0.54) }, most: { value: MOST },
+      robot: { value: new THREE.Vector4(0, 0, 0, 0) }, robotWay: { value: new THREE.Vector2(0, 0) }, gust: { value: new THREE.Vector3(0, 0, 0) }, sun: { value: sun }, shine: { value: o.shine || new THREE.Vector3(1, 0.86, 0.66) }, around: { value: o.around || new THREE.Vector3(0.40, 0.46, 0.54) }, most: { value: MOST },
     };
     if (L.paint) all.painted = { value: L.paint };
 
@@ -43,7 +43,7 @@
     const corners = new THREE.Float32BufferAttribute(shape, 3), upright = up_(shape), corners2 = new THREE.Float32BufferAttribute(plain, 3), upright2 = up_(plain), seed = new THREE.InstancedBufferAttribute(seeds, 4);
 
     const HEAD = `
-      uniform sampler2D grown, lay, unrest; uniform vec2 span; uniform vec4 robot; uniform vec3 gust, sun, shine, around; uniform float most;${L.paint ? " uniform sampler2D painted;" : ""}
+      uniform sampler2D grown, lay, unrest; uniform vec2 span; uniform vec4 robot; uniform vec2 robotWay; uniform vec3 gust, sun, shine, around; uniform float most;${L.paint ? " uniform sampler2D painted;" : ""}
       varying vec4 vGrass; varying vec3 vWay; varying vec2 vOn; varying float vUnder;
       vec2 onMap(vec2 p) { return vec2(p.x, -p.y) / span + 0.5; }
       float hillAt(vec2 p) { return ${L.hill || "0.0"}; }
@@ -69,8 +69,9 @@
           lean += normalize(vec2(1.0, 0.35)) * ((gusts - 0.42) * 0.9 + (flutter - 0.5) * 0.4) * gust.z * (0.2 + 0.8 * tall) * ${num(1 - 0.5 * L.stiff)};
           vec2 drove = laid.xy * 2.0 - 1.0; float combed = laid.z * (1.0 - tall) * (1.0 - vUnder);
           lean = mix(lean, drove * 0.95 + lean * 0.4, combed);
-          vec2 off = here - robot.xy; float near = length(off), pressed = smoothstep(robot.z + 0.42, robot.z - 0.05, near) * robot.w;
-          lean += off / max(near, 0.05) * pressed * 1.5; high *= 1.0 - 0.62 * smoothstep(robot.z + 0.1, robot.z - 0.2, near) * robot.w;
+          vec2 off = here - robot.xy; float near = length(off), below = smoothstep(robot.z + 0.02, robot.z - 0.18, near) * robot.w; vec2 out_ = off / max(near, 0.05);      // only what touches the robot gives way: a blade beside it leans so far that its tip lies against the hull, and one below it lies down
+          high *= 1.0 - 0.66 * below; float tip_ = near + dot(lean, out_) * high * 0.82, give = clamp((robot.z + 0.03 - tip_) / max(high * 0.82, 0.08), 0.0, 1.5);
+          lean += out_ * robot.w * (give * smoothstep(robot.z - 0.55, robot.z - 0.10, near) + 0.16 * smoothstep(robot.z + 0.20, robot.z, near)); lean = mix(lean, robotWay * 1.4, below * smoothstep(robot.z - 0.10, robot.z - 0.55, near));
           float t = position.y, bend = length(lean); lean *= min(1.0, 1.7 / max(bend, 0.01)); bend = min(bend, 1.7);
           float wide = ${L.ear ? `mix(1.0, ${num(1 + L.ear)}, smoothstep(0.78, 0.85, t) * tall) * ` : ""}(0.034 + 0.018 * seed.z) * ${num(L.wide)} * mix(1.0, 3.1, smoothstep(7.0, 40.0, away)) * mix(1.35 - 0.5 * t, 1.0 - t * t * 0.85, tall);
           vec3 blade = vec3(seed.x, 0.0, seed.y);
@@ -238,7 +239,7 @@
       step: function (dt, time, rider, eye) {
         const blow = lawn.wind * (0.9 + 0.2 * Math.sin(time * 0.21) + 0.12 * Math.sin(time * 0.47 + 2));
         all.gust.value.x += dt * (0.55 + 3.4 * lawn.wind); all.gust.value.y += dt * (0.2 + 1.2 * lawn.wind); all.gust.value.z = blow;
-        if (rider) all.robot.value.set(rider.x, rider.z, 1.02, 1);
+        if (rider) { all.robot.value.set(rider.x, rider.z, 1.0, 1); all.robotWay.value.set(Math.sin(rider.heading || 0), Math.cos(rider.heading || 0)); }
         chunks.forEach(function (mesh) {                           // how many blades of a piece can be seen at all
           const dx = Math.max(0, Math.abs(eye.x - mesh.position.x) - PIECE / 2), dz = Math.max(0, Math.abs(eye.z - mesh.position.z) - PIECE / 2), away = Math.hypot(dx, dz);
           mesh.geometry = away > 11 ? mesh.userData.far : mesh.userData.near;
