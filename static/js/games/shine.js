@@ -939,7 +939,7 @@
       const seconds = now / 1000;
       if (!waiting) kit.pace(now - paced);
       paced = now;
-      sun.shadow.needsUpdate = ++frames % 2 === 0; beam.shadow.needsUpdate = !sun.shadow.needsUpdate;      // the two lights take turns with their shadows: nobody sees it, and it halves the work
+      const turn = ++frames % 2 === 0, both = kit.share > 0.6; sun.shadow.needsUpdate = turn || both; beam.shadow.needsUpdate = !turn || both;      // a shadow that comes a picture late hops beside the pod that throws it; only where the graphics card has its hands full do the two lights take turns
       heavens.rotation.y += dt * 0.002; planet.rotation.y += dt * 0.012;
       floor.tick(seconds); stars.step(seconds, kit.renderer.getPixelRatio());
       scenery(now, dt, seconds);
