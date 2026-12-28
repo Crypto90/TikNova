@@ -464,7 +464,7 @@ def last_list(folder: Path) -> dict:
 def sign(folder: Path, seed: bytes, listed: dict) -> None:
     """levels.json for the app, with what is sold as paid/home/shop.json has it, and offers.json, which tells the webhook what an item holds."""
     shop = json.loads((PAID / "shop.json").read_text(encoding="utf-8"))
-    for_app = {**shop, "offers": [{name: offer[name] for name in ("id", "levels", "price", "kofi")} for offer in shop["offers"] if offer.get("sold", True) and offer["kofi"]]}
+    for_app = {**shop, "offers": [{name: offer[name] for name in ("id", "levels", "price", "kofi", "until", "then") if name in offer} for offer in shop["offers"] if offer.get("sold", True) and offer["kofi"]]}
     shown = levels_info.shop(for_app)
     if for_app["offers"] and len(shown["offers"]) != len(for_app["offers"]) or shown["price"] != shop["member"] or shown["standalone"] != shop["standalone"]:
         sys.exit("The app would not take everything in paid/home/shop.json: an address, a price or an id is not what it should be. Nothing was signed.")
