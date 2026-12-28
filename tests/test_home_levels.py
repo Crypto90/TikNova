@@ -421,23 +421,26 @@ def test_levels_that_are_missing_after_an_update_come_at_once(api, shop, monkeyp
         assert levels.keep_up() is True and levels.ready("brandnew")
 
 
-def test_a_launch_price_is_named_as_long_as_it_lasts():
+def test_a_launch_price_is_named_as_long_as_it_lasts_and_then_the_price_after_it(monkeypatch):
     offer = {"id": "all", "levels": 0, "price": "25 €", "kofi": "abc123def4"}
 
     def told(**more):
         shown = info.shop({"offers": [{**offer, **more}]})["offers"]
-        assert len(shown) == 1 and all(shown[0][name] == offer[name] for name in offer), "whatever is said of a launch price, the offer itself stays"
-        return {name: shown[0][name] for name in ("until", "then") if name in shown[0]}
+        assert len(shown) == 1 and all(shown[0][name] == offer[name] for name in ("id", "levels", "kofi")), "whatever is said of a launch price, the offer itself stays"
+        return {name: shown[0][name] for name in ("until", "then") if name in shown[0]} or shown[0]["price"]
 
     today, yesterday = date.today().isoformat(), (date.today() - timedelta(days=1)).isoformat()
     assert told(until="2099-12-31", then="39 €") == {"until": "2099-12-31", "then": "39 €"} and told(until=today, then="39 €"), "its last day counts"
-    for more in ({}, {"until": yesterday, "then": "39 €"}, {"until": "2099-12-31"}, {"then": "39 €"}, {"until": "2099-13-41", "then": "39 €"}, {"until": "20991231", "then": "39 €"}, {"until": 5, "then": "39 €"}, {"until": "2099-12-31", "then": "soon"}, {"until": "2099-12-31", "then": 39}, {"until": None, "then": None}):
-        assert told(**more) == {}, more
+    assert told(until=yesterday, then="39 €") == "39 €", "the day after it costs what comes after it, also with a list from before"
+    monkeypatch.setattr(info, "OFFERS", ({**offer, "until": yesterday, "then": "39 €"}, {**offer, "id": "more", "until": today, "then": "39 €"}))
+    assert [(one["price"], one.get("until")) for one in info.shop({})["offers"]] == [("39 €", None), ("25 €", today)], "what stands in the app itself goes the same way"
+    for more in ({}, {"until": "2099-02-30", "then": "39 €"}, {"until": [today], "then": "39 €"}, {"until": "2099-12-31"}, {"then": "39 €"}, {"until": "2099-13-41", "then": "39 €"}, {"until": "20991231", "then": "39 €"}, {"until": 5, "then": "39 €"}, {"until": "2099-12-31", "then": "soon"}, {"until": "2099-12-31", "then": 39}, {"until": None, "then": None}):
+        assert told(**more) == "25 €", more
 
 
 def test_prices_items_and_the_other_app_come_from_the_shop(api, shop, monkeypatch):
     told = api.get("/api/home/levels")
-    assert [offer["price"] for offer in told["offers"]] == [offer["price"] for offer in info.OFFERS] and shop.asked == []
+    assert [offer["price"] for offer in told["offers"]] == [offer["price"] for offer in info.shop({})["offers"]] and shop.asked == []
     shop.sold = {"member": "5 €", "standalone": "https://vacuumadventure.com/", "offers": [{"id": "ten", "levels": 10, "price": "15 €", "kofi": "abc123def4"}, {"id": "bad", "levels": 1, "price": "1 €", "kofi": "../else"}]}
     with app.app_context():
         levels._catalogue()
@@ -473,6 +476,12 @@ def test_the_script_packs_what_the_app_takes_and_notices_a_forgotten_number(tmp_
     script.pack(folder, key)
     assert listed()["levels"][0]["needs"] == info.GAME and listed()["shop"]["offers"] == [{"id": "one", "levels": 1, "price": "3 €", "kofi": "one1one1on", "until": "2099-12-31", "then": "5 €"}], "without an item on Ko-fi nothing is offered"
     assert json.loads((folder / "offers.json").read_text())["offers"] == [{"kofi": "one1one1on", "levels": 1}, {"kofi": "old0old0ol", "all": True}]      # an order that comes late still gets its levels
+    sold = json.loads((paid / "shop.json").read_text(encoding="utf-8"))
+    for slip in ({"until": "2099-02-30"}, {"until": "2099-1-31"}, {"until": "2020-01-31"}, {"then": "soon"}, {"then": None}):
+        (paid / "shop.json").write_text(json.dumps({**sold, "offers": [{**sold["offers"][0], **slip}]}), encoding="utf-8")
+        with pytest.raises(SystemExit, match="launch price of one"):
+            script.shop_anew(folder, key)
+    (paid / "shop.json").write_text(json.dumps(sold), encoding="utf-8")
     with zipfile.ZipFile(folder / "japan.zip") as held:
         assert held.read("js/home_japan.js") == b"hard to read: one"      # the readable script stays at home
     first = listed()["levels"]

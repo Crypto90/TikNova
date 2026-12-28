@@ -22,7 +22,7 @@ STANDALONE = ""                 # where VacuumAdventure can be downloaded as an 
 OFFERS = (                      # the one-time purchases; "kofi" is the last part of the item's address (ko-fi.com/s/…)
     {"id": "one", "levels": 1, "price": "3 €", "kofi": "b9bd366492"},
     {"id": "five", "levels": 5, "price": "10 €", "kofi": "45558a66ed"},
-    {"id": "all", "levels": 0, "price": "25 €", "kofi": "2896297cd5"},
+    {"id": "all", "levels": 0, "price": "25 €", "kofi": "2896297cd5", "until": "2027-01-31", "then": "39 €"},
 )
 
 _ITEM = re.compile(r"[A-Za-z0-9]{4,24}\Z")
@@ -40,19 +40,22 @@ def _offer(offer) -> bool:
 
 
 def _launch(offer: dict) -> dict:
-    """A launch price says how long it is there and what comes after it: {"until": "2027-01-31", "then": "39 €"}. After that day nothing is said of it any more."""
+    """A launch price says how long it is there and what comes after it: {"until": "2027-01-31", "then": "39 €"}. After that day it costs what comes after it."""
     try:
-        there = date.today() <= date.fromisoformat(offer["until"]) if _DAY.match(offer["until"]) and _price(offer["then"]) else False
+        until, then = offer["until"], offer["then"]
+        last = date.fromisoformat(until) if _DAY.match(until) and _price(then) else None
     except (KeyError, TypeError, ValueError):
-        there = False
-    return {"until": offer["until"], "then": offer["then"]} if there else {}
+        last = None
+    if not last:
+        return {}
+    return {"until": until, "then": then} if date.today() <= last else {"price": then}
 
 
 def shop(said) -> dict:
     """What there is to buy: as the shop's signed list has it ({"member", "standalone", "offers"}), and as it stands here where that says nothing."""
     said = said if isinstance(said, dict) else {}
     listed = said.get("offers") if isinstance(said.get("offers"), list) else []
-    offers = [{**{name: offer[name] for name in ("id", "levels", "price", "kofi")}, **_launch(offer)} for offer in listed if _offer(offer)]
-    return {"offers": [{**offer, "url": "https://ko-fi.com/s/" + offer["kofi"] if offer["kofi"] else KOFI + "/shop"} for offer in offers or OFFERS],
+    offers = [{**{name: offer[name] for name in ("id", "levels", "price", "kofi")}, **_launch(offer)} for offer in [offer for offer in listed if _offer(offer)] or OFFERS]
+    return {"offers": [{**offer, "url": "https://ko-fi.com/s/" + offer["kofi"] if offer["kofi"] else KOFI + "/shop"} for offer in offers],
             "price": said["member"] if _price(said.get("member")) else MEMBER_PRICE,
             "standalone": said["standalone"] if _APP.match(str(said.get("standalone"))) else STANDALONE}

@@ -468,6 +468,9 @@ def sign(folder: Path, seed: bytes, listed: dict) -> None:
     shown = levels_info.shop(for_app)
     if for_app["offers"] and len(shown["offers"]) != len(for_app["offers"]) or shown["price"] != shop["member"] or shown["standalone"] != shop["standalone"]:
         sys.exit("The app would not take everything in paid/home/shop.json: an address, a price or an id is not what it should be. Nothing was signed.")
+    unsaid = [offer["id"] for offer, seen in zip(for_app["offers"], shown["offers"]) if ("until" in offer or "then" in offer) and seen.get("until") is None]
+    if unsaid:                                 # a slip in the day, or a day that is over: older apps would go on naming the launch price
+        sys.exit(f"The launch price of {', '.join(unsaid)} in paid/home/shop.json needs a last day that is still to come (YYYY-MM-DD) and the price after it (\"then\"). If that day is over, put the new price into \"price\" and take both out. Nothing was signed.")
     text = json.dumps({**listed, "shop": for_app}, separators=(",", ":"), ensure_ascii=False)
     answer = len(json.dumps({"list": text}, ensure_ascii=False).encode())      # as the shop writes it: signs of other languages as they are
     if answer > MOST_LIST:
