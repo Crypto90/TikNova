@@ -100,20 +100,20 @@ class Both:
         return self.same(self.say(do="language", code=language), language)
 
     def same(self, here: dict, what) -> dict:
-        deadline = time.time() + 15
-        while True:
-            there = self.computer.levels()
-            if there["shop"]["busy"]["level"] == "" and _plain(there) == _plain(here["known"]) and self.shops[0].read == self.shops[1].read:      # and the website was asked for the same
-                break
-            assert time.time() < deadline, (what, _apart(_plain(there), _plain(here["known"])))
-            time.sleep(0.05)
-        for level in there["known"]:
+        names = ("scripts", "sounds", "card") if self.again else ("scripts", "sounds", "card", "replaced")      # how often a pack was replaced is counted from the start on, and only the phone was started again
+
+        def brings(level):
             status, text, _ = self.computer.ask(f"/levels/home/{level}/scripts")
-            said = json.loads(text)
-            assert (status == 200) == (here["scripts"][level] is not None), (what, level)
-            if status == 200:
-                names = ("scripts", "sounds", "card") if self.again else ("scripts", "sounds", "card", "replaced")      # how often a pack was replaced is counted from the start on, and only the phone was started again
-                assert {name: said.get(name) for name in names} == {name: here["scripts"][level].get(name) for name in names}, (what, level)
+            return {name: json.loads(text).get(name) for name in names} if status == 200 else None
+        deadline = time.time() + 15
+        while True:                                                  # the computer fetches in a thread of its own: before it has begun it is not busy either, and a better pack is not to be seen in what it says about the levels
+            there = self.computer.levels()
+            known = there["shop"]["busy"]["level"] == "" and _plain(there) == _plain(here["known"]) and self.shops[0].read == self.shops[1].read      # and the website was asked for the same
+            apart = [level for level in there["known"] if brings(level) != (here["scripts"][level] and {name: here["scripts"][level].get(name) for name in names})] if known else []
+            if known and not apart:
+                break
+            assert time.time() < deadline, (what, _apart(_plain(there), _plain(here["known"])), {level: (brings(level), here["scripts"][level]) for level in apart})
+            time.sleep(0.05)
         return there
 
     def stop(self) -> None:
