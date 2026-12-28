@@ -1,9 +1,11 @@
 """TikTok viewers who play along with VacuumAdventure as a game of its own (tiknova/audience.py): the running program with the real library, against
 a TikTok that exists only here (made_up_live.py). What the viewers do in the game is checked in Node (menu_check.mjs)."""
 import ast
+import contextlib
 import json
 import os
 import re
+import sqlite3
 import subprocess
 import sys
 import time
@@ -88,7 +90,7 @@ def connected(live):
 
 
 def test_nobody_is_asked_before_the_player_wants_it(live):
-    assert live.now() == {"on": False, "name": "", "state": "idle", "error": "", "there": False, "key": False, "guest_gifts": True}
+    assert live.now() == {"on": False, "name": "", "state": "idle", "error": "", "there": False, "guest_gifts": True}
     assert live.set(on=True) == {"success": False, "error": "Enter your TikTok username first."}
     assert live.set(name="my name", on=True)["error"] == "A TikTok username has no spaces." and not live.now()["on"]
     assert live.post("seat", page="first")["tiktok"]["on"] is False
@@ -179,13 +181,10 @@ def test_the_connection_breaks_and_comes_back(connected):
     assert connected.event("chat", message="Back again")
 
 
-def test_a_key_is_kept_and_never_said(connected):
-    connected.heard.clear()
+def test_nobody_is_asked_for_a_key(connected):
     answer = connected.set(sign_api_key="euler_secret")
-    assert answer["tiktok"]["key"] is True and "euler_secret" not in json.dumps(answer) + connected.get("/play/home") + json.dumps(connected.now())
-    assert connected.until(lambda: connected.now()["there"]), "it connects anew with the key"
-    assert connected.set(sign_api_key="")["tiktok"]["key"] is False
-    assert connected.until(lambda: connected.now()["there"])
+    assert "key" not in answer["tiktok"] and "euler_secret" not in json.dumps(answer) + connected.get("/play/home") + json.dumps(connected.now())
+    assert not re.search("sign_api_key|EulerStream API|SECRET", (ROOT / "static/js/alone/crowd.js").read_text(encoding="utf-8"))
 
 
 def test_switched_off_it_hears_nothing(connected):
@@ -220,6 +219,25 @@ def test_the_next_start_knows_the_name(tmp_path):
     two.stop()
 
 
+def test_a_key_of_an_older_version_is_not_in_the_file_any_more(tmp_path):
+    """Up to 1.0.3 a player could enter one. SQLite leaves the old text of a row in its file until something else takes the place."""
+    one = Live(tmp_path)
+    one.stop()
+    file = tmp_path / "game" / "vacuumadventure.db"
+    with contextlib.closing(sqlite3.connect(file)) as stored:
+        stored.execute("PRAGMA secure_delete = OFF")
+        for guests in (True, False):                       # the switch beside the field stores it once more
+            stored.execute("INSERT OR REPLACE INTO key_value (key, value) VALUES ('tiktok', ?)", (json.dumps({"sign_api_key": "typed-long-ago " * 4, "guest_gifts": guests}),))
+            stored.commit()
+        stored.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    kept = lambda: [path.name for path in file.parent.glob(file.name + "*") if b"typed-long-ago" in path.read_bytes()]      # noqa: E731
+    assert kept()
+    two = Live(tmp_path)
+    assert kept() == [] and two.now()["guest_gifts"] is False, "everything else stays"
+    two.stop()
+    assert kept() == []
+
+
 def test_no_sentence_speaks_of_tiknova():
     """The listener is TikNova's. Each of its sentences that names TikNova or one of its pages has another one here."""
     tree = ast.parse((ROOT / "tiknova/tiktok.py").read_text(encoding="utf-8"))
@@ -234,4 +252,5 @@ def test_no_sentence_speaks_of_tiknova():
     known = {key.value if isinstance(key, ast.Constant) else names[key.attr] for key in table.keys}
     assert speaks and speaks <= known, speaks - known
     assert not [value.value for value in table.values if re.search(r"TikNova|Settings|App Logs", value.value)]
+    assert not [value.value for key, value in zip(table.keys, table.values) if ("{0}" in value.value) != (isinstance(key, ast.Constant) and "{0}" in key.value)], "the minutes have a gap in both"
     assert program.VACUUMADVENTURE.name == "VacuumAdventure"

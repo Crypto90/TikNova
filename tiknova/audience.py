@@ -15,7 +15,7 @@ from collections import OrderedDict, deque
 from flask import send_from_directory
 
 from . import gifts, paths, room, state, tiktok
-from .core import app, as_int, body, cfg_get, cfg_update, emit, fail, logger, ok
+from .core import app, as_int, body, cfg_get, cfg_update, db, emit, fail, logger, ok
 
 DEFAULTS = {"on": False, "name": ""}
 TOLD = ("type", "username", "nickname", "avatar_remote", "avatar_url", "message", "gift", "gift_image", "count", "diamonds_total")      # what the rules want to know of an event
@@ -25,11 +25,12 @@ WRITERS_MOST = 5000                       # so many writers are known by the num
 # TikTok's listener speaks of TikNova and its pages. Where that would be wrong here, the game has words of its own.
 WORDS = {
     "This TikTok username was not found. Check the spelling under Settings.": "This TikTok username was not found. Check the spelling.",
-    "The signing service did not accept your EulerStream key. Correct or remove it under Settings.": "The signing service did not accept your EulerStream key. Correct or remove it.",
     "TikTok cannot be reached. Check your internet connection; TikNova keeps trying.": "TikTok cannot be reached. Check your internet connection; the game keeps trying.",
     "TikTok sent an answer TikNova cannot read. This mostly passes by itself; TikNova keeps trying.": "TikTok sent an answer the game cannot read. This mostly passes by itself; the game keeps trying.",
     "TikNova could not connect to TikTok and keeps trying. The details are under App Logs.": "The game could not connect to TikTok and keeps trying.",
     tiktok.DROPPED: "The connection to TikTok dropped. The game connects again.",
+    "TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok sent an answer the game cannot read. The next try follows by itself in {0} min.",
+    "TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "The game could not connect to TikTok. The next try follows by itself in {0} min.",
 }
 
 _lock = threading.RLock()
@@ -46,7 +47,7 @@ def public() -> dict:
         wanted, settings = cfg_get("audience_tiktok", DEFAULTS), cfg_get("tiktok", tiktok.DEFAULTS)
     with _lock:
         return {"on": bool(wanted["on"] and wanted["name"]), "name": wanted["name"], "state": _status["state"], "error": _status["error"], "there": _status["heard"],
-                "key": bool(settings["sign_api_key"]), "guest_gifts": bool(settings["guest_gifts"])}
+                "guest_gifts": bool(settings["guest_gifts"])}
 
 
 class _Game:
@@ -87,6 +88,17 @@ class _Game:
     @staticmethod
     def words(sentence: str) -> str:
         return WORDS.get(sentence, sentence)
+
+    @staticmethod
+    def write_anew() -> None:
+        """The file of the database, without what was taken out of it. There is little in it, so it is done at once."""
+        db.session.remove()
+        try:
+            with db.engine.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
+                connection.execute(db.text("VACUUM"))
+                connection.execute(db.text("PRAGMA wal_checkpoint(TRUNCATE)"))
+        except Exception as error:  # noqa: BLE001 - the disk is full, say: that is no reason not to start
+            logger.warning("The database could not be written anew: %s", error)
 
 
 tiktok.host = _Game
@@ -153,11 +165,9 @@ def viewer_picture(filename):
 
 @app.route("/api/audience/tiktok", methods=["GET", "POST"])
 def api_tiktok():
-    """{name}, {on}, {sign_api_key}, {guest_gifts}, any of them; {again: true} connects anew. Nothing at all: how it stands."""
+    """{name}, {on}, {guest_gifts}, any of them; {again: true} connects anew. Nothing at all: how it stands."""
     data = body()
     before = cfg_get("audience_tiktok", DEFAULTS)
-    if "sign_api_key" in data:
-        cfg_update("tiktok", {"sign_api_key": str(data["sign_api_key"] or "").strip()[:200]}, tiktok.DEFAULTS)      # an empty one removes it
     if "guest_gifts" in data:
         cfg_update("tiktok", {"guest_gifts": bool(data["guest_gifts"])}, tiktok.DEFAULTS)
     after = dict(before)
@@ -171,7 +181,7 @@ def api_tiktok():
         return fail("Enter your TikTok username first.")
     if after != before:
         cfg_update("audience_tiktok", after, DEFAULTS)
-    if after["on"] and (after != before or data.get("again") or "sign_api_key" in data):
+    if after["on"] and (after != before or data.get("again")):
         tiktok.connect(after["name"])
     elif before["on"] and not after["on"]:
         tiktok.disconnect()

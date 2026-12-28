@@ -3,8 +3,8 @@
      ALONE.viewers.joined()          "tiktok", "twitch", or "" while the player plays for themself. One of them at a time: Twitch allows no picture in which viewers of both play
      ALONE.viewers.there()           they can play along at this moment: the stream runs, and the game hears it
      ALONE.viewers.play(who, on)     let the viewers of this platform play along, or nobody
-     ALONE.viewers.tiktok()          { on, name, state, error, there, key, guest_gifts } as tiknova/audience.py says it; null where TikTok cannot be read (a phone)
-     ALONE.viewers.set(what)         the name, the key or the gifts for guests; the answer has { success, error }
+     ALONE.viewers.tiktok()          { on, name, state, error, there, guest_gifts } as tiknova/audience.py says it; null where TikTok cannot be read (a phone)
+     ALONE.viewers.set(what)         the name or the gifts for guests; the answer has { success, error }
      ALONE.viewers.gifts()           every gift TikTok has, as far as it is known: [{ name, image_url, coins }]. coins is 0 where nobody knows the price
      ALONE.viewers.gift(name)        one of them, by its present name or by an old one, or nothing
      ALONE.viewers.look()            the player looks at gifts: TikTok's list is read if it is old. .learned() counts what has become known since

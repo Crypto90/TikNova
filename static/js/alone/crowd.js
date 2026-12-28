@@ -9,12 +9,12 @@
 (function () {
   "use strict";
   const say = TN.say, viewers = ALONE.viewers, twitch = ALONE.twitch, presets = ALONE.presets, crowd = ALONE.crowd = {};
-  const NAME = "abcdefghijklmnopqrstuvwxyz0123456789._", GIFT = "abcdefghijklmnopqrstuvwxyz ", SECRET = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-", SHOWN = 60;
+  const NAME = "abcdefghijklmnopqrstuvwxyz0123456789._", GIFT = "abcdefghijklmnopqrstuvwxyz ", SHOWN = 60;
   const CHEERS = [10, 25, 50, 75, 100, 150, 200, 250, 300, 500, 600, 750, 1000, 1500, 2500, 5000, 10000], CHEER_MOST = 1000000;
   const PEOPLE = ["Mia", "Max", "Luna", "Jonas", "Yuki"];          // made up: they show how it looks
   const hears = function () { return { tiktok: !!viewers.tiktok(), twitch: twitch.ready() }; };
   /** What TikTok's side says. The sentences are the program's (tiknova/tiktok.py, audience.py). */
-  const sorry = function (text) { const wait = /^Too many connection attempts\. Trying again in (\d+) min\.$/.exec(text); return wait ? say("Too many connection attempts. Trying again in {0} min.", [wait[1]]) : say(text); };
+  const sorry = TN.sayDone;
   const tiktokSays = function (it) {
     return !it.on ? say("Off") : it.error ? sorry(it.error) : it.state === "connected" ? say("Connected. Your viewers play along now.") : it.state === "paused" ? say("You have paused your stream.")
       : it.state === "offline" ? say("You are not live yet. The game joins in by itself as soon as you are.") : say("Connecting…");
@@ -130,7 +130,6 @@
               status(function () { return tiktokSays(it()); }),
               kit.leads("tiktok", say("Your TikTok username"), function () { return it().name ? "@" + it().name : say("Not set yet"); }),
               kit.flip({ key: "guests", word: say("Count gifts for my guests as well"), on: function () { return it().guest_gifts; }, set: function (on) { viewers.set({ guest_gifts: on }); } }),
-              kit.leads("signs", say("EulerStream API key"), function () { return it().key ? say("In use") : say("Not needed"); }),
               does("tiktok"),
             ]));
           }
@@ -153,18 +152,12 @@
           ]));
           if (can.tiktok && can.twitch) kit.body.append(el("p", "remark", say("The viewers of one platform play along at a time: Twitch does not allow a stream in which those of another one are mixed in.")));
         } },
-      tiktok: { title: function () { return say("Your TikTok username"); }, note: function () { return say("The name is all the game needs. It reads the public LIVE of this account, without a password, and it joins in by itself whenever you go live. The service EulerStream signs the connection and gets to know the name for that."); },
+      tiktok: { title: function () { return say("Your TikTok username"); }, note: function () { return say("The name is all the game needs. It reads the public LIVE of this account, without a password, and it joins in by itself whenever you go live. The service EulerStream signs the connection and gets to know the number of the LIVE for that."); },
         make: function () {
           kit.writes({ key: "tiktok", label: say("Your TikTok username"), sample: "@" + say("username"), keys: NAME, most: 100, form: function (text) { return text.replace(/\s/g, ""); }, whole: function () { return false; }, word: say("Let them play along"), run: async function (text) {
             if (!viewers.tiktok().on) twitch.play(false);
             if (heard(await viewers.set({ name: text, on: true })).success) kit.back();
           } }, viewers.tiktok().name);
-        } },
-      signs: { title: function () { return say("EulerStream API key"); }, note: function () { return say("Reading a TikTok LIVE needs a signature from the EulerStream service. It works without a key, with a limit on how often you can connect per hour. If you connect often, a free key from eulerstream.com raises that limit."); },
-        sells: function () { return viewers.tiktok().key; },
-        make: function () {
-          kit.writes({ key: "signs", label: say("EulerStream API key"), sample: "", keys: SECRET, most: 200, form: function (text) { return text.replace(/\s/g, ""); }, whole: function () { return false; }, word: say("Use this key"), run: async function (text) { if (heard(await viewers.set({ sign_api_key: text })).success) kit.back(); } });
-          if (viewers.tiktok().key) kit.body.append(kit.box("", [act("unsign", say("Remove the key"), function () { viewers.set({ sign_api_key: "" }).then(function () { kit.back(); }); })]));
         } },
       twitch: { title: function () { return say("Connect with Twitch"); }, note: function () { return say("Twitch asks you once whether the game may read your chat, follows, bits and subs, and put its rewards for channel points into your channel. It writes nothing in your chat, and your password stays with Twitch."); },
         sells: function () { const it = twitch.now(); return [it.state, it.code, it.error]; }, first: function () { return twitch.now().code ? "browse" : "twitch-allow"; }, left: function () { twitch.unask(); },

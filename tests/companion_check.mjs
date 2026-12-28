@@ -47,7 +47,7 @@ function server(more = {}) {
     if (say.away) return { success: false, status: 401, error: "" };
     if (say.slow) await say.slow[at];                        // an answer that waits until the check lets it go
     if (say.refuse[at]) return { success: false, error: say.refuse[at] };
-    if (at === "/api/status") return { state: "connected", username: "me", error: "", began: 1797999000, stats: { viewers: 12, peak_viewers: 40, likes: 900, diamonds: 50, followers: 3, gifts: 4, shares: 1, subscribers: 0 } };
+    if (at === "/api/status") return { state: "connected", username: "me", error: "", began: 1797999000, stats: { viewers: 12, peak_viewers: 40, likes: 900, diamonds: 50, followers: 3, gifts: 4, shares: 1, subscribers: 0 }, ...say.status };
     if (at === "/api/stats") return { stats: {}, gifts: {}, match: structuredClone(say.match || null) };
     if (at === "/api/gifts/choice" || at === "/api/gifts/choose") {
       const game = body ? body.game : new URLSearchParams(url.split("?")[1]).get("game"), one = say.gifts[game];
@@ -204,6 +204,14 @@ await part(async () => {                                    // one that runs alr
 });
 
 // ── Live: the viewers of this stream ─────────────────────────────────────────
+await part(async () => {
+  const words = { "Too many connections to TikTok in a short time. The next try follows by itself in {0} min.": "Zu oft. In {0} Min. noch einmal.", "Level 2 of 9": "Stufe 2 von 9" };
+  const page = await start({}, { language: "de", words }), why = () => page.$(".area-live p.why").textContent, go = async (error) => { page.said.status = { state: "error", error }; page.news("tiktok_status", {}); await page.settle(); };
+  await go("Too many connections to TikTok in a short time. The next try follows by itself in 30 min."); check("a reason with a number in it is said in the language of the app", why() === "Zu oft. In 30 Min. noch einmal.", why());
+  await go("Level 2 of 9"); check("a number that belongs to the text stays in it", why() === "Stufe 2 von 9", why());
+  await go("Nobody 7 knows <b>this</b> {0}"); check("what the words do not have is said as it came", why() === "Nobody 7 knows <b>this</b> {0}", why());
+});
+
 await part(async () => {
   const who = (n, more) => ({ username: "v" + n, nickname: "V" + n, avatar_url: "", coins: 5000 - n * 10, likes: n, messages: 1, shares: 0, time: 60 * n, new: n === 1, ...more });
   const page = await start({ top: { viewers: Array.from({ length: 30 }, (_none, n) => who(n + 1)) } }), part_ = page.$(".area-live .part"), rows = () => part_.querySelectorAll(".viewer"), seen = (node) => !node.closest("[hidden]");

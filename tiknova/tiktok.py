@@ -16,23 +16,36 @@ import re
 import threading
 import time
 from collections import deque
+from email.utils import parsedate_to_datetime
 
 from . import badges, gifts, room
-from .core import app, as_int, cfg_get, emit, logger, ok
+from .core import app, as_int, cfg_get, cfg_set, emit, logger, ok
 from .events import make_event
 from .state import run_async
 
-DEFAULTS = {"sign_api_key": "", "guest_gifts": True}
+DEFAULTS = {"guest_gifts": True}
 RETRY_OFFLINE = 20
 RETRY_ERROR = 30
-RETRY_RATE_LIMIT = 300
-RETRY_MOST = 120               # an error that keeps coming back is asked about less and less often, up to this
+RETRY_RATE_LIMIT = 300         # too many connections, and the signing service does not say how long to wait
+RETRY_DAY = 3600               # it says hours: then it is asked once an hour, because this network may have another address by then
+RETRY_MOST = 120               # an error that keeps coming back is asked about less and less often, up to this …
+RETRY_SIGNED = 300             # … and up to this if every try asks the signing service, which lets everybody connect only so often an hour
 AFTER_DROP = (2, 5, 15, 30)    # a live connection that breaks is taken up again quickly
 STEADY = 60                    # a connection that held this long counts as a good one
+BRIEF = 10                     # one that broke before this was hung up on: that is no bad line, and every new try counts at the signing service
 SILENCE = 240                  # a live says something every few seconds; after this the connection is taken for dead …
 SILENCE_PER_HOUR = 3           # … but a very quiet room must not use up the few connections an hour allows
 SIGN_TIMEOUT = 30
 DROPPED = "The connection to TikTok dropped. TikNova connects again."
+IN_MINUTES = {                 # what the streamer reads instead when the next try is more than a minute away
+    DROPPED: "The connection to TikTok dropped. The next try follows by itself in {0} min.",
+    "TikTok blocked the connection from this network. Trying again shortly.": "TikTok blocked the connection from this network. The next try follows by itself in {0} min.",
+    "The signing service refused the connection. Trying again shortly.": "The signing service refused the connection. The next try follows by itself in {0} min.",
+    "The signing service did not answer. Trying again shortly.": "The signing service did not answer. The next try follows by itself in {0} min.",
+    "TikTok cannot be reached. Check your internet connection; TikNova keeps trying.": "TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.",
+    "TikTok sent an answer TikNova cannot read. This mostly passes by itself; TikNova keeps trying.": "TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.",
+    "TikNova could not connect to TikTok and keeps trying. The details are under App Logs.": "TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.",
+}
 LATE = 3.0                     # an event that waited longer than this is worth a line in the log
 LINKS = ("Link", "Battle", "Cohost")      # in the name of every message about streamers who are connected with each other
 
@@ -80,6 +93,12 @@ class _TikNova:
     def words(sentence: str) -> str:
         """The sentences below speak of TikNova and its pages. Another program has words of its own for some of them."""
         return sentence
+
+    @staticmethod
+    def write_anew() -> None:
+        """The file of the database, without what was taken out of it. With years of chat in it that takes a while, so it is the logbook's work."""
+        from . import logbook
+        logbook.shrink_soon()
 
 
 host = _TikNova
@@ -241,6 +260,9 @@ class Listener:
         self.gap = False                         # that was a moment ago, so the stream counts as going on
         self.heard_at = 0.0
         self.drops = self.failures = 0
+        self.brief = 0                           # so many connections in a row were hung up on within seconds
+        self.spent = False                       # this try has asked the signing service, so it counts there
+        self.wasted = 0                          # so many tries in a row did and brought no connection
         self.renewed: deque[float] = deque()     # when a silent connection was given up
         self.links: set[str] = set()             # the kinds of messages between streamers that came in this stream
         self.loop = asyncio.new_event_loop()
@@ -287,7 +309,7 @@ class Listener:
         watch = asyncio.ensure_future(self._watch())
         self.tell("connecting", room_id=None)    # said once: while the streamer is offline the checks in between change nothing
         while not self.stopped:
-            error, self.client, self.ended, self.connected_at = None, None, False, 0.0
+            error, self.client, self.ended, self.connected_at, self.spent = None, None, False, 0.0, False
             try:
                 self.client = _build_client(self)
                 connection = await self.client.start()
@@ -306,26 +328,35 @@ class Listener:
     def _what_now(self, error: Exception | None) -> tuple[str, str, float]:
         """After a connection is over or did not come about: (state, message for the streamer, seconds until the next try)."""
         if self.ended:
-            self.connected_at, self.lost_at, self.drops, self.failures = 0.0, 0.0, 0, 0
+            self.connected_at, self.lost_at, self.drops, self.brief, self.failures, self.wasted = 0.0, 0.0, 0, 0, 0, 0
             return "offline", "The stream ended.", RETRY_OFFLINE
         if self.connected_at:
             now = time.time()
+            held = now - self.connected_at
             logger.info("The connection to TikTok dropped: %s", error or "closed by TikTok")
-            if now - self.connected_at >= STEADY:
+            if held >= STEADY:
                 self.drops = 0
+            self.brief = self.brief + 1 if held < BRIEF else 0
             self.lost_at, self.connected_at = now, 0.0
-            return "connecting", DROPPED, self._soon()
+            wait = self._soon()
+            if self.brief <= len(AFTER_DROP):    # also on a line that breaks every half minute: what gets through in between counts
+                return "connecting", DROPPED, wait
+            wait = min(AFTER_DROP[-1] * 2 ** (self.brief - len(AFTER_DROP)), RETRY_SIGNED)
+            return "error", _in_minutes(DROPPED, wait), wait
         state, message, wait = _describe(error)
         if state == "offline":
-            self.lost_at, self.drops, self.failures = 0.0, 0, 0
+            self.lost_at, self.drops, self.brief, self.failures, self.wasted = 0.0, 0, 0, 0, 0
             return state, message, wait
         logger.warning("TikTok connection failed: %s: %s%s", error.__class__.__name__, error, f" ({error.__cause__!r})" if error.__cause__ else "")
-        if self.lost_at and self.drops < len(AFTER_DROP) and wait <= RETRY_ERROR * 2:
+        if self.lost_at and self.drops < len(AFTER_DROP) and wait <= RETRY_ERROR * 2 and not _is_limit(error):      # who is told to wait waits
             return "connecting", message if _is_network(error) else DROPPED, self._soon()      # a name that was found a moment ago is not misspelt
         self.failures += 1
-        if _is_network(error):
-            return state, message, wait
-        return state, message, max(wait, min(wait * 2 ** (self.failures - 1), RETRY_MOST))
+        if self.spent:                           # also when the service only stays silent, or this network lets nothing through to TikTok's socket
+            self.wasted += 1
+            wait = max(wait, min(wait * 2 ** (self.wasted - 1), RETRY_SIGNED))
+        elif not _is_network(error):
+            wait = max(wait, min(wait * 2 ** (self.failures - 1), RETRY_MOST))
+        return state, _too_often(wait) if _is_limit(error) else _in_minutes(message, wait), wait
 
     def _soon(self) -> float:
         wait = AFTER_DROP[min(self.drops, len(AFTER_DROP) - 1)]
@@ -355,7 +386,7 @@ class Listener:
     def on_connect(self, message) -> None:
         logger.info("Connected to TikTok LIVE: @%s (room %s)", self.username, message.room_id)
         self.connected_at = self.heard_at = time.time()
-        self.lost_at, self.failures = 0.0, 0
+        self.lost_at, self.failures, self.wasted = 0.0, 0, 0
         _put({"type": "room", "room": message.room_id, "streamer": self.username})      # in line with the events, so none is counted for the wrong stream
         self.tell("connected", room_id=message.room_id)
         if gifts.list_is_due():
@@ -408,22 +439,36 @@ class Listener:
         self.tell("offline", "The stream ended.")
 
 
-def _build_client(listener: Listener):
+def _without_key(client) -> None:
+    """The signing service is asked by nobody in particular. Left to itself the library shows a key wherever it finds one, in SIGN_API_KEY for
+    example, and does not check who answers, although the address of the messages and the gifts comes from there."""
     import httpx
+    from EulerApiSdk import Client
+
+    async def readable(response) -> None:
+        """The library stumbles over a refusal (429) that does not say how many are left, and then nobody learns that it was one."""
+        if response.status_code == 429 and not response.headers.get("RateLimit-Remaining", "").isdecimal():
+            response.headers["RateLimit-Remaining"] = "0"
+    signer = client.web.signer
+    signer._sdk_client = Client(base_url=signer._base_url, headers={"User-Agent": signer._sdk_client._headers["User-Agent"]}, timeout=httpx.Timeout(SIGN_TIMEOUT),
+                                verify_ssl=True, httpx_args={"event_hooks": {"response": [readable]}})
+
+
+def _build_client(listener: Listener):
     from TikTokLive import TikTokLiveClient
-    from TikTokLive.client.web.web_settings import WebDefaults
     from TikTokLive.events import (CommentEvent, ConnectEvent, EmoteChatEvent, FollowEvent, GiftEvent, ImDeleteEvent, JoinEvent, LikeEvent, LinkEvent, LinkLayerEvent,
                                    LinkMicArmiesEvent, LinkMicBattleEvent, LinkMicBattleItemCardEvent, LinkmicBattleTaskEvent, LinkMicBattlePunishFinishEvent, LinkMicMethodEvent,
                                    LiveEndEvent, LiveIntroEvent, LivePauseEvent, LiveUnpauseEvent, RoomUserSeqEvent, ShareEvent, SubNotifyEvent, WebsocketResponseEvent)
 
-    with app.app_context():
-        key = (cfg_get("tiktok", DEFAULTS).get("sign_api_key") or "").strip()
-    WebDefaults.tiktok_sign_api_key = key or None          # none as well: a key that was removed is not used any longer
     matches = host.match()
     client = TikTokLiveClient(unique_id=listener.username)
-    signing = client.web.signer.sdk_client                 # both have to be set before its first request
-    signing._verify_ssl = True                             # the key goes there, and the gifts come from there
-    signing._timeout = httpx.Timeout(SIGN_TIMEOUT)
+    _without_key(client)
+    sign = client.web.fetch_signed_websocket
+
+    async def signed(*how, **more):
+        listener.spent = True
+        return await sign(*how, **more)
+    client.web.fetch_signed_websocket = signed
 
     def emote(message) -> None:
         emotes = message.emote_list or []
@@ -516,7 +561,9 @@ async def _close(client) -> None:
 def _list_client():
     """A client that asks for nothing but TikTok's list of gifts. The list is the same for every account, so the streamer's name stays here."""
     from TikTokLive import TikTokLiveClient
-    return TikTokLiveClient(unique_id="tiktok")
+    client = TikTokLiveClient(unique_id="tiktok")
+    _without_key(client)
+    return client
 
 
 async def _gift_list():
@@ -557,6 +604,19 @@ def _is_network(error: Exception | None) -> bool:
     return isinstance(error, (httpx.TransportError, OSError, asyncio.TimeoutError))
 
 
+def _is_limit(error: Exception | None) -> bool:
+    from TikTokLive.client.errors import SignatureRateLimitError
+    return isinstance(error, SignatureRateLimitError)
+
+
+def _now_there(headers) -> float:
+    """What time it was for whoever sent this answer. The clock of this computer may be hours off."""
+    try:
+        return parsedate_to_datetime(headers["Date"]).timestamp()
+    except (KeyError, TypeError, ValueError, OverflowError, OSError):
+        return time.time()
+
+
 def _rate_limit_wait(error) -> int:
     """How long the signing service asks to wait. The library documents RateLimit-Reset as a moment; elsewhere it is a number of
     seconds, so both are understood."""
@@ -564,10 +624,21 @@ def _rate_limit_wait(error) -> int:
     for name in ("Retry-After", "RateLimit-Reset"):
         seconds = as_int(headers.get(name))
         if seconds > 1_000_000_000:
-            seconds -= int(time.time())
-        if 0 < seconds <= 3600:
+            seconds -= int(_now_there(headers))
+        if seconds > 3600:
+            return RETRY_DAY
+        if seconds > 0:
             return max(5, seconds + 1)
     return RETRY_RATE_LIMIT
+
+
+def _too_often(wait: float) -> str:
+    return f"Too many connections to TikTok in a short time. The next try follows by itself in {max(1, round(wait / 60))} min."
+
+
+def _in_minutes(message: str, wait: float) -> str:
+    """"Shortly" is not true any more when the next try is minutes away, so the sentence says how many. One that promises nothing stays."""
+    return host.words(IN_MINUTES[message]).format(round(wait / 60)) if wait > 60 and message in IN_MINUTES else message
 
 
 def _describe(error: Exception) -> tuple[str, str, float]:
@@ -580,20 +651,15 @@ def _describe(error: Exception) -> tuple[str, str, float]:
         return "offline", "", RETRY_OFFLINE
     if isinstance(error, errors.UserNotFoundError):
         return "error", "This TikTok username was not found. Check the spelling under Settings.", RETRY_ERROR * 2
-    if isinstance(error, errors.SignatureRateLimitError):
+    if _is_limit(error):
         wait = _rate_limit_wait(error)
-        return "error", f"Too many connection attempts. Trying again in {max(1, round(wait / 60))} min.", wait
+        return "error", _too_often(wait), wait
     if isinstance(error, errors.AgeRestrictedError):
         return "error", "This stream is age-restricted, so TikTok does not allow reading it without a login.", RETRY_ERROR * 4
     if isinstance(error, errors.WebcastBlockedError):
         return "error", "TikTok blocked the connection from this network. Trying again shortly.", RETRY_ERROR * 2
     if isinstance(error, errors.SignAPIError):
-        refused = getattr(error.response, "status_code", 0) in (401, 403) or isinstance(error, errors.PremiumEndpointError)
-        with app.app_context():
-            key = cfg_get("tiktok", DEFAULTS).get("sign_api_key")
-        if refused and key:
-            return "error", "The signing service did not accept your EulerStream key. Correct or remove it under Settings.", RETRY_ERROR * 2
-        if refused:
+        if getattr(error.response, "status_code", 0) in (401, 403) or isinstance(error, errors.PremiumEndpointError):
             return "error", "The signing service refused the connection. Trying again shortly.", RETRY_ERROR * 2
         return "error", "The signing service did not answer. Trying again shortly.", RETRY_ERROR * 2
     if _is_network(error):
@@ -701,10 +767,21 @@ def _event_worker() -> None:
             _events.task_done()
 
 
+def _forget_key() -> None:
+    """Up to TikNova 2.5.2 and VacuumAdventure 1.0.3 a streamer could enter a key of their own for the signing service. It is not used any longer, so
+    it does not stay on the computer either: what was taken out can be read in the file of the database until that is written anew. Needs an app context."""
+    stored = cfg_get("tiktok")
+    if stored.pop("sign_api_key", None) is not None:
+        cfg_set("tiktok", stored)
+        host.write_anew()
+
+
 def start_background(username: str) -> None:
     """Go on where the last run was, and listen to this account if there is one."""
     room.load()
     threading.Thread(target=_event_worker, name="tiknova-events", daemon=True).start()
+    with app.app_context():
+        _forget_key()
     if username:
         connect(username)
 

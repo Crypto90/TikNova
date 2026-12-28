@@ -39,8 +39,6 @@ def api_settings():
         data = body()
         if "theme" in data:
             settings.theme = str(data["theme"])[:50]
-        if "sign_api_key" in data:
-            cfg_update("tiktok", {"sign_api_key": str(data["sign_api_key"]).strip()[:200]}, tiktok.DEFAULTS)          # an empty one removes it
         if "guest_gifts" in data:
             cfg_update("tiktok", {"guest_gifts": bool(data["guest_gifts"])}, tiktok.DEFAULTS)
         reconnect = False
@@ -57,7 +55,6 @@ def api_settings():
     return ok(
         tiktok_username=settings.tiktok_username or "",
         theme=settings.theme or "modern",
-        has_sign_api_key=bool(config["sign_api_key"]),
         guest_gifts=bool(config["guest_gifts"]),
     )
 
