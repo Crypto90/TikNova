@@ -671,7 +671,7 @@ def test_the_trial_loads_everything_the_app_loads_only_when_it_is_needed():
                     at_once.add(name) if function is tree else later.setdefault(name, path.name)
     trial = "".join(read("app.py").split(f"def {part}(")[1].split("\ndef ")[0] for part in ("_self_test", "_shown_parts"))
     assert {"TikTokLive", "yt_dlp", "winrt"} <= set(later)
-    missing = {name: where for name, where in later.items() if name not in at_once and not re.search(rf'(?:import |")(?:{name})\b', trial.replace("tiktok._build_client", "import TikTokLive, import httpx"))}
+    missing = {name: where for name, where in later.items() if name not in at_once and not re.search(rf'(?:import |")(?:{name})\b', trial.replace("tiktok._build_client", "import TikTokLive, import httpx, import EulerApiSdk"))}
     assert not missing, f"_self_test in app.py does not load these: {missing}"
 
 
@@ -951,8 +951,6 @@ def test_the_workflow_runs_only_what_is_named_exactly_and_one_job_may_write():
     parts = dict(zip(*[iter(re.split(r"^  ([a-z]+):\n", jobs, flags=re.M)[1:])] * 2))
     assert [name for name, text in parts.items() if "contents: write" in text] == ["release"]
     assert "pip install" not in parts["release"] and "npm " not in parts["release"] and "needs: [pages, build, fedora]" in parts["release"]
-    for way in (read("build.sh"), workflow):      # a newer graphics driver cannot be loaded with the C++ library of the old Ubuntu a build is made on
-        assert "rm -f dist/TikNova/_internal/libstdc++.so.6 dist/TikNova/_internal/libgcc_s.so.1" in way
     used = re.findall(r"uses: (\S+)(.*)", workflow)
     assert len(used) >= 8
     for action, comment in used:

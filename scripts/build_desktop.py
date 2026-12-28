@@ -35,6 +35,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+import linux_parts  # noqa: E402
 from tiknova.program import VACUUMADVENTURE as GAME  # noqa: E402
 
 DIST, WORK, DESKTOP = ROOT / "dist" / "vacuumadventure", ROOT / "build" / "vacuumadventure", ROOT / "desktop"
@@ -53,9 +54,6 @@ OLDEST_GLIBC = (2, 35)                                  # Ubuntu 22.04, Debian 1
 SYSTEM = {"libGL.so.1": "libgl1", "libEGL.so.1": "libegl1", "libGLX.so.0": "libglx0", "libOpenGL.so.0": "libopengl0", "libGLESv2.so.2": "libgles2", "libGLdispatch.so.0": "libglvnd0", "libdrm.so.2": "libdrm2",
           "libxcb.so.1": "libxcb1", "libxcb-dri2.so.0": "libxcb-dri2-0", "libxcb-dri3.so.0": "libxcb-dri3-0", "libwayland-client.so.0": "libwayland-client0", "libwayland-cursor.so.0": "libwayland-cursor0",
           "libwayland-egl.so.1": "libwayland-egl1", "libwayland-server.so.0": "libwayland-server0", "libstdc++.so.6": "libstdc++6", "libgcc_s.so.1": "libgcc-s1"}
-# PyInstaller packs these two, and then the driver of a newer Linux gets the older ones of the build and cannot be loaded: "Could not initialize GLX",
-# no window (tried on a Fedora 43, 26 Dec 2026). Whoever has the C library of OLDEST_GLIBC has them as new as the build.
-DRIVERS_NEED = ("libstdc++.so.6", "libgcc_s.so.1")
 ABOUT = "A little robot vacuum cleans whole worlds, a calm 3D game for one player"
 SITE = "https://vacuumadventure.com"
 # The program at the beginning of an AppImage, which opens the rest of the file (https://github.com/AppImage/type2-runtime, MIT; it holds musl, libfuse, squashfuse and zstd).
@@ -174,62 +172,22 @@ def build() -> None:
         options += ["--add-binary" if top == "libs" else "--add-data", f"{stage / top}{os.pathsep}{top if (stage / top).is_dir() else '.'}"]
     for name in sorted(needed):
         options += ["--hidden-import", f"tiknova.{name}"]
-    for name in (*(f"tiknova.{name}" for name in sorted(needless)), *UNUSED):
+    for name in (*(f"tiknova.{name}" for name in sorted(needless)), *UNUSED, *linux_parts.excluded()):
         options += ["--exclude-module", name]
     subprocess.run([sys.executable, "-m", "PyInstaller", *map(str, options), str(ROOT / "vacuumadventure.py")], check=True, cwd=ROOT)
     if MAC:
         finish_app(DIST / f"{GAME.name}.app")
         shutil.rmtree(DIST / GAME.name)                 # the same once more, without the app around it
     elif not WINDOWS:
-        slim(DIST / GAME.name / "_internal")
-
-
-def _asks_for(path: Path) -> list[str]:
-    """The libraries that this program or library of Linux needs to start."""
-    said = subprocess.run(["objdump", "-p", path], check=True, capture_output=True, text=True, errors="replace").stdout
-    return re.findall(r"^\s+NEEDED\s+(\S+)$", said, re.M)
-
-
-def _is_program(path: Path) -> bool:
-    if path.is_symlink() or not path.is_file():
-        return False
-    with open(path, "rb") as handle:
-        return handle.read(4) == b"\x7fELF"
+        linux_parts.main(DIST / GAME.name)
 
 
 def from_the_system(folder: Path) -> list[str]:
     """The libraries of SYSTEM that something in here needs. An optional part may ask for more than that, and is left out where it is lacking."""
-    programs = [path for path in folder.rglob("*") if _is_program(path)]
-    asked = {name for path in programs for name in _asks_for(path)} - {path.name for path in programs}
+    programs = [path for path in folder.rglob("*") if linux_parts.is_program(path)]
+    asked = {name for path in programs for name in linux_parts.asks_for(path)} - {path.name for path in programs}
     print("from the system:", *sorted(asked & SYSTEM.keys()), "| only if they are there:", *sorted(name for name in asked - SYSTEM.keys() if not re.match(r"(lib(c|m|dl|rt|pthread|util|resolv|anl)|ld-linux.*)\.so", name)), flush=True)
     return sorted(asked & SYSTEM.keys())
-
-
-def slim(internal: Path) -> None:
-    """On Linux the window is Qt's web view, and with it comes all of Qt: 3D, films, a keyboard for the screen and more, twice the size of
-    everything else. One page in one window needs none of that. What goes is the folder for programs written in Qt's own language, and then
-    every library of Qt that nothing asks for any more. --check-window and scripts/rehearse_update.py show whether the window still opens."""
-    qt, before = internal / "PySide6" / "Qt", _weight(internal)
-    shutil.rmtree(qt / "qml", ignore_errors=True)
-    for path in [path for path in internal.rglob("*.so*") if path.name in DRIVERS_NEED]:
-        path.unlink()
-    libraries = {path.name: path for path in (qt / "lib").iterdir()}
-    todo, needed = [path for path in internal.rglob("*") if path.parent != qt / "lib" and _is_program(path)], set()
-    while todo:
-        for name in _asks_for(todo.pop()):
-            if name in libraries and name not in needed:
-                needed.add(name)
-                todo.append(libraries[name])
-    for name in libraries.keys() - needed:
-        libraries[name].unlink()
-    for path in list(internal.rglob("*")):
-        if path.is_symlink() and not path.exists():     # PyInstaller links to them from another folder
-            path.unlink()
-    print(f"{len(needed)} of the {len(libraries)} libraries of Qt, {before / 1e6:.0f} MB are {_weight(internal) / 1e6:.0f} MB now", flush=True)
-
-
-def _weight(folder: Path) -> int:
-    return sum(path.lstat().st_size for path in folder.rglob("*") if path.is_symlink() or path.is_file())
 
 
 def finish_app(app: Path) -> None:

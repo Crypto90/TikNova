@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import build_desktop  # noqa: E402
 import game_repository  # noqa: E402
+import linux_parts  # noqa: E402
 
 GAME, TIKNOVA = program.VACUUMADVENTURE, program.TIKNOVA
 WORKFLOW = (ROOT / ".github" / "workflows" / "vacuumadventure.yml").read_text(encoding="utf-8")
@@ -74,7 +75,7 @@ def test_a_build_says_how_old_a_linux_may_be(tmp_path):
 def test_only_the_libraries_of_qt_that_are_needed_are_packed(tmp_path, monkeypatch):
     """What nothing asks for goes, and so does what only that has asked for."""
     asks = {"QtWidgets.so": ["libWidgets.so", "libc.so.6"], "libWidgets.so": ["libCore.so"], "libCore.so": [], "libQuick3D.so": ["libMovies.so"], "libMovies.so": ["libCore.so"], "plugin.so": ["libQuick3D.so"], "xcb.so": ["libXcb.so"], "libXcb.so": ["libCore.so"], "game": []}
-    monkeypatch.setattr(build_desktop, "_asks_for", lambda path: asks[path.name])
+    monkeypatch.setattr(linux_parts, "asks_for", lambda path: asks[path.name])
     qt = tmp_path / "PySide6" / "Qt"
     for name in ("PySide6/QtWidgets.so", "PySide6/Qt/lib/libWidgets.so", "PySide6/Qt/lib/libCore.so", "PySide6/Qt/lib/libQuick3D.so", "PySide6/Qt/lib/libMovies.so", "PySide6/Qt/lib/libXcb.so",
                  "PySide6/Qt/qml/Movies/plugin.so", "PySide6/Qt/plugins/platforms/xcb.so", "game"):
@@ -86,7 +87,7 @@ def test_only_the_libraries_of_qt_that_are_needed_are_packed(tmp_path, monkeypat
     asks["libstdc++.so.6"] = ["libc.so.6"]
     for name in ("libCore.so", "libMovies.so"):
         (tmp_path / name).symlink_to(qt / "lib" / name)
-    build_desktop.slim(tmp_path)
+    linux_parts.slim(tmp_path)
     assert {path.name for path in (qt / "lib").iterdir()} == {"libWidgets.so", "libCore.so", "libXcb.so"} and not (qt / "qml").exists()
     assert not (tmp_path / "libstdc++.so.6").exists(), "with the one of the build the driver of a newer Linux cannot be loaded"
     assert build_desktop.from_the_system(tmp_path) == ["libstdc++.so.6", "libwayland-client.so.0"], "a system without sound can do without the third one"
