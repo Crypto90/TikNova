@@ -1092,17 +1092,19 @@
     const HELD = 1000, held = []; let news = 0, clock = 0;        // news: goes up whenever such a place comes or goes. clock: the time it has driven, which on a slow computer is less than what the clock on the wall says
     const blocked = function (x, z) { return held.some(function (one) { return Math.hypot(x - one.x, z - one.z) < one.r; }); };
     const moves = function (rider) { if (Math.hypot(rider.x - last.x, rider.z - last.z) > 0.3 || Math.abs(rider.heading - last.h) > 0.6) last = { x: rider.x, z: rider.z, h: rider.heading, at: clock }; };
-    const shut = function () { news += 1; nav.shut(held); };
+    /** The way from here, not through what it remembers. A level may hand on a map of its own, or put one before this one, that knows nothing of that: then it only does not head for such a place. */
+    const ways = function (rider, leasts, detours) { if (held.length && nav.mind) nav.mind(held); try { return nav.path(rider.x, rider.z, leasts, detours); } finally { if (nav.mind) nav.mind(null); } };
     const forget = function (now, rider) { const many = held.length; for (let n = many - 1; n >= 0; n--) if (now > held[n].until || Math.hypot(rider.x - held[n].x, rider.z - held[n].z) < body) held.splice(n, 1);      // where it stands itself nothing else can stand
-      if (held.length !== many) shut(); };
+      if (held.length !== many) news += 1; };
     const retreat = function (now, rider) {
-      held.push({ x: rider.x + Math.sin(rider.heading) * (body + 0.7), z: rider.z + Math.cos(rider.heading) * (body + 0.7), r: body + 0.6, until: now + 60000 }); if (held.length > 10) held.shift(); shut();
+      held.push({ x: rider.x + Math.sin(rider.heading) * (body + 0.7), z: rider.z + Math.cos(rider.heading) * (body + 0.7), r: body + 0.6, until: now + 60000 }); if (held.length > 10) held.shift(); news += 1;
       back = now + 600; side = -side; last.at = clock; return { steer: side * 0.6, throttle: -0.7 };
     };
     /** It was held in the middle of a lane: that lane ends here, and goes on behind it. */
     const part = function (lane, s, way_) { const on = s + way_ * (2 * body + 1.2), far = way_ > 0 ? lane.b : lane.a; if ((far - on) * way_ > 0.5) { const more = { dir: lane.dir, at: lane.at, row: lane.row, a: way_ > 0 ? on : lane.a, b: way_ > 0 ? lane.b : on, done: false, tries: 0 }; if (lane.rim) { more.rim = true; rims.push(more); } else { all.push(more); rows[lane.row].push(more); } } if (way_ > 0) lane.b = Math.max(lane.a, s); else lane.a = Math.min(lane.b, s); };
     /** No way led to one of them: the same look around says which others cannot be reached either. One in every picture would have it stand there for seconds. */
     const behind = function () {
+      if (!nav.near) return;
       all.concat(rims).forEach(function (lane) { if (!lane.done && lane.shut !== news && ![lane.a, lane.b].some(function (s) { const p = point(lane, s); return !blocked(p.x, p.z) && nav.near(p.x, p.z); })) lane.shut = news; });
     };
     function route(rider, to) {                                   // the way to a place: straight there if nothing stands between, otherwise around it
@@ -1112,7 +1114,7 @@
       for (let s = 0.3; s < far && clear; s += 0.3) { const x = rider.x + (to.x - rider.x) * s / far, z = rider.z + (to.z - rider.z) * s / far; clear = P3.gap(world, x, z) >= body - 0.02 && !(held.length && blocked(x, z)); }
       if (clear) return [to];
       nav.worth.fill(0); nav.worth[nav.index(to.x, to.z)] = 1;
-      const path = nav.path(rider.x, rider.z, [0.5], null, true);
+      const path = ways(rider, [0.5]);
       if (!path) return null;
       path.pop(); path.push(to);
       return path;
@@ -1157,8 +1159,8 @@
            const times = (skip.get(spot.index) || { times: 0 }).times + 1; skip.set(spot.index, { until: now + 12000 * times, times: times }); spot = null; back = now + 350; return { steer: 0, throttle: -0.7 }; } } }
       if (!spot) {
         nav.survey(); skip.forEach(function (one, index) { if (now < one.until) nav.worth[index] = 0; });
-        const path = nav.path(rider.x, rider.z, [2.5, 0.3, 0.004], [0, 14, 44], true);      // crumbs beside its way are taken along: nobody likes to come back for them
-        if (!path && held.length) { held.shift(); shut(); return { steer: 0, throttle: 0 }; }      // only behind such places something is left: once more, the oldest first
+        const path = ways(rider, [2.5, 0.3, 0.004], [0, 14, 44]);      // crumbs beside its way are taken along: nobody likes to come back for them
+        if (!path && held.length) { held.shift(); news += 1; return { steer: 0, throttle: 0 }; }      // only behind such places something is left: once more, the oldest first
         if (!path) { lanes.what = "rest"; return rest.step(now, dt, rider); }
         const goal = path[path.length - 1]; spot = { path: path, x: goal.x, z: goal.z, index: nav.index(goal.x, goal.z), near: clock };
       }
@@ -1743,10 +1745,13 @@
     const wide = cols * 2, high = rows * 2, many = wide * high, price = new Float32Array(many), cost = new Float32Array(many), from = new Int32Array(many), NEAR = 1.6;      // NEAR: from how far its brushes still reach the middle of a square
     const fx = function (node) { return (node % wide + 0.5) / 2 - width / 2; }, fz = function (node) { return depth / 2 - (Math.floor(node / wide) + 0.5) / 2; };
     for (let node = 0; node < many; node++) { const room = P3.gap(world, fx(node), fz(node)); price[node] = room >= clearance ? 1 : room >= clearance - 0.25 ? 2 : room > 0.4 ? 30 : 0; }      // what it costs to go through here; 0: something stands there
-    const closed = new Uint8Array(many); let some = false;
-    /** Places [{ x, z, r }] where something stands that is not in the plan, such as a jar that is caught between the robot and a wall: for whoever
-        asks path() to mind them no way leads through until they are named no longer. The helpers are small and find their way past. */
-    nav.shut = function (list) { some = list.length > 0; closed.fill(0); list.forEach(function (one) { for (let node = 0; node < many; node++) if (Math.hypot(fx(node) - one.x, fz(node) - one.z) < one.r) closed[node] = 1; }); };
+    const closed = new Uint8Array(many); let shy = false;
+    /** Places [{ x, z, r }] where something stands that is not in the plan, such as a jar that is caught between the robot and a wall: no way leads through
+        them until mind(null). For one path() only: the helpers use the same map, are small and find their way past. */
+    nav.mind = function (list) {
+      if (shy) closed.fill(0); shy = !!list && list.length > 0;
+      if (shy) list.forEach(function (one) { for (let node = 0; node < many; node++) if (Math.hypot(fx(node) - one.x, fz(node) - one.z) < one.r) closed[node] = 1; });
+    };
     /** How much dirt lies in every square; looked at a few times a second. */
     nav.survey = function () {
       worth.fill(0);
@@ -1761,8 +1766,7 @@
       for (let dr = -3; dr <= 4; dr++) for (let dc = -3; dc <= 4; dc++) if (c + dc >= 0 && r + dr >= 0 && c + dc < wide && r + dr < high && Math.hypot(dc - 0.5, dr - 0.5) / 2 < NEAR && cost[(r + dr) * wide + c + dc] < 1e9) return true;
       return false;
     };
-    nav.path = function (x, z, leasts, detours, mind) {          // mind: not through what is shut. detours: how much farther than to a crumb it may be to much dirt (4 for every unit): then the whole list is weighed at once
-      const shy = mind && some;
+    nav.path = function (x, z, leasts, detours) {                // detours: how much farther than to a crumb it may be to much dirt (4 for every unit): then the whole list is weighed at once
       const start = Math.max(0, Math.min(high - 1, Math.floor((depth / 2 - z) * 2))) * wide + Math.max(0, Math.min(wide - 1, Math.floor((x + width / 2) * 2))), waves = [[start]];
       cost.fill(1e9); cost[start] = 0; from[start] = start;
       for (let far = 0; far < waves.length; far++) for (let head = 0; waves[far] && head < waves[far].length; head++) {      // the nearest squares first, wave by wave; a step straight on counts two, across a corner three
