@@ -257,6 +257,50 @@ function wrapped(angle) { return Math.atan2(Math.sin(angle), Math.cos(angle)); }
   check("… and the room gets clean all the same", floor.sum / full <= 0.01 && seconds < 240, seconds.toFixed(0) + " s, " + (floor.sum / full * 100).toFixed(1) + " % left");
 }
 
+// 8c. What came of remembering such places (found before 2.5.2 went out): new dirt beside a jar at a wall, a jar in a doorway, a place that has the robot for a moment.
+{
+  const SHAPE = [{ x: 0, z: 0, r: 0.98 }], BRUSH = { z: 0.12, r: 1.02 };
+  const hall = (W, D, inside, jars, from) => {
+    const walls = [P3.box(0, -D / 2 - 1, W / 2 + 1, 1), P3.box(0, D / 2 + 1, W / 2 + 1, 1), P3.box(-W / 2 - 1, 0, 1, D / 2 + 2), P3.box(W / 2 + 1, 0, 1, D / 2 + 2), ...inside], plan = { radius: 200, rounds: [], boxes: walls, soft: [] }, world = { radius: 200, rounds: jars, boxes: walls, soft: [] };
+    const floor = P3.Floor(THREE, { width: W, depth: D, cell: 0.125, looks: [{}, {}] }), nav = P3.Nav(floor, plan, 1.15, W, D), reach = P3.Reach(world, SHAPE, BRUSH, W, D, from);
+    floor.shape((x, z) => (P3.gap(world, x, z) > 0.02 && reach(x, z) ? 1 : 0)); floor.fill(() => 1);
+    const rider = Object.assign(P3.Rider({ radius: 0.98, speed: 4.4, turn: 2.6, grip: 9, pivot: true, shape: SHAPE }), from), lanes = P3.Lanes(floor, plan, nav, { shape: SHAPE, width: W, depth: D, speed: 4.4, turn: 2.6, brush: BRUSH, round: true });
+    return { floor, nav, rider, lanes, full: floor.sum, drive: (seconds) => { const way = lanes.step(seconds * 1000, 1 / 60, rider); rider.step(1 / 60, way.throttle, way.steer, world); floor.clean(rider.x + Math.sin(rider.heading) * BRUSH.z, rider.z + Math.cos(rider.heading) * BRUSH.z, BRUSH.r, 1e9); return way; } };
+  };
+  let longest = 0, worst = "";
+  for (const [x, z, dx] of [[-4, 4.2, 0], [0, 4.2, -2], [3, 3.6, 2], [-4, -4.2, 2]]) {
+    const one = hall(16, 10, [], [{ x, z, r: 0.7 }], { x: 6, z: 3, heading: Math.PI }); let since = 0;
+    for (let t = 0; t < 110; t += 1 / 60) { if (Math.abs(t - 45) < 1 / 120) one.floor.add(x + dx, z - Math.sign(z) * 1.5, 2, 1, 0); const way = one.drive(t); since = !way.steer && !way.throttle && one.lanes.what !== "rest" && one.floor.sum > 5 ? since + 1 / 60 : 0; if (since > longest) { longest = since; worst = x + ", " + z; } }
+  }
+  check("new dirt beside a jar at a wall: it never just stands there", longest < 1, "longest " + longest.toFixed(1) + " s" + (worst ? ", jar at " + worst : ""));
+
+  // a doorway that is closed for a while: what lies behind it is not given up
+  const door = [P3.box(0, -4.7, 0.3, 3.3), P3.box(0, 4.7, 0.3, 3.3)], jar = { x: 0, z: 0, r: 0.6 }, jars = [], two = hall(30, 16, door, jars, { x: -12, z: 5, heading: 0 }), behind = two.lanes.all.filter((lane) => lane.a > 0);
+  two.nav.shut([]); jars.push(jar); let gone = -1, given = 0, seconds = 0;
+  for (; seconds < 260 && two.floor.sum / two.full > 0.015; seconds += 1 / 60) {
+    if (jars.length && Math.hypot(two.rider.x - jar.x, two.rider.z - jar.z) < 1.65) { if (gone < 0) gone = seconds; if (seconds - gone > 5) { given = behind.filter((lane) => lane.done && lane.b - lane.a > 4).length; jars.pop(); } } else if (gone >= 0 && jars.length && seconds - gone > 5) { given = behind.filter((lane) => lane.done && lane.b - lane.a > 4).length; jars.pop(); }
+    two.drive(seconds);
+  }
+  check("a jar in a doorway: the lanes behind it are not given up", gone >= 0 && !jars.length && given === 0, "touched after " + gone.toFixed(1) + " s, given up: " + given);
+  check("… and both rooms get clean", two.floor.sum / two.full <= 0.015, seconds.toFixed(0) + " s, " + (two.floor.sum / two.full * 100).toFixed(1) + " % left");
+
+  // a place has the robot for a moment: it is not stuck, and goes on with its lane
+  const free = hall(24, 16, [], [], { x: 10, z: 6, heading: Math.PI }); let backwards = 0, taken = 0, done = 0;
+  for (; done < 200 && free.floor.sum / free.full > 0.01; done += 1 / 60) {
+    if (done % 12 > 9.5) { free.lanes.lifted(); taken += 1 / 60; continue; }      // two seconds and a half on its knees
+    const way = free.drive(done); if (way.throttle < -0.5) backwards += 1;
+  }
+  check("a place that holds it for a moment: it does not take that for being stuck", taken > 5 && backwards === 0, backwards + " pictures backwards, " + taken.toFixed(0) + " s held");
+  check("… and the room gets clean", free.floor.sum / free.full <= 0.01, done.toFixed(0) + " s");
+  free.rider.x = -10; free.rider.z = -6; free.lanes.lifted(); free.floor.add(-8, -6, 1.5, 1, 0); let near = 1e9; for (let t = 0; t < 6; t += 1 / 60) { free.drive(done + 3 + t); near = Math.min(near, Math.hypot(free.rider.x + 8, free.rider.z + 6)); }
+  check("set down somewhere else it looks around anew", near < 1.2, near.toFixed(1) + " m");
+
+  // what the robot remembers does not concern the helpers
+  const few = hall(24, 16, [], [], { x: 10, z: 6, heading: Math.PI }); few.nav.shut([{ x: 0, z: 0, r: 1.58 }]); few.nav.worth.fill(0); few.nav.worth[few.nav.index(9, 0)] = 1;
+  const straight = few.nav.path(-9, 0, [0.5]), around = few.nav.path(-9, 0, [0.5], null, true), inside = few.nav.path(0.2, 0.2, [0.5]);
+  check("the helpers go through what only the robot avoids, and find out of it", straight && inside && straight.some((p) => Math.hypot(p.x, p.z) < 1.2) && around && around.every((p) => Math.hypot(p.x, p.z) > 1.3));
+}
+
 // ── The names of viewers in the scene ──
 for (const [what, aspect, fov, place] of [["from above, tall", 0.5625, 74, [0, 9, 0.01]], ["behind it, tall", 0.5625, 74, [0, 3.2, 5.2]], ["far away, tall", 0.5625, 62, [0, 14, 22]], ["behind it, wide", 1.7778, 56, [0, 3.2, 5.2]]]) {
   const camera = new THREE.PerspectiveCamera(fov, aspect, 0.1, 200), at = { x: 0, z: 0 }, high = aspect < 1 ? 960 : 540, edge = high * aspect;
