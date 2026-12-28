@@ -588,12 +588,12 @@ def test_no_made_up_match_in_the_middle_of_a_real_one(watch, bar, api):
 # ── Through the connection ───────────────────────────────────────────────────
 
 
-@pytest.fixture()
-def stage(monkeypatch):
+@pytest.fixture(params=["service", "page"])      # over the library's own connection, and out of TikTok's page
+def stage(request, monkeypatch):
     monkeypatch.setattr(tiktok, "_build_client", BUILD)
     monkeypatch.setattr(tiktok, "AFTER_DROP", (0.05, 0.1, 0.15, 0.2))
     monkeypatch.setattr(integrations, "announce_live", lambda _name: None)
-    fake = FakeTikTok(monkeypatch)
+    fake = FakeTikTok(monkeypatch, page=request.param == "page")
     if not any(thread.name == "tiknova-events" for thread in threading.enumerate()):
         threading.Thread(target=tiktok._event_worker, name="tiknova-events", daemon=True).start()
     yield fake

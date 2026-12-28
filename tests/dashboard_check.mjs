@@ -43,7 +43,7 @@ function server(more) {
     if (at === "/api/translate/config") return { languages: [{ code: "en", name: "English" }, { code: "es", name: "Spanish" }], config: { my_language: "en", my_language_name: "English", autocorrect: false, reply_speak: true, voices: {} } };
     if (at === "/api/translate/reply") { if (say.reply) return say.reply; return { reply: { translated: "Hola", corrected: "", note: "" } }; }
     if (at === "/api/update") return { update: { available: false, current: VERSION, notes: "" } };
-    if (at === "/api/settings") return { tiktok_username: "me", theme: "modern" };
+    if (at === "/api/settings") { if (method === "POST") { if (say.refuses) throw new Error("no"); Object.assign(say.settings = say.settings || {}, body); } return { tiktok_username: "me", theme: "modern", ...say.settings }; }
     if (at === "/api/i18n") return { chosen: "en", languages: [], language: say.language, version: say.version };
     if (at === "/api/tts/config") return { config: {}, voices: [] };
     if (at === "/api/dictation") return { dictation: { able: true, ready: Boolean(say.model), stage: "", percent: 0, error: "", name: "Whisper small", megabytes: 190, seconds: 60 } };
@@ -218,6 +218,23 @@ await part(async () => {
   await page.tab("translator"); words.focus(); page.write("Good evening"); page.key("Enter", { shiftKey: true }); await page.settle(); check("Shift+Enter is a new line in the Translator", !page.posts("/api/translate").length); page.key("Enter"); await page.settle(); check("and Enter translates", page.posts("/api/translate").length === 1);
   $("#trans-source").value = "auto"; await page.hold($('[data-mic="#trans-text"]')); check("a language that is to be found out is found out in the voice as well", page.calls.at(-1).url.endsWith("language=auto"), page.calls.at(-1).url); await page.words();
   page.window.MediaRecorder = class { constructor() { throw new Error("no"); } }; await page.hold($('[data-mic="#trans-text"]')); check("a window that cannot record says so and lets the microphone go", !page.tracks.at(-1).on && page.toasts().includes("The microphone cannot be used."), page.toasts());
+});
+
+// ── Where the LIVE is read from ─────────────────────────────────────────────
+await part(async () => {
+  const page = await start({ settings: { own_page: true, page_here: true } }), { $, said } = page, box = $("#settings-page"), says = (way) => { said.status = { state: way ? "connected" : "offline", error: "", username: "me", clients: {}, way }; page.news("tiktok_status"); return page.settle(); };
+  const press = async (on) => { box.checked = on; box.dispatchEvent(new page.window.Event("change")); await page.settle(); };
+  await page.tab("settings"); check("the switch for TikTok's own page stands as it was saved", box.checked && page.shows("settings-own-page") && !page.shows("settings-service"));
+  check("while nobody is live nothing is said about the way", !page.shows("settings-way"));
+  await says("page"); check("a LIVE says that it is read from the page", page.shows("settings-way") && $("#settings-way").textContent.includes("own page"), $("#settings-way").textContent);
+  await says("service"); check("and that it is read through the service", $("#settings-way").textContent.includes("EulerStream"), $("#settings-way").textContent);
+  await says(""); check("and nothing any more when it is over", !page.shows("settings-way"));
+  await press(false); check("the switch is saved by itself", JSON.stringify(page.posts("/api/settings").map((call) => call.body)) === '[{"own_page":false}]', page.posts("/api/settings"));
+  said.refuses = true; await press(true); check("one that was refused goes back", box.checked === false);
+});
+await part(async () => {
+  const page = await start({ settings: { own_page: true, page_here: false } }); await page.tab("settings");
+  check("where there is no such page the service is named, and no switch is shown", !page.shows("settings-own-page") && page.shows("settings-service"));
 });
 
 // ── The app is gone for a while ──────────────────────────────────────────────

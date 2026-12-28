@@ -16,7 +16,7 @@
         <div>
             <h4 class="tn-card-title"><i class="fa-brands fa-tiktok text-pink-400"></i> TikTok connection</h4>
             <p class="tn-hint">Your TikTok username is all TikNova needs. It reads the public LIVE of that account, so no password is involved, and it reconnects by itself whenever you go live.</p>
-            <p class="tn-hint">The service EulerStream signs the connection and gets to know the number of the LIVE for that.</p>
+            <p class="tn-hint" id="settings-service">The service EulerStream signs the connection and gets to know the number of the LIVE for that.</p>
         </div>
         <div>
             <label class="tn-label" for="settings-username">TikTok username</label>
@@ -28,6 +28,12 @@
         <div>
             <label class="tn-switch"><input type="checkbox" id="settings-guests" data-change="settings.guests" checked><span></span> Count gifts for my guests as well</label>
             <p class="tn-hint mt-1">When you go live with guests, viewers can send them gifts too. With this off, such a gift only shows in the activity list: no goal, timer, coins, game or rule takes it.</p>
+        </div>
+        <div class="hidden" id="settings-own-page">
+            <label class="tn-switch"><input type="checkbox" id="settings-page" data-change="settings.page"><span></span> Read my LIVE from TikTok's own page</label>
+            <p class="tn-hint mt-1">While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.</p>
+            <p class="tn-hint mt-1">If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.</p>
+            <p class="tn-hint mt-1 !text-brand-300 hidden" id="settings-way"></p>
         </div>
         <button type="submit" class="tn-btn-primary"><i class="fa-solid fa-floppy-disk"></i> Save and connect</button>
     </form>

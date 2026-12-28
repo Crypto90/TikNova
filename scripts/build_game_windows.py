@@ -1,7 +1,7 @@
-"""Makes the programs in which the games open on Windows (VacuumAdventure.exe, StationShine.exe, Lamplighter.exe) and the one that shows the
-preview of the Live page (TikNovaPreview.exe), and puts them into the folder libs/games, from where the build takes them along.
-tiknova/gamewindow.py and tiknova/previewwindow.py say what they are for. Run it once before a build, or to have them when TikNova runs
-from its source; it does nothing on other systems:
+"""Makes the programs in which the games open on Windows (VacuumAdventure.exe, StationShine.exe, Lamplighter.exe), the one that shows the
+preview of the Live page (TikNovaPreview.exe) and the one that reads TikTok's page of the LIVE (TikNovaReader.exe), and puts them into the
+folder libs/games, from where the build takes them along. tiknova/gamewindow.py, tiknova/previewwindow.py and tiknova/livepage.py say what they
+are for. Run it once before a build, or to have them when TikNova runs from its source; it does nothing on other systems:
 
     python scripts/build_game_windows.py
 
@@ -17,12 +17,13 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from tiknova import gamewindow, play, previewwindow  # noqa: E402
+from tiknova import gamewindow, livepage, play, previewwindow  # noqa: E402
 from tiknova.core import VERSION  # noqa: E402
 
 SOURCE = os.path.join(ROOT, "windows")
 TARGET = os.path.join(ROOT, "libs", gamewindow.FOLDER)
-ALL = (*play.PLAYABLE.values(), previewwindow.NAME)
+SOURCES = {previewwindow.NAME: "PreviewWindow.cs", livepage.NAME: "LivePage.cs"}      # every other one is the window of a game
+ALL = (*play.PLAYABLE.values(), *SOURCES)
 
 
 def command(compiler: str, name: str, names_file: str, folder: str) -> list[str]:
@@ -30,7 +31,7 @@ def command(compiler: str, name: str, names_file: str, folder: str) -> list[str]
     if not os.path.isfile(icon):
         icon = os.path.join(ROOT, "static", "icon.ico")
     return [compiler, "/nologo", "/target:winexe", "/platform:x64", "/optimize+", "/warnaserror+", "/codepage:65001", "/win32icon:" + icon, "/reference:System.Drawing.dll",
-            "/reference:" + os.path.join(folder, gamewindow.BROWSER[0]), "/out:" + os.path.join(folder, gamewindow.program(name) + ".exe"), names_file, os.path.join(SOURCE, "PreviewWindow.cs" if name == previewwindow.NAME else "GameWindow.cs")]
+            "/reference:" + os.path.join(folder, gamewindow.BROWSER[0]), "/out:" + os.path.join(folder, gamewindow.program(name) + ".exe"), names_file, os.path.join(SOURCE, SOURCES.get(name, "GameWindow.cs"))]
 
 
 def names(name: str) -> str:
@@ -40,7 +41,7 @@ def names(name: str) -> str:
 
 def main() -> None:
     if sys.platform != "win32":
-        print("Only on Windows the games and the preview have programs of their own.")
+        print("Only on Windows the games, the preview and TikTok's page have programs of their own.")
         return
     compiler = os.path.join(os.environ["SystemRoot"], "Microsoft.NET", "Framework64", "v4.0.30319", "csc.exe")
     engine = os.path.join(importlib.util.find_spec("webview").submodule_search_locations[0], "lib")

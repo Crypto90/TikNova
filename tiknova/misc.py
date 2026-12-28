@@ -151,6 +151,13 @@ SYSTEM = platform.platform()
 REPORTS = "https://github.com/Crypto90/TikNova/issues/new"
 
 
+def tiktok_came_from() -> str:
+    """Which way the messages of TikTok take right now, and why its own page brought none the last time. Without a name."""
+    from . import tiktok
+    way, why = tiktok.status()["way"], tiktok.page_failed()
+    return ", ".join(part for part in ({"page": "reads TikTok's own page", "service": "connected through EulerStream"}.get(way, ""), why and f"the page: {why}") if part)
+
+
 def about_this_copy() -> str:
     """What somebody who is asked for help needs to know first: the version, the system and the libraries that TikTok and YouTube
     make outdated. Written into the log at every start."""
@@ -160,7 +167,7 @@ def about_this_copy() -> str:
             parts.append(f"{name} {metadata.version(name)}")
         except metadata.PackageNotFoundError:
             pass
-    return ", ".join(parts)
+    return ", ".join(parts + ([came] if (came := tiktok_came_from()) else []))
 
 
 @app.route("/api/app/report", methods=["POST"])

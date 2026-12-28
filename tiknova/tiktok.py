@@ -4,6 +4,9 @@ Runs in its own thread, keeps trying while the streamer is offline, and turns
 TikTok's messages into the app's own events. Nothing else in the app knows
 about the TikTok library. What has to outlive a connection (which stream it is,
 what was counted already) is kept in ``room``.
+
+The library finds the LIVE. Its messages come from TikTok's own page of it if that can be read here (``livepage``), else over a connection the
+library makes itself, which the service EulerStream has to sign.
 """
 import asyncio
 import queue
@@ -15,11 +18,11 @@ from email.utils import parsedate_to_datetime
 
 from flask import request
 
-from . import badges, engine, gifts, integrations, logbook, matches, room, streams
+from . import badges, engine, gifts, integrations, livepage, logbook, matches, room, standstill, streams
 from .core import VERSION, app, as_int, body, cfg_get, cfg_set, cfg_update, db, emit, fail, get_settings, logger, ok, role_counts
 from .state import run_async, session
 
-DEFAULTS = {"guest_gifts": True}
+DEFAULTS = {"guest_gifts": True, "own_page": livepage.WANTED}
 RETRY_OFFLINE = 20
 RETRY_ERROR = 30
 RETRY_RATE_LIMIT = 300         # too many connections, and the signing service does not say how long to wait
@@ -46,7 +49,7 @@ LATE = 3.0                     # an event that waited longer than this is worth 
 LINKS = ("Link", "Battle", "Cohost")      # in the name of every message about streamers who are connected with each other
 
 _status_lock = threading.Lock()
-_status = {"state": "idle", "error": "", "username": "", "room_id": None}
+_status = {"state": "idle", "error": "", "username": "", "room_id": None, "way": ""}      # way: where the messages come from, "page" or "service", "" while none come
 _switch = threading.RLock()                  # one connect or disconnect at a time
 _listener: "Listener | None" = None
 _events: "queue.Queue[tuple[float, dict]]" = queue.Queue()
@@ -55,6 +58,12 @@ _events: "queue.Queue[tuple[float, dict]]" = queue.Queue()
 def status() -> dict:
     with _status_lock:
         return dict(_status)
+
+
+def page_failed() -> str:
+    """Why TikTok's own page brought no messages the last time or stopped, in a word for the log and for reports. "" if nothing was wrong with it."""
+    listener = _listener
+    return listener.page.why if listener else ""
 
 
 def _set(state: str, error: str = "", live: bool = False, by: "Listener | None" = None, **extra) -> None:
@@ -199,9 +208,13 @@ class Listener:
         self.brief = 0                           # so many connections in a row were hung up on within seconds
         self.spent = False                       # this try has asked the signing service, so it counts there
         self.wasted = 0                          # so many tries in a row did and brought no connection
+        self.way = ""                            # where the messages of this connection come from: "page" or "service"
+        self.signer_rests, self.signer_said = 0.0, None      # until when the service does not want to be asked, and what it said
         self.renewed: deque[float] = deque()     # when a silent connection was given up
+        self.woke = 0.0                          # when the computer last woke up: what was silent since before that had no chance to speak
         self.links: set[str] = set()             # the kinds of messages between streamers that came in this stream
         self.loop = asyncio.new_event_loop()
+        self.page = livepage.Page(username, self.loop)
         self.task = self.loop.create_task(self._run())
         self.leaving = None
         self.thread = threading.Thread(target=self._main, name="tiknova-tiktok", daemon=True)
@@ -242,10 +255,16 @@ class Listener:
         _set(state, error, live=self.gap, by=self, username=self.username, **extra)
 
     async def _run(self) -> None:
+        try:
+            await self._listen()
+        finally:
+            self.page.close()
+
+    async def _listen(self) -> None:
         watch = asyncio.ensure_future(self._watch())
         self.tell("connecting", room_id=None)    # said once: while the streamer is offline the checks in between change nothing
         while not self.stopped:
-            error, self.client, self.ended, self.connected_at, self.spent = None, None, False, 0.0, False
+            error, self.client, self.ended, self.connected_at, self.spent, self.way = None, None, False, 0.0, False, ""
             try:
                 self.client = _build_client(self)
                 connection = await self.client.start()
@@ -257,7 +276,9 @@ class Listener:
             if self.stopped:
                 break
             state, message, wait = self._what_now(error)
-            self.tell(state, message, room_id=None)
+            if state == "offline":
+                self.page.close()                # after a drop its program stays, and only loads the page again
+            self.tell(state, message, room_id=None, way="")
             await asyncio.sleep(wait)
         watch.cancel()
 
@@ -278,20 +299,33 @@ class Listener:
             if self.brief <= len(AFTER_DROP):    # also on a line that breaks every half minute: what gets through in between counts
                 return "connecting", DROPPED, wait
             wait = min(AFTER_DROP[-1] * 2 ** (self.brief - len(AFTER_DROP)), RETRY_SIGNED)
+            if livepage.here():
+                self.page.soon(wait)
             return "error", _in_minutes(DROPPED, wait), wait
         state, message, wait = _describe(error)
         if state == "offline":
             self.lost_at, self.drops, self.brief, self.failures, self.wasted = 0.0, 0, 0, 0, 0
             return state, message, wait
         logger.warning("TikTok connection failed: %s: %s%s", error.__class__.__name__, error, f" ({error.__cause__!r})" if error.__cause__ else "")
+        page = livepage.here()                   # it is tried again soon as long as the service does not help either, whatever its rest
         if self.lost_at and self.drops < len(AFTER_DROP) and wait <= RETRY_ERROR * 2 and not _is_limit(error):      # who is told to wait waits
-            return "connecting", message if _is_network(error) else DROPPED, self._soon()      # a name that was found a moment ago is not misspelt
+            wait = self._soon()
+            if self.spent and page:
+                self.page.soon(wait)
+            return "connecting", message if _is_network(error) else DROPPED, wait      # a name that was found a moment ago is not misspelt
         self.failures += 1
         if self.spent:                           # also when the service only stays silent, or this network lets nothing through to TikTok's socket
             self.wasted += 1
             wait = max(wait, min(wait * 2 ** (self.wasted - 1), RETRY_SIGNED))
         elif not _is_network(error):
             wait = max(wait, min(wait * 2 ** (self.failures - 1), RETRY_MOST))
+        if page and _is_limit(error):            # the service is left alone for as long as it says, the page is not
+            now = time.monotonic()
+            if self.spent:
+                self.signer_rests, self.signer_said = now + wait, error
+            wait = min(max(self.signer_rests - now, AFTER_DROP[0]), RETRY_SIGNED)
+        if page and (self.spent or _is_limit(error)):
+            self.page.soon(wait)
         return state, _too_often(wait) if _is_limit(error) else _in_minutes(message, wait), wait
 
     def _soon(self) -> float:
@@ -302,29 +336,45 @@ class Listener:
     async def _watch(self) -> None:
         """Once a second: count gift combos whose last message did not come, end a gap that is not short any more, and give up a
         connection that went silent."""
+        looked = time.time()
         while True:
             await asyncio.sleep(1)
             _put(*room.late_combos())
             now = time.time()
+            if now - looked > standstill.SILENT:
+                self.woke = now
+            looked = now
             if self.gap and now - self.lost_at >= STEADY:        # the next try may be many minutes away
                 last = status()
                 self.tell(last["state"], last["error"])
             while self.renewed and now - self.renewed[0] > 3600:
                 self.renewed.popleft()
-            if self.connected_at and now - self.heard_at > SILENCE and len(self.renewed) < SILENCE_PER_HOUR:
-                logger.info("Nothing came from TikTok for %d seconds. Connecting again.", now - self.heard_at)
-                self.renewed.append(now)
-                self.heard_at = now
-                self.leaving = asyncio.ensure_future(self.client.disconnect())
+            if self.connected_at and now - self.heard_at > SILENCE:
+                self._silent(now)
+
+    def _silent(self, now: float) -> None:
+        """Nothing came for minutes: the other way is next. So often an hour, because the service may be asked for that, or whenever the page is next anyway."""
+        slept, page = self.heard_at < self.woke, self.way == "page"
+        if len(self.renewed) >= SILENCE_PER_HOUR and not (slept if page else self.page.due(self.page.room)):
+            return
+        logger.info("Nothing came from TikTok for %d seconds%s. Connecting again.", now - self.heard_at, ", the computer was asleep" if slept else "")
+        if not (page and slept):
+            self.renewed.append(now)
+        self.heard_at = now
+        if not page:
+            self.page.soon(0)                    # a connection of the service that stays silent does not help, so the page rests no longer
+        elif not slept:                          # perhaps the messages only do not come through there. A page that was asleep has done nothing wrong
+            self.page.rest("silent")
+        self.leaving = asyncio.ensure_future(self.client.disconnect())
 
     # ── What TikTok says ─────────────────────────────────────────────────────
 
     def on_connect(self, message) -> None:
-        logger.info("Connected to TikTok LIVE: @%s (room %s)", self.username, message.room_id)
+        logger.info("Connected to TikTok LIVE: @%s (room %s, %s)", self.username, message.room_id, "TikTok's own page" if self.way == "page" else "signed by the service")
         self.connected_at = self.heard_at = time.time()
         self.lost_at, self.failures, self.wasted = 0.0, 0, 0
         _put({"type": "room", "room": message.room_id, "streamer": self.username})      # in line with the events, so none is counted for the wrong stream
-        self.tell("connected", room_id=message.room_id)
+        self.tell("connected", room_id=message.room_id, way=self.way)
         if gifts.list_is_due():
             asyncio.ensure_future(self._learn_gifts())
 
@@ -372,7 +422,7 @@ class Listener:
         logger.info("The TikTok stream ended")
         self.ended = True
         _put(*room.late_combos(everything=True))
-        self.tell("offline", "The stream ended.")
+        self.tell("offline", "The stream ended.", way="")
 
 
 def _without_key(client) -> None:
@@ -395,13 +445,27 @@ def _build_client(listener: Listener):
     from TikTokLive.events import (CommentEvent, ConnectEvent, EmoteChatEvent, FollowEvent, GiftEvent, ImDeleteEvent, JoinEvent, LikeEvent, LinkEvent, LinkLayerEvent,
                                    LinkMicArmiesEvent, LinkMicBattleEvent, LinkMicBattleItemCardEvent, LinkmicBattleTaskEvent, LinkMicBattlePunishFinishEvent, LinkMicMethodEvent,
                                    LiveEndEvent, LiveIntroEvent, LivePauseEvent, LiveUnpauseEvent, RoomUserSeqEvent, ShareEvent, SubNotifyEvent, WebsocketResponseEvent)
+    from TikTokLive.proto import ProtoMessageFetchResult
 
     client = TikTokLiveClient(unique_id=listener.username)
     _without_key(client)
     sign = client.web.fetch_signed_websocket
 
     async def signed(*how, **more):
-        listener.spent = True
+        """Where the library asks for its signed connection. By now it knows the number of the LIVE and that it is on, and it reads ``client._ws``
+        right after this: the one private name of it that is used here (app.py --self-test looks whether it is still what we think)."""
+        page = listener.page
+        if time.monotonic() < listener.signer_rests:
+            page.soon(0)                         # a rest of the page puts the service first, and that one is not to be asked: nobody would listen
+        if page.due(client.room_id):
+            if await page.begin(client.room_id):
+                client._ws, listener.way = page.socket(), "page"
+                return ProtoMessageFetchResult(is_first=True)      # the library makes its one ConnectEvent out of it
+            logger.info("TikTok's page brought no messages (%s). The LIVE is read the way it was before.", page.why)
+        page.close()                             # nothing of the page runs on beside the library, also not while it rests
+        if time.monotonic() < listener.signer_rests:
+            raise listener.signer_said.with_traceback(None)      # else every try would hang its frames, and with them its client, onto the same error
+        listener.spent, listener.way = True, "service"
         return await sign(*how, **more)
     client.web.fetch_signed_websocket = signed
 
@@ -617,7 +681,7 @@ def disconnect() -> None:
     """Stop listening. Safe to call when nothing is connected."""
     with _switch:
         _stop()
-        _set("idle", username="", room_id=None)
+        _set("idle", username="", room_id=None, way="")
 
 
 _PROFILE_LINK = re.compile(r"tiktok\.com/@([^/?#\s]+)", re.IGNORECASE)
@@ -664,6 +728,7 @@ def shut_down(wait: float = 3) -> None:
         room.save()
     except Exception:  # noqa: BLE001 - whatever it is, TikNova has to close
         logger.exception("The stream could not be written down")
+    livepage.shut_down()                              # last: nothing listens any more, and an update must not find its program running
 
 
 # ── From the connection into the pipeline ────────────────────────────────────
@@ -742,6 +807,7 @@ def api_status():
         state=current["state"],
         connected=current["state"] in ("connected", "paused"),
         error=current["error"],
+        way=current["way"],
         waiting=_events.qsize(),
         stats=session.snapshot(),
         clients=role_counts(),
@@ -767,11 +833,14 @@ def api_settings():
         if "guest_gifts" in data:
             cfg_update("tiktok", {"guest_gifts": bool(data["guest_gifts"])}, DEFAULTS)
         reconnect = False
+        if "own_page" in data and bool(data["own_page"]) != livepage.wanted():
+            cfg_update("tiktok", {"own_page": bool(data["own_page"])}, DEFAULTS)
+            reconnect = _listener is not None      # at once, but not for somebody who has disconnected
         if "tiktok_username" in data:
             username = clean_username(data["tiktok_username"])
             if any(ch.isspace() for ch in username):
                 return fail("A TikTok username has no spaces.")
-            reconnect = username != (settings.tiktok_username or "")
+            reconnect = reconnect or username != (settings.tiktok_username or "")
             settings.tiktok_username = username
         db.session.commit()
         if reconnect or data.get("reconnect"):
@@ -781,6 +850,8 @@ def api_settings():
         tiktok_username=settings.tiktok_username or "",
         theme=settings.theme or "modern",
         guest_gifts=bool(config["guest_gifts"]),
+        own_page=bool(config["own_page"]),
+        page_here=livepage.possible(),
     )
 
 

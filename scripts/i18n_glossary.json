@@ -2833,7 +2833,12 @@
 "TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "TikTok ist nicht erreichbar. Prüfen Sie Ihre Internetverbindung. Der nächste Versuch folgt von selbst in {0} Min.",
 "TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok hat eine Antwort geschickt, die TikNova nicht lesen kann. Der nächste Versuch folgt von selbst in {0} Min.",
 "TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova konnte sich nicht mit TikTok verbinden. Näheres steht im Tab App-Protokoll. Der nächste Versuch folgt von selbst in {0} Min.",
-"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Der Dienst EulerStream signiert die Verbindung und erfährt dafür die Nummer des LIVE."
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Der Dienst EulerStream signiert die Verbindung und erfährt dafür die Nummer des LIVE.",
+"Read my LIVE from TikTok's own page": "Mein LIVE von TikToks eigener Seite lesen",
+"While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Während Sie live sind, öffnet TikNova die öffentliche Seite Ihres LIVE bei TikTok in einem Fenster, das niemand sieht, ohne sich anzumelden, und liest dort den Chat und die Geschenke mit. TikTok kann das als einen Zuschauer zählen, und es braucht etwas Arbeitsspeicher dieses Computers.",
+"If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Bringt die Seite nichts oder ist das hier aus, signiert der Dienst EulerStream die Verbindung und erfährt dafür die Nummer des LIVE.",
+"Your LIVE is read from TikTok's own page.": "Ihr LIVE wird von TikToks eigener Seite gelesen.",
+"Your LIVE is read through the service EulerStream.": "Ihr LIVE wird über den Dienst EulerStream gelesen."
 },
 "tl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Idagdag ang mga overlay sa streaming program mo.</1> Sa OBS: Sources → + → Browser, tapos i-paste ang link ng overlay. Sa TikTok LIVE Studio: Add Source → Link. Nasa tab na Overlays ang lahat ng link.",
@@ -3887,7 +3892,12 @@
 "TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "Hindi maabot ang TikTok. I-check ang internet connection mo. Kusa itong susubok ulit pagkalipas ng {0} min.",
 "TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "Nagpadala ang TikTok ng sagot na hindi mabasa ng TikNova. Kusa itong susubok ulit pagkalipas ng {0} min.",
 "TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "Hindi makakonekta ang TikNova sa TikTok. Nasa Mga App Log ang mga detalye. Kusa itong susubok ulit pagkalipas ng {0} min.",
-"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Pinipirmahan ng EulerStream service ang koneksyon, kaya malalaman nito ang numero ng LIVE."
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Pinipirmahan ng EulerStream service ang koneksyon, kaya malalaman nito ang numero ng LIVE.",
+"Read my LIVE from TikTok's own page": "Basahin ang LIVE ko mula sa mismong page ng TikTok",
+"While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Habang naka-live ka, binubuksan ng TikNova ang pampublikong page ng TikTok para sa LIVE mo sa isang window na walang nakakakita, nang hindi nagla-log in, at doon binabasa ang chat at mga gift. Puwede itong bilangin ng TikTok bilang isang viewer, at gumagamit ito ng kaunting memory ng computer na ito.",
+"If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Kung walang dumating mula sa page, o kung naka-off ito, pipirmahan ng EulerStream service ang koneksyon, kaya malalaman nito ang numero ng LIVE.",
+"Your LIVE is read from TikTok's own page.": "Binabasa ang LIVE mo mula sa mismong page ng TikTok.",
+"Your LIVE is read through the service EulerStream.": "Binabasa ang LIVE mo sa pamamagitan ng EulerStream service."
 },
 "zh-TW": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不用開播也能試用。</1>每個疊加層都有「測試」按鈕，「Live」分頁的「測試事件」可以送出虛構的禮物、追蹤和留言。",
@@ -4958,7 +4968,12 @@
 "TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "無法連上 TikTok。請檢查網路連線。{0} 分鐘後會自動再試一次。",
 "TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikNova 無法讀取 TikTok 傳來的回應。{0} 分鐘後會自動再試一次。",
 "TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova 無法連線到 TikTok。詳細資訊在「程式日誌」分頁。{0} 分鐘後會自動再試一次。",
-"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "連線由 EulerStream 服務簽章，所以該服務會得知這場 LIVE 的編號。"
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "連線由 EulerStream 服務簽章，所以該服務會得知這場 LIVE 的編號。",
+"Read my LIVE from TikTok's own page": "從 TikTok 自己的頁面讀取我的 LIVE",
+"While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "你直播時，TikNova 會在沒有人看得到的視窗裡開啟你的 LIVE 在 TikTok 上的公開頁面，不登入，並在那裡讀取聊天和禮物。TikTok 可能會把它算成一位觀眾，它也會占用這台電腦的一些記憶體。",
+"If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "如果頁面沒有傳來任何內容，或是關閉這個選項，連線就由 EulerStream 服務簽章，所以該服務會得知這場 LIVE 的編號。",
+"Your LIVE is read from TikTok's own page.": "你的 LIVE 是從 TikTok 自己的頁面讀取的。",
+"Your LIVE is read through the service EulerStream.": "你的 LIVE 是透過 EulerStream 服務讀取的。"
 },
 "ja": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>配信しなくても試せます。</1>どのオーバーレイにもテストボタンがあり、「Live」タブの「テストイベント」ではダミーのギフト、フォロー、コメントを送信できます。",
@@ -6125,7 +6140,12 @@
 "TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "TikTokに接続できません。インターネット接続を確認してください。{0}分後に自動で再試行します。",
 "TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTokから、TikNovaが読み取れない応答が届きました。{0}分後に自動で再試行します。",
 "TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNovaはTikTokに接続できませんでした。詳しくは「アプリログ」をご覧ください。{0}分後に自動で再試行します。",
-"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "接続の署名はEulerStreamというサービスが行うため、LIVEの番号がそのサービスに伝わります。"
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "接続の署名はEulerStreamというサービスが行うため、LIVEの番号がそのサービスに伝わります。",
+"Read my LIVE from TikTok's own page": "自分のLIVEをTikTokのページから読み取る",
+"While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "配信中、TikNovaはあなたのLIVEのTikTok公開ページを、誰にも見えないウィンドウでログインせずに開き、そこからチャットとギフトを読み取ります。TikTokがこれを視聴者1人として数えることがあり、このパソコンのメモリも少し使います。",
+"If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "ページから何も届かないとき、またはオフのときは、接続の署名をEulerStreamというサービスが行うため、LIVEの番号がそのサービスに伝わります。",
+"Your LIVE is read from TikTok's own page.": "あなたのLIVEはTikTokのページから読み取られています。",
+"Your LIVE is read through the service EulerStream.": "あなたのLIVEはEulerStreamというサービスを通して読み取られています。"
 },
 "es": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Pruébalo sin transmitir en vivo.</1> Todos los overlays tienen botones de prueba, y “Eventos de prueba” en la pestaña Live envía regalos, seguidores y mensajes de chat ficticios.",
@@ -7269,7 +7289,12 @@
 "TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "No se puede acceder a TikTok. Revisa tu conexión a internet. Se volverá a intentar automáticamente en {0} min.",
 "TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok envió una respuesta que TikNova no puede leer. Se volverá a intentar automáticamente en {0} min.",
 "TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova no pudo conectar con TikTok. Los detalles están en Registros de la app. Se volverá a intentar automáticamente en {0} min.",
-"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "El servicio EulerStream firma la conexión y para eso recibe el número del LIVE."
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "El servicio EulerStream firma la conexión y para eso recibe el número del LIVE.",
+"Read my LIVE from TikTok's own page": "Leer mi LIVE desde la propia página de TikTok",
+"While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Mientras transmites en vivo, TikNova abre la página pública de tu LIVE en TikTok en una ventana que nadie ve, sin iniciar sesión, y lee allí el chat y los regalos. TikTok puede contarla como un espectador, y ocupa algo de memoria de este ordenador.",
+"If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Si la página no trae nada, o si lo desactivas, el servicio EulerStream firma la conexión y para eso recibe el número del LIVE.",
+"Your LIVE is read from TikTok's own page.": "Tu LIVE se lee desde la propia página de TikTok.",
+"Your LIVE is read through the service EulerStream.": "Tu LIVE se lee a través del servicio EulerStream."
 },
 "fr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Essayez sans passer en direct.</1> Chaque overlay a ses boutons de test, et « Événements de test » dans l'onglet Live envoie de faux cadeaux, follows et messages.",
@@ -8343,7 +8368,12 @@
 "TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "TikTok est injoignable. Vérifiez votre connexion internet. Nouvel essai automatique dans {0} min.",
 "TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok a envoyé une réponse que TikNova ne peut pas lire. Nouvel essai automatique dans {0} min.",
 "TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova n'a pas pu se connecter à TikTok. Les détails sont dans Journaux de l'appli. Nouvel essai automatique dans {0} min.",
-"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Le service EulerStream signe la connexion et reçoit pour cela le numéro du LIVE."
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Le service EulerStream signe la connexion et reçoit pour cela le numéro du LIVE.",
+"Read my LIVE from TikTok's own page": "Lire mon LIVE depuis la page de TikTok",
+"While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Pendant votre direct, TikNova ouvre la page publique de votre LIVE sur TikTok dans une fenêtre que personne ne voit, sans se connecter à un compte, et y lit le chat et les cadeaux. TikTok peut la compter comme un spectateur, et elle utilise un peu de mémoire de cet ordinateur.",
+"If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Si la page n'apporte rien, ou si c'est désactivé, le service EulerStream signe la connexion et reçoit pour cela le numéro du LIVE.",
+"Your LIVE is read from TikTok's own page.": "Votre LIVE est lu depuis la page de TikTok.",
+"Your LIVE is read through the service EulerStream.": "Votre LIVE est lu par l'intermédiaire du service EulerStream."
 },
 "pt": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Experimente sem entrar ao vivo.</1> Todos os overlays têm botões de teste, e “Eventos de teste” na aba Live envia presentes, seguidores e mensagens de chat fictícios.",
@@ -9360,7 +9390,12 @@
 "TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "Não foi possível acessar o TikTok. Verifique sua conexão com a internet. Nova tentativa automática em {0} min.",
 "TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "O TikTok enviou uma resposta que o TikNova não consegue ler. Nova tentativa automática em {0} min.",
 "TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "O TikNova não conseguiu se conectar ao TikTok. Os detalhes estão em Registros do app. Nova tentativa automática em {0} min.",
-"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "O serviço EulerStream assina a conexão e, para isso, recebe o número da LIVE."
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "O serviço EulerStream assina a conexão e, para isso, recebe o número da LIVE.",
+"Read my LIVE from TikTok's own page": "Ler minha LIVE na própria página do TikTok",
+"While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Enquanto você está ao vivo, o TikNova abre a página pública da sua LIVE no TikTok em uma janela que ninguém vê, sem fazer login, e lê ali o chat e os presentes. O TikTok pode contá-la como um espectador, e ela ocupa um pouco da memória deste computador.",
+"If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Se a página não trouxer nada, ou com isto desligado, o serviço EulerStream assina a conexão e, para isso, recebe o número da LIVE.",
+"Your LIVE is read from TikTok's own page.": "Sua LIVE é lida na própria página do TikTok.",
+"Your LIVE is read through the service EulerStream.": "Sua LIVE é lida por meio do serviço EulerStream."
 },
 "it": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Aggiungi gli overlay al tuo programma di streaming.</1> In OBS: Sorgenti → + → Browser, poi incolla il link dell'overlay. In TikTok LIVE Studio: Aggiungi sorgente → Link. Trovi tutti i link nella scheda Overlays.",
@@ -10403,7 +10438,12 @@
 "TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "TikTok non è raggiungibile. Controlla la connessione a internet. Nuovo tentativo automatico tra {0} min.",
 "TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok ha inviato una risposta che TikNova non riesce a leggere. Nuovo tentativo automatico tra {0} min.",
 "TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova non è riuscito a connettersi a TikTok. I dettagli sono nella scheda Log dell'app. Nuovo tentativo automatico tra {0} min.",
-"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Il servizio EulerStream firma la connessione e per questo riceve il numero della LIVE."
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Il servizio EulerStream firma la connessione e per questo riceve il numero della LIVE.",
+"Read my LIVE from TikTok's own page": "Leggi la mia LIVE dalla pagina di TikTok",
+"While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Mentre sei in diretta, TikNova apre la pagina pubblica della tua LIVE su TikTok in una finestra che nessuno vede, senza accedere a un account, e lì legge la chat e i regali. TikTok può contarla come uno spettatore, e occupa un po' di memoria di questo computer.",
+"If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Se la pagina non porta nulla, o se questa opzione è disattivata, il servizio EulerStream firma la connessione e per questo riceve il numero della LIVE.",
+"Your LIVE is read from TikTok's own page.": "La tua LIVE viene letta dalla pagina di TikTok.",
+"Your LIVE is read through the service EulerStream.": "La tua LIVE viene letta tramite il servizio EulerStream."
 },
 "pl": {
 "+{0} light-years #few": "+{0} lata świetlne",
@@ -11564,7 +11604,12 @@
 "TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "Nie można połączyć się z TikTokiem. Sprawdź połączenie z internetem. Kolejna próba nastąpi automatycznie za {0} min.",
 "TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok przysłał odpowiedź, której TikNova nie może odczytać. Kolejna próba nastąpi automatycznie za {0} min.",
 "TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova nie może połączyć się z TikTokiem. Szczegóły są w zakładce Dziennik aplikacji. Kolejna próba nastąpi automatycznie za {0} min.",
-"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Usługa EulerStream podpisuje połączenie i w tym celu poznaje numer transmisji LIVE."
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Usługa EulerStream podpisuje połączenie i w tym celu poznaje numer transmisji LIVE.",
+"Read my LIVE from TikTok's own page": "Odczytuj mój LIVE z własnej strony TikToka",
+"While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Gdy nadajesz, TikNova otwiera publiczną stronę twojego LIVE na TikToku w oknie, którego nikt nie widzi, bez logowania, i odczytuje tam czat i prezenty. TikTok może policzyć ją jako jednego widza, a ona zajmuje trochę pamięci tego komputera.",
+"If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Jeśli strona nic nie przyniesie albo gdy to wyłączysz, połączenie podpisuje usługa EulerStream i w tym celu poznaje numer transmisji LIVE.",
+"Your LIVE is read from TikTok's own page.": "Twój LIVE jest odczytywany z własnej strony TikToka.",
+"Your LIVE is read through the service EulerStream.": "Twój LIVE jest odczytywany przez usługę EulerStream."
 },
 "tr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Canlı yayına geçmeden deneyin.</1> Her overlayin Test düğmeleri var; Live sekmesindeki “Test olayları” ise deneme amaçlı hediye, takip ve sohbet mesajı gönderir.",
@@ -12628,7 +12673,12 @@
 "TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "TikTok'a ulaşılamıyor. İnternet bağlantınızı kontrol edin. {0} dk sonra kendiliğinden yeniden denenecek.",
 "TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok, TikNova'nın okuyamadığı bir yanıt gönderdi. {0} dk sonra kendiliğinden yeniden denenecek.",
 "TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova TikTok'a bağlanamadı. Ayrıntılar Uygulama Günlükleri sekmesinde. {0} dk sonra kendiliğinden yeniden denenecek.",
-"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Bağlantıyı EulerStream hizmeti imzalar ve bunun için LIVE numarasını öğrenir."
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Bağlantıyı EulerStream hizmeti imzalar ve bunun için LIVE numarasını öğrenir.",
+"Read my LIVE from TikTok's own page": "LIVE yayınımı TikTok'un kendi sayfasından oku",
+"While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Siz yayındayken TikNova, LIVE yayınınızın TikTok'taki herkese açık sayfasını kimsenin görmediği bir pencerede oturum açmadan açar ve sohbeti ve hediyeleri oradan okur. TikTok bunu bir izleyici olarak sayabilir ve sayfa bu bilgisayarın belleğinden biraz kullanır.",
+"If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Sayfadan hiçbir şey gelmezse veya bu kapalıysa bağlantıyı EulerStream hizmeti imzalar ve bunun için LIVE numarasını öğrenir.",
+"Your LIVE is read from TikTok's own page.": "LIVE yayınınız TikTok'un kendi sayfasından okunuyor.",
+"Your LIVE is read through the service EulerStream.": "LIVE yayınınız EulerStream hizmeti üzerinden okunuyor."
 },
 "ru": {
 "+{0} light-years #few": "+{0} световых года",
@@ -13793,7 +13843,12 @@
 "TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "Не удалось связаться с TikTok. Проверьте подключение к интернету. Следующая попытка начнётся сама через {0} мин.",
 "TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok прислал ответ, который TikNova не может прочитать. Следующая попытка начнётся сама через {0} мин.",
 "TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova не удалось подключиться к TikTok. Подробности — на вкладке «Журнал приложения». Следующая попытка начнётся сама через {0} мин.",
-"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Сервис EulerStream подписывает подключение и для этого узнаёт номер эфира LIVE."
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Сервис EulerStream подписывает подключение и для этого узнаёт номер эфира LIVE.",
+"Read my LIVE from TikTok's own page": "Читать мой LIVE с собственной страницы TikTok",
+"While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Пока вы в эфире, TikNova открывает общедоступную страницу вашего LIVE в TikTok в окне, которого никто не видит, без входа в аккаунт, и читает там чат и подарки. TikTok может посчитать её за одного зрителя, и она занимает часть памяти этого компьютера.",
+"If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Если страница ничего не приносит или если это выключено, подключение подписывает сервис EulerStream и для этого узнаёт номер эфира LIVE.",
+"Your LIVE is read from TikTok's own page.": "Ваш LIVE читается с собственной страницы TikTok.",
+"Your LIVE is read through the service EulerStream.": "Ваш LIVE читается через сервис EulerStream."
 },
 "id": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Coba dulu tanpa live.</1> Setiap overlay punya tombol Tes, dan “Event tes” di tab Live mengirim gift, follow, dan pesan chat bohongan.",
@@ -14905,7 +14960,12 @@
 "TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "TikTok tidak bisa dihubungi. Periksa koneksi internet Anda. Dicoba lagi secara otomatis dalam {0} menit.",
 "TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok mengirim jawaban yang tidak bisa dibaca TikNova. Dicoba lagi secara otomatis dalam {0} menit.",
 "TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova tidak bisa terhubung ke TikTok. Detailnya ada di Log Aplikasi. Dicoba lagi secara otomatis dalam {0} menit.",
-"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Layanan EulerStream menandatangani koneksinya dan untuk itu mengetahui nomor LIVE tersebut."
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Layanan EulerStream menandatangani koneksinya dan untuk itu mengetahui nomor LIVE tersebut.",
+"Read my LIVE from TikTok's own page": "Baca LIVE saya dari halaman TikTok sendiri",
+"While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Selama Anda live, TikNova membuka halaman publik LIVE Anda di TikTok dalam jendela yang tidak terlihat siapa pun, tanpa masuk ke akun, lalu membaca chat dan gift di sana. TikTok mungkin menghitungnya sebagai satu penonton, dan halaman itu memakai sebagian memori komputer ini.",
+"If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Kalau halaman itu tidak membawa apa-apa, atau kalau ini nonaktif, layanan EulerStream menandatangani koneksinya dan untuk itu mengetahui nomor LIVE tersebut.",
+"Your LIVE is read from TikTok's own page.": "LIVE Anda dibaca dari halaman TikTok sendiri.",
+"Your LIVE is read through the service EulerStream.": "LIVE Anda dibaca lewat layanan EulerStream."
 },
 "nl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Voeg overlays toe aan je streamprogramma.</1> In OBS: Bronnen → + → Browser, en plak daar de link van de overlay. In TikTok LIVE Studio: Bron toevoegen → Link. Alle links staan op het tabblad Overlays.",
@@ -15887,7 +15947,12 @@
 "TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "TikTok is niet bereikbaar. Controleer je internetverbinding. De volgende poging volgt vanzelf over {0} min.",
 "TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok stuurde een antwoord dat TikNova niet kan lezen. De volgende poging volgt vanzelf over {0} min.",
 "TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova kon geen verbinding maken met TikTok. De details staan in de App-logboeken. De volgende poging volgt vanzelf over {0} min.",
-"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "De dienst EulerStream ondertekent de verbinding en krijgt daarvoor het nummer van de LIVE te weten."
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "De dienst EulerStream ondertekent de verbinding en krijgt daarvoor het nummer van de LIVE te weten.",
+"Read my LIVE from TikTok's own page": "Mijn LIVE lezen vanaf TikToks eigen pagina",
+"While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Terwijl je live bent, opent TikNova de openbare pagina van je LIVE bij TikTok in een venster dat niemand ziet, zonder in te loggen, en leest daar de chat en de cadeaus. TikTok kan dat als één kijker tellen, en het kost wat geheugen van deze computer.",
+"If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Brengt de pagina niets of staat dit uit, dan ondertekent de dienst EulerStream de verbinding en krijgt daarvoor het nummer van de LIVE te weten.",
+"Your LIVE is read from TikTok's own page.": "Je LIVE wordt gelezen vanaf TikToks eigen pagina.",
+"Your LIVE is read through the service EulerStream.": "Je LIVE wordt gelezen via de dienst EulerStream."
 },
 "uk": {
 "+{0} light-years #few": "+{0} світлові роки",
@@ -16974,7 +17039,12 @@
 "TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "Не вдалося зв'язатися з TikTok. Перевірте з'єднання з інтернетом. Наступна спроба почнеться сама через {0} хв.",
 "TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok надіслав відповідь, яку TikNova не може прочитати. Наступна спроба почнеться сама через {0} хв.",
 "TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova не вдалося підключитися до TikTok. Подробиці — на вкладці «Журнал програми». Наступна спроба почнеться сама через {0} хв.",
-"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Сервіс EulerStream підписує підключення і для цього дізнається номер ефіру LIVE."
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Сервіс EulerStream підписує підключення і для цього дізнається номер ефіру LIVE.",
+"Read my LIVE from TikTok's own page": "Читати мій LIVE із власної сторінки TikTok",
+"While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Поки ви в ефірі, TikNova відкриває загальнодоступну сторінку вашого LIVE у TikTok у вікні, якого ніхто не бачить, без входу в обліковий запис, і читає там чат і подарунки. TikTok може порахувати її як одного глядача, і вона займає частину пам'яті цього комп'ютера.",
+"If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Якщо сторінка нічого не приносить або якщо це вимкнено, підключення підписує сервіс EulerStream і для цього дізнається номер ефіру LIVE.",
+"Your LIVE is read from TikTok's own page.": "Ваш LIVE читається з власної сторінки TikTok.",
+"Your LIVE is read through the service EulerStream.": "Ваш LIVE читається через сервіс EulerStream."
 },
 "ms": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Tambah overlay pada program penstriman anda.</1> Dalam OBS: Sumber → + → Pelayar (Browser), kemudian tampal pautan overlay. Dalam TikTok LIVE Studio: Add Source → Link. Semua pautan ada dalam tab Overlays.",
@@ -17983,7 +18053,12 @@
 "TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "TikTok tidak dapat dihubungi. Semak sambungan Internet anda. Akan dicuba semula secara automatik dalam {0} minit.",
 "TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok menghantar jawapan yang tidak dapat dibaca oleh TikNova. Akan dicuba semula secara automatik dalam {0} minit.",
 "TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova tidak dapat menyambung ke TikTok. Butirannya ada dalam tab Log Apl. Akan dicuba semula secara automatik dalam {0} minit.",
-"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Perkhidmatan EulerStream menandatangani sambungan itu dan mengetahui nombor LIVE tersebut untuk tujuan itu."
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Perkhidmatan EulerStream menandatangani sambungan itu dan mengetahui nombor LIVE tersebut untuk tujuan itu.",
+"Read my LIVE from TikTok's own page": "Baca LIVE saya dari halaman TikTok sendiri",
+"While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Semasa anda bersiaran langsung, TikNova membuka halaman awam LIVE anda di TikTok dalam tetingkap yang tidak dilihat sesiapa, tanpa log masuk, dan membaca sembang serta hadiah di situ. TikTok mungkin mengiranya sebagai seorang penonton, dan halaman itu menggunakan sedikit memori komputer ini.",
+"If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Jika halaman itu tidak membawa apa-apa, atau jika ini dimatikan, perkhidmatan EulerStream menandatangani sambungan itu dan mengetahui nombor LIVE tersebut untuk tujuan itu.",
+"Your LIVE is read from TikTok's own page.": "LIVE anda dibaca dari halaman TikTok sendiri.",
+"Your LIVE is read through the service EulerStream.": "LIVE anda dibaca melalui perkhidmatan EulerStream."
 },
 "vi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Dùng thử mà không cần phát trực tiếp.</1> Lớp phủ nào cũng có nút thử, còn “Sự kiện thử nghiệm” trong tab Live sẽ gửi quà, lượt theo dõi và tin nhắn giả lập.",
@@ -19064,7 +19139,12 @@
 "TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "Không kết nối được với TikTok. Hãy kiểm tra kết nối internet. Sẽ tự động thử lại sau {0} phút.",
 "TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok gửi phản hồi mà TikNova không đọc được. Sẽ tự động thử lại sau {0} phút.",
 "TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova chưa kết nối được với TikTok. Chi tiết nằm trong tab Nhật ký ứng dụng. Sẽ tự động thử lại sau {0} phút.",
-"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Dịch vụ EulerStream ký cho kết nối và vì thế sẽ biết số của phiên LIVE."
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Dịch vụ EulerStream ký cho kết nối và vì thế sẽ biết số của phiên LIVE.",
+"Read my LIVE from TikTok's own page": "Đọc phiên LIVE của tôi từ chính trang của TikTok",
+"While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Khi bạn đang live, TikNova mở trang công khai của phiên LIVE đó trên TikTok trong một cửa sổ không ai nhìn thấy, không đăng nhập, và đọc trò chuyện cùng quà tặng ở đó. TikTok có thể tính trang này là một người xem, và nó dùng một phần bộ nhớ của máy tính này.",
+"If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Nếu trang không mang lại gì, hoặc khi tắt tùy chọn này, dịch vụ EulerStream ký cho kết nối và vì thế sẽ biết số của phiên LIVE.",
+"Your LIVE is read from TikTok's own page.": "Phiên LIVE của bạn đang được đọc từ chính trang của TikTok.",
+"Your LIVE is read through the service EulerStream.": "Phiên LIVE của bạn đang được đọc qua dịch vụ EulerStream."
 },
 "th": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>เพิ่มโอเวอร์เลย์ลงในโปรแกรมสตรีมของคุณ</1> ใน OBS: Sources (แหล่งที่มา) → + → Browser (เบราว์เซอร์) แล้ววางลิงก์ของโอเวอร์เลย์ ใน TikTok LIVE Studio: Add Source → Link ลิงก์ทั้งหมดอยู่ในแท็บ Overlays",
@@ -20141,7 +20221,12 @@
 "TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "ติดต่อ TikTok ไม่ได้ ตรวจสอบการเชื่อมต่ออินเทอร์เน็ตของคุณ จะลองใหม่โดยอัตโนมัติในอีก {0} นาที",
 "TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok ส่งคำตอบที่ TikNova อ่านไม่ได้ จะลองใหม่โดยอัตโนมัติในอีก {0} นาที",
 "TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova เชื่อมต่อกับ TikTok ไม่ได้ ดูรายละเอียดได้ในแท็บบันทึกแอป จะลองใหม่โดยอัตโนมัติในอีก {0} นาที",
-"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "บริการ EulerStream เป็นผู้ลงลายเซ็นให้การเชื่อมต่อ จึงได้รับทราบหมายเลขของ LIVE ด้วย"
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "บริการ EulerStream เป็นผู้ลงลายเซ็นให้การเชื่อมต่อ จึงได้รับทราบหมายเลขของ LIVE ด้วย",
+"Read my LIVE from TikTok's own page": "อ่าน LIVE ของฉันจากหน้าเว็บของ TikTok เอง",
+"While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "ขณะที่คุณไลฟ์ TikNova จะเปิดหน้าเว็บสาธารณะของ LIVE ของคุณบน TikTok ในหน้าต่างที่ไม่มีใครเห็น โดยไม่เข้าสู่ระบบ แล้วอ่านแชทและของขวัญจากที่นั่น TikTok อาจนับเป็นผู้ชมหนึ่งคน และหน้านี้ใช้หน่วยความจำของคอมพิวเตอร์เครื่องนี้บางส่วน",
+"If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "ถ้าหน้านั้นไม่ส่งอะไรมา หรือเมื่อปิดตัวเลือกนี้ บริการ EulerStream จะเป็นผู้ลงลายเซ็นให้การเชื่อมต่อ จึงได้รับทราบหมายเลขของ LIVE ด้วย",
+"Your LIVE is read from TikTok's own page.": "กำลังอ่าน LIVE ของคุณจากหน้าเว็บของ TikTok เอง",
+"Your LIVE is read through the service EulerStream.": "กำลังอ่าน LIVE ของคุณผ่านบริการ EulerStream"
 },
 "ko": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>라이브를 시작하지 않고도 사용해 볼 수 있습니다.</1> 모든 오버레이에 테스트 버튼이 있으며, Live 탭의 \"테스트 이벤트\"로 가상의 선물, 팔로우, 채팅 메시지를 보낼 수 있습니다.",
@@ -21261,7 +21346,12 @@
 "TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "TikTok에 연결할 수 없습니다. 인터넷 연결을 확인하세요. {0}분 뒤 자동으로 다시 시도합니다.",
 "TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok이 보낸 응답을 TikNova가 읽을 수 없습니다. {0}분 뒤 자동으로 다시 시도합니다.",
 "TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova가 TikTok에 연결하지 못했습니다. 자세한 내용은 앱 로그 탭에 있습니다. {0}분 뒤 자동으로 다시 시도합니다.",
-"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "EulerStream 서비스가 연결에 서명하며, 이를 위해 LIVE 번호가 그 서비스에 전달됩니다."
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "EulerStream 서비스가 연결에 서명하며, 이를 위해 LIVE 번호가 그 서비스에 전달됩니다.",
+"Read my LIVE from TikTok's own page": "TikTok 자체 페이지에서 내 LIVE 읽기",
+"While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "라이브하는 동안 TikNova가 아무에게도 보이지 않는 창에서 로그인 없이 내 LIVE의 TikTok 공개 페이지를 열고, 거기서 채팅과 선물을 읽습니다. TikTok이 이를 시청자 한 명으로 셀 수 있으며, 이 컴퓨터의 메모리를 일부 사용합니다.",
+"If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "페이지에서 아무것도 오지 않거나 이 옵션을 끄면 EulerStream 서비스가 연결에 서명하며, 이를 위해 LIVE 번호가 그 서비스에 전달됩니다.",
+"Your LIVE is read from TikTok's own page.": "TikTok 자체 페이지에서 LIVE를 읽고 있습니다.",
+"Your LIVE is read through the service EulerStream.": "EulerStream 서비스를 통해 LIVE를 읽고 있습니다."
 },
 "ro": {
 "+{0} light-years #few": "+{0} ani-lumină",
@@ -22363,7 +22453,12 @@
 "TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "TikTok nu poate fi accesat. Verifică conexiunea la internet. Se reîncearcă automat peste {0} min.",
 "TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok a trimis un răspuns pe care TikNova nu îl poate citi. Se reîncearcă automat peste {0} min.",
 "TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova nu s-a putut conecta la TikTok. Detaliile sunt în Jurnalul aplicației. Se reîncearcă automat peste {0} min.",
-"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Serviciul EulerStream semnează conexiunea și află pentru asta numărul LIVE-ului."
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Serviciul EulerStream semnează conexiunea și află pentru asta numărul LIVE-ului.",
+"Read my LIVE from TikTok's own page": "Citește LIVE-ul meu de pe pagina TikTok",
+"While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Cât ești live, TikNova deschide pagina publică a LIVE-ului tău de pe TikTok într-o fereastră pe care n-o vede nimeni, fără autentificare, și citește acolo chatul și cadourile. TikTok o poate număra ca pe un spectator, iar pagina ocupă o parte din memoria acestui computer.",
+"If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Dacă pagina nu aduce nimic sau dacă opțiunea e oprită, serviciul EulerStream semnează conexiunea și află pentru asta numărul LIVE-ului.",
+"Your LIVE is read from TikTok's own page.": "LIVE-ul tău este citit de pe pagina TikTok.",
+"Your LIVE is read through the service EulerStream.": "LIVE-ul tău este citit prin serviciul EulerStream."
 },
 "cs": {
 "+{0} light-years #few": "+{0} světelné roky",
@@ -23398,7 +23493,12 @@
 "TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "S TikTokem se nelze spojit. Zkontrolujte připojení k internetu. Další pokus proběhne sám za {0} min.",
 "TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok poslal odpověď, kterou TikNova neumí přečíst. Další pokus proběhne sám za {0} min.",
 "TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova se nemohla připojit k TikToku. Podrobnosti najdete na kartě Protokoly aplikace. Další pokus proběhne sám za {0} min.",
-"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Služba EulerStream připojení podepisuje, a proto se dozví číslo LIVE vysílání."
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Služba EulerStream připojení podepisuje, a proto se dozví číslo LIVE vysílání.",
+"Read my LIVE from TikTok's own page": "Číst moje LIVE z vlastní stránky TikToku",
+"While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Když vysíláte, otevře TikNova veřejnou stránku vašeho LIVE na TikToku v okně, které nikdo nevidí, bez přihlášení, a čte na ní chat a dárky. TikTok ji může počítat jako jednoho diváka a zabere část paměti tohoto počítače.",
+"If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Když stránka nic nepřinese nebo když je tohle vypnuté, připojení podepisuje služba EulerStream, a proto se dozví číslo LIVE vysílání.",
+"Your LIVE is read from TikTok's own page.": "Vaše LIVE se čte z vlastní stránky TikToku.",
+"Your LIVE is read through the service EulerStream.": "Vaše LIVE se čte přes službu EulerStream."
 },
 "sv": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Testa utan att gå live.</1> Varje overlay har testknappar, och ”Testhändelser” på fliken Live skickar påhittade gåvor, följare och chattmeddelanden.",
@@ -24402,7 +24502,12 @@
 "TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "Det går inte att nå TikTok. Kontrollera internetanslutningen. Nästa försök görs av sig självt om {0} min.",
 "TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok skickade ett svar som TikNova inte kan läsa. Nästa försök görs av sig självt om {0} min.",
 "TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova kunde inte ansluta till TikTok. Mer information finns under Apploggar. Nästa försök görs av sig självt om {0} min.",
-"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Tjänsten EulerStream signerar anslutningen och får veta LIVE-sändningens nummer för det."
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Tjänsten EulerStream signerar anslutningen och får veta LIVE-sändningens nummer för det.",
+"Read my LIVE from TikTok's own page": "Läs min LIVE från TikToks egen sida",
+"While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Medan du är live öppnar TikNova den offentliga sidan för din LIVE hos TikTok i ett fönster som ingen ser, utan att logga in, och läser chatten och gåvorna där. TikTok kan räkna den som en tittare, och den använder en del av den här datorns minne.",
+"If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Om sidan inte ger något, eller när det här är av, signerar tjänsten EulerStream anslutningen och får veta LIVE-sändningens nummer för det.",
+"Your LIVE is read from TikTok's own page.": "Din LIVE läses från TikToks egen sida.",
+"Your LIVE is read through the service EulerStream.": "Din LIVE läses via tjänsten EulerStream."
 },
 "el": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Προσθέστε overlays στο πρόγραμμα του stream σας.</1> Στο OBS: Πηγές → + → Browser και επικολλήστε τον σύνδεσμο του overlay. Στο TikTok LIVE Studio: Add Source → Link. Όλοι οι σύνδεσμοι βρίσκονται στην καρτέλα «Overlays».",
@@ -25417,7 +25522,12 @@
 "TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "Δεν ήταν δυνατή η σύνδεση με το TikTok. Ελέγξτε τη σύνδεση στο internet. Η επόμενη προσπάθεια θα γίνει αυτόματα σε {0} λ.",
 "TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "Το TikTok έστειλε μια απάντηση που το TikNova δεν μπορεί να διαβάσει. Η επόμενη προσπάθεια θα γίνει αυτόματα σε {0} λ.",
 "TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "Το TikNova δεν μπόρεσε να συνδεθεί με το TikTok. Λεπτομέρειες στην καρτέλα «Αρχεία καταγραφής». Η επόμενη προσπάθεια θα γίνει αυτόματα σε {0} λ.",
-"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Η υπηρεσία EulerStream υπογράφει τη σύνδεση και γι' αυτό μαθαίνει τον αριθμό του LIVE."
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Η υπηρεσία EulerStream υπογράφει τη σύνδεση και γι' αυτό μαθαίνει τον αριθμό του LIVE.",
+"Read my LIVE from TikTok's own page": "Ανάγνωση του LIVE μου από τη σελίδα του TikTok",
+"While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Όσο είστε live, το TikNova ανοίγει τη δημόσια σελίδα του LIVE σας στο TikTok σε ένα παράθυρο που δεν βλέπει κανείς, χωρίς σύνδεση σε λογαριασμό, και διαβάζει εκεί τη συνομιλία και τα δώρα. Το TikTok μπορεί να τη μετρήσει ως έναν θεατή, και χρησιμοποιεί λίγη από τη μνήμη αυτού του υπολογιστή.",
+"If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Αν η σελίδα δεν φέρει τίποτα ή αν αυτό είναι ανενεργό, η υπηρεσία EulerStream υπογράφει τη σύνδεση και γι' αυτό μαθαίνει τον αριθμό του LIVE.",
+"Your LIVE is read from TikTok's own page.": "Το LIVE σας διαβάζεται από τη σελίδα του TikTok.",
+"Your LIVE is read through the service EulerStream.": "Το LIVE σας διαβάζεται μέσω της υπηρεσίας EulerStream."
 },
 "hu": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Próbáld ki élő adás nélkül.</1> Minden overlayhez vannak tesztgombok, a Live lapon pedig a „Tesztesemények” kitalált ajándékokat, követéseket és chatüzeneteket küld.",
@@ -26450,7 +26560,12 @@
 "TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "A TikTok nem érhető el. Ellenőrizd az internetkapcsolatot. A következő próbálkozás {0} perc múlva magától indul.",
 "TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "A TikTok olyan választ küldött, amelyet a TikNova nem tud értelmezni. A következő próbálkozás {0} perc múlva magától indul.",
 "TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "A TikNova nem tudott kapcsolódni a TikTokhoz. A részletek az Alkalmazásnapló lapon vannak. A következő próbálkozás {0} perc múlva magától indul.",
-"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "A kapcsolatot az EulerStream szolgáltatás írja alá, és ehhez megtudja a LIVE számát."
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "A kapcsolatot az EulerStream szolgáltatás írja alá, és ehhez megtudja a LIVE számát.",
+"Read my LIVE from TikTok's own page": "A LIVE-om olvasása a TikTok saját oldaláról",
+"While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Amíg élőben vagy, a TikNova bejelentkezés nélkül megnyitja a LIVE-od nyilvános TikTok-oldalát egy ablakban, amelyet senki sem lát, és ott olvassa a chatet és az ajándékokat. A TikTok egy nézőnek számíthatja, és a számítógép memóriájából is elfoglal valamennyit.",
+"If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Ha az oldalról semmi sem érkezik, vagy ha ez ki van kapcsolva, a kapcsolatot az EulerStream szolgáltatás írja alá, és ehhez megtudja a LIVE számát.",
+"Your LIVE is read from TikTok's own page.": "A LIVE-odat a TikNova a TikTok saját oldaláról olvassa.",
+"Your LIVE is read through the service EulerStream.": "A LIVE-odat a TikNova az EulerStream szolgáltatáson keresztül olvassa."
 },
 "hi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>बिना लाइव हुए इसे आज़माएँ।</1> हर ओवरले में टेस्ट बटन हैं, और Live टैब का “टेस्ट इवेंट” बटन नकली गिफ़्ट, फ़ॉलो और चैट संदेश भेजता है।",
@@ -27591,7 +27706,12 @@
 "TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "TikTok तक नहीं पहुँचा जा सका। अपना इंटरनेट कनेक्शन जाँचें। {0} मिनट में अपने आप फिर कोशिश होगी।",
 "TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok ने ऐसा जवाब भेजा जिसे TikNova पढ़ नहीं सकता। {0} मिनट में अपने आप फिर कोशिश होगी।",
 "TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova TikTok से कनेक्ट नहीं हो सका। ब्योरा ऐप लॉग टैब में है। {0} मिनट में अपने आप फिर कोशिश होगी।",
-"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "EulerStream सेवा कनेक्शन पर सिग्नेचर करती है और इसके लिए उसे LIVE का नंबर बताया जाता है।"
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "EulerStream सेवा कनेक्शन पर सिग्नेचर करती है और इसके लिए उसे LIVE का नंबर बताया जाता है।",
+"Read my LIVE from TikTok's own page": "मेरा LIVE TikTok के अपने पेज से पढ़ें",
+"While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "जब आप लाइव होते हैं, तो TikNova आपके LIVE का TikTok वाला सार्वजनिक पेज एक ऐसी विंडो में खोलता है जो किसी को नहीं दिखती, बिना लॉग इन किए, और वहीं से चैट और गिफ़्ट पढ़ता है। TikTok इसे एक दर्शक गिन सकता है, और यह इस कंप्यूटर की कुछ मेमोरी लेता है।",
+"If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "अगर पेज से कुछ न आए, या यह बंद हो, तो EulerStream सेवा कनेक्शन पर सिग्नेचर करती है और इसके लिए उसे LIVE का नंबर बताया जाता है।",
+"Your LIVE is read from TikTok's own page.": "आपका LIVE TikTok के अपने पेज से पढ़ा जा रहा है।",
+"Your LIVE is read through the service EulerStream.": "आपका LIVE EulerStream सेवा के ज़रिए पढ़ा जा रहा है।"
 },
 "zh-CN": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不开播也能试用。</1>每个叠加层都有测试按钮，“Live”页面的“测试事件”可以发送虚拟的礼物、关注和聊天消息。",
@@ -28657,7 +28777,12 @@
 "TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "无法连接 TikTok。请检查网络连接。{0} 分钟后会自动重试。",
 "TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikNova 无法识别 TikTok 发来的响应。{0} 分钟后会自动重试。",
 "TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova 无法连接 TikTok。详细信息请查看“应用日志”页面。{0} 分钟后会自动重试。",
-"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "连接由 EulerStream 服务签名，因此该服务会得知这场 LIVE 的编号。"
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "连接由 EulerStream 服务签名，因此该服务会得知这场 LIVE 的编号。",
+"Read my LIVE from TikTok's own page": "从 TikTok 自己的页面读取我的 LIVE",
+"While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "您直播时，TikNova 会在一个没有人看得到的窗口里打开您的 LIVE 在 TikTok 上的公开页面，不登录，并在那里读取聊天和礼物。TikTok 可能会把它算作一位观众，它也会占用这台电脑的一些内存。",
+"If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "如果页面没有传来任何内容，或者关闭此项，连接就由 EulerStream 服务签名，因此该服务会得知这场 LIVE 的编号。",
+"Your LIVE is read from TikTok's own page.": "您的 LIVE 是从 TikTok 自己的页面读取的。",
+"Your LIVE is read through the service EulerStream.": "您的 LIVE 是通过 EulerStream 服务读取的。"
 },
 "terms": {
 "de": {

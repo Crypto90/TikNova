@@ -12,7 +12,7 @@ os.environ["TIKNOVA_DATA_DIR"] = _DATA
 os.environ["TIKNOVA_LANGUAGE"] = "en"          # the tests read the app in English, whatever language this computer speaks
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from tiknova import actions, chatbot, clash, cockpit, comet, companion, drift, economy, games, gifts, giveaway, guard, guess, home, island, lamp, matches, moderation, music, pads, paths, pond, preview, quiz, room, server, shine, skyline, songboard, songs, spelling, spotify, sprint, stardrop, tiktok, titan, translate, treasure, tts, updater, vault, versus  # noqa: E402
+from tiknova import actions, chatbot, clash, cockpit, comet, companion, drift, economy, games, gifts, giveaway, guard, guess, home, island, lamp, livepage, matches, moderation, music, pads, paths, pond, preview, quiz, room, server, shine, skyline, songboard, songs, spelling, spotify, sprint, stardrop, tiktok, titan, translate, treasure, tts, updater, vault, versus  # noqa: E402
 from tiknova import goals, state, streams, worldclock  # noqa: E402
 from tiknova.core import app, db, reset_config_cache, socketio  # noqa: E402
 from tiknova.state import session  # noqa: E402
@@ -90,6 +90,7 @@ def clean(monkeypatch):
         tiktok._events.get_nowait(); tiktok._events.task_done()
     monkeypatch.setattr(tiktok, "_build_client", _no_tiktok)   # no test reaches TikTok; tests/fake_tiktok.py stands in for it
     monkeypatch.setattr(tiktok, "_list_client", _no_tiktok)    # nor for its list of gifts
+    monkeypatch.setattr(livepage, "possible", lambda: False)   # nor opens its page (tests/test_livepage.py has one that is made up)
     monkeypatch.setattr(spelling, "requests", None)          # nothing typed in a test leaves this computer
     monkeypatch.setattr(pads, "_command", lambda: [sys.executable, "-c", ""])      # nor a controller (tests/made_up_pad.py makes some up)
     monkeypatch.setattr(spotify, "_system", lambda: None)    # and no test touches the Spotify of whoever runs it
@@ -101,6 +102,7 @@ def clean(monkeypatch):
     cockpit.forget()
     preview.forget()
     tiktok.disconnect()
+    livepage.forget()
     while not tiktok._events.empty():
         tiktok._events.get_nowait(); tiktok._events.task_done()
     end = time.monotonic() + 20                              # and what is being taken in right now is still this test's: on a slow computer it would count in the next one

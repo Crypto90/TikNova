@@ -483,12 +483,26 @@ def test_the_preview_is_a_program_of_its_own_too():
     import build_game_windows as build
 
     from tiknova import previewwindow
-    assert [*build.ALL] == [*play.PLAYABLE.values(), "TikNova Preview"] and gamewindow.program(previewwindow.NAME) == "TikNovaPreview"
+    assert [*build.ALL] == [*play.PLAYABLE.values(), "TikNova Preview", "TikNova Reader"] and gamewindow.program(previewwindow.NAME) == "TikNovaPreview"
     command = build.command("csc.exe", previewwindow.NAME, "Game.cs", "out")
     assert command[-1].endswith("PreviewWindow.cs") and "/out:" + os.path.join("out", "TikNovaPreview.exe") in command and any(part.endswith("icon.ico") and "static" in part for part in command)
     assert 'Name = "TikNova Preview"' in build.names(previewwindow.NAME)
     source = read("windows", "PreviewWindow.cs")
     assert "kind.Name = Game.Program;" in source and "CreateWindowExW(more, Game.Program, Game.Name," in source
+
+
+def test_the_program_that_opens_tiktoks_page_has_no_window():
+    """windows/LivePage.cs, led by tiknova/livepage.py: nothing of it may be offered to a stream program, and it is named for whoever finds it in the task manager."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import build_game_windows as build
+
+    from tiknova import livepage
+    assert gamewindow.program(livepage.NAME) == "TikNovaReader"
+    command = build.command("csc.exe", livepage.NAME, "Game.cs", "out")
+    assert command[-1].endswith("LivePage.cs") and "/out:" + os.path.join("out", "TikNovaReader.exe") in command and any(part.endswith("icon.ico") and "static" in part for part in command)
+    assert all(os.path.isfile(part.split(":", 1)[1]) for part in command if part.startswith("/win32icon:"))
+    source = read("windows", "LivePage.cs")
+    assert "new IntPtr(-3)" in source and "IsMuted = true" in source and "IsInPrivateModeEnabled = true" in source and livepage.ORIGIN not in source.split("class")[1]
 
 
 def test_the_window_of_the_app_knows_that_it_is_one(toolkit):
@@ -957,6 +971,8 @@ def test_the_workflow_runs_only_what_is_named_exactly_and_one_job_may_write():
         assert re.search(r"@[0-9a-f]{40}$", action) and re.match(r" # v\d", comment), action
     assert workflow.count("actions/checkout@") == workflow.count("persist-credentials: false")
     assert "test_browser.py" in parts["pages"] and "test_play3d.py" in parts["pages"] and "TIKNOVA_BROWSER_TESTS: required" in parts["pages"]
+    assert "test_livepage.py" in parts["pages"] and "test_tiktok_page.py" in parts["pages"]
+    assert re.search(r"if: runner.os != 'Linux'.*?run: python tests/real_livepage.py", parts["build"], re.S), "on Windows and on macOS"
     assert 'os.environ.get("TIKNOVA_BROWSER_TESTS") != "required"' in read("tests", "test_browser.py")
 
 
@@ -967,7 +983,7 @@ def test_all_three_ways_to_build_pack_the_same_things():
         assert all(option in way for way in ways), option
     assert all("fetch_sdl.py" in way for way in ways) and "/libs/" in read(".gitignore")
     assert all("build_game_windows.py" in way and '--add-data "libs/games;libs/games"' in way for way in ways[1:])      # Windows only
-    assert ways[2].index("python scripts/build_game_windows.py") < ways[2].index("python tests/real_capture.py") < ways[2].index("python tests/real_preview.py") < ways[2].index("python tests/real_cockpit.py") < ways[2].index("python -m PyInstaller")
+    assert ways[2].index("python scripts/build_game_windows.py") < ways[2].index("python tests/real_capture.py") < ways[2].index("python tests/real_preview.py") < ways[2].index("python tests/real_cockpit.py") < ways[2].index("python tests/real_livepage.py") < ways[2].index("python -m PyInstaller")
 
 
 @posix

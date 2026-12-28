@@ -620,7 +620,7 @@ const TN = (function () {
   }
   async function loadStatus() {
     const data = await api("/api/status", { quiet: true });
-    status.state = data.state; status.error = data.error; status.username = data.username;
+    status.state = data.state; status.error = data.error; status.username = data.username; status.way = data.way;
     paintStatus();
     return data;
   }

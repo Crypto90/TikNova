@@ -19,7 +19,8 @@ permissions:
   contents: read       # the release job at the end is the only one that may write
 
 jobs:
-  # Opens every tab and every overlay in a real browser and checks the 3D games. One system is enough for that.
+  # Opens every tab and every overlay in a real browser, checks the 3D games and what TikNova hears on the page of a LIVE
+  # (a made-up one: nothing here asks TikTok). One system is enough for that.
   pages:
     runs-on: ubuntu-latest
     steps:
@@ -39,7 +40,7 @@ jobs:
       - name: Every page in a browser, and the 3D games
         env:
           TIKNOVA_BROWSER_TESTS: required       # without this the tests skip themselves where no browser is installed
-        run: python -m pytest tests/test_browser.py tests/test_play3d.py tests/test_pads.py::test_the_levels_the_owner_tuned_still_feel_like_that -q
+        run: python -m pytest tests/test_browser.py tests/test_play3d.py tests/test_pads.py::test_the_levels_the_owner_tuned_still_feel_like_that tests/test_livepage.py tests/test_tiktok_page.py -q
 
   build:
     strategy:
@@ -98,7 +99,7 @@ jobs:
         run: python -m pip install -r requirements-dev.txt
       - name: SDL, the library for game controllers
         run: python scripts/fetch_sdl.py       # named with version and checksum in the script, like the packages
-      - name: The programs the games and the preview open in
+      - name: The programs the games, the preview and the page of the LIVE open in
         if: runner.os == 'Windows'
         run: |
           python scripts/build_game_windows.py
@@ -106,6 +107,12 @@ jobs:
           python tests/real_pictures.py         # the same for the other pictures of a game
           python tests/real_preview.py          # and for the preview of the Live page, with a made-up LIVE Studio
           python tests/real_cockpit.py          # and for what only the streamer may see: the stream bar and the control panel
+        shell: bash
+      - name: The page TikNova reads the LIVE from, with a made-up one
+        if: runner.os != 'Linux'                # there the service signs the connection, as before
+        # Every case, silent and seen by nobody, and gone with TikNova. A trial build also keeps one page for seven minutes: a page
+        # nobody sees is put to sleep by the system after five, and then the messages would come late.
+        run: python tests/real_livepage.py ${{ github.event_name == 'workflow_dispatch' && '--minutes 7' || '' }}
         shell: bash
       - name: Tests
         shell: bash

@@ -33,6 +33,9 @@
     const data = await api("/api/settings");
     $("#settings-username").value = data.tiktok_username;
     $("#settings-guests").checked = data.guest_gifts;
+    $("#settings-page").checked = data.own_page;
+    $("#settings-own-page").classList.toggle("hidden", !data.page_here);      // on Linux the service signs, as it always did
+    $("#settings-service").classList.toggle("hidden", data.page_here);
     paintLogbook(await api("/api/logbook"));
     return data;
   }
@@ -52,6 +55,12 @@
     TN.toast(saved ? TN.t("Saved. Connecting to @{0}…", [saved]) : "Saved. No TikTok user is set.", "success");
   });
   TN.on("settings.guests", function (box) { return post("/api/settings", { guest_gifts: box.checked }); });
+  TN.on("settings.page", function (box) { return post("/api/settings", { own_page: box.checked }); });      // it connects again by itself
+  document.addEventListener("tn:status", function () {
+    const way = TN.status.way;
+    $("#settings-way").textContent = way === "page" ? "Your LIVE is read from TikTok's own page." : way === "service" ? "Your LIVE is read through the service EulerStream." : "";
+    $("#settings-way").classList.toggle("hidden", !way);
+  });
   function paintLogbook(data) {
     $("#logbook-days").value = String(data.days);
     $("#logbook-size").textContent = TN.t("{0} MB", [data.megabytes]);

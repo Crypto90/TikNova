@@ -335,8 +335,12 @@ def _self_test(report: str) -> int:
     def tiktok():
         from types import SimpleNamespace
 
-        from tiknova import tiktok
-        tiktok._build_client(SimpleNamespace(username="tiknova", on_connect=None, on_gift=None, on_end=None))      # connects to nothing yet
+        from TikTokLive.client.ws.ws_client import WebcastWSClient
+
+        from tiknova import livepage, tiktok
+        client = tiktok._build_client(SimpleNamespace(username="tiknova", on_connect=None, on_gift=None, on_end=None))      # connects to nothing yet
+        if not isinstance(client._ws, WebcastWSClient) or not issubclass(livepage._socket(), WebcastWSClient):      # where the messages of TikTok's page are put in
+            raise RuntimeError(type(client._ws))
 
     def spotify():
         if sys.platform == "win32":                 # the first one is only asked for while the others work, so PyInstaller would not find it by itself
@@ -353,13 +357,27 @@ def _self_test(report: str) -> int:
             os.environ.setdefault("QT_API", desktop.ENGINE.lower())
             import qtpy.QtWebEngineWidgets  # noqa: F401
 
+    def page():
+        """The program that opens TikTok's page answers. No page is opened."""
+        from tiknova import livepage
+        if sys.platform == "darwin":
+            import tiknova.livepage_mac  # noqa: F401
+            helper = livepage.Helper(livepage.ORIGIN, lambda _line, _by: None, lambda _why, _by: None)
+            helper.start()
+            until = time.monotonic() + 30
+            while not (helper.ready or helper.over.is_set()) and time.monotonic() < until:
+                time.sleep(0.05)
+            livepage.shut_down()
+            if not helper.ready:
+                raise RuntimeError(helper._why or "it does not answer")
+
     def games():
         import subprocess
 
-        from tiknova import gamewindow, panelwindow, play, previewwindow
+        from tiknova import gamewindow, livepage, panelwindow, play, previewwindow
         if sys.platform == "win32":
             panelwindow.front()                     # every function of Windows it needs is there
-        for name in (*play.PLAYABLE.values(), previewwindow.NAME) if sys.platform == "win32" else ():
+        for name in (*play.PLAYABLE.values(), previewwindow.NAME, livepage.NAME) if sys.platform == "win32" else ():
             program = gamewindow.installed(name)
             # Without an address, or a window it belongs to, it says that it failed. That it can say so is what counts: the browser engine may be missing here.
             said = program and subprocess.run([program], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60).stdout
@@ -387,7 +405,7 @@ def _self_test(report: str) -> int:
 
     parts = [("server", True, start), ("TikTok", True, tiktok), ("songs", True, lambda: importlib.import_module("yt_dlp")),
              ("speech", True, lambda: importlib.import_module("edge_tts")), ("OBS", True, lambda: importlib.import_module("wsproto")),
-             ("window", False, window), ("games", False, games), ("other pictures of a game", False, views),      # the app works without these: it uses the browser, has no hotkeys ...
+             ("window", False, window), ("TikTok's page", False, page), ("games", False, games), ("other pictures of a game", False, views),      # the app works without these: it uses the browser, has no hotkeys ...
              ("keys", False, lambda: importlib.import_module("pynput.keyboard")), ("Spotify", False, spotify),
              ("controllers", False, controllers), ("dictation", False, dictation), ("programs", False, lambda: importlib.import_module("psutil")), ("pictures", False, lambda: importlib.import_module("PIL.Image"))]
     for name, needed, test in parts:
@@ -414,6 +432,22 @@ def _self_test(report: str) -> int:
     return 1 if failed else 0
 
 
+def _live_page_trial(args) -> int:
+    """In a folder of its own that is thrown away, so a TikNova that runs beside it keeps its browser and its data to itself."""
+    import shutil
+    import tempfile
+    folder = "" if args.data_dir else tempfile.mkdtemp(prefix="tiknova-live-page-")
+    if folder:
+        os.environ["TIKNOVA_DATA_DIR"] = folder
+    from tiknova import livepage_trial
+    try:
+        return livepage_trial.main(args.live_page_trial, args.hours * 3600 or args.minutes * 60, args.report)
+    finally:
+        logging.shutdown()                          # Windows does not delete a folder with an open file in it
+        if folder:
+            shutil.rmtree(folder, ignore_errors=True)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="TikNova - TikTok LIVE companion")
     parser.add_argument("--no-window", action="store_true", help="run the server only and use the browser")
@@ -422,6 +456,10 @@ def main() -> None:
     parser.add_argument("--after-update", action="store_true", help=argparse.SUPPRESS)  # set by the updater when it restarts the app
     parser.add_argument("--window-probe", action="store_true", help=argparse.SUPPRESS)  # tiknova/window.py tries out whether a window can be opened
     parser.add_argument("--gamepad", action="store_true", help=argparse.SUPPRESS)  # tiknova/pads.py: the part that speaks with controllers, in a process of its own
+    parser.add_argument("--live-page", default=None, metavar="ORIGIN", help=argparse.SUPPRESS)  # tiknova/livepage.py: the part that has TikTok's page open on a Mac, in a process of its own
+    parser.add_argument("--live-page-trial", default=None, metavar="NAME", help=argparse.SUPPRESS)  # tiknova/livepage_trial.py: how that page does on this computer, with --minutes or --hours and --report
+    for name, kind, most in (("--minutes", float, 3.0), ("--hours", float, 0.0), ("--report", str, "")):
+        parser.add_argument(name, type=kind, default=most, help=argparse.SUPPRESS)
     parser.add_argument("--check-window", action="store_true", help="only find out whether TikNova can open its own window here")
     parser.add_argument("--self-test", nargs="?", const="", default=None, metavar="FILE", help="only check whether TikNova can run on this computer")
     args, _unknown = parser.parse_known_args()
@@ -429,6 +467,9 @@ def main() -> None:
     if args.gamepad:
         from tiknova import gamepad
         sys.exit(gamepad.main())
+    if args.live_page:
+        from tiknova import livepage_mac
+        sys.exit(livepage_mac.main(args.live_page))
     _give_libraries_back()
     if args.self_test is not None:
         code = _self_test(args.self_test)
@@ -436,6 +477,8 @@ def main() -> None:
         os._exit(code)                              # whatever a library left running
     if args.data_dir:
         os.environ["TIKNOVA_DATA_DIR"] = args.data_dir
+    if args.live_page_trial:
+        sys.exit(_live_page_trial(args))
     if args.window_probe or args.check_window:
         from tiknova import window
         if args.window_probe:

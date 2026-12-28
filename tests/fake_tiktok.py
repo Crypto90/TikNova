@@ -3,8 +3,12 @@
 The client, its events and the messages are the real ones: messages are put into TikTok's own wire format, sent over a real
 connection on this computer and read by the library. Only the four questions the client asks over the web first (which room, is it
 live, a signed address, the gift list) are answered here. So a new version of the library that calls something by another name
-makes these tests fail."""
+makes these tests fail.
+
+With ``page=True`` the messages come out of TikTok's own page instead (tiknova/livepage.py): everything in there is real as well, only the program
+that opens the page is not. tests/test_livepage.py has the page itself, in a real browser."""
 import asyncio
+import base64
 import itertools
 import threading
 import time
@@ -90,14 +94,15 @@ def control(action: str):
 
 
 class FakeTikTok:
-    """One streamer's room. ``first`` are the messages every new connection is greeted with, as TikTok does."""
+    """One streamer's room. ``first`` are the messages every new connection is greeted with, as TikTok does. ``signed`` counts the connections, ``service``
+    those the signing service was asked for."""
 
-    def __init__(self, monkeypatch):
+    def __init__(self, monkeypatch, page: bool = False):
         self.room, self.live, self.first = 7_300_000_000_000_000_001, True, []
         self.error = None                    # raised where a connection is signed
         self.think = 0.0                     # seconds until the web answers
         self.gifts = {"gifts": []}
-        self.asked, self.signed, self.names = 0, 0, []
+        self.asked, self.signed, self.service, self.names = 0, 0, 0, []
         self.sockets = []
         self.loop = asyncio.new_event_loop()
         self.thread = threading.Thread(target=self.loop.run_forever, daemon=True)
@@ -118,6 +123,7 @@ class FakeTikTok:
             return stage.live
 
         async def signed(_route, platform, **_more):
+            stage.service += 1
             if stage.error:
                 raise stage.error
             stage.signed += 1
@@ -130,6 +136,17 @@ class FakeTikTok:
         for route, answer in ((FetchRoomIdLiveHTMLRoute, room_id), (FetchIsLiveRoute, is_live), (FetchSignedWebSocketRoute, signed), (FetchGifListRoute, gift_list)):
             assert "__call__" in vars(route), "the library asks in another way now"
             monkeypatch.setattr(route, "__call__", answer)
+        if page:
+            self.show_the_page(monkeypatch)
+
+    def show_the_page(self, monkeypatch) -> None:
+        """From now on this computer has the program that opens TikTok's page. With ``error`` no page comes, or with ``closed_page``."""
+        from tiknova import livepage
+        self.closed_page = False
+        monkeypatch.setattr(livepage, "possible", lambda: True)
+        monkeypatch.setattr(livepage, "WANTED", True)
+        monkeypatch.setattr(livepage, "BACK", 0.05)
+        monkeypatch.setattr(livepage, "Helper", type("Shown", (Shown,), {"stage": self}))
 
     def _do(self, coroutine):
         return asyncio.run_coroutine_threadsafe(coroutine, self.loop).result(10)
@@ -171,6 +188,63 @@ class FakeTikTok:
         finally:
             self.loop.call_soon_threadsafe(self.loop.stop)
             self.thread.join(5)
+
+
+class Shown:
+    """livepage.Helper without a process: it says what the script says in the page, and is a socket of the stage as long as the page has one."""
+    stage: FakeTikTok
+    latest = None
+    ready, engine = True, "made up"
+
+    def __init__(self, _origin, hear, gone):
+        self._hear, self._gone, self.closed, self.over = hear, gone, False, threading.Event()
+        self.socket = None
+
+    def start(self) -> None:
+        type(self).latest = self
+
+    def says(self, *lines) -> None:
+        for line in lines:
+            try:
+                self._hear(line, self)
+            except RuntimeError:              # the listener's loop is closed
+                pass
+
+    def go(self, address: str) -> None:
+        self._leave()
+        if self.stage.error or self.stage.closed_page:
+            return self._gone("not-loaded", self)
+        self.stage.signed += 1
+        greeting = ProtoMessageFetchResult(cursor="1", messages=list(self.stage.first))
+        self.socket = Shown.Socket(self)
+        self.stage.sockets.append(self.socket)
+        self.says("new", "place /@" + address.partition("/@")[2], f"open 1 {self.stage.room} webcast-ws.tiktok.com",
+                  f"first {self.stage.room} " + base64.b64encode(bytes(greeting)).decode())
+
+    def ping(self) -> bool:
+        return True
+
+    def _leave(self) -> None:
+        if self.socket in self.stage.sockets:
+            self.stage.sockets.remove(self.socket)
+
+    def close(self) -> None:
+        self.closed = True
+        self._leave()
+        self.over.set()
+
+    kill = close
+
+    class Socket:
+        def __init__(self, page: "Shown"):
+            self.page = page
+
+        async def send(self, frame: bytes) -> None:
+            self.page.says("data 1 " + base64.b64encode(frame).decode())
+
+        async def close(self, code: int) -> None:
+            self.page._leave()
+            self.page.says(f"shut 1 {code}")
 
 
 def until(condition, seconds: float = 8.0):

@@ -25,15 +25,16 @@ ROOT = Path(__file__).resolve().parent.parent
 BUILD, LIST = tiktok._build_client, tiktok._list_client      # conftest takes them away from every test, so none reaches TikTok by accident
 
 
-@pytest.fixture()
-def stage(monkeypatch):
-    """The stand-in for TikTok, the worker that takes the events, and a note of who was announced."""
+@pytest.fixture(params=["service", "page"])
+def stage(request, monkeypatch):
+    """The stand-in for TikTok, the worker that takes the events, and a note of who was announced. Everything is played twice: over the library's own
+    connection, and out of TikTok's page (tiknova/livepage.py)."""
     monkeypatch.setattr(tiktok, "_build_client", BUILD)
     monkeypatch.setattr(tiktok, "_list_client", LIST)
     monkeypatch.setattr(tiktok, "AFTER_DROP", (0.05, 0.1, 0.15, 0.2))
     monkeypatch.setattr(tiktok, "RETRY_OFFLINE", 0.3)
-    fake = FakeTikTok(monkeypatch)
-    fake.announced = []
+    fake = FakeTikTok(monkeypatch, page=request.param == "page")
+    fake.way, fake.announced = request.param, []
     monkeypatch.setattr(integrations, "announce_live", fake.announced.append)
     if not any(thread.name == "tiknova-events" for thread in threading.enumerate()):
         threading.Thread(target=tiktok._event_worker, name="tiknova-events", daemon=True).start()
@@ -250,7 +251,7 @@ def test_a_gap_that_gets_long_ends_what_runs_only_while_live(stage, monkeypatch)
     stage.drops()
     assert until(lambda: tiktok.status()["state"] == "error")
     told = tiktok.status()
-    assert "in 15 min" in told["error"]
+    assert ("in 15 min" if stage.way == "service" else "in 5 min") in told["error"]                 # the service is left alone that long, the page is not
     assert until(lambda: not engine._connected.is_set()) and tiktok.status() == told               # and the page still says why
 
 
