@@ -1093,13 +1093,18 @@
     const blocked = function (x, z) { return held.some(function (one) { return Math.hypot(x - one.x, z - one.z) < one.r; }); };
     const moves = function (rider) { if (Math.hypot(rider.x - last.x, rider.z - last.z) > 0.3 || Math.abs(rider.heading - last.h) > 0.6) last = { x: rider.x, z: rider.z, h: rider.heading, at: clock }; };
     const shut = function () { news += 1; nav.shut(held); };
-    const forget = function (now) { const many = held.length; for (let n = many - 1; n >= 0; n--) if (now > held[n].until) held.splice(n, 1); if (held.length !== many) shut(); };
+    const forget = function (now, rider) { const many = held.length; for (let n = many - 1; n >= 0; n--) if (now > held[n].until || Math.hypot(rider.x - held[n].x, rider.z - held[n].z) < body) held.splice(n, 1);      // where it stands itself nothing else can stand
+      if (held.length !== many) shut(); };
     const retreat = function (now, rider) {
       held.push({ x: rider.x + Math.sin(rider.heading) * (body + 0.7), z: rider.z + Math.cos(rider.heading) * (body + 0.7), r: body + 0.6, until: now + 60000 }); if (held.length > 10) held.shift(); shut();
       back = now + 600; side = -side; last.at = clock; return { steer: side * 0.6, throttle: -0.7 };
     };
     /** It was held in the middle of a lane: that lane ends here, and goes on behind it. */
     const part = function (lane, s, way_) { const on = s + way_ * (2 * body + 1.2), far = way_ > 0 ? lane.b : lane.a; if ((far - on) * way_ > 0.5) { const more = { dir: lane.dir, at: lane.at, row: lane.row, a: way_ > 0 ? on : lane.a, b: way_ > 0 ? lane.b : on, done: false, tries: 0 }; if (lane.rim) { more.rim = true; rims.push(more); } else { all.push(more); rows[lane.row].push(more); } } if (way_ > 0) lane.b = Math.max(lane.a, s); else lane.a = Math.min(lane.b, s); };
+    /** No way led to one of them: the same look around says which others cannot be reached either. One in every picture would have it stand there for seconds. */
+    const behind = function () {
+      all.concat(rims).forEach(function (lane) { if (!lane.done && lane.shut !== news && ![lane.a, lane.b].some(function (s) { const p = point(lane, s); return !blocked(p.x, p.z) && nav.near(p.x, p.z); })) lane.shut = news; });
+    };
     function route(rider, to) {                                   // the way to a place: straight there if nothing stands between, otherwise around it
       const far = Math.hypot(to.x - rider.x, to.z - rider.z);
       let clear = !blocked(to.x, to.z);
@@ -1177,12 +1182,12 @@
       if (lifted ? Math.hypot(rider.x - here.x, rider.z - here.z) > 1 : now - idle > 700) now_ = way = spot = null;      // somebody else was driving: it looks around anew
       if (lifted || now - idle > 700) last.at = clock;
       lifted = false; here.x = rider.x; here.z = rider.z;
-      idle = now; if (held.length) forget(now);
+      idle = now; if (held.length) forget(now, rider);
       if (!now_) {
         now_ = choose(rider); way = null;
         if (!now_) return pick(now, dt, rider);
         way = route(rider, now_.from); if (now_.run) now_.run.done = true; else now_.lane.tries += 1;
-        if (!way) { if (now_.lane && held.length) { now_.lane.tries -= 1; now_.lane.shut = news; } else if (now_.lane) now_.lane.done = true; now_ = null; return { steer: 0, throttle: 0 }; }
+        if (!way) { if (now_.lane && held.length) { now_.lane.tries -= 1; now_.lane.shut = news; behind(); } else if (now_.lane) now_.lane.done = true; now_ = null; return { steer: 0, throttle: 0 }; }
       }
       moves(rider);
       if (clock - last.at > HELD) { if (now_.lane && !way) part(now_.lane, now_.lane.dir === "x" ? rider.x : rider.z, now_.way); now_ = null; return retreat(now, rider); }      // something holds it: back, and another lane
@@ -1749,6 +1754,12 @@
         const dirt = floor.dust[r * floor.cols + c] + floor.slime[r * floor.cols + c];
         if (dirt > 0) worth[Math.min(rows - 1, Math.floor(r / per)) * cols + Math.min(cols - 1, Math.floor(c / per))] += dirt;
       }
+    };
+    /** Whether the last path() came by close enough to clean this place: then there is a way to it from where that one began. */
+    nav.near = function (x, z) {
+      const index = nav.index(x, z), c = index % cols * 2, r = Math.floor(index / cols) * 2;
+      for (let dr = -3; dr <= 4; dr++) for (let dc = -3; dc <= 4; dc++) if (c + dc >= 0 && r + dr >= 0 && c + dc < wide && r + dr < high && Math.hypot(dc - 0.5, dr - 0.5) / 2 < NEAR && cost[(r + dr) * wide + c + dc] < 1e9) return true;
+      return false;
     };
     nav.path = function (x, z, leasts, detours, mind) {          // mind: not through what is shut. detours: how much farther than to a crumb it may be to much dirt (4 for every unit): then the whole list is weighed at once
       const shy = mind && some;
