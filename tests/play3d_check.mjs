@@ -265,7 +265,7 @@ function wrapped(angle) { return Math.atan2(Math.sin(angle), Math.cos(angle)); }
     const floor = P3.Floor(THREE, { width: W, depth: D, cell: 0.125, looks: [{}, {}] }), nav = P3.Nav(floor, plan, 1.15, W, D), reach = P3.Reach(world, SHAPE, BRUSH, W, D, from);
     floor.shape((x, z) => (P3.gap(world, x, z) > 0.02 && reach(x, z) ? 1 : 0)); floor.fill(() => 1);
     const rider = Object.assign(P3.Rider({ radius: 0.98, speed: 4.4, turn: 2.6, grip: 9, pivot: true, shape: SHAPE }), from), lanes = P3.Lanes(floor, plan, nav, { shape: SHAPE, width: W, depth: D, speed: 4.4, turn: 2.6, brush: BRUSH, round: true });
-    return { floor, nav, rider, lanes, full: floor.sum, drive: (seconds) => { const way = lanes.step(seconds * 1000, 1 / 60, rider); rider.step(1 / 60, way.throttle, way.steer, world); floor.clean(rider.x + Math.sin(rider.heading) * BRUSH.z, rider.z + Math.cos(rider.heading) * BRUSH.z, BRUSH.r, 1e9); return way; } };
+    return { floor, nav, rider, lanes, world, full: floor.sum, drive: (seconds, dt = 1 / 60) => { const way = lanes.step(seconds * 1000, dt, rider); for (let k = 0; k < dt * 59; k++) rider.step(1 / 60, way.throttle, way.steer, world); floor.clean(rider.x + Math.sin(rider.heading) * BRUSH.z, rider.z + Math.cos(rider.heading) * BRUSH.z, BRUSH.r, 1e9); return way; } };
   };
   let longest = 0, worst = "";
   for (const [x, z, dx] of [[-4, 4.2, 0], [0, 4.2, -2], [3, 3.6, 2], [-4, -4.2, 2]]) {
@@ -283,6 +283,19 @@ function wrapped(angle) { return Math.atan2(Math.sin(angle), Math.cos(angle)); }
   }
   check("a jar in a doorway: the lanes behind it are not given up", gone >= 0 && !jars.length && given === 0, "touched after " + gone.toFixed(1) + " s, given up: " + given);
   check("… and both rooms get clean", two.floor.sum / two.full <= 0.015, seconds.toFixed(0) + " s, " + (two.floor.sum / two.full * 100).toFixed(1) + " % left");
+
+  // five walls with a doorway each and a jar in every one, which rolls away five seconds after it was touched: many lanes that cannot be reached for a while, and places it remembers and drives through
+  let still = 0, most = 0, left = 0;
+  for (const doors of [[2, -3, 1, 4, -2], [-4, 0, 3, -1, 2]]) {
+    const walls = [], stand = [], touched = new Map(); doors.forEach((z, n) => { const x = -46 / 2 + 46 * (n + 1) / 6, a = z - 1.4 + 7, b = 7 - z - 1.4; walls.push(P3.box(x, -7 + a / 2, 0.3, a / 2), P3.box(x, 7 - b / 2, 0.3, b / 2)); stand.push({ x, z, r: 0.5 }); });
+    const row = hall(46, 14, walls, [], { x: -21, z: 0, heading: 0 }), world = row.world; world.rounds = stand;
+    for (let t = 0; t < 330 && row.floor.sum / row.full > 0.015; t += 1 / 30) {
+      const way = row.drive(t, 1 / 30); for (const j of stand.slice()) { if (Math.hypot(row.rider.x - j.x, row.rider.z - j.z) < 1.53 && !touched.has(j)) touched.set(j, t); if (t - touched.get(j) > 5) stand.splice(stand.indexOf(j), 1); }
+      still = !way.steer && !way.throttle && row.lanes.what !== "rest" ? still + 1 / 30 : 0; most = Math.max(most, still);
+    }
+    left = Math.max(left, row.floor.sum / row.full);
+  }
+  check("doorways that are closed for a while: it does not stop to think", most < 0.5 && left <= 0.015, "longest " + most.toFixed(2) + " s, " + (left * 100).toFixed(1) + " % left");
 
   // a place has the robot for a moment: it is not stuck, and goes on with its lane
   const free = hall(24, 16, [], [], { x: 10, z: 6, heading: Math.PI }); let backwards = 0, taken = 0, done = 0;
