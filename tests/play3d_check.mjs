@@ -260,11 +260,11 @@ function wrapped(angle) { return Math.atan2(Math.sin(angle), Math.cos(angle)); }
 // 8c. What came of remembering such places (found before 2.5.2 went out): new dirt beside a jar at a wall, a jar in a doorway, a place that has the robot for a moment.
 {
   const SHAPE = [{ x: 0, z: 0, r: 0.98 }], BRUSH = { z: 0.12, r: 1.02 };
-  const hall = (W, D, inside, jars, from) => {
+  const hall = (W, D, inside, jars, from, change = (nav) => nav) => {
     const walls = [P3.box(0, -D / 2 - 1, W / 2 + 1, 1), P3.box(0, D / 2 + 1, W / 2 + 1, 1), P3.box(-W / 2 - 1, 0, 1, D / 2 + 2), P3.box(W / 2 + 1, 0, 1, D / 2 + 2), ...inside], plan = { radius: 200, rounds: [], boxes: walls, soft: [] }, world = { radius: 200, rounds: jars, boxes: walls, soft: [] };
     const floor = P3.Floor(THREE, { width: W, depth: D, cell: 0.125, looks: [{}, {}] }), nav = P3.Nav(floor, plan, 1.15, W, D), reach = P3.Reach(world, SHAPE, BRUSH, W, D, from);
     floor.shape((x, z) => (P3.gap(world, x, z) > 0.02 && reach(x, z) ? 1 : 0)); floor.fill(() => 1);
-    const rider = Object.assign(P3.Rider({ radius: 0.98, speed: 4.4, turn: 2.6, grip: 9, pivot: true, shape: SHAPE }), from), lanes = P3.Lanes(floor, plan, nav, { shape: SHAPE, width: W, depth: D, speed: 4.4, turn: 2.6, brush: BRUSH, round: true });
+    const rider = Object.assign(P3.Rider({ radius: 0.98, speed: 4.4, turn: 2.6, grip: 9, pivot: true, shape: SHAPE }), from), lanes = P3.Lanes(floor, plan, change(nav), { shape: SHAPE, width: W, depth: D, speed: 4.4, turn: 2.6, brush: BRUSH, round: true });
     return { floor, nav, rider, lanes, world, full: floor.sum, drive: (seconds, dt = 1 / 60) => { const way = lanes.step(seconds * 1000, dt, rider); for (let k = 0; k < dt * 59; k++) rider.step(1 / 60, way.throttle, way.steer, world); floor.clean(rider.x + Math.sin(rider.heading) * BRUSH.z, rider.z + Math.cos(rider.heading) * BRUSH.z, BRUSH.r, 1e9); return way; } };
   };
   let longest = 0, worst = "";
@@ -276,7 +276,7 @@ function wrapped(angle) { return Math.atan2(Math.sin(angle), Math.cos(angle)); }
 
   // a doorway that is closed for a while: what lies behind it is not given up
   const door = [P3.box(0, -4.7, 0.3, 3.3), P3.box(0, 4.7, 0.3, 3.3)], jar = { x: 0, z: 0, r: 0.6 }, jars = [], two = hall(30, 16, door, jars, { x: -12, z: 5, heading: 0 }), behind = two.lanes.all.filter((lane) => lane.a > 0);
-  two.nav.shut([]); jars.push(jar); let gone = -1, given = 0, seconds = 0;
+  jars.push(jar); let gone = -1, given = 0, seconds = 0;
   for (; seconds < 260 && two.floor.sum / two.full > 0.015; seconds += 1 / 60) {
     if (jars.length && Math.hypot(two.rider.x - jar.x, two.rider.z - jar.z) < 1.65) { if (gone < 0) gone = seconds; if (seconds - gone > 5) { given = behind.filter((lane) => lane.done && lane.b - lane.a > 4).length; jars.pop(); } } else if (gone >= 0 && jars.length && seconds - gone > 5) { given = behind.filter((lane) => lane.done && lane.b - lane.a > 4).length; jars.pop(); }
     two.drive(seconds);
@@ -308,9 +308,19 @@ function wrapped(angle) { return Math.atan2(Math.sin(angle), Math.cos(angle)); }
   free.rider.x = -10; free.rider.z = -6; free.lanes.lifted(); free.floor.add(-8, -6, 1.5, 1, 0); let near = 1e9; for (let t = 0; t < 6; t += 1 / 60) { free.drive(done + 3 + t); near = Math.min(near, Math.hypot(free.rider.x + 8, free.rider.z + 6)); }
   check("set down somewhere else it looks around anew", near < 1.2, near.toFixed(1) + " m");
 
+  // Levels that are sold bring maps of their own: one that knows only what there was before, one that puts itself before path() and hands on what it knows
+  for (const [what, change] of [["a map of its own", (nav) => ({ get worth() { return nav.worth; }, index: nav.index, x: nav.x, z: nav.z, survey: nav.survey, path: (x, z, a, b) => nav.path(x, z, a, b) })], ["a path() of its own", (nav) => { const path = nav.path; nav.path = function (x, z, leasts, detours) { return path(x, z, leasts, detours); }; return nav; }]]) {
+    const one = hall(24, 16, [], [{ x: 3, z: 6.9, r: 0.9 }, { x: -6, z: -2, r: 0.7 }], { x: 10, z: 6, heading: Math.PI }, change); let wrong = "", back = 0, t = 0, push = 0, at = { x: 0, z: 0, t: 0 };
+    for (; t < 300 && one.floor.sum / one.full > 0.015 && !wrong; t += 1 / 60) {
+      try { if (t % 60 > 57) { const way = one.lanes.step(t * 1000, 1 / 60, one.rider); if (way.throttle === -0.7) back += 1; } else one.drive(t); } catch (error) { wrong = error.message; }      // held for three seconds in every minute
+      if (Math.hypot(one.rider.x - at.x, one.rider.z - at.z) > 0.5) at = { x: one.rider.x, z: one.rider.z, t }; else push = Math.max(push, t - at.t);
+    }
+    check("a level with " + what + " can be driven as well, also when something holds the robot", !wrong && back > 0 && one.floor.sum / one.full <= 0.015 && push < 6, wrong || t.toFixed(0) + " s, longest " + push.toFixed(1) + " s");
+  }
+
   // what the robot remembers does not concern the helpers
-  const few = hall(24, 16, [], [], { x: 10, z: 6, heading: Math.PI }); few.nav.shut([{ x: 0, z: 0, r: 1.58 }]); few.nav.worth.fill(0); few.nav.worth[few.nav.index(9, 0)] = 1;
-  const straight = few.nav.path(-9, 0, [0.5]), around = few.nav.path(-9, 0, [0.5], null, true), inside = few.nav.path(0.2, 0.2, [0.5]);
+  const few = hall(24, 16, [], [], { x: 10, z: 6, heading: Math.PI }); few.nav.worth.fill(0); few.nav.worth[few.nav.index(9, 0)] = 1;
+  few.nav.mind([{ x: 0, z: 0, r: 1.58 }]); const around = few.nav.path(-9, 0, [0.5]); few.nav.mind(null); const straight = few.nav.path(-9, 0, [0.5]), inside = few.nav.path(0.2, 0.2, [0.5]);
   check("the helpers go through what only the robot avoids, and find out of it", straight && inside && straight.some((p) => Math.hypot(p.x, p.z) < 1.2) && around && around.every((p) => Math.hypot(p.x, p.z) > 1.3));
 }
 
