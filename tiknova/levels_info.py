@@ -23,6 +23,7 @@ STANDALONE = "https://github.com/Crypto90/VacuumAdventure"      # where VacuumAd
 OFFERS = (                      # the one-time purchases; "kofi" is the last part of the item's address (ko-fi.com/s/…)
     {"id": "one", "levels": 1, "price": "3 €", "kofi": "b9bd366492"},
     {"id": "five", "levels": 5, "price": "10 €", "kofi": "45558a66ed"},
+    {"id": "fifteen", "levels": 15, "price": "20 €", "kofi": "68a0327202"},
     {"id": "all", "levels": 0, "price": "25 €", "kofi": "2896297cd5", "until": "2027-01-31", "then": "39 €"},
 )
 
