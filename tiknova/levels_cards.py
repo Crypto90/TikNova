@@ -19,6 +19,10 @@ stuck in the brushes. What a card does not name is called as in the living room.
 How it stands in the list (``draw_up`` makes it, ``read`` takes it apart again): "texts" are the English texts, the name, the line
 and what is told first; "words" the same in every language, in the same order; a gift names its texts by their number; "picture" is base64.
 
+The list has no room for a thousand cards. A level in the new form stands there with its English name only, and its card is in its pack
+(look/card.json, with the picture beside it as look/card.webp). What everybody has to read before that, the name, the line and what is told, is
+on the game's website: one signed file for each language with the texts of all these levels (``read_words``).
+
 Nothing in here needs the app: scripts/home_levels.py uses it too.
 """
 import base64
@@ -86,6 +90,18 @@ def read(said) -> dict | None:
     if not (picture[:4] == b"RIFF" and picture[8:12] == b"WEBP" and len(picture) <= MOST_PICTURE):
         return None
     return {"texts": texts, "words": words, "gifts": gifts, "drawings": drawings, "picture": picture, "mark": hashlib.sha256(picture).hexdigest()[:10]}
+
+
+def read_words(said, language: str) -> dict:
+    """{level: [name, line, told]} out of the words file of a language, whose signature was checked before. A row that is not what it has to be
+    is left out, and no other one suffers from it; what is no words file of this language holds none."""
+    rows = said.get("levels") if isinstance(said, dict) and said.get("words") == language else None
+    return {level: row for level, row in rows.items() if ID.match(level) and isinstance(row, list) and len(row) == 3 and all(map(_is_text, row))} if isinstance(rows, dict) else {}
+
+
+def says(card: dict, language: str) -> list:
+    """[name, line, told] of a card in a language, in English if it does not have that one."""
+    return (card["words"].get(language) or card["texts"])[:3]
 
 
 def about(card: dict, language: str) -> dict:

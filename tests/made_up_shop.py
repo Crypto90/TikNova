@@ -1,5 +1,5 @@
 """A made-up shop for the checks of VacuumAdventure as a game of its own: it answers like the project's server (psrpt_looks.php), with
-keys and codes of its own, on this computer.
+keys and codes of its own, on this computer. Below /media/ it is the game's website, with the words of the new levels.
 
     shop = Shop(); shop.start()                      in a check: shop.codes, shop.asked and shop.packs can be read and changed
     python tests/made_up_shop.py <address> …         vacuumadventure.py with everything that follows, asking the shop at this address. What
@@ -32,7 +32,7 @@ PLACES = 6
 
 def as_shop(address: str) -> None:
     """Make the program ask this shop, and believe what it signs."""
-    info.SHOP = address
+    info.SHOP, info.MEDIA = address, address + "media/"
     for name, seed in SEEDS.items():
         setattr(info, name, ed25519.b64(ed25519.public(seed)))
 
@@ -40,6 +40,7 @@ def as_shop(address: str) -> None:
 class Shop:
     def __init__(self):
         self.codes, self.asked, self.agents, self.packs, self.more, self.lost, self.opened, self.slow = {}, [], set(), {}, {}, [], [], 0.0
+        self.site, self.marks, self.read, self.endless, self.enough, self.refuses = {}, {}, [], False, 0, ()      # the words files by language, what the list says about them, and which were asked for; endless: the website sends one sign now and then and is never done; enough: so many packs it gives, and then no more today; refuses: the levels it does not give, whatever it said before
         self.told = {"member": "4 €", "standalone": "", "offers": [dict(offer) for offer in info.OFFERS]}
         for level in info.DECKS:
             if level not in info.FREE:
@@ -52,6 +53,14 @@ class Shop:
                 file.writestr(name, content)
         self.packs[level] = held.getvalue()
 
+    def words(self, language: str, number: int, levels: dict, listed: bool = True) -> None:
+        """The website gets a words file, and the list its mark, unless somebody forgot one of the two."""
+        text = json.dumps({"v": 1, "n": number, "words": language, "levels": levels}, ensure_ascii=False)
+        file = {"list": text, "sig": ed25519.b64(ed25519.sign(SEEDS["PACK_KEY"], text.encode()))}
+        self.site[language] = json.dumps(file).encode()
+        if listed:
+            self.marks[language] = file["sig"][:16]
+
     def code(self, code: str, levels=(), credits: int = 0, days: int = 0) -> str:
         """A code that was bought: for these levels ("all": every one), for some to choose, or for a membership of so many days."""
         self.codes[code.replace("-", "")] = {"levels": list(levels), "credits": credits, "until": int(time.time()) + days * 86400 if days else 0, "owners": []}
@@ -63,7 +72,7 @@ class Shop:
         return prefix + ed25519.b64(text) + "." + ed25519.b64(ed25519.sign(SEEDS[key], text))
 
     def listed(self) -> dict:
-        text = json.dumps({"v": 1, "engine": info.ENGINE, "shop": self.told, "levels": [{"id": level, "sha256": hashlib.sha256(data).hexdigest(), "size": len(data), "needs": 1, **self.more.get(level, {})} for level, data in self.packs.items()]})
+        text = json.dumps({"v": 1, "engine": info.ENGINE, "shop": self.told, **({"words": self.marks} if self.marks else {}), "levels": [{"id": level, "name": level.capitalize(), "sha256": hashlib.sha256(data).hexdigest(), "size": len(data), "needs": 1, **self.more.get(level, {})} for level, data in self.packs.items()]})
         return {"list": text, "sig": ed25519.b64(ed25519.sign(SEEDS["PACK_KEY"], text.encode()))}
 
     def mine(self, owner) -> list:
@@ -103,6 +112,10 @@ class Shop:
         if action == "level":
             covered = "key" in who or any("all" in one["levels"] or who["id"] in one["levels"] for one in mine)
             time.sleep(self.slow)
+            if who["id"] in self.refuses:
+                return 403, {"code": "not_covered", "error": "nothing covers this level"}
+            if self.enough and self.asked.count("level") > self.enough:
+                return 429, {"code": "rate_limited", "error": "enough"}
             return (200, self.packs[who["id"]]) if covered else (403, {"error": "nothing covers this level"})
         if action == "release":
             for one in mine:
@@ -127,8 +140,24 @@ class Shop:
                 self.end_headers()
                 self.wfile.write(words)
 
+            def website(self, name):
+                shop.read.append(name)
+                if not shop.endless:
+                    return self.say(200, shop.site[name]) if name in shop.site else self.say(404, b"<html>")
+                self.send_response(200)
+                self.end_headers()
+                try:
+                    while shop.endless:
+                        time.sleep(.05)
+                        self.wfile.write(b" ")
+                except OSError:                                    # nobody waits for it any more
+                    pass
+
             def do_GET(self):
-                asked = parse_qs(urlsplit(self.path).query)
+                address = urlsplit(self.path)
+                if address.path.startswith("/media/words/"):
+                    return self.website(address.path[len("/media/words/"):].removesuffix(".json"))
+                asked = parse_qs(address.query)
                 if "opened" in asked:
                     shop.opened += asked["opened"]
                 else:
@@ -151,6 +180,7 @@ class Shop:
         return self.address
 
     def stop(self) -> None:
+        self.endless = False
         self.server.shutdown()
         self.server.server_close()
 

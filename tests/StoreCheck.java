@@ -4,6 +4,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.zip.ZipEntry;
@@ -47,7 +48,32 @@ public final class StoreCheck {
         return new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
     }
 
-    public static void main(String[] given) throws IOException {
+    /** A line on which one sign comes every few milliseconds, and never the last one. */
+    private static final class Slow extends InputStream {
+        volatile boolean begun, ends;
+
+        @Override
+        public int read() throws IOException {
+            try {
+                Thread.sleep(5);
+            } catch (InterruptedException error) {
+                throw new IOException(error);
+            }
+            if (ends) return -1;
+            begun = true;
+            return 'x';
+        }
+
+        @Override
+        public int read(byte[] to, int at, int many) throws IOException {
+            int one = read();
+            if (one < 0) return -1;
+            to[at] = (byte) one;
+            return 1;
+        }
+    }
+
+    public static void main(String[] given) throws Exception {
         File files = new File(given[0], "files"), cache = new File(given[0], "cache");
         check("the folders", files.mkdirs() && cache.mkdirs());
         Store store = new Store(files, cache);
@@ -83,6 +109,23 @@ public final class StoreCheck {
 
         check("a download that was broken off", new File(files, "packs/pirate.new/js").mkdirs() && new File(files, "packs/market").mkdirs());
         check("is cleared away at the next start", new Store(files, cache).levels().toString().equals("{moon=about the second}") && new File(files, "packs").list().length == 1);
+
+        long since = System.nanoTime();
+        check("an answer that is never done is given up", refused(() -> Store.all(new Slow(), 1_000_000, 100)) && System.nanoTime() - since < 5_000_000_000L);
+        check("and one that is too long", refused(() -> Store.all(new ByteArrayInputStream(new byte[70_000]), 69_999, 60_000)) && Store.all(new ByteArrayInputStream(new byte[70_000]), 70_000, 60_000).length == 70_000);
+        Slow line = new Slow();
+        Thread loads = new Thread(() -> refused(() -> store.pull(line, 1_000_000))), keeps = new Thread(() -> refused(() -> store.keep("home", "during a download")));
+        loads.setDaemon(true);
+        keeps.setDaemon(true);
+        loads.start();
+        while (!line.begun) Thread.sleep(1);
+        keeps.start();
+        keeps.join(3000);
+        check("what the page keeps does not wait for a level that is loaded", loads.isAlive() && read(new File(files, "kept/home.json")).equals("during a download"));
+        line.ends = true;
+        loads.join(3000);
+        check("which arrives all the same", !loads.isAlive() && new File(cache, "aside.zip").length() > 0);
+
         store.drop();
         check("given back: the levels are gone, the rest stays", store.levels().isEmpty() && store.texts().size() == 2);
         System.out.println(failed == 0 ? "all fine" : failed + " failed");

@@ -31,7 +31,10 @@
   const grouped = function (text) { if (text.trim().toLowerCase().indexOf(KEY) === 0 || KEY.indexOf(text.trim().toLowerCase()) === 0 && text) return text; const plain = text.toUpperCase().replace(/[^A-Z0-9]/g, ""); return plain.length > LETTERS ? text : plain.replace(/(.{4})(?=.)/g, "$1-"); };
   const drawing = function (code) { const box = document.createElement("span"); box.innerHTML = code; return box.firstChild; };
   const star = function (got) { const box = document.createElement("span"); box.innerHTML = STAR; box.firstChild.classList.toggle("got", got); return box.firstChild; };
-  const picture = function (link) { const i = el("i", ""); if (link) i.style.backgroundImage = 'url("' + link + '")'; return i; };
+  const wear = function (i, link) { if (link) i.style.backgroundImage = 'url("' + link + '")'; return i; }, picture = function (link) { return wear(el("i", ""), link); };
+
+  /** One of many levels by its name, without going through all of them for each: a list is never changed, only replaced by another one. */
+  const tables = new WeakMap(), oneOf = function (list, key, name) { if (!tables.has(list)) tables.set(list, new Map(list.map(function (one) { return [one[key], one]; }))); return tables.get(list).get(name); };
 
   const PLACES = 6;                                               // of one code: the shop counts them (paid/, and the sentences of tiknova/levels.py)
   const DEVICE = document.documentElement.dataset.phone || "";     // "" on a computer, otherwise "phone", "tablet" or "tv" (phone.js)
@@ -48,12 +51,13 @@
     const connected = function () { return ALONE.connected(); };
     const begun = function () { return state && state.phase === "play" && state.begun; };
     const effects = function () { return page.WORLD.effects ? page.WORLD.effects(state.deck) : page.EFFECT; };
-    const titled = function (deck) { const one = places && places.places.find(function (place) { return place.deck === deck; }); return one && one.name || page.WORLD.places[deck] || (sold(deck) || {}).name || ""; };
-    const pictured = function (deck) { const one = places && places.places.find(function (place) { return place.deck === deck; }), other = sold(deck); return one && one.picture || other && (other.picture || "/static/img/levels/" + deck + ".webp") || ""; };
+    const placeOf = function (deck) { return places && oneOf(places.places, "deck", deck); };      // null or nothing: it is not open
+    const titled = function (deck) { const one = placeOf(deck); return one && one.name || page.WORLD.places[deck] || (sold(deck) || {}).name || ""; };
+    const pictured = function (deck) { const one = placeOf(deck), other = sold(deck); return one && one.picture || other && (other.picture || "/static/img/levels/" + deck + ".webp") || ""; };
     // The levels that are sold. A level that is newer than this version says itself what it is called; what the others are like stands in the page (templates/alone/menu.html).
     const shop = function () { return ALONE.shop(); };
-    const sold = function (deck) { const told = shop(); return told && told.levels.find(function (one) { return one.id === deck; }) || null; };
-    const isOpen = function (deck) { return !!places && places.places.some(function (place) { return place.deck === deck; }); };
+    const sold = function (deck) { const told = shop(); return told && oneOf(told.levels, "id", deck) || null; };
+    const isOpen = function (deck) { return !!placeOf(deck); };
     const likened = function (deck) { const one = sold(deck), text = document.querySelector('#menu-told [data-deck="' + deck + '"]'); return one && one.told || text && text.textContent || ""; };
     const chooses = function (one) { return !!one && shop().credits > 0 && (one.state === "locked" || one.state === "member"); };      // one of the levels a code still has free can be this one
     const hasAll = function () { return shop().levels.every(function (one) { return one.state === "free" || one.state === "yours"; }); };
@@ -226,6 +230,13 @@
     body.addEventListener("focusin", function () { if (focused) comes(); });      // not when the page itself puts the focus somewhere while the mouse is in use, or when the window comes to the front again
     body.addEventListener("focusout", function () { if (focused) move(null); });
 
+    // A tile on the shelf gets its picture when it comes near what is seen: of very many levels most lie far below, and those that are not on this device have
+    // their picture on the website. A shelf that is drawn anew has those at once that were seen before (met).
+    const met = new Set(), near = window.IntersectionObserver ? new IntersectionObserver(function (all) {
+      all.forEach(function (one) { if (!one.isIntersecting) return; const deck = one.target.dataset.key.replace("level:", ""); near.unobserve(one.target); met.add(deck); wear(one.target.firstChild, pictured(deck)); });
+    }, { root: body, rootMargin: "100% 0px" }) : null;
+    const faced = function (tile, deck) { if (!near || met.has(deck)) return picture(pictured(deck)); near.observe(tile); return picture(""); };
+
     /** What a level looks like: its film and its large pictures, as far as the shop has it. */
     const seen = function (deck, one) {
       const side = el("div", "seen", ""), frame = picture(pictured(deck)), words = likened(deck); side.appendChild(frame);
@@ -273,7 +284,7 @@
             const tile = button("tile", "level:" + place.deck, function () { turn("level", place.deck); }), stars = el("span", "", ""), got = starred(place.deck);
             SIZES.forEach(function (size) { stars.appendChild(star(got.includes(size))); });
             if (state && place.deck === state.deck) stars.append(begun() ? say("{0} % clean", [done()]) : state.phase === "won" ? say("Just cleaned") : say("Open right now"));
-            stars.setAttribute("aria-label", say("{0} of {1} stars", [got.length, SIZES.length])); tile.append(picture(place.picture), el("b", "", titled(place.deck)), stars); if (isNew(place.deck)) tile.firstChild.appendChild(el("em", "", say("New"))); shelf.appendChild(tile);
+            stars.setAttribute("aria-label", say("{0} of {1} stars", [got.length, SIZES.length])); tile.append(faced(tile, place.deck), el("b", "", titled(place.deck)), stars); if (isNew(place.deck)) tile.firstChild.appendChild(el("em", "", say("New"))); shelf.appendChild(tile);
           });
           body.appendChild(shelf);
           if (!others.length) return;
@@ -281,7 +292,7 @@
           others.forEach(function (one) {
             const tile = button("tile closed", "level:" + one.id, function () { turn("level", one.id); }), how = el("span", "", ""); if (one.state === "locked") how.appendChild(drawing(LOCK));
             how.append(one.waits ? say("Needs an update") : told.busy.level === one.id ? say("Downloading…") : one.state !== "locked" ? say("Not downloaded yet") : told.credits ? say("Choose this one") : say("Locked"));
-            tile.append(picture(pictured(one.id)), el("b", "", titled(one.id)), how); if (one.new) tile.firstChild.appendChild(el("em", "", say("New"))); more.appendChild(tile);
+            tile.append(faced(tile, one.id), el("b", "", titled(one.id)), how); if (one.new) tile.firstChild.appendChild(el("em", "", say("New"))); more.appendChild(tile);
           });
           body.append(el("h3", "part", say("More levels")), more);
         }, sells: function () { const told = shop(); return told && [places.places, told.levels, told.credits, told.busy.level]; }, first: function () { return "level:" + state.deck; } },
@@ -296,7 +307,7 @@
             if (!its) return;                                      // the shop has it no longer
             const busy = loading(told);
             if (its.waits) { side.appendChild(el("p", "remark", say("This level needs a newer version of this app. Update it first."))); if (ALONE.updates) side.appendChild(wide("updates", say("Updates"), ALONE.updates.said(), null, "", function () { turn("updates"); })); return; }
-            if (its.state !== "locked") { side.appendChild(el("p", "remark", told.busy.level === deck ? say("Downloading…") : busy || say("This level is yours, but its files are not on this device yet.") + (told.busy.error ? " " + sorry(told.busy.error) : ""))); if (!busy) big("load", say("Download it now"), "", null, "", function () { deal("refresh", {}); }).classList.add("first"); }
+            if (its.state !== "locked") { side.appendChild(el("p", "remark", told.busy.level === deck ? say("Downloading…") : busy || say("This level is yours, but its files are not on this device yet.") + (told.busy.error ? " " + sorry(told.busy.error) : ""))); if (told.busy.level !== deck) big("load", say("Download it now"), "", null, "", function () { deal("refresh", { level: deck }); }).classList.add("first"); }      // also while others are on their way: this one is the next then
             if (chooses(its)) choosing().classList.toggle("first", its.state === "locked"); else if (its.state === "locked") side.append(offers(), wide("code", say("I have a code"), say("It is in the e-mail from Ko-fi."), null, "", function () { turn("code"); }));
             return;
           }
@@ -456,7 +467,7 @@
     /** Draw what is to be seen now: the start screen, or the page the player has come to. */
     function lay(key, again) {                                   // again: it is seen already, and only something in it is different now
       const at = here(), what = at && PAGES[at.name], top = body.scrollTop, under = moving && moving.dataset.key; drawn = [];
-      still();
+      still(); if (near) near.disconnect();                        // nobody waits any longer for the tiles of before
       root.classList.toggle("page", !!at); $("menu-main").hidden = !!at; $("menu-page").hidden = !at; body.replaceChildren();
       if (at) {
         const sheet = $("menu-page"); if (!again) { sheet.style.animation = "none"; void sheet.offsetWidth; sheet.style.animation = ""; }

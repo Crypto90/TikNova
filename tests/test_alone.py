@@ -282,6 +282,29 @@ def test_a_membership_and_a_level_that_is_newer(bought, shop):
     assert now["known"][-1] == "pinball" and now["about"]["pinball"]["card"]["name"] == "Pinball machine" and bought.ask(now["faces"]["pinball"]["picture"])[0] == 200
 
 
+def test_a_thousand_levels(bought, shop):
+    """The page asks for all of them at once, again and again: it gets their names and pictures, but only the cards that stand in the list. That of
+    any other is in its pack, and comes along when the level is played."""
+    picture = next(path for path in (ROOT / "static/img/levels").glob("*.webp") if path.stat().st_size <= 40_000).read_bytes()
+    card = {"texts": ["Teapot", "Inside the big pot", "Tea leaves everywhere.", "Sugar in the brushes"], "words": {}, "gifts": {"sock": [3, "sugar", None, None]}, "drawings": {"sugar": "<path/>"}, "picture": base64.b64encode(picture).decode()}
+    shop.pack("pinball", {"js/home_pinball.js": b"HOME.PLACES.pinball = {};"})
+    shop.more["pinball"] = {"card": {**card, "texts": ["Pinball machine", *card["texts"][1:]]}}
+    shop.pack("teapot", {"js/home_teapot.js": b"HOME.PLACES.teapot = {};", "look/card.json": json.dumps(card).encode(), "look/card.webp": picture})
+    many = [f"made{n}" for n in range(998 - len(shop.packs))]      # with the two that are free
+    for level in many:
+        shop.pack(level, {f"js/home_{level}.js": b"1"})
+    shop.words("en", 1, {level: [f"Made-up level {level}", "A line that says what it is about in one go", "What it is like there, and what has to be cleaned. " * 5] for level in [*many, "teapot"]})
+    shop.code(ONE, levels=["teapot", "pinball"])
+    assert bought.trade("redeem", code=ONE)["success"]
+    now = bought.when(lambda now: {"teapot", "pinball"} <= set(now["open"]) and now["faces"]["teapot"]["name"].startswith("Made-up"))
+    assert len(now["known"]) == len(now["faces"]) == len(now["shop"]["levels"]) == 1000 and list(now["about"]) == ["pinball"] and now["about"]["pinball"]["card"]["gifts"]["sock"][0] == "Sugar in the brushes"
+    status, text, _answer = bought.ask("/api/alone/levels", {})
+    assert status == 200 and len(text.encode()) < 2_500_000
+    brings = json.loads(bought.get("/levels/home/teapot/scripts"))
+    assert brings["card"]["name"] == "Made-up level teapot" and brings["card"]["gifts"]["sock"][0] == "Sugar in the brushes" and brings["card"]["drawings"] == {"sugar": "<path/>"}
+    assert "card" not in json.loads(bought.get("/levels/home/garden/scripts"))
+
+
 def test_what_is_sold_opens_in_the_browser(bought, shop):
     for what in ("one", "all", "member", "tiknova"):
         assert bought.ask("/api/alone/visit", {"what": what})[0] == 200, what
@@ -465,6 +488,13 @@ def pages(game, tmp_path_factory):
 def test_the_menu(pages, part):
     """The start screen, its pages, the pause, the surprises and the winners' card: the real page in Node (tests/menu_check.mjs)."""
     result = subprocess.run(["node", str(ROOT / "tests" / "menu_check.mjs"), str(pages), part], capture_output=True, text=True, encoding="utf-8", timeout=120)
+    assert result.returncode == 0, "\n".join(line for line in result.stdout.splitlines() if not line.startswith("ok")) + result.stderr[-2000:]
+
+
+@needs_node
+def test_the_page_hears_what_a_newer_level_calls_its_gifts(pages):
+    """The real page and rules in Node (tests/alone_check.mjs): the card of a level comes when it is played, once, and the round does not wait for it."""
+    result = subprocess.run(["node", str(ROOT / "tests" / "alone_check.mjs"), "page", str(pages)], capture_output=True, text=True, encoding="utf-8", timeout=120)
     assert result.returncode == 0, "\n".join(line for line in result.stdout.splitlines() if not line.startswith("ok")) + result.stderr[-2000:]
 
 

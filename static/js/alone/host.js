@@ -68,12 +68,34 @@
 
   // ── The levels that are sold ──
   ALONE.shop = function () { return levels && world.key === "home" ? levels.shop : null; };
+  const cards = {}, asked = {};                                    // what the newer places say about themselves, as far as the page had to ask for it; and which picture a place had then, which is another one if its pack is
+  /** What the page does not know of a place: nothing if the game was made with it, for then it has no name here. The first of the newer ones have their card in the
+      shop's list. The card of any other is in its pack and is asked for once, when the place is played: until it is here, and also if it never comes, the
+      place has only its name, and the gifts are called as everywhere (learn in templates/overlays/_world.html). */
+  const about = function (deck) {
+    const face = levels.faces[deck];
+    if (levels.about[deck] || !face || !face.name) return levels.about[deck] || {};
+    if (asked[deck] !== face.picture && levels.open.includes(deck)) {
+      asked[deck] = face.picture;
+      fetch("/levels/home/" + deck + "/scripts").then(function (answer) { return answer.json(); }).then(function (answer) {
+        if (!answer.card || left) return;
+        cards[deck] = answer.card; if (game.now().state.deck === deck) game.configure({});      // the window hears of it as of any other change
+      }).catch(function () { /* the round goes on without it */ });
+    }
+    return { card: cards[deck] || { name: face.name, line: "", told: "", gifts: {}, drawings: {} } };
+  };
+  /** What came about the levels. A phone tells a picture that is in the shop's list only once (known in levels.js), so it is put where the game looks for it. */
+  const whole = function (told) { if (told) told.shop.levels.forEach(function (one) { const face = told.faces[one.id]; if (face && !face.picture) face.picture = one.picture; }); return told; };
   let looking = null, more = false;
   /** How it stands with the levels now. While one answer is on its way the next question waits, so that an old answer never comes last. */
   const fresh = function () {
     if (looking) { more = true; return looking; }
     looking = (async function () {
-      do { more = false; const answer = await ask("levels"); if (answer.success && !left && game) { levels = answer.levels; if (ALONE.changed) ALONE.changed(); } } while (more && !left);
+      do {
+        more = false; const answer = await ask("levels"); if (!answer.success || left || !game) continue;
+        levels = whole(answer.levels); if (ALONE.changed) ALONE.changed();
+        Object.keys(cards).forEach(function (deck) { if (levels.faces[deck]) cards[deck].name = levels.faces[deck].name; });      // the website may have had it in the player's language by now
+      } while (more && !left);
     })().finally(function () { looking = null; });
     return looking;
   };
@@ -86,7 +108,7 @@
     game = PLAYED.open(PLAYED.GAMES[world.key], {
       clock: function () { return Date.now() / 1000; }, random: Math.random, store: store, emit: tell, decks: decks, skins: home ? Object.keys(HOME.SKINS) : [],
       known: function () { return home ? levels.known : decks; }, playable: function () { return home ? levels.open : decks; },
-      about: function (deck) { return home && levels.about[deck] || {}; }, face: function (deck) { return home ? levels.faces[deck] || {} : { picture: "/static/img/decks/" + deck + ".webp" }; },
+      about: function (deck) { return home ? about(deck) : {}; }, face: function (deck) { return home ? levels.faces[deck] || {} : { picture: "/static/img/decks/" + deck + ".webp" }; },
       asks: function () { return false; }, connected: ALONE.connected, avatar: ALONE.viewers.avatar, gift: ALONE.viewers.gift, joined: ALONE.viewers.joined, rows: function () { return ALONE.viewers.rows(PLAYED.GAMES[world.key]); }, currency: function () { return ""; }, earn: function () {}, alone: true,
     });
     setInterval(function () { game.tick(); }, TICK_MS);
@@ -102,7 +124,7 @@
   const seated = async function () {
     const answer = await ask("seat", { before: before });
     if (!answer.success || !answer.granted) return { success: answer.success, granted: false };
-    kept = answer.kept; levels = answer.levels; ALONE.told = { window: answer.window, version: answer.version, phone: answer.phone || "" };
+    kept = answer.kept; levels = whole(answer.levels); ALONE.told = { window: answer.window, version: answer.version, phone: answer.phone || "" };
     ALONE.viewers.begin(answer, world.key); open();
     const said = copy(game.post("seat", { page: page })); ALONE.viewers.plays(game);
     return said;

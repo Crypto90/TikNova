@@ -92,8 +92,15 @@ final class Store {
         return inside(packs, file) && file.isFile() ? file : null;
     }
 
-    /** Put what comes from the shop aside. One byte more than allowed is enough to know that it is too much. */
-    synchronized Pulled pull(InputStream from, long most) throws IOException {
+    /** Put what comes from the shop aside. One byte more than allowed is enough to know that it is too much. This can take minutes: only another file has to
+     *  wait for it, not what the page wants to keep meanwhile. */
+    Pulled pull(InputStream from, long most) throws IOException {
+        synchronized (aside) {
+            return put(from, most);
+        }
+    }
+
+    private Pulled put(InputStream from, long most) throws IOException {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             long size = 0;
@@ -178,16 +185,19 @@ final class Store {
 
     private static String text(File file) throws IOException {
         try (InputStream from = new FileInputStream(file)) {
-            return new String(all(from, Long.MAX_VALUE), StandardCharsets.UTF_8);
+            return new String(all(from, Long.MAX_VALUE, Integer.MAX_VALUE), StandardCharsets.UTF_8);
         }
     }
 
-    static byte[] all(InputStream from, long most) throws IOException {
+    /** Everything that comes, but no more than so many bytes, and not for longer than so many milliseconds: a server that sends one sign now and then is never done. */
+    static byte[] all(InputStream from, long most, long within) throws IOException {
         ByteArrayOutputStream all = new ByteArrayOutputStream();
+        long since = System.nanoTime();
         byte[] part = new byte[65536];
         for (int got; (got = from.read(part)) >= 0; ) {
             all.write(part, 0, got);
             if (all.size() > most) throw new IOException("too much");
+            if ((System.nanoTime() - since) / 1_000_000 > within) throw new IOException("too slow");
         }
         return all.toByteArray();
     }

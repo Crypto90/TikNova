@@ -62,7 +62,7 @@ import org.json.JSONObject;
 public final class MainActivity extends Activity implements Pads.Page {
     private static final String HOST = "appassets.androidplatform.net", HOME = "https://" + HOST + "/", LOG = "VacuumAdventure";      // set aside by Google for files of an app: nothing on the internet answers there
     private static final String POLICY = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://vacuumadventure.com https://static-cdn.jtvnw.net; media-src 'self' blob: https://vacuumadventure.com; connect-src 'self' data: blob: https://id.twitch.tv https://api.twitch.tv wss://*.twitch.tv; frame-src 'none'; object-src 'none'; form-action 'none'";
-    private static final int MOST_TEXT = 8 * 1024 * 1024;
+    private static final int MOST_TEXT = 8 * 1024 * 1024, TEXT_WITHIN = 60_000;      // bytes and milliseconds of an answer that is no file
     private static final Map<String, String> KINDS = new HashMap<>();
 
     static {
@@ -71,7 +71,7 @@ public final class MainActivity extends Activity implements Pads.Page {
     }
 
     private static final ExecutorService DISK = Executors.newSingleThreadExecutor();      // one after the other, so that what is said last is what stays; also when the game is closed and opened again at once
-    private final ExecutorService web = Executors.newFixedThreadPool(2);
+    private final ExecutorService web = Executors.newFixedThreadPool(4);      // a level that is loaded, the words from the website, a newer version of the game: none of them may keep the shop waiting
     private final Map<String, String> kept = new TreeMap<>(), levels = new TreeMap<>();      // guarded by themselves
     private Store store;
     private FrameLayout frame;
@@ -135,7 +135,7 @@ public final class MainActivity extends Activity implements Pads.Page {
         settings.setSupportZoom(false);
         settings.setTextZoom(100);                                // the page has sizes of its own, made for this screen
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);          // the pictures of the website need not come again at every start; the game's own files say themselves that nobody keeps them (file)
         if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
         page.addJavascriptInterface(new Object() {
             @JavascriptInterface
@@ -463,7 +463,7 @@ public final class MainActivity extends Activity implements Pads.Page {
     }
 
     private static JSONObject text(HttpURLConnection line) throws IOException, JSONException {
-        return new JSONObject().put("status", line.getResponseCode()).put("type", String.valueOf(line.getContentType())).put("text", new String(Store.all(body(line), MOST_TEXT), StandardCharsets.UTF_8));
+        return new JSONObject().put("status", line.getResponseCode()).put("type", String.valueOf(line.getContentType())).put("text", new String(Store.all(body(line), MOST_TEXT, TEXT_WITHIN), StandardCharsets.UTF_8));
     }
 
     private JSONObject http(JSONObject said) throws IOException, JSONException {

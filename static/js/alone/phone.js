@@ -57,6 +57,7 @@
     clock: function () { return Date.now() / 1000; }, language: function () { return LANGUAGE; }, read: read, keep: keep, packs: START.packs, tell: function () { tell("home_levels_updated", {}); },
     post: function (url, fields) { return ask("http", { method: "POST", url: url, fields: fields }); }, ask: function (url, fields) { return ask("http", { method: "GET", url: url, fields: fields }); },
     pull: function (url, fields, most) { return ask("pull", { url: url, fields: fields, most: most }); }, names: function () { return ask("names").then(function (said) { return said.names; }); },
+    file: function (level, name) { return fetch("/levels/home/" + level + "/" + name).then(function (answer) { return answer.ok ? answer.text() : ""; }); },
     unpack: function (level, text) { return ask("unpack", { level: level, text: text }).then(function (said) { return said.before; }); }, drop: function () { return ask("drop"); },
   });
   if (levels) { const look = function () { levels.then(function (it) { return it.keepUp(); }).catch(function () { /* the next time */ }); }; setTimeout(look, 20000); setInterval(look, 1800000); }
@@ -122,7 +123,7 @@
   };
   const answer = async function (path, data, asked) {
     const level = /^\/levels\/home\/([a-z0-9]+)\/scripts$/.exec(path), trade = /^\/api\/home\/levels\/([a-z]+)$/.exec(path), name = path.slice(5);
-    if (level) { const it = levels && (await levels).scripts(level[1]); return it ? Object.assign({ success: true }, it) : null; }
+    if (level) { const it = levels && await (await levels).scripts(level[1]); return it ? Object.assign({ success: true }, it) : null; }
     if (trade) return levels ? (await levels).act(trade[1], data) : null;
     return Object.hasOwn(answers, name) ? answers[name](data, asked) : null;
   };

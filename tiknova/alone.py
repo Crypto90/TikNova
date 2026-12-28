@@ -6,7 +6,7 @@ it that only one window plays, speak with controllers (``pads``), open the level
 Station Shine comes along as a second game.
 
 Three things in here reach for the internet. ``audience`` listens to the player's own TikTok LIVE, if they want their viewers to play along. ``levels`` does so only for the levels that are sold: when the player looks at them or redeems
-a code, and once a day when something was bought. ``updater`` asks every six hours whether there is a newer version, unless the player has
+a code, and once a day when something was bought; it asks the shop, and the game's website for the names of new levels. ``updater`` asks every six hours whether there is a newer version, unless the player has
 switched that off. A code, a membership and the packs are the same as in TikNova; this program
 takes a place of its own on a code, and keeps what it was given in its own folder.
 """
@@ -114,9 +114,11 @@ def _page(data: dict, name: str = "page") -> str:
 
 
 def _open_levels() -> dict:
-    """Which places there are and which are open, what the page does not know of the newer ones, and what the shop has."""
-    every = levels.every()
-    return {"shop": levels.public(), "known": every, "open": levels.playable(), "faces": {level: levels.face(level) for level in every}, "about": {level: levels.about(level) for level in every if levels.about(level)}}
+    """Which places there are and which are open, what the page does not know of the newer ones, and what the shop has. "about" holds the cards
+    that stand in the shop's list, which are those of the first newer levels and never become more; for that of any other level the page asks
+    when it is played (static/js/alone/host.js), or a thousand of them would come along each time."""
+    every, language, listed = levels.every(), i18n.audience(), levels._listed()[1]
+    return {"shop": levels.public(), "known": every, "open": levels.playable(), "faces": {level: levels.face(level, language) for level in every}, "about": {level: levels.about(level) for level in levels.newer() if level in listed}}
 
 
 @app.route("/api/alone/seat", methods=["POST"])

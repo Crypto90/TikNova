@@ -18,9 +18,10 @@
   let current = WORLDS[0], turn = 0;
   const panel = function (id) { return $('[data-world="' + id + '"]'); };
   const worldOf = function (element) { return element.closest("[data-world]").dataset.world; };
-  const tileAt = function (id, place) { return $('[data-place="' + place + '"]', panel(id)); };
+  const byPlace = {};                                              // per game: its tiles by their place, or the whole page would be looked through for each of very many levels
+  const tileAt = function (id, place) { return (byPlace[id] = byPlace[id] || new Map($$("[data-place]", panel(id)).map(function (tile) { return [tile.dataset.place, tile]; }))).get(place); };
   const titleOf = function (id, place) { const tile = tileAt(id, place); return tile ? $(".tn-level-name", tile).textContent : ""; };
-  const pictureOf = function (id, place) { const tile = tileAt(id, place); return tile ? $(".tn-level-picture", tile).style.backgroundImage : ""; };
+  const pictureOf = function (id, place) { const tile = tileAt(id, place); return !tile ? "" : tile.dataset.face ? 'url("' + tile.dataset.face + '")' : $(".tn-level-picture", tile).style.backgroundImage; };
 
   function apply(id, result) {
     const box = panel(id), state = result.state, badge = $("[data-world-state]", box);
@@ -91,8 +92,9 @@
     times[id] = records;
     $$("[data-place]", panel(id)).forEach(function (tile) {
       const best = records[tile.dataset.place] || {}, row = $(".tn-level-stars", tile); if (!row) return;      // the tour has none
-      const took = SIZES.map(function (size) { return best[size] ? fmt.duration(best[size]) : "–"; });
-      row.classList.toggle("hidden", !Object.keys(best).length);
+      const took = SIZES.map(function (size) { return best[size] ? fmt.duration(best[size]) : "–"; }), any = Object.keys(best).length > 0;
+      row.classList.toggle("hidden", !any); if (!any || row.dataset.took === took.join()) return;      // most have none, or the same as before
+      row.dataset.took = took.join();
       row.title = TN.t("Fastest rounds: small {0}, medium {1}, large {2}", took);
       setHTML(row, html`${SIZES.map(function (size) { return html`<i class="fa-${best[size] ? "solid" : "regular"} fa-star"></i>`; })}<span class="sr-only">${row.title}</span>`);
     });
@@ -149,11 +151,37 @@
 
   // ── The levels of VacuumAdventure: which are open, and the shop for the others (tiknova/levels.py) ──
   let have = null;
-  /** The tile of a level. One that is newer than this app has none in the page: it brings its name, its line and its picture. */
+  /** The picture of a level that is newer than this app. Its address is kept at the tile (data-face), and the tile shows it once it comes near the view:
+      of very many levels most lie far below, and those that are not on this computer have their picture on the website. It is loaded first and worn then,
+      because nobody says of a background that it did not come: such a tile waits (missed) and asks again at the next news of the levels. */
+  const missed = new Set();
+  const shows = function (tile) {
+    const address = tile.dataset.face, image = new Image(); if (!address) return;
+    image.onload = function () { if (tile.dataset.face === address) $(".tn-level-picture", tile).style.backgroundImage = pictureOf("home", tile.dataset.place); };
+    image.onerror = function () { if (tile.dataset.face === address) missed.add(tile); };
+    image.src = address;
+  };
+  let near = null;
+  const faced = function (tile, address) {
+    const again = missed.delete(tile); if (tile.dataset.face === address && !again) return;
+    tile.dataset.face = address;
+    if ($(".tn-level-picture", tile).style.backgroundImage || !window.IntersectionObserver) { shows(tile); return; }      // it has been seen, and its picture lies somewhere else now: the level is here
+    near = near || new IntersectionObserver(function (all) { all.forEach(function (one) { if (one.isIntersecting) { near.unobserve(one.target); shows(one.target); } }); }, { root: $("#main-content"), rootMargin: "600px" });
+    near.observe(tile);
+  };
+  /** The tile of a level. One that is newer than this app has none in the page: it brings its name, its line, its description and its picture. The words come in the
+      language of the app, so nothing translates them here, and a line or a description may still be missing. */
+  const TEXTS = { name: ".tn-level-name", line: ".tn-level-text", told: ".tn-level-told" };
+  const put = function (node, text) { if (node.textContent !== text) node.textContent = text; };
+  const write = function (tile, words) { Object.keys(TEXTS).forEach(function (key) { put($(TEXTS[key], tile), words[key] || ""); }); };
   const tileOf = function (level) {
     let tile = tileAt("home", level.id);
-    if (level.name && !tile) { tile = tileAt("home", "living").cloneNode(true); tile.dataset.place = level.id; tile.dataset.mark = ""; $$("video", tile).forEach(function (film) { film.remove(); }); $("#home-gallery").append(tile); }
-    if (level.name) { $(".tn-level-name", tile).textContent = level.name; $(".tn-level-text", tile).textContent = level.line; $(".tn-level-told", tile).textContent = level.told; $(".tn-level-picture", tile).style.backgroundImage = 'url("' + level.picture + '")'; }
+    if (!tile) {
+      tile = tileAt("home", "living").cloneNode(true); tile.dataset.place = level.id; tile.dataset.mark = ""; $(".tn-level-picture", tile).style.backgroundImage = "";
+      $$("video", tile).forEach(function (film) { film.remove(); }); Object.values(TEXTS).forEach(function (text) { $(text, tile).dataset.notranslate = ""; }); write(tile, { name: level.id });
+      byPlace.home.set(level.id, tile); $("#home-gallery").append(tile);
+    }
+    if (level.name) { write(tile, level); faced(tile, level.picture || ""); }
     return tile;
   };
   const card = function (words, price, url) {
@@ -205,8 +233,12 @@
     $$("#level-thumbs img").forEach(function (img) { img.onerror = function () { gone(img.getAttribute("src")); }; });
   };
   const levelOf = function (id, place) { return (id === "home" && have && have.levels.find(function (one) { return one.id === place; })) || { id: place, state: "free", ready: true, shots: 0, own: true }; };      // the decks of Station Shine are all there and all free
-  /** What can be done with the level that is shown. Everything in it can change while it is open: a round ends, a code is redeemed, a download arrives. */
+  /** What the level that is shown is called, and what can be done with it. Everything in it can change while it is open: a round ends, a code is redeemed, a download
+      arrives, and the words of a new level come a moment after the level. */
   const details = function () {
+    const tile = tileAt(shown.id, shown.place), picture = pictureOf(shown.id, shown.place), back = $("#level-stage");
+    put($("#level-title"), titleOf(shown.id, shown.place)); put($("#level-line"), $(".tn-level-text", tile).textContent); put($("#level-told"), $(".tn-level-told", tile).textContent);
+    if (back.style.backgroundImage !== picture) back.style.backgroundImage = picture;
     const id = shown.id, level = levelOf(id, shown.place), state = now[id], locked = level.state === "locked", open = !locked && level.ready && !level.waits, begun = state.begun && state.phase === "play" && opens(id) === state.deck, here = state.deck === level.id, best = (times[id] || {})[level.id] || {};
     const chooses = !level.own && have.credits > 0 && (locked || level.state === "member"), next = state.next === level.id, busy = !level.own && have.busy.level === level.id;
     if (!level.own && level.shots !== pictures) { viewsOf(level); stage(at); }      // the shop's list arrived while it was open
@@ -226,9 +258,7 @@
     thumbs();
   };
   const look = function (id, place) {
-    const tile = tileAt(id, place), level = levelOf(id, place); shown = { id: id, place: place }; move(null);
-    $("#level-title").textContent = titleOf(id, place); $("#level-line").textContent = $(".tn-level-text", tile).textContent; $("#level-told").textContent = $(".tn-level-told", tile).textContent;
-    $("#level-stage").style.backgroundImage = pictureOf(id, place);
+    const level = levelOf(id, place); shown = { id: id, place: place }; move(null);
     if (level.own) { views = []; pictures = 0; thumbs(); } else viewsOf(level);
     details(); TN.modal.open("level-modal");
     stage(level.shots && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 0);
@@ -248,7 +278,7 @@
     TN.modal.close("level-modal");
     if (!back) TN.toast(TN.t("Next: {0}", [titleOf(id, place)]), "success");
   });
-  TN.on("levels.load", async function () { levels(await post("/api/home/levels/refresh")); });
+  TN.on("levels.load", async function () { levels(await post("/api/home/levels/refresh", { level: shown.place })); });      // this one first
   TN.on("levels.code", function () { TN.modal.close("level-modal"); $("#home-code").scrollIntoView({ behavior: "smooth", block: "center" }); $("#home-code").focus({ preventScroll: true }); });
 
   function levels(told) {
@@ -266,7 +296,7 @@
     $("#home-app-soon").classList.toggle("hidden", !!told.standalone); $("#home-app-get").classList.toggle("hidden", !told.standalone); $("#home-app-get").dataset.url = told.standalone;
     setHTML($("#home-offers"), offers(told)); setHTML("#level-offers", offers(told));
     told.levels.forEach(function (level) {
-      const tile = tileOf(level), word = level.waits && level.state !== "free" ? ["fa-circle-up", TN.t("Needs an update")] : told.credits && (level.state === "locked" || (level.state === "member" && level.ready)) ? ["fa-hand-pointer", TN.t("Choose this one")] : level.state === "locked" ? ["fa-lock", TN.t("Locked")] : !level.ready ? ["fa-download", busy.level === level.id ? TN.t("Downloading…") : TN.t("Not downloaded yet")]
+      const tile = tileAt("home", level.id), word = level.waits && level.state !== "free" ? ["fa-circle-up", TN.t("Needs an update")] : told.credits && (level.state === "locked" || (level.state === "member" && level.ready)) ? ["fa-hand-pointer", TN.t("Choose this one")] : level.state === "locked" ? ["fa-lock", TN.t("Locked")] : !level.ready ? ["fa-download", busy.level === level.id ? TN.t("Downloading…") : TN.t("Not downloaded yet")]
         : level.state === "free" ? ["fa-gift", TN.t("Free")] : level.state === "yours" ? ["fa-circle-check", TN.t("Yours")] : ["fa-heart", TN.t("Membership")];
       tile.dataset.state = level.state; $(".tn-level-new", tile).classList.toggle("hidden", !level.new);
       const badge = $(".tn-level-state", tile); badge.classList.toggle("hidden", all && level.ready); setHTML(badge, html`<i class="fa-solid ${word[0]}"></i> ${word[1]}`);      // who has them all need not read on every tile that it is theirs

@@ -29,6 +29,10 @@ CHECK = str(ROOT / "tests" / "phone_check.mjs")
 SHELL = ROOT / "mobile" / "android"
 ONE, SOME, ALL, MEMBER, OTHER = "ABCD-EFGH-JKLM-NPQR", "3333-4444-5555-6666", "2222-3333-4444-5555", "6666-7777-8888-9999", "7777-8888-9999-AAAA"
 FEW = ("living", "garden", "pirate", "moon", "japan")
+PICTURE = next(path for path in sorted((ROOT / "static/img/levels").glob("*.webp")) if path.stat().st_size <= 40_000).read_bytes()
+# Two levels in the new form: the list has only their name, the website the name, the line and the description in each language, and their pack the whole card.
+NEW = {"teapot": ["Teapot", "Inside the big pot", "Tea leaves everywhere, and the robot takes them up."], "harbour": ["Harbour", "Where the ships are", "Salt and rope lie on the quay."]}
+GERMAN = {"teapot": ["Teekanne", "In der großen Kanne", "Überall Teeblätter, und der Roboter räumt sie weg."], "harbour": ["Hafen", "Wo die Schiffe sind", "Salz und Taue liegen am Kai."]}
 
 
 def test_both_keep_the_same_things():
@@ -65,7 +69,7 @@ class Both:
                     del shop.packs[level]
             shop.start()
         self.computer = Program(folder, shop=self.shops[0].address)
-        info = phone.constants() | {"shop": self.shops[1].address} | {name: ed25519.b64(ed25519.public(made_up_shop.SEEDS[key])) for name, key in (("proofKey", "PROOF_KEY"), ("supporterKey", "SUPPORTER_KEY"), ("packKey", "PACK_KEY"))}
+        info = phone.constants() | {"shop": self.shops[1].address, "media": self.shops[1].address + "media/"} | {name: ed25519.b64(ed25519.public(made_up_shop.SEEDS[key])) for name, key in (("proofKey", "PROOF_KEY"), ("supporterKey", "SUPPORTER_KEY"), ("packKey", "PACK_KEY"))}
         self.phone = subprocess.Popen(["node", CHECK, "trade", json.dumps(info)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8", cwd=ROOT)
 
     def sell(self, change) -> None:
@@ -90,11 +94,16 @@ class Both:
         self.same(here, (action, data))
         return answer
 
+    def speak(self, language: str) -> dict:
+        """The player reads another language now."""
+        self.computer.ask("/api/i18n", {"language": language})
+        return self.same(self.say(do="language", code=language), language)
+
     def same(self, here: dict, what) -> dict:
         deadline = time.time() + 15
         while True:
             there = self.computer.levels()
-            if there["shop"]["busy"]["level"] == "" and _plain(there) == _plain(here["known"]):
+            if there["shop"]["busy"]["level"] == "" and _plain(there) == _plain(here["known"]) and self.shops[0].read == self.shops[1].read:      # and the website was asked for the same
                 break
             assert time.time() < deadline, (what, _apart(_plain(there), _plain(here["known"])))
             time.sleep(0.05)
@@ -103,11 +112,12 @@ class Both:
             said = json.loads(text)
             assert (status == 200) == (here["scripts"][level] is not None), (what, level)
             if status == 200:
-                names = ("scripts", "sounds") if self.again else ("scripts", "sounds", "replaced")      # how often a pack was replaced is counted from the start on, and only the phone was started again
-                assert {name: said[name] for name in names} == {name: here["scripts"][level][name] for name in names}, (what, level)
+                names = ("scripts", "sounds", "card") if self.again else ("scripts", "sounds", "card", "replaced")      # how often a pack was replaced is counted from the start on, and only the phone was started again
+                assert {name: said.get(name) for name in names} == {name: here["scripts"][level].get(name) for name in names}, (what, level)
         return there
 
     def stop(self) -> None:
+        self.shops[0].endless = self.shops[1].endless = False
         self.computer.stop()
         self.phone.stdin.close()
         self.phone.wait(10)
@@ -116,10 +126,13 @@ class Both:
 
 
 def _plain(known: dict) -> dict:
-    """Without what has to be different: a computer gives a picture an address, a phone brings it along."""
+    """Without what has to be different: a computer gives a picture an address, a phone brings the one of a card along. And each has a website of its own here."""
     known = copy.deepcopy(known)
-    for picture in [level for level in known["shop"]["levels"] if "picture" in level] + [face for face in known["faces"].values() if "/static/" not in face["picture"]]:
-        picture["picture"] = "its own"
+    media = known["shop"].pop("media")
+    for level in known["shop"]["levels"]:
+        known["faces"][level["id"]].setdefault("picture", level.get("picture"))
+    for picture in [level for level in known["shop"]["levels"] if "picture" in level] + list(known["faces"].values()):
+        picture["picture"] = picture["picture"].replace(media, "website: ") if picture["picture"].startswith((media, "/static/")) else "its own"
     return known
 
 
@@ -182,8 +195,7 @@ def test_a_membership_opens_everything_and_ends(both):
 
 
 def test_a_level_that_is_newer_than_the_game_comes_with_its_card(both):
-    picture = next(path for path in sorted((ROOT / "static/img/levels").glob("*.webp")) if path.stat().st_size <= 40_000).read_bytes()
-    card = {"texts": ["Pinball machine", "Bumpers", "Between bumpers and flippers.", "{0} hands out rings"], "words": {"de": ["Flipperautomat", "Bumper", "Zwischen Bumpern und Hebeln.", "{0} verteilt Ringe"]}, "gifts": {"sock": [1, "ring", 3, None]}, "drawings": {"ring": "<circle/>"}, "picture": base64.b64encode(picture).decode()}
+    card = {"texts": ["Pinball machine", "Bumpers", "Between bumpers and flippers.", "{0} hands out rings"], "words": {"de": ["Flipperautomat", "Bumper", "Zwischen Bumpern und Hebeln.", "{0} verteilt Ringe"]}, "gifts": {"sock": [1, "ring", 3, None]}, "drawings": {"ring": "<circle/>"}, "picture": base64.b64encode(PICTURE).decode()}
     day = time.strftime("%Y-%m-%d", time.gmtime())
 
     def change(shop):
@@ -196,14 +208,291 @@ def test_a_level_that_is_newer_than_the_game_comes_with_its_card(both):
     both.sell(change)
     both.act("look")
     now = both.computer.levels()
-    assert now["known"][-2:] == ["pinball", "later"] and now["shop"]["price"] == "5 €" and [offer["id"] for offer in now["shop"]["offers"]] == ["one"] and now["about"]["pinball"]["card"]["gifts"]["sock"] == ["Bumpers", "ring", "{0} hands out rings", None]
+    assert now["known"][-3:] == ["pinball", "later", "broken"] and set(now["about"]) == {"pinball", "later"} and now["faces"]["broken"]["name"] == "Broken", "without a card that can be read it has its plain name"
+    assert now["shop"]["price"] == "5 €" and [offer["id"] for offer in now["shop"]["offers"]] == ["one"] and now["about"]["pinball"]["card"]["gifts"]["sock"] == ["Bumpers", "ring", "{0} hands out rings", None]
     both.act("redeem", code=ONE)
     assert "newer version" in both.act("choose", level="later")["error"]
     both.act("redeem", code=ALL)
     assert both.computer.when(lambda now: "pinball" in now["open"])["shop"]["late"] == 1
     german = both.say(do="language", code="de")["known"]
-    assert german["faces"]["pinball"]["name"] == "Flipperautomat" and german["about"]["pinball"]["card"]["told"] == "Zwischen Bumpern und Hebeln." and german["faces"]["pinball"]["picture"].startswith("data:image/webp;base64,")
+    assert german["faces"]["pinball"]["name"] == "Flipperautomat" and german["about"]["pinball"]["card"]["told"] == "Zwischen Bumpern und Hebeln."
+    assert level_of(german, "pinball")["picture"].startswith("data:image/webp;base64,") and "picture" not in german["faces"]["pinball"], "a picture of the list is told once, not twice (whole in host.js)"
     assert both.say(do="offer", what="one")["answer"] == "https://ko-fi.com/s/abcdef" and both.say(do="offer", what="member")["answer"] == levels_info.KOFI_MEMBER and both.say(do="offer", what="five")["answer"] == ""
+
+
+def tea(words: dict, **other) -> dict:
+    """The card in the pack of the teapot, in English and German."""
+    return {"texts": [*words["en"], "Sugar in the brushes"], "words": {"de": [*words["de"], "Zucker in den Bürsten"]}, "gifts": {"sock": [3, "sugar", None, None]}, "drawings": {"sugar": "<path/>"}, "picture": base64.b64encode(PICTURE).decode(), **other}
+
+
+def pot(shop, card=None) -> None:
+    shop.pack("teapot", {"js/home_teapot.js": b"HOME.PLACES.teapot = {};", "look/card.json": json.dumps(card or tea({"en": NEW["teapot"], "de": GERMAN["teapot"]})).encode(), "look/card.webp": PICTURE})
+
+
+@pytest.fixture()
+def apart(both):
+    """The shop has a level with its card in the list, as the first newer ones have it, and two without one."""
+    def change(shop):
+        shop.pack("pinball", {"js/home_pinball.js": b"HOME.PLACES.pinball = {};"})
+        pot(shop)
+        shop.pack("harbour", {"js/home_harbour.js": b"HOME.PLACES.harbour = {};"})
+        shop.more = {"pinball": {"card": tea({"en": ["Pinball machine", "Bumpers", "Between bumpers."], "de": ["Flipperautomat", "Bumper", "Zwischen Bumpern."]})}, "teapot": {"since": time.strftime("%Y-%m-%d", time.gmtime()), "shots": 4}}
+        shop.words("en", 7, NEW)
+        shop.words("de", 7, GERMAN)
+        shop.code(ONE, levels=["teapot"])
+        shop.code(SOME, levels=["harbour", "pinball"])
+    both.sell(change)
+    return both
+
+
+def level_of(known: dict, name: str) -> dict:
+    return next(level for level in known["shop"]["levels"] if level["id"] == name)
+
+
+def said_of(known: dict, name: str) -> list:
+    level = level_of(known, name)
+    return [level["name"], level["line"], level["told"]]
+
+
+def test_a_level_whose_card_is_in_its_pack(apart):
+    """The list names it, the website says what it is, and its pack brings the rest: from the shelf to the round, on both."""
+    apart.act("look")
+    now = apart.same(apart.say(do="nothing"), "looked")
+    assert now["known"][-3:] == ["pinball", "teapot", "harbour"] and list(now["about"]) == ["pinball"] and said_of(now, "teapot") == NEW["teapot"] and level_of(now, "teapot")["shots"] == 4
+    assert now["faces"]["teapot"] == {"name": "Teapot", "picture": apart.shops[0].address + "media/levels/teapot.webp"}, "until it is here its picture is that of the website"
+    assert apart.act("redeem", code=ONE)["got"]["levels"] == ["teapot"]
+    here = apart.say(do="nothing")
+    now = apart.same(here, "bought")
+    assert "teapot" in now["open"] and here["known"]["faces"]["teapot"]["picture"].startswith("/levels/home/teapot/look/card.webp?") and here["known"]["about"].keys() == {"pinball"}
+    assert here["scripts"]["teapot"]["card"] == {"name": "Teapot", "line": NEW["teapot"][1], "told": NEW["teapot"][2], "gifts": {"sock": ["Sugar in the brushes", "sugar", None, None]}, "drawings": {"sugar": "<path/>"}}
+    assert apart.computer.ask(now["faces"]["teapot"]["picture"])[0] == 200 and "card" not in here["scripts"]["garden"]
+
+    assert said_of(apart.speak("de"), "harbour") == NEW["harbour"], "the words of the other language are not here yet, but English ones are"
+    apart.act("look")                                              # the shop is not asked again within the hour, only the website
+    now = apart.same(apart.say(do="nothing"), "in German")
+    assert said_of(now, "teapot") == GERMAN["teapot"] and said_of(now, "harbour") == GERMAN["harbour"] and said_of(now, "pinball")[0] == "Flipperautomat" and apart.shops[1].read == ["en", "de"]
+    apart.speak("en")
+    apart.act("look")
+    apart.same(apart.say(do="nothing"), "both languages are kept")
+    assert apart.shops[1].read == ["en", "de"] and apart.shops[0].asked.count("list") == apart.shops[1].asked.count("list")
+
+    apart.act("redeem", code=SOME)
+    apart.say(do="off", on=True)
+    for name, text in (("levels_list", None), ("levels_words", None)):      # and now without a connection, without the list and without the words
+        apart.say(do="lose", name=name)
+    for file in (apart.computer.folder / "game" / "levels").glob("*.json"):
+        file.unlink()
+    here = apart.say(do="again")
+    there = apart.computer.levels()
+    assert set(there["open"]) == set(here["known"]["open"]) == {"living", "garden", "pinball", "teapot", "harbour"}, "what was bought and unpacked can be played"
+    names = {"pinball": ["Pinball", "", ""], "teapot": NEW["teapot"], "harbour": ["Harbour", "", ""]}
+    assert {level: said_of(there, level) for level in names} == {level: said_of(here["known"], level) for level in names} == names and here["scripts"]["teapot"]["card"]["gifts"]
+    assert said_of(here["answer"], "teapot") == NEW["teapot"] and here["answer"]["leafed"] == 1, "a phone reads the card in a pack only if it has no other words for the level"
+
+
+def test_a_phone_says_in_every_language_what_is_unpacked_on_it(apart):
+    """Another language without a connection: the packs know it. The website is asked for the rest once the phone looks after what was bought, not only when somebody opens the shelf."""
+    apart.act("look")
+    apart.act("redeem", code=ONE)
+    apart.say(do="off", on=True)
+    assert apart.say(do="again")["answer"]["leafed"] == 0, "in the language whose words are kept no pack is looked into"
+    apart.say(do="language", code="de")
+    here = apart.say(do="again")["answer"]
+    assert here["leafed"] == here["told"] == 1 and said_of(here, "teapot") == GERMAN["teapot"] and here["faces"]["teapot"]["name"] == "Teekanne" and said_of(here, "harbour") == NEW["harbour"]
+    apart.say(do="off", on=False)
+    read = len(apart.shops[1].read)
+    assert apart.say(do="keepUp")["answer"] is False, "the shop is not asked for that"
+    assert said_of(apart.say(do="act", action="look", data={})["known"], "harbour") == GERMAN["harbour"] and apart.shops[1].read[read:] == ["de"]
+
+
+def test_the_words_come_to_a_phone_although_the_shop_does_not_answer(apart):
+    apart.act("look")
+    apart.say(do="off", on="shop")
+    apart.say(do="language", code="de")
+    apart.say(do="again")
+    assert said_of(apart.say(do="act", action="look", data={})["known"], "harbour") == GERMAN["harbour"]
+
+
+def test_the_words_of_the_last_two_languages_stay_on_a_phone(apart):
+    apart.sell(lambda shop: shop.words("fr", 7, {"teapot": ["Théière", "Dans la théière", "Du thé partout."], "harbour": ["Le port", "Là où sont les bateaux", "Du sel et des cordages."]}))
+
+    def kept():
+        return [one["language"] for one in apart.say(do="kept", name="levels_words")["answer"]]
+    apart.act("look")
+    for language, has in (("de", ["de", "en"]), ("fr", ["fr", "de"])):
+        apart.speak(language)
+        apart.act("look")
+        assert kept() == has
+    apart.say(do="off", on=True)
+    apart.say(do="language", code="de")
+    known = apart.say(do="again")["known"]
+    assert said_of(known, "harbour") == GERMAN["harbour"] and kept() == ["de", "fr"], "without a connection, and it is the one that was read last now"
+
+
+def test_words_that_do_not_come(apart):
+    """The levels are there with their plain name, the website is asked once an hour and not at every look, and what is wrong never takes the place of what is right."""
+    good = [dict(shop.site) for shop in apart.shops]
+    apart.sell(lambda shop: shop.site.clear())
+    for _ in range(6):
+        apart.act("look")
+    assert said_of(apart.computer.levels(), "teapot") == ["Teapot", "", ""] and apart.shops[1].read == ["en"]
+    for shop, site in zip(apart.shops, good, strict=True):
+        shop.site = site
+    apart.say(do="ahead", seconds=3601)
+    here = apart.say(do="act", action="look", data={})["known"]
+    assert said_of(here, "teapot") == NEW["teapot"] and apart.shops[1].read == ["en", "en"]
+
+    def again():
+        """Another look, an hour later; the words the phone has then, and whether it asked for them."""
+        again.hours += 1
+        apart.say(do="ahead", seconds=3601 * again.hours)
+        asked = len(apart.shops[1].read)
+        return said_of(apart.say(do="act", action="look", data={})["known"], "teapot"), len(apart.shops[1].read) - asked
+    again.hours = 1
+    shop, bad = apart.shops[1], {"teapot": ["Bad", "Bad", "Bad"]}
+    assert again() == (NEW["teapot"], 0), "the right ones are here"
+    shop.words("en", 8, bad)
+    fresh = shop.site["en"]
+    forged = json.loads(fresh)
+    for wrong in (fresh[:-30], json.dumps({**forged, "list": forged["list"].replace("Bad", "Evil")}).encode(), shop.site["de"], json.dumps(shop.listed()).encode(), b"", b"[1]", b"null", b"[" * 100_000):
+        shop.site["en"] = wrong
+        assert again() == (NEW["teapot"], 1), wrong[:60]
+    shop.words("en", 6, bad)
+    assert again() == (NEW["teapot"], 1), "an older file never takes the place of a newer one"
+    shop.words("en", 8, {"teapot": ["Pot of today", *NEW["teapot"][1:]], "harbour": ["Only a name"], "../out": NEW["teapot"]})
+    assert again()[0][0] == "Pot of today" and said_of(apart.say(do="nothing")["known"], "harbour") == ["Harbour", "", ""]
+    kept = apart.say(do="kept", name="levels_words")["answer"]
+    for damage in (json.dumps([{**kept[0], "list": kept[0]["list"].replace("Pot of", "Pan of")}]), "{ broken", '{"en": 1}', "[null, 5]"):
+        apart.say(do="forge", name="levels_words", text=damage)
+        assert said_of(apart.say(do="again")["known"], "teapot") == ["Teapot", "", ""]
+        assert again() == (["Pot of today", *NEW["teapot"][1:]], 1), "what was damaged comes again"
+
+
+def test_a_website_that_is_never_done_holds_no_level_back(apart):
+    apart.sell(lambda shop: setattr(shop, "endless", True))
+    there = apart.computer.trade("redeem", code=ONE)
+    here = apart.say(do="act", action="redeem", data={"code": ONE}, leaves=True)
+    assert there["success"] and here["answer"]["success"] and "teapot" in here["known"]["open"]
+    apart.computer.when(lambda now: "teapot" in now["open"])
+    assert "harbour" in apart.say(do="act", action="redeem", data={"code": SOME}, leaves=True)["known"]["open"], "and neither does the next one wait"
+    assert apart.computer.trade("redeem", code=SOME)["success"] and apart.computer.when(lambda now: "harbour" in now["open"])
+    assert apart.shops[0].read == apart.shops[1].read == ["en"], "one question at a time"
+
+
+def test_a_damaged_card_in_a_pack_takes_the_names_of_the_gifts_and_nothing_else(apart):
+    apart.act("redeem", code=ONE)
+    file = apart.computer.folder / "game" / "levels" / "home" / "teapot" / "look" / "card.json"
+    whole = file.read_text(encoding="utf-8")
+    for text in (whole[:200], "{}", ""):
+        file.write_text(text, encoding="utf-8")
+        apart.say(do="spoil", level="teapot", name="look/card.json", text=text)
+        here = apart.say(do="again")
+        apart.same(here, text)
+        assert here["scripts"]["teapot"]["card"] == {"name": "Teapot", "line": NEW["teapot"][1], "told": NEW["teapot"][2], "gifts": {}, "drawings": {}}
+    apart.say(do="spoil", level="teapot", name="look/card.json", text=whole)
+    assert apart.say(do="nothing")["scripts"]["teapot"]["card"]["gifts"], "a card that could not be read once is not given up"
+
+
+def test_a_level_that_was_made_better_brings_its_new_card(apart):
+    apart.act("redeem", code=ONE)
+    apart.sell(lambda shop: pot(shop, tea({"en": NEW["teapot"], "de": GERMAN["teapot"]}, texts=[*NEW["teapot"], "Honey in the brushes"])))
+    apart.act("refresh")
+    here = apart.say(do="nothing")
+    apart.same(here, "better")
+    assert here["scripts"]["teapot"]["card"]["gifts"]["sock"][0] == "Honey in the brushes" and here["scripts"]["teapot"]["replaced"] == 1
+
+
+def test_the_shop_has_had_enough(both):
+    """It refuses after two packs: nobody goes on asking, and the rest waits for the daily look."""
+    both.sell(lambda shop: (shop.code(ALL, levels=["all"]), setattr(shop, "enough", 2)))
+    assert both.act("redeem", code=ALL)["success"]
+    assert "enough for today" in both.computer.levels()["shop"]["busy"]["error"] and [shop.asked.count("level") for shop in both.shops] == [3, 3]
+    many = len(both.shops[1].asked)
+    assert both.say(do="keepUp")["answer"] is False and len(both.shops[1].asked) == many
+    both.shops[1].enough = 0
+    both.say(do="ahead", seconds=86401)
+    assert both.say(do="keepUp")["answer"] is True and len(both.say(do="nothing")["known"]["open"]) == 5
+
+
+@pytest.fixture()
+def many(both):
+    """Forty levels for a phone. load(): it gets what it may have, and which levels it asked for, one after the other."""
+    def change(shop):
+        shop.packs = {}
+        for n in range(40):
+            shop.pack(f"made{n:02}", {f"js/home_made{n:02}.js": b"1"})
+        shop.code(ALL, levels=["all"])
+        shop.code(SOME, levels=["made33"])
+        shop.code(MEMBER, days=30)
+    both.sell(change)
+
+    def load(code=ALL, during=(), **data):
+        for pack, action, more in during:
+            both.say(do="during", pack=pack, action=action, data=more)
+        load.last = both.say(do="act", action="redeem" if code else "refresh", data={"code": code} if code else data)
+        both.say(do="nothing")
+        return both.say(do="pulled")["answer"]
+    load.shop, load.say = both.shops[1], both.say
+    return load
+
+
+def test_a_phone_does_not_ask_for_what_was_given_back_meanwhile(many):
+    assert len(many(during=[(3, "release", {})])) == 3
+    here = many.say(do="again")["known"]
+    assert here["open"] == ["living", "garden"] and here["shop"]["busy"]["error"] == "", "and the one that was on its way was not unpacked"
+
+
+def test_what_is_bought_while_a_phone_loads_comes_next(many):
+    order = many(MEMBER, during=[(4, "redeem", {"code": SOME}), (9, "refresh", {"level": "made37"}), (12, "refresh", {"level": ["made36"]})])
+    assert order[4] == "made33" and order[9] == "made37" and len(order) == len(set(order)) == 40
+
+
+def test_the_newest_levels_come_first_on_a_phone_too(many):
+    many.shop.more = {"made39": {"since": "2026-12-20"}, "made20": {"since": "2026-12-28"}, "made05": {"since": "2026-12-24"}}
+    order = many()
+    assert order[:3] == ["made20", "made05", "made39"] and order[3:] == [name for name in many.shop.packs if name not in order[:3]]
+
+
+def test_a_shop_that_refuses_a_phone_is_not_asked_for_all_the_rest(many):
+    many.shop.refuses = ["made00"]
+    assert len(many()) == 41 and len(many.last["known"]["open"]) == 41, "one that is refused by mistake does not keep the others back"
+    many.say(do="act", action="release", data={})
+    many.shop.refuses = many.shop.packs
+    assert many() == ["made00", "made00", "made01", "made02"], "once more after it was asked what this phone has"
+    assert many.last["known"]["shop"]["busy"]["error"] == "The shop does not have this yet. Try again later."
+    assert many.say(do="keepUp")["answer"] is False
+
+
+def test_a_code_that_was_taken_away_ends_the_download_quietly(many):
+    """The phone still has the proofs of yesterday. The first refusal is enough: it asks once what it has now, and that is nothing."""
+    many()
+    many.shop.codes[ALL.replace("-", "")]["owners"].clear()
+    for n in range(40, 60):
+        many.shop.pack(f"made{n}", {f"js/home_made{n}.js": b"1"})
+    many.say(do="ahead", seconds=3601)
+    known = many.say(do="act", action="look", data={})["known"]
+    assert len(many.say(do="pulled")["answer"]) == 1 and known["shop"]["busy"]["error"] == "" and known["open"] == ["living", "garden"]
+
+
+@pytest.mark.parametrize("full", ["at once", "when it is unpacked"])
+def test_a_phone_without_space_loads_one_level_and_not_all_of_them(many, full):
+    many.say(do="full", on=full)
+    assert len(many()) == 1 and "enough space" in many.last["known"]["shop"]["busy"]["error"]
+    assert many.say(do="keepUp")["answer"] is False, "nor again in half an hour"
+    many.say(do="full", on=False)
+    assert many(None, level="made30")[0] == "made30" and len(many.last["known"]["open"]) == 42
+
+
+def test_many_levels_are_told_now_and_then(both):
+    """A page that is told of each of two hundred levels makes itself anew two hundred times."""
+    both.sell(lambda shop: shop.code(ALL, levels=["all"]))
+    both.say(do="told")
+    for many, times in ((3, 6 + 2), (200, 50 + 2)):                 # three more are there from the start; and once when all is done, and once for the answer
+        for n in range(many):
+            both.shops[1].pack(f"made{many}x{n}", {f"js/home_made{n}.js": b"1"})
+        assert both.say(do="act", action="redeem" if many == 3 else "refresh", data={"code": ALL})["answer"]["success"]
+        assert both.say(do="told")["answer"] == times, many
+    assert len(both.say(do="nothing")["known"]["open"]) == 208
 
 
 def test_what_nobody_signed_opens_nothing(both):
@@ -315,6 +604,7 @@ def test_the_shell_is_ready_for_every_device():
         assert rules.count("<include") == rules.count('<exclude domain="file" path="kept/home_levels.json"') > 0
     java = "".join(path.read_text(encoding="utf-8") for path in sorted((SHELL / "src").rglob("*.java")))
     assert not re.search(r"setAllow(File|Content)Access\(true|onReceivedSslError|http://", java)
+    assert "setCacheMode(WebSettings.LOAD_DEFAULT)" in java and 'more.put("Cache-Control", "no-store")' in java, "the pictures of the website are kept, the files of the game are always those of this version"
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="a phone puts a file in the place of another by renaming it, Windows does not")

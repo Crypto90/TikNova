@@ -55,7 +55,7 @@ A supermarket, a pirate ship, the moon, a Japanese house, a haunted one: the oth
 
 ## What it does with your data
 
-Your progress stays on your device. The game speaks with other computers only for these things: GitHub, to look for a new version (you can switch that off); gamernova.net, for the list of levels and what you have bought; vacuumadventure.com, for the films of the levels; and TikTok with the signing service EulerStream, or Twitch, once you connect your channel. When you choose what gifts do, the game also asks TikTok for its list of gifts and their pictures; that needs no name and no LIVE.
+Your progress stays on your device. The game speaks with other computers only for these things: GitHub, to look for a new version (you can switch that off); gamernova.net, for the list of levels and what you have bought; vacuumadventure.com, for the films, pictures and names of the levels; and TikTok with the signing service EulerStream, or Twitch, once you connect your channel. When you choose what gifts do, the game also asks TikTok for its list of gifts and their pictures; that needs no name and no LIVE.
 
 ## Source and licence
 

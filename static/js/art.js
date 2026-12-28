@@ -300,7 +300,7 @@
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="' + px + '" height="' + px + '"' + (extra || "") + '><defs>' + defs + '</defs>' +
       inner.replace(/G_/g, tag) + '</svg>';
   }
-  const images = new Map();
+  const images = new Map(), OWN = new Set(Object.keys(A));
   // How a drawing holds itself when it moves (see the note at the top).
   const SIDEWAYS = ["car", "train", "bike", "yacht", "whale", "fish", "swan", "unicorn", "megaphone"];
   const HEADINGS = { rocket: -90, comet: 44, plane: -30, jet: 0 };       // degrees, clockwise from pointing right
@@ -321,7 +321,12 @@
     /** May this drawing spin while it flies? Things with an up and a down may not. */
     tumbles(name) { return TUMBLES.includes(name); },
     has(name) { return Object.prototype.hasOwnProperty.call(A, name); },
-    learn(name, inner) { if (!ART.has(name)) { A[name] = inner; ART.names.push(name); } },
+    /** A drawing that a newer level brings along. None of the app's own is ever replaced, but one of another level is: two of them may use the same name for their own. */
+    learn(name, inner) {
+      if (OWN.has(name) || A[name] === inner) return;
+      if (!ART.has(name)) ART.names.push(name);
+      A[name] = inner; images.delete(name);
+    },
     /** SVG markup of a drawing. Unknown names give the gift box. */
     svg(name, size) { return markup(A[name] || A.giftbox, size, ' aria-hidden="true" focusable="false"'); },
     /** An inline element holding the drawing, ready to append. */

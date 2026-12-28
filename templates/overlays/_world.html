@@ -292,8 +292,13 @@ function counted(votes, faces) {
     voters(choice.querySelector(".voters"), faces && faces[n], votes[n] || 0);
   });
 }
+/** What a place that is newer than this page says about itself. As long as its card is on its way it has only its name, and that takes nothing away of what is known already. */
+function learn(next) {
+  const card = next.card; if (!card) return;
+  if (Object.keys(card.gifts).length || !WORLD.places[next.deck]) WORLD.learn(next.deck, card); else if (card.name) WORLD.places[next.deck] = card.name;
+}
 function paint(next) {
-  state = next; PICTURES.tell("paint", next);
+  state = next; PICTURES.tell("paint", next); learn(next);
   stage.classList.toggle("joined", !!next.joined);                // the game of its own speaks of viewers only when some play along
   stage.classList.toggle("paused", !next.enabled && !!game);
   stage.classList.toggle("over", next.phase === "won" && !!game);
@@ -393,7 +398,7 @@ function broken(error) { console.error("[TikNova]", error); away(say("3D is not 
 function where(next) {                                           // the round and the place that are being built
   PICTURES.tell("where", next);
   shift = next.round + ":" + next.seed;
-  if (next.card) WORLD.learn(next.deck, next.card);
+  learn(next);
   $("deck-word").textContent = WORLD.round(next.round) + " · " + WORLD.places[next.deck];
 }
 function opened() {                                              // the place is there: the time runs, and what the stream has done meanwhile happens now
@@ -492,7 +497,11 @@ server.on(WORLD.key + "_event", function happened(data) {              // what w
 });
 server.on(WORLD.key + "_updated", function updated(data) {
   if (VIEW) return;                                              // it hears from the window that plays, in the same moment as that one shows it
-  if (late) { late.push(function () { updated(data); }); return; }
+  if (late) {
+    const known = data.state.card; if (known) learn(data.state);      // but what the gifts of the next place are called is needed before it opens
+    if (known && state && state.deck === data.state.deck && Object.keys(known.gifts).length) paint(Object.assign({}, state, { card: known }));
+    late.push(function () { updated(data); }); return;
+  }
   if (!game) return;
   if (data.event === "round") { anew(data.state); return; }
   if (game.state(seen(data.state))) { if (menu) menu.renew(); else window.location.reload(); return; }      // another size or picture quality: everything is built anew

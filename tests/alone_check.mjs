@@ -1,15 +1,19 @@
 /* The 3D games played alone (static/js/played.js with host.alone): what happens by itself now and then, how far apart, never when the round stands still,
    and that cleaning charges the breath. Run by tests/test_played.py with Node; the clock only moves when a check says so, and chance is made up.
-       node tests/alone_check.mjs [home, shine or rest: only this part] [another played.js] */
+       node tests/alone_check.mjs [home, shine or rest: only this part] [another played.js]
+   And the page of the game with a level that is newer than itself: when it hears what the gifts are called there. Run by tests/test_alone.py, which has the page.
+       node tests/alone_check.mjs page <folder with home.html, phone.html and info.js> */
 import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 import { fileURLToPath } from "node:url";
+import { open } from "./mini_dom.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 let failed = 0;
 const check = (name, ok, detail) => { if (!ok) failed += 1; console.log((ok ? "ok   " : "FAIL ") + name + (ok || detail === undefined ? "" : "  " + JSON.stringify(detail).slice(0, 600))); };
 const window = {};
-new Function("window", fs.readFileSync(process.argv[3] || path.join(root, "static/js/played.js"), "utf8"))(window);
+new Function("window", fs.readFileSync(process.argv[2] !== "page" && process.argv[3] || path.join(root, "static/js/played.js"), "utf8"))(window);
 const { PLAYED } = window, TOTAL = 1000, part = process.argv[2] || "";
 
 /** Somebody plays: a window that reports every two seconds while the round runs, and the rules look at the clock four times a second. */
@@ -168,6 +172,83 @@ if (!part || part === "rest") {
   it.pass(900, 1);
   check("in TikNova nothing comes by itself", !it.came.length && !("surprises" in it.state()) && !("surprises" in it.game.now().config) && !("calm" in it.game.now()) && it.state().meter === 0);
 }
+}
+
+// ── The page itself, with a made-up program behind it and a game that takes three seconds to build a place ──
+const AROUND = `
+  Date.now = function () { return 1.8e12 + performance.now(); }; sessionStorage = localStorage; innerWidth = 1280; innerHeight = 720;
+  location.href = "http://127.0.0.1/play/home"; location.pathname = "/play/home"; matchMedia = function () { return { matches: false }; }; requestAnimationFrame = function (run) { return setTimeout(function () { run(performance.now()); }, 90); };
+  document.createRange = function () { return { selectNodeContents() {}, getBoundingClientRect() { return { width: 10 }; } }; };
+  const any = function () { return new Proxy(function () {}, { get: function (_it, key) { return key === Symbol.toPrimitive ? function () { return 0; } : key === "then" ? undefined : any(); }, set: function () { return true; }, apply: function () { return any(); }, construct: function () { return any(); } }); };
+  Object.getPrototypeOf(document.createElement("canvas")).getContext = function () { return any(); };
+  SFX = any(); FX = any(); PLAY = any(); ART.medal = function () { return "<svg></svg>"; }; LEARNED = []; ART.learn = function (name) { LEARNED.push(name); };
+  PAD_ALL = function (box) { return Array.from(box.querySelectorAll("button")); };
+  PAD = { LETTERS: {}, kindOf: function () { return "xbox"; }, beside: function () { return null; }, open: function () { return { used: false, pad: null, config: { on: true, feel: "soft" }, pressed: {}, changed: function (run) { run(this); }, name: function (b) { return b; }, steer: function () { return 0; }, throttle: function () { return 0; }, busy: function () { return false; }, press: function () {}, leave: function () {}, menu: function () {} }; } };`;
+const GAME = `
+  P3.load = P3.extras = P3.physics = P3.shapes = function () { return Promise.resolve({}); }; OPENED = [];
+  const plain = { paint: "#fff", light: "#0ff" };
+  HOME = { ORDER: ["living", "garden"], PAINTS: [], LIGHTS: [], SKINS: { classic: plain, ladybird: plain, bee: plain, cat: plain, racer: plain, timber: plain, gold: plain, galaxy: plain, melon: plain, frog: plain, donut: plain }, FEEL: {}, live: null, start: function* (_three, given) {
+    const place = function* () { yield [0.5, "dust"]; yield new Promise(function (done) { setTimeout(done, 3000); }); };
+    yield* place(); return { round: place, open: function () { OPENED.push(document.getElementById("legend").textContent); }, won: function () {}, wear: function () {}, garage: function () {}, event: function () {}, state: function () { return false; } };
+  } };`;
+const CARD = { name: "Teapot", line: "Inside the big pot", told: "Tea leaves everywhere.", gifts: { sock: ["Sugar in the brushes", "sugar", null, null] }, drawings: { sugar: "<path/>" } };
+/** The page with these levels open. brings(): what is said when it asks what a level brings along, after so many seconds. once: the picture of the teapot is only told with what the shop has. */
+function visit(brings, { after = 1, about = {}, kept = {}, once = false } = {}) {
+  const html = fs.readFileSync(path.join(process.argv[3], "home.html"), "utf8"), own = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]).find((code) => code.includes("const WORLD"));
+  const it = { asked: [], kept, faces: { living: { picture: "/l.webp" }, garden: { picture: "/g.webp" }, teapot: { picture: "/levels/home/teapot/picture?1", name: "Teapot" } } }, js = (...names) => names.map((name) => path.join(root, "static/js", name + ".js"));
+  const levels = () => structuredClone({ shop: { levels: Object.keys(it.faces).map((id) => ({ id, state: id === "teapot" ? "yours" : "free", ready: true, waits: false, new: false, ...it.faces[id] })), credits: 0, redeemed: true, member: 0, ended: 0, offers: [], price: "", media: "", busy: { level: "", done: 0, of: 0, error: "" }, late: 0 }, known: Object.keys(it.faces), open: Object.keys(it.faces), faces: once ? { ...it.faces, teapot: { name: it.faces.teapot.name } } : it.faces, about });
+  const page = it.page = open(html, [{ code: AROUND }, ...js("overlay", "play3d", "pictures", "drive", "played", "alone/host", "alone/twitch", "alone/audience", "gift_sets", "alone/presets", "alone/crowd", "alone/streams", "alone/updates", "alone/menu"), { code: GAME }, { code: own }], (url, body) => {
+    const what = url.split("/").pop();
+    if (what === "scripts") { it.asked.push(url); return new Promise((done, failed) => page.window.setTimeout(() => { try { done(brings()); } catch (error) { failed(error); } }, after * 1000)); }
+    if (what === "seat") return { success: true, granted: true, kept: structuredClone(it.kept), window: true, version: "1", levels: levels() };
+    if (what === "levels") return { success: true, levels: levels() };
+    if (what === "keep") Object.assign(it.kept, structuredClone(body.kept));
+    return { success: true, granted: true, gifts: [], languages: [], update: { stage: "idle" }, pictures: {} };
+  }, { window: { IntersectionObserver: class { observe() {} unobserve() {} disconnect() {} } } });
+  return Object.assign(it, { run: (code) => vm.runInContext(code, page.window), pass: (seconds) => page.pass(seconds * 1000), legend: () => page.$("#legend").textContent, word: () => page.$("#deck-word").textContent,
+    usual: () => it.run("EFFECT.sock[0]"), play: (deck) => it.run(`anew(ALONE.play("${deck}", "medium").state)`), broken: () => page.errors.length > 0 || page.$("#stage").classList.contains("away") });
+}
+if (part === "page") {
+  { // its card is in its pack, and comes while the place is being built
+    const a = visit(() => ({ scripts: [], sounds: [], card: CARD })); await a.pass(8);
+    check("a round in a place of the game's own asks for nothing", a.run("OPENED.length") === 1 && !a.asked.length && a.legend().includes(a.usual()), [a.run("OPENED.length"), a.asked, a.legend(), a.page.errors.map(String)]);
+    const before = a.run("WORLD.places.garden"); a.play("garden"); await a.pass(8);
+    check("and it keeps its own name", !a.asked.length && a.run("WORLD.places.garden") === before && before && a.word().includes(before), a.word());
+    a.play("teapot"); await a.pass(8);
+    const opened = a.run("OPENED").at(-1);
+    check("a newer one opens with the names of its own gifts, and their drawings are here", a.run("OPENED.length") === 3 && opened.includes("Sugar in the brushes") && !opened.includes(a.usual()) && a.run("LEARNED.includes('sugar')") && a.word().includes("Teapot"), [opened, a.word(), a.page.errors.map(String)]);
+    await a.pass(30); check("the page asks for them once", a.asked.join() === "/levels/home/teapot/scripts", a.asked);
+    a.faces.teapot.name = "Teekanne"; a.page.news("home_levels_updated", {}); await a.pass(5); a.run("ALONE.choose({ coins: 60 })"); await a.pass(1);
+    check("something new about the levels in the middle of a round takes no name away, and brings a better one of the place", a.legend().includes("Sugar in the brushes") && a.run("WORLD.places.teapot") === "Teekanne" && a.asked.length === 1, [a.legend(), a.run("WORLD.places.teapot"), a.asked]);
+    a.faces.teapot.picture = "/levels/home/teapot/picture?2"; a.page.news("home_levels_updated", {}); await a.pass(5); a.run("ALONE.choose({ coins: 50 })"); await a.pass(3);
+    check("a level that has another pack is asked again", a.asked.length === 2 && a.legend().includes("Sugar in the brushes") && !a.broken(), a.asked);
+    a.play("living"); await a.pass(8); check("and the next place calls them as always", a.legend().includes(a.usual()) && a.asked.length === 2, a.legend());
+    a.run("ALONE.play('teapot', 'medium'); ALONE.save()"); await a.pass(5); const b = visit(() => ({ card: CARD }), { kept: a.kept }); await b.pass(9);
+    check("so does a page that begins with it", b.run("OPENED.length") === 1 && b.run("OPENED[0]").includes("Sugar in the brushes") && b.asked.length === 1, [b.run("OPENED"), b.asked, b.page.errors.map(String)]);
+  }
+  for (const [how, brings, after] of [["never comes", () => ({ card: CARD }), 1e6], ["fails", () => { throw new Error("nobody there"); }, 1], ["has no card", () => ({ success: false }), 1]]) {
+    const a = visit(brings, { after }); await a.pass(8); a.play("teapot"); await a.pass(20);
+    a.page.news("home_levels_updated", {}); await a.pass(5); a.run("ALONE.choose({ coins: 60 })"); await a.pass(5);
+    check(`if the answer ${how}, the place opens with its name and the usual gifts, and nobody asks again`, a.run("OPENED.length") === 2 && a.legend().includes(a.usual()) && a.word().includes("Teapot") && a.asked.length === 1 && !a.broken(), [a.run("OPENED"), a.word(), a.asked, a.page.errors.map(String)]);
+  }
+  { // it comes when the round runs already
+    const a = visit(() => ({ card: CARD }), { after: 12 }); await a.pass(8); a.play("teapot"); await a.pass(8); const first = a.legend(); await a.pass(8);
+    check("a late answer changes the names in the round that runs", first.includes(a.usual()) && a.legend().includes("Sugar in the brushes") && a.run("OPENED.length") === 2 && !a.broken(), [first, a.legend()]);
+  }
+  { // the first newer ones have their card in the shop's list
+    const a = visit(() => ({ card: CARD }), { about: { teapot: { card: CARD } } }); await a.pass(8); a.play("teapot"); await a.pass(8);
+    check("a card that came with the list is not asked for", a.run("OPENED").at(-1).includes("Sugar in the brushes") && !a.asked.length, [a.run("OPENED"), a.asked]);
+    const b = visit(() => ({ card: CARD }), { about: { teapot: { card: CARD } }, once: true }), face = async () => (await b.run("server.places()")).places.find((one) => one.deck === "teapot").picture; await b.pass(8); const first = await face(); b.page.news("home_levels_updated", {}); await b.pass(5);
+    check("a phone tells its picture only once, and it is there all the same", first === "/levels/home/teapot/picture?1" && await face() === first, [first, await face()]);
+  }
+  { // on a phone the page answers itself, and what is unpacked there comes from the shell as a file (static/js/alone/phone.js; the levels are made up here, tests/phone_check.mjs has the real ones)
+    const files = { "/levels/home/teapot/look/card.json": JSON.stringify(CARD) }, given = (name) => fs.readFileSync(path.join(process.argv[3], name), "utf8"), js = (name) => path.join(root, "static/js/alone", name + ".js");
+    const more = { Response, TextEncoder, TextDecoder, Uint8Array, crypto, atob, btoa, SHELL_SEND() {}, fetch: async (address) => new Response(files[address] || "", { status: files[address] ? 200 : 404 }) };
+    const page = open(given("phone.html"), [{ code: 'location.pathname = "/play/home"; SHELL_START = ' + JSON.stringify({ kept: {}, packs: {}, kind: "phone", system: "android", tag: "en", memory: 4000 }) + ";" }, { code: given("info.js") }, js("ed25519"),
+      { code: "LEVELS = { open: async function (_info, shell) { return { keepUp: async function () {}, scripts: async function (level) { const text = await shell.file(level, 'look/card.json'); return text ? { scripts: [], card: JSON.parse(text) } : null; } }; } };" }, js("versions"), js("phone")], () => ({}), { window: more });
+    const ask = async (level) => { const answer = page.window.fetch("/levels/home/" + level + "/scripts"); await page.settle(); return [(await answer).status, await (await answer).json()]; }, [fine, none] = [await ask("teapot"), await ask("harbour")];
+    check("a phone reads the card out of the pack", fine[0] === 200 && fine[1].card.gifts.sock[0] === "Sugar in the brushes" && none[0] === 404 && !page.errors.length, [fine, none, page.errors.map(String)]);
+  }
 }
 console.log(failed ? failed + " failed" : "all fine");
 process.exit(failed ? 1 : 0);
