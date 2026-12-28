@@ -16,8 +16,8 @@
   const lots = function (seed) { return function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; };      // the same lots every time: buds and stalks have to turn alike
 
   HOME.foliage = function (THREE, o) {
-    const P3 = window.P3, all = { breeze: { value: new THREE.Vector2(0, 1) }, sun: { value: o.sun }, shine: { value: o.shine || new THREE.Vector3(1, 0.86, 0.66) }, around: { value: o.around || new THREE.Vector3(0.40, 0.46, 0.54) }, unrest: { value: P3.unrest(THREE) } };
-    const UP = new THREE.Vector3(0, 1, 0);
+    const P3 = window.P3, all = { breeze: { value: new THREE.Vector2(0, 1) }, sway: { value: 0 }, sun: { value: o.sun }, shine: { value: o.shine || new THREE.Vector3(1, 0.86, 0.66) }, around: { value: o.around || new THREE.Vector3(0.40, 0.46, 0.54) }, unrest: { value: P3.unrest(THREE) } };
+    const UP = new THREE.Vector3(0, 1, 0); let was = 0;
     // One leaf: folded along its middle, pointed at its end
     const leaf = function () {
       const g = new THREE.BufferGeometry(), p = [0, 0, 0, -0.26, 0.30, 0.08, -0.29, 0.60, 0.09, 0, 1, 0.02, 0.29, 0.60, 0.09, 0.26, 0.30, 0.08], index = [0, 3, 2, 0, 2, 1, 0, 4, 3, 0, 5, 4];      // four triangles: there are tens of thousands of them
@@ -26,12 +26,12 @@
     }();
     const SWAY = `
       { vec3 stands = instanceMatrix[3].xyz; float when = breeze.x, much = breeze.y;
-        float slow = texture2D(unrest, stands.xz / 34.0 + vec2(when * -0.055, stands.y * 0.02)).r - 0.5, fast = sin(when * (1.4 + 2.6 * much) + stands.x * 3.1 + stands.y * 2.3 + stands.z * 1.7);
+        float slow = texture2D(unrest, stands.xz / 34.0 + vec2(when * -0.055, stands.y * 0.02)).r - 0.5, fast = sin(sway + stands.x * 3.1 + stands.y * 2.3 + stands.z * 1.7);
         stood.xyz += vec3(slow * 0.9, slow * 0.15, slow * 0.55) * much * clamp(stands.y / 14.0, 0.05, 1.0) + vec3(0.02, 0.03, 0.02) * fast * much * position.y; }`;
     const patch = function (material, through, warm, glow) {
       material.onBeforeCompile = function (shader) {
         Object.assign(shader.uniforms, all);
-        shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\n" + HOME.SPARE + "uniform vec2 breeze; uniform sampler2D unrest; attribute float inside; varying float vInside; varying vec2 vLeaf;")
+        shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\n" + HOME.SPARE + "uniform vec2 breeze; uniform float sway; uniform sampler2D unrest; attribute float inside; varying float vInside; varying vec2 vLeaf;")
           .replace("#include <begin_vertex>", "#include <begin_vertex>\n\ttransformed *= spareSize((modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz, " + THIN.toFixed(1) + ", " + LEAST.toFixed(2) + ");\n\tvInside = inside; vLeaf = position.xy;")
           .replace("#include <project_vertex>", THREE.ShaderChunk.project_vertex.replace("mvPosition = modelViewMatrix * mvPosition;", "vec4 stood = mvPosition;" + SWAY + "\n\tmvPosition = modelViewMatrix * stood;"));
         shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 sun, shine, around; varying float vInside; varying vec2 vLeaf;")
@@ -149,7 +149,7 @@
         green.leaves(stalks, { shape: P3.geometry.mergeGeometries(buds), stand: true, random: P3.dice ? P3.dice(7) : lots(7), colours: [[0.115, 0.075, 0.50], [0.235, 0.165, 0.74]], through: 0.7 });
         return green.leaves(cushion, { shape: blade, stand: true, random: random, shadow: false, colours: [[0.10, 0.16, 0.08], [0.18, 0.25, 0.13]] });
       },
-      step: function (time, wind) { all.breeze.value.set(time % 10000, wind); },
+      step: function (time, wind) { all.sway.value = (all.sway.value + Math.max(0, Math.min(0.1, time - was)) * (1.4 + 2.6 * wind)) % TAU; was = time; all.breeze.value.set(time % 10000, wind); },      // the wind changes: how far the leaves have swayed is added up
     };
     return green;
   };
