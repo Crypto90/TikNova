@@ -454,7 +454,7 @@
         if (!finishing) elapsed += dt;
         steer = drive(now, dt); helped(dt, now); happens(now, dt); washed(dt); treasure(now, dt);
         if (now - surveyed > 400) { surveyed = now; nav.survey(); }
-        if (now - tidied > 1000 && place.reach && !finishing) { tidied = now; litter.fade(strayed); }      // (the finale takes everything by itself)
+        if (now - tidied > 1000 && place.reach && !finishing) { tidied = now; if (litter.fade) litter.fade(strayed); }      // (the finale takes everything by itself; a place with a litter of its own looks after it itself)
         if (cast % 3 === 0) floor.ooze(0.25, 0.02);
         const done = Math.floor(share() * 8); if (done > lit && done < 8) { lit = done; feel.part(done); if (!music || !music.part(done)) SFX.sample("pop-1", { gain: 0.5, rate: 0.8 + done * 0.06 }); for (let n = 0; n < 26; n++) { const a = n / 26 * TAU; sparks.one(rider.x + Math.cos(a) * 1.1, 0.3, rider.z + Math.sin(a) * 1.1, Math.cos(a) * 1.4, 2.2 + Math.random(), Math.sin(a) * 1.4, [1, 0.86, 0.5], 1.1, 1.6); } }      // an eighth more is clean: a note, one higher every time
         if (!finishing && dirt() <= full * 0.015 && !queue.length && !growing.length && !flood && now > twist && !grains.load) {      // the last crumbs do not have to be hunted for

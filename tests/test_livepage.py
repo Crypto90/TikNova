@@ -135,17 +135,24 @@ def test_the_times_and_bounds_that_were_agreed_on():
     assert livepage.LINE > livepage.FRAME * 4 / 3 + 100                 # the largest message the script passes on fits into a line
 
 
-def test_it_is_not_there_on_linux_and_can_be_switched_off(monkeypatch):
+def test_it_is_not_there_on_linux_and_can_be_switched_off(monkeypatch, tmp_path):
     monkeypatch.setattr(livepage, "possible", POSSIBLE)
     monkeypatch.setattr(livepage, "wanted", WANTED)
     for system, there in (("linux", False), ("darwin", True)):
         monkeypatch.setattr(sys, "platform", system)
         assert livepage.possible() is there
     monkeypatch.setattr(sys, "platform", "win32")
-    monkeypatch.setattr(livepage.gamewindow, "installed", lambda name: None)
+    copied = []
+    monkeypatch.setattr(livepage.gamewindow, "installed", lambda name: copied.append(name) or "C:\\games\\" + name.replace(" ", "") + ".exe")
+    monkeypatch.setattr(livepage.paths, "resource", lambda *parts: str(tmp_path.joinpath(*parts)))
     assert livepage.possible() is False
-    monkeypatch.setattr(livepage.gamewindow, "installed", lambda name: "C:\\games\\" + name.replace(" ", "") + ".exe")
-    assert livepage.possible() is True
+    (tmp_path / "libs" / livepage.gamewindow.FOLDER).mkdir(parents=True)
+    (tmp_path / "libs" / livepage.gamewindow.FOLDER / "TikNovaReader.exe").write_bytes(b"MZ")
+    assert livepage.possible() is True and not copied, "to look whether it is there puts nothing on the computer"
+    monkeypatch.setattr(livepage, "wanted", lambda: False)
+    monkeypatch.setattr(livepage, "possible", lambda: pytest.fail("nobody wants it, so nobody asks for it"))
+    assert livepage.here() is False
+    monkeypatch.setattr(livepage, "wanted", WANTED)
     command = livepage._command("https://www.tiktok.com")
     assert command[0].endswith("TikNovaReader.exe") and command[1].endswith("webview-TikNovaReader") and command[2:] == ["https://www.tiktok.com"]
     monkeypatch.setattr(sys, "platform", "darwin")

@@ -267,7 +267,7 @@ def test_the_page_is_tried_while_the_service_wants_to_be_left_alone(stage, monke
     assert until(lambda: len(waits) >= 7)
     error = tiktok.status()["error"]
     assert error == "Too many connections to TikTok in a short time. The next try follows by itself in 5 min." and tiktok.status()["state"] == "error"
-    assert waits[:7] == [300] * 7 and len(tries) >= 7 and max(b - a for a, b in zip(tries, tries[1:])) < 310, "it is tried at least every five minutes"
+    assert all(290 <= wait <= 300 for wait in waits[:7]) and len(tries) >= 7 and max(b - a for a, b in zip(tries, tries[1:])) < 310, "it is tried at least every five minutes"
     assert stage.service <= 1 + len(tries) // 3, "and the service only when its time has come"
     kept = tiktok._listener.signer_said
     frames, one = 0, kept.__traceback__

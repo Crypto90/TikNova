@@ -71,8 +71,8 @@ BETWEEN = ("Link", "Battle", "Cohost")                    # as tiktok.LINKS: mes
 
 
 def possible() -> bool:
-    """Whether there is a program for it here."""
-    return sys.platform == "darwin" or sys.platform == "win32" and gamewindow.installed(NAME) is not None
+    """Whether there is a program for it here. Only looks: it is put in place when the page is opened (``_command``)."""
+    return sys.platform == "darwin" or sys.platform == "win32" and os.path.isfile(os.path.join(paths.resource("libs", gamewindow.FOLDER), gamewindow.program(NAME) + ".exe"))
 
 
 def wanted() -> bool:
@@ -82,7 +82,7 @@ def wanted() -> bool:
 
 def here() -> bool:
     """Whether the page is asked at all on this computer."""
-    return possible() and wanted()
+    return wanted() and possible()                # in this order: whoever does not want it is not asked for anything
 
 
 def script() -> str:

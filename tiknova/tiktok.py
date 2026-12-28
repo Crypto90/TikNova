@@ -850,7 +850,7 @@ def api_settings():
         tiktok_username=settings.tiktok_username or "",
         theme=settings.theme or "modern",
         guest_gifts=bool(config["guest_gifts"]),
-        own_page=bool(config["own_page"]),
+        own_page=livepage.wanted(),
         page_here=livepage.possible(),
     )
 

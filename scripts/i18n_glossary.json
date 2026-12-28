@@ -2839,7 +2839,7 @@
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Bringt die Seite nichts oder ist das hier aus, signiert der Dienst EulerStream die Verbindung und erfährt dafür die Nummer des LIVE.",
 "Your LIVE is read from TikTok's own page.": "Ihr LIVE wird von TikToks eigener Seite gelesen.",
 "Your LIVE is read through the service EulerStream.": "Ihr LIVE wird über den Dienst EulerStream gelesen.",
-"New and still being tried out, so it is off until you switch it on.": "Neu und noch in der Erprobung, deshalb aus, bis Sie es einschalten."
+"New and still being tried out, so it is off until you switch it on. Do that before you go live, because TikNova connects anew.": "Neu und noch in der Erprobung, deshalb aus, bis Sie es einschalten. Am besten vor dem LIVE, denn TikNova verbindet sich dabei neu."
 },
 "tl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Idagdag ang mga overlay sa streaming program mo.</1> Sa OBS: Sources → + → Browser, tapos i-paste ang link ng overlay. Sa TikTok LIVE Studio: Add Source → Link. Nasa tab na Overlays ang lahat ng link.",
@@ -3899,7 +3899,7 @@
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Kung walang dumating mula sa page, o kung naka-off ito, pipirmahan ng EulerStream service ang koneksyon, kaya malalaman nito ang numero ng LIVE.",
 "Your LIVE is read from TikTok's own page.": "Binabasa ang LIVE mo mula sa mismong page ng TikTok.",
 "Your LIVE is read through the service EulerStream.": "Binabasa ang LIVE mo sa pamamagitan ng EulerStream service.",
-"New and still being tried out, so it is off until you switch it on.": "Bago at sinusubukan pa, kaya naka-off ito hanggang sa i-on mo."
+"New and still being tried out, so it is off until you switch it on. Do that before you go live, because TikNova connects anew.": "Bago at sinusubukan pa, kaya naka-off ito hanggang sa i-on mo. Gawin ito bago ka mag-live, dahil muling kokonekta ang TikNova."
 },
 "zh-TW": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不用開播也能試用。</1>每個疊加層都有「測試」按鈕，「Live」分頁的「測試事件」可以送出虛構的禮物、追蹤和留言。",
@@ -4976,7 +4976,7 @@
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "如果頁面沒有傳來任何內容，或是關閉這個選項，連線就由 EulerStream 服務簽章，所以該服務會得知這場 LIVE 的編號。",
 "Your LIVE is read from TikTok's own page.": "你的 LIVE 是從 TikTok 自己的頁面讀取的。",
 "Your LIVE is read through the service EulerStream.": "你的 LIVE 是透過 EulerStream 服務讀取的。",
-"New and still being tried out, so it is off until you switch it on.": "這是仍在測試中的新功能，因此在你開啟之前都是關閉的。"
+"New and still being tried out, so it is off until you switch it on. Do that before you go live, because TikNova connects anew.": "這是仍在測試中的新功能，因此在你開啟之前都是關閉的。請在開始直播前開啟，因為 TikNova 會重新連線。"
 },
 "ja": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>配信しなくても試せます。</1>どのオーバーレイにもテストボタンがあり、「Live」タブの「テストイベント」ではダミーのギフト、フォロー、コメントを送信できます。",
@@ -6149,7 +6149,7 @@
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "ページから何も届かないとき、またはオフのときは、接続の署名をEulerStreamというサービスが行うため、LIVEの番号がそのサービスに伝わります。",
 "Your LIVE is read from TikTok's own page.": "あなたのLIVEはTikTokのページから読み取られています。",
 "Your LIVE is read through the service EulerStream.": "あなたのLIVEはEulerStreamというサービスを通して読み取られています。",
-"New and still being tried out, so it is off until you switch it on.": "新しくまだ試験中の機能のため、オンにするまではオフになっています。"
+"New and still being tried out, so it is off until you switch it on. Do that before you go live, because TikNova connects anew.": "新しくまだ試験中の機能のため、オンにするまではオフになっています。TikNovaが接続し直すため、配信を始める前にオンにしてください。"
 },
 "es": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Pruébalo sin transmitir en vivo.</1> Todos los overlays tienen botones de prueba, y “Eventos de prueba” en la pestaña Live envía regalos, seguidores y mensajes de chat ficticios.",
@@ -7299,7 +7299,7 @@
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Si la página no trae nada, o si lo desactivas, el servicio EulerStream firma la conexión y para eso recibe el número del LIVE.",
 "Your LIVE is read from TikTok's own page.": "Tu LIVE se lee desde la propia página de TikTok.",
 "Your LIVE is read through the service EulerStream.": "Tu LIVE se lee a través del servicio EulerStream.",
-"New and still being tried out, so it is off until you switch it on.": "Es nuevo y todavía está a prueba, por eso está desactivado hasta que lo actives."
+"New and still being tried out, so it is off until you switch it on. Do that before you go live, because TikNova connects anew.": "Es nuevo y todavía está a prueba, por eso está desactivado hasta que lo actives. Hazlo antes de empezar el LIVE, porque TikNova vuelve a conectarse."
 },
 "fr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Essayez sans passer en direct.</1> Chaque overlay a ses boutons de test, et « Événements de test » dans l'onglet Live envoie de faux cadeaux, follows et messages.",
@@ -8379,7 +8379,7 @@
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Si la page n'apporte rien, ou si c'est désactivé, le service EulerStream signe la connexion et reçoit pour cela le numéro du LIVE.",
 "Your LIVE is read from TikTok's own page.": "Votre LIVE est lu depuis la page de TikTok.",
 "Your LIVE is read through the service EulerStream.": "Votre LIVE est lu par l'intermédiaire du service EulerStream.",
-"New and still being tried out, so it is off until you switch it on.": "Nouveau et encore à l'essai, donc désactivé tant que vous ne l'activez pas."
+"New and still being tried out, so it is off until you switch it on. Do that before you go live, because TikNova connects anew.": "Nouveau et encore à l'essai, donc désactivé tant que vous ne l'activez pas. Faites-le avant de passer en LIVE, car TikNova se reconnecte."
 },
 "pt": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Experimente sem entrar ao vivo.</1> Todos os overlays têm botões de teste, e “Eventos de teste” na aba Live envia presentes, seguidores e mensagens de chat fictícios.",
@@ -9402,7 +9402,7 @@
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Se a página não trouxer nada, ou com isto desligado, o serviço EulerStream assina a conexão e, para isso, recebe o número da LIVE.",
 "Your LIVE is read from TikTok's own page.": "Sua LIVE é lida na própria página do TikTok.",
 "Your LIVE is read through the service EulerStream.": "Sua LIVE é lida por meio do serviço EulerStream.",
-"New and still being tried out, so it is off until you switch it on.": "É novo e ainda está em teste, por isso fica desligado até você ligar."
+"New and still being tried out, so it is off until you switch it on. Do that before you go live, because TikNova connects anew.": "É novo e ainda está em teste, por isso fica desligado até você ligar. Faça isso antes de entrar ao vivo, porque o TikNova se conecta de novo."
 },
 "it": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Aggiungi gli overlay al tuo programma di streaming.</1> In OBS: Sorgenti → + → Browser, poi incolla il link dell'overlay. In TikTok LIVE Studio: Aggiungi sorgente → Link. Trovi tutti i link nella scheda Overlays.",
@@ -10451,7 +10451,7 @@
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Se la pagina non porta nulla, o se questa opzione è disattivata, il servizio EulerStream firma la connessione e per questo riceve il numero della LIVE.",
 "Your LIVE is read from TikTok's own page.": "La tua LIVE viene letta dalla pagina di TikTok.",
 "Your LIVE is read through the service EulerStream.": "La tua LIVE viene letta tramite il servizio EulerStream.",
-"New and still being tried out, so it is off until you switch it on.": "È una novità ancora in prova, quindi resta disattivata finché non la attivi."
+"New and still being tried out, so it is off until you switch it on. Do that before you go live, because TikNova connects anew.": "È una novità ancora in prova, quindi resta disattivata finché non la attivi. Fallo prima di andare in LIVE, perché TikNova si ricollega."
 },
 "pl": {
 "+{0} light-years #few": "+{0} lata świetlne",
@@ -11618,7 +11618,7 @@
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Jeśli strona nic nie przyniesie albo gdy to wyłączysz, połączenie podpisuje usługa EulerStream i w tym celu poznaje numer transmisji LIVE.",
 "Your LIVE is read from TikTok's own page.": "Twój LIVE jest odczytywany z własnej strony TikToka.",
 "Your LIVE is read through the service EulerStream.": "Twój LIVE jest odczytywany przez usługę EulerStream.",
-"New and still being tried out, so it is off until you switch it on.": "To nowość, która jest jeszcze testowana, więc pozostaje wyłączona, dopóki jej nie włączysz."
+"New and still being tried out, so it is off until you switch it on. Do that before you go live, because TikNova connects anew.": "To nowość, która jest jeszcze testowana, więc pozostaje wyłączona, dopóki jej nie włączysz. Zrób to przed rozpoczęciem LIVE, bo TikNova łączy się wtedy od nowa."
 },
 "tr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Canlı yayına geçmeden deneyin.</1> Her overlayin Test düğmeleri var; Live sekmesindeki “Test olayları” ise deneme amaçlı hediye, takip ve sohbet mesajı gönderir.",
@@ -12688,7 +12688,7 @@
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Sayfadan hiçbir şey gelmezse veya bu kapalıysa bağlantıyı EulerStream hizmeti imzalar ve bunun için LIVE numarasını öğrenir.",
 "Your LIVE is read from TikTok's own page.": "LIVE yayınınız TikTok'un kendi sayfasından okunuyor.",
 "Your LIVE is read through the service EulerStream.": "LIVE yayınınız EulerStream hizmeti üzerinden okunuyor.",
-"New and still being tried out, so it is off until you switch it on.": "Yeni ve hâlâ deneniyor, bu yüzden siz açana kadar kapalıdır."
+"New and still being tried out, so it is off until you switch it on. Do that before you go live, because TikNova connects anew.": "Yeni ve hâlâ deneniyor, bu yüzden siz açana kadar kapalıdır. Bunu yayına başlamadan önce yapın, çünkü TikNova yeniden bağlanır."
 },
 "ru": {
 "+{0} light-years #few": "+{0} световых года",
@@ -13859,7 +13859,7 @@
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Если страница ничего не приносит или если это выключено, подключение подписывает сервис EulerStream и для этого узнаёт номер эфира LIVE.",
 "Your LIVE is read from TikTok's own page.": "Ваш LIVE читается с собственной страницы TikTok.",
 "Your LIVE is read through the service EulerStream.": "Ваш LIVE читается через сервис EulerStream.",
-"New and still being tried out, so it is off until you switch it on.": "Это новая функция, она ещё проверяется, поэтому выключена, пока вы её не включите."
+"New and still being tried out, so it is off until you switch it on. Do that before you go live, because TikNova connects anew.": "Это новая функция, она ещё проверяется, поэтому выключена, пока вы её не включите. Сделайте это до начала LIVE, потому что TikNova подключится заново."
 },
 "id": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Coba dulu tanpa live.</1> Setiap overlay punya tombol Tes, dan “Event tes” di tab Live mengirim gift, follow, dan pesan chat bohongan.",
@@ -14977,7 +14977,7 @@
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Kalau halaman itu tidak membawa apa-apa, atau kalau ini nonaktif, layanan EulerStream menandatangani koneksinya dan untuk itu mengetahui nomor LIVE tersebut.",
 "Your LIVE is read from TikTok's own page.": "LIVE Anda dibaca dari halaman TikTok sendiri.",
 "Your LIVE is read through the service EulerStream.": "LIVE Anda dibaca lewat layanan EulerStream.",
-"New and still being tried out, so it is off until you switch it on.": "Baru dan masih diuji coba, jadi nonaktif sampai Anda mengaktifkannya."
+"New and still being tried out, so it is off until you switch it on. Do that before you go live, because TikNova connects anew.": "Baru dan masih diuji coba, jadi nonaktif sampai Anda mengaktifkannya. Lakukan sebelum Anda mulai LIVE, karena TikNova akan menyambung ulang."
 },
 "nl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Voeg overlays toe aan je streamprogramma.</1> In OBS: Bronnen → + → Browser, en plak daar de link van de overlay. In TikTok LIVE Studio: Bron toevoegen → Link. Alle links staan op het tabblad Overlays.",
@@ -15965,7 +15965,7 @@
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Brengt de pagina niets of staat dit uit, dan ondertekent de dienst EulerStream de verbinding en krijgt daarvoor het nummer van de LIVE te weten.",
 "Your LIVE is read from TikTok's own page.": "Je LIVE wordt gelezen vanaf TikToks eigen pagina.",
 "Your LIVE is read through the service EulerStream.": "Je LIVE wordt gelezen via de dienst EulerStream.",
-"New and still being tried out, so it is off until you switch it on.": "Nieuw en nog in de testfase, dus uit totdat je het inschakelt."
+"New and still being tried out, so it is off until you switch it on. Do that before you go live, because TikNova connects anew.": "Nieuw en nog in de testfase, dus uit totdat je het inschakelt. Doe dat voordat je live gaat, want TikNova maakt dan opnieuw verbinding."
 },
 "uk": {
 "+{0} light-years #few": "+{0} світлові роки",
@@ -17058,7 +17058,7 @@
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Якщо сторінка нічого не приносить або якщо це вимкнено, підключення підписує сервіс EulerStream і для цього дізнається номер ефіру LIVE.",
 "Your LIVE is read from TikTok's own page.": "Ваш LIVE читається з власної сторінки TikTok.",
 "Your LIVE is read through the service EulerStream.": "Ваш LIVE читається через сервіс EulerStream.",
-"New and still being tried out, so it is off until you switch it on.": "Це нова функція, її ще перевіряють, тому вона вимкнена, доки ви її не ввімкнете."
+"New and still being tried out, so it is off until you switch it on. Do that before you go live, because TikNova connects anew.": "Це нова функція, її ще перевіряють, тому вона вимкнена, доки ви її не ввімкнете. Зробіть це до початку LIVE, бо TikNova під'єднається заново."
 },
 "ms": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Tambah overlay pada program penstriman anda.</1> Dalam OBS: Sumber → + → Pelayar (Browser), kemudian tampal pautan overlay. Dalam TikTok LIVE Studio: Add Source → Link. Semua pautan ada dalam tab Overlays.",
@@ -18073,7 +18073,7 @@
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Jika halaman itu tidak membawa apa-apa, atau jika ini dimatikan, perkhidmatan EulerStream menandatangani sambungan itu dan mengetahui nombor LIVE tersebut untuk tujuan itu.",
 "Your LIVE is read from TikTok's own page.": "LIVE anda dibaca dari halaman TikTok sendiri.",
 "Your LIVE is read through the service EulerStream.": "LIVE anda dibaca melalui perkhidmatan EulerStream.",
-"New and still being tried out, so it is off until you switch it on.": "Baharu dan masih diuji, jadi ia dimatikan sehingga anda menghidupkannya."
+"New and still being tried out, so it is off until you switch it on. Do that before you go live, because TikNova connects anew.": "Baharu dan masih diuji, jadi ia dimatikan sehingga anda menghidupkannya. Lakukannya sebelum anda memulakan LIVE, kerana TikNova akan menyambung semula."
 },
 "vi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Dùng thử mà không cần phát trực tiếp.</1> Lớp phủ nào cũng có nút thử, còn “Sự kiện thử nghiệm” trong tab Live sẽ gửi quà, lượt theo dõi và tin nhắn giả lập.",
@@ -19160,7 +19160,7 @@
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Nếu trang không mang lại gì, hoặc khi tắt tùy chọn này, dịch vụ EulerStream ký cho kết nối và vì thế sẽ biết số của phiên LIVE.",
 "Your LIVE is read from TikTok's own page.": "Phiên LIVE của bạn đang được đọc từ chính trang của TikTok.",
 "Your LIVE is read through the service EulerStream.": "Phiên LIVE của bạn đang được đọc qua dịch vụ EulerStream.",
-"New and still being tried out, so it is off until you switch it on.": "Tính năng mới và vẫn đang được thử nghiệm, nên sẽ tắt cho đến khi bạn bật."
+"New and still being tried out, so it is off until you switch it on. Do that before you go live, because TikNova connects anew.": "Tính năng mới và vẫn đang được thử nghiệm, nên sẽ tắt cho đến khi bạn bật. Hãy làm việc này trước khi bạn phát LIVE, vì TikNova sẽ kết nối lại."
 },
 "th": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>เพิ่มโอเวอร์เลย์ลงในโปรแกรมสตรีมของคุณ</1> ใน OBS: Sources (แหล่งที่มา) → + → Browser (เบราว์เซอร์) แล้ววางลิงก์ของโอเวอร์เลย์ ใน TikTok LIVE Studio: Add Source → Link ลิงก์ทั้งหมดอยู่ในแท็บ Overlays",
@@ -20243,7 +20243,7 @@
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "ถ้าหน้านั้นไม่ส่งอะไรมา หรือเมื่อปิดตัวเลือกนี้ บริการ EulerStream จะเป็นผู้ลงลายเซ็นให้การเชื่อมต่อ จึงได้รับทราบหมายเลขของ LIVE ด้วย",
 "Your LIVE is read from TikTok's own page.": "กำลังอ่าน LIVE ของคุณจากหน้าเว็บของ TikTok เอง",
 "Your LIVE is read through the service EulerStream.": "กำลังอ่าน LIVE ของคุณผ่านบริการ EulerStream",
-"New and still being tried out, so it is off until you switch it on.": "เป็นฟีเจอร์ใหม่ที่ยังอยู่ระหว่างทดลอง จึงปิดไว้จนกว่าคุณจะเปิดใช้"
+"New and still being tried out, so it is off until you switch it on. Do that before you go live, because TikNova connects anew.": "เป็นฟีเจอร์ใหม่ที่ยังอยู่ระหว่างทดลอง จึงปิดไว้จนกว่าคุณจะเปิดใช้ ควรทำก่อนเริ่มไลฟ์ เพราะ TikNova จะเชื่อมต่อใหม่"
 },
 "ko": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>라이브를 시작하지 않고도 사용해 볼 수 있습니다.</1> 모든 오버레이에 테스트 버튼이 있으며, Live 탭의 \"테스트 이벤트\"로 가상의 선물, 팔로우, 채팅 메시지를 보낼 수 있습니다.",
@@ -21369,7 +21369,7 @@
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "페이지에서 아무것도 오지 않거나 이 옵션을 끄면 EulerStream 서비스가 연결에 서명하며, 이를 위해 LIVE 번호가 그 서비스에 전달됩니다.",
 "Your LIVE is read from TikTok's own page.": "TikTok 자체 페이지에서 LIVE를 읽고 있습니다.",
 "Your LIVE is read through the service EulerStream.": "EulerStream 서비스를 통해 LIVE를 읽고 있습니다.",
-"New and still being tried out, so it is off until you switch it on.": "아직 시험 중인 새 기능이라 직접 켜기 전까지는 꺼져 있습니다."
+"New and still being tried out, so it is off until you switch it on. Do that before you go live, because TikNova connects anew.": "아직 시험 중인 새 기능이라 직접 켜기 전까지는 꺼져 있습니다. TikNova가 다시 연결되므로 LIVE를 시작하기 전에 켜세요."
 },
 "ro": {
 "+{0} light-years #few": "+{0} ani-lumină",
@@ -22477,7 +22477,7 @@
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Dacă pagina nu aduce nimic sau dacă opțiunea e oprită, serviciul EulerStream semnează conexiunea și află pentru asta numărul LIVE-ului.",
 "Your LIVE is read from TikTok's own page.": "LIVE-ul tău este citit de pe pagina TikTok.",
 "Your LIVE is read through the service EulerStream.": "LIVE-ul tău este citit prin serviciul EulerStream.",
-"New and still being tried out, so it is off until you switch it on.": "Este o noutate aflată încă în teste, așa că rămâne oprită până o pornești."
+"New and still being tried out, so it is off until you switch it on. Do that before you go live, because TikNova connects anew.": "Este o noutate aflată încă în teste, așa că rămâne oprită până o pornești. Fă asta înainte să intri LIVE, pentru că TikNova se reconectează."
 },
 "cs": {
 "+{0} light-years #few": "+{0} světelné roky",
@@ -23518,7 +23518,7 @@
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Když stránka nic nepřinese nebo když je tohle vypnuté, připojení podepisuje služba EulerStream, a proto se dozví číslo LIVE vysílání.",
 "Your LIVE is read from TikTok's own page.": "Vaše LIVE se čte z vlastní stránky TikToku.",
 "Your LIVE is read through the service EulerStream.": "Vaše LIVE se čte přes službu EulerStream.",
-"New and still being tried out, so it is off until you switch it on.": "Je to novinka, která se ještě zkouší, proto je vypnutá, dokud ji nezapnete."
+"New and still being tried out, so it is off until you switch it on. Do that before you go live, because TikNova connects anew.": "Je to novinka, která se ještě zkouší, proto je vypnutá, dokud ji nezapnete. Udělejte to před začátkem LIVE, protože se TikNova připojí znovu."
 },
 "sv": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Testa utan att gå live.</1> Varje overlay har testknappar, och ”Testhändelser” på fliken Live skickar påhittade gåvor, följare och chattmeddelanden.",
@@ -24528,7 +24528,7 @@
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Om sidan inte ger något, eller när det här är av, signerar tjänsten EulerStream anslutningen och får veta LIVE-sändningens nummer för det.",
 "Your LIVE is read from TikTok's own page.": "Din LIVE läses från TikToks egen sida.",
 "Your LIVE is read through the service EulerStream.": "Din LIVE läses via tjänsten EulerStream.",
-"New and still being tried out, so it is off until you switch it on.": "Nytt och fortfarande under utprovning, så det är av tills du slår på det."
+"New and still being tried out, so it is off until you switch it on. Do that before you go live, because TikNova connects anew.": "Nytt och fortfarande under utprovning, så det är av tills du slår på det. Gör det innan du går live, eftersom TikNova ansluter på nytt."
 },
 "el": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Προσθέστε overlays στο πρόγραμμα του stream σας.</1> Στο OBS: Πηγές → + → Browser και επικολλήστε τον σύνδεσμο του overlay. Στο TikTok LIVE Studio: Add Source → Link. Όλοι οι σύνδεσμοι βρίσκονται στην καρτέλα «Overlays».",
@@ -25549,7 +25549,7 @@
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Αν η σελίδα δεν φέρει τίποτα ή αν αυτό είναι ανενεργό, η υπηρεσία EulerStream υπογράφει τη σύνδεση και γι' αυτό μαθαίνει τον αριθμό του LIVE.",
 "Your LIVE is read from TikTok's own page.": "Το LIVE σας διαβάζεται από τη σελίδα του TikTok.",
 "Your LIVE is read through the service EulerStream.": "Το LIVE σας διαβάζεται μέσω της υπηρεσίας EulerStream.",
-"New and still being tried out, so it is off until you switch it on.": "Είναι νέο και δοκιμάζεται ακόμη, γι' αυτό είναι ανενεργό μέχρι να το ενεργοποιήσετε."
+"New and still being tried out, so it is off until you switch it on. Do that before you go live, because TikNova connects anew.": "Είναι νέο και δοκιμάζεται ακόμη, γι' αυτό είναι ανενεργό μέχρι να το ενεργοποιήσετε. Κάντε το πριν βγείτε LIVE, γιατί το TikNova συνδέεται ξανά."
 },
 "hu": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Próbáld ki élő adás nélkül.</1> Minden overlayhez vannak tesztgombok, a Live lapon pedig a „Tesztesemények” kitalált ajándékokat, követéseket és chatüzeneteket küld.",
@@ -26588,7 +26588,7 @@
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Ha az oldalról semmi sem érkezik, vagy ha ez ki van kapcsolva, a kapcsolatot az EulerStream szolgáltatás írja alá, és ehhez megtudja a LIVE számát.",
 "Your LIVE is read from TikTok's own page.": "A LIVE-odat a TikNova a TikTok saját oldaláról olvassa.",
 "Your LIVE is read through the service EulerStream.": "A LIVE-odat a TikNova az EulerStream szolgáltatáson keresztül olvassa.",
-"New and still being tried out, so it is off until you switch it on.": "Új, és még próba alatt áll, ezért ki van kapcsolva, amíg be nem kapcsolod."
+"New and still being tried out, so it is off until you switch it on. Do that before you go live, because TikNova connects anew.": "Új, és még próba alatt áll, ezért ki van kapcsolva, amíg be nem kapcsolod. Ezt még a LIVE előtt tedd meg, mert a TikNova újra csatlakozik."
 },
 "hi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>बिना लाइव हुए इसे आज़माएँ।</1> हर ओवरले में टेस्ट बटन हैं, और Live टैब का “टेस्ट इवेंट” बटन नकली गिफ़्ट, फ़ॉलो और चैट संदेश भेजता है।",
@@ -27735,7 +27735,7 @@
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "अगर पेज से कुछ न आए, या यह बंद हो, तो EulerStream सेवा कनेक्शन पर सिग्नेचर करती है और इसके लिए उसे LIVE का नंबर बताया जाता है।",
 "Your LIVE is read from TikTok's own page.": "आपका LIVE TikTok के अपने पेज से पढ़ा जा रहा है।",
 "Your LIVE is read through the service EulerStream.": "आपका LIVE EulerStream सेवा के ज़रिए पढ़ा जा रहा है।",
-"New and still being tried out, so it is off until you switch it on.": "यह नया है और अभी आज़माया जा रहा है, इसलिए जब तक आप इसे चालू न करें, यह बंद रहता है।"
+"New and still being tried out, so it is off until you switch it on. Do that before you go live, because TikNova connects anew.": "यह नया है और अभी आज़माया जा रहा है, इसलिए जब तक आप इसे चालू न करें, यह बंद रहता है। इसे LIVE शुरू करने से पहले करें, क्योंकि TikNova दोबारा कनेक्ट होता है।"
 },
 "zh-CN": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不开播也能试用。</1>每个叠加层都有测试按钮，“Live”页面的“测试事件”可以发送虚拟的礼物、关注和聊天消息。",
@@ -28807,7 +28807,7 @@
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "如果页面没有传来任何内容，或者关闭此项，连接就由 EulerStream 服务签名，因此该服务会得知这场 LIVE 的编号。",
 "Your LIVE is read from TikTok's own page.": "您的 LIVE 是从 TikTok 自己的页面读取的。",
 "Your LIVE is read through the service EulerStream.": "您的 LIVE 是通过 EulerStream 服务读取的。",
-"New and still being tried out, so it is off until you switch it on.": "这是仍在测试中的新功能，因此在您开启之前都是关闭的。"
+"New and still being tried out, so it is off until you switch it on. Do that before you go live, because TikNova connects anew.": "这是仍在测试中的新功能，因此在您开启之前都是关闭的。请在开始直播前开启，因为 TikNova 会重新连接。"
 },
 "terms": {
 "de": {

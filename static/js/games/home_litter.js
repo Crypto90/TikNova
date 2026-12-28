@@ -293,7 +293,7 @@
           draw(one);
         }
         if (faint.length) {
-          faint = faint.filter(function (one) { if (one.gone || !one.fading) return false; one.fading = Math.max(0.001, one.fading - dt * 2); draw(one); return true; });
+          faint = faint.filter(function (one) { if (one.gone || !one.fading) return false; if (one.awake) { one.fading = 0; draw(one); return false; } one.fading = Math.max(0.001, one.fading - dt * 2); draw(one); return true; });
           const done = new Set(faint.filter(function (one) { return one.fading === 0.001; })); if (done.size) { litter.keep(function (one) { return !done.has(one); }); faint = faint.filter(function (one) { return !one.gone; }); }
         }
         function gone(one, n) { one.gone = true; one.awake = false; litter.left -= 1; litter.much -= KINDS[one.kind].much; draw(one); moving.splice(n, 1); one.mesh.userData.free.push(one.index); if (o.taken) o.taken(one, one.by); }
