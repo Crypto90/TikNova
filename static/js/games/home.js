@@ -295,7 +295,7 @@
       let steer = input.steer(), throttle = input.throttle();
       if (!hands) { if (jam && now >= cranked) crank(); const way = place.layer && place.layer.out && place.layer.out(rider) || (taken_ ? { steer: 0, throttle: 0 } : lanes.step(now, dt, rider)); steer = way.steer; throttle = way.throttle; }
       if (hands && (state.autopilot || input.busy())) handled = now;
-      taken_ = !!place.takes && !!place.takes(dt, rider, hands && !jam ? throttle : 0); if (taken_) { lanes.lifted(); work *= Math.exp(-dt * 5); litter.step(dt, rider, 0, foot()); sound.liquid(dt, { took: 0, speed: 0, x: rider.x, z: rider.z }); return 0; }      // a place may take it out of the driver's hands for a moment: it has fallen into a pocket, and comes out of another one
+      taken_ = !!place.takes && !!place.takes(dt, rider, hands && !jam ? throttle : 0); if (taken_) { if (lanes.lifted) lanes.lifted(); work *= Math.exp(-dt * 5); litter.step(dt, rider, 0, foot()); sound.liquid(dt, { took: 0, speed: 0, x: rider.x, z: rider.z }); return 0; }      // a place may take it out of the driver's hands for a moment: it has fallen into a pocket, and comes out of another one
       const force = (fast ? 1.35 : 1) * (1 + 0.15 * tapPower) * (1 + 0.2 * wild), r = HOME.BRUSH.r * (fast ? 1.35 : 1) * (1 + 0.22 * wild), bx = rider.x + sin * HOME.BRUSH.z, bz = rider.z + cos * HOME.BRUSH.z;
       let took = 0, drank = 0;
       uneven += (floor.uneven(bx, bz, rider.heading, r) - uneven) * (1 - Math.exp(-dt * 9));      // the hands feel on which side there is more
