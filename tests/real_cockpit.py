@@ -368,10 +368,15 @@ def look(program: str, port: int, way: str, bare: bool) -> dict:
             copies["Desktop Duplication"] = other
         facts["copies"] = copies
         facts["through"] = [on_top(place) == game.handle for place in places]
-        for place in places:
+        facts["clicks"], facts["clicks after ms"] = [], []
+        for place in places:                                                    # the page tells of it over the network: on a busy computer that takes a while, so it is waited for
+            begun = time.monotonic()
             click(place)
-            time.sleep(.4)
-        facts["clicks"] = [any(abs(x - place[0]) <= 3 and abs(y - place[1]) <= 3 for x, y in clicks) for place in places]
+            while not (came := any(abs(x - place[0]) <= 3 and abs(y - place[1]) <= 3 for x, y in clicks)) and time.monotonic() - begun < 10:
+                time.sleep(.02)
+            facts["clicks"].append(came)
+            facts["clicks after ms"].append(round((time.monotonic() - begun) * 1000))
+        time.sleep(.3)
         facts["still in front"] = user32.GetForegroundWindow() == game.handle
         user32.ShowWindow(game.handle, 6)                                       # and once more after the game was away: Windows shows the bar again by itself
         until(lambda: not bars(), "the game is minimised, and the bar stays")
