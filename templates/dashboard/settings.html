@@ -16,6 +16,7 @@
         <div>
             <h4 class="tn-card-title"><i class="fa-brands fa-tiktok text-pink-400"></i> TikTok connection</h4>
             <p class="tn-hint">Your TikTok username is all TikNova needs. It reads the public LIVE of that account, so no password is involved, and it reconnects by itself whenever you go live.</p>
+            <p class="tn-hint">The service EulerStream signs the connection and gets to know the number of the LIVE for that.</p>
         </div>
         <div>
             <label class="tn-label" for="settings-username">TikTok username</label>
@@ -24,13 +25,6 @@
                 <input class="tn-input rounded-l-none" id="settings-username" name="tiktok_username" placeholder="yourname" autocomplete="off" autocapitalize="none" spellcheck="false">
             </div>
         </div>
-        <details class="text-sm text-gray-400">
-            <summary class="cursor-pointer font-bold text-gray-300">Advanced: signing service key</summary>
-            <p class="mt-2">Reading a TikTok LIVE needs a signature from the EulerStream service. It works without a key, with a limit on how often you can connect per hour. If you connect often, a free key from eulerstream.com raises that limit.</p>
-            <label class="tn-label mt-3" for="settings-signkey">EulerStream API key <span id="settings-signkey-state" class="normal-case font-normal text-emerald-400"></span></label>
-            <input class="tn-input" id="settings-signkey" type="password" placeholder="leave empty to keep the current one" autocomplete="off">
-            <button type="button" class="tn-btn-ghost tn-btn-sm mt-3 hidden" id="settings-signkey-remove" data-action="settings.removeKey"><i class="fa-solid fa-trash"></i> Remove the key</button>
-        </details>
         <div>
             <label class="tn-switch"><input type="checkbox" id="settings-guests" data-change="settings.guests" checked><span></span> Count gifts for my guests as well</label>
             <p class="tn-hint mt-1">When you go live with guests, viewers can send them gifts too. With this off, such a gift only shows in the activity list: no goal, timer, coins, game or rule takes it.</p>

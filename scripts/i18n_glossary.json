@@ -2153,7 +2153,6 @@
 "No TikTok session is set up.": "Es ist keine TikTok-Sitzung eingerichtet.",
 "sessionid": "sessionid",
 "Everyone in chat fights one giant together. A like is a hit, a gift is a big attack, and three words typed in chat are spells. The Titan hits back: it knocks viewers out until they type again, unless somebody raises the shield in time. When it falls, the helpers share the reward and a stronger Titan appears.": "Der ganze Chat kämpft gemeinsam gegen einen Riesen. Ein Like ist ein Treffer, ein Geschenk ein großer Angriff, und drei in den Chat getippte Wörter sind Zaubersprüche. Der Titan schlägt zurück: Er schlägt Zuschauer k. o., bis sie wieder tippen, es sei denn, jemand hebt rechtzeitig den Schild. Fällt er, teilen sich die Helfer die Belohnung, und ein stärkerer Titan erscheint.",
-"Too many connection attempts. Trying again in a few minutes.": "Zu viele Verbindungsversuche. Neuer Versuch in ein paar Minuten.",
 "Your own tools can read everything that happens on the stream (chat, gifts, follows, likes, shares, subscribers, viewer count) as a plain stream of JSON lines (Server-Sent Events). It is free, needs no key and is only reachable from this computer. To react the other way round, use a rule with the action “Call a webhook”.": "Ihre eigenen Programme können alles mitlesen, was im Stream passiert (Chat, Geschenke, Follows, Likes, Shares, Abos, Zuschauerzahl), als einfache Folge von JSON-Zeilen (Server-Sent Events). Das ist kostenlos, braucht keinen Schlüssel und ist nur von diesem Computer aus erreichbar. Für die andere Richtung nehmen Sie eine Regel mit der Aktion „Webhook aufrufen“.",
 "Also post answers into the TikTok chat": "Antworten auch in den TikTok-Chat posten",
 "Post it into the TikTok chat (needs the session under Chatbot)": "In den TikTok-Chat posten (braucht die Sitzung unter Chatbot)",
@@ -2825,7 +2824,16 @@
 "{0} · {1} coins": "{0} · {1} Münzen",
 "Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows würde jetzt fragen, ob TikNova das Mikrofon verwenden darf, und Ihre Zuschauer könnten das sehen. Gehen Sie zurück ins Spiel, öffnen Sie TikNova wie gewohnt und drücken Sie diesen Knopf dort einmal.",
 "With a controller you feel every floor, best of all with a DualSense": "Mit einem Controller spüren Sie jeden Boden, am besten mit einem DualSense",
-"Launch price until {0}, then {1}.": "Startpreis bis {0}, danach {1}."
+"Launch price until {0}, then {1}.": "Startpreis bis {0}, danach {1}.",
+"Too many connections to TikTok in a short time. The next try follows by itself in {0} min.": "Zu viele Verbindungen zu TikTok in kurzer Zeit. Der nächste Versuch folgt von selbst in {0} Min.",
+"The connection to TikTok dropped. The next try follows by itself in {0} min.": "Die Verbindung zu TikTok ist abgebrochen. Der nächste Versuch folgt von selbst in {0} Min.",
+"TikTok blocked the connection from this network. The next try follows by itself in {0} min.": "TikTok hat die Verbindung aus diesem Netzwerk blockiert. Der nächste Versuch folgt von selbst in {0} Min.",
+"The signing service refused the connection. The next try follows by itself in {0} min.": "Der Signaturdienst hat die Verbindung abgelehnt. Der nächste Versuch folgt von selbst in {0} Min.",
+"The signing service did not answer. The next try follows by itself in {0} min.": "Der Signaturdienst hat nicht geantwortet. Der nächste Versuch folgt von selbst in {0} Min.",
+"TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "TikTok ist nicht erreichbar. Prüfen Sie Ihre Internetverbindung. Der nächste Versuch folgt von selbst in {0} Min.",
+"TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok hat eine Antwort geschickt, die TikNova nicht lesen kann. Der nächste Versuch folgt von selbst in {0} Min.",
+"TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova konnte sich nicht mit TikTok verbinden. Näheres steht im Tab App-Protokoll. Der nächste Versuch folgt von selbst in {0} Min.",
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Der Dienst EulerStream signiert die Verbindung und erfährt dafür die Nummer des LIVE."
 },
 "tl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Idagdag ang mga overlay sa streaming program mo.</1> Sa OBS: Sources → + → Browser, tapos i-paste ang link ng overlay. Sa TikTok LIVE Studio: Add Source → Link. Nasa tab na Overlays ang lahat ng link.",
@@ -3870,7 +3878,16 @@
 "{0} · {1} coins": "{0} · {1} coin",
 "Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Itatanong ngayon ng Windows kung puwedeng gamitin ng TikNova ang mic, at baka makita iyon ng mga viewer mo. Bumalik sa laro, buksan ang TikNova gaya ng dati at pindutin doon ang button na ito nang isang beses.",
 "With a controller you feel every floor, best of all with a DualSense": "Gamit ang controller, ramdam mo ang bawat sahig, at pinakamaganda ito sa DualSense",
-"Launch price until {0}, then {1}.": "Panimulang presyo hanggang {0}, pagkatapos ay {1}."
+"Launch price until {0}, then {1}.": "Panimulang presyo hanggang {0}, pagkatapos ay {1}.",
+"Too many connections to TikTok in a short time. The next try follows by itself in {0} min.": "Masyadong maraming koneksyon sa TikTok sa maikling panahon. Kusa itong susubok ulit pagkalipas ng {0} min.",
+"The connection to TikTok dropped. The next try follows by itself in {0} min.": "Naputol ang koneksyon sa TikTok. Kusa itong susubok ulit pagkalipas ng {0} min.",
+"TikTok blocked the connection from this network. The next try follows by itself in {0} min.": "Na-block ng TikTok ang koneksyon mula sa network na ito. Kusa itong susubok ulit pagkalipas ng {0} min.",
+"The signing service refused the connection. The next try follows by itself in {0} min.": "Tinanggihan ng signing service ang koneksyon. Kusa itong susubok ulit pagkalipas ng {0} min.",
+"The signing service did not answer. The next try follows by itself in {0} min.": "Hindi sumagot ang signing service. Kusa itong susubok ulit pagkalipas ng {0} min.",
+"TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "Hindi maabot ang TikTok. I-check ang internet connection mo. Kusa itong susubok ulit pagkalipas ng {0} min.",
+"TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "Nagpadala ang TikTok ng sagot na hindi mabasa ng TikNova. Kusa itong susubok ulit pagkalipas ng {0} min.",
+"TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "Hindi makakonekta ang TikNova sa TikTok. Nasa Mga App Log ang mga detalye. Kusa itong susubok ulit pagkalipas ng {0} min.",
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Pinipirmahan ng EulerStream service ang koneksyon, kaya malalaman nito ang numero ng LIVE."
 },
 "zh-TW": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不用開播也能試用。</1>每個疊加層都有「測試」按鈕，「Live」分頁的「測試事件」可以送出虛構的禮物、追蹤和留言。",
@@ -4932,7 +4949,16 @@
 "{0} · {1} coins": "{0} · {1} 金幣",
 "Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows 現在會詢問是否允許 TikNova 使用麥克風，你的觀眾可能會看到。請返回遊戲，像平常一樣開啟 TikNova，然後在那裡按一次這個按鈕。",
 "With a controller you feel every floor, best of all with a DualSense": "用手把能感受到每種地面，DualSense 的體驗最棒",
-"Launch price until {0}, then {1}.": "首發價至 {0} 止，之後為 {1}。"
+"Launch price until {0}, then {1}.": "首發價至 {0} 止，之後為 {1}。",
+"Too many connections to TikTok in a short time. The next try follows by itself in {0} min.": "短時間內連線到 TikTok 的次數太多。{0} 分鐘後會自動再試一次。",
+"The connection to TikTok dropped. The next try follows by itself in {0} min.": "與 TikTok 的連線中斷了。{0} 分鐘後會自動再試一次。",
+"TikTok blocked the connection from this network. The next try follows by itself in {0} min.": "TikTok 封鎖了這個網路的連線。{0} 分鐘後會自動再試一次。",
+"The signing service refused the connection. The next try follows by itself in {0} min.": "簽章服務拒絕連線。{0} 分鐘後會自動再試一次。",
+"The signing service did not answer. The next try follows by itself in {0} min.": "簽章服務沒有回應。{0} 分鐘後會自動再試一次。",
+"TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "無法連上 TikTok。請檢查網路連線。{0} 分鐘後會自動再試一次。",
+"TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikNova 無法讀取 TikTok 傳來的回應。{0} 分鐘後會自動再試一次。",
+"TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova 無法連線到 TikTok。詳細資訊在「程式日誌」分頁。{0} 分鐘後會自動再試一次。",
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "連線由 EulerStream 服務簽章，所以該服務會得知這場 LIVE 的編號。"
 },
 "ja": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>配信しなくても試せます。</1>どのオーバーレイにもテストボタンがあり、「Live」タブの「テストイベント」ではダミーのギフト、フォロー、コメントを送信できます。",
@@ -6090,7 +6116,16 @@
 "{0} · {1} coins": "{0} · {1}コイン",
 "Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "このままだと、TikNovaにマイクの使用を許可するかをWindowsが確認する画面が出て、視聴者に見えるおそれがあります。ゲームに戻り、いつもどおりTikNovaを開いて、そこでこのボタンを一度押してください。",
 "With a controller you feel every floor, best of all with a DualSense": "コントローラーならどの床の感触も手に伝わります。いちばんのおすすめは DualSense です",
-"Launch price until {0}, then {1}.": "{0}までの発売記念価格です。その後は{1}になります。"
+"Launch price until {0}, then {1}.": "{0}までの発売記念価格です。その後は{1}になります。",
+"Too many connections to TikTok in a short time. The next try follows by itself in {0} min.": "短時間にTikTokへの接続が多すぎました。{0}分後に自動で再試行します。",
+"The connection to TikTok dropped. The next try follows by itself in {0} min.": "TikTokとの接続が切れました。{0}分後に自動で再試行します。",
+"TikTok blocked the connection from this network. The next try follows by itself in {0} min.": "TikTokがこのネットワークからの接続をブロックしました。{0}分後に自動で再試行します。",
+"The signing service refused the connection. The next try follows by itself in {0} min.": "署名サービスに接続を拒否されました。{0}分後に自動で再試行します。",
+"The signing service did not answer. The next try follows by itself in {0} min.": "署名サービスが応答しませんでした。{0}分後に自動で再試行します。",
+"TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "TikTokに接続できません。インターネット接続を確認してください。{0}分後に自動で再試行します。",
+"TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTokから、TikNovaが読み取れない応答が届きました。{0}分後に自動で再試行します。",
+"TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNovaはTikTokに接続できませんでした。詳しくは「アプリログ」をご覧ください。{0}分後に自動で再試行します。",
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "接続の署名はEulerStreamというサービスが行うため、LIVEの番号がそのサービスに伝わります。"
 },
 "es": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Pruébalo sin transmitir en vivo.</1> Todos los overlays tienen botones de prueba, y “Eventos de prueba” en la pestaña Live envía regalos, seguidores y mensajes de chat ficticios.",
@@ -7225,7 +7260,16 @@
 "Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows preguntaría ahora si TikNova puede usar el micrófono, y tus espectadores podrían verlo. Vuelve al juego, abre TikNova como siempre y pulsa allí este botón una vez.",
 "With a controller you feel every floor, best of all with a DualSense": "Con un mando sientes cada suelo, y mejor aún con un DualSense",
 "Launch price until {0}, then {1}.": "Precio de lanzamiento hasta el {0}, después {1}.",
-"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five, 15 or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "La sala de estar y el jardín son gratuitos. Los demás niveles se venden en Ko-fi: compra uno solo, cinco, 15 o todos, y lo que compraste sigue siendo tuyo para siempre, nuevos niveles incluidos si te los llevas todos. O conviértete en miembro: entonces todos los niveles estarán abiertos mientras dure tu membresía. Ko-fi envía un código por correo electrónico; ingrésalo aquí y se descargan los niveles, para que puedas jugarlos sin conexión también."
+"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five, 15 or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "La sala de estar y el jardín son gratuitos. Los demás niveles se venden en Ko-fi: compra uno solo, cinco, 15 o todos, y lo que compraste sigue siendo tuyo para siempre, nuevos niveles incluidos si te los llevas todos. O conviértete en miembro: entonces todos los niveles estarán abiertos mientras dure tu membresía. Ko-fi envía un código por correo electrónico; ingrésalo aquí y se descargan los niveles, para que puedas jugarlos sin conexión también.",
+"Too many connections to TikTok in a short time. The next try follows by itself in {0} min.": "Demasiadas conexiones a TikTok en poco tiempo. Se volverá a intentar automáticamente en {0} min.",
+"The connection to TikTok dropped. The next try follows by itself in {0} min.": "Se perdió la conexión con TikTok. Se volverá a intentar automáticamente en {0} min.",
+"TikTok blocked the connection from this network. The next try follows by itself in {0} min.": "TikTok bloqueó la conexión desde esta red. Se volverá a intentar automáticamente en {0} min.",
+"The signing service refused the connection. The next try follows by itself in {0} min.": "El servicio de firma rechazó la conexión. Se volverá a intentar automáticamente en {0} min.",
+"The signing service did not answer. The next try follows by itself in {0} min.": "El servicio de firma no respondió. Se volverá a intentar automáticamente en {0} min.",
+"TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "No se puede acceder a TikTok. Revisa tu conexión a internet. Se volverá a intentar automáticamente en {0} min.",
+"TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok envió una respuesta que TikNova no puede leer. Se volverá a intentar automáticamente en {0} min.",
+"TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova no pudo conectar con TikTok. Los detalles están en Registros de la app. Se volverá a intentar automáticamente en {0} min.",
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "El servicio EulerStream firma la conexión y para eso recibe el número del LIVE."
 },
 "fr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Essayez sans passer en direct.</1> Chaque overlay a ses boutons de test, et « Événements de test » dans l'onglet Live envoie de faux cadeaux, follows et messages.",
@@ -8290,7 +8334,16 @@
 "{0} · {1} coins": "{0} · {1} pièces",
 "Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows demanderait maintenant si TikNova peut utiliser le micro, et vos spectateurs pourraient le voir. Retournez au jeu, ouvrez TikNova comme d'habitude et appuyez là-bas une fois sur ce bouton.",
 "With a controller you feel every floor, best of all with a DualSense": "Avec une manette, vous ressentez chaque sol, et encore mieux avec une DualSense",
-"Launch price until {0}, then {1}.": "Prix de lancement jusqu’au {0}, ensuite {1}."
+"Launch price until {0}, then {1}.": "Prix de lancement jusqu’au {0}, ensuite {1}.",
+"Too many connections to TikTok in a short time. The next try follows by itself in {0} min.": "Trop de connexions à TikTok en peu de temps. Nouvel essai automatique dans {0} min.",
+"The connection to TikTok dropped. The next try follows by itself in {0} min.": "La connexion à TikTok a été coupée. Nouvel essai automatique dans {0} min.",
+"TikTok blocked the connection from this network. The next try follows by itself in {0} min.": "TikTok a bloqué la connexion depuis ce réseau. Nouvel essai automatique dans {0} min.",
+"The signing service refused the connection. The next try follows by itself in {0} min.": "Le service de signature a refusé la connexion. Nouvel essai automatique dans {0} min.",
+"The signing service did not answer. The next try follows by itself in {0} min.": "Le service de signature n'a pas répondu. Nouvel essai automatique dans {0} min.",
+"TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "TikTok est injoignable. Vérifiez votre connexion internet. Nouvel essai automatique dans {0} min.",
+"TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok a envoyé une réponse que TikNova ne peut pas lire. Nouvel essai automatique dans {0} min.",
+"TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova n'a pas pu se connecter à TikTok. Les détails sont dans Journaux de l'appli. Nouvel essai automatique dans {0} min.",
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Le service EulerStream signe la connexion et reçoit pour cela le numéro du LIVE."
 },
 "pt": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Experimente sem entrar ao vivo.</1> Todos os overlays têm botões de teste, e “Eventos de teste” na aba Live envia presentes, seguidores e mensagens de chat fictícios.",
@@ -9298,7 +9351,16 @@
 "{0} · {1} coins": "{0} · {1} moedas",
 "Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "O Windows perguntaria agora se o TikNova pode usar o microfone, e seus espectadores poderiam ver isso. Volte ao jogo, abra o TikNova como de costume e aperte este botão lá uma vez.",
 "With a controller you feel every floor, best of all with a DualSense": "Com um controle, você sente cada piso, e melhor ainda com um DualSense",
-"Launch price until {0}, then {1}.": "Preço de lançamento até {0}, depois {1}."
+"Launch price until {0}, then {1}.": "Preço de lançamento até {0}, depois {1}.",
+"Too many connections to TikTok in a short time. The next try follows by itself in {0} min.": "Conexões demais com o TikTok em pouco tempo. Nova tentativa automática em {0} min.",
+"The connection to TikTok dropped. The next try follows by itself in {0} min.": "A conexão com o TikTok caiu. Nova tentativa automática em {0} min.",
+"TikTok blocked the connection from this network. The next try follows by itself in {0} min.": "O TikTok bloqueou a conexão desta rede. Nova tentativa automática em {0} min.",
+"The signing service refused the connection. The next try follows by itself in {0} min.": "O serviço EulerStream recusou a conexão. Nova tentativa automática em {0} min.",
+"The signing service did not answer. The next try follows by itself in {0} min.": "O serviço EulerStream não respondeu. Nova tentativa automática em {0} min.",
+"TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "Não foi possível acessar o TikTok. Verifique sua conexão com a internet. Nova tentativa automática em {0} min.",
+"TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "O TikTok enviou uma resposta que o TikNova não consegue ler. Nova tentativa automática em {0} min.",
+"TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "O TikNova não conseguiu se conectar ao TikTok. Os detalhes estão em Registros do app. Nova tentativa automática em {0} min.",
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "O serviço EulerStream assina a conexão e, para isso, recebe o número da LIVE."
 },
 "it": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Aggiungi gli overlay al tuo programma di streaming.</1> In OBS: Sorgenti → + → Browser, poi incolla il link dell'overlay. In TikTok LIVE Studio: Aggiungi sorgente → Link. Trovi tutti i link nella scheda Overlays.",
@@ -10332,7 +10394,16 @@
 "{0} · {1} coins": "{0} · {1} monete",
 "Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows ora chiederebbe se TikNova può usare il microfono, e i tuoi spettatori potrebbero vederlo. Torna al gioco, apri TikNova come al solito e premi lì questo pulsante una volta.",
 "With a controller you feel every floor, best of all with a DualSense": "Con un controller senti ogni pavimento tra le mani, meglio ancora con un DualSense",
-"Launch price until {0}, then {1}.": "Prezzo di lancio fino al {0}, poi {1}."
+"Launch price until {0}, then {1}.": "Prezzo di lancio fino al {0}, poi {1}.",
+"Too many connections to TikTok in a short time. The next try follows by itself in {0} min.": "Troppe connessioni a TikTok in poco tempo. Nuovo tentativo automatico tra {0} min.",
+"The connection to TikTok dropped. The next try follows by itself in {0} min.": "La connessione a TikTok si è interrotta. Nuovo tentativo automatico tra {0} min.",
+"TikTok blocked the connection from this network. The next try follows by itself in {0} min.": "TikTok ha bloccato la connessione da questa rete. Nuovo tentativo automatico tra {0} min.",
+"The signing service refused the connection. The next try follows by itself in {0} min.": "Il servizio di firma ha rifiutato la connessione. Nuovo tentativo automatico tra {0} min.",
+"The signing service did not answer. The next try follows by itself in {0} min.": "Il servizio di firma non ha risposto. Nuovo tentativo automatico tra {0} min.",
+"TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "TikTok non è raggiungibile. Controlla la connessione a internet. Nuovo tentativo automatico tra {0} min.",
+"TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok ha inviato una risposta che TikNova non riesce a leggere. Nuovo tentativo automatico tra {0} min.",
+"TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova non è riuscito a connettersi a TikTok. I dettagli sono nella scheda Log dell'app. Nuovo tentativo automatico tra {0} min.",
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Il servizio EulerStream firma la connessione e per questo riceve il numero della LIVE."
 },
 "pl": {
 "+{0} light-years #few": "+{0} lata świetlne",
@@ -11484,7 +11555,16 @@
 "{0} · {1} coins": "{0} · {1} monet",
 "Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows zapytałby teraz, czy TikNova może używać mikrofonu, a Twoi widzowie mogliby to zobaczyć. Wróć do gry, otwórz TikNova jak zwykle i naciśnij tam ten przycisk jeden raz.",
 "With a controller you feel every floor, best of all with a DualSense": "Z kontrolerem czujesz każdą podłogę, a najlepiej z DualSense",
-"Launch price until {0}, then {1}.": "Cena na start do {0}, potem {1}."
+"Launch price until {0}, then {1}.": "Cena na start do {0}, potem {1}.",
+"Too many connections to TikTok in a short time. The next try follows by itself in {0} min.": "Za dużo połączeń z TikTokiem w krótkim czasie. Kolejna próba nastąpi automatycznie za {0} min.",
+"The connection to TikTok dropped. The next try follows by itself in {0} min.": "Połączenie z TikTokiem zostało przerwane. Kolejna próba nastąpi automatycznie za {0} min.",
+"TikTok blocked the connection from this network. The next try follows by itself in {0} min.": "TikTok zablokował połączenie z tej sieci. Kolejna próba nastąpi automatycznie za {0} min.",
+"The signing service refused the connection. The next try follows by itself in {0} min.": "Usługa podpisująca odrzuciła połączenie. Kolejna próba nastąpi automatycznie za {0} min.",
+"The signing service did not answer. The next try follows by itself in {0} min.": "Usługa podpisująca nie odpowiedziała. Kolejna próba nastąpi automatycznie za {0} min.",
+"TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "Nie można połączyć się z TikTokiem. Sprawdź połączenie z internetem. Kolejna próba nastąpi automatycznie za {0} min.",
+"TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok przysłał odpowiedź, której TikNova nie może odczytać. Kolejna próba nastąpi automatycznie za {0} min.",
+"TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova nie może połączyć się z TikTokiem. Szczegóły są w zakładce Dziennik aplikacji. Kolejna próba nastąpi automatycznie za {0} min.",
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Usługa EulerStream podpisuje połączenie i w tym celu poznaje numer transmisji LIVE."
 },
 "tr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Canlı yayına geçmeden deneyin.</1> Her overlayin Test düğmeleri var; Live sekmesindeki “Test olayları” ise deneme amaçlı hediye, takip ve sohbet mesajı gönderir.",
@@ -12539,7 +12619,16 @@
 "{0} · {1} coins": "{0} · {1} jeton",
 "Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows şimdi TikNova'nın mikrofonu kullanıp kullanamayacağını sorar ve izleyicileriniz bunu görebilir. Oyuna dönün, TikNova'yı her zamanki gibi açın ve bu düğmeye orada bir kez basın.",
 "With a controller you feel every floor, best of all with a DualSense": "Oyun kumandasıyla her zemini hissedersiniz, en güzeli de DualSense ile",
-"Launch price until {0}, then {1}.": "{0} tarihine kadar lansman fiyatı, sonra {1}."
+"Launch price until {0}, then {1}.": "{0} tarihine kadar lansman fiyatı, sonra {1}.",
+"Too many connections to TikTok in a short time. The next try follows by itself in {0} min.": "Kısa sürede çok fazla TikTok bağlantısı kuruldu. {0} dk sonra kendiliğinden yeniden denenecek.",
+"The connection to TikTok dropped. The next try follows by itself in {0} min.": "TikTok bağlantısı koptu. {0} dk sonra kendiliğinden yeniden denenecek.",
+"TikTok blocked the connection from this network. The next try follows by itself in {0} min.": "TikTok bu ağdan gelen bağlantıyı engelledi. {0} dk sonra kendiliğinden yeniden denenecek.",
+"The signing service refused the connection. The next try follows by itself in {0} min.": "İmza hizmeti bağlantıyı reddetti. {0} dk sonra kendiliğinden yeniden denenecek.",
+"The signing service did not answer. The next try follows by itself in {0} min.": "İmza hizmeti yanıt vermedi. {0} dk sonra kendiliğinden yeniden denenecek.",
+"TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "TikTok'a ulaşılamıyor. İnternet bağlantınızı kontrol edin. {0} dk sonra kendiliğinden yeniden denenecek.",
+"TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok, TikNova'nın okuyamadığı bir yanıt gönderdi. {0} dk sonra kendiliğinden yeniden denenecek.",
+"TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova TikTok'a bağlanamadı. Ayrıntılar Uygulama Günlükleri sekmesinde. {0} dk sonra kendiliğinden yeniden denenecek.",
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Bağlantıyı EulerStream hizmeti imzalar ve bunun için LIVE numarasını öğrenir."
 },
 "ru": {
 "+{0} light-years #few": "+{0} световых года",
@@ -13695,7 +13784,16 @@
 "{0} · {1} coins": "{0} · монет: {1}",
 "Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Сейчас Windows спросит, можно ли TikNova использовать микрофон, и зрители могут это увидеть. Вернитесь в игру, откройте TikNova как обычно и нажмите эту кнопку там один раз.",
 "With a controller you feel every floor, best of all with a DualSense": "С геймпадом вы чувствуете каждую поверхность, а лучше всего с DualSense",
-"Launch price until {0}, then {1}.": "Стартовая цена до {0} включительно, затем {1}."
+"Launch price until {0}, then {1}.": "Стартовая цена до {0} включительно, затем {1}.",
+"Too many connections to TikTok in a short time. The next try follows by itself in {0} min.": "Слишком много подключений к TikTok за короткое время. Следующая попытка начнётся сама через {0} мин.",
+"The connection to TikTok dropped. The next try follows by itself in {0} min.": "Связь с TikTok прервалась. Следующая попытка начнётся сама через {0} мин.",
+"TikTok blocked the connection from this network. The next try follows by itself in {0} min.": "TikTok заблокировал подключение из этой сети. Следующая попытка начнётся сама через {0} мин.",
+"The signing service refused the connection. The next try follows by itself in {0} min.": "Служба подписи отклонила подключение. Следующая попытка начнётся сама через {0} мин.",
+"The signing service did not answer. The next try follows by itself in {0} min.": "Служба подписи не ответила. Следующая попытка начнётся сама через {0} мин.",
+"TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "Не удалось связаться с TikTok. Проверьте подключение к интернету. Следующая попытка начнётся сама через {0} мин.",
+"TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok прислал ответ, который TikNova не может прочитать. Следующая попытка начнётся сама через {0} мин.",
+"TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova не удалось подключиться к TikTok. Подробности — на вкладке «Журнал приложения». Следующая попытка начнётся сама через {0} мин.",
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Сервис EulerStream подписывает подключение и для этого узнаёт номер эфира LIVE."
 },
 "id": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Coba dulu tanpa live.</1> Setiap overlay punya tombol Tes, dan “Event tes” di tab Live mengirim gift, follow, dan pesan chat bohongan.",
@@ -14798,7 +14896,16 @@
 "Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows sekarang akan bertanya apakah TikNova boleh memakai mikrofon, dan penonton Anda bisa melihatnya. Kembalilah ke game, buka TikNova seperti biasa, lalu tekan tombol ini sekali di sana.",
 "With a controller you feel every floor, best of all with a DualSense": "Dengan kontroler, Anda bisa merasakan setiap lantai, paling asyik dengan DualSense",
 "Launch price until {0}, then {1}.": "Harga peluncuran hingga {0}, setelah itu {1}.",
-"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five, 15 or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "Ruang tamu dan taman gratis. Level lainnya dijual di Ko-fi: beli satu, lima, 15, atau semuanya, dan apa yang Anda beli akan tetap menjadi milik Anda selamanya, termasuk level baru jika Anda mengambil semuanya. Atau jadilah anggota: maka setiap level terbuka selama keanggotaan Anda berjalan. Ko-fi mengirimkan kode melalui email; masukkan di sini dan levelnya akan diunduh, sehingga Anda dapat memainkannya tanpa koneksi juga."
+"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five, 15 or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "Ruang tamu dan taman gratis. Level lainnya dijual di Ko-fi: beli satu, lima, 15, atau semuanya, dan apa yang Anda beli akan tetap menjadi milik Anda selamanya, termasuk level baru jika Anda mengambil semuanya. Atau jadilah anggota: maka setiap level terbuka selama keanggotaan Anda berjalan. Ko-fi mengirimkan kode melalui email; masukkan di sini dan levelnya akan diunduh, sehingga Anda dapat memainkannya tanpa koneksi juga.",
+"Too many connections to TikTok in a short time. The next try follows by itself in {0} min.": "Terlalu banyak koneksi ke TikTok dalam waktu singkat. Dicoba lagi secara otomatis dalam {0} menit.",
+"The connection to TikTok dropped. The next try follows by itself in {0} min.": "Koneksi ke TikTok terputus. Dicoba lagi secara otomatis dalam {0} menit.",
+"TikTok blocked the connection from this network. The next try follows by itself in {0} min.": "TikTok memblokir koneksi dari jaringan ini. Dicoba lagi secara otomatis dalam {0} menit.",
+"The signing service refused the connection. The next try follows by itself in {0} min.": "Layanan penanda tangan menolak koneksi. Dicoba lagi secara otomatis dalam {0} menit.",
+"The signing service did not answer. The next try follows by itself in {0} min.": "Layanan penanda tangan tidak menjawab. Dicoba lagi secara otomatis dalam {0} menit.",
+"TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "TikTok tidak bisa dihubungi. Periksa koneksi internet Anda. Dicoba lagi secara otomatis dalam {0} menit.",
+"TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok mengirim jawaban yang tidak bisa dibaca TikNova. Dicoba lagi secara otomatis dalam {0} menit.",
+"TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova tidak bisa terhubung ke TikTok. Detailnya ada di Log Aplikasi. Dicoba lagi secara otomatis dalam {0} menit.",
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Layanan EulerStream menandatangani koneksinya dan untuk itu mengetahui nomor LIVE tersebut."
 },
 "nl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Voeg overlays toe aan je streamprogramma.</1> In OBS: Bronnen → + → Browser, en plak daar de link van de overlay. In TikTok LIVE Studio: Bron toevoegen → Link. Alle links staan op het tabblad Overlays.",
@@ -15771,7 +15878,16 @@
 "{0} · {1} coins": "{0} · {1} munten",
 "Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows zou nu vragen of TikNova de microfoon mag gebruiken, en je kijkers zouden dat kunnen zien. Ga terug naar het spel, open TikNova zoals altijd en druk daar één keer op deze knop.",
 "With a controller you feel every floor, best of all with a DualSense": "Met een controller voel je elke vloer, en het fijnst met een DualSense",
-"Launch price until {0}, then {1}.": "Introductieprijs tot en met {0}, daarna {1}."
+"Launch price until {0}, then {1}.": "Introductieprijs tot en met {0}, daarna {1}.",
+"Too many connections to TikTok in a short time. The next try follows by itself in {0} min.": "Te veel verbindingen met TikTok in korte tijd. De volgende poging volgt vanzelf over {0} min.",
+"The connection to TikTok dropped. The next try follows by itself in {0} min.": "De verbinding met TikTok viel weg. De volgende poging volgt vanzelf over {0} min.",
+"TikTok blocked the connection from this network. The next try follows by itself in {0} min.": "TikTok blokkeerde de verbinding vanaf dit netwerk. De volgende poging volgt vanzelf over {0} min.",
+"The signing service refused the connection. The next try follows by itself in {0} min.": "De ondertekeningsdienst weigerde de verbinding. De volgende poging volgt vanzelf over {0} min.",
+"The signing service did not answer. The next try follows by itself in {0} min.": "De ondertekeningsdienst antwoordde niet. De volgende poging volgt vanzelf over {0} min.",
+"TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "TikTok is niet bereikbaar. Controleer je internetverbinding. De volgende poging volgt vanzelf over {0} min.",
+"TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok stuurde een antwoord dat TikNova niet kan lezen. De volgende poging volgt vanzelf over {0} min.",
+"TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova kon geen verbinding maken met TikTok. De details staan in de App-logboeken. De volgende poging volgt vanzelf over {0} min.",
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "De dienst EulerStream ondertekent de verbinding en krijgt daarvoor het nummer van de LIVE te weten."
 },
 "uk": {
 "+{0} light-years #few": "+{0} світлові роки",
@@ -16849,7 +16965,16 @@
 "{0} · {1} coins": "{0} · монет: {1}",
 "Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Зараз Windows запитає, чи можна TikNova використовувати мікрофон, і глядачі можуть це побачити. Поверніться до гри, відкрийте TikNova як зазвичай і натисніть цю кнопку там один раз.",
 "With a controller you feel every floor, best of all with a DualSense": "З геймпадом ви відчуваєте кожну підлогу, а найкраще з DualSense",
-"Launch price until {0}, then {1}.": "Стартова ціна до {0} включно, потім {1}."
+"Launch price until {0}, then {1}.": "Стартова ціна до {0} включно, потім {1}.",
+"Too many connections to TikTok in a short time. The next try follows by itself in {0} min.": "Забагато підключень до TikTok за короткий час. Наступна спроба почнеться сама через {0} хв.",
+"The connection to TikTok dropped. The next try follows by itself in {0} min.": "З'єднання з TikTok обірвалося. Наступна спроба почнеться сама через {0} хв.",
+"TikTok blocked the connection from this network. The next try follows by itself in {0} min.": "TikTok заблокував підключення з цієї мережі. Наступна спроба почнеться сама через {0} хв.",
+"The signing service refused the connection. The next try follows by itself in {0} min.": "Сервіс підписів відхилив підключення. Наступна спроба почнеться сама через {0} хв.",
+"The signing service did not answer. The next try follows by itself in {0} min.": "Сервіс підписів не відповів. Наступна спроба почнеться сама через {0} хв.",
+"TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "Не вдалося зв'язатися з TikTok. Перевірте з'єднання з інтернетом. Наступна спроба почнеться сама через {0} хв.",
+"TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok надіслав відповідь, яку TikNova не може прочитати. Наступна спроба почнеться сама через {0} хв.",
+"TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova не вдалося підключитися до TikTok. Подробиці — на вкладці «Журнал програми». Наступна спроба почнеться сама через {0} хв.",
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Сервіс EulerStream підписує підключення і для цього дізнається номер ефіру LIVE."
 },
 "ms": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Tambah overlay pada program penstriman anda.</1> Dalam OBS: Sumber → + → Pelayar (Browser), kemudian tampal pautan overlay. Dalam TikTok LIVE Studio: Add Source → Link. Semua pautan ada dalam tab Overlays.",
@@ -17849,7 +17974,16 @@
 "{0} · {1} coins": "{0} · {1} syiling",
 "Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows akan bertanya sekarang sama ada TikNova boleh menggunakan mikrofon, dan penonton anda mungkin melihatnya. Kembali ke permainan, buka TikNova seperti biasa dan tekan butang ini sekali di sana.",
 "With a controller you feel every floor, best of all with a DualSense": "Dengan alat kawalan, anda dapat merasai setiap lantai, paling seronok dengan DualSense",
-"Launch price until {0}, then {1}.": "Harga pelancaran hingga {0}, selepas itu {1}."
+"Launch price until {0}, then {1}.": "Harga pelancaran hingga {0}, selepas itu {1}.",
+"Too many connections to TikTok in a short time. The next try follows by itself in {0} min.": "Terlalu banyak sambungan ke TikTok dalam masa singkat. Akan dicuba semula secara automatik dalam {0} minit.",
+"The connection to TikTok dropped. The next try follows by itself in {0} min.": "Sambungan ke TikTok terputus. Akan dicuba semula secara automatik dalam {0} minit.",
+"TikTok blocked the connection from this network. The next try follows by itself in {0} min.": "TikTok menyekat sambungan daripada rangkaian ini. Akan dicuba semula secara automatik dalam {0} minit.",
+"The signing service refused the connection. The next try follows by itself in {0} min.": "Perkhidmatan tandatangan menolak sambungan. Akan dicuba semula secara automatik dalam {0} minit.",
+"The signing service did not answer. The next try follows by itself in {0} min.": "Perkhidmatan tandatangan tidak menjawab. Akan dicuba semula secara automatik dalam {0} minit.",
+"TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "TikTok tidak dapat dihubungi. Semak sambungan Internet anda. Akan dicuba semula secara automatik dalam {0} minit.",
+"TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok menghantar jawapan yang tidak dapat dibaca oleh TikNova. Akan dicuba semula secara automatik dalam {0} minit.",
+"TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova tidak dapat menyambung ke TikTok. Butirannya ada dalam tab Log Apl. Akan dicuba semula secara automatik dalam {0} minit.",
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Perkhidmatan EulerStream menandatangani sambungan itu dan mengetahui nombor LIVE tersebut untuk tujuan itu."
 },
 "vi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Dùng thử mà không cần phát trực tiếp.</1> Lớp phủ nào cũng có nút thử, còn “Sự kiện thử nghiệm” trong tab Live sẽ gửi quà, lượt theo dõi và tin nhắn giả lập.",
@@ -18921,7 +19055,16 @@
 "{0} · {1} coins": "{0} · {1} xu",
 "Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows sẽ hỏi ngay bây giờ liệu TikNova có được dùng micro không, và người xem của bạn có thể nhìn thấy. Hãy quay lại trò chơi, mở TikNova như bình thường rồi bấm nút này một lần ở đó.",
 "With a controller you feel every floor, best of all with a DualSense": "Với tay cầm, bạn cảm nhận được từng mặt sàn, thích nhất là với DualSense",
-"Launch price until {0}, then {1}.": "Giá ra mắt đến hết ngày {0}, sau đó là {1}."
+"Launch price until {0}, then {1}.": "Giá ra mắt đến hết ngày {0}, sau đó là {1}.",
+"Too many connections to TikTok in a short time. The next try follows by itself in {0} min.": "Kết nối với TikTok quá nhiều lần trong thời gian ngắn. Sẽ tự động thử lại sau {0} phút.",
+"The connection to TikTok dropped. The next try follows by itself in {0} min.": "Mất kết nối với TikTok. Sẽ tự động thử lại sau {0} phút.",
+"TikTok blocked the connection from this network. The next try follows by itself in {0} min.": "TikTok đã chặn kết nối từ mạng này. Sẽ tự động thử lại sau {0} phút.",
+"The signing service refused the connection. The next try follows by itself in {0} min.": "Dịch vụ ký từ chối kết nối. Sẽ tự động thử lại sau {0} phút.",
+"The signing service did not answer. The next try follows by itself in {0} min.": "Dịch vụ ký không phản hồi. Sẽ tự động thử lại sau {0} phút.",
+"TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "Không kết nối được với TikTok. Hãy kiểm tra kết nối internet. Sẽ tự động thử lại sau {0} phút.",
+"TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok gửi phản hồi mà TikNova không đọc được. Sẽ tự động thử lại sau {0} phút.",
+"TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova chưa kết nối được với TikTok. Chi tiết nằm trong tab Nhật ký ứng dụng. Sẽ tự động thử lại sau {0} phút.",
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Dịch vụ EulerStream ký cho kết nối và vì thế sẽ biết số của phiên LIVE."
 },
 "th": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>เพิ่มโอเวอร์เลย์ลงในโปรแกรมสตรีมของคุณ</1> ใน OBS: Sources (แหล่งที่มา) → + → Browser (เบราว์เซอร์) แล้ววางลิงก์ของโอเวอร์เลย์ ใน TikTok LIVE Studio: Add Source → Link ลิงก์ทั้งหมดอยู่ในแท็บ Overlays",
@@ -19989,7 +20132,16 @@
 "{0} · {1} coins": "{0} · {1} เหรียญ",
 "Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "ตอนนี้ Windows จะถามว่าให้ TikNova ใช้ไมค์ได้หรือไม่ และผู้ชมของคุณอาจเห็นได้ กลับไปที่เกม เปิด TikNova ตามปกติ แล้วกดปุ่มนี้ที่นั่นหนึ่งครั้ง",
 "With a controller you feel every floor, best of all with a DualSense": "เล่นด้วยจอยแล้วรู้สึกได้ถึงพื้นทุกแบบ ดีที่สุดเมื่อใช้ DualSense",
-"Launch price until {0}, then {1}.": "ราคาเปิดตัวถึง {0} หลังจากนั้น {1}"
+"Launch price until {0}, then {1}.": "ราคาเปิดตัวถึง {0} หลังจากนั้น {1}",
+"Too many connections to TikTok in a short time. The next try follows by itself in {0} min.": "เชื่อมต่อกับ TikTok บ่อยเกินไปในเวลาสั้น ๆ จะลองใหม่โดยอัตโนมัติในอีก {0} นาที",
+"The connection to TikTok dropped. The next try follows by itself in {0} min.": "การเชื่อมต่อกับ TikTok หลุด จะลองใหม่โดยอัตโนมัติในอีก {0} นาที",
+"TikTok blocked the connection from this network. The next try follows by itself in {0} min.": "TikTok บล็อกการเชื่อมต่อจากเครือข่ายนี้ จะลองใหม่โดยอัตโนมัติในอีก {0} นาที",
+"The signing service refused the connection. The next try follows by itself in {0} min.": "บริการลงนามปฏิเสธการเชื่อมต่อ จะลองใหม่โดยอัตโนมัติในอีก {0} นาที",
+"The signing service did not answer. The next try follows by itself in {0} min.": "บริการลงนามไม่ตอบกลับ จะลองใหม่โดยอัตโนมัติในอีก {0} นาที",
+"TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "ติดต่อ TikTok ไม่ได้ ตรวจสอบการเชื่อมต่ออินเทอร์เน็ตของคุณ จะลองใหม่โดยอัตโนมัติในอีก {0} นาที",
+"TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok ส่งคำตอบที่ TikNova อ่านไม่ได้ จะลองใหม่โดยอัตโนมัติในอีก {0} นาที",
+"TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova เชื่อมต่อกับ TikTok ไม่ได้ ดูรายละเอียดได้ในแท็บบันทึกแอป จะลองใหม่โดยอัตโนมัติในอีก {0} นาที",
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "บริการ EulerStream เป็นผู้ลงลายเซ็นให้การเชื่อมต่อ จึงได้รับทราบหมายเลขของ LIVE ด้วย"
 },
 "ko": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>라이브를 시작하지 않고도 사용해 볼 수 있습니다.</1> 모든 오버레이에 테스트 버튼이 있으며, Live 탭의 \"테스트 이벤트\"로 가상의 선물, 팔로우, 채팅 메시지를 보낼 수 있습니다.",
@@ -21100,7 +21252,16 @@
 "{0} · {1} coins": "{0} · {1}코인",
 "Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "지금 누르면 TikNova가 마이크를 사용해도 되는지 Windows가 묻고, 시청자에게 그 창이 보일 수 있습니다. 게임으로 돌아가 평소처럼 TikNova를 열고 거기서 이 버튼을 한 번 눌러 주세요.",
 "With a controller you feel every floor, best of all with a DualSense": "컨트롤러를 쓰면 모든 바닥이 느껴지고, DualSense에서 가장 잘 느껴집니다",
-"Launch price until {0}, then {1}.": "{0}까지 출시 기념 가격이며, 이후에는 {1}입니다."
+"Launch price until {0}, then {1}.": "{0}까지 출시 기념 가격이며, 이후에는 {1}입니다.",
+"Too many connections to TikTok in a short time. The next try follows by itself in {0} min.": "짧은 시간에 TikTok에 너무 많이 연결했습니다. {0}분 뒤 자동으로 다시 시도합니다.",
+"The connection to TikTok dropped. The next try follows by itself in {0} min.": "TikTok 연결이 끊어졌습니다. {0}분 뒤 자동으로 다시 시도합니다.",
+"TikTok blocked the connection from this network. The next try follows by itself in {0} min.": "TikTok이 이 네트워크의 연결을 차단했습니다. {0}분 뒤 자동으로 다시 시도합니다.",
+"The signing service refused the connection. The next try follows by itself in {0} min.": "서명 서비스가 연결을 거부했습니다. {0}분 뒤 자동으로 다시 시도합니다.",
+"The signing service did not answer. The next try follows by itself in {0} min.": "서명 서비스가 응답하지 않았습니다. {0}분 뒤 자동으로 다시 시도합니다.",
+"TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "TikTok에 연결할 수 없습니다. 인터넷 연결을 확인하세요. {0}분 뒤 자동으로 다시 시도합니다.",
+"TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok이 보낸 응답을 TikNova가 읽을 수 없습니다. {0}분 뒤 자동으로 다시 시도합니다.",
+"TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova가 TikTok에 연결하지 못했습니다. 자세한 내용은 앱 로그 탭에 있습니다. {0}분 뒤 자동으로 다시 시도합니다.",
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "EulerStream 서비스가 연결에 서명하며, 이를 위해 LIVE 번호가 그 서비스에 전달됩니다."
 },
 "ro": {
 "+{0} light-years #few": "+{0} ani-lumină",
@@ -22193,7 +22354,16 @@
 "{0} · {1} coins": "{0} · {1} monede",
 "Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows ar întreba acum dacă TikNova poate folosi microfonul, iar spectatorii tăi ar putea vedea asta. Întoarce-te la joc, deschide TikNova ca de obicei și apasă acolo o dată pe acest buton.",
 "With a controller you feel every floor, best of all with a DualSense": "Cu un controler simți fiecare podea, iar cel mai bine cu un DualSense",
-"Launch price until {0}, then {1}.": "Preț de lansare până la {0}, apoi {1}."
+"Launch price until {0}, then {1}.": "Preț de lansare până la {0}, apoi {1}.",
+"Too many connections to TikTok in a short time. The next try follows by itself in {0} min.": "Prea multe conexiuni la TikTok într-un timp scurt. Se reîncearcă automat peste {0} min.",
+"The connection to TikTok dropped. The next try follows by itself in {0} min.": "Conexiunea cu TikTok s-a întrerupt. Se reîncearcă automat peste {0} min.",
+"TikTok blocked the connection from this network. The next try follows by itself in {0} min.": "TikTok a blocat conexiunea din această rețea. Se reîncearcă automat peste {0} min.",
+"The signing service refused the connection. The next try follows by itself in {0} min.": "Serviciul de semnare a refuzat conexiunea. Se reîncearcă automat peste {0} min.",
+"The signing service did not answer. The next try follows by itself in {0} min.": "Serviciul de semnare nu a răspuns. Se reîncearcă automat peste {0} min.",
+"TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "TikTok nu poate fi accesat. Verifică conexiunea la internet. Se reîncearcă automat peste {0} min.",
+"TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok a trimis un răspuns pe care TikNova nu îl poate citi. Se reîncearcă automat peste {0} min.",
+"TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova nu s-a putut conecta la TikTok. Detaliile sunt în Jurnalul aplicației. Se reîncearcă automat peste {0} min.",
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Serviciul EulerStream semnează conexiunea și află pentru asta numărul LIVE-ului."
 },
 "cs": {
 "+{0} light-years #few": "+{0} světelné roky",
@@ -23219,7 +23389,16 @@
 "{0} · {1} coins": "{0} · {1} mincí",
 "Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows by se teď zeptal, zda TikNova smí používat mikrofon, a vaši diváci by to mohli vidět. Vraťte se do hry, otevřete TikNova jako obvykle a stiskněte tam toto tlačítko jednou.",
 "With a controller you feel every floor, best of all with a DualSense": "S ovladačem cítíte každou podlahu, nejlépe s DualSense",
-"Launch price until {0}, then {1}.": "Zaváděcí cena do {0}, potom {1}."
+"Launch price until {0}, then {1}.": "Zaváděcí cena do {0}, potom {1}.",
+"Too many connections to TikTok in a short time. The next try follows by itself in {0} min.": "Příliš mnoho připojení k TikToku za krátkou dobu. Další pokus proběhne sám za {0} min.",
+"The connection to TikTok dropped. The next try follows by itself in {0} min.": "Spojení s TikTokem vypadlo. Další pokus proběhne sám za {0} min.",
+"TikTok blocked the connection from this network. The next try follows by itself in {0} min.": "TikTok zablokoval připojení z této sítě. Další pokus proběhne sám za {0} min.",
+"The signing service refused the connection. The next try follows by itself in {0} min.": "Podepisovací služba odmítla spojení. Další pokus proběhne sám za {0} min.",
+"The signing service did not answer. The next try follows by itself in {0} min.": "Podepisovací služba neodpověděla. Další pokus proběhne sám za {0} min.",
+"TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "S TikTokem se nelze spojit. Zkontrolujte připojení k internetu. Další pokus proběhne sám za {0} min.",
+"TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok poslal odpověď, kterou TikNova neumí přečíst. Další pokus proběhne sám za {0} min.",
+"TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova se nemohla připojit k TikToku. Podrobnosti najdete na kartě Protokoly aplikace. Další pokus proběhne sám za {0} min.",
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Služba EulerStream připojení podepisuje, a proto se dozví číslo LIVE vysílání."
 },
 "sv": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Testa utan att gå live.</1> Varje overlay har testknappar, och ”Testhändelser” på fliken Live skickar påhittade gåvor, följare och chattmeddelanden.",
@@ -24214,7 +24393,16 @@
 "{0} · {1} coins": "{0} · {1} mynt",
 "Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows skulle nu fråga om TikNova får använda mikrofonen, och dina tittare skulle kunna se det. Gå tillbaka till spelet, öppna TikNova som vanligt och tryck på den här knappen där en gång.",
 "With a controller you feel every floor, best of all with a DualSense": "Med en handkontroll känner du varje golv, allra bäst med en DualSense",
-"Launch price until {0}, then {1}.": "Introduktionspris till och med {0}, sedan {1}."
+"Launch price until {0}, then {1}.": "Introduktionspris till och med {0}, sedan {1}.",
+"Too many connections to TikTok in a short time. The next try follows by itself in {0} min.": "För många anslutningar till TikTok på kort tid. Nästa försök görs av sig självt om {0} min.",
+"The connection to TikTok dropped. The next try follows by itself in {0} min.": "Anslutningen till TikTok bröts. Nästa försök görs av sig självt om {0} min.",
+"TikTok blocked the connection from this network. The next try follows by itself in {0} min.": "TikTok blockerade anslutningen från det här nätverket. Nästa försök görs av sig självt om {0} min.",
+"The signing service refused the connection. The next try follows by itself in {0} min.": "Signeringstjänsten nekade anslutningen. Nästa försök görs av sig självt om {0} min.",
+"The signing service did not answer. The next try follows by itself in {0} min.": "Signeringstjänsten svarade inte. Nästa försök görs av sig självt om {0} min.",
+"TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "Det går inte att nå TikTok. Kontrollera internetanslutningen. Nästa försök görs av sig självt om {0} min.",
+"TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok skickade ett svar som TikNova inte kan läsa. Nästa försök görs av sig självt om {0} min.",
+"TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova kunde inte ansluta till TikTok. Mer information finns under Apploggar. Nästa försök görs av sig självt om {0} min.",
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Tjänsten EulerStream signerar anslutningen och får veta LIVE-sändningens nummer för det."
 },
 "el": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Προσθέστε overlays στο πρόγραμμα του stream σας.</1> Στο OBS: Πηγές → + → Browser και επικολλήστε τον σύνδεσμο του overlay. Στο TikTok LIVE Studio: Add Source → Link. Όλοι οι σύνδεσμοι βρίσκονται στην καρτέλα «Overlays».",
@@ -25220,7 +25408,16 @@
 "{0} · {1} coins": "{0} · {1} νομίσματα",
 "Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Τα Windows θα ρωτούσαν τώρα αν το TikNova επιτρέπεται να χρησιμοποιεί το μικρόφωνο, και οι θεατές σας θα μπορούσαν να το δουν. Επιστρέψτε στο παιχνίδι, ανοίξτε το TikNova όπως συνήθως και πατήστε εκεί αυτό το κουμπί μία φορά.",
 "With a controller you feel every floor, best of all with a DualSense": "Με χειριστήριο νιώθετε κάθε πάτωμα, ιδανικά με DualSense",
-"Launch price until {0}, then {1}.": "Τιμή λανσαρίσματος έως {0}, μετά {1}."
+"Launch price until {0}, then {1}.": "Τιμή λανσαρίσματος έως {0}, μετά {1}.",
+"Too many connections to TikTok in a short time. The next try follows by itself in {0} min.": "Πάρα πολλές συνδέσεις με το TikTok σε σύντομο χρόνο. Η επόμενη προσπάθεια θα γίνει αυτόματα σε {0} λ.",
+"The connection to TikTok dropped. The next try follows by itself in {0} min.": "Η σύνδεση με το TikTok διακόπηκε. Η επόμενη προσπάθεια θα γίνει αυτόματα σε {0} λ.",
+"TikTok blocked the connection from this network. The next try follows by itself in {0} min.": "Το TikTok μπλόκαρε τη σύνδεση από αυτό το δίκτυο. Η επόμενη προσπάθεια θα γίνει αυτόματα σε {0} λ.",
+"The signing service refused the connection. The next try follows by itself in {0} min.": "Η υπηρεσία υπογραφής απέρριψε τη σύνδεση. Η επόμενη προσπάθεια θα γίνει αυτόματα σε {0} λ.",
+"The signing service did not answer. The next try follows by itself in {0} min.": "Η υπηρεσία υπογραφής δεν απάντησε. Η επόμενη προσπάθεια θα γίνει αυτόματα σε {0} λ.",
+"TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "Δεν ήταν δυνατή η σύνδεση με το TikTok. Ελέγξτε τη σύνδεση στο internet. Η επόμενη προσπάθεια θα γίνει αυτόματα σε {0} λ.",
+"TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "Το TikTok έστειλε μια απάντηση που το TikNova δεν μπορεί να διαβάσει. Η επόμενη προσπάθεια θα γίνει αυτόματα σε {0} λ.",
+"TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "Το TikNova δεν μπόρεσε να συνδεθεί με το TikTok. Λεπτομέρειες στην καρτέλα «Αρχεία καταγραφής». Η επόμενη προσπάθεια θα γίνει αυτόματα σε {0} λ.",
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Η υπηρεσία EulerStream υπογράφει τη σύνδεση και γι' αυτό μαθαίνει τον αριθμό του LIVE."
 },
 "hu": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Próbáld ki élő adás nélkül.</1> Minden overlayhez vannak tesztgombok, a Live lapon pedig a „Tesztesemények” kitalált ajándékokat, követéseket és chatüzeneteket küld.",
@@ -26244,7 +26441,16 @@
 "{0} · {1} coins": "{0} · {1} érme",
 "Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "A Windows most megkérdezné, hogy a TikNova használhatja-e a mikrofont, és ezt a nézőid is láthatnák. Menj vissza a játékhoz, nyisd meg a TikNovát a szokásos módon, és nyomd meg ott egyszer ezt a gombot.",
 "With a controller you feel every floor, best of all with a DualSense": "Kontrollerrel minden padlót érzel, a legjobban DualSense-szel",
-"Launch price until {0}, then {1}.": "Bevezető ár eddig a napig: {0}, utána {1}."
+"Launch price until {0}, then {1}.": "Bevezető ár eddig a napig: {0}, utána {1}.",
+"Too many connections to TikTok in a short time. The next try follows by itself in {0} min.": "Túl sok kapcsolódás a TikTokhoz rövid idő alatt. A következő próbálkozás {0} perc múlva magától indul.",
+"The connection to TikTok dropped. The next try follows by itself in {0} min.": "Megszakadt a kapcsolat a TikTokkal. A következő próbálkozás {0} perc múlva magától indul.",
+"TikTok blocked the connection from this network. The next try follows by itself in {0} min.": "A TikTok letiltotta a kapcsolatot erről a hálózatról. A következő próbálkozás {0} perc múlva magától indul.",
+"The signing service refused the connection. The next try follows by itself in {0} min.": "Az aláíró szolgáltatás elutasította a kapcsolatot. A következő próbálkozás {0} perc múlva magától indul.",
+"The signing service did not answer. The next try follows by itself in {0} min.": "Az aláíró szolgáltatás nem válaszolt. A következő próbálkozás {0} perc múlva magától indul.",
+"TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "A TikTok nem érhető el. Ellenőrizd az internetkapcsolatot. A következő próbálkozás {0} perc múlva magától indul.",
+"TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "A TikTok olyan választ küldött, amelyet a TikNova nem tud értelmezni. A következő próbálkozás {0} perc múlva magától indul.",
+"TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "A TikNova nem tudott kapcsolódni a TikTokhoz. A részletek az Alkalmazásnapló lapon vannak. A következő próbálkozás {0} perc múlva magától indul.",
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "A kapcsolatot az EulerStream szolgáltatás írja alá, és ehhez megtudja a LIVE számát."
 },
 "hi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>बिना लाइव हुए इसे आज़माएँ।</1> हर ओवरले में टेस्ट बटन हैं, और Live टैब का “टेस्ट इवेंट” बटन नकली गिफ़्ट, फ़ॉलो और चैट संदेश भेजता है।",
@@ -27376,7 +27582,16 @@
 "{0} · {1} coins": "{0} · {1} कॉइन",
 "Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows अभी पूछेगा कि क्या TikNova माइक इस्तेमाल कर सकता है, और आपके दर्शक यह देख सकते हैं। गेम पर वापस जाएँ, TikNova को हमेशा की तरह खोलें और वहाँ यह बटन एक बार दबाएँ।",
 "With a controller you feel every floor, best of all with a DualSense": "कंट्रोलर के साथ हर फ़र्श महसूस होता है, सबसे अच्छी तरह DualSense के साथ",
-"Launch price until {0}, then {1}.": "{0} तक लॉन्च कीमत, उसके बाद {1}।"
+"Launch price until {0}, then {1}.": "{0} तक लॉन्च कीमत, उसके बाद {1}।",
+"Too many connections to TikTok in a short time. The next try follows by itself in {0} min.": "कम समय में TikTok से बहुत ज़्यादा कनेक्शन हुए। {0} मिनट में अपने आप फिर कोशिश होगी।",
+"The connection to TikTok dropped. The next try follows by itself in {0} min.": "TikTok से कनेक्शन टूट गया। {0} मिनट में अपने आप फिर कोशिश होगी।",
+"TikTok blocked the connection from this network. The next try follows by itself in {0} min.": "TikTok ने इस नेटवर्क से कनेक्शन रोक दिया। {0} मिनट में अपने आप फिर कोशिश होगी।",
+"The signing service refused the connection. The next try follows by itself in {0} min.": "साइनिंग सेवा ने कनेक्शन ठुकरा दिया। {0} मिनट में अपने आप फिर कोशिश होगी।",
+"The signing service did not answer. The next try follows by itself in {0} min.": "साइनिंग सेवा ने जवाब नहीं दिया। {0} मिनट में अपने आप फिर कोशिश होगी।",
+"TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "TikTok तक नहीं पहुँचा जा सका। अपना इंटरनेट कनेक्शन जाँचें। {0} मिनट में अपने आप फिर कोशिश होगी।",
+"TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikTok ने ऐसा जवाब भेजा जिसे TikNova पढ़ नहीं सकता। {0} मिनट में अपने आप फिर कोशिश होगी।",
+"TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova TikTok से कनेक्ट नहीं हो सका। ब्योरा ऐप लॉग टैब में है। {0} मिनट में अपने आप फिर कोशिश होगी।",
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "EulerStream सेवा कनेक्शन पर सिग्नेचर करती है और इसके लिए उसे LIVE का नंबर बताया जाता है।"
 },
 "zh-CN": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不开播也能试用。</1>每个叠加层都有测试按钮，“Live”页面的“测试事件”可以发送虚拟的礼物、关注和聊天消息。",
@@ -28433,7 +28648,16 @@
 "{0} · {1} coins": "{0} · {1} 金币",
 "Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows 现在会询问是否允许 TikNova 使用麦克风，您的观众可能会看到。请返回游戏，像平时一样打开 TikNova，然后在那里按一次此按钮。",
 "With a controller you feel every floor, best of all with a DualSense": "用手柄能感受到每种地面，DualSense 的体验最棒",
-"Launch price until {0}, then {1}.": "首发价至 {0} 止，之后为 {1}。"
+"Launch price until {0}, then {1}.": "首发价至 {0} 止，之后为 {1}。",
+"Too many connections to TikTok in a short time. The next try follows by itself in {0} min.": "短时间内连接 TikTok 的次数过多。{0} 分钟后会自动重试。",
+"The connection to TikTok dropped. The next try follows by itself in {0} min.": "与 TikTok 的连接中断。{0} 分钟后会自动重试。",
+"TikTok blocked the connection from this network. The next try follows by itself in {0} min.": "TikTok 阻止了来自此网络的连接。{0} 分钟后会自动重试。",
+"The signing service refused the connection. The next try follows by itself in {0} min.": "签名服务拒绝了连接。{0} 分钟后会自动重试。",
+"The signing service did not answer. The next try follows by itself in {0} min.": "签名服务没有响应。{0} 分钟后会自动重试。",
+"TikTok cannot be reached. Check your internet connection. The next try follows by itself in {0} min.": "无法连接 TikTok。请检查网络连接。{0} 分钟后会自动重试。",
+"TikTok sent an answer TikNova cannot read. The next try follows by itself in {0} min.": "TikNova 无法识别 TikTok 发来的响应。{0} 分钟后会自动重试。",
+"TikNova could not connect to TikTok. The details are under App Logs. The next try follows by itself in {0} min.": "TikNova 无法连接 TikTok。详细信息请查看“应用日志”页面。{0} 分钟后会自动重试。",
+"The service EulerStream signs the connection and gets to know the number of the LIVE for that.": "连接由 EulerStream 服务签名，因此该服务会得知这场 LIVE 的编号。"
 },
 "terms": {
 "de": {

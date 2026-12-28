@@ -6,6 +6,7 @@ import os
 import re
 import threading
 import time
+from email.utils import formatdate
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -134,15 +135,16 @@ def test_a_dropped_connection_is_back_at_once_and_nothing_counts_twice(stage):
 
 
 def test_the_wait_grows_only_while_the_connection_does_not_hold(monkeypatch):
-    listener = SimpleNamespace(drops=0, failures=0, lost_at=0.0, ended=False, connected_at=time.time() - 5)
+    listener = SimpleNamespace(drops=0, brief=0, failures=0, wasted=0, spent=False, lost_at=0.0, ended=False, connected_at=time.time() - 5)
     after = lambda error=None: tiktok.Listener._what_now(listener, error)       # noqa: E731
     listener._soon = lambda: tiktok.Listener._soon(listener)
     waits = []
-    for _ in range(5):
+    for _ in range(10):
         listener.connected_at = time.time() - 5
         state_, message, wait = after()
-        waits.append(wait)
-    assert waits == [2, 5, 15, 30, 30] and state_ == "connecting" and "connects again" in message
+        waits.append((state_, wait))
+        assert message == (tiktok.DROPPED if wait <= 60 else f"The connection to TikTok dropped. The next try follows by itself in {wait // 60} min.")
+    assert waits == [("connecting", wait) for wait in (2, 5, 15, 30)] + [("error", wait) for wait in (60, 120, 240, 300, 300, 300)], "each of them counts at the signing service"
     listener.connected_at = time.time() - 3600
     assert after()[2] == 2                                                      # it had held for an hour
     listener.connected_at = 0.0
@@ -151,6 +153,72 @@ def test_the_wait_grows_only_while_the_connection_does_not_hold(monkeypatch):
     from TikTokLive.client.errors import UserNotFoundError
     state_, message, wait = after(UserNotFoundError("nova", "not found"))
     assert (state_, message, wait) == ("connecting", tiktok.DROPPED, 15)        # the name was right a moment ago, so nothing about its spelling
+
+
+@pytest.mark.parametrize("held", [11, 20, 50, 59])
+def test_a_line_that_half_works_is_taken_up_again_within_half_a_minute(monkeypatch, held):
+    """On a phone in the street the connection may break every half minute. It brings gifts in between, so nobody waits five minutes for the next one."""
+    clock = SimpleNamespace(now=1_000_000.0)
+    monkeypatch.setattr(tiktok, "time", SimpleNamespace(time=lambda: clock.now))
+    listener = SimpleNamespace(drops=0, brief=0, failures=0, wasted=0, spent=True, lost_at=0.0, ended=False, connected_at=0.0)
+    listener._soon = lambda: tiktok.Listener._soon(listener)
+    waits, heard = [], 0
+    while clock.now < 1_000_000 + 3600:
+        listener.connected_at = clock.now
+        clock.now, heard = clock.now + held, heard + held
+        said = tiktok.Listener._what_now(listener, None)
+        waits.append(said[2])
+        assert said[:2] == ("connecting", tiktok.DROPPED)
+        clock.now += said[2]
+    assert waits[:4] == [2, 5, 15, 30] and set(waits[4:]) == {30} and heard / 3600 > held / (held + 31)
+    for _ in range(3):                                                          # the router starts again, and the line is there for a moment in between
+        listener.spent, listener.lost_at = False, clock.now
+        tiktok.Listener._what_now(listener, OSError("no net"))
+    listener.connected_at = clock.now - 3
+    assert tiktok.Listener._what_now(listener, None) == ("connecting", tiktok.DROPPED, 30)
+
+
+def test_a_try_that_counts_at_the_signing_service_is_repeated_less_and_less_often(monkeypatch):
+    """It lets everybody connect only so often in an hour. What it never heard of keeps its waits."""
+    import httpx
+    from TikTokLive.client import errors
+
+    def answer(status, **headers):
+        return httpx.Response(status, headers={"RateLimit-Remaining": "0", **headers}, request=httpx.Request("GET", "https://api.eulerstream.com/"))
+
+    def waits(spent, *problems):
+        listener = SimpleNamespace(drops=0, brief=0, failures=0, wasted=0, spent=spent, lost_at=0.0, ended=False, connected_at=0.0)
+        return [tiktok.Listener._what_now(listener, problem)[2] for problem in problems]
+    broken = errors.SignAPIError(errors.SignAPIError.ErrorReason.SIGN_NOT_200, "x", response=answer(502))
+    assert waits(True, *[broken] * 5) == [60, 120, 240, 300, 300]
+    assert waits(True, *[httpx.ReadTimeout("")] * 6) == waits(True, *[ConnectionRefusedError(61, "refused")] * 6) == [30, 60, 120, 240, 300, 300]
+    assert waits(False, *[httpx.ConnectError("no net")] * 6) == [30] * 6
+    assert waits(False, *[RuntimeError("weird")] * 4) == [30, 60, 120, 120]
+    limit = lambda **headers: errors.SignatureRateLimitError(None, "try again in %s seconds.", response=answer(429, **headers))      # noqa: E731
+    assert waits(True, *[limit(**{"Retry-After": "39600"})] * 3) == [3600] * 3
+    listener = SimpleNamespace(drops=0, brief=0, failures=0, wasted=0, spent=True, lost_at=0.0, ended=False, connected_at=0.0)
+    said = [tiktok.Listener._what_now(listener, limit(**{"Retry-After": "59"}))[1:] for _ in range(4)]
+    assert said == [(f"Too many connections to TikTok in a short time. The next try follows by itself in {minutes} min.", wait) for minutes, wait in ((1, 60), (2, 120), (4, 240), (5, 300))], "the sentence names the wait that it is"
+    listener = SimpleNamespace(drops=0, brief=0, failures=0, wasted=0, spent=True, lost_at=0.0, ended=False, connected_at=0.0)
+    said = [tiktok.Listener._what_now(listener, broken)[1] for _ in range(4)]
+    assert said == ["The signing service did not answer. Trying again shortly."] + [f"The signing service did not answer. The next try follows by itself in {minutes} min." for minutes in (2, 4, 5)]
+    for _ in range(9):                                                          # the internet was away for a while, and nothing of that reached the service
+        listener.spent, listener.wasted = False, 0
+        tiktok.Listener._what_now(listener, httpx.ConnectError("no net"))
+    listener.spent = True
+    assert tiktok.Listener._what_now(listener, broken)[2] == 60
+    listener.lost_at, listener.wasted, listener._soon = time.time(), 0, lambda: 2                # a moment ago it was still connected:
+    assert tiktok.Listener._what_now(listener, broken)[0::2] == ("connecting", 2)                # then it is asked soon,
+    assert tiktok.Listener._what_now(listener, limit(**{"Retry-After": "40"}))[0::2] == ("error", 41)      # but not when it has said how long to wait
+
+
+def test_a_connection_sets_the_waits_back(stage, monkeypatch):
+    monkeypatch.setattr(tiktok, "RETRY_ERROR", 0.02)
+    stage.error = RuntimeError("it has no signature today")
+    tiktok.connect("nova")
+    assert until(lambda: tiktok._listener.wasted >= 3)
+    stage.error = None
+    assert until(lambda: tiktok.status()["state"] == "connected") and tiktok._listener.wasted == 0
 
 
 def test_while_offline_the_badge_stays_offline(stage, sockets):
@@ -648,25 +716,26 @@ def test_closing_the_window_writes_the_stream_down(monkeypatch):
     assert program._open_window("http://127.0.0.1/", SimpleNamespace(update=lambda *_a: None, close=lambda: None)) is True
 
 
-# ── The signing service, its key and what the streamer reads ─────────────────
+# ── The signing service and what the streamer reads ──────────────────────────
 
 
-def made(monkeypatch, key=""):
+def made(monkeypatch):
     monkeypatch.setattr(tiktok, "_build_client", BUILD)
-    with app.app_context():
-        cfg_set("tiktok", {"sign_api_key": key})
     return tiktok._build_client(SimpleNamespace(username="nova", stopped=False, on_connect=None, on_gift=None, on_end=None))
 
 
-def test_the_key_only_goes_to_a_server_that_can_prove_who_it_is(monkeypatch, tmp_path):
+def test_the_signing_service_has_to_prove_who_it_is(monkeypatch, tmp_path):
+    """The address of the messages and the gifts comes from there."""
     import asyncio
     import ssl
     import subprocess
     monkeypatch.setenv("NO_PROXY", "localhost")              # read when the client is made
-    client = made(monkeypatch, "secret")
+    monkeypatch.setenv("SIGN_API_KEY", "secret")             # the library would take it
+    client = made(monkeypatch)
+    assert client.web.signer.sign_api_key is None
     web = client.web.signer.sdk_client.get_async_httpx_client()
     assert web._transport._pool._ssl_context.verify_mode == ssl.CERT_REQUIRED and web._transport._pool._ssl_context.check_hostname
-    assert web.headers["X-Api-Key"] == "secret" and str(web.base_url).startswith("https://") and web.timeout.read == tiktok.SIGN_TIMEOUT
+    assert "X-Api-Key" not in web.headers and web.headers["User-Agent"].startswith("TikTokLive.py/") and str(web.base_url).startswith("https://") and web.timeout.read == tiktok.SIGN_TIMEOUT
     # and tried out: a server with a certificate of its own making
     pair = tmp_path / "pair.pem"
     made_it = subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=localhost", "-keyout", str(pair), "-out", str(tmp_path / "cert.pem")], capture_output=True, check=False)
@@ -684,22 +753,19 @@ def test_the_key_only_goes_to_a_server_that_can_prove_who_it_is(monkeypatch, tmp
             writer.close()
         server = await asyncio.start_server(answer, "127.0.0.1", 0, ssl=context)
         with pytest.raises(httpx.ConnectError, match="(?i)certificate"):
-            await web.get(f"https://localhost:{server.sockets[0].getsockname()[1]}/")
+            await web.get(f"https://localhost:{server.sockets[0].getsockname()[1]}/", headers={"X-Something": "secret"})
         server.close()
     asyncio.run(ask())
     assert not any(b"secret" in part for part in read)
 
 
-def test_a_removed_key_is_gone_at_once(monkeypatch, api):
-    assert made(monkeypatch, "secret").web.signer.sign_api_key == "secret"
-    asked = []
-    monkeypatch.setattr(tiktok, "connect", asked.append)
-    assert api.get("/api/settings")["has_sign_api_key"] is True
-    api.post("/api/settings", {"sign_api_key": "", "reconnect": True})
-    assert api.get("/api/settings")["has_sign_api_key"] is False and asked
-    assert made(monkeypatch).web.signer.sign_api_key is None
-    page = (ROOT / "static/js/dashboard/settings.js").read_text(encoding="utf-8")
-    assert re.search(r'TN\.on\("settings\.removeKey".*?sign_api_key: "", reconnect: true', page, re.S) and 'data-action="settings.removeKey"' in (ROOT / "templates/dashboard/settings.html").read_text(encoding="utf-8")
+def test_nobody_is_asked_for_a_key(api):
+    assert "sign_api_key" not in json.dumps(api.get("/api/settings"))
+    api.post("/api/settings", {"sign_api_key": "secret"})
+    with app.app_context():
+        assert "sign_api_key" not in cfg_get("tiktok")
+    for name in ("static/js/dashboard/settings.js", "templates/dashboard/settings.html"):
+        assert not re.search("sign.?key|api.?key", (ROOT / name).read_text(encoding="utf-8"), re.I), name
 
 
 def test_every_failure_has_a_sentence_for_the_streamer(monkeypatch):
@@ -711,8 +777,6 @@ def test_every_failure_has_a_sentence_for_the_streamer(monkeypatch):
 
     def answer(status, **headers):
         return httpx.Response(status, headers=headers, request=httpx.Request("GET", "https://api.eulerstream.com/"))
-    with app.app_context():
-        cfg_set("tiktok", {"sign_api_key": ""})
     say = lambda error: tiktok._describe(error)[1]                                             # noqa: E731
     assert tiktok._describe(errors.UserOfflineError())[:2] == ("offline", "")
     unreadable = {say(json.JSONDecodeError("Expecting value", "", 0)), say(FailedParseRoomIdError("x")), say(MissingRoomIdInResponse("x")), say(KeyError("message"))}
@@ -722,17 +786,23 @@ def test_every_failure_has_a_sentence_for_the_streamer(monkeypatch):
     unknown = {say(TypeError("int() argument must be a string, not 'NoneType'")), say(RuntimeError("weird"))}
     groups = [unreadable, away, silent, refused, unknown]
     assert all(len(group) == 1 for group in groups) and len(set.union(*groups)) == 5
-    with app.app_context():
-        cfg_set("tiktok", {"sign_api_key": "typo"})
-    assert "your EulerStream key" in say(errors.SignAPIError(reason.SIGN_NOT_200, "x", response=answer(403)))
     for group in groups:
         for text in group:
             assert not re.search(r"Errno|argument|Exception|TikTokLive|None", text) and text.endswith(".")
+            assert tiktok._in_minutes(text, 60) == text and tiktok._in_minutes(text, 240).endswith(" The next try follows by itself in 4 min.")      # "shortly" would not be true
+    catalogue = json.loads((ROOT / "static/i18n/_texts.json").read_text(encoding="utf-8"))
+    assert set(tiktok.IN_MINUTES) | set(tiktok.IN_MINUTES.values()) <= set(catalogue) and tiktok._in_minutes("The stream ended.", 240) == "The stream ended."
     from TikTokLive.client.errors import SignatureRateLimitError
     limit = lambda **headers: SignatureRateLimitError(None, "try again in %s seconds.", response=answer(429, **{"RateLimit-Remaining": "0"}, **headers))      # noqa: E731
     assert tiktok._describe(limit(**{"RateLimit-Reset": str(int(time.time()) + 90)}))[2] in range(85, 95)      # a moment, as the library says …
     assert tiktok._describe(limit(**{"RateLimit-Reset": "40"}))[2] == 41                                       # … or seconds, as the standard says
-    assert tiktok._describe(limit())[1:] == ("Too many connection attempts. Trying again in 5 min.", tiktok.RETRY_RATE_LIMIT)
+    for off in (-12 * 3600, -3600, 3600):                                                                      # and this computer's clock is wrong
+        there = time.time() + off
+        assert tiktok._describe(limit(**{"RateLimit-Reset": str(int(there) + 45), "Date": formatdate(there, usegmt=True)}))[2] in range(45, 48), off
+    assert tiktok._describe(limit(**{"RateLimit-Reset": str(int(time.time()) + 90), "Date": "some day"}))[2] in range(85, 95)
+    often = "Too many connections to TikTok in a short time. The next try follows by itself in {} min."
+    assert tiktok._describe(limit(**{"Retry-After": "39600"}))[1:] == (often.format(60), 3600) and tiktok._describe(limit(**{"Retry-After": "3600"}))[1:] == (often.format(60), 3601)
+    assert tiktok._describe(limit())[1:] == (often.format(5), tiktok.RETRY_RATE_LIMIT)
 
 
 def test_what_went_wrong_reaches_the_dashboard_without_technical_words(stage):

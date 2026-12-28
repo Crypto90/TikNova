@@ -159,6 +159,11 @@
     say(text, values) {
       return ((window.TN_I18N || {})[text] || text || "").replace(/\{(\d+)\}/g, function (all, index) { return values && values[index] !== undefined ? values[index] : all; });
     },
+    /** A finished sentence of the server: where it holds a number, the catalogue has a gap. */
+    sayDone(text) {
+      const words = window.TN_I18N || {}, numbers = [], open = String(text || "").replace(/\d+/g, function (number) { return "{" + (numbers.push(number) - 1) + "}"; });
+      return words[text] || !words[open] ? TN.say(text) : TN.say(open, numbers);
+    },
     /** The same with elements in the gaps, as a list for append(…) or replaceChildren(…). */
     sayWith(text, nodes) {
       return TN.say(text).split(/(\{\d+\})/).filter(Boolean).map(function (part) { const gap = /^\{(\d+)\}$/.exec(part); return gap ? nodes[Number(gap[1])] : part; });

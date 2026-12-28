@@ -500,7 +500,7 @@ def _hide_secrets(api):
         settings = core.get_settings()
         settings.tiktok_username, settings.obs_ws_password = "nova", "obs-password"
         db.session.commit()
-        cfg_set("tiktok", {"sign_api_key": "sign-key"})
+        cfg_set("tiktok", {"sign_api_key": "sign-key"})          # from an older version
         cfg_set("remote", {"key": "remote-key"})
         cfg_set("stream", {"token": "stream-token"})
         cfg_set("discord", {"webhook_url": "https://discord.com/api/webhooks/1/hook-secret"})

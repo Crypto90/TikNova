@@ -32,8 +32,6 @@
     paintProfiles(await api("/api/profiles"));
     const data = await api("/api/settings");
     $("#settings-username").value = data.tiktok_username;
-    $("#settings-signkey-state").textContent = data.has_sign_api_key ? "(a key is saved)" : "";
-    $("#settings-signkey-remove").classList.toggle("hidden", !data.has_sign_api_key);
     $("#settings-guests").checked = data.guest_gifts;
     paintLogbook(await api("/api/logbook"));
     return data;
@@ -48,21 +46,10 @@
     show: load,
   });
   TN.on("settings.save", async function () {
-    const body = { tiktok_username: $("#settings-username").value.trim(), reconnect: true };
-    const key = $("#settings-signkey").value.trim();
-    if (key) body.sign_api_key = key;
-    const saved = (await post("/api/settings", body)).tiktok_username;   // as TikTok writes it: no @, small letters
-    $("#settings-signkey").value = "";
+    const saved = (await post("/api/settings", { tiktok_username: $("#settings-username").value.trim(), reconnect: true })).tiktok_username;   // as TikTok writes it: no @, small letters
     await load();
     await TN.loadStatus();
     TN.toast(saved ? TN.t("Saved. Connecting to @{0}…", [saved]) : "Saved. No TikTok user is set.", "success");
-  });
-  TN.on("settings.removeKey", async function () {
-    if (!(await TN.confirm({ title: "Remove the key?", message: "TikNova then connects without a key, which works for a few connections per hour.", confirmText: "Remove" }))) return;
-    await post("/api/settings", { sign_api_key: "", reconnect: true });
-    await load();
-    await TN.loadStatus();
-    TN.toast("The key was removed.", "success");
   });
   TN.on("settings.guests", function (box) { return post("/api/settings", { guest_gifts: box.checked }); });
   function paintLogbook(data) {

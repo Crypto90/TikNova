@@ -41,7 +41,7 @@
       document.body.dataset.air = status.state;
       $("air-word").textContent = WORDS[status.state] || WORDS.idle;
       name.textContent = status.username ? "@" + status.username : say("No TikTok name yet");
-      why.textContent = status.error && !live ? say(status.error) : status.username ? "" : say("Enter your TikTok name on the computer, on the Live page.");
+      why.textContent = status.error && !live ? TN.sayDone(status.error) : status.username ? "" : say("Enter your TikTok name on the computer, on the Live page.");
       why.hidden = !why.textContent;
       again.hidden = !status.username || live || status.state === "connecting" || status.state === "offline";
       viewers.textContent = TN.short(stats.viewers);

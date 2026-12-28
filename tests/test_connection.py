@@ -1,27 +1,31 @@
 """The connection to TikTok, from the page of the stream to the alert, with the real library against a TikTok that exists only here:
 the page with the number of the room, the question whether it is live, the signing service and the socket the messages come through.
 A version of the library that can no longer do one of these steps fails here and not on somebody's stream."""
+import asyncio
 import http.server
 import json
 import threading
 import time
 import typing
+from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
-from tiknova import engine, tiktok
-from tiknova.core import app, logger
+from tiknova import engine, logbook, paths, room, tiktok
+from tiknova.core import KeyValue, app, cfg_get, cfg_set, db, logger
 
 ROOM = 7300000000000000001
-BUILD = tiktok._build_client          # conftest.py puts something in its place that connects to nothing
+BUILD, LIST = tiktok._build_client, tiktok._list_client          # conftest.py puts something in their place that connects to nothing
 
 
 class Page(http.server.BaseHTTPRequestHandler):
     """www.tiktok.com, webcast.tiktok.com and the signing service in one."""
-    push_server, asked = "", []
+    push_server, asked, sent, signed, signing, refusal, silent, hangs_up = "", [], [], [], 200, {}, 0, False
 
     def do_GET(self):  # noqa: N802
         self.asked.append(self.path.split("?")[0])
+        self.sent.append(f"{self.path}\n{self.headers}")
         headers = {}
         if self.path.startswith("/@"):
             state = {"LiveRoom": {"liveRoomUserInfo": {"user": {"uniqueId": "streamer", "roomId": str(ROOM), "status": 2}}}}
@@ -30,6 +34,15 @@ class Page(http.server.BaseHTTPRequestHandler):
             answer = json.dumps({"data": [{"alive": True, "room_id": ROOM}]}).encode()
         elif self.path.startswith("/webcast/fetch"):
             from TikTokLive.proto import ProtoMessageFetchResult
+            self.signed.append({name.lower() for name in self.headers})
+            if self.silent:
+                return time.sleep(self.silent)
+            if self.signing != 200:
+                self.send_response(self.signing)
+                for name, value in {**self.refusal, "Content-Length": "2"}.items():
+                    self.send_header(name, value)
+                self.end_headers()
+                return self.wfile.write(b"no")
             answer = bytes(ProtoMessageFetchResult(cursor="start", push_server=self.push_server, route_params={"signed": "yes"}, is_first=True, need_ack=True))
             headers = {"X-Set-TT-Cookie": "ttwid=made-up"}
         else:
@@ -67,6 +80,8 @@ def fake_tiktok(monkeypatch):
 
     def stay(socket):
         sockets.append(socket)
+        if Page.hangs_up:
+            return
         for message in socket:                      # the heartbeats and receipts of the client
             heard.append(message)
     push = serve(stay, "127.0.0.1", 0)
@@ -74,7 +89,7 @@ def fake_tiktok(monkeypatch):
     for server in (push, pages):
         threading.Thread(target=server.serve_forever, daemon=True).start()
     address = f"http://127.0.0.1:{pages.server_address[1]}"
-    Page.push_server, Page.asked = f"ws://127.0.0.1:{push.socket.getsockname()[1]}/webcast/im/", []
+    Page.push_server, Page.asked, Page.sent, Page.signed = f"ws://127.0.0.1:{push.socket.getsockname()[1]}/webcast/im/", [], [], []
     monkeypatch.setattr(tiktok, "_build_client", BUILD)
     monkeypatch.setenv("NO_PROXY", "*")
     monkeypatch.setenv("SIGN_API_URL", address)
@@ -169,3 +184,111 @@ def test_what_the_library_cannot_read_is_in_the_log_and_the_streamer_hears_of_it
     wait_for(lambda: [data for event, data in dashboard.events() if event == "toast" and "cannot read" in data["message"]])
     reports = [line for line in lines if "WebcastGiftMessage" in line]
     assert len(reports) == 1 and reports[0].startswith("TikTokLive: Failed to parse"), reports
+
+
+# ── The signing service: asked without a key, and never too often ────────────
+
+
+def test_no_key_is_ever_sent_wherever_one_lies_about(fake_tiktok, monkeypatch):
+    """The service has a key for whoever has an account there, and TikNova has none. The library would take one from the environment or from its
+    own settings, and older versions of TikNova stored one."""
+    from TikTokLive.client.web.routes.fetch_gift_list import FailedFetchGiftListError
+    from TikTokLive.client.web.web_settings import WebDefaults
+    keys = "key-from-the-environment", "key-of-the-library", "key-typed-long-ago"
+    monkeypatch.setenv("SIGN_API_KEY", keys[0])
+    monkeypatch.setattr(WebDefaults, "tiktok_sign_api_key", keys[1])
+    with app.app_context():
+        cfg_set("tiktok", {"sign_api_key": keys[2]})
+    tiktok.connect("streamer")
+    wait_for(lambda: tiktok.status()["state"] == "connected")
+    assert len(Page.signed) == 1 and not Page.signed[0] & {"x-api-key", "x-jwt-key", "x-oauth-token", "authorization", "cookie"}, Page.signed
+    monkeypatch.setattr(tiktok, "_list_client", LIST)
+    assert LIST().web.signer.sign_api_key is None
+    with pytest.raises(FailedFetchGiftListError):            # there is no list here, but the question for it was asked
+        asyncio.run(tiktok._gift_list())
+    assert "/webcast/gift/list/" in Page.asked and len(Page.sent) == len(Page.asked) >= 4
+    assert not [request for request in Page.sent if any(key in request for key in keys)]
+
+
+def test_a_key_of_an_older_version_is_gone_after_the_start(monkeypatch):
+    """Not only out of the setting: in the file of the database the old text stays until something else takes its place."""
+    files = [Path(paths.DB_FILE + end) for end in ("", "-wal")]
+    kept = lambda: any(b"typed-long-ago" in file.read_bytes() for file in files if file.exists())      # noqa: E731
+    with app.app_context():
+        db.session.execute(db.text("PRAGMA secure_delete = OFF"))                 # some systems have it on from the start
+        for gifts_too in (True, False):                                           # a switch beside the field stores the key once more, in another place
+            cfg_set("tiktok", {"sign_api_key": "typed-long-ago " * 4, "guest_gifts": gifts_too})
+    assert kept()
+    monkeypatch.setattr(tiktok, "threading", SimpleNamespace(Thread=lambda **_how: SimpleNamespace(start=lambda: None)))
+    monkeypatch.setattr(room, "load", lambda: None)
+    monkeypatch.setattr(tiktok, "connect", lambda _username: None)
+    monkeypatch.setattr(logbook, "_cleared", threading.Event())
+    for _start in range(2):
+        tiktok.start_background()
+        with app.app_context():
+            logbook.shrink()                                 # its thread does this right after the start
+        with app.app_context():
+            assert cfg_get("tiktok") == {"guest_gifts": False}, "everything else stays"
+            assert "typed" not in db.session.get(KeyValue, "tiktok").value
+        assert not kept()
+
+
+@pytest.fixture()
+def hours(monkeypatch):
+    """The waits between two tries take no time: how many seconds of them are over, and how often the signing service had been asked by when."""
+    over = SimpleNamespace(seconds=0.0, asked=[])
+    over.until = lambda end: max(times for at, times in over.asked if at < end)
+
+    class Quick:
+        def __getattr__(self, name):
+            return getattr(asyncio, name)
+
+        @staticmethod
+        async def sleep(seconds):
+            if seconds == 1:                             # the look at the connection once a second
+                return await asyncio.sleep(1)
+            over.asked.append((over.seconds, len(Page.signed)))
+            over.seconds += seconds
+            await asyncio.sleep(0.001)
+    monkeypatch.setattr(tiktok, "asyncio", Quick())
+    return over
+
+
+@pytest.mark.parametrize("what", ["it refuses", "it is silent", "no way to TikTok's socket", "TikTok hangs up every time"])
+def test_the_signing_service_is_not_hammered(fake_tiktok, hours, monkeypatch, what):
+    """It lets everybody connect only so often in an hour, and every one of these tries counts there. An outage of an evening must not use that up,
+    or the streamer goes on waiting when it is over."""
+    if what == "it refuses":
+        monkeypatch.setattr(Page, "signing", 502)
+    elif what == "it is silent":
+        monkeypatch.setattr(tiktok, "SIGN_TIMEOUT", 0.05)
+        monkeypatch.setattr(Page, "silent", 0.2)
+    elif what == "TikTok hangs up every time":
+        monkeypatch.setattr(Page, "hangs_up", True)
+    else:
+        monkeypatch.setattr(Page, "push_server", "ws://127.0.0.1:9/nothing")
+    tiktok.connect("streamer")
+    wait_for(lambda: hours.seconds >= 7200, 60)
+    first, both = hours.until(3600), hours.until(7200)
+    assert 10 <= first <= 18 and both - first <= 12, (first, both)
+    wait_for(lambda: tiktok.status()["state"] == "error")
+
+
+def test_too_many_connections_and_how_long_to_wait(fake_tiktok, hours, monkeypatch):
+    """The service says when it can be asked again. That is what TikNova does, and what the streamer reads."""
+    monkeypatch.setattr(Page, "signing", 429)
+    monkeypatch.setattr(Page, "refusal", {"Retry-After": "1199"})
+    tiktok.connect("streamer")
+    wait_for(lambda: tiktok.status()["state"] == "error")
+    assert tiktok.status()["error"] == "Too many connections to TikTok in a short time. The next try follows by itself in 20 min."
+    wait_for(lambda: hours.seconds >= 7200, 60)
+    assert hours.until(7200) == 6, hours.asked
+    monkeypatch.setattr(Page, "signing", 200)
+    wait_for(lambda: tiktok.status()["state"] == "connected")
+
+
+def test_a_refusal_without_a_number_is_still_a_refusal(fake_tiktok, monkeypatch):
+    monkeypatch.setattr(Page, "signing", 429)
+    tiktok.connect("streamer")
+    wait_for(lambda: tiktok.status()["state"] == "error")
+    assert tiktok.status()["error"] == "Too many connections to TikTok in a short time. The next try follows by itself in 5 min."

@@ -26,6 +26,7 @@ TikNova is built on the work of others. Each component stays under its own licen
 | Component | Licence |
 |---|---|
 | TikTokLive, TikTokLiveProto | AGPL-3.0 with an additional permission (section 18) for overlay tools, games and bots, which TikNova uses |
+| What TikTokLive is built on: httpx, httpcore, websockets, protobuf, idna; pydantic, betterproto2, pyee, anyio, h11, attrs, six, websockets-proxy, ffmpy, EulerApiSdk (Copyright (c) 2025 EulerStream); python-socks, mashumaro, async-timeout; certifi; python-dateutil | BSD-3-Clause; MIT; Apache-2.0; MPL-2.0; Apache-2.0 and BSD-3-Clause |
 | pynput | LGPL-3.0 |
 | edge-tts | LGPL-3.0-only and MIT |
 | Flask, Flask-SQLAlchemy | BSD-3-Clause |
@@ -34,7 +35,7 @@ TikNova is built on the work of others. Each component stays under its own licen
 | psutil, pywebview, Microsoft Edge WebView2 SDK (in the Windows download only) | BSD-3-Clause |
 | yt-dlp | Unlicense |
 | Pillow | MIT-CMU |
-| Qt, Qt WebEngine and PySide6 (in the Linux download only) | LGPL-3.0; Qt WebEngine contains Chromium (BSD-3-Clause and [others](https://doc.qt.io/qt-6/qtwebengine-licensing.html)). They lie as separate files in the folder `_internal/PySide6` and may be replaced there |
+| Qt, Qt WebEngine and PySide6 (in the Linux download only) | LGPL-3.0; Qt WebEngine contains Chromium (BSD-3-Clause and [others](https://doc.qt.io/qt-6/qtwebengine-licensing.html)). They lie as separate files in the folder `_internal/PySide6` and may be replaced there. The parts of Qt that are only offered under the GPL are not among them (`scripts/linux_parts.py`) |
 | QtPy (in the Linux download only) | MIT |
 | pywhispercpp and whisper.cpp | MIT |
 | NumPy | BSD-3-Clause |
