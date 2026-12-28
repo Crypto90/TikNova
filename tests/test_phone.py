@@ -201,7 +201,7 @@ def test_a_level_that_is_newer_than_the_game_comes_with_its_card(both):
     def change(shop):
         shop.told = {"member": "5 €", "standalone": "https://vacuumadventure.com/#download", "offers": [{"id": "one", "levels": 1, "price": "4 €", "kofi": "abcdef"}, {"id": "bad", "levels": 1, "price": "no price", "kofi": "abcdef"},
                                                                                                                           {"id": "all", "levels": 0, "price": "25 €", "kofi": "ghijkl", "until": "2099-12-31", "then": "39 €"}, {"id": "over", "levels": 15, "price": "20 €", "kofi": "mnopqr", "until": "2020-01-31", "then": "39 €"},
-                                                                                                                          {"id": "odd", "levels": 5, "price": "10 €", "kofi": "stuvwx", "until": "2099-13-41", "then": "39 €"}]}
+                                                                                                                          {"id": "odd", "levels": 5, "price": "10 €", "kofi": "stuvwx", "until": "2099-02-30", "then": "39 €"}]}
         for level in ("pinball", "later", "broken"):
             shop.pack(level, {f"js/home_{level}.js": b"HOME.PLACES." + level.encode() + b" = {};"})
         shop.more = {"pinball": {"since": day, "shots": 3, "card": card}, "later": {"needs": 99, "shots": 40, "since": "2020-01-01", "card": card}, "broken": {"card": {**card, "gifts": {"sock": [9, "ring", None, None]}}}, "moon": {"since": day, "shots": 2}}
@@ -211,7 +211,7 @@ def test_a_level_that_is_newer_than_the_game_comes_with_its_card(both):
     both.act("look")
     now = both.computer.levels()
     assert now["known"][-3:] == ["pinball", "later", "broken"] and set(now["about"]) == {"pinball", "later"} and now["faces"]["broken"]["name"] == "Broken", "without a card that can be read it has its plain name"
-    assert now["shop"]["price"] == "5 €" and [(offer["id"], offer.get("until"), offer.get("then")) for offer in now["shop"]["offers"]] == [("one", None, None), ("all", "2099-12-31", "39 €"), ("over", None, None), ("odd", None, None)] and now["about"]["pinball"]["card"]["gifts"]["sock"] == ["Bumpers", "ring", "{0} hands out rings", None]
+    assert now["shop"]["price"] == "5 €" and [(offer["id"], offer["price"], offer.get("until"), offer.get("then")) for offer in now["shop"]["offers"]] == [("one", "4 €", None, None), ("all", "25 €", "2099-12-31", "39 €"), ("over", "39 €", None, None), ("odd", "10 €", None, None)] and now["about"]["pinball"]["card"]["gifts"]["sock"] == ["Bumpers", "ring", "{0} hands out rings", None]
     both.act("redeem", code=ONE)
     assert "newer version" in both.act("choose", level="later")["error"]
     both.act("redeem", code=ALL)

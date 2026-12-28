@@ -10,7 +10,7 @@
      levels.known()                  { shop, known, open, faces, about }: what the page is told (_open_levels in tiknova/alone.py)
      levels.act(action, data)        redeem { code }, choose { level }, lost { email }, refresh, release, look: { success, error, got }
      levels.scripts(level)           a promise of what a level that is open brings along, and for one that is newer than the game its card, or null
-     levels.offer(what)              the address on Ko-fi that belongs to "one", "five", "all" or "member", or ""
+     levels.offer(what)              the address on Ko-fi that belongs to an offer ("one", "all"…) or "member", or ""
      levels.keepUp()                 now and then: once a day it looks after what was bought
      levels.rest(website)            when what was asked of the shop has come; with true, also what was asked of the website
 
@@ -96,10 +96,11 @@
   // ── What there is to buy (shop() in tiknova/levels_info.py) ──
   const isPrice = function (text) { return typeof text === "string" && text.length > 0 && text.length <= 14 && /\d/.test(text); };
   const isOffer = function (offer) { return plain(offer) && /^[a-z0-9-]{1,20}$/.test(String(offer.id)) && Number.isInteger(offer.levels) && offer.levels >= 0 && offer.levels <= 1000 && isPrice(offer.price) && typeof offer.kofi === "string" && /^[A-Za-z0-9]{4,24}$/.test(offer.kofi); };
-  /** A launch price says how long it is there and what comes after it. After that day nothing is said of it any more. */
+  /** A launch price says how long it is there and what comes after it. After that day it costs what comes after it. */
   const launch = function (offer) {
     const now = new Date(), day = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
-    return /^\d{4}-\d\d-\d\d$/.test(offer.until) && !isNaN(new Date(offer.until + "T12:00")) && isPrice(offer.then) && day <= offer.until ? { until: offer.until, then: offer.then } : {};
+    const until = offer.until, real = typeof until === "string" && /^\d{4}-\d\d-\d\d$/.test(until) && new Date(until + "T12:00").getDate() === Number(until.slice(8));      // 30 February would roll on into March
+    return !real || !isPrice(offer.then) ? {} : day <= until ? { until: until, then: offer.then } : { price: offer.then };
   };
   const APP = /^https:\/\/(?:(?:www\.)?vacuumadventure\.(?:com|de|net|app)|github\.com\/Crypto90\/VacuumAdventure)(?:\/[\w./#-]*)?$/;
   const sells = function (INFO, said) {

@@ -18905,7 +18905,7 @@
 "{0} sent {1}": "{0} đã gửi {1}",
 "{0} · {1} coins": "{0} · {1} xu",
 "Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows sẽ hỏi ngay bây giờ liệu TikNova có được dùng micro không, và người xem của bạn có thể nhìn thấy. Hãy quay lại trò chơi, mở TikNova như bình thường rồi bấm nút này một lần ở đó.",
-"Launch price until {0}, then {1}.": "Giá ra mắt đến hết {0}, sau đó là {1}."
+"Launch price until {0}, then {1}.": "Giá ra mắt đến hết ngày {0}, sau đó là {1}."
 },
 "th": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>เพิ่มโอเวอร์เลย์ลงในโปรแกรมสตรีมของคุณ</1> ใน OBS: Sources (แหล่งที่มา) → + → Browser (เบราว์เซอร์) แล้ววางลิงก์ของโอเวอร์เลย์ ใน TikTok LIVE Studio: Add Source → Link ลิงก์ทั้งหมดอยู่ในแท็บ Overlays",
