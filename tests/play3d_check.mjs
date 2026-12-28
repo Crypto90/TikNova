@@ -240,6 +240,23 @@ function wrapped(angle) { return Math.atan2(Math.sin(angle), Math.cos(angle)); }
   check("on a clean floor it rests", idle.steer === 0 && idle.throttle === 0);
 }
 
+// 8b. Two jars stand jammed, and the plan knows nothing of them (the user, 28 Dec 2026: in two films the robot did nothing but push against one).
+{
+  const W = 24, D = 16, SHAPE = [{ x: 0, z: 0, r: 0.98 }], BRUSH = { z: 0.12, r: 1.02 }, walls = [P3.box(0, -9, 13, 1), P3.box(0, 9, 13, 1), P3.box(-13, 0, 1, 10), P3.box(13, 0, 1, 10)];
+  const plan = { radius: 200, rounds: [], boxes: walls, soft: [] }, world = { radius: 200, rounds: [{ x: 3, z: 3.2, r: 0.9 }, { x: -6, z: -2, r: 0.7 }], boxes: walls, soft: [] };
+  const floor = P3.Floor(THREE, { width: W, depth: D, cell: 0.125, looks: [{}, {}] }), start = { x: 10, z: 6, heading: Math.PI }, reach = P3.Reach(world, SHAPE, BRUSH, W, D, start), nav = P3.Nav(floor, plan, 1.15, W, D);
+  floor.shape((x, z) => (P3.gap(world, x, z) > 0.02 && reach(x, z) ? 1 : 0)); floor.fill(() => 1);
+  const full = floor.sum, rider = Object.assign(P3.Rider({ radius: 0.98, speed: 4.4, turn: 2.6, grip: 9, pivot: true, shape: SHAPE }), start), lanes = P3.Lanes(floor, plan, nav, { shape: SHAPE, width: W, depth: D, speed: 4.4, turn: 2.6, brush: BRUSH, round: true });
+  let seconds = 0, at = { x: start.x, z: start.z, t: 0 }, longest = 0, pushed = 0;
+  for (; seconds < 400 && floor.sum / full > 0.01; seconds += 1 / 60) {
+    const way = lanes.step(seconds * 1000, 1 / 60, rider); rider.step(1 / 60, way.throttle, way.steer, world);
+    floor.clean(rider.x + Math.sin(rider.heading) * BRUSH.z, rider.z + Math.cos(rider.heading) * BRUSH.z, BRUSH.r, 1e9);
+    if (Math.hypot(rider.x - at.x, rider.z - at.z) > 0.5) at = { x: rider.x, z: rider.z, t: seconds }; else { longest = Math.max(longest, seconds - at.t); if (seconds - at.t > 1.2) pushed += 1 / 60; }
+  }
+  check("a jar that does not give way holds it up for a moment only", longest < 4.5 && pushed < 5, "longest " + longest.toFixed(1) + " s, " + pushed.toFixed(1) + " s in all");
+  check("… and the room gets clean all the same", floor.sum / full <= 0.01 && seconds < 240, seconds.toFixed(0) + " s, " + (floor.sum / full * 100).toFixed(1) + " % left");
+}
+
 // ── The names of viewers in the scene ──
 for (const [what, aspect, fov, place] of [["from above, tall", 0.5625, 74, [0, 9, 0.01]], ["behind it, tall", 0.5625, 74, [0, 3.2, 5.2]], ["far away, tall", 0.5625, 62, [0, 14, 22]], ["behind it, wide", 1.7778, 56, [0, 3.2, 5.2]]]) {
   const camera = new THREE.PerspectiveCamera(fov, aspect, 0.1, 200), at = { x: 0, z: 0 }, high = aspect < 1 ? 960 : 540, edge = high * aspect;

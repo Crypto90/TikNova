@@ -1087,11 +1087,22 @@
       });
       return list;
     }
-    let now_ = null, way = null, last = { x: 0, z: 0, at: 0 }, back = 0, side = 1, idle = 0;
+    let now_ = null, way = null, last = { x: 0, z: 0, h: 0, at: 0 }, back = 0, side = 1, idle = 0;
+    // What it cannot push away (a jar with a wall behind it) it remembers for a while, or it would come back to it again and again: for a viewer it then does nothing but push for ten seconds.
+    const HELD = 1000, held = [], blocked = function (x, z) { return held.some(function (one) { return Math.hypot(x - one.x, z - one.z) < one.r; }); };
+    const moves = function (now, rider) { if (Math.hypot(rider.x - last.x, rider.z - last.z) > 0.3 || Math.abs(rider.heading - last.h) > 0.6) last = { x: rider.x, z: rider.z, h: rider.heading, at: now }; };
+    const forget = function (now) { const many = held.length; for (let n = many - 1; n >= 0; n--) if (now > held[n].until) held.splice(n, 1); if (held.length !== many) nav.shut(held); };
+    const retreat = function (now, rider) {
+      held.push({ x: rider.x + Math.sin(rider.heading) * (body + 0.7), z: rider.z + Math.cos(rider.heading) * (body + 0.7), r: body + 0.6, until: now + 60000 }); if (held.length > 10) held.shift(); nav.shut(held);
+      back = now + 600; side = -side; last.at = now; return { steer: side * 0.6, throttle: -0.7 };
+    };
+    /** It was held in the middle of a lane: that lane ends here, and goes on behind it. */
+    const part = function (lane, s, way_) { const on = s + way_ * (2 * body + 1.2), far = way_ > 0 ? lane.b : lane.a; if ((far - on) * way_ > 0.5) { const more = { dir: lane.dir, at: lane.at, row: lane.row, a: way_ > 0 ? on : lane.a, b: way_ > 0 ? lane.b : on, done: false, tries: 0 }; if (lane.rim) { more.rim = true; rims.push(more); } else { all.push(more); rows[lane.row].push(more); } } if (way_ > 0) lane.b = Math.max(lane.a, s); else lane.a = Math.min(lane.b, s); };
     function route(rider, to) {                                   // the way to a place: straight there if nothing stands between, otherwise around it
       const far = Math.hypot(to.x - rider.x, to.z - rider.z);
-      let clear = true;
-      for (let s = 0.3; s < far && clear; s += 0.3) clear = P3.gap(world, rider.x + (to.x - rider.x) * s / far, rider.z + (to.z - rider.z) * s / far) >= body - 0.02;
+      let clear = !blocked(to.x, to.z);
+      if (!clear) return null;
+      for (let s = 0.3; s < far && clear; s += 0.3) { const x = rider.x + (to.x - rider.x) * s / far, z = rider.z + (to.z - rider.z) * s / far; clear = P3.gap(world, x, z) >= body - 0.02 && !(held.length && blocked(x, z)); }
       if (clear) return [to];
       nav.worth.fill(0); nav.worth[nav.index(to.x, to.z)] = 1;
       const path = nav.path(rider.x, rider.z, [0.5]);
@@ -1108,7 +1119,7 @@
           if (much < 0.06 || lane.tries > 2) { lane.done = true; return; }
           const beside = lane.rim ? 0 : [-1, 1].filter(function (n) { return (rows[lane.row + n] || []).some(function (next) { return !next.done && next.a < lane.b && next.b > lane.a; }); }).length;
           [[lane.a, 1], [lane.b, -1]].forEach(function (end) {
-            const p = point(lane, end[0]), cost = Math.hypot(p.x - rider.x, p.z - rider.z) + (beside > 1 ? 9 : 0) - 3 * much + 4 * lane.tries;      // a lane in the middle of tall grass comes later: it begins at an edge and works its way across
+            const p = point(lane, end[0]); if (held.length && blocked(p.x, p.z)) return; const cost = Math.hypot(p.x - rider.x, p.z - rider.z) + (beside > 1 ? 9 : 0) - 3 * much + 4 * lane.tries;      // a lane in the middle of tall grass comes later: it begins at an edge and works its way across
             if (cost < least) { least = cost; best = { lane: lane, way: end[1], from: p }; }
           });
         });
@@ -1140,15 +1151,16 @@
       if (!spot) {
         nav.survey(); skip.forEach(function (one, index) { if (now < one.until) nav.worth[index] = 0; });
         const path = nav.path(rider.x, rider.z, [2.5, 0.3, 0.004], [0, 14, 44]);      // crumbs beside its way are taken along: nobody likes to come back for them
+        if (!path && held.length) { held.shift(); nav.shut(held); return { steer: 0, throttle: 0 }; }      // only behind such places something is left: once more, the oldest first
         if (!path) { lanes.what = "rest"; return rest.step(now, dt, rider); }
         const goal = path[path.length - 1]; spot = { path: path, x: goal.x, z: goal.z, index: nav.index(goal.x, goal.z), near: now };
       }
       lanes.what = "spot";
       while (spot.path.length > 1 && Math.hypot(spot.path[0].x - rider.x, spot.path[0].z - rider.z) < 0.6) spot.path.shift();
       if (spot.path.length > 1) spot.near = now;
-      if (now - idle_ > 700 || Math.hypot(rider.x - last.x, rider.z - last.z) > 0.3 || spot.path.length < 2) last = { x: rider.x, z: rider.z, at: now };
+      moves(now, rider); if (now - idle_ > 700 || spot.path.length < 2) last.at = now;
       idle_ = now;
-      if (now - last.at > 2600) { const times = (skip.get(spot.index) || { times: 0 }).times + 1; skip.set(spot.index, { until: now + 12000 * times, times: times }); spot = null; back = now + 600; side = -side; last.at = now; return { steer: side * 0.6, throttle: -0.7 }; }      // something stands in the way that cannot be pushed: back, and first somewhere else
+      if (now - last.at > HELD) { const times = (skip.get(spot.index) || { times: 0 }).times + 1; skip.set(spot.index, { until: now + 12000 * times, times: times }); spot = null; return retreat(now, rider); }      // something stands in the way that cannot be pushed: back, and first somewhere else
       const p = spot.path[0];
       return go(aim(rider, p.x, p.z), spot.path.length > 1 ? 1 : 0.55);
     }
@@ -1157,15 +1169,15 @@
     lanes.step = function (now, dt, rider) {
       if (now < back) { last.at = now; return { steer: side * 0.6, throttle: -0.7 }; }
       if (now - idle > 700) { now_ = way = null; last.at = now; }  // somebody else was driving: it looks around anew
-      idle = now;
+      idle = now; if (held.length) forget(now);
       if (!now_) {
         now_ = choose(rider); way = null;
         if (!now_) return pick(now, dt, rider);
         way = route(rider, now_.from); if (now_.run) now_.run.done = true; else now_.lane.tries += 1;
-        if (!way) { if (now_.lane) now_.lane.done = true; now_ = null; return { steer: 0, throttle: 0 }; }
+        if (!way) { if (now_.lane && !held.length) now_.lane.done = true; now_ = null; return { steer: 0, throttle: 0 }; }
       }
-      if (Math.hypot(rider.x - last.x, rider.z - last.z) > 0.3) last = { x: rider.x, z: rider.z, at: now };
-      if (now - last.at > 2600) { back = now + 600; side = -side; last.at = now; now_ = null; return { steer: side * 0.6, throttle: -0.7 }; }      // something holds it: back, and another lane
+      moves(now, rider);
+      if (now - last.at > HELD) { if (now_.lane && !way) part(now_.lane, now_.lane.dir === "x" ? rider.x : rider.z, now_.way); now_ = null; return retreat(now, rider); }      // something holds it: back, and another lane
       const lane = now_.lane;
       if (way) {
         lanes.what = "way";
@@ -1718,6 +1730,12 @@
     const wide = cols * 2, high = rows * 2, many = wide * high, price = new Float32Array(many), cost = new Float32Array(many), from = new Int32Array(many), NEAR = 1.6;      // NEAR: from how far its brushes still reach the middle of a square
     const fx = function (node) { return (node % wide + 0.5) / 2 - width / 2; }, fz = function (node) { return depth / 2 - (Math.floor(node / wide) + 0.5) / 2; };
     for (let node = 0; node < many; node++) { const room = P3.gap(world, fx(node), fz(node)); price[node] = room >= clearance ? 1 : room >= clearance - 0.25 ? 2 : room > 0.4 ? 30 : 0; }      // what it costs to go through here; 0: something stands there
+    const shut = new Map();
+    /** Places [{ x, z, r }] where something stands that is not in the plan, such as a jar that is caught between the robot and a wall: no way leads through them until they are named no longer. */
+    nav.shut = function (list) {
+      shut.forEach(function (was, node) { price[node] = was; }); shut.clear();
+      list.forEach(function (one) { for (let node = 0; node < many; node++) if (price[node] && Math.hypot(fx(node) - one.x, fz(node) - one.z) < one.r) { shut.set(node, price[node]); price[node] = 0; } });
+    };
     /** How much dirt lies in every square; looked at a few times a second. */
     nav.survey = function () {
       worth.fill(0);

@@ -15,12 +15,26 @@ Living room and garden are free and part of the app, like everything the game it
 Whoever has the level gets it within a day. If the level needs something new in the app's own files, raise GAME in
 tiknova/levels_info.py and release the app first: apps that are older keep the level they have. "pack" notices when that was forgotten.
 
-**A new level** needs no new version of the app. It brings what the app cannot know: paid/home/cards/<level>.json with its name, its line, what waits there and what the
+**A new level** needs no new version of the app. It brings what the app cannot know: paid/home/cards/apart/<level>.json with its name, its line, what waits there and what the
 gifts are called there, in every language, and its picture beside it (<level>.webp, 16 to 9; tiknova/levels_cards.py says how both are written). Its script
 (paid/home/js/home_<level>.js) puts its tune into HOME.TUNES and what is felt there into HOME.FEEL.places; a band for the brushes, a drink or a kind of dirt
 nobody had before goes into HOME.BANDS, HOME.DRINKS, HOME.BITS and so on in the same way. Sounds only it has lie in paid/home/sounds (home-….mp3; how many
 takes there are: HOME.TAKES). Then "list", "cards", "pack", and upload: the apps show it within a day. Pack it from the state of the app that was released last:
 with changes in the app's own files that are not out yet it would wait for them. Do not add it to DECKS or to the pages of the app as well.
+
+**The two forms of a level.** The first levels that came after the app have their card in the signed list, and there it stays for good: the apps of that time know
+a level by its card alone and would lose it, also where it was bought. Their cards lie in paid/home/cards. The list has no room for a thousand cards, so the
+levels after them go out in the new form: the list has the English name alone, the pack brings the card and its picture (look/card.json, look/card.webp), and
+name, line and description are on the website, one signed file for each language (media/words). Their cards lie in paid/home/cards/apart, where older copies of
+this script do not look: those stop there instead of putting the card into the list. paid/home/apart.json names the levels that went out like this. "pack" adds
+to it only if it is told to, once for each level, and never takes one away:
+
+    python3 scripts/home_levels.py pack <folder> --key ~/TikNova-levels.key --apart <level>       (for two of them --apart twice)
+
+The first time is the switch: the apps that can read the new form have to be out by then, and from then on "pack" takes no new level in the old one. It stops if a
+card would disappear from the list or come back into it. It writes the words files into <folder>/words and into the website; with a key that is not the app's,
+which is a trial, only into the folder, and then it leaves apart.json alone as well. The website goes online first, then the packs, the list last. After that
+"python3 paid/website/tools/upload.py --words" says whether the list and the words fit together.
 
 **When a level came out** stands in paid/home/since.json. "pack" writes the day of today there for a level it has not packed before, and the apps mark it as
 new for seven days. If it is uploaded on a later day, put that day in and pack again. "" is a level that was there from the start: it never was new.
@@ -55,8 +69,9 @@ PUBLIC, PAID = ROOT / "static" / "js" / "games", ROOT / "paid" / "home"
 MODELS = ROOT / "static" / "models" / "home"
 INFO = ROOT / "tiknova" / "levels_info.py"
 PAGE = ROOT / "templates" / "overlays" / "home.html"
-MOST_LIST = 1_900_000                                # the apps up to 2.4.3 read 2 MB of an answer (MOST_JSON in tiknova/levels.py; 8 MB since then)
-MOST_CARD = 22_000                                   # bytes of a level's picture in the list, which all levels share: cwebp -size 21500 -pass 6 -m 6 -sharp_yuv -af
+MOST_LIST = 2_090_000                                # the apps up to 2.4.3 read 2 MB of an answer, 2,097,152 bytes (MOST_JSON in tiknova/levels.py; 8 MB since then). The cards in the list
+                                                     # stay there for good, 1.85 MB for 35 of them, and a level in the new form adds 0.2 kB: a thousand levels need 2.06 MB, with a 36th card they would not fit
+MOST_CARD = 22_000                                   # bytes of the picture of a card in the list, which all levels share: cwebp -size 21500 -pass 6 -m 6 -sharp_yuv -af
 TABLES = ("gifts", "bits", "rides", "murk")
 LIST = re.compile(r"(\{% for part in \()(.*?)(\) %\})", re.S)
 
@@ -203,22 +218,59 @@ def names_known() -> dict:
     return dict(re.findall(r'(\w+): say\("([^"]+)"\)', re.search(r"places: \{ (.*?) \}", PAGE.read_text(encoding="utf-8")).group(1)))
 
 
-def lacks(game: Game, level: str, files: list) -> list:
+def languages() -> list:
+    """The languages of the app besides English."""
+    return sorted(path.stem for path in (ROOT / "static" / "i18n").glob("[a-z]*.json"))
+
+
+def apart_ids() -> list:
+    """The levels that went out in the new form."""
+    file = PAID / "apart.json"
+    try:
+        ids = json.loads(file.read_text(encoding="utf-8")) if file.is_file() else []
+    except ValueError:
+        ids = None
+    if not isinstance(ids, list) or not all(isinstance(level, str) and levels_cards.ID.match(level) for level in ids):
+        sys.exit("paid/home/apart.json is not a list of levels. Nothing was packed.")
+    return ids
+
+
+def website(kind: str) -> Path:
+    """The folder of the website with one kind of files for the apps: "levels", "shots" or "words"."""
+    return PAID.parent / "website" / "site" / "media" / kind
+
+
+def lies(level: str, folder: Path) -> bool:
+    return any((folder / f"{level}.{kind}").is_file() for kind in ("json", "webp"))
+
+
+def card_folder(level: str) -> Path:
+    """Where the card of a level lies, which says in which form it goes out: cards/apart for the new one, cards for the list."""
+    return PAID / "cards" / "apart" if lies(level, PAID / "cards" / "apart") else PAID / "cards"
+
+
+def lacks(game: Game, level: str, files: list, apart) -> list:
     """What a level that is newer than the app does not bring yet, in words."""
-    cards, script = PAID / "cards", game.path(game.places[level]).read_text(encoding="utf-8")
+    cards, script = card_folder(level), game.path(game.places[level]).read_text(encoding="utf-8")
+    new_form = cards.name == "apart"
+    where = "paid/home/cards/apart" if new_form or level in apart else "paid/home/cards"
     if not levels_cards.ID.match(level):
         return ["its id: small letters and digits only, a letter first"]
+    if level in apart and not new_form or new_form and lies(level, PAID / "cards"):
+        return [f"its card in {where} alone, both files: from paid/home/cards an older copy of this script would put it into the list"]
     if not (cards / f"{level}.json").is_file() or not (cards / f"{level}.webp").is_file():
-        return [f"paid/home/cards/{level}.json and {level}.webp"]
+        return [f"{where}/{level}.json and {level}.webp"]
     try:
         said = json.loads((cards / f"{level}.json").read_text(encoding="utf-8"))
         levels_cards.draw_up(cards, level)
     except (ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
-        return [f"a card that can be read: something is missing or misspelt in paid/home/cards/{level}.json ({error!r})"]
-    wrong = [f"a translation: {one}" for one in levels_cards.lacking(cards, level, sorted(path.stem for path in (ROOT / "static" / "i18n").glob("[a-z]*.json")))]
+        return [f"a card that can be read: something is missing or misspelt in {where}/{level}.json ({error!r})"]
+    wrong = [f"a translation: {one}" for one in levels_cards.lacking(cards, level, languages())]
     if levels_cards.read(levels_cards.draw_up(cards, level)) is None:
         wrong.append(f"a card the app can read: texts up to {levels_cards.MOST_TEXT} signs, a WebP of up to {levels_cards.MOST_PICTURE // 1000} kB, \"{{0}}\" for who sent it in what the stream is told")
-    if (size := (cards / f"{level}.webp").stat().st_size) > MOST_CARD:
+    if new_form and not (website("levels") / f"{level}.webp").is_file():
+        wrong.append(f"its picture on the website, paid/website/site/media/levels/{level}.webp: whoever does not have the level yet sees that one")
+    if not new_form and (size := (cards / f"{level}.webp").stat().st_size) > MOST_CARD:
         wrong.append(f"a smaller picture: {level}.webp has {size} bytes, up to {MOST_CARD} are fine (cwebp -size 21500 -pass 6 -m 6 -sharp_yuv -af); the website keeps the large one")
     drawn = set(re.findall(r"^  A\.(\w+) = ", (ROOT / "static" / "js" / "art.js").read_text(encoding="utf-8"), re.M))
     wrong += [f"the drawing {row[1]} (static/js/art.js does not have it)" for row in said["gifts"].values() if row[1] not in drawn | set(said.get("drawings") or {})]
@@ -228,10 +280,66 @@ def lacks(game: Game, level: str, files: list) -> list:
     return wrong
 
 
-def newer(game: Game, levels: dict) -> dict:
+def newer(game: Game, levels: dict, apart) -> dict:
     """The levels the app does not know by itself, with what each of them still lacks."""
     known = names_known()
-    return {level: lacks(game, level, files) for level, files in levels.items() if level not in known}
+    return {level: lacks(game, level, files, apart) for level, files in levels.items() if level not in known}
+
+
+def in_the_new_form(before: dict, levels: dict, names: dict, add: list, trial: bool) -> list:
+    """The levels whose pack brings their card: those of paid/home/apart.json, and those that are added now. How a level went out stays for good, so nothing is
+    packed if a card would disappear from the list or come back into it."""
+    named, today = apart_ids(), time.strftime("%Y-%m-%d", time.gmtime())
+    apart, out = list(dict.fromkeys([*named, *add])), days()
+    went = {entry["id"]: "card" in entry for entry in before.get("levels", []) if "card" in entry or entry["id"] not in names}
+    wrong = [f"{level}: its card is in the list and has to stay there. The apps from before the new form would lose the level, also where it was bought"
+             for level, card in went.items() if card and (level in apart or level in names or level not in levels)]
+    wrong += [f"{level}: it went out in the new form, but paid/home/apart.json does not name it. Is this the newest state of the private repository?"
+              for level, card in went.items() if not card and level not in apart]
+    wrong += [f"{level}: it is to go out in the new form, but there is no such level in paid/home/js that is newer than the app" for level in apart if level not in levels or level in names]
+    for level in [level for level in levels if level not in names and level not in named and level not in went]:
+        if level in add and not trial and out.get(level, today) < today:
+            wrong.append(f"{level}: paid/home/since.json has an earlier day for it than today. A level that is out keeps its form; if it never was, put the day there on which it comes out")
+        elif level not in add and card_folder(level).name == "apart":
+            wrong.append(f"{level}: its card lies in paid/home/cards/apart, so it goes out in the new form, and for good. Say so once: --apart {level}")
+        elif level not in add and named and before:
+            wrong.append(f"{level}: the list in this folder does not have it, and its card lies in paid/home/cards. Is this the folder of last time? New levels have their card in paid/home/cards/apart")
+    if wrong:
+        sys.exit("\n".join(["Nothing was packed. The form in which a level went out stays for good:", *(f"  {one}" for one in wrong)]))
+    return apart
+
+
+def days() -> dict:
+    """The day each level came out."""
+    return json.loads((PAID / "since.json").read_text(encoding="utf-8")) if (PAID / "since.json").is_file() else {}
+
+
+def held_words(file: Path, language: str, key: bytes):
+    """(the file as it is, what it says) of a words file that was signed with this key before, or None."""
+    try:
+        data = file.read_bytes()
+        said = json.loads(data)
+        listed = json.loads(said["list"]) if ed25519.verify(key, said["list"].encode(), ed25519.unb64(said["sig"])) else {}
+        return (data, listed) if listed.get("words") == language and type(listed.get("n")) is int else None
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        return None
+
+
+def words_files(cards: dict, seed: bytes, places: list) -> dict:
+    """{language: its words file}: name, line and description of the levels in the new form, signed. "n" is one more than the highest number in these places,
+    but only if the file says something else than before: an app fetches it again whenever it changes, and never takes one with a lower number."""
+    files, key = {}, ed25519.public(seed)
+    for language in ("en", *languages()):
+        said = {level: levels_cards.says(card, language) for level, card in cards.items()}
+        held = [one for place in places if (one := held_words(place / f"{language}.json", language, key))]
+        highest = max((listed["n"] for _, listed in held), default=0)
+        newest = [(data, listed["levels"]) for data, listed in held if listed["n"] == highest]
+        if newest and all(levels == said for _, levels in newest):
+            files[language] = newest[0][0]
+            continue
+        text = json.dumps({"v": 1, "n": highest + 1, "words": language, "levels": said}, separators=(",", ":"), ensure_ascii=False)
+        files[language] = json.dumps({"list": text, "sig": ed25519.b64(ed25519.sign(seed, text.encode()))}, ensure_ascii=False).encode()
+    return files
 
 
 def write_list(game: Game) -> dict:
@@ -261,16 +369,18 @@ def shielded(plain: dict) -> dict:
     return done
 
 
-def pack(folder: Path, key: Path) -> None:
+def pack(folder: Path, key: Path, add=()) -> None:
     """One zip for each level, and levels.json: what lies in them, signed, so that the app takes nothing that others made."""
     seed = ed25519.unb64(key.read_text(encoding="utf-8").strip())
-    if ed25519.b64(ed25519.public(seed)) not in INFO.read_text(encoding="utf-8"):
+    trial = ed25519.b64(ed25519.public(seed)) not in INFO.read_text(encoding="utf-8")
+    if trial:
         print(f"Careful: this is not the key the app knows ({INFO.name}). It will refuse these packs.")
     game = Game()
-    levels, names = write_list(game), names_known()
-    if any(newer(game, levels).values()):
-        sys.exit("\n".join(["Nothing was packed. These levels still lack something:", *(f"  {level}: {one}" for level, wrong in newer(game, levels).items() for one in wrong)]))
-    cards = {level: levels_cards.draw_up(PAID / "cards", level) for level in levels if level not in names}
+    levels, names, before = write_list(game), names_known(), last_list(folder)
+    apart = in_the_new_form(before, levels, names, list(add), trial)
+    if any(newer(game, levels, apart).values()):
+        sys.exit("\n".join(["Nothing was packed. These levels still lack something:", *(f"  {level}: {one}" for level, wrong in newer(game, levels, apart).items() for one in wrong)]))
+    cards = {level: levels_cards.draw_up(card_folder(level), level) for level in levels if level not in names}
     folder.mkdir(parents=True, exist_ok=True)
     entries, total = [], 0
     scripts = sorted({name for files in levels.values() for name in files if name.endswith(".js")})
@@ -282,32 +392,49 @@ def pack(folder: Path, key: Path) -> None:
                 entry = zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0))          # the same files give the same pack, whenever it is made
                 entry.compress_type = zipfile.ZIP_DEFLATED if name.endswith(".js") else zipfile.ZIP_STORED
                 pack_file.writestr(entry, hard[name[3:]].encode() if name.endswith(".js") else (PAID / name).read_bytes())
+            if place in apart:
+                card = zipfile.ZipInfo("look/card.json", (2026, 1, 1, 0, 0, 0))
+                card.compress_type = zipfile.ZIP_DEFLATED
+                pack_file.writestr(card, json.dumps(cards[place], separators=(",", ":"), ensure_ascii=False).encode())
+                pack_file.writestr(zipfile.ZipInfo("look/card.webp", (2026, 1, 1, 0, 0, 0)), (card_folder(place) / f"{place}.webp").read_bytes())
         data = held.getvalue()
         (folder / f"{place}.zip").write_bytes(data)
         entries.append({"id": place, "name": names.get(place) or cards[place]["texts"][0], "sha256": hashlib.sha256(data).hexdigest(), "size": len(data)})
         total += len(data)
-    before = last_list(folder)
     same = {entry["id"]: entry for entry in before.get("levels", [])}
     changed = [entry["id"] for entry in entries if same.get(entry["id"], {}).get("sha256") != entry["sha256"]]
     mark = {"number": GAME, "sha256": game_mark()}
     if changed and before.get("game", mark)["number"] == GAME and before.get("game", mark) != mark:
         sys.exit("The app's own files have changed since these packs were made. Raise GAME in tiknova/levels_info.py, release the app with it, then pack again.\nNothing was signed; the zips in the folder are new already.")
-    out = json.loads((PAID / "since.json").read_text(encoding="utf-8")) if (PAID / "since.json").is_file() else {}
+    out = days()
     for entry in entries:
         entry["since"] = out.setdefault(entry["id"], time.strftime("%Y-%m-%d", time.gmtime()))
         entry["needs"] = GAME if entry["id"] in changed else same[entry["id"]].get("needs", 1)
         entry["shots"] = shots_of(entry["id"])
-        if entry["id"] in cards:
+        if entry["id"] in cards and entry["id"] not in apart:
             entry["card"] = cards[entry["id"]]
-    sign(folder, seed, {"v": 1, "engine": ENGINE, "game": mark if changed or not before else before["game"], "levels": entries})
+    homes = [folder / "words"] if trial else [folder / "words", website("words")]
+    words = words_files({level: cards[level] for level in apart}, seed, homes) if apart else {}
+    marks = {"words": {language: json.loads(data)["sig"][:16] for language, data in words.items()}} if words else {}        # they tell an app whether it has the newest ones
+    sign(folder, seed, {"v": 1, "engine": ENGINE, "game": mark if changed or not before else before["game"], **marks, "levels": entries})
+    fresh = [language for language, data in words.items() if before.get("words", {}).get(language) != marks["words"][language]]
+    for home in homes if words else ():
+        home.mkdir(parents=True, exist_ok=True)
+        for language, data in words.items():
+            (home / f"{language}.json").write_bytes(data)
+    if not trial and apart != apart_ids():
+        (PAID / "apart.json").write_text(json.dumps(apart, indent=1) + "\n", encoding="utf-8")
     (PAID / "since.json").write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
     print(f"{len(entries)} packs, {total / 1e6:.1f} MB, in {folder}. To upload: {', '.join(changed) or 'no pack'}, then levels.json and offers.json last.")
+    if words:
+        print(f"Levels in the new form: {len(apart)}. Their words are new in {len(fresh)} of {len(words)} languages. " + ("This was a trial: they are in the folder only, and apart.json is as it was."
+              if trial else "They are in the website, which goes online before the list. After the list: python3 paid/website/tools/upload.py --words"))
 
 
 def shots_of(level: str) -> int:
     """How many large pictures the website has of a level: they are numbered from 1 without a gap."""
     many = 0
-    while (PAID.parent / "website" / "site" / "media" / "shots" / f"{level}-{many + 1}.webp").is_file():
+    while (website("shots") / f"{level}-{many + 1}.webp").is_file():
         many += 1
     return many
 
@@ -322,11 +449,16 @@ def game_mark() -> str:
 
 def last_list(folder: Path) -> dict:
     """What the signed list in this folder says, or nothing if there is none for this version of the game."""
+    file = folder / "levels.json"
     try:
-        listed = json.loads(json.loads((folder / "levels.json").read_text(encoding="utf-8"))["list"])
+        listed = json.loads(json.loads(file.read_text(encoding="utf-8"))["list"])
+        if not all(isinstance(entry["id"], str) for entry in listed["levels"]):
+            raise ValueError
+        return listed if listed["engine"] == ENGINE else {}
     except FileNotFoundError:
         return {}
-    return listed if listed["engine"] == ENGINE else {}
+    except (ValueError, KeyError, TypeError):
+        sys.exit(f"{file} is damaged: it is no list of levels. Nothing was changed. Put the one of last time there: the shop has it as well.")
 
 
 def sign(folder: Path, seed: bytes, listed: dict) -> None:
@@ -370,20 +502,24 @@ if __name__ == "__main__":
     ask.add_argument("what", choices=("sort", "list", "cards", "key", "pack", "shop"))
     ask.add_argument("path", nargs="?", type=Path)
     ask.add_argument("--key", type=Path)
+    ask.add_argument("--apart", action="append", default=[], metavar="LEVEL", help="pack: this level goes out in the new form from now on, and for good")
     given = ask.parse_args()
+    if given.apart and given.what != "pack":
+        ask.error("--apart belongs to pack")
     if given.what == "sort":
         sort_out()
     elif given.what == "list":
         for name, held in write_list(Game()).items():
             print(f"{name:12s} {len(held):4d} files")
     elif given.what == "cards":
-        now = Game()
-        for name, wrong in newer(now, levels_of(now)).items():
-            print("\n".join([f"{name}: {'ready to go out' if not wrong else 'still lacks'}", *(f"  {one}" for one in wrong)]))
+        now, gone = Game(), apart_ids()
+        for name, wrong in newer(now, levels_of(now), gone).items():
+            first = f", the first time with --apart {name}" if card_folder(name).name == "apart" and name not in gone else ""
+            print("\n".join([f"{name}: {'ready to go out' + first if not wrong else 'still lacks'}", *(f"  {one}" for one in wrong)]))
     elif given.what == "key" and given.path:
         new_key(given.path.expanduser())
     elif given.what == "pack" and given.path and given.key:
-        pack(given.path.expanduser(), given.key.expanduser())
+        pack(given.path.expanduser(), given.key.expanduser(), given.apart)
     elif given.what == "shop" and given.path and given.key:
         shop_anew(given.path.expanduser(), given.key.expanduser())
     else:
