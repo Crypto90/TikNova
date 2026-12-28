@@ -120,11 +120,12 @@ jobs:
             --add-data "templates${{ matrix.data_sep }}templates" --add-data "static${{ matrix.data_sep }}static" \
             --add-data "LICENSE${{ matrix.data_sep }}." --add-data "NOTICE.md${{ matrix.data_sep }}." --add-data "licences${{ matrix.data_sep }}licences" \
             --add-binary "libs/*SDL3*${{ matrix.data_sep }}libs" ${GAMES[@]+"${GAMES[@]}"} \
+            $(python scripts/linux_parts.py --leave-out) \
             --collect-submodules tiknova --copy-metadata TikTokLive --copy-metadata yt-dlp --copy-metadata edge-tts --copy-metadata pywebview \
             --hidden-import "pynput.keyboard.${{ matrix.backend }}" --hidden-import "pynput.mouse.${{ matrix.backend }}" \
             app.py
           if [ "$RUNNER_OS" = "macOS" ]; then sh scripts/mac_permissions.sh dist/TikNova.app; fi
-          if [ "$RUNNER_OS" = "Linux" ]; then rm -f dist/TikNova/_internal/libstdc++.so.6 dist/TikNova/_internal/libgcc_s.so.1; fi      # the graphics driver needs those of the system (scripts/linux_age.py)
+          if [ "$RUNNER_OS" = "Linux" ]; then python scripts/linux_parts.py dist/TikNova; fi      # takes out what the window does not need, and stops at what is under the GPL
       - name: The Linux build runs on older and on newer systems, too
         if: runner.os == 'Linux' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch')
         run: python scripts/linux_age.py dist/TikNova

@@ -12,10 +12,11 @@ case "$(uname -s)" in
 esac
 ./venv/bin/python -m PyInstaller --noconfirm --clean --windowed --name "TikNova" --icon "static/icon.png" \
     --add-data "templates:templates" --add-data "static:static" --add-data "LICENSE:." --add-data "NOTICE.md:." --add-data "licences:licences" --add-binary "libs/*SDL3*:libs" \
+    $(./venv/bin/python scripts/linux_parts.py --leave-out) \
     --collect-submodules tiknova --copy-metadata TikTokLive --copy-metadata yt-dlp --copy-metadata edge-tts --copy-metadata pywebview \
     --hidden-import "pynput.keyboard.$BACKEND" --hidden-import "pynput.mouse.$BACKEND" \
     app.py
 if [ "$(uname -s)" = "Darwin" ]; then sh scripts/mac_permissions.sh dist/TikNova.app
-else rm -f dist/TikNova/_internal/libstdc++.so.6 dist/TikNova/_internal/libgcc_s.so.1; fi      # the graphics driver needs those of the system (scripts/linux_age.py)
+else ./venv/bin/python scripts/linux_parts.py dist/TikNova; fi      # needs objdump (package binutils): takes out what the window does not need, and stops at what is under the GPL
 echo
 echo "Done. The app is in dist/"
