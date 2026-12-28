@@ -233,7 +233,8 @@ def test_a_key_of_an_older_version_is_not_in_the_file_any_more(tmp_path):
     kept = lambda: [path.name for path in file.parent.glob(file.name + "*") if b"typed-long-ago" in path.read_bytes()]      # noqa: E731
     assert kept()
     two = Live(tmp_path)
-    assert kept() == [] and two.now()["guest_gifts"] is False, "everything else stays"
+    assert two.until(lambda: kept() == [])                 # it tidies up right after it has begun to answer
+    assert two.now()["guest_gifts"] is False, "everything else stays"
     two.stop()
     assert kept() == []
 

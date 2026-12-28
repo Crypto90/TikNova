@@ -1077,3 +1077,31 @@ def test_nothing_offers_to_write_into_the_tiktok_chat(api):
         text = path.read_text(encoding="utf-8")
         assert "reply_chat" not in text and "send_room_chat" not in text and "chatbot-session" not in text, path.name
     assert "reply_chat" not in api.get("/api/translate/config")["config"]
+
+
+def test_every_kind_that_costs_something_has_its_own_list_of_numbers():
+    for number in range(room.MESSAGES):
+        assert not room.seen(f"GiftEvent {number}")
+    for number in range(3 * room.MESSAGES):
+        assert not room.seen(f"LikeEvent {number}") and not room.seen(f"JoinEvent {number}")
+    for number in range(room.MESSAGES):
+        assert not room.seen(f"CommentEvent {number}") and not room.seen(f"FollowEvent {number}") and not room.seen(f"SubNotifyEvent {number}")
+    assert all(room.seen(f"{kind} {number}") for kind in room.APART for number in (0, 1, room.MESSAGES - 1))
+    assert room.seen(f"LikeEvent {3 * room.MESSAGES - 1}") and not room.seen("LikeEvent 0")
+    assert not room.seen(f"GiftEvent {room.MESSAGES}") and not room.seen("GiftEvent 0"), "the oldest one goes"
+    assert sum(map(len, room._known.values())) == 5 * room.MESSAGES
+
+
+def test_the_numbers_outlive_a_restart_also_in_the_file_of_an_older_version_and_back():
+    room.enter("7")
+    for number in range(room.MESSAGES):
+        room.seen(f"LikeEvent {number}")
+    room.seen("GiftEvent 5"); room.seen("CommentEvent 6")
+    room.save()
+    kept = json.loads(Path(room.FILE).read_text(encoding="utf-8"))
+    assert kept["messages"][-1] == "GiftEvent 5" and kept["messages"][-room.MESSAGES:].count("CommentEvent 6") == 1      # an older version keeps the last 4000
+    kept["messages"] = ["GiftEvent 1", "LikeEvent 2", "JoinEvent 3", "CommentEvent 4", "RoomUserSeqEvent 5"]                 # what one has written
+    room.forget()
+    Path(room.FILE).write_text(json.dumps(kept), encoding="utf-8")
+    room.load()
+    assert all(room.seen(one) for one in kept["messages"]) and not room.seen("GiftEvent 2")

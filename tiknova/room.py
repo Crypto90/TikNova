@@ -19,15 +19,15 @@ from .state import Session, session
 FILE = os.path.join(paths.DATA_DIR, "stream.json")
 SAVE_SECONDS = 30
 COMBO_SECONDS = 5            # after a combo was counted it is written down this soon
-MESSAGES = 4000              # numbers of the latest messages; TikTok repeats a handful after a new connection
+MESSAGES = 4000              # numbers of the latest messages of each group below; TikTok repeats a handful after a new connection
+APART = ("FollowEvent", "SubNotifyEvent", "CommentEvent", "GiftEvent")      # each of these has a list of its own, all others share one: a large LIVE brings thousands of likes and joins a minute, and they must not push a gift out of it
 ROOMS = 20
 
 _lock = threading.RLock()
 _file_lock = threading.Lock()
 _room = ""                                  # the number of the stream; TikTok gives every live a new one
 _rooms: deque[str] = deque(maxlen=ROOMS)    # the latest streams, so none is announced twice
-_order: deque[str] = deque()
-_known: set[str] = set()
+_known: dict[str, dict[str, None]] = {kind: {} for kind in ("", *APART)}      # "GiftEvent 73…" in the order they came, the oldest first
 _kept: dict | None = None                   # the numbers of the stream before a restart, until it is clear that it goes on
 _changed = False
 _saved_at = 0.0
@@ -86,15 +86,16 @@ def late_combos(everything: bool = False) -> list[dict]:
 
 
 def seen(message: str) -> bool:
-    """Whether this message was here before. Remembers it."""
+    """Whether this message, its kind and its number, was here before. Remembers it."""
     global _changed
     with _lock:
-        if message in _known:
+        kind = message.partition(" ")[0]
+        latest = _known[kind if kind in APART else ""]
+        if message in latest:
             return True
-        _known.add(message)
-        _order.append(message)
-        while len(_order) > MESSAGES:
-            _known.discard(_order.popleft())
+        latest[message] = None
+        while len(latest) > MESSAGES:
+            del latest[next(iter(latest))]
         _changed = True
         return False
 
@@ -154,7 +155,8 @@ def save(due: bool = False) -> bool:
         if not _room or (due and (not _changed or time.time() - _saved_at < SAVE_SECONDS)):
             return False
         _changed, _saved_at = False, time.time()
-        data = {"room": _room, "rooms": list(_rooms), "messages": list(_order), "session": _kept or session.saved(),
+        # Gifts come last: an older version reads all of it as one list and keeps the end.
+        data = {"room": _room, "rooms": list(_rooms), "messages": [message for latest in _known.values() for message in latest], "session": _kept or session.saved(),
                 "combos": {key: dict(entry) for key, entry in combos.open.items()}}
     try:
         with _file_lock:
@@ -196,6 +198,8 @@ def forget() -> None:
     global _room, _kept, _changed, _saved_at
     with _lock:
         _room, _kept, _changed, _saved_at = "", None, False, 0.0
-        _rooms.clear(); _order.clear(); _known.clear(); combos.open.clear()
+        _rooms.clear(); combos.open.clear()
+        for latest in _known.values():
+            latest.clear()
     if os.path.exists(FILE):
         os.unlink(FILE)
