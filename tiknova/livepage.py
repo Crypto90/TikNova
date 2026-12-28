@@ -42,7 +42,7 @@ from urllib.parse import quote, unquote, urlsplit
 from . import gamewindow, paths, window as desktop
 from .core import app, cfg_get, logger
 
-WANTED = True                      # the switch "own_page" on the card "TikTok connection", as long as nobody has touched it: this is the one place that says so
+WANTED = False                     # the switch "own_page" on the card "TikTok connection", as long as nobody has touched it: this is the one place that says so
 NAME = paths.APP_NAME + " Reader"
 ORIGIN = "https://www.tiktok.com"
 SAY = {                            # how the script hands a line to the program

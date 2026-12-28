@@ -2838,7 +2838,8 @@
 "While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Während Sie live sind, öffnet TikNova die öffentliche Seite Ihres LIVE bei TikTok in einem Fenster, das niemand sieht, ohne sich anzumelden, und liest dort den Chat und die Geschenke mit. TikTok kann das als einen Zuschauer zählen, und es braucht etwas Arbeitsspeicher dieses Computers.",
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Bringt die Seite nichts oder ist das hier aus, signiert der Dienst EulerStream die Verbindung und erfährt dafür die Nummer des LIVE.",
 "Your LIVE is read from TikTok's own page.": "Ihr LIVE wird von TikToks eigener Seite gelesen.",
-"Your LIVE is read through the service EulerStream.": "Ihr LIVE wird über den Dienst EulerStream gelesen."
+"Your LIVE is read through the service EulerStream.": "Ihr LIVE wird über den Dienst EulerStream gelesen.",
+"New and still being tried out, so it is off until you switch it on.": "Neu und noch in der Erprobung, deshalb aus, bis Sie es einschalten."
 },
 "tl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Idagdag ang mga overlay sa streaming program mo.</1> Sa OBS: Sources → + → Browser, tapos i-paste ang link ng overlay. Sa TikTok LIVE Studio: Add Source → Link. Nasa tab na Overlays ang lahat ng link.",
@@ -3897,7 +3898,8 @@
 "While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Habang naka-live ka, binubuksan ng TikNova ang pampublikong page ng TikTok para sa LIVE mo sa isang window na walang nakakakita, nang hindi nagla-log in, at doon binabasa ang chat at mga gift. Puwede itong bilangin ng TikTok bilang isang viewer, at gumagamit ito ng kaunting memory ng computer na ito.",
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Kung walang dumating mula sa page, o kung naka-off ito, pipirmahan ng EulerStream service ang koneksyon, kaya malalaman nito ang numero ng LIVE.",
 "Your LIVE is read from TikTok's own page.": "Binabasa ang LIVE mo mula sa mismong page ng TikTok.",
-"Your LIVE is read through the service EulerStream.": "Binabasa ang LIVE mo sa pamamagitan ng EulerStream service."
+"Your LIVE is read through the service EulerStream.": "Binabasa ang LIVE mo sa pamamagitan ng EulerStream service.",
+"New and still being tried out, so it is off until you switch it on.": "Bago at sinusubukan pa, kaya naka-off ito hanggang sa i-on mo."
 },
 "zh-TW": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不用開播也能試用。</1>每個疊加層都有「測試」按鈕，「Live」分頁的「測試事件」可以送出虛構的禮物、追蹤和留言。",
@@ -4973,7 +4975,8 @@
 "While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "你直播時，TikNova 會在沒有人看得到的視窗裡開啟你的 LIVE 在 TikTok 上的公開頁面，不登入，並在那裡讀取聊天和禮物。TikTok 可能會把它算成一位觀眾，它也會占用這台電腦的一些記憶體。",
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "如果頁面沒有傳來任何內容，或是關閉這個選項，連線就由 EulerStream 服務簽章，所以該服務會得知這場 LIVE 的編號。",
 "Your LIVE is read from TikTok's own page.": "你的 LIVE 是從 TikTok 自己的頁面讀取的。",
-"Your LIVE is read through the service EulerStream.": "你的 LIVE 是透過 EulerStream 服務讀取的。"
+"Your LIVE is read through the service EulerStream.": "你的 LIVE 是透過 EulerStream 服務讀取的。",
+"New and still being tried out, so it is off until you switch it on.": "這是仍在測試中的新功能，因此在你開啟之前都是關閉的。"
 },
 "ja": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>配信しなくても試せます。</1>どのオーバーレイにもテストボタンがあり、「Live」タブの「テストイベント」ではダミーのギフト、フォロー、コメントを送信できます。",
@@ -6145,7 +6148,8 @@
 "While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "配信中、TikNovaはあなたのLIVEのTikTok公開ページを、誰にも見えないウィンドウでログインせずに開き、そこからチャットとギフトを読み取ります。TikTokがこれを視聴者1人として数えることがあり、このパソコンのメモリも少し使います。",
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "ページから何も届かないとき、またはオフのときは、接続の署名をEulerStreamというサービスが行うため、LIVEの番号がそのサービスに伝わります。",
 "Your LIVE is read from TikTok's own page.": "あなたのLIVEはTikTokのページから読み取られています。",
-"Your LIVE is read through the service EulerStream.": "あなたのLIVEはEulerStreamというサービスを通して読み取られています。"
+"Your LIVE is read through the service EulerStream.": "あなたのLIVEはEulerStreamというサービスを通して読み取られています。",
+"New and still being tried out, so it is off until you switch it on.": "新しくまだ試験中の機能のため、オンにするまではオフになっています。"
 },
 "es": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Pruébalo sin transmitir en vivo.</1> Todos los overlays tienen botones de prueba, y “Eventos de prueba” en la pestaña Live envía regalos, seguidores y mensajes de chat ficticios.",
@@ -7294,7 +7298,8 @@
 "While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Mientras transmites en vivo, TikNova abre la página pública de tu LIVE en TikTok en una ventana que nadie ve, sin iniciar sesión, y lee allí el chat y los regalos. TikTok puede contarla como un espectador, y ocupa algo de memoria de este ordenador.",
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Si la página no trae nada, o si lo desactivas, el servicio EulerStream firma la conexión y para eso recibe el número del LIVE.",
 "Your LIVE is read from TikTok's own page.": "Tu LIVE se lee desde la propia página de TikTok.",
-"Your LIVE is read through the service EulerStream.": "Tu LIVE se lee a través del servicio EulerStream."
+"Your LIVE is read through the service EulerStream.": "Tu LIVE se lee a través del servicio EulerStream.",
+"New and still being tried out, so it is off until you switch it on.": "Es nuevo y todavía está a prueba, por eso está desactivado hasta que lo actives."
 },
 "fr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Essayez sans passer en direct.</1> Chaque overlay a ses boutons de test, et « Événements de test » dans l'onglet Live envoie de faux cadeaux, follows et messages.",
@@ -8373,7 +8378,8 @@
 "While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Pendant votre direct, TikNova ouvre la page publique de votre LIVE sur TikTok dans une fenêtre que personne ne voit, sans se connecter à un compte, et y lit le chat et les cadeaux. TikTok peut la compter comme un spectateur, et elle utilise un peu de mémoire de cet ordinateur.",
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Si la page n'apporte rien, ou si c'est désactivé, le service EulerStream signe la connexion et reçoit pour cela le numéro du LIVE.",
 "Your LIVE is read from TikTok's own page.": "Votre LIVE est lu depuis la page de TikTok.",
-"Your LIVE is read through the service EulerStream.": "Votre LIVE est lu par l'intermédiaire du service EulerStream."
+"Your LIVE is read through the service EulerStream.": "Votre LIVE est lu par l'intermédiaire du service EulerStream.",
+"New and still being tried out, so it is off until you switch it on.": "Nouveau et encore à l'essai, donc désactivé tant que vous ne l'activez pas."
 },
 "pt": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Experimente sem entrar ao vivo.</1> Todos os overlays têm botões de teste, e “Eventos de teste” na aba Live envia presentes, seguidores e mensagens de chat fictícios.",
@@ -9395,7 +9401,8 @@
 "While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Enquanto você está ao vivo, o TikNova abre a página pública da sua LIVE no TikTok em uma janela que ninguém vê, sem fazer login, e lê ali o chat e os presentes. O TikTok pode contá-la como um espectador, e ela ocupa um pouco da memória deste computador.",
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Se a página não trouxer nada, ou com isto desligado, o serviço EulerStream assina a conexão e, para isso, recebe o número da LIVE.",
 "Your LIVE is read from TikTok's own page.": "Sua LIVE é lida na própria página do TikTok.",
-"Your LIVE is read through the service EulerStream.": "Sua LIVE é lida por meio do serviço EulerStream."
+"Your LIVE is read through the service EulerStream.": "Sua LIVE é lida por meio do serviço EulerStream.",
+"New and still being tried out, so it is off until you switch it on.": "É novo e ainda está em teste, por isso fica desligado até você ligar."
 },
 "it": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Aggiungi gli overlay al tuo programma di streaming.</1> In OBS: Sorgenti → + → Browser, poi incolla il link dell'overlay. In TikTok LIVE Studio: Aggiungi sorgente → Link. Trovi tutti i link nella scheda Overlays.",
@@ -10443,7 +10450,8 @@
 "While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Mentre sei in diretta, TikNova apre la pagina pubblica della tua LIVE su TikTok in una finestra che nessuno vede, senza accedere a un account, e lì legge la chat e i regali. TikTok può contarla come uno spettatore, e occupa un po' di memoria di questo computer.",
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Se la pagina non porta nulla, o se questa opzione è disattivata, il servizio EulerStream firma la connessione e per questo riceve il numero della LIVE.",
 "Your LIVE is read from TikTok's own page.": "La tua LIVE viene letta dalla pagina di TikTok.",
-"Your LIVE is read through the service EulerStream.": "La tua LIVE viene letta tramite il servizio EulerStream."
+"Your LIVE is read through the service EulerStream.": "La tua LIVE viene letta tramite il servizio EulerStream.",
+"New and still being tried out, so it is off until you switch it on.": "È una novità ancora in prova, quindi resta disattivata finché non la attivi."
 },
 "pl": {
 "+{0} light-years #few": "+{0} lata świetlne",
@@ -11609,7 +11617,8 @@
 "While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Gdy nadajesz, TikNova otwiera publiczną stronę twojego LIVE na TikToku w oknie, którego nikt nie widzi, bez logowania, i odczytuje tam czat i prezenty. TikTok może policzyć ją jako jednego widza, a ona zajmuje trochę pamięci tego komputera.",
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Jeśli strona nic nie przyniesie albo gdy to wyłączysz, połączenie podpisuje usługa EulerStream i w tym celu poznaje numer transmisji LIVE.",
 "Your LIVE is read from TikTok's own page.": "Twój LIVE jest odczytywany z własnej strony TikToka.",
-"Your LIVE is read through the service EulerStream.": "Twój LIVE jest odczytywany przez usługę EulerStream."
+"Your LIVE is read through the service EulerStream.": "Twój LIVE jest odczytywany przez usługę EulerStream.",
+"New and still being tried out, so it is off until you switch it on.": "To nowość, która jest jeszcze testowana, więc pozostaje wyłączona, dopóki jej nie włączysz."
 },
 "tr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Canlı yayına geçmeden deneyin.</1> Her overlayin Test düğmeleri var; Live sekmesindeki “Test olayları” ise deneme amaçlı hediye, takip ve sohbet mesajı gönderir.",
@@ -12678,7 +12687,8 @@
 "While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Siz yayındayken TikNova, LIVE yayınınızın TikTok'taki herkese açık sayfasını kimsenin görmediği bir pencerede oturum açmadan açar ve sohbeti ve hediyeleri oradan okur. TikTok bunu bir izleyici olarak sayabilir ve sayfa bu bilgisayarın belleğinden biraz kullanır.",
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Sayfadan hiçbir şey gelmezse veya bu kapalıysa bağlantıyı EulerStream hizmeti imzalar ve bunun için LIVE numarasını öğrenir.",
 "Your LIVE is read from TikTok's own page.": "LIVE yayınınız TikTok'un kendi sayfasından okunuyor.",
-"Your LIVE is read through the service EulerStream.": "LIVE yayınınız EulerStream hizmeti üzerinden okunuyor."
+"Your LIVE is read through the service EulerStream.": "LIVE yayınınız EulerStream hizmeti üzerinden okunuyor.",
+"New and still being tried out, so it is off until you switch it on.": "Yeni ve hâlâ deneniyor, bu yüzden siz açana kadar kapalıdır."
 },
 "ru": {
 "+{0} light-years #few": "+{0} световых года",
@@ -13848,7 +13858,8 @@
 "While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Пока вы в эфире, TikNova открывает общедоступную страницу вашего LIVE в TikTok в окне, которого никто не видит, без входа в аккаунт, и читает там чат и подарки. TikTok может посчитать её за одного зрителя, и она занимает часть памяти этого компьютера.",
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Если страница ничего не приносит или если это выключено, подключение подписывает сервис EulerStream и для этого узнаёт номер эфира LIVE.",
 "Your LIVE is read from TikTok's own page.": "Ваш LIVE читается с собственной страницы TikTok.",
-"Your LIVE is read through the service EulerStream.": "Ваш LIVE читается через сервис EulerStream."
+"Your LIVE is read through the service EulerStream.": "Ваш LIVE читается через сервис EulerStream.",
+"New and still being tried out, so it is off until you switch it on.": "Это новая функция, она ещё проверяется, поэтому выключена, пока вы её не включите."
 },
 "id": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Coba dulu tanpa live.</1> Setiap overlay punya tombol Tes, dan “Event tes” di tab Live mengirim gift, follow, dan pesan chat bohongan.",
@@ -14965,7 +14976,8 @@
 "While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Selama Anda live, TikNova membuka halaman publik LIVE Anda di TikTok dalam jendela yang tidak terlihat siapa pun, tanpa masuk ke akun, lalu membaca chat dan gift di sana. TikTok mungkin menghitungnya sebagai satu penonton, dan halaman itu memakai sebagian memori komputer ini.",
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Kalau halaman itu tidak membawa apa-apa, atau kalau ini nonaktif, layanan EulerStream menandatangani koneksinya dan untuk itu mengetahui nomor LIVE tersebut.",
 "Your LIVE is read from TikTok's own page.": "LIVE Anda dibaca dari halaman TikTok sendiri.",
-"Your LIVE is read through the service EulerStream.": "LIVE Anda dibaca lewat layanan EulerStream."
+"Your LIVE is read through the service EulerStream.": "LIVE Anda dibaca lewat layanan EulerStream.",
+"New and still being tried out, so it is off until you switch it on.": "Baru dan masih diuji coba, jadi nonaktif sampai Anda mengaktifkannya."
 },
 "nl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Voeg overlays toe aan je streamprogramma.</1> In OBS: Bronnen → + → Browser, en plak daar de link van de overlay. In TikTok LIVE Studio: Bron toevoegen → Link. Alle links staan op het tabblad Overlays.",
@@ -15952,7 +15964,8 @@
 "While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Terwijl je live bent, opent TikNova de openbare pagina van je LIVE bij TikTok in een venster dat niemand ziet, zonder in te loggen, en leest daar de chat en de cadeaus. TikTok kan dat als één kijker tellen, en het kost wat geheugen van deze computer.",
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Brengt de pagina niets of staat dit uit, dan ondertekent de dienst EulerStream de verbinding en krijgt daarvoor het nummer van de LIVE te weten.",
 "Your LIVE is read from TikTok's own page.": "Je LIVE wordt gelezen vanaf TikToks eigen pagina.",
-"Your LIVE is read through the service EulerStream.": "Je LIVE wordt gelezen via de dienst EulerStream."
+"Your LIVE is read through the service EulerStream.": "Je LIVE wordt gelezen via de dienst EulerStream.",
+"New and still being tried out, so it is off until you switch it on.": "Nieuw en nog in de testfase, dus uit totdat je het inschakelt."
 },
 "uk": {
 "+{0} light-years #few": "+{0} світлові роки",
@@ -17044,7 +17057,8 @@
 "While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Поки ви в ефірі, TikNova відкриває загальнодоступну сторінку вашого LIVE у TikTok у вікні, якого ніхто не бачить, без входу в обліковий запис, і читає там чат і подарунки. TikTok може порахувати її як одного глядача, і вона займає частину пам'яті цього комп'ютера.",
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Якщо сторінка нічого не приносить або якщо це вимкнено, підключення підписує сервіс EulerStream і для цього дізнається номер ефіру LIVE.",
 "Your LIVE is read from TikTok's own page.": "Ваш LIVE читається з власної сторінки TikTok.",
-"Your LIVE is read through the service EulerStream.": "Ваш LIVE читається через сервіс EulerStream."
+"Your LIVE is read through the service EulerStream.": "Ваш LIVE читається через сервіс EulerStream.",
+"New and still being tried out, so it is off until you switch it on.": "Це нова функція, її ще перевіряють, тому вона вимкнена, доки ви її не ввімкнете."
 },
 "ms": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Tambah overlay pada program penstriman anda.</1> Dalam OBS: Sumber → + → Pelayar (Browser), kemudian tampal pautan overlay. Dalam TikTok LIVE Studio: Add Source → Link. Semua pautan ada dalam tab Overlays.",
@@ -18058,7 +18072,8 @@
 "While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Semasa anda bersiaran langsung, TikNova membuka halaman awam LIVE anda di TikTok dalam tetingkap yang tidak dilihat sesiapa, tanpa log masuk, dan membaca sembang serta hadiah di situ. TikTok mungkin mengiranya sebagai seorang penonton, dan halaman itu menggunakan sedikit memori komputer ini.",
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Jika halaman itu tidak membawa apa-apa, atau jika ini dimatikan, perkhidmatan EulerStream menandatangani sambungan itu dan mengetahui nombor LIVE tersebut untuk tujuan itu.",
 "Your LIVE is read from TikTok's own page.": "LIVE anda dibaca dari halaman TikTok sendiri.",
-"Your LIVE is read through the service EulerStream.": "LIVE anda dibaca melalui perkhidmatan EulerStream."
+"Your LIVE is read through the service EulerStream.": "LIVE anda dibaca melalui perkhidmatan EulerStream.",
+"New and still being tried out, so it is off until you switch it on.": "Baharu dan masih diuji, jadi ia dimatikan sehingga anda menghidupkannya."
 },
 "vi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Dùng thử mà không cần phát trực tiếp.</1> Lớp phủ nào cũng có nút thử, còn “Sự kiện thử nghiệm” trong tab Live sẽ gửi quà, lượt theo dõi và tin nhắn giả lập.",
@@ -19144,7 +19159,8 @@
 "While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Khi bạn đang live, TikNova mở trang công khai của phiên LIVE đó trên TikTok trong một cửa sổ không ai nhìn thấy, không đăng nhập, và đọc trò chuyện cùng quà tặng ở đó. TikTok có thể tính trang này là một người xem, và nó dùng một phần bộ nhớ của máy tính này.",
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Nếu trang không mang lại gì, hoặc khi tắt tùy chọn này, dịch vụ EulerStream ký cho kết nối và vì thế sẽ biết số của phiên LIVE.",
 "Your LIVE is read from TikTok's own page.": "Phiên LIVE của bạn đang được đọc từ chính trang của TikTok.",
-"Your LIVE is read through the service EulerStream.": "Phiên LIVE của bạn đang được đọc qua dịch vụ EulerStream."
+"Your LIVE is read through the service EulerStream.": "Phiên LIVE của bạn đang được đọc qua dịch vụ EulerStream.",
+"New and still being tried out, so it is off until you switch it on.": "Tính năng mới và vẫn đang được thử nghiệm, nên sẽ tắt cho đến khi bạn bật."
 },
 "th": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>เพิ่มโอเวอร์เลย์ลงในโปรแกรมสตรีมของคุณ</1> ใน OBS: Sources (แหล่งที่มา) → + → Browser (เบราว์เซอร์) แล้ววางลิงก์ของโอเวอร์เลย์ ใน TikTok LIVE Studio: Add Source → Link ลิงก์ทั้งหมดอยู่ในแท็บ Overlays",
@@ -20226,7 +20242,8 @@
 "While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "ขณะที่คุณไลฟ์ TikNova จะเปิดหน้าเว็บสาธารณะของ LIVE ของคุณบน TikTok ในหน้าต่างที่ไม่มีใครเห็น โดยไม่เข้าสู่ระบบ แล้วอ่านแชทและของขวัญจากที่นั่น TikTok อาจนับเป็นผู้ชมหนึ่งคน และหน้านี้ใช้หน่วยความจำของคอมพิวเตอร์เครื่องนี้บางส่วน",
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "ถ้าหน้านั้นไม่ส่งอะไรมา หรือเมื่อปิดตัวเลือกนี้ บริการ EulerStream จะเป็นผู้ลงลายเซ็นให้การเชื่อมต่อ จึงได้รับทราบหมายเลขของ LIVE ด้วย",
 "Your LIVE is read from TikTok's own page.": "กำลังอ่าน LIVE ของคุณจากหน้าเว็บของ TikTok เอง",
-"Your LIVE is read through the service EulerStream.": "กำลังอ่าน LIVE ของคุณผ่านบริการ EulerStream"
+"Your LIVE is read through the service EulerStream.": "กำลังอ่าน LIVE ของคุณผ่านบริการ EulerStream",
+"New and still being tried out, so it is off until you switch it on.": "เป็นฟีเจอร์ใหม่ที่ยังอยู่ระหว่างทดลอง จึงปิดไว้จนกว่าคุณจะเปิดใช้"
 },
 "ko": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>라이브를 시작하지 않고도 사용해 볼 수 있습니다.</1> 모든 오버레이에 테스트 버튼이 있으며, Live 탭의 \"테스트 이벤트\"로 가상의 선물, 팔로우, 채팅 메시지를 보낼 수 있습니다.",
@@ -21351,7 +21368,8 @@
 "While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "라이브하는 동안 TikNova가 아무에게도 보이지 않는 창에서 로그인 없이 내 LIVE의 TikTok 공개 페이지를 열고, 거기서 채팅과 선물을 읽습니다. TikTok이 이를 시청자 한 명으로 셀 수 있으며, 이 컴퓨터의 메모리를 일부 사용합니다.",
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "페이지에서 아무것도 오지 않거나 이 옵션을 끄면 EulerStream 서비스가 연결에 서명하며, 이를 위해 LIVE 번호가 그 서비스에 전달됩니다.",
 "Your LIVE is read from TikTok's own page.": "TikTok 자체 페이지에서 LIVE를 읽고 있습니다.",
-"Your LIVE is read through the service EulerStream.": "EulerStream 서비스를 통해 LIVE를 읽고 있습니다."
+"Your LIVE is read through the service EulerStream.": "EulerStream 서비스를 통해 LIVE를 읽고 있습니다.",
+"New and still being tried out, so it is off until you switch it on.": "아직 시험 중인 새 기능이라 직접 켜기 전까지는 꺼져 있습니다."
 },
 "ro": {
 "+{0} light-years #few": "+{0} ani-lumină",
@@ -22458,7 +22476,8 @@
 "While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Cât ești live, TikNova deschide pagina publică a LIVE-ului tău de pe TikTok într-o fereastră pe care n-o vede nimeni, fără autentificare, și citește acolo chatul și cadourile. TikTok o poate număra ca pe un spectator, iar pagina ocupă o parte din memoria acestui computer.",
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Dacă pagina nu aduce nimic sau dacă opțiunea e oprită, serviciul EulerStream semnează conexiunea și află pentru asta numărul LIVE-ului.",
 "Your LIVE is read from TikTok's own page.": "LIVE-ul tău este citit de pe pagina TikTok.",
-"Your LIVE is read through the service EulerStream.": "LIVE-ul tău este citit prin serviciul EulerStream."
+"Your LIVE is read through the service EulerStream.": "LIVE-ul tău este citit prin serviciul EulerStream.",
+"New and still being tried out, so it is off until you switch it on.": "Este o noutate aflată încă în teste, așa că rămâne oprită până o pornești."
 },
 "cs": {
 "+{0} light-years #few": "+{0} světelné roky",
@@ -23498,7 +23517,8 @@
 "While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Když vysíláte, otevře TikNova veřejnou stránku vašeho LIVE na TikToku v okně, které nikdo nevidí, bez přihlášení, a čte na ní chat a dárky. TikTok ji může počítat jako jednoho diváka a zabere část paměti tohoto počítače.",
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Když stránka nic nepřinese nebo když je tohle vypnuté, připojení podepisuje služba EulerStream, a proto se dozví číslo LIVE vysílání.",
 "Your LIVE is read from TikTok's own page.": "Vaše LIVE se čte z vlastní stránky TikToku.",
-"Your LIVE is read through the service EulerStream.": "Vaše LIVE se čte přes službu EulerStream."
+"Your LIVE is read through the service EulerStream.": "Vaše LIVE se čte přes službu EulerStream.",
+"New and still being tried out, so it is off until you switch it on.": "Je to novinka, která se ještě zkouší, proto je vypnutá, dokud ji nezapnete."
 },
 "sv": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Testa utan att gå live.</1> Varje overlay har testknappar, och ”Testhändelser” på fliken Live skickar påhittade gåvor, följare och chattmeddelanden.",
@@ -24507,7 +24527,8 @@
 "While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Medan du är live öppnar TikNova den offentliga sidan för din LIVE hos TikTok i ett fönster som ingen ser, utan att logga in, och läser chatten och gåvorna där. TikTok kan räkna den som en tittare, och den använder en del av den här datorns minne.",
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Om sidan inte ger något, eller när det här är av, signerar tjänsten EulerStream anslutningen och får veta LIVE-sändningens nummer för det.",
 "Your LIVE is read from TikTok's own page.": "Din LIVE läses från TikToks egen sida.",
-"Your LIVE is read through the service EulerStream.": "Din LIVE läses via tjänsten EulerStream."
+"Your LIVE is read through the service EulerStream.": "Din LIVE läses via tjänsten EulerStream.",
+"New and still being tried out, so it is off until you switch it on.": "Nytt och fortfarande under utprovning, så det är av tills du slår på det."
 },
 "el": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Προσθέστε overlays στο πρόγραμμα του stream σας.</1> Στο OBS: Πηγές → + → Browser και επικολλήστε τον σύνδεσμο του overlay. Στο TikTok LIVE Studio: Add Source → Link. Όλοι οι σύνδεσμοι βρίσκονται στην καρτέλα «Overlays».",
@@ -25527,7 +25548,8 @@
 "While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Όσο είστε live, το TikNova ανοίγει τη δημόσια σελίδα του LIVE σας στο TikTok σε ένα παράθυρο που δεν βλέπει κανείς, χωρίς σύνδεση σε λογαριασμό, και διαβάζει εκεί τη συνομιλία και τα δώρα. Το TikTok μπορεί να τη μετρήσει ως έναν θεατή, και χρησιμοποιεί λίγη από τη μνήμη αυτού του υπολογιστή.",
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Αν η σελίδα δεν φέρει τίποτα ή αν αυτό είναι ανενεργό, η υπηρεσία EulerStream υπογράφει τη σύνδεση και γι' αυτό μαθαίνει τον αριθμό του LIVE.",
 "Your LIVE is read from TikTok's own page.": "Το LIVE σας διαβάζεται από τη σελίδα του TikTok.",
-"Your LIVE is read through the service EulerStream.": "Το LIVE σας διαβάζεται μέσω της υπηρεσίας EulerStream."
+"Your LIVE is read through the service EulerStream.": "Το LIVE σας διαβάζεται μέσω της υπηρεσίας EulerStream.",
+"New and still being tried out, so it is off until you switch it on.": "Είναι νέο και δοκιμάζεται ακόμη, γι' αυτό είναι ανενεργό μέχρι να το ενεργοποιήσετε."
 },
 "hu": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Próbáld ki élő adás nélkül.</1> Minden overlayhez vannak tesztgombok, a Live lapon pedig a „Tesztesemények” kitalált ajándékokat, követéseket és chatüzeneteket küld.",
@@ -26565,7 +26587,8 @@
 "While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "Amíg élőben vagy, a TikNova bejelentkezés nélkül megnyitja a LIVE-od nyilvános TikTok-oldalát egy ablakban, amelyet senki sem lát, és ott olvassa a chatet és az ajándékokat. A TikTok egy nézőnek számíthatja, és a számítógép memóriájából is elfoglal valamennyit.",
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "Ha az oldalról semmi sem érkezik, vagy ha ez ki van kapcsolva, a kapcsolatot az EulerStream szolgáltatás írja alá, és ehhez megtudja a LIVE számát.",
 "Your LIVE is read from TikTok's own page.": "A LIVE-odat a TikNova a TikTok saját oldaláról olvassa.",
-"Your LIVE is read through the service EulerStream.": "A LIVE-odat a TikNova az EulerStream szolgáltatáson keresztül olvassa."
+"Your LIVE is read through the service EulerStream.": "A LIVE-odat a TikNova az EulerStream szolgáltatáson keresztül olvassa.",
+"New and still being tried out, so it is off until you switch it on.": "Új, és még próba alatt áll, ezért ki van kapcsolva, amíg be nem kapcsolod."
 },
 "hi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>बिना लाइव हुए इसे आज़माएँ।</1> हर ओवरले में टेस्ट बटन हैं, और Live टैब का “टेस्ट इवेंट” बटन नकली गिफ़्ट, फ़ॉलो और चैट संदेश भेजता है।",
@@ -27711,7 +27734,8 @@
 "While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "जब आप लाइव होते हैं, तो TikNova आपके LIVE का TikTok वाला सार्वजनिक पेज एक ऐसी विंडो में खोलता है जो किसी को नहीं दिखती, बिना लॉग इन किए, और वहीं से चैट और गिफ़्ट पढ़ता है। TikTok इसे एक दर्शक गिन सकता है, और यह इस कंप्यूटर की कुछ मेमोरी लेता है।",
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "अगर पेज से कुछ न आए, या यह बंद हो, तो EulerStream सेवा कनेक्शन पर सिग्नेचर करती है और इसके लिए उसे LIVE का नंबर बताया जाता है।",
 "Your LIVE is read from TikTok's own page.": "आपका LIVE TikTok के अपने पेज से पढ़ा जा रहा है।",
-"Your LIVE is read through the service EulerStream.": "आपका LIVE EulerStream सेवा के ज़रिए पढ़ा जा रहा है।"
+"Your LIVE is read through the service EulerStream.": "आपका LIVE EulerStream सेवा के ज़रिए पढ़ा जा रहा है।",
+"New and still being tried out, so it is off until you switch it on.": "यह नया है और अभी आज़माया जा रहा है, इसलिए जब तक आप इसे चालू न करें, यह बंद रहता है।"
 },
 "zh-CN": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不开播也能试用。</1>每个叠加层都有测试按钮，“Live”页面的“测试事件”可以发送虚拟的礼物、关注和聊天消息。",
@@ -28782,7 +28806,8 @@
 "While you are live, TikNova opens TikTok's public page of your LIVE in a window that nobody sees, without signing in, and reads the chat and the gifts there. TikTok may count it as one viewer, and it takes some of this computer's memory.": "您直播时，TikNova 会在一个没有人看得到的窗口里打开您的 LIVE 在 TikTok 上的公开页面，不登录，并在那里读取聊天和礼物。TikTok 可能会把它算作一位观众，它也会占用这台电脑的一些内存。",
 "If the page brings nothing, or with this off, the service EulerStream signs the connection and gets to know the number of the LIVE for that.": "如果页面没有传来任何内容，或者关闭此项，连接就由 EulerStream 服务签名，因此该服务会得知这场 LIVE 的编号。",
 "Your LIVE is read from TikTok's own page.": "您的 LIVE 是从 TikTok 自己的页面读取的。",
-"Your LIVE is read through the service EulerStream.": "您的 LIVE 是通过 EulerStream 服务读取的。"
+"Your LIVE is read through the service EulerStream.": "您的 LIVE 是通过 EulerStream 服务读取的。",
+"New and still being tried out, so it is off until you switch it on.": "这是仍在测试中的新功能，因此在您开启之前都是关闭的。"
 },
 "terms": {
 "de": {
