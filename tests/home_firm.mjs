@@ -115,7 +115,7 @@ export const hollow = (C, place) => {
 };
 
 /** A ball as the game would have it: kept inside the place like everything loose, but the balls do not push each other. */
-const ball = (C, place, r, x, y, z, damp) => { const b = place.bodies.loosen({ position: new C.Vec3(x, y, z), quaternion: new C.Quaternion() }, new C.Sphere(r), 0.3, damp); b.collisionFilterGroup = 2; b.collisionFilterMask = 1; b.allowSleep = false; return b; };
+const ball = (C, place, r, x, y, z, damp) => { const b = place.bodies.loosen({ position: new C.Vec3(x, y, z), quaternion: new C.Quaternion(), userData: {} }, new C.Sphere(r), 0.3, damp); b.collisionFilterGroup = 2; b.collisionFilterMask = 1; b.allowSleep = false; return b; };
 const REST = (place) => ({ x: place.start?.x || 0, z: place.start?.z || 0, heading: 0, vx: 0, vz: 0, speed: 0 });
 
 /** Balls thrown the way gifts are (DO.cushion in home.js), at a robot that stands here and there: → { many, air: [those that bounced off nothing one sees], out: [those that are gone] } */
