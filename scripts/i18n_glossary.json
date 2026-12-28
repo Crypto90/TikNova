@@ -1866,7 +1866,7 @@
 "Leaves from the trees": "Laub von den Bäumen",
 "Levels": "Level",
 "Levels you buy work here and in the VacuumAdventure app with the same code. A membership works in all four apps.": "Gekaufte Level gelten mit demselben Code hier und in der App VacuumAdventure. Eine Mitgliedschaft gilt in allen vier Apps.",
-"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "Wohnzimmer und Garten sind kostenlos. Die anderen Level gibt es auf Ko-fi: Kaufen Sie ein einzelnes, fünf oder alle, und was Sie gekauft haben, bleibt für immer Ihres; wenn Sie alle nehmen, gehören auch neue Level dazu. Oder werden Sie Mitglied: Dann ist jedes Level offen, solange Ihre Mitgliedschaft läuft. Ko-fi schickt einen Code per E-Mail; geben Sie ihn hier ein, dann werden die Level heruntergeladen, und Sie können sie auch ohne Verbindung spielen.",
+"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five, 15 or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "Wohnzimmer und Garten sind kostenlos. Die anderen Level gibt es auf Ko-fi: Kaufen Sie ein einzelnes, fünf, 15 oder alle, und was Sie gekauft haben, bleibt für immer Ihres; wenn Sie alle nehmen, gehören auch neue Level dazu. Oder werden Sie Mitglied: Dann ist jedes Level offen, solange Ihre Mitgliedschaft läuft. Ko-fi schickt einen Code per E-Mail; geben Sie ihn hier ein, dann werden die Level heruntergeladen, und Sie können sie auch ohne Verbindung spielen.",
 "Locked": "Gesperrt",
 "Look for my levels again": "Nochmals nach meinen Levels suchen",
 "Magic candy shop": "Magischer Süßigkeitenladen",
@@ -2823,7 +2823,8 @@
 "on": "an",
 "{0} sent {1}": "{0} hat {1} geschickt",
 "{0} · {1} coins": "{0} · {1} Münzen",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows würde jetzt fragen, ob TikNova das Mikrofon verwenden darf, und Ihre Zuschauer könnten das sehen. Gehen Sie zurück ins Spiel, öffnen Sie TikNova wie gewohnt und drücken Sie diesen Knopf dort einmal."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows würde jetzt fragen, ob TikNova das Mikrofon verwenden darf, und Ihre Zuschauer könnten das sehen. Gehen Sie zurück ins Spiel, öffnen Sie TikNova wie gewohnt und drücken Sie diesen Knopf dort einmal.",
+"Launch price until {0}, then {1}.": "Startpreis bis {0}, danach {1}."
 },
 "tl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Idagdag ang mga overlay sa streaming program mo.</1> Sa OBS: Sources → + → Browser, tapos i-paste ang link ng overlay. Sa TikTok LIVE Studio: Add Source → Link. Nasa tab na Overlays ang lahat ng link.",
@@ -3134,7 +3135,7 @@
 "Levels": "Mga level",
 "Levels you buy work here and in the VacuumAdventure app with the same code. A membership works in all four apps.": "Gumagana ang mga level na binibili mo dito at sa VacuumAdventure app gamit ang iisang code. Gumagana ang membership sa lahat ng apat na app.",
 "Living room": "Sala",
-"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "Libre ang sala at garden. Ibinebenta sa Ko-fi ang ibang mga level: bumili ng isa, lima o lahat, at mananatiling sa iyo ang binili mo, kasama ang mga bagong level kung kukunin mo ang lahat. O maging member: bukas ang bawat level hangga't tumatakbo ang membership mo. Magpapadala ang Ko-fi ng code sa e-mail; ilagay ito rito at mada-download ang mga level, kaya malalaro mo rin ang mga ito nang walang koneksyon.",
+"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five, 15 or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "Libre ang sala at garden. Ibinebenta sa Ko-fi ang ibang mga level: bumili ng isa, lima, 15 o lahat, at mananatiling sa iyo ang binili mo, kasama ang mga bagong level kung kukunin mo ang lahat. O maging member: bukas ang bawat level hangga't tumatakbo ang membership mo. Magpapadala ang Ko-fi ng code sa e-mail; ilagay ito rito at mada-download ang mga level, kaya malalaro mo rin ang mga ito nang walang koneksyon.",
 "Look for my levels again": "Hanapin ulit ang mga level ko",
 "Magic candy shop": "Mahiwagang tindahan ng kendi",
 "Making a mess": "Nagkakalat",
@@ -3866,7 +3867,8 @@
 "on": "naka-on",
 "{0} sent {1}": "Nagpadala si {0} ng {1}",
 "{0} · {1} coins": "{0} · {1} coin",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Itatanong ngayon ng Windows kung puwedeng gamitin ng TikNova ang mic, at baka makita iyon ng mga viewer mo. Bumalik sa laro, buksan ang TikNova gaya ng dati at pindutin doon ang button na ito nang isang beses."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Itatanong ngayon ng Windows kung puwedeng gamitin ng TikNova ang mic, at baka makita iyon ng mga viewer mo. Bumalik sa laro, buksan ang TikNova gaya ng dati at pindutin doon ang button na ito nang isang beses.",
+"Launch price until {0}, then {1}.": "Panimulang presyo hanggang {0}, pagkatapos ay {1}."
 },
 "zh-TW": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不用開播也能試用。</1>每個疊加層都有「測試」按鈕，「Live」分頁的「測試事件」可以送出虛構的禮物、追蹤和留言。",
@@ -4178,7 +4180,7 @@
 "Levels": "關卡",
 "Levels you buy work here and in the VacuumAdventure app with the same code. A membership works in all four apps.": "買下的關卡用同一組兌換碼，在這裡和 VacuumAdventure 應用程式都能玩。會員資格適用於全部四個應用程式。",
 "Lights out": "停電",
-"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "客廳和花園免費。其他關卡在 Ko-fi 販售：可以買一個、五個或全部關卡，買下的永遠是你的；買下全部關卡，之後推出的新關卡也包含在內。也可以成為會員：會員期間所有關卡都開放。Ko-fi 會用電子郵件寄來兌換碼；在這裡輸入，關卡就會下載到電腦上，沒有網路也能玩。",
+"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five, 15 or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "客廳和花園免費。其他關卡在 Ko-fi 販售：可以買一個、五個、15 個或全部關卡，買下的永遠是你的；買下全部關卡，之後推出的新關卡也包含在內。也可以成為會員：會員期間所有關卡都開放。Ko-fi 會用電子郵件寄來兌換碼；在這裡輸入，關卡就會下載到電腦上，沒有網路也能玩。",
 "Look for my levels again": "重新尋找我的關卡",
 "Looking for the key": "正在找鑰匙",
 "Making a mess": "正在弄得一團亂",
@@ -4926,7 +4928,8 @@
 "on": "開",
 "{0} sent {1}": "{0} 送出了 {1}",
 "{0} · {1} coins": "{0} · {1} 金幣",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows 現在會詢問是否允許 TikNova 使用麥克風，你的觀眾可能會看到。請返回遊戲，像平常一樣開啟 TikNova，然後在那裡按一次這個按鈕。"
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows 現在會詢問是否允許 TikNova 使用麥克風，你的觀眾可能會看到。請返回遊戲，像平常一樣開啟 TikNova，然後在那裡按一次這個按鈕。",
+"Launch price until {0}, then {1}.": "首發價至 {0} 止，之後為 {1}。"
 },
 "ja": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>配信しなくても試せます。</1>どのオーバーレイにもテストボタンがあり、「Live」タブの「テストイベント」ではダミーのギフト、フォロー、コメントを送信できます。",
@@ -5328,7 +5331,7 @@
 "Laying out the floor": "床を敷いています",
 "Levels you buy work here and in the VacuumAdventure app with the same code. A membership works in all four apps.": "購入したレベルは、同じコードで、ここでもVacuumAdventureアプリでも遊べます。メンバーシップは4つのアプリすべてで有効です。",
 "Lights out": "停電",
-"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "リビングルームと庭は無料です。ほかのレベルはKo-fiで販売しています。1つ、5つ、またはすべてを購入でき、購入したレベルはずっとあなたのものです。すべてを購入すると、今後の新しいレベルも含まれます。メンバーになれば、メンバーシップの期間中はすべてのレベルが開きます。Ko-fiからメールでコードが届きます。ここに入力するとレベルがダウンロードされ、インターネットに接続していなくても遊べます。",
+"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five, 15 or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "リビングルームと庭は無料です。ほかのレベルはKo-fiで販売しています。1つ、5つ、15個、またはすべてを購入でき、購入したレベルはずっとあなたのものです。すべてを購入すると、今後の新しいレベルも含まれます。メンバーになれば、メンバーシップの期間中はすべてのレベルが開きます。Ko-fiからメールでコードが届きます。ここに入力するとレベルがダウンロードされ、インターネットに接続していなくても遊べます。",
 "Look for my levels again": "自分のレベルをもう一度探す",
 "Magic candy shop": "魔法のお菓子屋さん",
 "Making a mess": "散らかしています",
@@ -6082,7 +6085,8 @@
 "on": "オン",
 "{0} sent {1}": "{0}さんが{1}を贈りました",
 "{0} · {1} coins": "{0} · {1}コイン",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "このままだと、TikNovaにマイクの使用を許可するかをWindowsが確認する画面が出て、視聴者に見えるおそれがあります。ゲームに戻り、いつもどおりTikNovaを開いて、そこでこのボタンを一度押してください。"
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "このままだと、TikNovaにマイクの使用を許可するかをWindowsが確認する画面が出て、視聴者に見えるおそれがあります。ゲームに戻り、いつもどおりTikNovaを開いて、そこでこのボタンを一度押してください。",
+"Launch price until {0}, then {1}.": "{0}までの発売記念価格です。その後は{1}になります。"
 },
 "es": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Pruébalo sin transmitir en vivo.</1> Todos los overlays tienen botones de prueba, y “Eventos de prueba” en la pestaña Live envía regalos, seguidores y mensajes de chat ficticios.",
@@ -7214,7 +7218,9 @@
 "on": "activo",
 "{0} sent {1}": "{0} envió {1}",
 "{0} · {1} coins": "{0} · {1} monedas",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows preguntaría ahora si TikNova puede usar el micrófono, y tus espectadores podrían verlo. Vuelve al juego, abre TikNova como siempre y pulsa allí este botón una vez."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows preguntaría ahora si TikNova puede usar el micrófono, y tus espectadores podrían verlo. Vuelve al juego, abre TikNova como siempre y pulsa allí este botón una vez.",
+"Launch price until {0}, then {1}.": "Precio de lanzamiento hasta el {0}, después {1}.",
+"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five, 15 or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "La sala de estar y el jardín son gratuitos. Los demás niveles se venden en Ko-fi: compra uno solo, cinco, 15 o todos, y lo que compraste sigue siendo tuyo para siempre, nuevos niveles incluidos si te los llevas todos. O conviértete en miembro: entonces todos los niveles estarán abiertos mientras dure tu membresía. Ko-fi envía un código por correo electrónico; ingrésalo aquí y se descargan los niveles, para que puedas jugarlos sin conexión también."
 },
 "fr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Essayez sans passer en direct.</1> Chaque overlay a ses boutons de test, et « Événements de test » dans l'onglet Live envoie de faux cadeaux, follows et messages.",
@@ -7582,7 +7588,7 @@
 "Leaking oil drum": "Fût d'huile qui fuit",
 "Leaping fish": "Poissons bondissants",
 "Lights out": "Coupure de courant",
-"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "Le salon et le jardin sont gratuits. Les autres niveaux sont vendus sur Ko-fi : achetez-en un seul, cinq ou tous, et ce que vous avez acheté reste à vous pour de bon, nouveaux niveaux compris si vous les prenez tous. Ou devenez membre : tous les niveaux sont alors ouverts tant que dure votre abonnement. Ko-fi envoie un code par e-mail ; entrez-le ici et les niveaux se téléchargent, vous pouvez donc y jouer aussi sans connexion.",
+"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five, 15 or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "Le salon et le jardin sont gratuits. Les autres niveaux sont vendus sur Ko-fi : achetez-en un seul, cinq, 15 ou tous, et ce que vous avez acheté reste à vous pour de bon, nouveaux niveaux compris si vous les prenez tous. Ou devenez membre : tous les niveaux sont alors ouverts tant que dure votre abonnement. Ko-fi envoie un code par e-mail ; entrez-le ici et les niveaux se téléchargent, vous pouvez donc y jouer aussi sans connexion.",
 "Look for my levels again": "Rechercher à nouveau mes niveaux",
 "Looking for the key": "Recherche de la clé",
 "Magic candy shop": "Confiserie magique",
@@ -8277,7 +8283,8 @@
 "on": "activé",
 "{0} sent {1}": "{0} a envoyé {1}",
 "{0} · {1} coins": "{0} · {1} pièces",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows demanderait maintenant si TikNova peut utiliser le micro, et vos spectateurs pourraient le voir. Retournez au jeu, ouvrez TikNova comme d'habitude et appuyez là-bas une fois sur ce bouton."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows demanderait maintenant si TikNova peut utiliser le micro, et vos spectateurs pourraient le voir. Retournez au jeu, ouvrez TikNova comme d'habitude et appuyez là-bas une fois sur ce bouton.",
+"Launch price until {0}, then {1}.": "Prix de lancement jusqu’au {0}, ensuite {1}."
 },
 "pt": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Experimente sem entrar ao vivo.</1> Todos os overlays têm botões de teste, e “Eventos de teste” na aba Live envia presentes, seguidores e mensagens de chat fictícios.",
@@ -8619,7 +8626,7 @@
 "Leaping fish": "Peixes saltando",
 "Levels you buy work here and in the VacuumAdventure app with the same code. A membership works in all four apps.": "Os níveis que você compra funcionam aqui e no app VacuumAdventure com o mesmo código. A assinatura vale nos quatro apps.",
 "Lights out": "Apagão",
-"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "A sala de estar e o jardim são grátis. Os outros níveis são vendidos no Ko-fi: compre um só, cinco ou todos, e o que você comprou é seu para sempre, com os novos níveis incluídos se você levar todos. Ou vire membro: aí todos os níveis ficam abertos enquanto durar sua assinatura. O Ko-fi envia um código por e-mail; digite-o aqui e os níveis são baixados, para que você também possa jogar sem conexão.",
+"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five, 15 or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "A sala de estar e o jardim são grátis. Os outros níveis são vendidos no Ko-fi: compre um só, cinco, 15 ou todos, e o que você comprou é seu para sempre, com os novos níveis incluídos se você levar todos. Ou vire membro: aí todos os níveis ficam abertos enquanto durar sua assinatura. O Ko-fi envia um código por e-mail; digite-o aqui e os níveis são baixados, para que você também possa jogar sem conexão.",
 "Look for my levels again": "Procurar meus níveis de novo",
 "Mow the lawn while the film runs": "Corte a grama enquanto o filme passa",
 "Mud, sawdust and wet concrete": "Lama, serragem e concreto fresco",
@@ -9283,7 +9290,8 @@
 "on": "ligado",
 "{0} sent {1}": "{0} enviou {1}",
 "{0} · {1} coins": "{0} · {1} moedas",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "O Windows perguntaria agora se o TikNova pode usar o microfone, e seus espectadores poderiam ver isso. Volte ao jogo, abra o TikNova como de costume e aperte este botão lá uma vez."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "O Windows perguntaria agora se o TikNova pode usar o microfone, e seus espectadores poderiam ver isso. Volte ao jogo, abra o TikNova como de costume e aperte este botão lá uma vez.",
+"Launch price until {0}, then {1}.": "Preço de lançamento até {0}, depois {1}."
 },
 "it": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Aggiungi gli overlay al tuo programma di streaming.</1> In OBS: Sorgenti → + → Browser, poi incolla il link dell'overlay. In TikTok LIVE Studio: Aggiungi sorgente → Link. Trovi tutti i link nella scheda Overlays.",
@@ -9643,7 +9651,7 @@
 "Leaking oil drum": "Fusto d'olio che perde",
 "Leaping fish": "Pesci che saltano",
 "Lights out": "Blackout",
-"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "Soggiorno e giardino sono gratuiti. Gli altri livelli si vendono su Ko-fi: comprane uno solo, cinque o tutti, e quello che hai comprato resta tuo per sempre, nuovi livelli compresi se li prendi tutti. Oppure diventa membro: allora ogni livello resta aperto finché dura il tuo abbonamento. Ko-fi invia un codice via e-mail; inseriscilo qui e i livelli verranno scaricati, così potrai giocarci anche senza connessione.",
+"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five, 15 or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "Soggiorno e giardino sono gratuiti. Gli altri livelli si vendono su Ko-fi: comprane uno solo, cinque, 15 o tutti, e quello che hai comprato resta tuo per sempre, nuovi livelli compresi se li prendi tutti. Oppure diventa membro: allora ogni livello resta aperto finché dura il tuo abbonamento. Ko-fi invia un codice via e-mail; inseriscilo qui e i livelli verranno scaricati, così potrai giocarci anche senza connessione.",
 "Looking for the key": "Si cerca la chiave",
 "Making a mess": "Si mette in disordine",
 "Moonquake": "Terremoto lunare",
@@ -10315,7 +10323,8 @@
 "on": "acceso",
 "{0} sent {1}": "{0} ha inviato {1}",
 "{0} · {1} coins": "{0} · {1} monete",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows ora chiederebbe se TikNova può usare il microfono, e i tuoi spettatori potrebbero vederlo. Torna al gioco, apri TikNova come al solito e premi lì questo pulsante una volta."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows ora chiederebbe se TikNova può usare il microfono, e i tuoi spettatori potrebbero vederlo. Torna al gioco, apri TikNova come al solito e premi lì questo pulsante una volta.",
+"Launch price until {0}, then {1}.": "Prezzo di lancio fino al {0}, poi {1}."
 },
 "pl": {
 "+{0} light-years #few": "+{0} lata świetlne",
@@ -10763,7 +10772,7 @@
 "Lantern festival": "Festiwal lampionów",
 "Laying out the floor": "Układamy podłogę",
 "Leaking oil drum": "Cieknąca beczka oleju",
-"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "Salon i ogród są za darmo. Pozostałe poziomy są sprzedawane na Ko-fi: kup jeden, pięć lub wszystkie. To, co kupisz, zostaje Twoje na zawsze, a jeśli weźmiesz wszystkie, dostaniesz też każdy nowy. Możesz też wykupić członkostwo: wtedy każdy poziom jest otwarty, dopóki ono trwa. Ko-fi wysyła kod e-mailem; wpisz go tutaj, a poziomy zostaną pobrane, więc zagrasz w nie także bez połączenia z internetem.",
+"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five, 15 or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "Salon i ogród są za darmo. Pozostałe poziomy są sprzedawane na Ko-fi: kup jeden, pięć, 15 lub wszystkie. To, co kupisz, zostaje Twoje na zawsze, a jeśli weźmiesz wszystkie, dostaniesz też każdy nowy. Możesz też wykupić członkostwo: wtedy każdy poziom jest otwarty, dopóki ono trwa. Ko-fi wysyła kod e-mailem; wpisz go tutaj, a poziomy zostaną pobrane, więc zagrasz w nie także bez połączenia z internetem.",
 "Looking for the key": "Szukamy klucza",
 "Magic candy shop": "Magiczna cukiernia",
 "Making a mess": "Robimy bałagan",
@@ -11465,7 +11474,8 @@
 "on": "wł.",
 "{0} sent {1}": "{0} wysyła {1}",
 "{0} · {1} coins": "{0} · {1} monet",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows zapytałby teraz, czy TikNova może używać mikrofonu, a Twoi widzowie mogliby to zobaczyć. Wróć do gry, otwórz TikNova jak zwykle i naciśnij tam ten przycisk jeden raz."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows zapytałby teraz, czy TikNova może używać mikrofonu, a Twoi widzowie mogliby to zobaczyć. Wróć do gry, otwórz TikNova jak zwykle i naciśnij tam ten przycisk jeden raz.",
+"Launch price until {0}, then {1}.": "Cena na start do {0}, potem {1}."
 },
 "tr": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Canlı yayına geçmeden deneyin.</1> Her overlayin Test düğmeleri var; Live sekmesindeki “Test olayları” ise deneme amaçlı hediye, takip ve sohbet mesajı gönderir.",
@@ -11827,7 +11837,7 @@
 "Laying out the floor": "Zemin döşeniyor",
 "Leaping fish": "Sıçrayan balıklar",
 "Lights out": "Işıklar söndü",
-"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "Oturma odası ve bahçe ücretsizdir. Diğer seviyeler Ko-fi'de satılır: Birini, beşini veya hepsini satın alın. Satın aldıklarınız kalıcı olarak sizin olur; hepsini alırsanız yeni seviyeler de dahildir. Ya da üye olun: Üyeliğiniz sürdüğü sürece her seviye açıktır. Ko-fi e-postayla bir kod gönderir; kodu buraya girin, seviyeler indirilsin, böylece bağlantı olmadan da oynayabilirsiniz.",
+"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five, 15 or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "Oturma odası ve bahçe ücretsizdir. Diğer seviyeler Ko-fi'de satılır: Birini, beşini, 15 tanesini veya hepsini satın alın. Satın aldıklarınız kalıcı olarak sizin olur; hepsini alırsanız yeni seviyeler de dahildir. Ya da üye olun: Üyeliğiniz sürdüğü sürece her seviye açıktır. Ko-fi e-postayla bir kod gönderir; kodu buraya girin, seviyeler indirilsin, böylece bağlantı olmadan da oynayabilirsiniz.",
 "Looking for the key": "Anahtar aranıyor",
 "Magic candy shop": "Sihirli şeker dükkânı",
 "Making a mess": "Ortalık dağıtılıyor",
@@ -12518,7 +12528,8 @@
 "on": "açık",
 "{0} sent {1}": "{0}, {1} gönderdi",
 "{0} · {1} coins": "{0} · {1} jeton",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows şimdi TikNova'nın mikrofonu kullanıp kullanamayacağını sorar ve izleyicileriniz bunu görebilir. Oyuna dönün, TikNova'yı her zamanki gibi açın ve bu düğmeye orada bir kez basın."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows şimdi TikNova'nın mikrofonu kullanıp kullanamayacağını sorar ve izleyicileriniz bunu görebilir. Oyuna dönün, TikNova'yı her zamanki gibi açın ve bu düğmeye orada bir kez basın.",
+"Launch price until {0}, then {1}.": "{0} tarihine kadar lansman fiyatı, sonra {1}."
 },
 "ru": {
 "+{0} light-years #few": "+{0} световых года",
@@ -12961,7 +12972,7 @@
 "Leaping fish": "Прыгающие рыбы",
 "Levels you buy work here and in the VacuumAdventure app with the same code. A membership works in all four apps.": "Купленные уровни работают здесь и в приложении VacuumAdventure с одним и тем же кодом. Подписка действует во всех четырёх приложениях.",
 "Lights out": "Свет погас",
-"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "Гостиная и сад бесплатны. Остальные уровни продаются на Ko-fi: купите один, пять или сразу все, и купленное останется вашим навсегда, а если вы возьмёте все, то и новые уровни тоже. Или оформите подписку: тогда все уровни открыты, пока она действует. Ko-fi присылает код по электронной почте; введите его здесь, и уровни загрузятся, так что играть в них можно и без подключения к интернету.",
+"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five, 15 or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "Гостиная и сад бесплатны. Остальные уровни продаются на Ko-fi: купите один, пять, 15 или сразу все, и купленное останется вашим навсегда, а если вы возьмёте все, то и новые уровни тоже. Или оформите подписку: тогда все уровни открыты, пока она действует. Ko-fi присылает код по электронной почте; введите его здесь, и уровни загрузятся, так что играть в них можно и без подключения к интернету.",
 "Look for my levels again": "Поискать мои уровни ещё раз",
 "Looking for the key": "Ищем ключ",
 "Making a mess": "Наводим беспорядок",
@@ -13672,7 +13683,8 @@
 "on": "вкл.",
 "{0} sent {1}": "{0} отправляет {1}",
 "{0} · {1} coins": "{0} · монет: {1}",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Сейчас Windows спросит, можно ли TikNova использовать микрофон, и зрители могут это увидеть. Вернитесь в игру, откройте TikNova как обычно и нажмите эту кнопку там один раз."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Сейчас Windows спросит, можно ли TikNova использовать микрофон, и зрители могут это увидеть. Вернитесь в игру, откройте TikNova как обычно и нажмите эту кнопку там один раз.",
+"Launch price until {0}, then {1}.": "Стартовая цена до {0} включительно, затем {1}."
 },
 "id": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Coba dulu tanpa live.</1> Setiap overlay punya tombol Tes, dan “Event tes” di tab Live mengirim gift, follow, dan pesan chat bohongan.",
@@ -14772,7 +14784,9 @@
 "on": "aktif",
 "{0} sent {1}": "{0} mengirim {1}",
 "{0} · {1} coins": "{0} · {1} koin",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows sekarang akan bertanya apakah TikNova boleh memakai mikrofon, dan penonton Anda bisa melihatnya. Kembalilah ke game, buka TikNova seperti biasa, lalu tekan tombol ini sekali di sana."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows sekarang akan bertanya apakah TikNova boleh memakai mikrofon, dan penonton Anda bisa melihatnya. Kembalilah ke game, buka TikNova seperti biasa, lalu tekan tombol ini sekali di sana.",
+"Launch price until {0}, then {1}.": "Harga peluncuran hingga {0}, setelah itu {1}.",
+"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five, 15 or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "Ruang tamu dan taman gratis. Level lainnya dijual di Ko-fi: beli satu, lima, 15, atau semuanya, dan apa yang Anda beli akan tetap menjadi milik Anda selamanya, termasuk level baru jika Anda mengambil semuanya. Atau jadilah anggota: maka setiap level terbuka selama keanggotaan Anda berjalan. Ko-fi mengirimkan kode melalui email; masukkan di sini dan levelnya akan diunduh, sehingga Anda dapat memainkannya tanpa koneksi juga."
 },
 "nl": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Voeg overlays toe aan je streamprogramma.</1> In OBS: Bronnen → + → Browser, en plak daar de link van de overlay. In TikTok LIVE Studio: Bron toevoegen → Link. Alle links staan op het tabblad Overlays.",
@@ -15046,7 +15060,7 @@
 "Leaping fish": "Springende vissen",
 "Levels": "Levels",
 "Levels you buy work here and in the VacuumAdventure app with the same code. A membership works in all four apps.": "Levels die je koopt, werken hier en in de VacuumAdventure-app met dezelfde code. Een lidmaatschap werkt in alle vier de apps.",
-"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "Woonkamer en tuin zijn gratis. De andere levels worden verkocht op Ko-fi: koop er één, vijf of allemaal, en wat je hebt gekocht, blijft voor altijd van jou; neem je ze allemaal, dan horen ook nieuwe levels erbij. Of word lid: dan staat elk level open zolang je lidmaatschap loopt. Ko-fi stuurt een code per e-mail; vul die hier in en de levels worden gedownload, zodat je ze ook zonder verbinding kunt spelen.",
+"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five, 15 or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "Woonkamer en tuin zijn gratis. De andere levels worden verkocht op Ko-fi: koop er één, vijf, 15 of allemaal, en wat je hebt gekocht, blijft voor altijd van jou; neem je ze allemaal, dan horen ook nieuwe levels erbij. Of word lid: dan staat elk level open zolang je lidmaatschap loopt. Ko-fi stuurt een code per e-mail; vul die hier in en de levels worden gedownload, zodat je ze ook zonder verbinding kunt spelen.",
 "Look for my levels again": "Opnieuw naar mijn levels zoeken",
 "Making a mess": "Rommel maken",
 "Monsoon rain": "Moessonregen",
@@ -15743,7 +15757,8 @@
 "on": "aan",
 "{0} sent {1}": "{0} stuurde {1}",
 "{0} · {1} coins": "{0} · {1} munten",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows zou nu vragen of TikNova de microfoon mag gebruiken, en je kijkers zouden dat kunnen zien. Ga terug naar het spel, open TikNova zoals altijd en druk daar één keer op deze knop."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows zou nu vragen of TikNova de microfoon mag gebruiken, en je kijkers zouden dat kunnen zien. Ga terug naar het spel, open TikNova zoals altijd en druk daar één keer op deze knop.",
+"Launch price until {0}, then {1}.": "Introductieprijs tot en met {0}, daarna {1}."
 },
 "uk": {
 "+{0} light-years #few": "+{0} світлові роки",
@@ -16086,7 +16101,7 @@
 "Leaking oil drum": "Витік мастила з бочки",
 "Leaping fish": "Риби вистрибують",
 "Levels you buy work here and in the VacuumAdventure app with the same code. A membership works in all four apps.": "Куплені рівні працюють тут і в програмі VacuumAdventure з тим самим кодом. Підписка діє в усіх чотирьох програмах.",
-"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "Вітальня та сад безкоштовні. Інші рівні продаються на Ko-fi: купіть один, п'ять або всі, і куплене назавжди залишиться вашим, а якщо візьмете всі, то й нові рівні теж. Або оформіть підписку: тоді всі рівні відкриті, поки вона діє. Ko-fi надсилає код електронною поштою; введіть його тут, і рівні завантажаться, тож грати в них можна й без підключення до інтернету.",
+"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five, 15 or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "Вітальня та сад безкоштовні. Інші рівні продаються на Ko-fi: купіть один, п'ять, 15 або всі, і куплене назавжди залишиться вашим, а якщо візьмете всі, то й нові рівні теж. Або оформіть підписку: тоді всі рівні відкриті, поки вона діє. Ko-fi надсилає код електронною поштою; введіть його тут, і рівні завантажаться, тож грати в них можна й без підключення до інтернету.",
 "Look for my levels again": "Пошукати мої рівні ще раз",
 "Looking for the key": "Шукаємо ключ",
 "Making a mess": "Робимо безлад",
@@ -16819,7 +16834,8 @@
 "on": "увімк.",
 "{0} sent {1}": "{0} надсилає {1}",
 "{0} · {1} coins": "{0} · монет: {1}",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Зараз Windows запитає, чи можна TikNova використовувати мікрофон, і глядачі можуть це побачити. Поверніться до гри, відкрийте TikNova як зазвичай і натисніть цю кнопку там один раз."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Зараз Windows запитає, чи можна TikNova використовувати мікрофон, і глядачі можуть це побачити. Поверніться до гри, відкрийте TikNova як зазвичай і натисніть цю кнопку там один раз.",
+"Launch price until {0}, then {1}.": "Стартова ціна до {0} включно, потім {1}."
 },
 "ms": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Tambah overlay pada program penstriman anda.</1> Dalam OBS: Sumber → + → Pelayar (Browser), kemudian tampal pautan overlay. Dalam TikTok LIVE Studio: Add Source → Link. Semua pautan ada dalam tab Overlays.",
@@ -17114,7 +17130,7 @@
 "Lake with lanterns": "Tasik tanglung",
 "Laying out the floor": "Memasang lantai",
 "Living room": "Ruang tamu",
-"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "Ruang tamu dan taman adalah percuma. Tahap lain dijual di Ko-fi: beli satu, lima atau kesemuanya, dan apa yang anda beli kekal milik anda selama-lamanya, termasuk tahap baharu jika anda mengambil kesemuanya. Atau jadi ahli: setiap tahap terbuka selagi keahlian anda berjalan. Ko-fi menghantar kod melalui e-mel; masukkannya di sini dan tahap itu dimuat turun, jadi anda boleh memainkannya tanpa sambungan juga.",
+"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five, 15 or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "Ruang tamu dan taman adalah percuma. Tahap lain dijual di Ko-fi: beli satu, lima, 15 atau kesemuanya, dan apa yang anda beli kekal milik anda selama-lamanya, termasuk tahap baharu jika anda mengambil kesemuanya. Atau jadi ahli: setiap tahap terbuka selagi keahlian anda berjalan. Ko-fi menghantar kod melalui e-mel; masukkannya di sini dan tahap itu dimuat turun, jadi anda boleh memainkannya tanpa sambungan juga.",
 "Making a mess": "Membuat sepah",
 "Monkeys throw banana peels": "Monyet membaling kulit pisang",
 "Mow the lawn while the film runs": "Potong rumput semasa filem ditayangkan",
@@ -17817,7 +17833,8 @@
 "on": "hidup",
 "{0} sent {1}": "{0} menghantar {1}",
 "{0} · {1} coins": "{0} · {1} syiling",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows akan bertanya sekarang sama ada TikNova boleh menggunakan mikrofon, dan penonton anda mungkin melihatnya. Kembali ke permainan, buka TikNova seperti biasa dan tekan butang ini sekali di sana."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows akan bertanya sekarang sama ada TikNova boleh menggunakan mikrofon, dan penonton anda mungkin melihatnya. Kembali ke permainan, buka TikNova seperti biasa dan tekan butang ini sekali di sana.",
+"Launch price until {0}, then {1}.": "Harga pelancaran hingga {0}, selepas itu {1}."
 },
 "vi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Dùng thử mà không cần phát trực tiếp.</1> Lớp phủ nào cũng có nút thử, còn “Sự kiện thử nghiệm” trong tab Live sẽ gửi quà, lượt theo dõi và tin nhắn giả lập.",
@@ -18124,7 +18141,7 @@
 "Levels": "Màn chơi",
 "Levels you buy work here and in the VacuumAdventure app with the same code. A membership works in all four apps.": "Màn chơi bạn mua dùng được ở đây và trong ứng dụng VacuumAdventure với cùng một mã. Gói thành viên có hiệu lực trong cả bốn ứng dụng.",
 "Living room": "Phòng khách",
-"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "Phòng khách và khu vườn miễn phí. Các màn chơi khác được bán trên Ko-fi: mua một, năm hoặc tất cả, và những gì bạn đã mua mãi là của bạn, kể cả các màn chơi mới nếu bạn mua tất cả. Hoặc trở thành thành viên: khi đó mọi màn chơi đều mở trong suốt thời gian gói thành viên còn hiệu lực. Ko-fi gửi mã qua email; nhập mã vào đây và các màn chơi sẽ được tải xuống, nên bạn chơi được cả khi không có mạng.",
+"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five, 15 or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "Phòng khách và khu vườn miễn phí. Các màn chơi khác được bán trên Ko-fi: mua một, năm, 15 hoặc tất cả, và những gì bạn đã mua mãi là của bạn, kể cả các màn chơi mới nếu bạn mua tất cả. Hoặc trở thành thành viên: khi đó mọi màn chơi đều mở trong suốt thời gian gói thành viên còn hiệu lực. Ko-fi gửi mã qua email; nhập mã vào đây và các màn chơi sẽ được tải xuống, nên bạn chơi được cả khi không có mạng.",
 "Look for my levels again": "Tìm lại màn chơi của tôi",
 "Magic candy shop": "Tiệm kẹo phép thuật",
 "Making a mess": "Đang bày bừa",
@@ -18887,7 +18904,8 @@
 "on": "bật",
 "{0} sent {1}": "{0} đã gửi {1}",
 "{0} · {1} coins": "{0} · {1} xu",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows sẽ hỏi ngay bây giờ liệu TikNova có được dùng micro không, và người xem của bạn có thể nhìn thấy. Hãy quay lại trò chơi, mở TikNova như bình thường rồi bấm nút này một lần ở đó."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows sẽ hỏi ngay bây giờ liệu TikNova có được dùng micro không, và người xem của bạn có thể nhìn thấy. Hãy quay lại trò chơi, mở TikNova như bình thường rồi bấm nút này một lần ở đó.",
+"Launch price until {0}, then {1}.": "Giá ra mắt đến hết {0}, sau đó là {1}."
 },
 "th": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>เพิ่มโอเวอร์เลย์ลงในโปรแกรมสตรีมของคุณ</1> ใน OBS: Sources (แหล่งที่มา) → + → Browser (เบราว์เซอร์) แล้ววางลิงก์ของโอเวอร์เลย์ ใน TikTok LIVE Studio: Add Source → Link ลิงก์ทั้งหมดอยู่ในแท็บ Overlays",
@@ -19202,7 +19220,7 @@
 "Left to clean": "เหลือต้องทำความสะอาด",
 "Levels": "ด่าน",
 "Levels you buy work here and in the VacuumAdventure app with the same code. A membership works in all four apps.": "ด่านที่คุณซื้อใช้ได้ทั้งที่นี่และในแอป VacuumAdventure ด้วยรหัสเดียวกัน ส่วนการเป็นสมาชิกใช้ได้กับทั้งสี่แอป",
-"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "ห้องนั่งเล่นและสวนเล่นได้ฟรี ด่านอื่นขายบน Ko-fi: ซื้อด่านเดียว ห้าด่าน หรือทั้งหมดก็ได้ สิ่งที่ซื้อแล้วเป็นของคุณตลอดไป และถ้าซื้อทั้งหมดก็รวมด่านใหม่ๆ ด้วย หรือจะสมัครสมาชิกก็ได้: ทุกด่านจะเปิดให้เล่นตลอดช่วงที่คุณเป็นสมาชิก Ko-fi จะส่งรหัสทางอีเมล ป้อนรหัสที่นี่แล้วด่านจะถูกดาวน์โหลด คุณจึงเล่นได้แม้ไม่มีอินเทอร์เน็ต",
+"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five, 15 or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "ห้องนั่งเล่นและสวนเล่นได้ฟรี ด่านอื่นขายบน Ko-fi: ซื้อด่านเดียว ห้าด่าน 15 ด่าน หรือทั้งหมดก็ได้ สิ่งที่ซื้อแล้วเป็นของคุณตลอดไป และถ้าซื้อทั้งหมดก็รวมด่านใหม่ๆ ด้วย หรือจะสมัครสมาชิกก็ได้: ทุกด่านจะเปิดให้เล่นตลอดช่วงที่คุณเป็นสมาชิก Ko-fi จะส่งรหัสทางอีเมล ป้อนรหัสที่นี่แล้วด่านจะถูกดาวน์โหลด คุณจึงเล่นได้แม้ไม่มีอินเทอร์เน็ต",
 "Look for my levels again": "ค้นหาด่านของฉันอีกครั้ง",
 "Making a mess": "กำลังทำให้เลอะเทอะ",
 "Moonquake": "แผ่นดินไหวบนดวงจันทร์",
@@ -19953,7 +19971,8 @@
 "on": "เปิด",
 "{0} sent {1}": "{0} ส่ง {1}",
 "{0} · {1} coins": "{0} · {1} เหรียญ",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "ตอนนี้ Windows จะถามว่าให้ TikNova ใช้ไมค์ได้หรือไม่ และผู้ชมของคุณอาจเห็นได้ กลับไปที่เกม เปิด TikNova ตามปกติ แล้วกดปุ่มนี้ที่นั่นหนึ่งครั้ง"
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "ตอนนี้ Windows จะถามว่าให้ TikNova ใช้ไมค์ได้หรือไม่ และผู้ชมของคุณอาจเห็นได้ กลับไปที่เกม เปิด TikNova ตามปกติ แล้วกดปุ่มนี้ที่นั่นหนึ่งครั้ง",
+"Launch price until {0}, then {1}.": "ราคาเปิดตัวถึง {0} หลังจากนั้น {1}"
 },
 "ko": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>라이브를 시작하지 않고도 사용해 볼 수 있습니다.</1> 모든 오버레이에 테스트 버튼이 있으며, Live 탭의 \"테스트 이벤트\"로 가상의 선물, 팔로우, 채팅 메시지를 보낼 수 있습니다.",
@@ -20280,7 +20299,7 @@
 "Leaves from the trees": "나무에서 떨어지는 나뭇잎",
 "Levels you buy work here and in the VacuumAdventure app with the same code. A membership works in all four apps.": "구매한 레벨은 같은 코드로 여기와 VacuumAdventure 앱에서 모두 쓸 수 있습니다. 멤버십은 네 가지 앱 모두에서 적용됩니다.",
 "Lights out": "정전",
-"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "거실과 정원은 무료입니다. 다른 레벨은 Ko-fi에서 판매합니다. 하나, 다섯 개 또는 전부를 구매할 수 있고, 구매한 레벨은 영원히 내 것입니다. 전부 구매하면 앞으로 나올 새 레벨도 포함됩니다. 멤버가 되는 방법도 있습니다. 멤버십이 유지되는 동안 모든 레벨이 열립니다. Ko-fi에서 이메일로 코드를 보내 드립니다. 여기에 입력하면 레벨이 다운로드되므로 인터넷 연결 없이도 플레이할 수 있습니다.",
+"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five, 15 or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "거실과 정원은 무료입니다. 다른 레벨은 Ko-fi에서 판매합니다. 하나, 다섯 개, 15개 또는 전부를 구매할 수 있고, 구매한 레벨은 영원히 내 것입니다. 전부 구매하면 앞으로 나올 새 레벨도 포함됩니다. 멤버가 되는 방법도 있습니다. 멤버십이 유지되는 동안 모든 레벨이 열립니다. Ko-fi에서 이메일로 코드를 보내 드립니다. 여기에 입력하면 레벨이 다운로드되므로 인터넷 연결 없이도 플레이할 수 있습니다.",
 "Look for my levels again": "내 레벨 다시 찾기",
 "Looking for the key": "열쇠를 찾는 중",
 "Making a mess": "어지르는 중",
@@ -21062,7 +21081,8 @@
 "on": "켜짐",
 "{0} sent {1}": "{0}님이 {1} 보냄",
 "{0} · {1} coins": "{0} · {1}코인",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "지금 누르면 TikNova가 마이크를 사용해도 되는지 Windows가 묻고, 시청자에게 그 창이 보일 수 있습니다. 게임으로 돌아가 평소처럼 TikNova를 열고 거기서 이 버튼을 한 번 눌러 주세요."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "지금 누르면 TikNova가 마이크를 사용해도 되는지 Windows가 묻고, 시청자에게 그 창이 보일 수 있습니다. 게임으로 돌아가 평소처럼 TikNova를 열고 거기서 이 버튼을 한 번 눌러 주세요.",
+"Launch price until {0}, then {1}.": "{0}까지 출시 기념 가격이며, 이후에는 {1}입니다."
 },
 "ro": {
 "+{0} light-years #few": "+{0} ani-lumină",
@@ -21428,7 +21448,7 @@
 "Leaping fish": "Pești săritori",
 "Levels you buy work here and in the VacuumAdventure app with the same code. A membership works in all four apps.": "Nivelurile pe care le cumperi funcționează aici și în aplicația VacuumAdventure cu același cod. Un abonament funcționează în toate cele patru aplicații.",
 "Lights out": "Pană de curent",
-"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "Camera de zi și grădina sunt gratuite. Celelalte niveluri se vând pe Ko-fi: cumpără unul singur, cinci sau toate, iar ce ai cumpărat rămâne definitiv al tău, inclusiv nivelurile noi dacă le iei pe toate. Sau devino membru: atunci toate nivelurile sunt deschise cât timp ai abonament. Ko-fi trimite un cod prin e-mail; introdu-l aici și nivelurile se descarcă, așa că le poți juca și fără conexiune.",
+"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five, 15 or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "Camera de zi și grădina sunt gratuite. Celelalte niveluri se vând pe Ko-fi: cumpără unul singur, cinci, 15 sau toate, iar ce ai cumpărat rămâne definitiv al tău, inclusiv nivelurile noi dacă le iei pe toate. Sau devino membru: atunci toate nivelurile sunt deschise cât timp ai abonament. Ko-fi trimite un cod prin e-mail; introdu-l aici și nivelurile se descarcă, așa că le poți juca și fără conexiune.",
 "Looking for the key": "Căutăm cheia",
 "Magic candy shop": "Magazin magic de dulciuri",
 "Making a mess": "Facem mizerie",
@@ -22153,7 +22173,8 @@
 "on": "pornit",
 "{0} sent {1}": "{0} a trimis {1}",
 "{0} · {1} coins": "{0} · {1} monede",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows ar întreba acum dacă TikNova poate folosi microfonul, iar spectatorii tăi ar putea vedea asta. Întoarce-te la joc, deschide TikNova ca de obicei și apasă acolo o dată pe acest buton."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows ar întreba acum dacă TikNova poate folosi microfonul, iar spectatorii tăi ar putea vedea asta. Întoarce-te la joc, deschide TikNova ca de obicei și apasă acolo o dată pe acest buton.",
+"Launch price until {0}, then {1}.": "Preț de lansare până la {0}, apoi {1}."
 },
 "cs": {
 "+{0} light-years #few": "+{0} světelné roky",
@@ -22469,7 +22490,7 @@
 "Leaves and bottles": "Listí a lahve",
 "Leaves from the trees": "Listí ze stromů",
 "Levels": "Úrovně",
-"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "Obývací pokoj a zahrada jsou zdarma. Ostatní úrovně se prodávají na Ko-fi: kupte si jednu, pět nebo všechny. Co si koupíte, zůstane vám navždy, a když si vezmete všechny, patří k tomu i nové úrovně. Nebo se staňte členem: pak je otevřená každá úroveň, dokud vaše členství trvá. Ko-fi vám pošle kód e-mailem; zadejte ho tady a úrovně se stáhnou, takže je můžete hrát i bez připojení.",
+"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five, 15 or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "Obývací pokoj a zahrada jsou zdarma. Ostatní úrovně se prodávají na Ko-fi: kupte si jednu, pět, 15 nebo všechny. Co si koupíte, zůstane vám navždy, a když si vezmete všechny, patří k tomu i nové úrovně. Nebo se staňte členem: pak je otevřená každá úroveň, dokud vaše členství trvá. Ko-fi vám pošle kód e-mailem; zadejte ho tady a úrovně se stáhnou, takže je můžete hrát i bez připojení.",
 "Look for my levels again": "Znovu vyhledat moje úrovně",
 "Making a mess": "Dělá se nepořádek",
 "Moonquake": "Měsícotřesení",
@@ -23177,7 +23198,8 @@
 "on": "zapnutý",
 "{0} sent {1}": "{0} posílá {1}",
 "{0} · {1} coins": "{0} · {1} mincí",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows by se teď zeptal, zda TikNova smí používat mikrofon, a vaši diváci by to mohli vidět. Vraťte se do hry, otevřete TikNova jako obvykle a stiskněte tam toto tlačítko jednou."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows by se teď zeptal, zda TikNova smí používat mikrofon, a vaši diváci by to mohli vidět. Vraťte se do hry, otevřete TikNova jako obvykle a stiskněte tam toto tlačítko jednou.",
+"Launch price until {0}, then {1}.": "Zaváděcí cena do {0}, potom {1}."
 },
 "sv": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Testa utan att gå live.</1> Varje overlay har testknappar, och ”Testhändelser” på fliken Live skickar påhittade gåvor, följare och chattmeddelanden.",
@@ -23460,7 +23482,7 @@
 "Leaping fish": "Hoppande fiskar",
 "Leaves and bottles": "Löv och flaskor",
 "Lights out": "Ljuset slocknar",
-"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "Vardagsrummet och trädgården är gratis. De andra nivåerna säljs på Ko-fi: köp en enda, fem eller alla, och det du har köpt är ditt för gott; tar du alla ingår även nya nivåer. Eller bli medlem: då är alla nivåer öppna så länge ditt medlemskap löper. Ko-fi skickar en kod via e-post; skriv in koden här så laddas nivåerna ner, och då kan du spela dem utan anslutning också.",
+"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five, 15 or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "Vardagsrummet och trädgården är gratis. De andra nivåerna säljs på Ko-fi: köp en enda, fem, 15 eller alla, och det du har köpt är ditt för gott; tar du alla ingår även nya nivåer. Eller bli medlem: då är alla nivåer öppna så länge ditt medlemskap löper. Ko-fi skickar en kod via e-post; skriv in koden här så laddas nivåerna ner, och då kan du spela dem utan anslutning också.",
 "Making a mess": "Stökar till",
 "Mummy bandage in the brushes": "Mumiebandage i borstarna",
 "Old corner shop": "Gammal kvartersbutik",
@@ -24170,7 +24192,8 @@
 "on": "på",
 "{0} sent {1}": "{0} skickade {1}",
 "{0} · {1} coins": "{0} · {1} mynt",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows skulle nu fråga om TikNova får använda mikrofonen, och dina tittare skulle kunna se det. Gå tillbaka till spelet, öppna TikNova som vanligt och tryck på den här knappen där en gång."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows skulle nu fråga om TikNova får använda mikrofonen, och dina tittare skulle kunna se det. Gå tillbaka till spelet, öppna TikNova som vanligt och tryck på den här knappen där en gång.",
+"Launch price until {0}, then {1}.": "Introduktionspris till och med {0}, sedan {1}."
 },
 "el": {
 "<1>Add overlays to your streaming program.</1> In OBS: Sources → + → Browser, paste the overlay's link. In TikTok LIVE Studio: Add Source → Link. All links are in the Overlays tab.": "<1>Προσθέστε overlays στο πρόγραμμα του stream σας.</1> Στο OBS: Πηγές → + → Browser και επικολλήστε τον σύνδεσμο του overlay. Στο TikTok LIVE Studio: Add Source → Link. Όλοι οι σύνδεσμοι βρίσκονται στην καρτέλα «Overlays».",
@@ -24460,7 +24483,7 @@
 "Laying out the floor": "Στρώνουμε το πάτωμα",
 "Leaking oil drum": "Βαρέλι λαδιού με διαρροή",
 "Leaping fish": "Ψάρια που πηδάνε",
-"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "Το καθιστικό και ο κήπος είναι δωρεάν. Τα υπόλοιπα επίπεδα πωλούνται στο Ko-fi: αγοράστε ένα, πέντε ή όλα, και ό,τι αγοράσατε μένει για πάντα δικό σας, μαζί με τα νέα επίπεδα αν τα πάρετε όλα. Ή γίνετε μέλος: τότε όλα τα επίπεδα είναι ανοιχτά για όσο διαρκεί η συνδρομή σας. Το Ko-fi στέλνει έναν κωδικό με e-mail· πληκτρολογήστε τον εδώ και τα επίπεδα κατεβαίνουν, ώστε να μπορείτε να τα παίξετε και χωρίς σύνδεση.",
+"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five, 15 or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "Το καθιστικό και ο κήπος είναι δωρεάν. Τα υπόλοιπα επίπεδα πωλούνται στο Ko-fi: αγοράστε ένα, πέντε, 15 ή όλα, και ό,τι αγοράσατε μένει για πάντα δικό σας, μαζί με τα νέα επίπεδα αν τα πάρετε όλα. Ή γίνετε μέλος: τότε όλα τα επίπεδα είναι ανοιχτά για όσο διαρκεί η συνδρομή σας. Το Ko-fi στέλνει έναν κωδικό με e-mail· πληκτρολογήστε τον εδώ και τα επίπεδα κατεβαίνουν, ώστε να μπορείτε να τα παίξετε και χωρίς σύνδεση.",
 "Looking for the key": "Ψάχνουμε το κλειδί",
 "Making a mess": "Τα κάνουμε άνω κάτω",
 "Moonquake": "Σεληνιακός σεισμός",
@@ -25174,7 +25197,8 @@
 "on": "ανοιχτό",
 "{0} sent {1}": "Ο χρήστης {0} έστειλε {1}",
 "{0} · {1} coins": "{0} · {1} νομίσματα",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Τα Windows θα ρωτούσαν τώρα αν το TikNova επιτρέπεται να χρησιμοποιεί το μικρόφωνο, και οι θεατές σας θα μπορούσαν να το δουν. Επιστρέψτε στο παιχνίδι, ανοίξτε το TikNova όπως συνήθως και πατήστε εκεί αυτό το κουμπί μία φορά."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Τα Windows θα ρωτούσαν τώρα αν το TikNova επιτρέπεται να χρησιμοποιεί το μικρόφωνο, και οι θεατές σας θα μπορούσαν να το δουν. Επιστρέψτε στο παιχνίδι, ανοίξτε το TikNova όπως συνήθως και πατήστε εκεί αυτό το κουμπί μία φορά.",
+"Launch price until {0}, then {1}.": "Τιμή λανσαρίσματος έως {0}, μετά {1}."
 },
 "hu": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>Próbáld ki élő adás nélkül.</1> Minden overlayhez vannak tesztgombok, a Live lapon pedig a „Tesztesemények” kitalált ajándékokat, követéseket és chatüzeneteket küld.",
@@ -25467,7 +25491,7 @@
 "Laying out the floor": "Lerakjuk a padlót",
 "Leaking oil drum": "Szivárgó olajoshordó",
 "Leaping fish": "Ugráló halak",
-"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "A nappali és a kert ingyenes. A többi szint a Ko-fi-n kapható: vegyél egyet, ötöt vagy mindet. Amit megvettél, örökre a tiéd marad, és ha mindet megveszed, az új szintek is járnak hozzá. Vagy legyél tag: akkor minden szint nyitva áll, amíg a tagságod tart. A Ko-fi e-mailben küld egy kódot; írd be itt, és a szintek letöltődnek, így internetkapcsolat nélkül is játszhatsz velük.",
+"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five, 15 or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "A nappali és a kert ingyenes. A többi szint a Ko-fi-n kapható: vegyél egyet, ötöt, 15-öt vagy mindet. Amit megvettél, örökre a tiéd marad, és ha mindet megveszed, az új szintek is járnak hozzá. Vagy legyél tag: akkor minden szint nyitva áll, amíg a tagságod tart. A Ko-fi e-mailben küld egy kódot; írd be itt, és a szintek letöltődnek, így internetkapcsolat nélkül is játszhatsz velük.",
 "Looking for the key": "Keressük a kulcsot",
 "Magic candy shop": "Varázslatos édességbolt",
 "Making a mess": "Rendetlenséget csinálunk",
@@ -26196,7 +26220,8 @@
 "on": "be",
 "{0} sent {1}": "{0} küldött: {1}",
 "{0} · {1} coins": "{0} · {1} érme",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "A Windows most megkérdezné, hogy a TikNova használhatja-e a mikrofont, és ezt a nézőid is láthatnák. Menj vissza a játékhoz, nyisd meg a TikNovát a szokásos módon, és nyomd meg ott egyszer ezt a gombot."
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "A Windows most megkérdezné, hogy a TikNova használhatja-e a mikrofont, és ezt a nézőid is láthatnák. Menj vissza a játékhoz, nyisd meg a TikNovát a szokásos módon, és nyomd meg ott egyszer ezt a gombot.",
+"Launch price until {0}, then {1}.": "Bevezető ár eddig a napig: {0}, utána {1}."
 },
 "hi": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>बिना लाइव हुए इसे आज़माएँ।</1> हर ओवरले में टेस्ट बटन हैं, और Live टैब का “टेस्ट इवेंट” बटन नकली गिफ़्ट, फ़ॉलो और चैट संदेश भेजता है।",
@@ -26545,7 +26570,7 @@
 "Levels": "लेवल",
 "Levels you buy work here and in the VacuumAdventure app with the same code. A membership works in all four apps.": "खरीदे हुए लेवल यहाँ और VacuumAdventure ऐप में एक ही कोड से चलते हैं। सदस्यता चारों ऐप में काम करती है।",
 "Lights out": "बत्ती गुल",
-"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "बैठक कक्ष और बगीचा मुफ़्त हैं। बाकी लेवल Ko-fi पर बिकते हैं: एक खरीदें, पाँच या सभी, और जो आपने खरीदा, वह हमेशा आपका रहता है; सभी लेने पर आगे आने वाले नए लेवल भी शामिल हैं। या सदस्य बनें: फिर जब तक आपकी सदस्यता चलती है, हर लेवल खुला रहता है। Ko-fi ई-मेल से एक कोड भेजता है; उसे यहाँ डालें, और लेवल डाउनलोड हो जाते हैं, ताकि आप उन्हें बिना इंटरनेट के भी खेल सकें।",
+"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five, 15 or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "बैठक कक्ष और बगीचा मुफ़्त हैं। बाकी लेवल Ko-fi पर बिकते हैं: एक खरीदें, पाँच, 15 या सभी, और जो आपने खरीदा, वह हमेशा आपका रहता है; सभी लेने पर आगे आने वाले नए लेवल भी शामिल हैं। या सदस्य बनें: फिर जब तक आपकी सदस्यता चलती है, हर लेवल खुला रहता है। Ko-fi ई-मेल से एक कोड भेजता है; उसे यहाँ डालें, और लेवल डाउनलोड हो जाते हैं, ताकि आप उन्हें बिना इंटरनेट के भी खेल सकें।",
 "Look for my levels again": "मेरे लेवल फिर से खोजें",
 "Looking for the key": "चाबी ढूँढी जा रही है",
 "Making a mess": "गंदगी फैलाई जा रही है",
@@ -27326,7 +27351,8 @@
 "on": "चालू",
 "{0} sent {1}": "{0} ने {1} भेजा",
 "{0} · {1} coins": "{0} · {1} कॉइन",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows अभी पूछेगा कि क्या TikNova माइक इस्तेमाल कर सकता है, और आपके दर्शक यह देख सकते हैं। गेम पर वापस जाएँ, TikNova को हमेशा की तरह खोलें और वहाँ यह बटन एक बार दबाएँ।"
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows अभी पूछेगा कि क्या TikNova माइक इस्तेमाल कर सकता है, और आपके दर्शक यह देख सकते हैं। गेम पर वापस जाएँ, TikNova को हमेशा की तरह खोलें और वहाँ यह बटन एक बार दबाएँ।",
+"Launch price until {0}, then {1}.": "{0} तक लॉन्च कीमत, उसके बाद {1}।"
 },
 "zh-CN": {
 "<1>Try it without going live.</1> Every overlay has Test buttons, and “Test events” on the Live tab sends made-up gifts, follows and chat messages.": "<1>不开播也能试用。</1>每个叠加层都有测试按钮，“Live”页面的“测试事件”可以发送虚拟的礼物、关注和聊天消息。",
@@ -27637,7 +27663,7 @@
 "Levels": "关卡",
 "Levels you buy work here and in the VacuumAdventure app with the same code. A membership works in all four apps.": "购买的关卡用同一个兑换码，在这里和 VacuumAdventure 应用中都能玩。会员资格适用于全部四个应用。",
 "Lights out": "停电",
-"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "客厅和花园免费。其他关卡在 Ko-fi 上出售：可以购买一个、五个或全部关卡，买下的永远归您；购买全部关卡，还包括以后推出的新关卡。也可以成为会员：会员期间所有关卡都开放。Ko-fi 会通过电子邮件发送兑换码；在这里输入，关卡就会下载到电脑上，没有网络也能玩。",
+"Living room and garden are free. The other levels are sold on Ko-fi: buy a single one, five, 15 or all of them, and what you bought stays yours for good, new levels included if you take them all. Or become a member: then every level is open for as long as your membership runs. Ko-fi sends a code by e-mail; enter it here and the levels are downloaded, so you can play them without a connection too.": "客厅和花园免费。其他关卡在 Ko-fi 上出售：可以购买一个、五个、15 个或全部关卡，买下的永远归您；购买全部关卡，还包括以后推出的新关卡。也可以成为会员：会员期间所有关卡都开放。Ko-fi 会通过电子邮件发送兑换码；在这里输入，关卡就会下载到电脑上，没有网络也能玩。",
 "Look for my levels again": "重新查找我的关卡",
 "Looking for the key": "正在寻找钥匙",
 "Making a mess": "正在弄得一团糟",
@@ -28381,7 +28407,8 @@
 "on": "开",
 "{0} sent {1}": "{0} 送出了 {1}",
 "{0} · {1} coins": "{0} · {1} 金币",
-"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows 现在会询问是否允许 TikNova 使用麦克风，您的观众可能会看到。请返回游戏，像平时一样打开 TikNova，然后在那里按一次此按钮。"
+"Windows would ask now whether TikNova may use the microphone, and your viewers could see it. Go back to the game, open TikNova as usual and press this button there once.": "Windows 现在会询问是否允许 TikNova 使用麦克风，您的观众可能会看到。请返回游戏，像平时一样打开 TikNova，然后在那里按一次此按钮。",
+"Launch price until {0}, then {1}.": "首发价至 {0} 止，之后为 {1}。"
 },
 "terms": {
 "de": {

@@ -184,16 +184,19 @@
     if (level.name) { write(tile, level); faced(tile, level.picture || ""); }
     return tile;
   };
-  const card = function (words, price, url) {
+  const card = function (words, price, url, more) {
     return html`<div class="tn-stat text-left space-y-2 flex flex-col"><div class="flex flex-wrap items-center justify-between gap-x-2"><span class="font-bold text-white whitespace-nowrap"><i class="fa-solid ${words[0]} text-amber-300"></i> ${words[1]}</span><span class="font-extrabold text-amber-300 whitespace-nowrap">${price}</span></div>
-      <p class="tn-hint flex-1">${words[2]}</p>
+      <p class="tn-hint flex-1">${words[2]}${more ? html`<b class="text-amber-300">${more}</b>` : ""}</p>
       <button type="button" class="tn-btn-primary tn-btn-sm w-full justify-center" data-action="app.open" data-url="${url}"><i class="fa-solid fa-mug-hot"></i> ${TN.t("Get it on Ko-fi")}</button></div>`;
   };
   /** What there is to buy, and for how much: the shop says it (tiknova/levels.py). */
+  const launch = function (offer) {                                // a launch price says how long it is there, and what comes after it
+    return offer.until ? " " + TN.t("Launch price until {0}, then {1}.", [new Date(offer.until + "T12:00").toLocaleDateString(TN.lang, { day: "numeric", month: "long", year: "numeric" }), offer.then.replace(" ", "\u00a0")]) : "";
+  };
   const offers = function (told) {
     return html`${told.offers.map(function (offer) {
       return card(offer.levels === 0 ? ["fa-crown", TN.t("All levels"), TN.t("Every level there is and every one that is still to come.")] : offer.levels === 1 ? ["fa-map-pin", TN.t("One level"), TN.t("You choose which one after buying.")]
-        : ["fa-layer-group", offer.levels === 5 ? TN.t("Five levels") : TN.t("{0} levels", [offer.levels]), TN.t("You choose them one by one, whenever you like.")], offer.price, offer.url);
+        : ["fa-layer-group", offer.levels === 5 ? TN.t("Five levels") : TN.t("{0} levels", [offer.levels]), TN.t("You choose them one by one, whenever you like.")], offer.price, offer.url, launch(offer));
     })}${card(["fa-heart", TN.t("Membership"), TN.t("All levels while it runs, and everything that is sold in ControlTogether and CryptoPad.")], TN.t("{0} a month", [told.price]), told.membership)}`;
   };
 

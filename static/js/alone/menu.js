@@ -188,9 +188,12 @@
         const one = row({ tag: "button" }, "", word, note, true); one.type = "button"; one.dataset.key = "buy-" + key; one.appendChild(el("u", "tn-tabular", price));
         one.addEventListener("click", function () { visit(key, say("Ko-fi is open in your browser now. The code comes by e-mail; enter it here.")); }); return one;
       };
+      const launch = function (offer) {                           // a launch price says how long it is there, and what comes after it
+        return offer.until ? " " + say("Launch price until {0}, then {1}.", [new Date(offer.until + "T12:00").toLocaleDateString(window.TN_LANG || "en-US", { day: "numeric", month: "long", year: "numeric" }), offer.then.replace(" ", "\u00a0")]) : "";
+      };
       return box(say("Get it on Ko-fi"), told.offers.map(function (offer) {
-        return offer.levels === 0 ? buy(offer.id, say("All levels"), say("Every level there is and every one that is still to come."), offer.price) : offer.levels === 1 ? buy(offer.id, say("One level"), say("You choose which one after buying."), offer.price)
-          : buy(offer.id, offer.levels === 5 ? say("Five levels") : say("{0} levels", [offer.levels]), say("You choose them one by one, whenever you like."), offer.price);
+        return offer.levels === 0 ? buy(offer.id, say("All levels"), say("Every level there is and every one that is still to come.") + launch(offer), offer.price) : offer.levels === 1 ? buy(offer.id, say("One level"), say("You choose which one after buying.") + launch(offer), offer.price)
+          : buy(offer.id, offer.levels === 5 ? say("Five levels") : say("{0} levels", [offer.levels]), say("You choose them one by one, whenever you like.") + launch(offer), offer.price);
       }).concat(buy("member", say("Membership"), say("All levels while it runs, and everything that is sold in ControlTogether and CryptoPad."), say("{0} a month", [told.price]))), "offers");
     };
     // ── The film of a level, from the game's website (levels_info.MEDIA) ──

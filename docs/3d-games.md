@@ -179,7 +179,7 @@ You drive a classic round robot through real places and leave them clean. There 
 
 ### Levels
 
-Living room and garden are free and part of TikNova. The other places are sold on [Ko-fi](https://ko-fi.com/crypto90): a single one for 3 €, five for 10 €, all of them for 25 €, those that are still to come included. What you bought stays yours for good, and with one or five you pick your levels in the app. Members of the project on Ko-fi (4 € a month) can play all of them for as long as the membership runs.
+Living room and garden are free and part of TikNova. The other places are sold on [Ko-fi](https://ko-fi.com/crypto90): a single one for 3 €, five for 10 €, fifteen for 20 €, or all of them for 25 €, those that are still to come included. The 25 € are a launch price until 31 January 2027, after that all of them cost 39 €; whoever bought them before keeps everything, the later ones too. What you bought stays yours for good, and with one, five or fifteen you pick your levels in the app. Members of the project on Ko-fi (4 € a month) can play all of them for as long as the membership runs.
 
 Ko-fi sends a code by e-mail. Enter it in the tab **3D Games**, on the page of VacuumAdventure below the levels, under **More levels and your code**: the levels are downloaded then and can be played without a connection. A code works in six places; every app on every computer counts as one, and **Remove this computer** frees its place again. **Code lost?** sends a new one to the address you used on Ko-fi. When a level is improved later, the app fetches the better version by itself, usually within a day; you need no new code for it.
 

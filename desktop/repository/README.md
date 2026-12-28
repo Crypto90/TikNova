@@ -51,7 +51,7 @@ If you want more than the game for your TikTok LIVE, such as overlays, sounds an
 
 ## More levels
 
-A supermarket, a pirate ship, the moon, a Japanese house, a haunted one: the other places are sold on [Ko-fi](https://ko-fi.com/crypto90/shop), one at a time, five, or all of them including those still to come. You pay once and keep them. The Supporter membership opens every level for as long as it runs. A code from there works here and in TikNova, on six devices or apps at once.
+A supermarket, a pirate ship, the moon, a Japanese house, a haunted one: the other places are sold on [Ko-fi](https://ko-fi.com/crypto90/shop), one at a time, five, fifteen, or all of them including those still to come. You pay once and keep them. The Supporter membership opens every level for as long as it runs. A code from there works here and in TikNova, on six devices or apps at once.
 
 ## What it does with your data
 

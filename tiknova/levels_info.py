@@ -1,5 +1,6 @@
 """What the app knows about the levels of VacuumAdventure that are sold, without asking anybody (tiknova/levels.py does the rest)."""
 import re
+from datetime import date
 
 DECKS = ("living", "garden", "japan", "market", "corner", "play", "pool", "snow", "ice", "egypt", "moon", "lake", "clouds", "candy", "magic", "spooky", "street", "carnival", "horror", "crypt", "xmas", "church", "field", "barn", "build", "autumn", "stadium", "football", "cinema", "drivein", "museum", "toyshop", "saloon", "restaurant", "joinery", "pirate", "island", "jungle", "castle", "dungeon", "billiard")      # the places the app was made with, in the order of the tour (HOME.ORDER in static/js/games/home_site.js); a level that came later is not in here
 FREE = ("living", "garden")     # part of the app, for everybody
@@ -26,6 +27,7 @@ OFFERS = (                      # the one-time purchases; "kofi" is the last par
 )
 
 _ITEM = re.compile(r"[A-Za-z0-9]{4,24}\Z")
+_DAY = re.compile(r"\d{4}-\d\d-\d\d\Z")
 _APP = re.compile(r"https://(?:(?:www\.)?vacuumadventure\.(?:com|de|net|app)|github\.com/Crypto90/VacuumAdventure)(?:/[\w./#-]*)?\Z")
 
 
@@ -38,11 +40,20 @@ def _offer(offer) -> bool:
             and 0 <= offer["levels"] <= 1000 and _price(offer.get("price")) and bool(_ITEM.match(str(offer.get("kofi")))))
 
 
+def _launch(offer: dict) -> dict:
+    """A launch price says how long it is there and what comes after it: {"until": "2027-01-31", "then": "39 €"}. After that day nothing is said of it any more."""
+    try:
+        there = date.today() <= date.fromisoformat(offer["until"]) if _DAY.match(offer["until"]) and _price(offer["then"]) else False
+    except (KeyError, TypeError, ValueError):
+        there = False
+    return {"until": offer["until"], "then": offer["then"]} if there else {}
+
+
 def shop(said) -> dict:
     """What there is to buy: as the shop's signed list has it ({"member", "standalone", "offers"}), and as it stands here where that says nothing."""
     said = said if isinstance(said, dict) else {}
     listed = said.get("offers") if isinstance(said.get("offers"), list) else []
-    offers = [{name: offer[name] for name in ("id", "levels", "price", "kofi")} for offer in listed if _offer(offer)]
+    offers = [{**{name: offer[name] for name in ("id", "levels", "price", "kofi")}, **_launch(offer)} for offer in listed if _offer(offer)]
     return {"offers": [{**offer, "url": "https://ko-fi.com/s/" + offer["kofi"] if offer["kofi"] else KOFI + "/shop"} for offer in offers or OFFERS],
             "price": said["member"] if _price(said.get("member")) else MEMBER_PRICE,
             "standalone": said["standalone"] if _APP.match(str(said.get("standalone"))) else STANDALONE}

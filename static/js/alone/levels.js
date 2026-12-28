@@ -96,11 +96,16 @@
   // ── What there is to buy (shop() in tiknova/levels_info.py) ──
   const isPrice = function (text) { return typeof text === "string" && text.length > 0 && text.length <= 14 && /\d/.test(text); };
   const isOffer = function (offer) { return plain(offer) && /^[a-z0-9-]{1,20}$/.test(String(offer.id)) && Number.isInteger(offer.levels) && offer.levels >= 0 && offer.levels <= 1000 && isPrice(offer.price) && typeof offer.kofi === "string" && /^[A-Za-z0-9]{4,24}$/.test(offer.kofi); };
+  /** A launch price says how long it is there and what comes after it. After that day nothing is said of it any more. */
+  const launch = function (offer) {
+    const now = new Date(), day = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+    return /^\d{4}-\d\d-\d\d$/.test(offer.until) && !isNaN(new Date(offer.until + "T12:00")) && isPrice(offer.then) && day <= offer.until ? { until: offer.until, then: offer.then } : {};
+  };
   const APP = /^https:\/\/(?:(?:www\.)?vacuumadventure\.(?:com|de|net|app)|github\.com\/Crypto90\/VacuumAdventure)(?:\/[\w./#-]*)?$/;
   const sells = function (INFO, said) {
     const listed = plain(said) && Array.isArray(said.offers) ? said.offers.filter(isOffer) : [];
     return {
-      offers: (listed.length ? listed : INFO.offers).map(function (offer) { return { id: offer.id, levels: offer.levels, price: offer.price, kofi: offer.kofi, url: offer.kofi ? "https://ko-fi.com/s/" + offer.kofi : INFO.kofi + "/shop" }; }),
+      offers: (listed.length ? listed : INFO.offers).map(function (offer) { return { id: offer.id, levels: offer.levels, price: offer.price, kofi: offer.kofi, ...launch(offer), url: offer.kofi ? "https://ko-fi.com/s/" + offer.kofi : INFO.kofi + "/shop" }; }),
       price: plain(said) && isPrice(said.member) ? said.member : INFO.memberPrice, standalone: plain(said) && APP.test(String(said.standalone)) ? said.standalone : INFO.standalone,
     };
   };
