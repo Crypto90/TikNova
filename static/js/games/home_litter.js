@@ -17,6 +17,7 @@
      wind                               how hard it blows, 0 to 1: what is light and lies on top flutters where it lies
      draw(x, z, r, to, by)              another robot takes what lies within r: to: { x, z } where it goes, by: whose doing it is
      fly(x, z, r, to, options)          everything within r whirls through the air to a place that may move; options: inner (only from there on), life (seconds), high, by
+     fade(test)                         what lies still and test(piece) picks shrinks away within half a second (its mark: piece.fading, 1 down to 0.001); what is kicked meanwhile stays
      clear()                            nothing lies there any more
      taken(piece, by)                   called for every piece that is gone for good
 
@@ -166,7 +167,7 @@
     const thick = function (cx, cz) { const stack = stacks.get(cx * 4096 + cz); return stack ? stack.bed : 0; };
     const bedAt = function (x, z) { if (!beds) return 0; const fx = x / CELL - 0.5, fz = z / CELL - 0.5, i = Math.floor(fx), j = Math.floor(fz), a = fx - i, b = fz - j; return (thick(i, j) * (1 - a) + thick(i + 1, j) * a) * (1 - b) + (thick(i, j + 1) * (1 - a) + thick(i + 1, j + 1) * a) * b; };      // how high the layers lie at a place
     const squeeze = function (one) { const g = m.elements, wide = 1 / Math.sqrt(one.long); for (let i = 0; i < 9; i += 4) { const x = g[i], z = g[i + 2], w = (one.long - wide) * (x * one.ux + z * one.uz); g[i] = x * wide + w * one.ux; g[i + 1] *= one.flat; g[i + 2] = z * wide + w * one.uz; } };
-    const draw = function (one) { q.setFromEuler(e.set(one.a, one.b, one.c)); if (one.tx || one.tz || one.flap) { const f = one.flap ? 0.34 * Math.sin(one.flap * 23 + one.b) * Math.min(1, one.flap * 3) : 0; q.premultiply(t_.set((one.tz + f * Math.cos(one.b * 3)) / 2, 0, -(one.tx + f * Math.sin(one.b * 3)) / 2, 1).normalize()); } m.compose(v.set(one.x, one.y, one.z), q, s.setScalar(one.gone ? 0 : one.size * one.shrink)); if (one.sucked && one.long) squeeze(one); one.mesh.setMatrixAt(one.index, m); one.mesh.instanceMatrix.needsUpdate = true; };
+    const draw = function (one) { q.setFromEuler(e.set(one.a, one.b, one.c)); if (one.tx || one.tz || one.flap) { const f = one.flap ? 0.34 * Math.sin(one.flap * 23 + one.b) * Math.min(1, one.flap * 3) : 0; q.premultiply(t_.set((one.tz + f * Math.cos(one.b * 3)) / 2, 0, -(one.tx + f * Math.sin(one.b * 3)) / 2, 1).normalize()); } m.compose(v.set(one.x, one.y, one.z), q, s.setScalar(one.gone ? 0 : one.size * one.shrink * (one.fading ? Math.exp(4 * one.fading - 4) : 1))); if (one.sucked && one.long) squeeze(one); one.mesh.setMatrixAt(one.index, m); one.mesh.instanceMatrix.needsUpdate = true; };
     const lies = function (one) { let y = ground(one.x, one.z) + (one.kind === "hair" ? 0.02 : one.size * (KINDS[one.kind].lie || LIE[one.kind] || 0.62)); return y + one.level * KINDS[one.kind].step + (beds ? one.cell === null ? bedAt(one.x, one.z) : one.base : 0); };
     const leave = function (one) {                                // it is taken out of its heap: what lay on it falls
       const stack = stacks.get(one.cell); if (!stack) return;
@@ -175,7 +176,7 @@
       for (let k = n; k < stack.length; k++) { const other = stack[k]; if (!t) { if (KINDS[other.kind].bed) continue; other.level = Math.max(0, other.level - 1); } else other.base = Math.max(0, other.base - t); wake(other, true); }
       if (t) uneasy.add(one.cell); one.cell = null;
     };
-    const wake = function (one, falls) { if (!one.awake) { one.awake = true; moving.push(one); } if (!falls && one.cell !== null) leave(one); };
+    const wake = function (one, falls) { if (!one.awake) { one.awake = true; one.fading = 0; moving.push(one); } if (!falls && one.cell !== null) leave(one); };
     const rest = function (one) {
       const k = KINDS[one.kind]; if (beds) { one.base = bedAt(one.x, one.z); if (k.bed) { const h = 0.2, steep = [bedAt(one.x + h, one.z) - bedAt(one.x - h, one.z), bedAt(one.x, one.z + h) - bedAt(one.x, one.z - h)], loose = one.base > 0.02 ? 0.42 : 0.16; one.gx = Math.max(-0.9, Math.min(0.9, -steep[0] / h / 2)) + (random() - 0.5) * loose; one.gz = Math.max(-0.9, Math.min(0.9, -steep[1] / h / 2)) + (random() - 0.5) * loose; } }
       one.cell = key(one.x, one.z); let stack = stacks.get(one.cell); if (!stack) { stacks.set(one.cell, stack = []); stack.bed = 0; } if (stack.indexOf(one) < 0) { stack.bed += bed(one); one.level = k.bed || one.kind === "hair" || one.kind === "crumb" ? 0 : Math.floor(stack.filter(function (other) { return other.kind === one.kind; }).length / 3); stack.push(one); } };
@@ -201,13 +202,13 @@
       moving.forEach(function (one) { if (one.cell === null) look(one); });
       found.forEach(each); return found.length;
     };
-    let puffs = 0;
+    let puffs = 0, faint = [];                                    // faint: what shrinks away because of fade(). A place may do the same with pieces of its own: whoever has marked one first (piece.fading) sees it through
     const litter = { group: group, left: 0, count: 0, spin: 0, much: 0, wind: 0, KINDS: KINDS, moving: moving, high: bedAt,
       add: function (kind, x, z, options) {
         if (!sets[kind]) return null;
         const k = KINDS[kind], look = Math.floor(random() * k.looks), mesh = sets[kind][look], w = options || {}, again = mesh.userData.free;
         if (!again.length && mesh.count >= k.most) return null;
-        const one = { kind: kind, mesh: mesh, index: again.length ? again.pop() : mesh.count++, who: w.who || null, flight: null, to: null, by: null, x: x, y: 0, z: z, vx: w.vx || 0, vy: w.vy || 0, vz: w.vz || 0, a: kind === "hair" || kind === "chip" ? (random() - 0.5) * (kind === "chip" ? 0.5 : 0) : random() * TAU, b: random() * TAU, c: kind === "hair" || kind === "chip" || kind === "sweet" ? (random() - 0.5) * (kind === "hair" ? 0 : 0.4) : random() * TAU, sa: 0, sb: 0, sc: 0, size: k.size * (0.78 + random() * 0.44), shrink: 1, level: 0, base: 0, tx: 0, tz: 0, gx: 0, gz: 0, flap: 0, ride: 0, cell: null, awake: false, sucked: 0, gone: false, load: 1 };
+        const one = { kind: kind, mesh: mesh, index: again.length ? again.pop() : mesh.count++, who: w.who || null, flight: null, to: null, by: null, x: x, y: 0, z: z, vx: w.vx || 0, vy: w.vy || 0, vz: w.vz || 0, a: kind === "hair" || kind === "chip" ? (random() - 0.5) * (kind === "chip" ? 0.5 : 0) : random() * TAU, b: random() * TAU, c: kind === "hair" || kind === "chip" || kind === "sweet" ? (random() - 0.5) * (kind === "hair" ? 0 : 0.4) : random() * TAU, sa: 0, sb: 0, sc: 0, size: k.size * (0.78 + random() * 0.44), shrink: 1, fading: 0, level: 0, base: 0, tx: 0, tz: 0, gx: 0, gz: 0, flap: 0, ride: 0, cell: null, awake: false, sucked: 0, gone: false, load: 1 };
         if (FLAT[kind]) { one.a = one.c = 0; one.b = random() * TAU; if (k.bed && random() < 0.4) one.a = Math.PI; if (kind === "skin") one.c = random() < 0.5 ? Math.PI : 0; if (kind === "loop" || kind === "brick") { one.a = (random() - 0.5) * 0.24; one.c = (random() - 0.5) * 0.24; } }
         litter.left += 1; litter.count += 1; litter.much += k.much;
         if (kind === "feather" || kind === "confetti") { one.a = (random() - 0.5) * 0.3; one.c = (random() - 0.5) * 0.3; }
@@ -291,6 +292,10 @@
           }
           draw(one);
         }
+        if (faint.length) {
+          faint = faint.filter(function (one) { if (one.gone || !one.fading) return false; one.fading = Math.max(0.001, one.fading - dt * 2); draw(one); return true; });
+          const done = new Set(faint.filter(function (one) { return one.fading === 0.001; })); if (done.size) { litter.keep(function (one) { return !done.has(one); }); faint = faint.filter(function (one) { return !one.gone; }); }
+        }
         function gone(one, n) { one.gone = true; one.awake = false; litter.left -= 1; litter.much -= KINDS[one.kind].much; draw(one); moving.splice(n, 1); one.mesh.userData.free.push(one.index); if (o.taken) o.taken(one, one.by); }
         function touch(one, dx, dz, far, ahead, strong) {
           if (one.sucked) return; const k = KINDS[one.kind];
@@ -313,7 +318,8 @@
           if (dx * vx + dz * vz < -0.2 * far * v) return; wake(one); one.vx = vx * 0.55 + dx / far * push * 0.6; one.vz = vz * 0.55 + dz / far * push * 0.6; one.vy = Math.max(one.vy, (0.3 + 0.5 * random()) * push * Math.min(1.4, k.light)); one.sa += (random() - 0.5) * 10; one.sc += (random() - 0.5) * 10;
         });
       },
-      clear: function () { stacks.clear(); uneasy.clear(); moving.length = 0; Object.keys(sets).forEach(function (kind) { sets[kind].forEach(function (mesh) { mesh.count = 0; mesh.userData.free.length = 0; }); }); litter.left = litter.count = litter.much = 0; },
+      fade: function (test) { stacks.forEach(function (stack) { stack.forEach(function (one) { if (!one.fading && test(one) && !one.awake) { one.fading = 1; faint.push(one); } }); }); },
+      clear: function () { stacks.clear(); uneasy.clear(); moving.length = faint.length = 0; Object.keys(sets).forEach(function (kind) { sets[kind].forEach(function (mesh) { mesh.count = 0; mesh.userData.free.length = 0; }); }); litter.left = litter.count = litter.much = 0; },
       /** only what test(piece) likes stays (a round that goes on: where it is clean, nothing lies) */
       keep: function (test) { stacks.forEach(function (stack, at) { let less = 0, fewer = 0; const under = {}, stay = stack.filter(function (one) { if (test(one)) { const n = under[one.kind] || 0; under[one.kind] = n + 1; if (fewer) { one.base = Math.max(0, one.base - less); one.level = Math.min(one.level, Math.floor(n / 3)); if (!one.awake) { one.y = lies(one); draw(one); } } return true; } fewer += 1; less += bed(one); one.gone = true; litter.left -= 1; litter.much -= KINDS[one.kind].much; draw(one); one.mesh.userData.free.push(one.index); return false; }); if (!fewer) return; stay.bed = Math.max(0, stack.bed - less); stacks.set(at, stay); }); },      // what lay on something that goes comes down with it
       /** the piece nearest to a place that still lies there */
