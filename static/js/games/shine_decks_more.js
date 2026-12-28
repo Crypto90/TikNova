@@ -210,8 +210,10 @@
         for (let n = 0; n < 16; n++) { const spot = at(5.95 + (n % 4) * 0.1, R * 0.60 + Math.floor(n / 4) * 0.66); t.loosely([[new THREE.SphereGeometry(0.28, 22, 16), sweets[n % 6]]], spot.x, 0.28, spot.z, 0, { ball: 0.28, mass: 0.7, sound: "glass-", damp: 0.13, quiet: true }); }
         t.helperBot(at(2.75, R * 0.5).x, at(2.75, R * 0.5).z, 0.8, 1, "chef"); t.helperBot(at(4.75, R * 0.40).x, at(4.75, R * 0.40).z, 0.2, 0, "chef"); t.helperBot(at(3.85, R * 0.66).x, at(3.85, R * 0.66).z, 2, 1, "chef");
         [[2.6, 0.55], [5.0, 0.55], [0.4, 0.45], [3.9, 0.55]].forEach(function (spec) { const spot = at(spec[0], spec[1] * R); t.corner(spot.x, spot.z, 0xffc8a0); });
+        let spun = 0;
         t.move(function (now, dt, seconds, game) {
-          lollies.forEach(function (one, n) { one.disc.rotation.set(Math.PI / 2, seconds * (n % 2 ? 0.5 : -0.5) * (1 + 3 * game.wild), 0); one.disc.rotation.order = "ZXY"; one.disc.quaternion.premultiply(t.turnY(one.turn + 0.25 * Math.sin(seconds * 0.4 + n))); });
+          spun += dt * (1 + 3 * game.wild);
+          lollies.forEach(function (one, n) { one.disc.rotation.set(Math.PI / 2, spun * (n % 2 ? 0.5 : -0.5), 0); one.disc.rotation.order = "ZXY"; one.disc.quaternion.premultiply(t.turnY(one.turn + 0.25 * Math.sin(seconds * 0.4 + n))); });
           flames.forEach(function (one, n) { const size = Math.max(0, one.size.step(one.on, dt)); one.mesh.visible = size > 0.03; if (one.mesh.visible) { const flicker = 1 + 0.12 * Math.sin(seconds * 13 + n * 3) + 0.08 * Math.sin(seconds * 29 + n); one.mesh.scale.set(size * (2 - flicker), size * flicker * (1 + 0.8 * game.wild), size * (2 - flicker)); one.mesh.rotation.set(0.1 * Math.sin(seconds * 3 + n) + game.wind.z * 0.1, 0, 0.1 * Math.cos(seconds * 2.6 + n) - game.wind.x * 0.1); } });
         });
       },
@@ -320,8 +322,9 @@
         [0, 1, 2, 3].forEach(function (n) { const spot = at(3.0 + n * 0.24, R * 0.26); t.glassBall(spot.x, spot.z, [0x7f95ff, 0xffc24d, 0xc08fff, 0xffffff][n], 0.36); });
         const bars = new THREE.InstancedMesh(new THREE.BoxGeometry(0.26, 1, 0.12).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ color: 0xffffff }), 128), tall = new Float32Array(128), on = new Float32Array(16); bars.frustumCulled = false; for (let n = 0; n < 128; n++) bars.setColorAt(n, new THREE.Color().setHSL((0.6 + 0.45 * Math.abs(n / 64 - 1)) % 1, 0.85, 0.58)); place.add(bars);
         t.slice(function (n, clean) { on[n] = clean ? 1 : 0; });
+        let tact = 0;
         t.move(function (now, dt, seconds, game) {
-          const beat = Math.pow(Math.max(0, Math.sin(seconds * Math.PI * (1.2 + 0.8 * game.wild))), 6) * (0.4 + 0.6 * game.share);
+          tact = (tact + dt * Math.PI * (1.2 + 0.8 * game.wild)) % (Math.PI * 2); const beat = Math.pow(Math.max(0, Math.sin(tact)), 6) * (0.4 + 0.6 * game.share);
           record.rotation.y -= dt * 3.4 * (1 + game.wild); arm.rotation.y = -0.12 - 0.60 * game.share + 0.01 * Math.sin(seconds * 3.4);
           cones.forEach(function (one, n) { const out = (0.09 + 0.08 * game.wild) * (n % 2 ? beat : beat * 1.2); one.mesh.position.x = one.x + one.dx * out; one.mesh.position.z = one.z + one.dz * out; });
           strings.forEach(function (one) {

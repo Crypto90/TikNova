@@ -34,6 +34,7 @@
     let sock = HOME.sock(THREE), gifts = HOME.GIFTS, garage = false, corner = 0, music = null;      // sock: what gets into the brushes here; gifts: what a gift brings in this place
     const dressed = function () { robot.wear(state.skin, state.paint, state.light); };
     sun.shadow.autoUpdate = false; robot.group.add(sock.group); scene.add(robot.group); dressed();
+    const exposure = kit.renderer.toneMappingExposure;            // how bright a picture is before a place has its say
     let site = null, thrifty = null, still = null, place = null, rider = null, lanes = null, floor = null, litter = null, nav = null;
     const sparks = P3.Sparks(THREE, scene, 700), bubbles = HOME.bubbles(THREE, kit.fine ? 420 : 160), whirl = HOME.whirl(THREE), disco = HOME.disco(THREE, 11), murk = HOME.murk(THREE, kit, sky), intake = { x: 0, y: 0.25, z: 0 }, gorge = { x: 0, y: 0.05, z: 0 };
     const grains = P3.Grains(THREE, scene, 900, function (grain) { if (grain.load) floor.drop(grain.x, grain.z, grain.load, grain.kind, 0.26); }, 0.10);      // drops and specks in the air: what carries something leaves it where it lands
@@ -52,6 +53,12 @@
       credit(who, took, 0);
       if (took > 0 || r > 1) place.swept(x, z, heading, r, took, mover, thrown);
       return { took: took, dust: dust, wet: wet };
+    }
+    /** Asked once a second: has it been lying for a while where the robot never gets? What a party threw behind a shelf would keep the round open for ever. Near the robot
+        it lies much longer: there somebody sees it, and by hand one gets a little further into a corner than the game reckons. */
+    function strayed(one) {
+      const at = place.reach, x = one.x, z = one.z, k = 0.4; if (one.awake || at(x, z) || at(x + k, z) || at(x - k, z) || at(x, z + k) || at(x, z - k)) { one.astray = 0; return false; }
+      one.astray = (one.astray || 0) + 1; return one.astray > (Math.hypot(x - rider.x, z - rider.z) < 6 ? 20 : 3);
     }
     function throwIn(kind, x, z, options) { const one = litter.add(kind, x, z, options); if (one) credit(options.who, 0, litter.KINDS[kind].much); return one; }
 
@@ -221,7 +228,7 @@
     let waiting = true, playing = false, elapsed = 0, meter = state.meter, ready = state.ready, turbo = 0, jam = 0, dark = 0, party = 0, twist = 0, twister = null, flood = null, mode = 0, before = 0, last = performance.now(), paced = last, pacedAt = null, shown = -1, written = "", hour = 12, onward = 0, cast = 0;
     const swing = P3.Swing();      // how the camera comes round behind the robot
     let guard = null, lane = null, turned = 0, seated = 0, hub = [0, 0, 0];      // guard: it flies through nothing; lane: its way down to the robot when a round begins; turned: which way round it turns meanwhile
-    let surveyed = 0, mapped = 0, reports = 0, cranked = 0, knocked = 0, finishing = false, finale = 0, shake = 0, tapGoal = 0, tapPower = 0, tappedAt = 0, heat = state.heat || 0, wild = 0, wider = 0, handled = -1e9, work = 0, uneven = 0, wet = 0, up = 0, tilt = 0, lean = 0, steps = 0, lit = 0, probed = 0, storm = 0, happy = 0, orbit = 0, arrive = 0, blow = 0, quake = 0, veil = 0, gloomy = null, humming = "", gust = 0, struck = 0, settled = 0, jolted = 0;
+    let surveyed = 0, tidied = 0, mapped = 0, reports = 0, cranked = 0, knocked = 0, finishing = false, finale = 0, shake = 0, tapGoal = 0, tapPower = 0, tappedAt = 0, heat = state.heat || 0, wild = 0, wider = 0, handled = -1e9, work = 0, uneven = 0, wet = 0, up = 0, tilt = 0, lean = 0, steps = 0, lit = 0, probed = 0, storm = 0, happy = 0, orbit = 0, arrive = 0, blow = 0, quake = 0, veil = 0, gloomy = null, humming = "", gust = 0, struck = 0, settled = 0, jolted = 0;
     const seat = { at: new THREE.Vector3(), way: new THREE.Vector3() };
     function cheer(who, count, now) {                             // a viewer who taps: their name rises from the robot
       const colour = new THREE.Color().setHSL(hue(who.username) / 360, 0.9, 0.66), a = Math.random() * TAU;
@@ -254,7 +261,7 @@
       waiting = true; playing = false; state = next;
       clear();
       if (music) { music.stop(); music = null; }
-      if (site) { kit.mirror = null; place = null; thrifty = null; guard = lane = null; if (still) still.end(); still = null; site.away(); site = null; if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+      if (site) { kit.mirror = null; place = null; thrifty = null; guard = lane = null; if (still) still.end(); still = null; site.away(); site = null; kit.renderer.toneMappingExposure = exposure; if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
       yield [0.30, "house"];
       dressed();
       const open = yield HOME.unlock(next.deck), deck = open ? next.deck : HOME.ORDER[0], building = HOME.site(THREE, { from: HOME.PLACES[deck].from, kit: kit, C: C, sky: sky, extras: o.extras, sound: sound, library: library, seed: 4711, much: MUCH[next.size] || 1, taken: taken });      // the place itself is always the same; its dirt is not
@@ -265,6 +272,7 @@
       place = built; gifts = Object.assign({}, HOME.GIFTS, place.gifts || {}); if (sock) { robot.group.remove(sock.group); sock.group.traverse(function (m) { if (m.geometry) m.geometry.dispose(); }); } sock = HOME.jam(THREE, gifts.jam); robot.group.add(sock.group); robot.dress(place.costume); whirl.tint(gifts.tone); floor = place.floor; litter = place.litter; nav = place.nav;
       building.again(next.seed || 1); place.dirty(); full = Math.max(1, dirt()); unit = TOTAL / full; elapsed = 0;
       if (snapshot && floor.unpack(snapshot)) { litter.keep(function (one) { return floor.at(one.x, one.z) > 0.06; }); elapsed = next.elapsed || 0; }
+      storm = wild = 0; Object.assign(told, { cut: 0, party: 0, wild: 0, storm: 0, share: share(), up: 0, moves: 0, work: 0, fast: 0 });      // the new place is stepped before the first picture: it must not hear how the last round ended
       if (place.ready) place.ready();
       yield* HOME.firm(THREE, C, place, building);
       rider = Object.assign(P3.Rider(Object.assign({ radius: 0.98, speed: place.speed * (PACE[next.size] || 1), turn: 2.6, grip: 9, pivot: true, shape: HOME.SHAPE }, place.drive || {})), place.start);
@@ -272,7 +280,7 @@
       robot.mode(place.mode, true); robot.step(0.01, { speed: 0, steer: 0, work: 0, jolt: 0 }); robot.group.position.set(rider.x, 0, rider.z); robot.group.rotation.set(0, rider.heading, 0);
       swing.set(rider.heading + Math.PI); up = tilt = lean = work = wet = 0; feel.place(deck, { mode: place.mode, gifts: gifts, feel: place.feel }); view.back(); if (mode === 3 && before !== 3) mode = before;
       yield [0.86, "light"];
-      told.rider = rider; hour = clockAt(); onward = 0; sky.place(!!place.probe, place.sky); sky.at(hour); scene.environmentIntensity = place.around; disco.light.position.y = Math.min(place.high, 12);
+      Object.assign(told, { rider: rider, ride: robot.ride, steer: 0 }); hour = clockAt(); onward = 0; sky.place(!!place.probe, place.sky); sky.at(hour); scene.environmentIntensity = place.around; disco.light.position.y = Math.min(place.high, 12);
       if (kit.bloom) { kit.bloom.strength.value = place.glow[0]; kit.bloom.threshold.value = place.glow[1]; }
       place.step(0.01, 0, told); nav.survey(); floor.flush(); scene.updateMatrixWorld(true); guard = yield* HOME.guard(THREE, place, site, told); cast = 0; [0, 1, 2, 3, 4, 5, 6, 7].forEach(place.shadows); kit.renderer.shadowMap.needsUpdate = true;
       thrifty = HOME.spare(THREE, site.root, [litter.group]); thrifty.step(camera); const lamps = []; scene.traverse(function (l) { if (l.isLight && l.castShadow) lamps.push(l); }); still = HOME.still(THREE, kit, site.root, lamps); still.step(performance.now()); kit.beat = 0;      // from here on nothing is added to the place that stands still
@@ -446,6 +454,7 @@
         if (!finishing) elapsed += dt;
         steer = drive(now, dt); helped(dt, now); happens(now, dt); washed(dt); treasure(now, dt);
         if (now - surveyed > 400) { surveyed = now; nav.survey(); }
+        if (now - tidied > 1000 && place.reach && !finishing) { tidied = now; litter.keep(function (one) { return !strayed(one); }); }      // (the finale takes everything by itself)
         if (cast % 3 === 0) floor.ooze(0.25, 0.02);
         const done = Math.floor(share() * 8); if (done > lit && done < 8) { lit = done; feel.part(done); if (!music || !music.part(done)) SFX.sample("pop-1", { gain: 0.5, rate: 0.8 + done * 0.06 }); for (let n = 0; n < 26; n++) { const a = n / 26 * TAU; sparks.one(rider.x + Math.cos(a) * 1.1, 0.3, rider.z + Math.sin(a) * 1.1, Math.cos(a) * 1.4, 2.2 + Math.random(), Math.sin(a) * 1.4, [1, 0.86, 0.5], 1.1, 1.6); } }      // an eighth more is clean: a note, one higher every time
         if (!finishing && dirt() <= full * 0.015 && !queue.length && !growing.length && !flood && now > twist && !grains.load) {      // the last crumbs do not have to be hunted for

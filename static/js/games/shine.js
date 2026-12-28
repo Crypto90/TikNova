@@ -266,7 +266,7 @@
           return mix(mix(mix(roll(i), roll(i + vec3(1,0,0)), f.x), mix(roll(i + vec3(0,1,0)), roll(i + vec3(1,1,0)), f.x), f.y), mix(mix(roll(i + vec3(0,0,1)), roll(i + vec3(1,0,1)), f.x), mix(roll(i + vec3(0,1,1)), roll(i + vec3(1,1,1)), f.x), f.y), f.z); }
         void main() {
           float edge = clamp(1.0 - dot(normalize(vN), normalize(cameraPosition - vP)), 0.0, 1.0);
-          vec3 p = vO * 2.3; float t = time * (0.22 + 0.7 * wild);
+          vec3 p = vO * 2.3; float t = time;      // (already added up at the pace it has)
           float flow = soft(p + vec3(t, -t * 0.7, t * 0.4) + 1.7 * soft(p * 1.4 - vec3(t * 0.6))) * 0.65 + soft(p * 3.1 - vec3(0.0, t * 1.6, 0.0)) * 0.35;
           vec3 cold = mix(cool * vec3(0.25, 0.22, 0.50), cool * 1.7, flow), dusk = mix(vec3(0.34, 0.06, 0.62), vec3(1.45, 0.52, 1.35), flow), hot = mix(vec3(0.72, 0.26, 0.03), vec3(1.75, 1.12, 0.42), flow), angry = mix(vec3(0.5, 0.02, 0.16), vec3(1.8, 0.45, 0.5), flow);
           vec3 light = mix(charge < 0.5 ? mix(cold, dusk, smoothstep(0.0, 1.0, charge * 2.0)) : mix(dusk, hot, smoothstep(0.0, 1.0, charge * 2.0 - 1.0)), angry, wild * 0.8);      // from blue through violet and pink to gold: straight from blue to gold would go through grey, and the heart would look dead
@@ -714,7 +714,7 @@
       share += (Math.max(0, Math.min(1, 1 - level / full)) - share) * Math.min(1, dt * 2);
       heartBeat *= Math.exp(-dt * 1.8);
       kit.dull = share < 0.12;                                    // under all that dust the floor hardly mirrors anything yet
-      Object.assign(heartLook.uniforms.time, { value: seconds }); heartLook.uniforms.charge.value = share; heartLook.uniforms.beat.value = heartBeat + 0.10 * Math.sin(seconds * 1.6); heartLook.uniforms.wild.value = wild;
+      heartLook.uniforms.time.value += dt * (0.22 + 0.7 * wild); heartLook.uniforms.charge.value = share; heartLook.uniforms.beat.value = heartBeat + 0.10 * Math.sin(seconds * 1.6); heartLook.uniforms.wild.value = wild;
       core.scale.setScalar(0.86 + 0.18 * share + 0.16 * heartBeat + 0.03 * Math.sin(seconds * 1.6));
       Object.assign(scene_, { wild: wild, share: share, beat: heartBeat, floating: lifted });
       deckNow.step(now, dt, seconds, scene_);

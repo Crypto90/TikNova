@@ -441,11 +441,12 @@
         put(trolley, block(1.5, 0.5, 1.9, 0.14), SHELL, 0, 0.42, 0); put(trolley, new THREE.CylinderGeometry(0.26, 0.26, 1.2, 20), METAL, 0, 0.36, 0).rotation.x = Math.PI / 2; put(trolley, new THREE.SphereGeometry(0.12, 14, 10), WARM, 0.5, 0.74, 0, false);
         put(hang, new THREE.CylinderGeometry(0.03, 0.03, 1.5, 6), METAL, 0, -0.75, 0, false); put(hang, turned([[0, -0.24], [0.6, -0.24], [0.62, -0.1], [0.5, 0.06], [0, 0.1]], 30), ACCENT, 0, -1.6, 0); put(hang, block(1.3, 0.9, 1.3, 0.12), tints[1], 0, -2.3, 0); put(hang, block(1.34, 0.1, 1.34, 0.04), SHELL, 0, -2.05, 0, false);
         trolley.add(hang); trolley.position.set(0, rail, -3.3); place.add(trolley);
-        let speed = 0, before = 0;
+        let speed = 0, before = 0, gone = 0;
         moves.push(function (now, dt, seconds, game) {
-          ways.forEach(function (one, n) { const along = ((seconds * 0.55 * (1 + game.wild) + n * 1.05) % 5.25) - 2.6; one.position.x = along; });
+          gone += dt * (1 + game.wild);      // how far everything has come: the pace changes, so it is added up
+          ways.forEach(function (one, n) { const along = ((gone * 0.55 + n * 1.05) % 5.25) - 2.6; one.position.x = along; });
           scan.material.opacity = 0.14 + 0.14 * Math.abs(Math.sin(seconds * 3));
-          const x = Math.sin(seconds * 0.11 * (1 + game.wild)) * (half - 2.2), fast = dt > 0 ? (x - before) / dt : 0, push = dt > 0 ? Math.max(-3, Math.min(3, (fast - speed) / dt)) : 0;      // the trolley pulls, the load lags behind and swings on
+          const x = Math.sin(gone * 0.11) * (half - 2.2), fast = dt > 0 ? (x - before) / dt : 0, push = dt > 0 ? Math.max(-3, Math.min(3, (fast - speed) / dt)) : 0;      // the trolley pulls, the load lags behind and swings on
           before = x; speed = fast; trolley.position.x = x;
           hang.rotation.z = Math.max(-0.5, Math.min(0.5, swing.step(-push / 9.81 + game.wind.x * 0.05 + 0.05 * Math.sin(seconds * 0.7), dt)));
           hang.rotation.x = Math.max(-0.5, Math.min(0.5, sway.step(-game.wind.z * 0.06 + 0.04 * Math.sin(seconds * 0.53), dt)));
@@ -458,9 +459,9 @@
         pedestal(2.2);
         put(fixed, turned([[0, 0.5], [1.5, 0.5], [1.56, 0.7], [1.42, 0.92], [1.2, 1.0], [0, 1.0]], 48), SHELL, 0, 0, 0); put(fixed, turned([[0, 4.1], [1.2, 4.1], [1.44, 4.2], [1.56, 4.5], [1.3, 5.0], [0.7, 5.5], [0.5, 7.5], [0, 7.5]], 48), SHELL, 0, 0, 0);
         [1.0, 4.1].forEach(function (y) { put(fixed, new THREE.TorusGeometry(1.27, 0.07, 10, 60), LINE, 0, y, 0, false).rotation.x = Math.PI / 2; }); put(fixed, new THREE.TorusGeometry(1.5, 0.09, 10, 60), ACCENT, 0, 4.5, 0, false).rotation.x = Math.PI / 2;
-        const plasma = new THREE.ShaderMaterial({ uniforms: { time: { value: 0 }, much: { value: 0.2 }, cold: { value: new THREE.Color(0x2ef2c8) }, hot: { value: new THREE.Color(0xff8a4a) }, wild: { value: 0 }, unrest: { value: P3.unrest(THREE) } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+        const plasma = new THREE.ShaderMaterial({ uniforms: { time: { value: 0 }, risen: { value: 0 }, much: { value: 0.2 }, cold: { value: new THREE.Color(0x2ef2c8) }, hot: { value: new THREE.Color(0xff8a4a) }, wild: { value: 0 }, unrest: { value: P3.unrest(THREE) } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
           vertexShader: "varying vec2 vAt; varying vec3 vN; varying vec3 vP; void main() { vAt = uv; vN = normalize(normalMatrix * normal); vec4 p = modelViewMatrix * vec4(position, 1.0); vP = p.xyz; gl_Position = projectionMatrix * p; }",
-          fragmentShader: "uniform float time; uniform float much; uniform float wild; uniform vec3 cold; uniform vec3 hot; uniform sampler2D unrest; varying vec2 vAt; varying vec3 vN; varying vec3 vP; void main() { vec2 p = vec2(vAt.x * 0.75, vAt.y * 0.34 - time * 0.05 * (1.0 + 2.0 * wild)); float bend = texture2D(unrest, p + time * 0.011).r; float gas = texture2D(unrest, p * 1.7 + vec2(bend * 0.11, -time * 0.09)).r; float thread = pow(1.0 - abs(gas * 2.0 - 1.0), 7.0); float edge = pow(clamp(1.0 - abs(dot(normalize(vN), normalize(vP))), 0.0, 1.0), 1.6); gl_FragColor = vec4(mix(cold, hot, clamp(wild + 0.3 * thread, 0.0, 1.0)) * (0.10 + 0.9 * thread + 0.55 * edge) * (0.25 + much) * smoothstep(0.0, 0.06, vAt.y) * smoothstep(1.0, 0.94, vAt.y), 1.0); }" });
+          fragmentShader: "uniform float time; uniform float risen; uniform float much; uniform float wild; uniform vec3 cold; uniform vec3 hot; uniform sampler2D unrest; varying vec2 vAt; varying vec3 vN; varying vec3 vP; void main() { vec2 p = vec2(vAt.x * 0.75, vAt.y * 0.34 - risen); float bend = texture2D(unrest, p + time * 0.011).r; float gas = texture2D(unrest, p * 1.7 + vec2(bend * 0.11, -time * 0.09)).r; float thread = pow(1.0 - abs(gas * 2.0 - 1.0), 7.0); float edge = pow(clamp(1.0 - abs(dot(normalize(vN), normalize(vP))), 0.0, 1.0), 1.6); gl_FragColor = vec4(mix(cold, hot, clamp(wild + 0.3 * thread, 0.0, 1.0)) * (0.10 + 0.9 * thread + 0.55 * edge) * (0.25 + much) * smoothstep(0.0, 0.06, vAt.y) * smoothstep(1.0, 0.94, vAt.y), 1.0); }" });
         put(place, new THREE.CylinderGeometry(1.2, 1.2, 3.1, 48, 1, true), plasma, 0, 2.55, 0, false).renderOrder = 7;
         const rings = [1.7, 2.55, 3.4].map(function (y, n) { const ring = put(place, new THREE.TorusGeometry(1.62 + (n === 1 ? 0.2 : 0), 0.06, 10, 72), n === 1 ? ACCENT : SHELL, 0, y, 0); ring.rotation.x = Math.PI / 2; return ring; });
         const pylons = [];
@@ -516,6 +517,7 @@
         });
         const from = new THREE.Vector3(), to = new THREE.Vector3(), along = new THREE.Vector3(), side = new THREE.Vector3(), spotNow = new THREE.Vector3();
         moves.push(function (now, dt, seconds, game) {
+          plasma.uniforms.risen.value = (plasma.uniforms.risen.value + dt * 0.05 * (1 + 2 * game.wild)) % 10;      // (at the pace it has: added up)
           Object.assign(plasma.uniforms.time, { value: seconds }); plasma.uniforms.much.value = 0.25 + 0.6 * game.share + 0.8 * game.beat; plasma.uniforms.wild.value = game.wild;
           rings.forEach(function (ring, n) { ring.position.y = 2.55 + (n - 1) * (0.85 + 0.12 * Math.sin(seconds * 0.9)) ; ring.rotation.z += dt * (n - 0.5) * (0.4 + 2 * game.wild); });
           tanks.forEach(function (tank, n) { tank.uniforms.time.value += dt; tank.uniforms.level.value += (0.12 + 0.82 * game.share - tank.uniforms.level.value) * Math.min(1, dt); });

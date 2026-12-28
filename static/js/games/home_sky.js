@@ -134,7 +134,7 @@
     const wood = new THREE.Mesh(P3.geometry.mergeGeometries(logs), bark); wood.castShadow = wood.receiveShadow = true; group.add(wood);
     const light = new THREE.PointLight(0xff8a35, 0, 26, 1.7); light.position.y = 1.5; group.add(light);
     return { group: group, light: light, step: function (time, strong) {
-      const flick = 0.82 + 0.12 * Math.sin(time * 9.1) + 0.09 * Math.sin(time * 14.7 + 1) + 0.07 * Math.sin(time * 23.3 + 2);
+      const flick = 0.84 + 0.10 * Math.sin(time * 6.3) + 0.05 * Math.sin(time * 10.7 + 1) + 0.03 * Math.sin(time * 17.3 + 2);      // a fire that breathes: never more than three flashes in a second
       all.time.value = time; all.strong.value = strong; flames.visible = strong > 0.01; bark.emissiveIntensity = 0.10 * strong * flick; light.intensity = 130 * strong * flick; light.position.x = Math.sin(time * 7.3) * 0.12; light.position.z = Math.cos(time * 6.1) * 0.12;
     } };
   };
