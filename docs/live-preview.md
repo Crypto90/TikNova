@@ -27,8 +27,6 @@ On macOS, on Linux and in a browser tab, **Viewers** has a button that opens you
 
 TikNova opens the page and reads nothing from it. You can sign in there if you like; that is forgotten when TikNova is closed. The page is loaded only while you are live and the card is open. It stays when TikNova's own connection to TikTok breaks for a moment. It is let go when your LIVE is over, and when the card has been out of sight for two minutes, because it takes a part of your line. Whether TikTok counts it as a viewer is up to TikTok.
 
-This is not the page TikNova can read your chat from on Windows and macOS when you switch that on under Settings ([how your LIVE is read](../README.md#how-your-live-is-read)). That one nobody sees, and while both are open TikTok may count two viewers.
-
 ### LIVE Studio
 
 1. Press **Mobile preview** in LIVE Studio.

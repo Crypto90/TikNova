@@ -157,16 +157,21 @@ def windows_of(pid: int) -> list[str]:
                 found.append(f"{one.get(Quartz.kCGWindowName)} {dict(one[Quartz.kCGWindowBounds])} alpha {one[Quartz.kCGWindowAlpha]}")
         return found
     from ctypes import wintypes
-    user32, found = ctypes.WinDLL("user32"), []
+    user32, dwmapi, found = ctypes.WinDLL("user32"), ctypes.WinDLL("dwmapi"), []
 
     @ctypes.WINFUNCTYPE(ctypes.c_int, wintypes.HWND, wintypes.LPARAM)
     def each(window, _):
-        owner, box, kind = wintypes.DWORD(), wintypes.RECT(), ctypes.create_unicode_buffer(100)
+        owner, box, kind, title, cloaked = wintypes.DWORD(), wintypes.RECT(), ctypes.create_unicode_buffer(100), ctypes.create_unicode_buffer(100), wintypes.DWORD()
         user32.GetWindowThreadProcessId(wintypes.HWND(window), ctypes.byref(owner))
         if owner.value in numbers and user32.IsWindowVisible(wintypes.HWND(window)):
             user32.GetWindowRect(wintypes.HWND(window), ctypes.byref(box))
             user32.GetClassNameW(wintypes.HWND(window), kind, 100)
-            found.append(f"{kind.value} {box.left},{box.top} {box.right - box.left} x {box.bottom - box.top}")
+            user32.GetWindowTextW(wintypes.HWND(window), title, 100)
+            dwmapi.DwmGetWindowAttribute(wintypes.HWND(window), 14, ctypes.byref(cloaked), 4)
+            named = next((one.name() for one in family(pid) if one.pid == owner.value), "gone")
+            style, more = (user32.GetWindowLongW(wintypes.HWND(window), which) & 0xFFFFFFFF for which in (-16, -20))      # 0x80 in the second one: a tool window, which no list offers
+            found.append(f"{kind.value} {box.left},{box.top} {box.right - box.left} x {box.bottom - box.top} \"{title.value}\" of {named}, cloaked {cloaked.value}, style {style:#x}, {more:#x}, "
+                         f"under {user32.GetAncestor(wintypes.HWND(window), 1) or 0}, owner {user32.GetWindow(wintypes.HWND(window), 4) or 0}")
         return 1
     user32.EnumWindows(each, 0)
     return found
@@ -414,7 +419,7 @@ if __name__ == "__main__":
     if not WINDOWS and not MAC:
         print("on this system there is no such program: the library listens")
         sys.exit(3)
-    if not livepage.possible():
+    if not livepage.there():
         print("needs the programs: python scripts/build_game_windows.py")
         sys.exit(1)
     logger.addHandler(Notes())

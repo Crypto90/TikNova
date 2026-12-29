@@ -243,10 +243,10 @@ Chat messages and events are kept until you clear them or say under Settings how
 
 The service EulerStream signs the connection to your LIVE and gets to know its number for that.
 
-On Windows and macOS there is a second way, new and still being tried out: with **Read my LIVE from TikTok's own page** switched on under Settings, TikNova opens TikTok's public page of your LIVE while you are live, in a window that nobody sees, and reads the chat and the gifts that come there. It is the page anybody gets in a browser. TikNova does not sign in, presses nothing and answers nothing there, plays no sound and loads neither the video nor pictures.
+On macOS there is a second way, new and still being tried out: with **Read my LIVE from TikTok's own page** switched on under Settings, TikNova opens TikTok's public page of your LIVE while you are live, in a window that nobody sees, and reads the chat and the gifts that come there. It is the page anybody gets in a browser. TikNova does not sign in, presses nothing and answers nothing there, plays no sound and loads neither the video nor pictures.
 
 - TikTok learns what it learns from any visitor, and may count the page as one viewer. Cookies it sets are gone when the LIVE is over.
-- The page needs memory, as a browser with one page does. In the task manager of Windows it is called TikNova Reader.
+- The page needs memory, as a browser with one page does.
 - If the page brings nothing (TikTok shows a captcha, for example), TikNova connects through EulerStream, and the page is tried again later.
 
 Which of the two ways is in use stands under Settings and in the App Logs.

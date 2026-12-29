@@ -140,15 +140,22 @@ def test_it_is_not_there_on_linux_and_can_be_switched_off(monkeypatch, tmp_path)
     monkeypatch.setattr(livepage, "wanted", WANTED)
     for system, there in (("linux", False), ("darwin", True)):
         monkeypatch.setattr(sys, "platform", system)
-        assert livepage.possible() is there
+        assert livepage.there() is there and livepage.possible() is there
     monkeypatch.setattr(sys, "platform", "win32")
     copied = []
     monkeypatch.setattr(livepage.gamewindow, "installed", lambda name: copied.append(name) or "C:\\games\\" + name.replace(" ", "") + ".exe")
     monkeypatch.setattr(livepage.paths, "resource", lambda *parts: str(tmp_path.joinpath(*parts)))
-    assert livepage.possible() is False
+    assert livepage.there() is False
     (tmp_path / "libs" / livepage.gamewindow.FOLDER).mkdir(parents=True)
     (tmp_path / "libs" / livepage.gamewindow.FOLDER / "TikNovaReader.exe").write_bytes(b"MZ")
-    assert livepage.possible() is True and not copied, "to look whether it is there puts nothing on the computer"
+    assert livepage.there() is True and not copied, "to look whether it is there puts nothing on the computer"
+    assert livepage.possible() is False, "on Windows it is not offered before the real check has found nothing wrong with it"
+    with app.app_context():
+        cfg_set("tiktok", {"own_page": True})
+        assert livepage.wanted() and not livepage.here(), "whoever has switched it on elsewhere and brings the settings along gets the usual way"
+        cfg_set("tiktok", {})
+    monkeypatch.setattr(livepage, "OFFERED", ("darwin", "win32"))
+    assert livepage.possible() is True
     monkeypatch.setattr(livepage, "wanted", lambda: False)
     monkeypatch.setattr(livepage, "possible", lambda: pytest.fail("nobody wants it, so nobody asks for it"))
     assert livepage.here() is False

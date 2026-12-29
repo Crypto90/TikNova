@@ -34,7 +34,7 @@
     $("#settings-username").value = data.tiktok_username;
     $("#settings-guests").checked = data.guest_gifts;
     $("#settings-page").checked = data.own_page;
-    $("#settings-own-page").classList.toggle("hidden", !data.page_here);      // on Linux the service signs, as it always did
+    $("#settings-own-page").classList.toggle("hidden", !data.page_here);      // elsewhere than on a Mac the service signs, as it always did
     $("#settings-service").classList.toggle("hidden", data.page_here);
     paintLogbook(await api("/api/logbook"));
     return data;

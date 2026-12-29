@@ -113,8 +113,9 @@ jobs:
         # Every case, silent and seen by nobody, and gone with TikNova. A trial build also keeps one page for seven minutes: a page
         # nobody sees is put to sleep by the system after five, and then the messages would come late.
         # A release was green on main before its tag, and the page is off until the streamer switches it on (livepage.WANTED): a hiccup
-        # of the machine that builds does not hold up everybody's update then. Strict everywhere else.
-        continue-on-error: ${{ github.ref_type == 'tag' }}
+        # of the machine that builds does not hold up everybody's update then. Strict everywhere else, but not on Windows, where the app does
+        # not offer the page yet (livepage.OFFERED): there the step says what is still wrong with it. Strict again when Windows is added there.
+        continue-on-error: ${{ github.ref_type == 'tag' || runner.os == 'Windows' }}
         run: python tests/real_livepage.py ${{ github.event_name == 'workflow_dispatch' && '--minutes 7' || '' }}
         shell: bash
       - name: Tests

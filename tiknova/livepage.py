@@ -6,7 +6,7 @@ place of the library's own connection; brings the page nothing, the library conn
 
 ``Page`` decides, in the loop of the listener. ``Helper`` leads the program over two pipes, one line each time, plain ASCII:
 
-    Windows   TikNovaReader.exe <folder of the browser> <origin>       windows/LivePage.cs, made by scripts/build_game_windows.py
+    Windows   TikNovaReader.exe <folder of the browser> <origin>       windows/LivePage.cs, made by scripts/build_game_windows.py; not offered yet, see ``OFFERED``
     macOS     <the app> --live-page <origin>                           tiknova/livepage_mac.py
     Linux     not here yet: the library listens there
 
@@ -43,6 +43,7 @@ from . import gamewindow, paths, window as desktop
 from .core import app, cfg_get, logger
 
 WANTED = False                     # the switch "own_page" on the card "TikTok connection", as long as nobody has touched it: this is the one place that says so
+OFFERED = ("darwin",)              # not on Windows yet: on 29 Dec 2026 the check there found a window of the engine that counts as visible, and a stream program could offer it
 NAME = paths.APP_NAME + " Reader"
 ORIGIN = "https://www.tiktok.com"
 SAY = {                            # how the script hands a line to the program
@@ -70,9 +71,14 @@ SOCKETS = 100
 BETWEEN = ("Link", "Battle", "Cohost")                    # as tiktok.LINKS: messages about streamers who are connected may carry the number of the other one's LIVE
 
 
-def possible() -> bool:
+def there() -> bool:
     """Whether there is a program for it here. Only looks: it is put in place when the page is opened (``_command``)."""
     return sys.platform == "darwin" or sys.platform == "win32" and os.path.isfile(os.path.join(paths.resource("libs", gamewindow.FOLDER), gamewindow.program(NAME) + ".exe"))
+
+
+def possible() -> bool:
+    """Whether TikNova offers it on this system: only where tests/real_livepage.py has found nothing wrong with the program."""
+    return sys.platform in OFFERED and there()
 
 
 def wanted() -> bool:
