@@ -230,7 +230,8 @@ def test_a_key_of_an_older_version_is_not_in_the_file_any_more(tmp_path):
             stored.execute("INSERT OR REPLACE INTO key_value (key, value) VALUES ('tiktok', ?)", (json.dumps({"sign_api_key": "typed-long-ago " * 4, "guest_gifts": guests}),))
             stored.commit()
         stored.execute("PRAGMA wal_checkpoint(TRUNCATE)")
-    kept = lambda: [path.name for path in file.parent.glob(file.name + "*") if b"typed-long-ago" in path.read_bytes()]      # noqa: E731
+    # not in "-shm": page numbers alone, and on Windows nobody else may read it while the game runs
+    kept = lambda: [path.name for path in file.parent.glob(file.name + "*") if not path.name.endswith("-shm") and b"typed-long-ago" in path.read_bytes()]      # noqa: E731
     assert kept()
     two = Live(tmp_path)
     assert two.until(lambda: kept() == [])                 # it tidies up right after it has begun to answer
