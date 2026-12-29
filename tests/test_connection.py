@@ -268,7 +268,7 @@ def test_the_signing_service_is_not_hammered(fake_tiktok, hours, monkeypatch, wh
     else:
         monkeypatch.setattr(Page, "push_server", "ws://127.0.0.1:9/nothing")
     tiktok.connect("streamer")
-    wait_for(lambda: hours.seconds >= 7200, 60)
+    wait_for(lambda: hours.seconds >= 7200, 240)             # Windows knocks for over two seconds at a door that is shut, each time
     first, both = hours.until(3600), hours.until(7200)
     assert 10 <= first <= 18 and both - first <= 12, (first, both)
     wait_for(lambda: tiktok.status()["state"] == "error")
