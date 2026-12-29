@@ -104,6 +104,19 @@ class Look:
     def probes(self) -> list[dict]:
         return [json.loads(line[6:]) for line in list(self.lines) if line.startswith("probe ")]
 
+    async def all_out(self, quiet: float = 1.5, seconds: float = 40) -> None:
+        """Until the page has been told everything and everything has come out, and then a moment longer, for what must not come. A computer that is
+        busy takes seconds for what a case sends at once: to compare in the middle of it finds messages missing that are only on their way."""
+        end, since, last = time.monotonic() + seconds, time.monotonic(), None
+        while time.monotonic() < end and not self.page.why:
+            now = len(self.told()), len(self.heard())
+            if now != last:
+                since, last = time.monotonic(), now
+            elif now[0] and now[1] >= now[0] and time.monotonic() - since >= quiet:
+                return
+            await asyncio.sleep(.05)
+        raise AssertionError(f"not everything came out: {last} ({self.page.why or 'it is open'}; {self.page.about()}; the last lines: {[line[:80] for line in self.lines[-4:]]})")
+
     def heard(self) -> list[str]:
         return [line.split(" ")[2] for line in list(self.lines) if line.startswith(("data ", "first "))]
 
@@ -145,7 +158,8 @@ def cost(pid: int) -> str:
 
 
 def windows_of(pid: int) -> list[str]:
-    """What a program that captures windows could offer of it."""
+    """What a program that captures windows could offer of it, or somebody could see. The engine has a window of its own on Windows that counts as visible: it is
+    cloaked, so the system shows it nowhere, and a tool window, which no list offers. Only both together make it harmless."""
     numbers = {one.pid for one in family(pid)}
     if MAC:
         import AppKit
@@ -169,7 +183,9 @@ def windows_of(pid: int) -> list[str]:
             user32.GetWindowTextW(wintypes.HWND(window), title, 100)
             dwmapi.DwmGetWindowAttribute(wintypes.HWND(window), 14, ctypes.byref(cloaked), 4)
             named = next((one.name() for one in family(pid) if one.pid == owner.value), "gone")
-            style, more = (user32.GetWindowLongW(wintypes.HWND(window), which) & 0xFFFFFFFF for which in (-16, -20))      # 0x80 in the second one: a tool window, which no list offers
+            style, more = (user32.GetWindowLongW(wintypes.HWND(window), which) & 0xFFFFFFFF for which in (-16, -20))
+            if cloaked.value and more & 0x80:
+                return 1
             found.append(f"{kind.value} {box.left},{box.top} {box.right - box.left} x {box.bottom - box.top} \"{title.value}\" of {named}, cloaked {cloaked.value}, style {style:#x}, {more:#x}, "
                          f"under {user32.GetAncestor(wintypes.HWND(window), 1) or 0}, owner {user32.GetWindow(wintypes.HWND(window), 4) or 0}")
         return 1
@@ -193,8 +209,7 @@ async def try_case(live: MadeUpLive, case: str) -> str:
             await look.until(lambda: look.page.why, "it goes on as if nothing were", livepage.BACK + 8)
             assert look.page.why == why, f"it should end with {why}: {look.page.why}"
             return f"ends: {look.page.why}"
-        await look.until(lambda: look.told() and len(look.heard()) >= len(look.told()), "not everything came out", 15)
-        await asyncio.sleep(1.5)                      # what it does a moment later, and what must not come
+        await look.all_out()
         heard, told = look.heard(), look.told()
         if case == "own":
             heard = [line.split(" ")[2] for line in look.lines if line.startswith("data ")]

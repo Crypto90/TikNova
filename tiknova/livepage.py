@@ -43,7 +43,7 @@ from . import gamewindow, paths, window as desktop
 from .core import app, cfg_get, logger
 
 WANTED = False                     # the switch "own_page" on the card "TikTok connection", as long as nobody has touched it: this is the one place that says so
-OFFERED = ("darwin",)              # not on Windows yet: on 29 Dec 2026 the check there found a window of the engine that counts as visible, and a stream program could offer it
+OFFERED = ("darwin",)              # a system belongs here once tests/real_livepage.py has passed on it; on Windows it ran for the first time on 29 Dec 2026
 NAME = paths.APP_NAME + " Reader"
 ORIGIN = "https://www.tiktok.com"
 SAY = {                            # how the script hands a line to the program
