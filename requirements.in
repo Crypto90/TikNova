@@ -4,7 +4,7 @@ Flask>=3.0,<4
 Flask-SocketIO>=5.3.6,<6
 Flask-SQLAlchemy>=3.1,<4
 SQLAlchemy>=2.0,<3
-simple-websocket>=1.0
+simple-websocket>=1.3.1
 TikTokLive>=7.0.1,<8
 requests>=2.31
 yt-dlp>=2025.1.1
@@ -16,7 +16,7 @@ pywebview>=5.0
 Pillow>=10.0
 # Writes down what the streamer says into the microphone, on this computer (whisper.cpp). For Macs with an Intel processor there is
 # no finished package, so there it is built from its source while TikNova is built.
-pywhispercpp>=1.5.1,<2
+pywhispercpp>=1.5.3,<2
 # What plays in the Spotify app beside TikNova, as the system knows it. Small packages, only where they are needed.
 jeepney>=0.9,<1; sys_platform == "linux"
 winrt-runtime>=3.2.1,<5; sys_platform == "win32"
